@@ -14,7 +14,7 @@ import Step from '../../../../../../components/Step.astro';
 
 The Relationships page is a staff screen built in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This <Term k="file">file</Term> holds the addresses it asks, called <Term k="route">routes</Term>, and the functions that answer them.
 
-There are sixteen routes, all under `ci/v1/rel/`. One gives the page its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. One exports every record of a kind as a CSV file, one previews what importing a file would do, and one imports it. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note. Four more list, add, change and delete [Staff tasks](/domain-words/#staff-task), and the panels and lists carry each record's tasks. One more gives a staff member their private calendar link and, when asked with `POST`, replaces it. The last two list, make, change and delete [Plan templates](/domain-words/#plan-template), the lists of steps an [Event plan](/domain-words/#event-plan) is copied from.
+There are seventeen routes, all under `ci/v1/rel/`. One gives the page its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. One exports every record of a kind as a CSV file, one previews what importing a file would do, and one imports it. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note. Four more list, add, change and delete [Staff tasks](/domain-words/#staff-task), and the panels and lists carry each record's tasks. One more gives a staff member their private calendar link and, when asked with `POST`, replaces it. Two list, make, change and delete [Plan templates](/domain-words/#plan-template), the lists of steps an [Event plan](/domain-words/#event-plan) is copied from, and the last starts an Event's or an Expo's plan from one.
 
 Everything here is staff-only. Only an Administrator given **Manage relationships**, with the module on, gets an answer. Everyone else gets a refusal with nothing in it.
 
@@ -22,7 +22,7 @@ Everything here is staff-only. Only an Administrator given **Manage relationship
 
 - Every route asks [`cic_rel_rest_can`](#fn-cic_rel_rest_can), which asks [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
 - The lists and panels read tasks through [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/): [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) for a panel and [`cic_task_open_counts`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_open_counts) for the index, and the task routes write through its [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add), [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) and [`cic_task_delete`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_delete), which hold every rule about a task.
-- The template routes read and write through [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/): [`cic_plan_templates`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_templates), [`cic_plan_template`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_template), [`cic_plan_uses`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_uses), [`cic_plan_save`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_save) and [`cic_plan_delete`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_delete), which hold every rule about a template.
+- The template routes read and write through [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/): [`cic_plan_templates`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_templates), [`cic_plan_template`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_template), [`cic_plan_uses`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_uses), [`cic_plan_save`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_save) and [`cic_plan_delete`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_delete), which hold every rule about a template. Starting a plan is [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start)'s.
 - The lists and panels read touchpoints and notes through [`touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/), Contacts through [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/), and Organizations and their [Members](/domain-words/#member) through `accounts/orgs.php`.
 - An Organization's [Relationship](/domain-words/#relationship) is saved through [`cic_rel_clean_choice`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_clean_choice) and [`cic_rel_set`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_rel_set), as the Relationship box on the edit screen does. Its website and location go through `cic_org_clean_details` and `cic_org_save_details` in [`accounts/org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/), as a Member's own form does.
 - A Contact is saved in the order the Contact box uses ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)), so a Contact connected to an account keeps the account's name, email, phone, job title, class year and degree.
@@ -40,7 +40,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 
 | Hook | Function | Why |
 |---|---|---|
-| `rest_api_init` | [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes) | Registers the sixteen routes. |
+| `rest_api_init` | [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes) | Registers the seventeen routes. |
 
 ## The routes
 
@@ -67,6 +67,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 | `POST /ci/v1/rel/templates` | [`cic_rel_rest_template_add`](#fn-cic_rel_rest_template_add) | Makes a template: `{ template }`, status 201. |
 | `POST /ci/v1/rel/templates/{id}` | [`cic_rel_rest_template_save`](#fn-cic_rel_rest_template_save) | Changes its name or steps, each only when sent: `{ template }`. |
 | `DELETE /ci/v1/rel/templates/{id}` | [`cic_rel_rest_template_delete`](#fn-cic_rel_rest_template_delete) | `{ deleted: true }`, or a 500 when WordPress couldn't delete it. Plans made from it keep their tasks. |
+| `POST /ci/v1/rel/plans` | [`cic_rel_rest_plan_start`](#fn-cic_rel_rest_plan_start) | Starts the plan of the `event` or `expo` from `template`: `{ tasks }`, status 201. |
 | `GET /ci/v1/rel/export?kind=` | [`cic_rel_rest_export`](#fn-cic_rel_rest_export) | Every record of the kind as a CSV file: `{ kind, filename, rows, csv }`. |
 | `POST /ci/v1/rel/import/preview` | [`cic_rel_rest_import_preview`](#fn-cic_rel_rest_import_preview) | What importing the file would do, row by row, writing nothing: the plan. |
 | `POST /ci/v1/rel/import` | [`cic_rel_rest_import`](#fn-cic_rel_rest_import) | Imports the file if the plan is still the preview's: the result, or a 409 when something changed. |
@@ -779,6 +780,24 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** The plans made from it keep their tasks: [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row) names the template "a deleted template".
 </Function>
 
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_plan_start" hash="c1981b219c">
+<Summary>Answers `POST /ci/v1/rel/plans`: starts the plan of an Event or an Expo from a template, as the signed-in staff member, and answers the new tasks.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. Nothing on the Relationships page sends it yet; spec `46-event-plans` does, and the screens start plans through the forms in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/).
+
+**What goes in / what comes out.** `$r`, the request, with `template` and `event` or `expo` (whole numbers). It hands back `{ tasks }`, the new tasks' rows in step order, with status 201; or the refusals of [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start): 404 `cic_rel_missing` for a template that isn't there (with `fields.template`) or an Event or Expo that isn't, 400 with `fields.plan` when it already has a plan.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_plan_start">
+  <Step lines="1-2">The name. An `event` above 0 means the Event; otherwise the Expo, so a request with neither is about Expo 0, which isn't there (404).</Step>
+  <Step lines="3">Starts the plan with [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start), as the signed-in staff member.</Step>
+  <Step lines="4-5">Answers the refusal as it is, or each new task as [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row) reads it, with 201, through [`cic_rel_private`](#fn-cic_rel_private).</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `46-event-plans` starts a plan here and checks each task's title, status, due date, records, owner and `plan`, then a second start (400), a gone template and a gone Event (404), and that the route is refused signed out (401) and without the permission (403).
+
+**Related.** [`cic_rel_rest_task_add`](#fn-cic_rel_rest_task_add) adds one task.
+</Function>
+
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_export" hash="29caf3245a">
 <Summary>Answers `GET /ci/v1/rel/export`: every Organization, Contact or touchpoint as a CSV file, logged.</Summary>
 
@@ -849,8 +868,8 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="0fa465e232">
-<Summary>Registers the sixteen `ci/v1/rel/` routes, each with the one permission check.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="302eb4eded">
+<Summary>Registers the seventeen `ci/v1/rel/` routes, each with the one permission check.</Summary>
 
 **When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.
 
@@ -877,9 +896,10 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="226-243">A step's `checklist` and `links` are each text or a list. Text comes first in each: given a list of types, WordPress takes the first that fits, and it would read a string as a list by splitting it at spaces and commas, so "https://a.example/f Room form" would become three links. The checklist's items are text or objects; the links' are objects with `url` and `label`, or text.</Step>
   <Step lines="244-261">`/rel/templates`: GET for the list, with no fields, and POST to make one.</Step>
   <Step lines="262-279">`/rel/templates/{id}`: POST to change one, DELETE to delete it.</Step>
-  <Step lines="280-289">`GET /rel/export` with its one field, `kind`.</Step>
-  <Step lines="290-299">`POST /rel/import/preview` with `kind` and `csv` as text and `overwrite` as 0 or 1.</Step>
-  <Step lines="300-310">`POST /rel/import` with the same, plus the preview's `token` and the file's `name`. The end of the function.</Step>
+  <Step lines="280-289">`POST /rel/plans` with `template`, `event` and `expo` as whole numbers.</Step>
+  <Step lines="290-299">`GET /rel/export` with its one field, `kind`.</Step>
+  <Step lines="300-309">`POST /rel/import/preview` with `kind` and `csv` as text and `overwrite` as 0 or 1.</Step>
+  <Step lines="310-320">`POST /rel/import` with the same, plus the preview's `token` and the file's `name`. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** A route registered without `cic_rel_rest_can` would answer anyone. `dev/checks.php` checks every method of every route has it, and that no other file registers a `/rel/` route.

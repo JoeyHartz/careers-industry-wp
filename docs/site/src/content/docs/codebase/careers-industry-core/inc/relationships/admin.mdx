@@ -1,6 +1,6 @@
 ---
 title: admin.php
-description: The Relationships module's staff screens, the switch on Settings › Relationships, the Manage relationships section on Settings › Permissions, the Relationship box on the Organization screen, the Tasks box on the Event screen, and the forms that save them.
+description: The Relationships module's staff screens, the switch on Settings › Relationships, the Manage relationships section on Settings › Permissions, the Relationship box on the Organization screen, the Plan box on the Event screen, the Plan section of an Expo's screen and the new Expo form's Plan template, and the forms that save them.
 source: careers-industry-core/inc/relationships/admin.php
 ---
 
@@ -14,11 +14,13 @@ import Stage from '../../../../../../components/Stage.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> draws and saves the three places staff control Relationships:
+This <Term k="file">file</Term> draws and saves the places staff control Relationships:
 
 - **Settings › Relationships**, one checkbox, "Turn on relationships", that switches the module's screens on or off.
 - **Settings › Permissions › Manage relationships**, a section at the bottom of the Permissions tab with a checkbox for each Administrator. Only the Administrators ticked there have the permission; being an Administrator isn't enough.
 - **The Relationship box** on each Organization's edit screen (and on Add organization), for people with the permission only: a select of Prospect, Engaged and Dormant, or the line "Partner, because it has a Partnership level." when the Organization has a level. The Organizations list in Accounts has a matching Relationship column, drawn by [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs).
+- **The Plan box** on each Event's edit screen (and on Add event), for people with the permission only. With no [Event plan](/domain-words/#event-plan) yet, it has the select "Start a plan from a template": the steps are added when the Event is saved. With a plan, it lists "Plan from \{template\}" and the steps, then the Event's other tasks under "Other tasks", and links to My tasks, where both are changed.
+- **The Plan section** of each Expo's screen, right after Details, the same for an Expo, with a "Start plan" button, and the **Plan template** select on the new Expo form. Both are for people with the permission only.
 
 Each form has its own <Term k="nonce">nonce</Term> and its own save function, run on every dashboard request before the screen is drawn, which then sends staff back to the page they came from with a one-time "Saved." notice.
 
@@ -42,7 +44,7 @@ The Settings tab is listed by [`cic_settings_hub`](/codebase/careers-industry-co
 
 ## What runs when the file loads
 
-The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks</Term> on `admin_init`: [`cic_rel_settings_save`](#fn-cic_rel_settings_save) and [`cic_rel_perm_save`](#fn-cic_rel_perm_save). Each does nothing unless its own marker field was posted. It also adds [`cic_rel_box_add`](#fn-cic_rel_box_add) on `add_meta_boxes_ci_org` and [`cic_rel_box_save`](#fn-cic_rel_box_save) on `save_post_ci_org` at priority 5, before the Organization box's own save at 10. It adds [`cic_task_event_box_add`](#fn-cic_task_event_box_add) on `add_meta_boxes_ci_event`. Everything else is a <Term k="function">function</Term>, run when other code calls it.
+The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks</Term> on `admin_init`: [`cic_rel_settings_save`](#fn-cic_rel_settings_save) and [`cic_rel_perm_save`](#fn-cic_rel_perm_save). Each does nothing unless its own marker field was posted. It also adds [`cic_rel_box_add`](#fn-cic_rel_box_add) on `add_meta_boxes_ci_org` and [`cic_rel_box_save`](#fn-cic_rel_box_save) on `save_post_ci_org` at priority 5, before the Organization box's own save at 10. It adds [`cic_task_event_box_add`](#fn-cic_task_event_box_add) on `add_meta_boxes_ci_event` and [`cic_plan_box_save`](#fn-cic_plan_box_save) on `save_post_ci_event` at priority 20, after the Event's Details box has saved its date at 10. For Expos it adds [`cic_plan_new_expo_field`](#fn-cic_plan_new_expo_field) on `cic_expo_new_fields` and [`cic_plan_expo_created`](#fn-cic_plan_expo_created) on `cic_expo_saved`, two actions of [`expo/admin.php`](/codebase/careers-industry-core/inc/expo/admin/), and [`cic_plan_start_post`](#fn-cic_plan_start_post) on `admin_post_cic_plan_start`. The Expo's Plan section, [`cic_plan_expo_section`](#fn-cic_plan_expo_section), is called by the Expo screen itself. Everything else is a <Term k="function">function</Term>, run when other code calls it.
 
 ## Functions
 
@@ -153,43 +155,202 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **Related.** Uses [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on) and [`cic_rel_admins`](#fn-cic_rel_admins). Called by [`cic_accounts_perms`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms). The form goes to [`cic_rel_perm_save`](#fn-cic_rel_perm_save).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_task_event_box_add" hash="afc137181c">
-<Summary>Adds the Tasks box to the Event edit screen, for people with Manage relationships only.</Summary>
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_task_event_box_add" hash="86193a9b03">
+<Summary>Adds the Plan box to the Event edit screen, for people with Manage relationships only.</Summary>
 
 **When it runs.** When WordPress builds the boxes for an Event's edit screen or the Add event screen, from `add_meta_boxes_ci_event`.
 
 **What goes in / what comes out.** Nothing goes in. It hands back nothing; it registers the box.
 
 <Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_task_event_box_add">
-  <Step lines="1">The name.</Step>
+  <Step lines="1">The name, kept from phase 6, when the box was the Tasks box.</Step>
   <Step lines="2-4">Stops, adding nothing, unless [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) says yes. An Administrator who isn't ticked, a ticked one with the module off, and everyone else never get the box.</Step>
-  <Step lines="5">Adds the box `cic-tasks`, titled "Tasks", in the side column of the `ci_event` screen, which the block editor shows with the other boxes. [`cic_task_event_box`](#fn-cic_task_event_box) draws it.</Step>
+  <Step lines="5">Adds the box `cic-tasks`, titled "Plan", in the side column of the `ci_event` screen, which the block editor shows with the other boxes. [`cic_plan_box`](#fn-cic_plan_box) draws it. The box keeps phase 6's ID, so a staff member's place for it on the screen stays.</Step>
   <Step lines="6">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Someone without the permission could see the Event's tasks. Spec 45 checks that the box is on an Event's edit screen with the permission and gone without it.
+**If you changed this.** Someone without the permission could see the Event's plan and tasks. Specs 45 and 46 check that the box is on an Event's edit screen with the permission and gone without it.
 
-**Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can). Draws with [`cic_task_event_box`](#fn-cic_task_event_box).
+**Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can). Draws with [`cic_plan_box`](#fn-cic_plan_box); [`cic_plan_box_save`](#fn-cic_plan_box_save) saves it.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_task_event_box" hash="23f7ddc748">
-<Summary>Prints the Tasks box: the Event's open tasks, or "No tasks for this Event yet.", and a link to My tasks for this Event.</Summary>
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_step_rows" hash="6b2f907594">
+<Summary>The plan steps of an Event or an Expo, as task rows, open and done however long ago, in step order.</Summary>
 
-**When it runs.** When an Event's edit screen draws its boxes.
+**When it runs.** [`cic_plan_lines`](#fn-cic_plan_lines) calls it when the Event or Expo has a plan.
 
-**What goes in / what comes out.** `$post`, the Event. It prints <Term k="html">HTML</Term> and hands back nothing. The box only lists: tasks are added, changed and finished in My tasks, so there is one editor for them.
+**What goes in / what comes out.** `$kind`, `event` or `expo`, and `$id`. It hands back the rows of [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row).
 
-<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_task_event_box">
-  <Step lines="1-4">The name. Takes the Event's ID, today's date as the site keeps it, and the Event's open tasks from [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), whoever they are assigned to. An Event not saved yet (ID 0) has none.</Step>
-  <Step lines="5-6">With no open task, says "No tasks for this Event yet."</Step>
-  <Step lines="7-13">Otherwise a list: each task's title in bold, then its due line ("Due Dec. 20", "Overdue since Dec. 3", "No due date") and "Assigned to \{name\}". Every value is escaped with `esc_html`, so a title with markup shows as text.</Step>
-  <Step lines="14-16">For a saved Event, the link "Add and change tasks in My tasks" to `admin.php?page=cic-relationships&tab=tasks&event={id}`, the tab filtered to this Event with the add form's Event already chosen. The address is escaped with `esc_url`.</Step>
-  <Step lines="17">The end of the function.</Step>
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_step_rows">
+  <Step lines="1-21">Every published task (`ci_task`) about the Event (`cic_task_event`) or the Expo (`cic_task_expo`) that has a `cic_task_tpl`, whatever its status, oldest first. [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start) makes a plan's tasks in step order, so their IDs are in step order.</Step>
+  <Step lines="22-23">Each as a row, leaving out any that reads as nothing.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 45 opens an Event's edit screen, reads "No tasks for this Event yet.", follows the link, adds a task, and checks the box lists it afterwards.
+**If you changed this.** Using [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) instead would sort steps by due date and drop steps done more than 30 days ago, so the plan would look shorter than it is.
 
-**Related.** Added by [`cic_task_event_box_add`](#fn-cic_task_event_box_add). Uses [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) and [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line). The tab it links to is drawn by [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/).
+**Related.** [`cic_plan_of`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_of) runs the same query for one task.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_lines" hash="329c8077ed">
+<Summary>Prints an Event's or an Expo's plan and tasks: "Plan from \{template\}" and its steps, the other open tasks under "Other tasks", the line about due dates while it has no date, and a link to My tasks.</Summary>
+
+**When it runs.** At the end of [`cic_plan_box`](#fn-cic_plan_box) and [`cic_plan_expo_section`](#fn-cic_plan_expo_section).
+
+**What goes in / what comes out.** `$kind`, `event` or `expo`, and `$id`. It prints <Term k="html">HTML</Term> and hands back nothing. It only lists: steps and tasks are changed in My tasks.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_lines">
+  <Step lines="1-3">The name; today's date as the site keeps it, and "Event" or "Expo" for the line about dates.</Step>
+  <Step lines="4">With a plan ([`cic_plan_of`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_of)), its steps from [`cic_plan_step_rows`](#fn-cic_plan_step_rows); otherwise none.</Step>
+  <Step lines="5">The other tasks: the open ones about it from [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), whoever they're assigned to, that aren't a plan step.</Step>
+  <Step lines="6-13">One line per task: its title in bold, then its due line from [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line) ("Due March 27, 2027", "Overdue since Dec. 3", "No due date", or "Done Dec. 7" for a done step), "Ticked by the site" when the site ticked it, and "Assigned to \{name\}". Every value is escaped with `esc_html`, so a title with markup shows as text.</Step>
+  <Step lines="14-18">With a plan: "Plan from \{template\}" in bold, the template's name as the first step's row has it ("a deleted template" when it's gone), then the steps.</Step>
+  <Step lines="19-23">With other tasks: "Other tasks" and their lines. Without any, nothing.</Step>
+  <Step lines="24-26">With a plan and no event day ([`cic_plan_event_day`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_event_day)): "Due dates are set when the Event has a date." (or "Expo").</Step>
+  <Step lines="27">The link to `admin.php?page=cic-relationships&tab=tasks&event={id}` (or `&expo={id}`): "Change the plan in My tasks" with a plan, else "Add and change tasks in My tasks". The address is escaped with `esc_url`.</Step>
+  <Step lines="28">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `46-event-plans` reads the plan's three steps and their due lines in the Plan box and the Expo's Plan section, a task added about the Event under Other tasks, and the line about due dates on an Event with no date; spec 45 follows the My tasks link. My tasks doesn't read `&expo=` yet (a later part of this phase adds it), so the Expo's link opens My tasks unfiltered for now.
+
+**Related.** Uses [`cic_plan_of`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_of), [`cic_plan_step_rows`](#fn-cic_plan_step_rows), [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line) and [`cic_plan_event_day`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_event_day). The tab it links to is drawn by [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_select" hash="974d03e1e5">
+<Summary>Prints the template select of a plan not yet started, "Start a plan from a template", or, with no templates, "No plan templates yet." with a link to make one. Says whether it drew the select.</Summary>
+
+**When it runs.** [`cic_plan_box`](#fn-cic_plan_box) and [`cic_plan_expo_section`](#fn-cic_plan_expo_section) call it when there is no plan yet.
+
+**What goes in / what comes out.** `$id`, the select's HTML id; `$sel`, the template to select (0 for none); and `$none`, whether "No plan" comes first. It prints <Term k="html">HTML</Term> and hands back `true` when it drew the select, `false` when there are no templates.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_select">
+  <Step lines="1-2">The name, and every template from [`cic_plan_templates`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_templates), by name.</Step>
+  <Step lines="3-6">With none: "No plan templates yet. Make one under Relationships › Plan templates.", the last words a link to `admin.php?page=cic-relationships&tab=plans` (the Plan templates tab, which a later part of this phase draws). Hands back `false`.</Step>
+  <Step lines="7">The label "Start a plan from a template" and the select `cic_plan_tpl`.</Step>
+  <Step lines="8-10">"No plan" (value 0) first when `$none`: the Plan box needs a way to save the Event without a plan; the Expo's "Start plan" doesn't.</Step>
+  <Step lines="11-13">One option per template, its name escaped, `$sel` selected.</Step>
+  <Step lines="14-16">Closes the select and hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** The Plan box and the Expo's section would offer different templates. Spec `46-event-plans` finds the select by its label and checks "No plan" comes first in the box and not on the Expo's screen.
+
+**Related.** [`cic_plan_new_expo_field`](#fn-cic_plan_new_expo_field) draws the new Expo form's own select, "Plan template".
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_box" hash="c2a5167e9b">
+<Summary>Prints the Plan box. With no plan: the template select and "The steps are added when you save the Event.", preselecting a Series' template on a draft. Then the plan and the Event's other tasks.</Summary>
+
+**When it runs.** When an Event's edit screen draws its boxes, as the callback of the box `cic-tasks` that [`cic_task_event_box_add`](#fn-cic_task_event_box_add) adds.
+
+**What goes in / what comes out.** `$post`, the Event. It prints <Term k="html">HTML</Term> and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_box">
+  <Step lines="1-3">The name. Takes the Event's ID; what follows, up to line 19, is only for an Event with no plan ([`cic_plan_of`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_of)).</Step>
+  <Step lines="4-14">The preselect. Duplicating an Event doesn't copy its plan, but the copy is a draft in the original's Series (`cic_ev_series`). So on a draft (or an auto-draft) in a Series, it goes through the Series' other Events, earliest first, from [`cic_event_series_members`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_members), and selects the template of the first that has a plan whose template is still there. A published Event is never preselected, so saving one in a Series without a plan never starts one unasked.</Step>
+  <Step lines="15">The box's own nonce, `cic_plan_box` in the field `cic_plan_box_nonce`, which [`cic_plan_box_save`](#fn-cic_plan_box_save) checks.</Step>
+  <Step lines="16-18">The select, "No plan" first, from [`cic_plan_select`](#fn-cic_plan_select); when it was drawn, "The steps are added when you save the Event."</Step>
+  <Step lines="20-21">The plan and the other tasks, from [`cic_plan_lines`](#fn-cic_plan_lines).</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `46-event-plans` opens a new Event, reads the box's title "Plan", the select's label, "No plan" and the note, chooses a template, saves a draft, and reads the plan back after a reload, with no select; spec 45 reads the box with no plan and a task added from My tasks.
+
+**Related.** Added by [`cic_task_event_box_add`](#fn-cic_task_event_box_add); saved by [`cic_plan_box_save`](#fn-cic_plan_box_save).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_box_save" hash="045fadf020">
+<Summary>Saves the Plan box: when the select names a template and the Event has no plan, starts the plan as the staff member saving.</Summary>
+
+**When it runs.** On `save_post_ci_event`, at priority 20, after the Event's Details box has saved its date (at 10), so the steps are due from the date being saved. The block editor saves the Event over REST and then posts the boxes to `post.php`; only that second request carries the box's nonce.
+
+**What goes in / what comes out.** `$post_id`, the Event. It reads the posted `cic_plan_box_nonce` and `cic_plan_tpl`. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_box_save">
+  <Step lines="1-5">The name. Stops for an autosave or a revision.</Step>
+  <Step lines="6-8">Stops unless the box's nonce was posted and is good, and the person has Manage relationships ([`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can)). A save without the box (the REST save, a Quick Edit, a save by someone without the permission) changes nothing.</Step>
+  <Step lines="9-12">The chosen template, a whole number. Stops for "No plan" (0), a template that isn't there now ([`cic_plan_template`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_template)), or an Event that has a plan already ([`cic_plan_of`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_of)): saving an Event twice never starts two plans.</Step>
+  <Step lines="13-14">Starts the plan with [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start), as the signed-in staff member. A refusal is dropped: the block editor shows no notice from a box's save, and the box shows the plan, or the select again, on the next load.</Step>
+</Walkthrough>
+
+**If you changed this.** At a priority before the Details box's, a new Event's steps would have no due dates at its first save. Without the nonce check, any save of an Event could start a plan. The plan start checks in `dev/checks.php` read the hook's priority and the order of the checks; spec `46-event-plans` saves a new Event with a template, then saves it again and finds the same tasks.
+
+**Related.** The Details box's own save, in [`events/admin.php`](/codebase/careers-industry-core/inc/events/admin/), works the same way. [`cic_rel_box_save`](#fn-cic_rel_box_save) is the Organization screen's equivalent.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_expo_section" hash="f909532a4f">
+<Summary>Prints the Plan section of an Expo's screen, right after Details: with no plan, the template select and "Start plan"; then the plan and the Expo's other tasks. Nothing for people without Manage relationships.</Summary>
+
+**When it runs.** When staff open one Expo under Events › Illinois Design Expo: [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo) calls it after Details, when it is defined.
+
+**What goes in / what comes out.** `$e`, the Expo's row. It prints <Term k="html">HTML</Term> and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_expo_section">
+  <Step lines="1-4">The name. Prints nothing at all without [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can): the Expo screen is for every Administrator, plans only for staff.</Step>
+  <Step lines="5-6">The heading "Plan" (`#expo-plan-h`) and the section `#expo-plan`.</Step>
+  <Step lines="7-10">With no plan ([`cic_plan_of`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_of)): a form to `admin-post.php` with the nonce `cic_plan_start`, the action `cic_plan_start` and the Expo's ID as `cic_plan_expo`.</Step>
+  <Step lines="11-15">The select from [`cic_plan_select`](#fn-cic_plan_select), with no "No plan", and, when it was drawn, the button "Start plan". [`cic_plan_start_post`](#fn-cic_plan_start_post) takes the form.</Step>
+  <Step lines="16-18">The plan and the other tasks, from [`cic_plan_lines`](#fn-cic_plan_lines), and the end of the section.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `46-event-plans` starts an Expo's plan with "Start plan", reads its steps here, and checks the heading and the section are gone without the permission. The plan start checks in `dev/checks.php` read that it prints nothing first without the permission.
+
+**Related.** The Event's equivalent is [`cic_plan_box`](#fn-cic_plan_box).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_new_expo_field" hash="c8a959df9f">
+<Summary>Prints the "Plan template" select of the new Expo form, "No plan" first, for staff when there is a template.</Summary>
+
+**When it runs.** On the action `cic_expo_new_fields`, which [`cic_expo_admin_new`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_new) fires inside the new Expo form, after the details.
+
+**What goes in / what comes out.** Nothing goes in. It prints <Term k="html">HTML</Term> and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_new_expo_field">
+  <Step lines="1-4">Nothing without [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can).</Step>
+  <Step lines="5-8">Nothing when there are no templates ([`cic_plan_templates`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_templates)).</Step>
+  <Step lines="9-13">The label "Plan template" and the select `cic_plan_tpl` (`#expo-new-plan`): "No plan" (0), then each template, its name escaped.</Step>
+  <Step lines="14">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Renaming the select's `cic_plan_tpl` would need [`cic_plan_expo_created`](#fn-cic_plan_expo_created) changed with it. Spec `46-event-plans` makes an Expo with a template chosen here, and checks the select is gone without the permission.
+
+**Related.** [`cic_plan_expo_created`](#fn-cic_plan_expo_created) starts the plan after the form makes the Expo.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_expo_created" hash="66f43db390">
+<Summary>After the new Expo form makes an Expo, starts its plan from the posted "Plan template", for staff, when it names a template.</Summary>
+
+**When it runs.** On the action `cic_expo_saved`, which [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new) fires with an empty `$was` once a new Expo is made. [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) checked the form's nonce before.
+
+**What goes in / what comes out.** `$id`, the Expo; `$was`, the Expo before the save (`[]` for a new one); and `$now`, after it, which it doesn't need. It reads the posted `cic_plan_tpl`. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_expo_created">
+  <Step lines="1-2">The name; `$now` is unused.</Step>
+  <Step lines="3-5">Only for a new Expo (`$was` empty) and a staff member ([`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can)): a later save of the Expo's details fires the same action with `$was` set and starts nothing.</Step>
+  <Step lines="6-9">The posted template, a whole number; stops for "No plan" or a template that isn't there now.</Step>
+  <Step lines="10-11">Starts the plan with [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start), as the signed-in staff member. A refusal is dropped; the Expo's Plan section then shows "Start plan".</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `46-event-plans` makes an Expo on the new Expo form with a template and reads the plan on the Expo's screen.
+
+**Related.** [`cic_plan_new_expo_field`](#fn-cic_plan_new_expo_field) draws the select.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_start_post" hash="e933e13d96">
+<Summary>Takes "Start plan" on an Expo's screen: starts the plan as the signed-in staff member, says what happened, and goes back to the screen.</Summary>
+
+**When it runs.** On `admin_post_cic_plan_start`, when [`cic_plan_expo_section`](#fn-cic_plan_expo_section)'s form is sent.
+
+**What goes in / what comes out.** Nothing goes in. It reads the posted `cic_plan_tpl` and `cic_plan_expo` (or `cic_plan_event`, which no form sends yet). It hands back nothing; it redirects and stops.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_start_post">
+  <Step lines="1-2">The name. Checks the nonce `cic_plan_start` first: a form without it, or with an old one, ends the request with WordPress's "link has expired" screen.</Step>
+  <Step lines="3-5">Without Manage relationships ([`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can)), stops with a 403.</Step>
+  <Step lines="6-9">The template, the Event and the Expo, each a whole number, and the plan started with [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start) for the Event when one was sent, else the Expo.</Step>
+  <Step lines="10-15">Keeps a notice for the next page with `cic_flash`: a refusal's field messages ("That template isn't there any more.", "This Expo already has a plan.") or its message; or "Plan started from \{template\}."</Step>
+  <Step lines="16-18">Goes back to the Event's edit screen, or the Expo's screen at its Plan section.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `46-event-plans` presses "Start plan" and reads "Plan started from E2E Plan Expo steps." and the steps. The plan start checks in `dev/checks.php` read that the nonce and the permission come before the start.
+
+**Related.** `cic_flash` is in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_box_add" hash="edf0480b03">

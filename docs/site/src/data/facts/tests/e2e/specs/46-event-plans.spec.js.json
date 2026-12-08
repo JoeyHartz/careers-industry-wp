@@ -72,5 +72,71 @@
     "name": "POST /wp-json/ci-e2e/v1/plan-tpl"
    }
   ]
+ },
+ "makeEvent": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of starting a plan"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/plan-event"
+   }
+  ]
+ },
+ "threeSteps": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of starting a plan"
+   }
+  ],
+  "calls": [
+   "makeTemplate"
+  ]
+ },
+ "me": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of starting a plan"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/admin.php?page=cic-relationships"
+   }
+  ]
+ },
+ "eventEditor": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of starting a plan"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/post.php or post-new.php?post_type=ci_event"
+   }
+  ]
+ },
+ "naming": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of starting a plan"
+   }
+  ]
  }
 }

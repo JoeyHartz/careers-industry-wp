@@ -356,7 +356,8 @@
    "careers-industry-core/inc/expo/expos.php#cic_expo_copy_packages",
    "careers-industry-core/inc/expo/schedule.php#cic_expo_copy_schedule",
    "careers-industry-core/inc/expo/schedule.php#cic_expo_entries",
-   "careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_defaults"
+   "careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_defaults",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_memo_reset"
   ],
   "reads": [
    {
@@ -395,6 +396,13 @@
     "kind": "transient",
     "name": "cic_expo_front",
     "note": "deleted through `cic_expo_save` and `cic_expo_package_save`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "cic_expo_saved",
+    "note": "$id, [] and the new Expo read again; heard by cic_plan_expo_created"
    }
   ]
  },
@@ -928,6 +936,11 @@
     "kind": "output",
     "name": "the New Expo form",
     "note": "`#expo-new`, with both copy boxes ticked when there is an Expo to copy"
+   },
+   {
+    "kind": "event",
+    "name": "cic_expo_new_fields",
+    "note": "inside the form, after the details; cic_plan_new_expo_field adds the Plan template select"
    }
   ]
  },
@@ -947,6 +960,7 @@
    "careers-industry-core/inc/expo/attendees.php#cic_expo_signup_close_ts",
    "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_close_ts",
    "cic_expo_details_rows",
+   "careers-industry-core/inc/relationships/admin.php#cic_plan_expo_section",
    "cic_expo_admin_review",
    "cic_expo_admin_program",
    "cic_expo_admin_pitches",

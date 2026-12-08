@@ -57,9 +57,14 @@
  "cic_plan_due": {
   "triggers": [
    {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_start, for each step"
+   },
+   {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "lifted and run by the \"Relationships: plan templates\" checks; nothing in the plugin calls it yet"
+    "note": "lifted and run by the \"Relationships: plan templates\" checks"
    }
   ],
   "calls": [
@@ -230,6 +235,80 @@
     "name": "plan_template_deleted",
     "note": "the name as detail, against 0"
    }
+  ]
+ },
+ "cic_plan_of": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "a second plan on an Event and on an Expo is refused"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_task_tpl",
+    "note": "of the oldest published task about the Event (cic_task_event) or Expo (cic_task_expo) that has one"
+   }
+  ]
+ },
+ "cic_plan_start": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/admin.php",
+    "note": "the Plan box save, the new Expo form listener and \"Start plan\""
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/rest.php",
+    "note": "POST rel/plans"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "three steps at -14, -1 and none on April 10, 2027"
+   }
+  ],
+  "calls": [
+   "cic_plan_template",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_plan_of",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "cic_plan_event_day",
+   "cic_plan_due",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_add"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "one open task per step, about the Event or Expo only, through cic_task_add"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_tpl, cic_task_step",
+    "note": "on every step"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_offset",
+    "note": "only for a step with days"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_check",
+    "note": "only for a step with a check"
+   }
+  ],
+  "assumes": [
+   "Refuses before it writes: a gone template (404 with fields.template), a gone Event or Expo (404), one with a plan (400 fields.plan).",
+   "Never calls cic_task_update, so no repeat or other side effect; calls cic_plan_verify at the end only when it is defined.",
+   "A refusal from cic_task_add part way leaves the steps before it as a plan."
   ]
  }
 }

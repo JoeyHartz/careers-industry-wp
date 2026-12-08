@@ -174,7 +174,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/), [Dates]
 **Related.** Uses `cic_expo_get`, `cic_expo_locked`, `cic_expo_save` and [`cic_expo_error_text`](#fn-cic_expo_error_text). Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_new" hash="21af99c881">
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_new" hash="49b6d42446">
 <Summary>Creates a new Expo from the New Expo form. When asked, it copies the Sponsorship Packages, the Spaces and the Schedule Entries of another Expo; with no entries copied, it adds Check-in and Career fair, and Lunch when 12:00 to 13:00 falls within the Expo's hours.</Summary>
 
 **When it runs.** When staff press Create Expo. [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `new_expo`.
@@ -191,12 +191,13 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/), [Dates]
   <Step lines="19-23">With Copy Spaces and the schedule ticked, `cic_expo_copy_schedule`, in `schedule.php`, copies the Spaces and the entries that aren't Program Items or the Review Event, at the same times on the new date.</Step>
   <Step lines="24-26">If the Expo still has no entries, `cic_expo_schedule_defaults`, in `schedule.php`, adds the defaults: Check-in and Career fair, and Lunch only when 12:00 to 13:00 falls within the hours. The comment on this line names all three.</Step>
   <Step lines="27-29">A Draft gets a reminder that it isn't on the site yet.</Step>
-  <Step lines="30-31">It hands back the result and the new ID.</Step>
+  <Step lines="30-31">Forgets the Expos this request remembered (`cic_expo_memo_reset`, in `expos.php`), and fires the action `cic_expo_saved` with the new ID, `[]` for the Expo before (there was none) and the new Expo read again. The Relationships module listens with [`cic_plan_expo_created`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_expo_created), which starts the Expo's plan when staff chose a Plan template on the form.</Step>
+  <Step lines="32-33">It hands back the result and the new ID.</Step>
 </Walkthrough>
 
-**If you changed this.** Each year's Expo starts from here. The end-to-end tests `24-expo-registrations` ("staff create an Expo, copying last year’s packages…"), `28-expo-program` ("a new Expo has three Fixed Entries", "New Expo copies Spaces and entries") and `30-expo-after` ("a new Expo copies the list…") cover it.
+**If you changed this.** Each year's Expo starts from here. The end-to-end tests `24-expo-registrations` ("staff create an Expo, copying last year’s packages…"), `28-expo-program` ("a new Expo has three Fixed Entries", "New Expo copies Spaces and entries"), `30-expo-after` ("a new Expo copies the list…") and `46-event-plans` ("an Expo starts its plan") cover it. The plan start checks in `dev/checks.php` read that `cic_expo_saved` fires after the memo is reset and before the return.
 
-**Related.** Uses [`cic_expo_details_in`](#fn-cic_expo_details_in), [`cic_expo_error_text`](#fn-cic_expo_error_text) and functions in `expos.php`, `schedule.php` and `survey.php`. Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
+**Related.** Uses [`cic_expo_details_in`](#fn-cic_expo_details_in), [`cic_expo_error_text`](#fn-cic_expo_error_text) and functions in `expos.php`, `schedule.php` and `survey.php`. Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions). Fires `cic_expo_saved`, heard by [`cic_plan_expo_created`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_expo_created).
 </Function>
 
 <Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_package" hash="4d6bea204a">

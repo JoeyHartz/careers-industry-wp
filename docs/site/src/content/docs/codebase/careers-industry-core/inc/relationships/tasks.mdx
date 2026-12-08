@@ -238,7 +238,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_due_line" hash="5aabf3cd41">
 <Summary>Says when a task is due, or when it was done: "Due today", "Due tomorrow", "Due Dec. 20", "Overdue since Dec. 3", "No due date" or "Done Dec. 5".</Summary>
 
-**When it runs.** When the Monday email lists a task ([`cic_task_mail_list`](/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_mail_list)) and when the Event edit screen's Tasks box lists one. The My tasks tab and the panels write the same line in JavaScript. The staff tasks checks in `dev/checks.php` run it.
+**When it runs.** When the Monday email lists a task ([`cic_task_mail_list`](/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_mail_list)) and when the Event edit screen's Plan box or an Expo's Plan section lists one ([`cic_plan_lines`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_lines)). The My tasks tab and the panels write the same line in JavaScript. The staff tasks checks in `dev/checks.php` run it.
 
 **What goes in / what comes out.** `$due`, `$status` (`open` or `done`), `$done_on` and `$today`. It hands back the line. It is a pure function.
 
@@ -471,7 +471,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_list" hash="29c261a297">
 <Summary>Lists tasks as rows, open ones by due date and those done in the last 30 days, filtered by owner, Event, Expo, Organization or Contact.</Summary>
 
-**When it runs.** On `GET /rel/tasks` (My tasks), in the Organization's and Contact's panels, in the Event edit screen's Tasks box, and in the Monday email and the calendar link.
+**When it runs.** On `GET /rel/tasks` (My tasks), in the Organization's and Contact's panels, in the Event edit screen's Plan box and an Expo's Plan section, and in the Monday email and the calendar link.
 
 **What goes in / what comes out.** `$q`: `owner` (an account ID, 0 for any), `none` (true for only open tasks whose owner isn't staff any more), and `event`, `expo`, `org` and `contact` (IDs, 0 for any). It hands back `[ 'open' => rows, 'done' => rows ]`: open ones by due date (no due date last), then ID; done ones done in the last 30 days, newest first, at most 50.
 

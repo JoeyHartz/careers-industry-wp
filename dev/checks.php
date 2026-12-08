@@ -4561,7 +4561,7 @@ check( 'plan templates: a step\'s checklist and links take a string before a lis
 check( 'plan templates: a template answers cic_plan_template() and uses, the count of cic_plan_uses()', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_template_answer' ), 'cic_plan_template( $id )' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_template_answer' ), "'uses' => count( cic_plan_uses( \$id ) )" ) );
 check( 'plan templates: the routes write as the signed-in staff member', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_template_add' ), 'cic_plan_save( 0, ' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_template_save' ), 'get_current_user_id()' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_template_delete' ), 'cic_rel_deleted( cic_plan_delete(' ) );
 
-// ---------- Relationships: starting an Event plan from a template (phase 7, Task 3) ----------
+// ---------- Relationships: starting an Event plan from a template ----------
 $psAdm   = "$core/relationships/admin.php";
 $psAdSrc = (string) file_get_contents( $psAdm );
 $psAdd   = fn_body( $psAdm, 'cic_task_event_box_add' );

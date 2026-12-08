@@ -291,6 +291,11 @@
         "kind": "test",
         "name": "tests/e2e/specs/45-staff-tasks.spec.js",
         "note": "the box is there with the permission and gone without it"
+      },
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/46-event-plans.spec.js",
+        "note": "titled Plan; gone without the permission"
       }
     ],
     "calls": [
@@ -299,12 +304,89 @@
     "sends": [
       {
         "kind": "output",
-        "name": "the Tasks box",
-        "note": "id cic-tasks, in the side column of the Event screen, drawn by cic_task_event_box"
+        "name": "the Plan box",
+        "note": "id cic-tasks (kept from phase 6), in the side column of the Event screen, drawn by cic_plan_box"
       }
     ]
   },
-  "cic_task_event_box": {
+  "cic_plan_step_rows": {
+    "calls": [
+      "careers-industry-core/inc/relationships/tasks.php#cic_task_row"
+    ],
+    "reads": [
+      {
+        "kind": "post",
+        "name": "ci_task",
+        "note": "every published task about the Event or Expo with a cic_task_tpl, any status, by ID"
+      }
+    ]
+  },
+  "cic_plan_lines": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/46-event-plans.spec.js",
+        "note": "steps and due lines, Other tasks, the line about no date"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/plans.php#cic_plan_of",
+      "cic_plan_step_rows",
+      "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
+      "careers-industry-core/inc/relationships/tasks.php#cic_task_due_line",
+      "careers-industry-core/inc/relationships/plans.php#cic_plan_event_day"
+    ],
+    "reads": [
+      {
+        "kind": "post",
+        "name": "the Event's or Expo's tasks",
+        "note": "plan steps of any status; other open tasks of every owner"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "\"Plan from {template}\" and the steps",
+        "note": "title, due line or \"Done {date}\", \"Ticked by the site\", owner; all escaped"
+      },
+      {
+        "kind": "output",
+        "name": "\"Other tasks\"",
+        "note": "the open tasks about it that are not plan steps"
+      },
+      {
+        "kind": "output",
+        "name": "\"Due dates are set when the Event has a date.\"",
+        "note": "with a plan and no event day; \"Expo\" for an Expo"
+      },
+      {
+        "kind": "output",
+        "name": "the link \"Change the plan in My tasks\"",
+        "note": "or \"Add and change tasks in My tasks\" with no plan; to admin.php?page=cic-relationships&tab=tasks&event={id} or &expo={id}"
+      }
+    ],
+    "assumes": [
+      "My tasks does not read &expo= yet, so the Expo section's link opens My tasks unfiltered until a later part of phase 7."
+    ]
+  },
+  "cic_plan_select": {
+    "calls": [
+      "careers-industry-core/inc/relationships/plans.php#cic_plan_templates"
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the select \"Start a plan from a template\"",
+        "note": "cic_plan_tpl, \"No plan\" first only when asked"
+      },
+      {
+        "kind": "output",
+        "name": "\"No plan templates yet. Make one under Relationships › Plan templates.\"",
+        "note": "with no templates; links to &tab=plans"
+      }
+    ]
+  },
+  "cic_plan_box": {
     "triggers": [
       {
         "kind": "hook",
@@ -313,31 +395,219 @@
       },
       {
         "kind": "test",
+        "name": "tests/e2e/specs/46-event-plans.spec.js",
+        "note": "a new Event with a template chosen"
+      },
+      {
+        "kind": "test",
         "name": "tests/e2e/specs/45-staff-tasks.spec.js",
-        "note": "empty box, then a task added from the link"
+        "note": "no plan, then a task added from the link"
       }
     ],
     "calls": [
-      "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
-      "careers-industry-core/inc/relationships/tasks.php#cic_task_due_line"
+      "careers-industry-core/inc/relationships/plans.php#cic_plan_of",
+      "careers-industry-core/inc/events/series.php#cic_event_series_members",
+      "careers-industry-core/inc/relationships/plans.php#cic_plan_template",
+      "cic_plan_select",
+      "cic_plan_lines"
     ],
     "reads": [
       {
-        "kind": "post",
-        "name": "the Event's open tasks",
-        "note": "every owner; through cic_task_list"
+        "kind": "post-meta",
+        "name": "cic_ev_series",
+        "note": "on a draft, for the preselect: the template of the first other Event of the Series with a plan"
       }
     ],
     "sends": [
       {
         "kind": "output",
-        "name": "the Event's open tasks, or \"No tasks for this Event yet.\"",
-        "note": "each title, due line and owner escaped"
+        "name": "the nonce cic_plan_box",
+        "note": "in the field cic_plan_box_nonce, only with no plan"
       },
       {
         "kind": "output",
-        "name": "the link \"Add and change tasks in My tasks\"",
-        "note": "to admin.php?page=cic-relationships&tab=tasks&event={id}"
+        "name": "\"The steps are added when you save the Event.\"",
+        "note": "under the select"
+      }
+    ]
+  },
+  "cic_plan_box_save": {
+    "triggers": [
+      {
+        "kind": "hook",
+        "name": "save_post_ci_event",
+        "note": "priority 20, after the Details box's save at 10"
+      },
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/46-event-plans.spec.js",
+        "note": "Save draft of a new Event, twice"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+      "careers-industry-core/inc/relationships/plans.php#cic_plan_template",
+      "careers-industry-core/inc/relationships/plans.php#cic_plan_of",
+      "careers-industry-core/inc/relationships/plans.php#cic_plan_start"
+    ],
+    "reads": [
+      {
+        "kind": "request",
+        "name": "cic_plan_box_nonce"
+      },
+      {
+        "kind": "request",
+        "name": "cic_plan_tpl",
+        "note": "the template chosen, 0 for No plan"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "post",
+        "name": "ci_task",
+        "note": "the plan's tasks, through cic_plan_start"
+      }
+    ],
+    "assumes": [
+      "Skips autosaves and revisions, then checks the cic_plan_box nonce and cic_rel_can() before it starts a plan."
+    ]
+  },
+  "cic_plan_expo_section": {
+    "triggers": [
+      {
+        "kind": "call",
+        "name": "careers-industry-core/inc/expo/admin.php",
+        "note": "cic_expo_admin_expo, right after Details"
+      },
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/46-event-plans.spec.js",
+        "note": "\"Start plan\", and gone without the permission"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+      "careers-industry-core/inc/relationships/plans.php#cic_plan_of",
+      "cic_plan_select",
+      "cic_plan_lines"
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the Plan section",
+        "note": "#expo-plan-h and #expo-plan; nothing without Manage relationships"
+      },
+      {
+        "kind": "output",
+        "name": "the form \"Start plan\"",
+        "note": "to admin-post.php, action cic_plan_start, nonce cic_plan_start, cic_plan_expo"
+      }
+    ]
+  },
+  "cic_plan_new_expo_field": {
+    "triggers": [
+      {
+        "kind": "hook",
+        "name": "cic_expo_new_fields",
+        "note": "fired inside the new Expo form"
+      },
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/46-event-plans.spec.js",
+        "note": "an Expo made with a template; gone without the permission"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+      "careers-industry-core/inc/relationships/plans.php#cic_plan_templates"
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the select \"Plan template\"",
+        "note": "cic_plan_tpl (#expo-new-plan), \"No plan\" first; nothing without the permission or templates"
+      }
+    ]
+  },
+  "cic_plan_expo_created": {
+    "triggers": [
+      {
+        "kind": "hook",
+        "name": "cic_expo_saved",
+        "note": "from cic_expo_do_new with $was []"
+      },
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/46-event-plans.spec.js",
+        "note": "the new Expo form with a template"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+      "careers-industry-core/inc/relationships/plans.php#cic_plan_template",
+      "careers-industry-core/inc/relationships/plans.php#cic_plan_start"
+    ],
+    "reads": [
+      {
+        "kind": "request",
+        "name": "cic_plan_tpl",
+        "note": "the new Expo form's nonce was checked by cic_expo_admin_actions"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "post",
+        "name": "ci_task",
+        "note": "the plan's tasks, through cic_plan_start"
+      }
+    ]
+  },
+  "cic_plan_start_post": {
+    "triggers": [
+      {
+        "kind": "hook",
+        "name": "admin_post_cic_plan_start"
+      },
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/46-event-plans.spec.js",
+        "note": "\"Start plan\" on an Expo"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+      "careers-industry-core/inc/relationships/plans.php#cic_plan_start",
+      "careers-industry-core/inc/helpers.php#cic_flash",
+      "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url"
+    ],
+    "reads": [
+      {
+        "kind": "request",
+        "name": "_wpnonce",
+        "note": "cic_plan_start"
+      },
+      {
+        "kind": "request",
+        "name": "cic_plan_tpl, cic_plan_expo, cic_plan_event"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "post",
+        "name": "ci_task",
+        "note": "the plan's tasks, through cic_plan_start"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "a notice",
+        "note": "\"Plan started from {template}.\" or the refusal"
+      },
+      {
+        "kind": "redirect",
+        "name": "the Expo's screen at #expo-plan-h",
+        "note": "or the Event's edit screen"
       }
     ]
   }
