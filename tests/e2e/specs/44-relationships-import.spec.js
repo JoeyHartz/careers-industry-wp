@@ -1378,4 +1378,65 @@ test.describe('plan template steps', () => {
     expect(result.counts).toEqual(plan.counts);
     expect(await getTemplate(request, id)).toEqual(before);
   });
+
+  test('a template keeps a step owner who left staff', async ({ page, request }) => {
+    await login(page, 'admin');
+    await givePermission(page);
+    const gone = await (await request.post(R + 'task-staff', { data: {} })).json();
+    const id = await makeTemplate(request, 'Former', [{ title: 'Theirs', owner: gone.id }, { title: 'Open', notes: 'Before' }]);
+    expect((await (await request.post(R + 'task-revoke', { data: { id: gone.id } })).json()).ok).toBe(true);
+    try {
+      const before = await getTemplate(request, id);
+      // the export re-imports unchanged, the former owner's email included
+      const [csv] = await exportSteps(page, ['E2E Plan Former']);
+      expect(parseCsv(csv)[1][4]).toBe(gone.email);
+      expect((await preview(page, 'steps', csv, 1)).counts).toEqual({ added: 0, updated: 0, skipped: 2, problems: 0 });
+      // (a) a steps file adds a step to the template
+      const file = toCsv([['template', 'title', 'notes'], ['E2E Plan Former', 'Added', 'From a file']]);
+      const [plan, result] = await importFile(page, 'steps', file);
+      expect(plan.counts, JSON.stringify(plan.rows)).toEqual({ added: 1, updated: 0, skipped: 0, problems: 0 });
+      expect(result.counts, JSON.stringify(result.rows)).toEqual(plan.counts);
+      const added = await getTemplate(request, id);
+      expect(added.steps.map((s) => [s.title, s.owner])).toEqual([['Theirs', gone.id], ['Open', 0], ['Added', 0]]);
+      // (b) the template route saves another step's notes, keeping the owner
+      const steps = added.steps.map((s) => (s.title === 'Open' ? { ...s, notes: 'After' } : s));
+      const r = await rel(page, 'POST', 'templates/' + id, { steps });
+      expect(r.status(), await r.text()).toBe(200);
+      const saved = await getTemplate(request, id);
+      expect(saved.steps.map((s) => [s.key, s.owner, s.notes])).toEqual(added.steps.map((s) => [s.key, s.owner, s.title === 'Open' ? 'After' : s.notes]));
+      expect(saved.steps[0].key).toBe(before.steps[0].key);
+      // a new step or a changed owner still has to be staff
+      const bad = await rel(page, 'POST', 'templates/' + id, { steps: [...saved.steps, { title: 'Also theirs', owner: gone.id }] });
+      expect(bad.status()).toBe(400);
+      expect((await bad.json()).data.fields.steps).toBe('Choose a staff member with Manage relationships.');
+      const moved = await rel(page, 'POST', 'templates/' + id, { steps: saved.steps.map((s) => (s.title === 'Open' ? { ...s, owner: gone.id } : s)) });
+      expect(moved.status()).toBe(400);
+      expect(await getTemplate(request, id)).toEqual(saved);
+    } finally {
+      expect((await (await request.post(R + 'task-revoke', { data: { id: gone.id, manage: true } })).json()).ok).toBe(true);
+    }
+  });
+
+  test('a template has at most 100 steps, in the preview too', async ({ page, request }) => {
+    await login(page, 'admin');
+    await givePermission(page);
+    const id = await makeTemplate(request, 'Full', Array.from({ length: 98 }, (_, i) => ({ title: `Step ${i + 1}` })));
+    const file = toCsv([['template', 'title'], ['E2E Plan Full', 'Step 99'], ['E2E Plan Full', 'Step 100'], ['E2E Plan Full', 'Step 101'], ['E2E Plan Full', 'Step 1']]);
+    const [plan, result] = await importFile(page, 'steps', file);
+    expect(plan.rows.map((r) => [r.status, r.problems])).toEqual([
+      ['added', []],
+      ['added', []],
+      ['problem', ['A template can have at most 100 steps.']],
+      ['skipped', []],
+    ]);
+    expect(result.counts).toEqual(plan.counts);
+    expect((await getTemplate(request, id)).steps).toHaveLength(100);
+  });
+
+  test('a step row\'s name keeps every character', async ({ page }) => {
+    await login(page, 'admin');
+    await givePermission(page);
+    const plan = await preview(page, 'steps', toCsv([['template', 'title'], ['E2E Plan Menú', ''], ['', 'Café'], ['E2E Plan Menú', 'Déjà vu']]));
+    expect(plan.rows.map((r) => r.name)).toEqual(['E2E Plan Menú', 'Café', 'E2E Plan Menú › Déjà vu']);
+  });
 });
