@@ -81,13 +81,13 @@ The rest is wrapped in a function that runs straight away:
 **What goes in / what comes out.** `t`, a task row. It hands back markup, or an empty string for a task with none of these.
 
 <Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="relTaskDetail">
-  <Step lines="1-2">The name and the plan, if the task is a step.</Step>
-  <Step lines="3-5">"Step in the \{template\} plan" and, when the step has a check, "Ticks itself when \{check, lowercased\}."</Step>
-  <Step lines="6">"Ticked by the site" when the site ticked the step itself.</Step>
-  <Step lines="7-9">Each checklist item as a checkbox labelled with its text. `data-check` holds the task's ID and `data-i` the item's place, which [`tick`](#fn-tick) reads.</Step>
-  <Step lines="10-12">Each link as `<a href rel="noopener noreferrer" target="_blank">`, labelled with its label or its address. A link that doesn't start with http:// or https:// is left out, whatever the site sent.</Step>
-  <Step lines="13-14">The checklist and the links as lists.</Step>
-  <Step lines="15-16">Hands back the markup.</Step>
+  <Step lines="1-3">The name and the plan, if the task is a step.</Step>
+  <Step lines="4-6">"Step in the \{template\} plan" and, when the step has a check, "Ticks itself when \{check, lowercased\}."</Step>
+  <Step lines="7">"Ticked by the site" when the site ticked the step itself.</Step>
+  <Step lines="8-10">Each checklist item as a checkbox labelled with its text. `data-check` holds the task's ID and `data-i` the item's place, which [`tick`](#fn-tick) reads.</Step>
+  <Step lines="11-13">Each link as `<a href rel="noopener noreferrer" target="_blank">`, labelled with its label or its address. A link that doesn't start with http:// or https:// is left out, whatever the site sent.</Step>
+  <Step lines="14-15">The checklist and the links as lists.</Step>
+  <Step lines="16-17">Hands back the markup.</Step>
 </Walkthrough>
 
 **If you changed this.** Every value goes through `relEsc`, so `<img src=x onerror=alert(1)>` in an item shows as text. `dev/checks.php` lifts and runs it; spec 46 ticks an item and follows a link.
@@ -214,12 +214,12 @@ The rest is wrapped in a function that runs straight away:
 **What goes in / what comes out.** Nothing goes in, and nothing comes back.
 
 <Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="drawControls">
-  <Step lines="1-2">The name. Finds the select and the Event line.</Step>
-  <Step lines="3-4">Sets the select to the state's choice (`all` when the address named an Event).</Step>
-  <Step lines="5">With an Expo filter, "Showing tasks for \{Expo title\}." (or "one Expo" when it isn't in the list) and a link-styled button "Show tasks for every Expo"; without one that line is hidden and emptied.</Step>
-  <Step lines="6">With no Event filter the line is hidden and emptied.</Step>
-  <Step lines="6-8">Otherwise "Showing tasks for \{Event title\}." (or "one Event" when it isn't in the list), and a link-styled button "Show tasks for every Event". The title goes through `relEsc`.</Step>
-  <Step lines="9">The end of the function.</Step>
+  <Step lines="1-2">The name. Finds the select and the Event and Expo lines.</Step>
+  <Step lines="3">Sets the select to the state's choice (`all` when the address named an Event).</Step>
+  <Step lines="4-8">With an Expo filter, "Showing tasks for \{Expo title\}." (or "one Expo" when it isn't in the list) and a link-styled button "Show tasks for every Expo"; without one that line is hidden and emptied.</Step>
+  <Step lines="9-10">With no Event filter the line is hidden and emptied.</Step>
+  <Step lines="11-13">Otherwise "Showing tasks for \{Event title\}." (or "one Event" when it isn't in the list), and a link-styled button "Show tasks for every Event". The title goes through `relEsc`.</Step>
+  <Step lines="14">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Spec 45 reads this line after following the link from an Event.
@@ -227,7 +227,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Uses [`eventById`](#fn-eventById) and [`expoById`](#fn-expoById). Called by [`show`](#fn-show), [`all-events`](#fn-all-events) and [`all-expos`](#fn-all-expos).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-tasks.js" name="drawAdd" hash="33070b4d31">
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="drawAdd" hash="849ddbb264">
 <Summary>Shows or hides the add form, which is the shared task form with the Event and Expo selects and the filtered Event and Expo chosen.</Summary>
 
 **When it runs.** When "Add task" or its Cancel is chosen, after a task is added, and when the Event filter is cleared.
@@ -249,7 +249,7 @@ The rest is wrapped in a function that runs straight away:
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-tasks.js" name="about" hash="5a779b8724">
-<Summary>Writes what a task is about: the Event as a link to its edit screen, the Organization and the Contact as buttons that open their panels.</Summary>
+<Summary>Writes what a task is about: the Event and the Expo as links to their edit screens, the Organization and the Contact as buttons that open their panels.</Summary>
 
 **When it runs.** In [`row`](#fn-row), for each task.
 
@@ -439,7 +439,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Calls [`drawList`](#fn-drawList) and [`say`](#fn-say), and `cicRel.api` from [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api). Called by [`show`](#fn-show) and by every action.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-tasks.js" name="tick" hash="96fa635782">
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="tick" hash="4258888c21">
 <Summary>Saves a checklist item as soon as its checkbox is ticked or cleared.</Summary>
 
 **When it runs.** When the change listener sees a checkbox with `data-check`.
@@ -449,13 +449,14 @@ The rest is wrapped in a function that runs straight away:
 <Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="tick">
   <Step lines="1-2">The name. Reads the task's ID and the item's place from the box.</Step>
   <Step lines="3-4">Finds the task among the open and done rows; stops if the task or the item isn't there.</Step>
-  <Step lines="5">Builds the whole checklist, with this item as the box now is.</Step>
-  <Step lines="6-7">Posts it to `POST rel/tasks/\{id\}`. A refusal puts the box back as it was.</Step>
-  <Step lines="8-9">Says "Saved.", loads the list again and puts the focus back on the same box.</Step>
-  <Step lines="10-11">The end of the function.</Step>
+  <Step lines="5-9">Builds the whole checklist from the task's checkboxes as they are on the screen now, not from the row the list was last drawn with, so an item ticked a moment ago, before its save was answered, isn't lost.</Step>
+  <Step lines="10">Turns the task's checkboxes off until the save is answered.</Step>
+  <Step lines="11-12">Posts the checklist to `POST rel/tasks/\{id\}`. A refusal puts the box back as it was and turns them on again.</Step>
+  <Step lines="13-14">Says "Saved.", loads the list again (which draws fresh, enabled boxes) and puts the focus back on the same box.</Step>
+  <Step lines="15-16">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The route takes the whole checklist, so two people ticking different items at once can overwrite each other: the later save wins. Spec 46 ticks an item and reloads.
+**If you changed this.** The route takes the whole checklist, so two people ticking different items at once can overwrite each other: the later save wins. One person ticking quickly can't: the boxes are off while a save is out. Spec 46 ticks an item and reloads.
 
 **Related.** Uses [`send`](#fn-send), [`say`](#fn-say) and [`load`](#fn-load). Reads the markup of [`relTaskDetail`](#fn-relTaskDetail).
 </Function>
@@ -730,14 +731,14 @@ The rest is wrapped in a function that runs straight away:
 <Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="show">
   <Step lines="1">The name.</Step>
   <Step lines="2-3">The first time only: draws the frame.</Step>
-  <Step lines="5">When the address ends in `#task-{id}` (a link to one task), starts on Everyone, so the task opens whoever it is assigned to; [`load`](#fn-load) then opens its edit form.</Step>
-  <Step lines="6">Reads `event` from the address (`&event=12`).</Step>
-  <Step lines="7">With an Event, filters to it and shows everyone's tasks for it, so the Event's other tasks aren't hidden.</Step>
-  <Step lines="8">The same for `expo` (`&expo=3`, the link from an Expo's Plan section).</Step>
-  <Step lines="8-9">Draws the controls to match.</Step>
-  <Step lines="10">Shows or hides the calendar section ([`drawFeed`](#fn-drawFeed)), every time the tab is opened.</Step>
-  <Step lines="11">Loads the tasks, every time the tab is opened.</Step>
-  <Step lines="12">The end of the function.</Step>
+  <Step lines="4-5">When the address ends in `#task-{id}` (a link to one task), starts on Everyone, so the task opens whoever it is assigned to; [`load`](#fn-load) then opens its edit form.</Step>
+  <Step lines="6-7">Reads `event` (`&event=12`) and `expo` (`&expo=3`) from the address.</Step>
+  <Step lines="8">With an Event, filters to it and shows everyone's tasks for it, so the Event's other tasks aren't hidden.</Step>
+  <Step lines="9">The same for `expo` (`&expo=3`, the link from an Expo's Plan section).</Step>
+  <Step lines="10-11">Draws the controls to match.</Step>
+  <Step lines="12">Shows or hides the calendar section ([`drawFeed`](#fn-drawFeed)), every time the tab is opened.</Step>
+  <Step lines="13">Loads the tasks, every time the tab is opened.</Step>
+  <Step lines="14">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The script loads after `relationships.js`, which may already have opened the tab from the address (`&tab=tasks`), so it shows itself when it finds its panel open. Spec 45 opens another person's task by its `#task-{id}` link.
