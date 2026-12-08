@@ -747,7 +747,7 @@ test('add a task for an Event from its edit screen’s link', async ({ page, req
     return page.locator('#cic-tasks');
   };
   let tasks = await box();
-  await expect(tasks).toContainText('No tasks for this Event yet.');
+  await expect(tasks).not.toContainText('Other tasks'); // the Plan box (phase 7): no tasks about it yet
   const href = await tasks.getByRole('link', { name: 'Add and change tasks in My tasks' }).getAttribute('href');
   expect(href).toMatch(new RegExp(`page=cic-relationships&tab=tasks&event=${ev}$`));
   await page.goto(href);

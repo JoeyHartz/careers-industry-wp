@@ -4879,8 +4879,9 @@ add_action(
 		);
 		// Spec 46 (Event plans and templates). Test templates are named "E2E Plan …", test Events "E2E Plan Event …", test
 		// Expos "E2E Plan Expo …". plan-reset POST: deletes the ci_plan_tpl posts named "E2E Plan …", the ci_tasks titled
-		// "E2E Plan …" or about those Events or Expos, those Events, and those Expo rows with their Table Registrations and
-		// Review Events (reviewers, sessions, waitlist and answers too); then runs task-reset; { deleted } (tasks).
+		// "E2E Plan …" or about those Events or Expos, those Events, and those Expo rows with their Table Registrations,
+		// Sponsorship Packages, Spaces, Schedule Entries and Review Events (reviewers, sessions, waitlist and answers too);
+		// then runs task-reset; { deleted } (tasks).
 		// plan-expo POST { title?, start? (Y-m-d, default in 30 days), status? (draft) }: an Expo "E2E Plan Expo {title}" at
 		// 10 am to 4 pm in cic_ev_tz() through cic_expo_save(); { id }, or its refusal. plan-event POST { title?, start? (Y-m-d,
 		// or empty for no date), status? (draft or publish, default draft), signup?, booking? }: a ci_event "E2E Plan Event
@@ -4941,7 +4942,9 @@ add_action(
 							$wpdb->query( $wpdb->prepare( "DELETE x FROM {$rt[ $k ]} x JOIN {$rt['events']} e ON e.id = x.event_id WHERE e.uid = %s", $uid ) );
 						}
 						$wpdb->delete( $rt['events'], [ 'uid' => $uid ] );
-						$wpdb->delete( $et['regs'], [ 'expo_id' => $id ] );
+						foreach ( [ 'regs', 'packages', 'spaces', 'entries' ] as $k ) { // the new Expo form and the Expo screen make packages, Spaces and entries
+							$wpdb->delete( $et[ $k ], [ 'expo_id' => $id ] );
+						}
 						$wpdb->delete( $et['expos'], [ 'id' => $id ] );
 						// phpcs:enable
 					}

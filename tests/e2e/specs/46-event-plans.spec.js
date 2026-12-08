@@ -2,13 +2,14 @@
 // the templates ("E2E Plan …"), Events ("E2E Plan Event …"), Expos ("E2E Plan Expo …") and tasks this spec makes, then
 // runs task-reset, which takes Manage relationships from the admin.
 const { test, expect } = require('@playwright/test');
-const { login, restNonce } = require('../helpers');
+const { login, restNonce, mail, clearMail, runCron } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
 const R = '/wp-json/ci-e2e/v1/';
 const REL = '/wp-json/ci/v1/rel/';
 const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=perms';
+const EXPO_ADMIN = '/wp-admin/admin.php?page=cic-events&tab=expo';
 
 test.beforeAll(async ({ request }) => {
   await request.post(R + 'plan-reset');
@@ -113,6 +114,7 @@ test('template routes refuse anyone without Manage relationships', async ({ page
     ['POST', 'templates', { title: 'E2E Plan nope', steps: [] }],
     ['POST', 'templates/' + id, { title: 'E2E Plan nope' }],
     ['DELETE', 'templates/' + id],
+    ['POST', 'plans', { template: id, event: 1 }],
   ];
   for (const [method, path, data] of calls) {
     const out = await request.fetch(REL + path, { method, data, failOnStatusCode: false });
@@ -210,4 +212,233 @@ test('templates are never public', async ({ request }) => {
   expect(await (await request.get('/wp-json/wp/v2/search?search=numbatglade')).json()).toEqual([]);
   expect((await request.get('/wp-json/wp/v2/ci_plan_tpl')).status()).toBe(404);
   expect((await request.get('/wp-sitemap-posts-ci_plan_tpl-1.xml')).status()).toBe(404);
+});
+
+// ---------- Starting a plan (Task 3) ----------
+
+/** Makes an Event "E2E Plan Event {title}" through plan-event; its ID. */
+async function makeEvent(request, data) {
+  const r = await request.post(R + 'plan-event', { data });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  return (await r.json()).id;
+}
+
+/** A template of three steps: 14 days before (assigned to owner), the day before (no owner, checklist A, B) and no date. */
+async function threeSteps(request, title, owner, words = {}) {
+  return makeTemplate(request, {
+    title,
+    steps: [
+      { title: words.a || 'E2E Plan book the room', offset: -14, owner },
+      { title: words.b || 'E2E Plan print badges', offset: -1, checklist: [words.item || 'A', 'B'] },
+      { title: words.c || 'E2E Plan thank everyone' },
+    ],
+  });
+}
+
+/** The signed-in staff member's user ID, as the Relationships page knows it. */
+async function me(page) {
+  await page.goto('/wp-admin/admin.php?page=cic-relationships');
+  return page.evaluate(() => window.cicRel.me);
+}
+
+test('starting a plan copies the template’s steps', async ({ page, request }) => {
+  await request.post(R + 'plan-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const admin = await me(page);
+  const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+  const tpl = await threeSteps(request, 'Workshop', staff.id);
+  const keys = (await (await request.get(R + 'plan-tpl?id=' + tpl)).json()).steps.map((s) => s.key);
+  const ev = await makeEvent(request, { title: 'Workshop', start: '2027-04-10' });
+
+  const out = await relOk(page, 'POST', 'plans', { template: tpl, event: ev }, 201);
+  expect(out.tasks.map((t) => [t.title, t.status, t.due, t.event, t.expo, t.org, t.contact, t.owner])).toEqual([
+    ['E2E Plan book the room', 'open', '2027-03-27', ev, 0, 0, 0, staff.id],
+    ['E2E Plan print badges', 'open', '2027-04-09', ev, 0, 0, 0, admin],
+    ['E2E Plan thank everyone', 'open', '', ev, 0, 0, 0, admin],
+  ]);
+  expect(out.tasks.map((t) => t.plan)).toEqual([
+    { template: tpl, templateName: 'E2E Plan Workshop', step: keys[0], offset: -14, check: '', checkLabel: '' },
+    { template: tpl, templateName: 'E2E Plan Workshop', step: keys[1], offset: -1, check: '', checkLabel: '' },
+    { template: tpl, templateName: 'E2E Plan Workshop', step: keys[2], offset: null, check: '', checkLabel: '' },
+  ]);
+  expect(out.tasks[1].checklist).toEqual([{ t: 'A', done: false }, { t: 'B', done: false }]);
+  expect(out.tasks.every((t) => !t.auto && t.repeat === null)).toBeTruthy();
+
+  // one plan per Event
+  const again = await rel(page, 'POST', 'plans', { template: tpl, event: ev });
+  expect(again.status()).toBe(400);
+  expect((await again.json()).data.fields.plan).toBe('This Event already has a plan.');
+  expect((await relOk(page, 'GET', 'tasks?who=all&event=' + ev)).open).toHaveLength(3);
+
+  // a template or an Event that isn't there
+  const noTpl = await rel(page, 'POST', 'plans', { template: 999999, event: ev });
+  expect(noTpl.status()).toBe(404);
+  const noTplBody = await noTpl.json();
+  expect(noTplBody.code).toBe('cic_rel_missing');
+  expect(noTplBody.data.fields.template).toBe('That template isn’t there any more.');
+  const noEv = await rel(page, 'POST', 'plans', { template: tpl, event: 999999 });
+  expect(noEv.status()).toBe(404);
+  expect((await noEv.json()).code).toBe('cic_rel_missing');
+});
+
+/** Opens an Event's editor (new when id is 0) with the boxes showing, as spec 33 does. */
+async function eventEditor(page, id = 0) {
+  await page.goto(id ? `/wp-admin/post.php?post=${id}&action=edit` : '/wp-admin/post-new.php?post_type=ci_event');
+  await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
+  await page.evaluate(() => { const p = wp.data.dispatch('core/preferences'); p && p.set('core/edit-post', 'welcomeGuide', false); });
+  const date = page.locator('#cic-ev-date');
+  if (!(await date.isVisible())) {
+    const toggle = page.getByRole('button', { name: /Meta Boxes/ }).first();
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+  }
+  await expect(date).toBeVisible();
+}
+
+test('a new Event starts its plan from the Plan box', async ({ page, request }) => {
+  await request.post(R + 'plan-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const tpl = await threeSteps(request, 'Box', 0);
+
+  await eventEditor(page);
+  const box = page.locator('#cic-tasks');
+  await expect(box.locator('h2')).toHaveText('Plan');
+  await expect(box.getByLabel('Start a plan from a template')).toHaveValue('0');
+  await expect(box.locator('#cic-plan-tpl option').first()).toHaveText('No plan');
+  await expect(box).toContainText('The steps are added when you save the Event.');
+  await page.evaluate(() => wp.data.dispatch('core/editor').editPost({ title: 'E2E Plan Event box' }));
+  await page.fill('#cic-ev-date', '2027-04-10');
+  await page.fill('#cic-ev-from', '16:00');
+  await page.fill('#cic-ev-to', '17:00');
+  await box.getByLabel('Start a plan from a template').selectOption(String(tpl));
+  await page.locator('.editor-header, .edit-post-header').getByRole('button', { name: 'Save draft' }).click();
+  await page.waitForFunction(() => !wp.data.select('core/editor').isSavingPost() && !wp.data.select('core/edit-post').isSavingMetaBoxes());
+  const ev = await page.evaluate(() => wp.data.select('core/editor').getCurrentPostId());
+
+  await eventEditor(page, ev);
+  await expect(box).toContainText('Plan from E2E Plan Box');
+  const steps = box.locator('.cic-plan-steps li');
+  await expect(steps).toHaveCount(3);
+  await expect(steps.nth(0)).toContainText('E2E Plan book the room');
+  await expect(steps.nth(0)).toContainText('Due March 27, 2027. Assigned to');
+  await expect(steps.nth(1)).toContainText('Due April 9, 2027');
+  await expect(steps.nth(2)).toContainText('E2E Plan thank everyone');
+  await expect(steps.nth(2)).toContainText('No due date');
+  await expect(box.locator('select')).toHaveCount(0); // one plan per Event
+  await expect(box.getByRole('link', { name: 'Change the plan in My tasks' })).toHaveAttribute('href', new RegExp(`tab=tasks&event=${ev}$`));
+  expect((await relOk(page, 'GET', 'tasks?who=all&event=' + ev)).open.map((t) => t.title)).toEqual(['E2E Plan book the room', 'E2E Plan print badges', 'E2E Plan thank everyone']);
+
+  // a task about the Event that isn't a step is under Other tasks; saving again adds nothing
+  await relOk(page, 'POST', 'tasks', { title: 'E2E Plan call the caterer', event: ev }, 201);
+  await eventEditor(page, ev);
+  await expect(box.locator('.cic-plan-others li')).toHaveCount(1);
+  await expect(box.locator('.cic-plan-others')).toContainText('E2E Plan call the caterer');
+  await page.locator('.editor-header, .edit-post-header').getByRole('button', { name: 'Save draft' }).click();
+  await page.waitForFunction(() => !wp.data.select('core/editor').isSavingPost() && !wp.data.select('core/edit-post').isSavingMetaBoxes());
+  expect((await relOk(page, 'GET', 'tasks?who=all&event=' + ev)).open).toHaveLength(4);
+
+  // an Event with no date: no due dates, and the box says so
+  const undated = await makeEvent(request, { title: 'undated', start: '' });
+  await relOk(page, 'POST', 'plans', { template: tpl, event: undated }, 201);
+  await eventEditor(page, undated);
+  await expect(box).toContainText('Due dates are set when the Event has a date.');
+  await expect(box.locator('.cic-plan-steps li').nth(0)).toContainText('No due date');
+
+  // without Manage relationships the box isn't there
+  await request.post(R + 'task-reset');
+  await eventEditor(page, ev);
+  await expect(page.locator('#cic-tasks')).toHaveCount(0);
+});
+
+test('an Expo starts its plan', async ({ page, request }) => {
+  await request.post(R + 'plan-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const tpl = await threeSteps(request, 'Expo steps', 0);
+
+  // from the new Expo form
+  await page.goto(EXPO_ADMIN + '&new=1');
+  await expect(page.locator('#expo-new-plan option').first()).toHaveText('No plan');
+  await page.fill('#expo-title', 'E2E Plan Expo Form');
+  await page.fill('#expo-date', '2027-03-11');
+  for (const box of await page.locator('input[name="copy"], input[name="copy_schedule"]').all()) await box.uncheck();
+  await page.getByLabel('Plan template').selectOption(String(tpl));
+  await Promise.all([page.waitForNavigation(), page.getByRole('button', { name: 'Create Expo' }).click()]);
+  await expect(page.locator('.notice-success')).toContainText('Created E2E Plan Expo Form.');
+  const section = page.locator('#expo-plan');
+  await expect(page.locator('#expo-plan-h')).toHaveText('Plan');
+  await expect(section).toContainText('Plan from E2E Plan Expo steps');
+  await expect(section.locator('.cic-plan-steps li')).toHaveCount(3);
+  await expect(section.locator('.cic-plan-steps li').nth(0)).toContainText('Due Feb. 25, 2027');
+  await expect(section.locator('button', { hasText: 'Start plan' })).toHaveCount(0);
+  const formExpo = Number(new URL(page.url()).searchParams.get('expo'));
+  expect((await relOk(page, 'GET', 'tasks?who=all&expo=' + formExpo)).open.map((t) => [t.title, t.due, t.event])).toEqual([
+    ['E2E Plan book the room', '2027-02-25', 0],
+    ['E2E Plan print badges', '2027-03-10', 0],
+    ['E2E Plan thank everyone', '', 0],
+  ]);
+
+  // on an Expo made without one, Start plan
+  const expo = await makeExpo(request, { title: 'Later', start: '2027-04-08' });
+  await page.goto(EXPO_ADMIN + '&expo=' + expo);
+  await expect(section.locator('#expo-plan-tpl option[value="0"]')).toHaveCount(0);
+  await section.getByLabel('Start a plan from a template').selectOption(String(tpl));
+  await Promise.all([page.waitForNavigation(), section.getByRole('button', { name: 'Start plan' }).click()]);
+  await expect(page.locator('.notice-success')).toContainText('Plan started from E2E Plan Expo steps.');
+  await expect(section.locator('.cic-plan-steps li')).toHaveCount(3);
+  await expect(section.locator('.cic-plan-steps li').nth(1)).toContainText('Due April 7, 2027');
+  await expect(section.getByRole('link', { name: 'Change the plan in My tasks' })).toHaveAttribute('href', new RegExp(`tab=tasks&expo=${expo}$`));
+  const again = await rel(page, 'POST', 'plans', { template: tpl, expo });
+  expect(again.status()).toBe(400);
+  expect((await again.json()).data.fields.plan).toBe('This Expo already has a plan.');
+
+  // without Manage relationships, no Plan section and no select on the new Expo form
+  await request.post(R + 'task-reset');
+  await page.goto(EXPO_ADMIN + '&expo=' + expo);
+  await expect(page.locator('#expo-plan-h')).toHaveCount(0);
+  await expect(page.locator('#expo-plan')).toHaveCount(0);
+  await page.goto(EXPO_ADMIN + '&new=1');
+  await expect(page.locator('#expo-new-plan')).toHaveCount(0);
+});
+
+test('plans are never public', async ({ page, request }) => {
+  await request.post(R + 'plan-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
+  // each word is in one place only, so a hit on any of them shows
+  const words = { a: 'E2E Plan step platypusquest', b: 'E2E Plan step bilbyharbor', c: 'E2E Plan step dunnartmoss', item: 'E2E Plan item echidnafern' };
+  const tpl = await threeSteps(request, 'public check', staff.id, words);
+  const ev = await makeEvent(request, { title: 'public check', start: '2027-04-10', status: 'publish', signup: true });
+  await relOk(page, 'POST', 'plans', { template: tpl, event: ev }, 201);
+  const expo = await makeExpo(request, { title: 'public check', start: '2027-05-06', status: 'published' });
+  await relOk(page, 'POST', 'plans', { template: tpl, expo }, 201);
+  const secret = [words.a, words.b, words.c, words.item, 'E2E Plan public check'];
+
+  const link = (await (await request.post(R + 'expo-page')).json()).link;
+  try {
+    for (const url of [`/?post_type=ci_event&p=${ev}`, '/site-calendar.ics', '/?ci_calendar=1', link, '/feed/', '/?s=platypusquest', '/?s=echidnafern', '/wp-json/wp/v2/search?search=platypusquest']) {
+      const text = await (await request.get(url)).text();
+      for (const w of secret) expect(text, url).not.toContain(w);
+    }
+    expect(await (await request.get(`/?post_type=ci_event&p=${ev}`)).text()).toContain('E2E Plan Event public check'); // the page itself is there
+    expect(await (await request.get('/site-calendar.ics')).text()).toContain('E2E Plan Event public check'); // and the Event is in the calendar
+  } finally {
+    await request.delete(R + 'expo-page');
+  }
+
+  // the Monday email of the week before the Event names each step to its owner only
+  const monday = Date.UTC(2027, 3, 5, 13) / 1000; // Monday, April 5, 2027
+  await clearMail(request);
+  const tick = await request.post(R + 'task-tick?at=' + monday);
+  expect(tick.ok(), await tick.text()).toBeTruthy();
+  await runCron(request, 'cic_acct_mailq');
+  const sent = await mail(request);
+  const naming = (w) => [...new Set(sent.filter((m) => (m.message + m.subject).includes(w)).map((m) => m.to))]; // the weekly email and, for an overdue step, the overdue one
+  expect(naming(words.a)).toEqual([staff.email]); // due March 27: overdue that week, the staff member's step
+  expect(naming(words.b)).toEqual(['admin@example.com']); // due April 9, the admin's
+  expect(naming(words.c)).toEqual([]); // no due date
+  expect(naming(words.item)).toEqual([]);
 });
