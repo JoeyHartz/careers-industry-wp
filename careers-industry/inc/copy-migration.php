@@ -9,13 +9,18 @@
  *
  * The map is inc/copy-migration.json, built by tools/copy-migration.js from tools/data/site-text-before-copy-2026-12.json
  * (the defaults before the copy revision) and inc/site-text.json:
- *   { "version": "2026-12", "fields": { key: { "old": <default>, "new": <default>, "text": [ [ old, new ], … ] } } }
+ *   { "version": "2026-12", "final": false, "fields": { key: { "old": <default>, "new": <default>, "text": [ [ old, new ], … ] } } }
+ * "final" is true only in the release's map (FINAL_MAP in the tool): each phase of the copy revision commits a map with
+ * the defaults changed so far, and a site must not run one of those and count itself migrated.
  * "text" lists the strings a converted page may hold: only those of 20 characters or more that occur once in the old
  * defaults, so a short word such as "Remove" is never replaced across a page.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+/** The map's version, so a site already migrated (ci_copy_v) never reads the map. tools/copy-migration.js --check fails when it differs from the map's. */
+const CI_COPY_VERSION = '2026-12';
 
 /** The map in inc/copy-migration.json ([] when it's missing or unreadable). */
 function ci_copy_map() {
@@ -202,7 +207,7 @@ function ci_copy_migrate_blocks( string $content, array $map ): array {
 				unset( $a['t'] );
 			}
 		} elseif ( 'guide-step' === $m[1] && is_array( $a['step'] ?? null ) ) {
-			$a['step'] = ci_copy_step( $a['step'], (string) ( $a['kind'] ?? '' ), $map, $n );
+			$a['step'] = ci_copy_step( $a['step'], (string) ( $a['kind'] ?? 'resume' ), $map, $n ); // kind's default (sections.php), which the editor doesn't save
 		}
 		if ( $n > $was ) {
 			$parts[ $i ] = '<!-- wp:ci/' . $m[1] . ' ' . ci_copy_attrs( $a ) . ' ' . ( empty( $m[3] ) ? '' : '/' ) . '-->';
@@ -260,16 +265,28 @@ function ci_copy_migrate_run( array $map ): array {
 	}
 	return $out;
 }
+/**
+ * True when the init hook should run the migration with this map: a final map (the release's, not a phase's partial one)
+ * with a version and fields, which the site hasn't run ($done: the ci_copy_v option). An empty map must not mark the
+ * site as migrated either.
+ */
+function ci_copy_should_run( array $map, $done ): bool {
+	return true === ( $map['final'] ?? null ) && ! empty( $map['fields'] ) && ! empty( $map['version'] ) && $done !== $map['version'];
+}
 /*
- * Once per map version, and only when the map has fields: an empty map (before the new defaults land) must not mark the
- * site as migrated. The option is set first, so a run that fails partway doesn't start again on every request.
+ * Once per map version: a site already migrated returns before reading the map; otherwise ci_copy_should_run() decides.
+ * The option is set first, so a run that fails partway doesn't start again on every request.
  * After ci_fix_unslashed_steps() (priority 30), so guide steps are read with their backslashes.
  */
 add_action(
 	'init',
 	function () {
+		$done = get_option( 'ci_copy_v' );
+		if ( CI_COPY_VERSION === $done ) {
+			return;
+		}
 		$map = ci_copy_map();
-		if ( empty( $map['fields'] ) || empty( $map['version'] ) || get_option( 'ci_copy_v' ) === $map['version'] ) {
+		if ( ! ci_copy_should_run( $map, $done ) ) {
 			return;
 		}
 		update_option( 'ci_copy_v', $map['version'], true );

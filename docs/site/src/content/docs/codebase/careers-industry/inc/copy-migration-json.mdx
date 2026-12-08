@@ -16,7 +16,7 @@ Nobody edits it by hand. `npm run copy-map` (`node tools/copy-migration.js`) wri
 
 - **Written by** [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/), from [`tools/data/site-text-before-copy-2026-12.json`](/codebase/checking-and-shipping/tools/data/site-text-before-copy-2026-12/) and [`site-text.json`](/codebase/careers-industry/inc/site-text-json/).
 - **Checked by** the Checks workflow's step "Copy migration map is current" ([`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/)) and the release workflow's "Check the copy migration map is current" ([`release.yml`](/codebase/checking-and-shipping/github/workflows/release/)): both fail while it differs from what the tool would write.
-- **Read by** [`ci_copy_map`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_map) on every request, and by `dev/checks.php`, which checks it has the version `2026-12`.
+- **Read by** [`ci_copy_map`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_map) on each request until the site has run it (a migrated site compares the option `ci_copy_v` with the constant `CI_COPY_VERSION` and doesn't read this file), and by `dev/checks.php`, which checks it has the version `2026-12`, the same as `CI_COPY_VERSION`, and a `final` that is `true` or `false`.
 
 ## Its structure
 
@@ -25,15 +25,17 @@ Today, with no default changed yet:
 ```json
 {
   "version": "2026-12",
+  "final": false,
   "fields": {}
 }
 ```
 
-- **`version`** names this map. The migration runs when the <Term k="option">option</Term> `ci_copy_v` doesn't hold it yet, and saves it there first.
+- **`version`** names this map. The migration runs when the <Term k="option">option</Term> `ci_copy_v` doesn't hold it yet, and saves it there first. The tool fails while `CI_COPY_VERSION` in `copy-migration.php` is another version.
+- **`final`** is `true` only in the release's map, which Phase 6 of the copy revision builds (the tool's `FINAL_MAP`). Phases 2 to 5 commit maps with only the defaults changed so far, marked `false`; a site never runs one of those, so it can't count itself migrated before the last defaults land.
 - **`fields`** is keyed by wording key (`Group|Label`), in alphabetical order. Each entry has:
   - `old`: the default before, as [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) held it: text, a list, or an object (a list of guide steps is a list of objects).
   - `new`: the default now.
   - `steps`, only for a guide's list of steps without `k` (the Resume guide's): for each old step, the place of its new step in `new`, or `null` for a step removed on purpose. The site uses it to find each saved step's new wording even when steps were added or removed.
   - `text`, only when there is one: a list of `[ old, new ]` strings to replace in the <Term k="html">HTML</Term> of pages converted to core blocks. Each old string is 20 characters or more, occurs once in all the old defaults and nowhere in the new ones.
 
-With `fields` empty, the migration does nothing at all, and doesn't mark the site as migrated.
+With `final` false or `fields` empty, the migration does nothing at all, and doesn't mark the site as migrated.

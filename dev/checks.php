@@ -5331,7 +5331,7 @@ check( 'rel plans: no property is joined into a string without relEsc() (' . imp
 
 /* The one-time copy migration (1.55.0): saved wording that still equals an old default moves to the new one; anything edited by hand stays. */
 $cmFile = "$theme/copy-migration.php";
-foreach ( [ 'ci_copy_same', 'ci_copy_attrs', 'ci_copy_pairs', 'ci_copy_html', 'ci_copy_step', 'ci_copy_migrate_blocks', 'ci_copy_migrate_option' ] as $cmFn ) lift( $cmFile, $cmFn );
+foreach ( [ 'ci_copy_same', 'ci_copy_attrs', 'ci_copy_pairs', 'ci_copy_html', 'ci_copy_step', 'ci_copy_migrate_blocks', 'ci_copy_migrate_option', 'ci_copy_should_run' ] as $cmFn ) lift( $cmFile, $cmFn );
 $cmOld = [ [ 'n' => 'Start', 'h' => 'Crafting an <i>effective</i> resume', 'secs' => [], 'body' => [ '<p>Old start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Introducing <i>yourself</i>', 'secs' => [ 'header' ], 'body' => [ '<p>Old intro advice.</p>' ] ] ];
 $cmNew = [ [ 'n' => 'Start', 'h' => 'Crafting an effective resume', 'secs' => [], 'body' => [ '<p>New start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Introducing yourself', 'secs' => [ 'header' ], 'body' => [ '<p>New intro advice.</p>' ] ] ];
 $cmMap = [
@@ -5367,6 +5367,8 @@ check( 'copy migration: the map\'s steps pairing decides (null: a step removed o
 $cmRen = [ array_merge( $cmNew3[0], [ 'n' => 'Begin' ] ), $cmNew3[1], $cmNew[1] ];
 [ , $cmN3c ] = ci_copy_migrate_blocks( $cmStep( $cmOld[0] ), [ 'version' => 'test', 'fields' => [ 'Resume guide|Steps' => [ 'old' => $cmOld, 'new' => $cmRen, 'steps' => [ 0, 2 ] ] ] ] );
 check( 'copy migration: with the pairing, a renamed step in a longer list still moves', 1 === $cmN3c );
+[ $cm3d, $cmN3d ] = ci_copy_migrate_blocks( '<!-- wp:ci/guide-step ' . ci_copy_attrs( [ 'step' => $cmOld[0] ] ) . ' /-->', [ 'version' => 'test', 'fields' => [ 'Portfolio guide|Steps' => [ 'old' => [ $cmOld[0] ], 'new' => [ array_merge( $cmNew[0], [ 'body' => [ '<p>Portfolio advice.</p>' ] ] ) ] ], 'Resume guide|Steps' => [ 'old' => $cmOld, 'new' => $cmNew ] ] ] );
+check( 'copy migration: a guide step saved without kind is a resume step (the attribute\'s default, which the editor leaves out), so only the resume guide\'s lists are searched', $cmStep( $cmNew[0] ) === str_replace( '{"step"', '{"kind":"resume","step"', $cm3d ) && 1 === $cmN3d );
 $cmTool = (string) file_get_contents( "$ROOT/tools/copy-migration.js" );
 check( 'copy migration: the tool pairs steps without k and stops when an old step has no new one it can name', false !== strpos( $cmTool, 'STEP_MATCH' ) && false !== strpos( $cmTool, 'process.exit(1)' ) && false !== strpos( $cmTool, 'has no matching new step' ) );
 [ $cm5, $cmN5 ] = ci_copy_migrate_blocks( $cmPara( 'Before. Twenty-five characters ok. After.' ), $cmMap );
@@ -5386,11 +5388,17 @@ check( 'copy migration: the ci_site_text option loses wording equal to its old d
 check( 'copy migration: deep equality ignores the order of an object\'s keys, not of a list', ci_copy_same( [ 'a' => 1, 'b' => [ 2, 3 ] ], [ 'b' => [ 2, 3 ], 'a' => 1 ] ) && ! ci_copy_same( [ 2, 3 ], [ 3, 2 ] ) && ! ci_copy_same( '1', 1 ) );
 $cmSrc = (string) file_get_contents( $cmFile );
 $cmRun = fn_body( $cmFile, 'ci_copy_migrate_run' );
-check( 'copy migration: it runs on init only when copy-migration.json has fields, and compares ci_copy_v with the map\'s version', false !== strpos( $cmSrc, "empty( \$map['fields'] )" ) && false !== strpos( $cmSrc, "get_option( 'ci_copy_v' ) === \$map['version']" ) && before( $cmSrc, "update_option( 'ci_copy_v', \$map['version'], true )", 'ci_copy_migrate_run( $map )' ) );
+$cmFinal = [ 'version' => '2026-12', 'final' => true, 'fields' => [ 'A|B' => [ 'old' => 'a', 'new' => 'b' ] ] ];
+check( 'copy migration: it runs for a final map with fields whose version the site hasn\'t run', ci_copy_should_run( $cmFinal, false ) && ci_copy_should_run( $cmFinal, '2026-11' ) );
+check( 'copy migration: a map that isn\'t final (a later phase\'s partial map) never runs, so it can\'t mark the site migrated', ! ci_copy_should_run( array_merge( $cmFinal, [ 'final' => false ] ), false ) && ! ci_copy_should_run( array_diff_key( $cmFinal, [ 'final' => 1 ] ), false ) && ! ci_copy_should_run( array_merge( $cmFinal, [ 'final' => 'true' ] ), false ) );
+check( 'copy migration: an empty map, one without a version, or one already run never runs', ! ci_copy_should_run( array_merge( $cmFinal, [ 'fields' => [] ] ), false ) && ! ci_copy_should_run( array_merge( $cmFinal, [ 'version' => '' ] ), false ) && ! ci_copy_should_run( $cmFinal, '2026-12' ) );
+$cmHook = substr( $cmSrc, (int) strpos( $cmSrc, "add_action(\n\t'init'" ) );
+check( 'copy migration: on init, a site already migrated (ci_copy_v equals CI_COPY_VERSION) returns before the map is read; otherwise ci_copy_should_run() decides, and ci_copy_v is set before the run', preg_match( "~^const CI_COPY_VERSION = '([^']+)';~m", $cmSrc, $cmVer ) && before( $cmHook, "get_option( 'ci_copy_v' )", 'ci_copy_map()' ) && false !== strpos( $cmHook, 'CI_COPY_VERSION === $done' ) && before( $cmHook, 'ci_copy_map()', 'ci_copy_should_run(' ) && before( $cmHook, 'ci_copy_should_run(', "update_option( 'ci_copy_v'" ) && before( $cmHook, "update_option( 'ci_copy_v'", 'ci_copy_migrate_run( $map )' ) );
 check( 'copy migration: it saves every page (any status) with the kses filters off, and logs each changed page', false !== strpos( $cmRun, "'post_status' => 'any'" ) && before( $cmRun, 'kses_remove_filters()', 'wp_update_post(' ) && before( $cmRun, 'wp_update_post(', 'kses_init_filters()' ) && false !== strpos( $cmRun, "cic_log( 'copy_migrated'" ) && false !== strpos( $cmRun, 'ci_copy_migrate_option(' ) );
 check( 'copy migration: functions.php loads it', false !== strpos( (string) file_get_contents( "$ROOT/careers-industry/functions.php" ), "require_once CI_THEME_DIR . 'inc/copy-migration.php';" ) );
 $cmJson = json_decode( (string) @file_get_contents( "$theme/copy-migration.json" ), true );
-check( 'copy migration: copy-migration.json is built (version 2026-12)', is_array( $cmJson ) && '2026-12' === ( $cmJson['version'] ?? '' ) && is_array( $cmJson['fields'] ?? null ) );
+check( 'copy migration: copy-migration.json is built (version 2026-12, the same as CI_COPY_VERSION) and says whether it is the final map', is_array( $cmJson ) && '2026-12' === ( $cmJson['version'] ?? '' ) && ( $cmVer[1] ?? '' ) === $cmJson['version'] && is_bool( $cmJson['final'] ?? null ) && is_array( $cmJson['fields'] ?? null ) );
+check( 'copy migration: the tool writes final from FINAL_MAP and its --check compares CI_COPY_VERSION with the map\'s version', 1 === preg_match( '~^const FINAL_MAP = (true|false);~m', $cmTool ) && false !== strpos( $cmTool, 'final: FINAL_MAP' ) && false !== strpos( $cmTool, 'CI_COPY_VERSION' ) );
 
 /* The voice check: wording defaults that break docs/voice.md fail, except the ones dev/voice-baseline.json lists (each task that fixes one removes it there). */
 require_once __DIR__ . '/voice.php';

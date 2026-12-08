@@ -4,7 +4,7 @@
    {
     "kind": "hook",
     "name": "init",
-    "note": "the file's anonymous function, at priority 40, on every request"
+    "note": "the file's anonymous function, at priority 40, only while `ci_copy_v` differs from `CI_COPY_VERSION`"
    }
   ],
   "reads": [
@@ -14,7 +14,8 @@
    }
   ],
   "assumes": [
-   "A missing or unreadable file gives `[]`, which the `init` function treats as nothing to do."
+   "A missing or unreadable file gives `[]`, which `ci_copy_should_run()` treats as nothing to do.",
+   "A site whose `ci_copy_v` equals `CI_COPY_VERSION` never reads it."
   ]
  },
  "ci_copy_same": {
@@ -68,7 +69,8 @@
   ],
   "assumes": [
    "PURE. Works on the saved text, not on `parse_blocks()`: only `ci/section` and `ci/guide-step` comments are rewritten, and only when they changed, so every other block stays byte for byte.",
-   "HTML inside an open `ci/section` block is skipped."
+   "HTML inside an open `ci/section` block is skipped.",
+   "A `ci/guide-step` block without `kind` is a resume step (`kind`'s default, which the editor doesn't save)."
   ]
  },
  "ci_copy_migrate_option": {
@@ -86,17 +88,36 @@
    "PURE. Removes a key only when the map has an `old` for it and the saved value equals it."
   ]
  },
+ "ci_copy_should_run": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "the file's anonymous function, at priority 40, when `ci_copy_v` differs from `CI_COPY_VERSION`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `copy migration` checks"
+   }
+  ],
+  "assumes": [
+   "PURE.",
+   "Only `\"final\": true` (the boolean) runs: a phase's partial map (`final` false) never marks a site migrated.",
+   "An empty map, one without a version, or one whose version equals `$done` doesn't run."
+  ]
+ },
  "ci_copy_migrate_run": {
   "triggers": [
    {
     "kind": "hook",
     "name": "init",
-    "note": "the file's anonymous function, once per map `version`, when the map has fields and `ci_copy_v` differs; it sets `ci_copy_v` first"
+    "note": "the file's anonymous function, once per map `version`, when `ci_copy_should_run()` says so (a final map with fields; `ci_copy_v` differs); it sets `ci_copy_v` first"
    },
    {
     "kind": "rest",
     "name": "POST /ci-e2e/v1/copy-migrate",
-    "note": "the test site's route, with a test's map"
+    "note": "the test site's route, with a test's map, whatever its `final`"
    }
   ],
   "calls": [

@@ -14,7 +14,7 @@ import Step from '../../../../../components/Step.astro';
 
 When a wording default changes, pages that saved the old default keep showing it. The theme's one-time [copy migration](/codebase/careers-industry/inc/copy-migration-php/) moves that saved wording to the new default, and it needs a map of what changed. This tool writes that map, [`careers-industry/inc/copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/).
 
-It compares two lists of defaults: the ones kept in [`tools/data/site-text-before-copy-2026-12.json`](/codebase/checking-and-shipping/tools/data/site-text-before-copy-2026-12/), from before the copy revision, and the ones in [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) now. Every key whose default differs gets its `old` and `new` default. With `--check`, it writes nothing and fails if the saved map differs from what it would write.
+It compares two lists of defaults: the ones kept in [`tools/data/site-text-before-copy-2026-12.json`](/codebase/checking-and-shipping/tools/data/site-text-before-copy-2026-12/), from before the copy revision, and the ones in [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) now. Every key whose default differs gets its `old` and `new` default. The map also says whether it is the final one, the release's: a site runs only a map marked `"final": true`. With `--check`, it writes nothing and fails if the saved map differs from what it would write.
 
 Run it from the top of the <Term k="repository">repository</Term>, after `node tools/site-text.js`: `node tools/copy-migration.js`, or `npm run copy-map`.
 
@@ -30,7 +30,7 @@ Run it from the top of the <Term k="repository">repository</Term>, after `node t
 
 ## What runs when the file loads
 
-It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and keeps the three files' <Term k="path">paths</Term>, the map's version, `2026-12`, and `MIN`, 20, the shortest old string it will list for converted pages. It keeps `STEP_MATCH`, empty today: for a list of guide steps without `k`, what became of an old step that was renamed while the list changed length, or removed (`'Old name': 'New name'`, or `null` for a step removed on purpose). It sets up eight small functions, then calls [`build`](#fn-build). When `build` throws (a step it can't pair), it prints the message and stops with <Term k="exit-code">exit code</Term> 1, writing nothing.
+It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and keeps the paths of the three files and of the theme's `copy-migration.php`, the map's version, `2026-12`, `FINAL_MAP`, `false` today (Phase 6 of the copy revision sets it to `true` before it builds the release's map, so the partial maps of the phases before never run on a site), and `MIN`, 20, the shortest old string it will list for converted pages. It keeps `STEP_MATCH`, empty today: for a list of guide steps without `k`, what became of an old step that was renamed while the list changed length, or removed (`'Old name': 'New name'`, or `null` for a step removed on purpose). It sets up eight small functions, then calls [`build`](#fn-build). When `build` throws (a step it can't pair), it prints the message and stops with <Term k="exit-code">exit code</Term> 1, writing nothing. It then reads `CI_COPY_VERSION` in `careers-industry/inc/copy-migration.php`, the version a migrated site compares instead of reading the map; when it isn't the map's version, it says so and stops with exit code 1, with or without `--check`.
 
 - With `--check`, it reads the saved map (empty text when there is none) and compares it with what `build` made. If they differ, it prints `careers-industry/inc/copy-migration.json is out of date: run node tools/copy-migration.js (npm run copy-map)` and stops with exit code 1. Otherwise it prints `copy-migration.json is current`.
 - Without it, it writes the map and prints how many changed defaults it holds.
@@ -164,7 +164,7 @@ It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and kee
 **Related.** Called by [`build`](#fn-build).
 </Function>
 
-<Function file="tools/copy-migration.js" name="build" hash="ed556e105a">
+<Function file="tools/copy-migration.js" name="build" hash="1857bb0a14">
 <Summary>Works out the map: for each key whose default changed, its old and new default, and the strings safe to replace in converted pages. Hands it back as the text of the file.</Summary>
 
 **When it runs.** Once, each time the tool runs.
@@ -182,7 +182,7 @@ It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and kee
   <Step lines="11">For a list of guide steps without `k`, the pairing from [`pairSteps`](#fn-pairSteps), which throws when an old step can't be paired.</Step>
   <Step lines="12">The field: `old`, `new`, `steps` when there is a pairing, and `text` when any pair is left.</Step>
   <Step lines="13">The end of the loop.</Step>
-  <Step lines="14">The map as JSON, the version first, the fields ordered with [`sorted`](#fn-sorted), two spaces of indent and a line break at the end.</Step>
+  <Step lines="14">The map as JSON: the version first, then `final` (`FINAL_MAP`), then the fields ordered with [`sorted`](#fn-sorted), two spaces of indent and a line break at the end.</Step>
   <Step lines="15">The end of the function.</Step>
 </Walkthrough>
 

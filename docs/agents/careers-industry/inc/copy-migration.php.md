@@ -6,7 +6,7 @@ Most of the site's wording has a default in the code, and a page shows the defau
 
 Page: `/codebase/careers-industry/inc/copy-migration-php/` (`docs/site/src/content/docs/codebase/careers-industry/inc/copy-migration-php.mdx`)
 
-Documented: 9. With facts: 9.
+Documented: 10. With facts: 10.
 
 ## `ci_copy_map`
 
@@ -16,12 +16,13 @@ Documented: 9. With facts: 9.
 Reads the map, `inc/copy-migration.json`, and hands it back as an array, or an empty array when the file is missing or isn't JSON.
 
 - Runs when:
-  - hook `init`: the file's anonymous function, at priority 40, on every request
+  - hook `init`: the file's anonymous function, at priority 40, only while `ci_copy_v` differs from `CI_COPY_VERSION`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - file `careers-industry/inc/copy-migration.json`
 - Assumes:
-  - A missing or unreadable file gives `[]`, which the `init` function treats as nothing to do.
+  - A missing or unreadable file gives `[]`, which `ci_copy_should_run()` treats as nothing to do.
+  - A site whose `ci_copy_v` equals `CI_COPY_VERSION` never reads it.
 
 ## `ci_copy_same`
 
@@ -113,6 +114,7 @@ Moves a page's saved wording from the old defaults to the new: section fields eq
 - Assumes:
   - PURE. Works on the saved text, not on `parse_blocks()`: only `ci/section` and `ci/guide-step` comments are rewritten, and only when they changed, so every other block stays byte for byte.
   - HTML inside an open `ci/section` block is skipped.
+  - A `ci/guide-step` block without `kind` is a resume step (`kind`'s default, which the editor doesn't save).
 
 ## `ci_copy_migrate_option`
 
@@ -130,6 +132,22 @@ Removes from the `ci_site_text` option each piece of wording that equals its key
 - Assumes:
   - PURE. Removes a key only when the map has an `old` for it and the saved value equals it.
 
+## `ci_copy_should_run`
+
+- Id: `careers-industry/inc/copy-migration.php#ci_copy_should_run`
+- Page: `/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_should_run` (`docs/site/src/content/docs/codebase/careers-industry/inc/copy-migration-php.mdx`)
+
+Says whether the `init` function should run the migration with a map: only a final map, with a version and fields, that the site hasn't run yet.
+
+- Runs when:
+  - hook `init`: the file's anonymous function, at priority 40, when `ci_copy_v` differs from `CI_COPY_VERSION`
+  - test `dev/checks.php`: the `copy migration` checks
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - PURE.
+  - Only `"final": true` (the boolean) runs: a phase's partial map (`final` false) never marks a site migrated.
+  - An empty map, one without a version, or one whose version equals `$done` doesn't run.
+
 ## `ci_copy_migrate_run`
 
 - Id: `careers-industry/inc/copy-migration.php#ci_copy_migrate_run`
@@ -138,8 +156,8 @@ Removes from the `ci_site_text` option each piece of wording that equals its key
 Runs the migration with a map: over the `ci_site_text` option, and over every page, in any status. It saves each page that changed and writes one line for it in the activity log.
 
 - Runs when:
-  - hook `init`: the file's anonymous function, once per map `version`, when the map has fields and `ci_copy_v` differs; it sets `ci_copy_v` first
-  - rest `POST /ci-e2e/v1/copy-migrate`: the test site's route, with a test's map
+  - hook `init`: the file's anonymous function, once per map `version`, when `ci_copy_should_run()` says so (a final map with fields; `ci_copy_v` differs); it sets `ci_copy_v` first
+  - rest `POST /ci-e2e/v1/copy-migrate`: the test site's route, with a test's map, whatever its `final`
 - Calls:
   - `careers-industry/inc/copy-migration.php#ci_copy_migrate_option`
   - `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`

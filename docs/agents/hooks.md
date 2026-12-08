@@ -679,8 +679,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `init`: `careers-industry-core/inc/relationships/tasks.php#cic_task_register`
 - `init`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_register`
 - `init`: `careers-industry-core/inc/reviews/events.php#cic_rev_page` (priority 20, the closure in this file that adds the rewrite rule for Review Event addresses and saves `cic_rev_rewrite`)
-- `init`: `careers-industry/inc/copy-migration.php#ci_copy_map` (the file's anonymous function, at priority 40, on every request)
-- `init`: `careers-industry/inc/copy-migration.php#ci_copy_migrate_run` (the file's anonymous function, once per map `version`, when the map has fields and `ci_copy_v` differs; it sets `ci_copy_v` first)
+- `init`: `careers-industry/inc/copy-migration.php#ci_copy_map` (the file's anonymous function, at priority 40, only while `ci_copy_v` differs from `CI_COPY_VERSION`)
+- `init`: `careers-industry/inc/copy-migration.php#ci_copy_migrate_run` (the file's anonymous function, once per map `version`, when `ci_copy_should_run()` says so (a final map with fields; `ci_copy_v` differs); it sets `ci_copy_v` first)
+- `init`: `careers-industry/inc/copy-migration.php#ci_copy_should_run` (the file's anonymous function, at priority 40, when `ci_copy_v` differs from `CI_COPY_VERSION`)
 - `init`: `careers-industry/inc/pages.php#ci_create_pages` (an anonymous function in this file, priority 30: once per theme version (`ci_pages_v`), and only when `ci_pages` is set but lacks a view `ci_page_defs()` now lists)
 - `init`: `careers-industry/inc/pages.php#ci_page_defs` (an anonymous function in this file, priority 30: compares its views with `ci_pages`)
 - `init`: `careers-industry/inc/parts.php#ci_part_attributes` (an anonymous function in `inc/blocks.php`, registering `ci/header` and `ci/footer`)
@@ -1408,7 +1409,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `PATCH /ci/v1/reviews/session/(?P<sid>\d+)`: `careers-industry-core/inc/reviews/sessions.php#cic_rev_session_update` (in `reviews/rest.php`)
 - `PATCH /ci/v1/reviews/session/(?P<sid>\d+)`: `careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions` (in `reviews/rest.php`)
 - `PATCH, DELETE /ci/v1/reviews/session/(?P<sid>\d+)`: `careers-industry-core/inc/reviews/rest.php#cic_rev_private` (the callbacks' answers)
-- `POST /ci-e2e/v1/copy-migrate`: `careers-industry/inc/copy-migration.php#ci_copy_migrate_run` (the test site's route, with a test's map)
+- `POST /ci-e2e/v1/copy-migrate`: `careers-industry/inc/copy-migration.php#ci_copy_migrate_run` (the test site's route, with a test's map, whatever its `final`)
 - `POST /ci-e2e/v1/rev-seed`: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events` (after it deletes the `cic_rev_survey` option)
 - `POST /ci-e2e/v1/signup-reminders`: `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders` (test-only route in tests/e2e/mu-plugins/ci-e2e.php)
 - `POST /ci/v1/advising/request`: `careers-industry-core/inc/accounts/external.php#cic_turnstile_check` (in `careers-industry-core/inc/advising.php`, only for visitors not signed in)
@@ -2087,6 +2088,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry/inc/convert-admin.php#ci_conv_before_put` (lifted and run against a stand-in `$wpdb` (Q32))
 - `dev/checks.php`: `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks` (the `copy migration` checks)
 - `dev/checks.php`: `careers-industry/inc/copy-migration.php#ci_copy_migrate_option` (the `copy migration` checks)
+- `dev/checks.php`: `careers-industry/inc/copy-migration.php#ci_copy_should_run` (the `copy migration` checks)
 - `dev/checks.php`: `careers-industry/inc/event-page.php#ci_event_html` (lifted and run with made-up views)
 - `dev/checks.php`: `careers-industry/inc/expo-pages.php#ci_expo_my_v2` (reads the source: the first line's check, and the option saved autoloaded with `ci_flag`)
 - `dev/checks.php`: `careers-industry/inc/pages.php#ci_page_defs` (lifted and run by the `page path` checks and the check that the five Expo pages are block pages under the Expo)

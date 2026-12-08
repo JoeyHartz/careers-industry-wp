@@ -21,7 +21,7 @@ Most of the site's wording has a default in the code, and a page shows the defau
 
 This <Term k="file">file</Term> moves that saved wording from the old default to the new one, once. Wording that differs from the old default, even by one letter, is wording someone chose, and it is never changed.
 
-The map of old and new defaults is [`copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/), which [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) builds. Today it is empty, so the migration does nothing.
+The map of old and new defaults is [`copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/), which [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) builds. Today it is empty, and it isn't the final map, so the migration does nothing. Each phase of the copy revision commits a map with the defaults it has changed so far, marked `"final": false`; only the release's map is marked `"final": true`, and only that one runs on a site.
 
 ## Where it fits
 
@@ -37,10 +37,12 @@ The map of old and new defaults is [`copy-migration.json`](/codebase/careers-ind
 
 ## What runs when the file loads
 
-The file stops if `ABSPATH` isn't defined, then adds one <Term k="anonymous-function">anonymous function</Term> to the <Term k="action">action</Term> `init`, at <Term k="priority">priority</Term> 40. That is after `ci_fix_unslashed_steps` in `sections.php` (priority 30), so guide steps are read with their backslashes put back.
+The file stops if `ABSPATH` isn't defined and sets the <Term k="constant">constant</Term> `CI_COPY_VERSION` to the map's version, `2026-12`. [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) fails while the two differ. It then adds one <Term k="anonymous-function">anonymous function</Term> to the <Term k="action">action</Term> `init`, at <Term k="priority">priority</Term> 40. That is after `ci_fix_unslashed_steps` in `sections.php` (priority 30), so guide steps are read with their backslashes put back.
 
-On each request it reads the map with [`ci_copy_map`](#fn-ci_copy_map) and stops when the map has no `fields`, has no `version`, or the option `ci_copy_v` already holds the map's `version`. Otherwise it saves the map's `version` in `ci_copy_v` first, then runs [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run). Two choices matter:
+On each request it reads the option `ci_copy_v` and stops when it holds `CI_COPY_VERSION`: a site already migrated never reads the map. Otherwise it reads the map with [`ci_copy_map`](#fn-ci_copy_map) and asks [`ci_copy_should_run`](#fn-ci_copy_should_run) whether to run it. If so, it saves the map's `version` in `ci_copy_v` first, then runs [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run). Three choices matter:
 
+- **A site that has run the map doesn't read it again.** The map is decoded only while `ci_copy_v` differs from `CI_COPY_VERSION`, so after the migration a request costs one option read, which WordPress has already loaded.
+- **Only the final map runs.** A map from a phase of the copy revision lists only some of the new defaults. If a site on `main` ran it, it would set `ci_copy_v` and never move the wording the later phases change.
 - **An empty map does nothing and marks nothing.** If an empty map set `ci_copy_v`, a site updated before the new defaults landed would count itself as migrated and never move its wording later.
 - **The option is set before the work.** A run that fails partway (a timeout on a big site) doesn't start again on every request.
 
@@ -49,7 +51,7 @@ On each request it reads the map with [`ci_copy_map`](#fn-ci_copy_map) and stops
 <Function file="careers-industry/inc/copy-migration.php" name="ci_copy_map" hash="fd51ea2d90">
 <Summary>Reads the map, `inc/copy-migration.json`, and hands it back as an <Term k="array">array</Term>, or an empty array when the file is missing or isn't JSON.</Summary>
 
-**When it runs.** In the `init` function above, on every request.
+**When it runs.** In the `init` function above, on each request until the site has run the map with this version (then never).
 
 **What goes in / what comes out.** Nothing goes in. It hands back the map: `version`, and `fields`, keyed by wording key.
 
@@ -60,7 +62,7 @@ On each request it reads the map with [`ci_copy_map`](#fn-ci_copy_map) and stops
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every site reads the map at `init`, so a slow read would slow every page. The file is small.
+**If you changed this.** A site that hasn't run the map yet reads it on every request, so a slow read would slow every page; once `ci_copy_v` holds `CI_COPY_VERSION`, it isn't read.
 
 **Related.** Called by the `init` function above.
 </Function>
@@ -178,7 +180,7 @@ On each request it reads the map with [`ci_copy_map`](#fn-ci_copy_map) and stops
 **Related.** Calls [`ci_copy_same`](#fn-ci_copy_same). Called by [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
 </Function>
 
-<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_migrate_blocks" hash="19ad009fcc">
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_migrate_blocks" hash="a8a9ab531e">
 <Summary>Moves a page's saved wording from the old defaults to the new: section fields equal to their old default are removed, guide steps go through [`ci_copy_step`](#fn-ci_copy_step), and the HTML of other blocks gets the map's string replacements. It hands back the new content and the number of changes.</Summary>
 
 **When it runs.** For each page, in [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run).
@@ -197,12 +199,12 @@ On each request it reads the map with [`ci_copy_map`](#fn-ci_copy_map) and stops
   <Step lines="24-27">Reads the attributes. JSON it can't read is left alone.</Step>
   <Step lines="28">Notes the count, to see whether this block changed.</Step>
   <Step lines="29-38">A section block: each field in `t` equal to its key's old default is removed, so the section shows the default, now the new one. A `t` left empty is removed too.</Step>
-  <Step lines="39-41">A guide-step block: its `step` goes through [`ci_copy_step`](#fn-ci_copy_step).</Step>
+  <Step lines="39-41">A guide-step block: its `step` goes through [`ci_copy_step`](#fn-ci_copy_step), with the block's `kind`. A step saved without one is a resume step: `kind` defaults to `resume` (`sections.php` registers the block so), and the editor doesn't save an attribute that equals its default. Without that default, the step would be matched against every guide's lists.</Step>
   <Step lines="42-44">Only a block that changed is written again, with [`ci_copy_attrs`](#fn-ci_copy_attrs), in WordPress's form.</Step>
   <Step lines="45-47">The end of the loop; the pieces joined again and handed back with the count.</Step>
 </Walkthrough>
 
-**If you changed this.** This is what decides what a page loses. `dev/checks.php` checks each case: a field equal to the old default goes, Joey's own text stays, a section's other edits stay, a guide step moves, a paragraph's long string is replaced and a short one isn't, text in another block's attributes is untouched, and a second run changes nothing.
+**If you changed this.** This is what decides what a page loses. `dev/checks.php` checks each case: a field equal to the old default goes, Joey's own text stays, a section's other edits stay, a guide step moves, a step saved without `kind` is matched only against the resume guide, a paragraph's long string is replaced and a short one isn't, text in another block's attributes is untouched, and a second run changes nothing.
 
 **Related.** Calls [`ci_copy_pairs`](#fn-ci_copy_pairs), [`ci_copy_html`](#fn-ci_copy_html), [`ci_copy_same`](#fn-ci_copy_same), [`ci_copy_step`](#fn-ci_copy_step) and [`ci_copy_attrs`](#fn-ci_copy_attrs). Called by [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run).
 </Function>
@@ -225,10 +227,28 @@ On each request it reads the map with [`ci_copy_map`](#fn-ci_copy_map) and stops
 **Related.** Calls [`ci_copy_same`](#fn-ci_copy_same). Called by [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run).
 </Function>
 
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_should_run" hash="3b7f8ce3d9">
+<Summary>Says whether the `init` function should run the migration with a map: only a final map, with a version and fields, that the site hasn't run yet.</Summary>
+
+**When it runs.** In the `init` function above, on a request where `ci_copy_v` differs from `CI_COPY_VERSION`.
+
+**What goes in / what comes out.** The map, and `$done`, the option `ci_copy_v` (the version the site last ran, or `false`). It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/inc/copy-migration.php" name="ci_copy_should_run">
+  <Step lines="1">The name, the map and the version already run.</Step>
+  <Step lines="2">True only when the map's `final` is `true` itself (not `"true"` or `1`), it has `fields` and a `version`, and the site hasn't run that version.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Running a map that isn't final would mark the site migrated with only some of the new defaults. `dev/checks.php` checks a final map runs, and a map that isn't final, an empty one, one without a version and one already run don't.
+
+**Related.** Called by the `init` function above. `final` is written by [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) from its constant `FINAL_MAP`.
+</Function>
+
 <Function file="careers-industry/inc/copy-migration.php" name="ci_copy_migrate_run" hash="761e5e9b8f">
 <Summary>Runs the migration with a map: over the `ci_site_text` option, and over every page, in any status. It saves each page that changed and writes one line for it in the activity log.</Summary>
 
-**When it runs.** From the `init` function above, once per map version. The test site's route `POST /ci-e2e/v1/copy-migrate` runs it with a test's map.
+**When it runs.** From the `init` function above, once per final map's version. The test site's route `POST /ci-e2e/v1/copy-migrate` runs it with a test's map.
 
 **What goes in / what comes out.** The map. It hands back each changed page's ID with its number of changes.
 
