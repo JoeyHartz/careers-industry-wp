@@ -120,7 +120,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 2. `Dana Lee`, `lee dana` and `  DANA@relpACME ` (spaces, capitals, part of an email) each list Dana.
 3. `E2E Relp Acme`, the employer's name, lists Acme and, under Contacts, Dana. The segment bar has the class `is-idle`.
 4. `zzzz-nothing` gives "0 matches for “zzzz-nothing”" and the text "No Organization or Contact matches that search. Check the spelling, or search by email or employer."
-5. Pressing Dana's name sets the address to `#contact-{id}`. Escape closes her panel, which covers the list, and pressing Acme in her row sets it to `#org-{id}`.
+5. Pressing Dana’s name sets the address to `#contact-{id}`, and the test waits for her panel to show her name (the address changes a moment before the panel opens). Escape then closes her panel, which covers the list, and pressing Acme in her row sets it to `#org-{id}`.
 
 **Segments and filters.**
 

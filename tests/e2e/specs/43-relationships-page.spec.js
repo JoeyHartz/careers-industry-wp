@@ -519,6 +519,7 @@ test('one search finds Organizations and Contacts by name, email or employer', a
   await search(page, 'Dana Lee');
   await page.locator('.cic-rel__name', { hasText: 'E2E Relp Dana Lee' }).click();
   await expect(page).toHaveURL(new RegExp(`#contact-${acme.dana}$`));
+  await expect(page.locator('#cic-rel-p-name')).toHaveText('E2E Relp Dana Lee'); // the address changes before the panel opens: wait for it
   await page.keyboard.press('Escape'); // the panel is modal: closed, the list can be used again
   await page.locator('#cic-rel-list .cic-rel__link', { hasText: 'E2E Relp Acme Studio' }).click();
   await expect(page).toHaveURL(new RegExp(`#org-${acme.oid}$`));
