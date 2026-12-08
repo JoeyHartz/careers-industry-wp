@@ -5054,6 +5054,169 @@ add_action(
 				],
 			]
 		);
+		// plan-move POST { kind (event or expo), id, start (Y-m-d, or '' for no date: Events only), from?, to? (H:i),
+		// status? }: an Event's facts saved through the /event helper (cic_event_apply(), as the Details box does), with its
+		// date and end date set to start and its times kept unless given, so cic_event_saved fires; an Expo's details
+		// through cic_expo_do_save() with its other fields as they are (deadlines back to their defaults), so
+		// cic_expo_saved fires. { error } ('' when saved).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-move',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id  = (int) $r['id'];
+					$day = (string) $r['start'];
+					if ( 'expo' === $r['kind'] ) {
+						$e = cic_expo_get( $id );
+						if ( ! $e ) {
+							return new WP_Error( 'e2e_none', 'No such Expo.', [ 'status' => 404 ] );
+						}
+						$tz  = cic_ev_tz();
+						$set = (array) $e['settings'];
+						$res = cic_expo_do_save(
+							$id,
+							[
+								'title'      => $e['title'],
+								'date'       => $day,
+								'open'       => $r['from'] ? (string) $r['from'] : wp_date( 'H:i', (int) $e['start_ts'], $tz ),
+								'close'      => $r['to'] ? (string) $r['to'] : wp_date( 'H:i', (int) $e['end_ts'], $tz ),
+								'status'     => $r['status'] ? (string) $r['status'] : $e['status'],
+								'venue'      => (string) ( $e['venue'] ?? '' ),
+								'address'    => (string) ( $e['address'] ?? '' ),
+								'intro'      => (string) ( $e['intro'] ?? '' ),
+								'early_from' => ! empty( $set['early_from'] ) ? wp_date( 'Y-m-d', (int) $set['early_from'], $tz ) : '',
+								'early_to'   => ! empty( $set['early_to'] ) ? wp_date( 'Y-m-d', (int) $set['early_to'], $tz ) : '',
+							]
+						);
+						return new WP_REST_Response( [ 'error' => false === $res[0] ? (string) $res[1] : '' ] );
+					}
+					$body = [
+						'id'       => $id,
+						'date'     => $day,
+						'end_date' => $day,
+					];
+					foreach ( [ 'from', 'to', 'status' ] as $k ) {
+						if ( $r[ $k ] ) {
+							$body[ $k ] = (string) $r[ $k ];
+						}
+					}
+					$req = new WP_REST_Request( 'POST', '/ci-e2e/v1/event' );
+					$req->set_body_params( $body );
+					$res = rest_do_request( $req );
+					return new WP_REST_Response( [ 'error' => $res->is_error() ? (string) $res->as_error()->get_error_message() : (string) ( $res->get_data()['error'] ?? '' ) ] );
+				},
+			]
+		);
+		// plan-reg POST { expo, status? (pending or confirmed, default pending) }: a Table Registration of a made-up
+		// organization, written pending to the table, then, for confirmed, confirmed through cic_expo_reg_act() (which fires
+		// cic_expo_reg_changed). { id, status }. Confirm or decline one later with expo-act.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-reg',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$expo = (int) $r['expo'];
+					$now  = current_time( 'mysql', true );
+					$org  = 990000 + (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_expo_tables()['regs'] . ' WHERE expo_id = %d', $expo ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
+					if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						cic_expo_tables()['regs'],
+						[
+							'expo_id' => $expo,
+							'org_id'  => $org,
+							'status'  => 'pending',
+							'note'    => '',
+							'created' => $now,
+							'updated' => $now,
+						]
+					) ) {
+						return ci_e2e_db_error();
+					}
+					$rid = (int) $wpdb->insert_id;
+					if ( 'confirmed' === $r['status'] ) {
+						$reg = cic_expo_reg_act( $rid, 'confirm', true );
+						if ( is_wp_error( $reg ) ) {
+							return $reg;
+						}
+					}
+					return new WP_REST_Response(
+						[
+							'id'     => $rid,
+							'status' => (string) cic_expo_reg_get( $rid )['status'],
+						]
+					);
+				},
+			]
+		);
+		// plan-reviewer POST { kind (event or expo), id, status (pending, approved or declined), email? }: a Reviewer added
+		// to the Review Event of the Event or Expo (an Expo's is created first when it has none, as staff do; it must be
+		// published) through cic_rev_signup(), then given the status through cic_rev_set_status() (which fires
+		// cic_rev_reviewer_status). { id, review }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-reviewer',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id  = (int) $r['id'];
+					$row = 'expo' === $r['kind'] ? cic_expo_review( $id ) : cic_event_rev( $id );
+					if ( ! $row && 'expo' === $r['kind'] ) {
+						$was = get_current_user_id();
+						wp_set_current_user( get_user_by( 'login', 'admin' )->ID );
+						$row = cic_expo_review_create( $id );
+						wp_set_current_user( $was );
+					}
+					if ( ! $row || is_wp_error( $row ) ) {
+						return $row ? $row : new WP_Error( 'e2e_none', 'No Review Event.', [ 'status' => 404 ] );
+					}
+					$rid = cic_rev_signup(
+						(string) $row['id'],
+						[
+							'name'   => 'E2E Plan Reviewer',
+							'email'  => $r['email'] ? (string) $r['email'] : 'e2e-plan-rev-' . wp_generate_password( 6, false, false ) . '@example.com',
+							'org'    => '',
+							'title'  => '',
+							'bio'    => '',
+							'areas'  => [],
+							'mode'   => 'room',
+							'public' => false,
+						],
+						0
+					);
+					if ( is_wp_error( $rid ) ) {
+						return $rid;
+					}
+					$status = $r['status'] ? (string) $r['status'] : 'pending';
+					if ( 'pending' !== $status ) {
+						$ok = cic_rev_set_status( $rid, $status );
+						if ( is_wp_error( $ok ) ) {
+							return $ok;
+						}
+					}
+					return new WP_REST_Response(
+						[
+							'id'     => (int) $rid,
+							'review' => (string) $row['id'],
+						]
+					);
+				},
+			]
+		);
+		// plan-tick POST: cic_plan_tick( time() ), the daily sweep; { ticked }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/plan-tick',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => fn() => new WP_REST_Response( [ 'ticked' => cic_plan_tick( time() ) ] ),
+			]
+		);
 		// Remove a partner from their organization, the way staff or a colleague does: ?login=<login>
 		register_rest_route(
 			'ci-e2e/v1',

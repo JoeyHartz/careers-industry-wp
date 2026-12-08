@@ -473,3 +473,146 @@ test('plans are never public', async ({ page, request }) => {
   expect(naming(words.c)).toEqual([]); // no due date
   expect(naming(words.item)).toEqual([]);
 });
+
+// ---------- Plans that follow their Event or Expo (Task 4) ----------
+
+/** Moves an Event or Expo to day start ('' for no date) through plan-move, as the Details box or the Expo form saves it; fails on a refusal. */
+async function move(request, kind, id, start, more = {}) {
+  const r = await request.post(R + 'plan-move', { data: { kind, id, start, ...more } });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  expect((await r.json()).error).toBe('');
+}
+
+/** Every task about an Event or Expo (open, and done in the last 30 days), by title: { title: [status, due, auto] }. */
+async function tasksOf(page, kind, id) {
+  const list = await relOk(page, 'GET', `tasks?who=all&${kind}=${id}`);
+  return Object.fromEntries([...list.open, ...list.done].map((t) => [t.title, [t.status, t.due, t.auto]]));
+}
+
+/** Starts the three-step plan on an Event or Expo at 2027-04-10, finishes the -14 step, moves the -1 step to 2027-04-05 and adds an ordinary task due 2027-04-01. */
+async function planToMove(page, request, kind, id) {
+  const tpl = await threeSteps(request, 'Move ' + kind, 0);
+  const out = await relOk(page, 'POST', 'plans', { template: tpl, [kind]: id }, 201);
+  await relOk(page, 'POST', 'tasks/' + out.tasks[0].id, { status: 'done' });
+  await relOk(page, 'POST', 'tasks/' + out.tasks[1].id, { due: '2027-04-05' });
+  await relOk(page, 'POST', 'tasks', { title: 'E2E Plan ordinary task', [kind]: id, due: '2027-04-01' }, 201);
+  return tpl;
+}
+
+const MOVED = {
+  'E2E Plan book the room': ['done', '2027-03-27', false],
+  'E2E Plan print badges': ['open', '2027-04-12', false],
+  'E2E Plan thank everyone': ['open', '', false],
+  'E2E Plan ordinary task': ['open', '2027-04-01', false],
+};
+
+test('moving an Event’s date moves its open steps', async ({ page, request }) => {
+  await request.post(R + 'plan-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const ev = await makeEvent(request, { title: 'Move', start: '2027-04-10' });
+  const tpl = await planToMove(page, request, 'event', ev);
+
+  await move(request, 'event', ev, '2027-04-17');
+  expect(await tasksOf(page, 'event', ev)).toEqual(MOVED);
+
+  // the same day at another time, a save with no change, and removing the date change nothing
+  await move(request, 'event', ev, '2027-04-17', { from: '14:00', to: '16:00' });
+  await move(request, 'event', ev, '2027-04-17');
+  await move(request, 'event', ev, '');
+  expect(await tasksOf(page, 'event', ev)).toEqual(MOVED);
+
+  // an Event with no date: its steps have no due date until it gets one
+  const bare = await makeEvent(request, { title: 'No date', start: '' });
+  await relOk(page, 'POST', 'plans', { template: tpl, event: bare }, 201);
+  expect(Object.values(await tasksOf(page, 'event', bare)).map((t) => t[1])).toEqual(['', '', '']);
+  await move(request, 'event', bare, '2027-05-10', { from: '10:00', to: '12:00' });
+  expect(await tasksOf(page, 'event', bare)).toEqual({
+    'E2E Plan book the room': ['open', '2027-04-26', false],
+    'E2E Plan print badges': ['open', '2027-05-09', false],
+    'E2E Plan thank everyone': ['open', '', false],
+  });
+});
+
+test('moving an Expo’s date moves its open steps', async ({ page, request }) => {
+  await request.post(R + 'plan-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const expo = await makeExpo(request, { title: 'Move', start: '2027-04-10' });
+  await planToMove(page, request, 'expo', expo);
+
+  await move(request, 'expo', expo, '2027-04-17');
+  expect(await tasksOf(page, 'expo', expo)).toEqual(MOVED);
+
+  await move(request, 'expo', expo, '2027-04-17', { from: '12:00', to: '18:00' });
+  await move(request, 'expo', expo, '2027-04-17');
+  expect(await tasksOf(page, 'expo', expo)).toEqual(MOVED);
+});
+
+test('steps tick themselves', async ({ page, request }) => {
+  await request.post(R + 'plan-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const tpl = await makeTemplate(request, {
+    title: 'Ticks',
+    steps: [
+      { title: 'E2E Plan open sign-up', offset: -30, check: 'reg_open' },
+      { title: 'E2E Plan exhibitors in', check: 'exhibitors' },
+      { title: 'E2E Plan reviewers in', check: 'reviewers' },
+    ],
+  });
+
+  // an Event: publishing it with sign-up on ticks "Registration opens"
+  const ev = await makeEvent(request, { title: 'Ticks', start: '2027-04-10', signup: true });
+  const steps = (await relOk(page, 'POST', 'plans', { template: tpl, event: ev }, 201)).tasks;
+  expect(steps.map((t) => [t.status, t.auto])).toEqual([['open', false], ['open', false], ['open', false]]);
+  const pub = await request.post(R + 'event', { data: { id: ev, status: 'publish' } });
+  expect(pub.ok(), await pub.text()).toBeTruthy();
+  expect((await pub.json()).error).toBe('');
+  const ticked = {
+    'E2E Plan open sign-up': ['done', '2027-03-11', true],
+    'E2E Plan exhibitors in': ['open', '', false],
+    'E2E Plan reviewers in': ['open', '', false],
+  };
+  expect(await tasksOf(page, 'event', ev)).toEqual(ticked);
+  await eventEditor(page, ev);
+  await expect(page.locator('#cic-tasks .cic-plan-steps li').nth(0)).toContainText('Ticked by the site');
+  await expect(page.locator('#cic-tasks .cic-plan-steps li').nth(1)).not.toContainText('Ticked by the site');
+
+  // reopened by staff, it is staff's again until it is checked again (the daily sweep); Exhibitors never tick on an Event
+  const reopened = (await relOk(page, 'POST', 'tasks/' + steps[0].id, { status: 'open' })).task;
+  expect([reopened.status, reopened.auto]).toEqual(['open', false]);
+  const tick = await request.post(R + 'plan-tick');
+  expect(tick.ok(), await tick.text()).toBeTruthy();
+  expect(await tasksOf(page, 'event', ev)).toEqual(ticked);
+
+  // an Expo: Exhibitors tick once one is confirmed and none is waiting; Reviewers once one is approved
+  const expo = await makeExpo(request, { title: 'Ticks', start: '2027-04-10', status: 'published' });
+  await relOk(page, 'POST', 'plans', { template: tpl, expo }, 201);
+  expect((await tasksOf(page, 'expo', expo))['E2E Plan open sign-up']).toEqual(['done', '2027-03-11', true]); // published: met at start
+  const waiting = await (await request.post(R + 'plan-reg', { data: { expo } })).json();
+  const sure = await (await request.post(R + 'plan-reg', { data: { expo, status: 'confirmed' } })).json();
+  expect([waiting.status, sure.status]).toEqual(['pending', 'confirmed']);
+  expect((await tasksOf(page, 'expo', expo))['E2E Plan exhibitors in']).toEqual(['open', '', false]);
+  const confirm = await request.post(R + `expo-act?rid=${waiting.id}&action=confirm`);
+  expect(confirm.ok(), await confirm.text()).toBeTruthy();
+  const after = await relOk(page, 'GET', 'tasks?who=all&expo=' + expo);
+  expect(after.done.filter((t) => t.title === 'E2E Plan exhibitors in').map((t) => t.auto)).toEqual([true]); // ticked once
+  expect((await tasksOf(page, 'expo', expo))['E2E Plan reviewers in']).toEqual(['open', '', false]);
+  const rv = await request.post(R + 'plan-reviewer', { data: { kind: 'expo', id: expo, status: 'approved' } });
+  expect(rv.ok(), await rv.text()).toBeTruthy();
+  expect((await tasksOf(page, 'expo', expo))['E2E Plan reviewers in']).toEqual(['done', '', true]);
+});
+
+test('an Event already Published ticks at start', async ({ page, request }) => {
+  await request.post(R + 'plan-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const tpl = await makeTemplate(request, { title: 'Live', steps: [{ title: 'E2E Plan open sign-up', offset: -30, check: 'reg_open' }, { title: 'E2E Plan reviewers in', check: 'reviewers' }] });
+  const ev = await makeEvent(request, { title: 'Live', start: '2027-04-10', status: 'publish', signup: true });
+  await relOk(page, 'POST', 'plans', { template: tpl, event: ev }, 201);
+  expect(await tasksOf(page, 'event', ev)).toEqual({
+    'E2E Plan open sign-up': ['done', '2027-03-11', true],
+    'E2E Plan reviewers in': ['open', '', false], // no Review Event: never ticks
+  });
+});
