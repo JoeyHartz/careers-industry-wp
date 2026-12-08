@@ -663,8 +663,8 @@ test('My tasks groups what’s due', async ({ page, request }) => {
   await make(request, { title: 'E2E Task group theirs', due: day(1), owner: staff.id });
   const tab = await openTasks(page);
   await expect(page.locator('#cic-rel-tab-tasks')).toHaveAttribute('aria-selected', 'true');
-  // the tab is the first of four
-  expect(await page.locator('.cic-rel__tabs [role="tab"]').allInnerTexts()).toEqual(['My tasks', 'Organizations', 'Contacts', 'Import and export']);
+  // the tab is the first of five
+  expect(await page.locator('.cic-rel__tabs [role="tab"]').allInnerTexts()).toEqual(['My tasks', 'Organizations', 'Contacts', 'Import and export', 'Plan templates']);
   const expected = [
     ['overdue', 'E2E Task group yesterday'],
     ['today', 'E2E Task group today'],
