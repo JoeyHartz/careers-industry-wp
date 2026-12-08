@@ -133,6 +133,9 @@
     "name": "ci_plan_tpl",
     "note": "every published one, by title, then ID"
    }
+  ],
+  "assumes": [
+   "Reads every template's post and post meta into the cache before reading each."
   ]
  },
  "cic_plan_event_day": {
@@ -193,6 +196,9 @@
     "kind": "post-meta",
     "name": "cic_task_expo"
    }
+  ],
+  "assumes": [
+   "Reads every task's post meta into the cache in one query before the loop."
   ]
  },
  "cic_plan_save": {
@@ -278,6 +284,62 @@
    "The 404 carries fields.template \"That template isn’t there any more.\", so a form can show it by the select or the Apply button."
   ]
  },
+ "cic_plan_dropped": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_apply, for each upcoming Event and Expo"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_tpl_dropped",
+    "note": "the template's, under \"{kind}:{id}\""
+   }
+  ],
+  "assumes": [
+   "Keys come back as text in the order the steps were deleted; [] for none, or no template."
+  ]
+ },
+ "cic_plan_drop": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/tasks.php",
+    "note": "cic_task_delete, once a plan step's task is deleted"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_start, with no key"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "\"a step deleted from one plan stays deleted when you Apply\" reads `dropped` from plan-tpl"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_tpl_dropped"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_tpl_dropped",
+    "note": "[ \"event:{id}\" => [ key, … ], \"expo:{id}\" => [ … ] ] on the template; removed when empty"
+   }
+  ],
+  "assumes": [
+   "Nothing for a template that isn't a ci_plan_tpl, an ID below 1 or a kind other than event or expo.",
+   "Each key is listed once per plan.",
+   "Step keys are [a-z0-9]{8}, so the value is written without wp_slash."
+  ]
+ },
  "cic_plan_add_step": {
   "triggers": [
    {
@@ -333,7 +395,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/46-event-plans.spec.js",
-    "note": "three steps at -14, -1 and none on April 10, 2027"
+    "note": "three steps at -14, -1 and none on April 10, 2027; a plan whose tasks were all deleted, started again"
    }
   ],
   "calls": [
@@ -344,6 +406,7 @@
    "careers-industry-core/inc/expo/expos.php#cic_expo_get",
    "cic_plan_of",
    "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "cic_plan_drop",
    "cic_plan_event_day",
    "cic_plan_add_step",
    "careers-industry-core/inc/relationships/plan-follow.php#cic_plan_verify"
@@ -353,6 +416,11 @@
     "kind": "post",
     "name": "ci_task",
     "note": "one open task per step, through cic_plan_add_step"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_tpl_dropped",
+    "note": "this plan's entry removed (cic_plan_drop with no key), since every step is back"
    }
   ],
   "assumes": [
@@ -383,7 +451,8 @@
    "A done task, or one whose key isn’t a step’s, yields nothing; a done task still counts as its step being there, so the step isn’t added again.",
    "Owner only when the step’s owner isn’t 0; the caller passes only staff owners.",
    "Due only with an event day: the day plus the new offset ('' for no offset), whenever it differs, overwriting a due staff set or moved (ruling 10).",
-   "A checklist item keeps done when the task had a done item with the same text."
+   "A checklist item keeps done when the task had a done item with the same text.",
+   "A step whose key is in $dropped is never added, even though no task has it."
   ]
  },
  "cic_plan_tasks": {
@@ -402,7 +471,8 @@
    }
   ],
   "assumes": [
-   "Open and done tasks both, by ID."
+   "Open and done tasks both, by ID.",
+   "Reads the tasks' posts and post meta into the cache before handing the IDs back, for the cic_task_row calls after."
   ]
  },
  "cic_plan_apply": {
@@ -415,7 +485,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/46-event-plans.spec.js",
-    "note": "\"Apply changes only open steps\" and \"Apply twice changes nothing the second time\""
+    "note": "\"Apply changes only open steps\", \"Apply twice changes nothing the second time\" and \"a step deleted from one plan stays deleted when you Apply\""
    }
   ],
   "calls": [
@@ -426,6 +496,7 @@
    "cic_plan_event_day",
    "cic_plan_diff",
    "cic_plan_tasks",
+   "cic_plan_dropped",
    "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
    "careers-industry-core/inc/relationships/tasks.php#cic_task_update",
    "cic_plan_add_step",
@@ -454,7 +525,8 @@
   "assumes": [
    "Only upcoming Events and Expos (cic_plan_uses); a past or cancelled one is never touched.",
    "A done task is never written, and nothing is deleted.",
-   "A refusal from cic_task_update skips that task without counting it."
+   "A refusal from cic_task_update skips that task without counting it.",
+   "A step staff deleted from a plan (cic_plan_dropped) is never added back to that plan."
   ]
  }
 }

@@ -553,14 +553,14 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** [`cic_imp_plan`](#fn-cic_imp_plan), [`cic_imp_write`](#fn-cic_imp_write).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan_task" hash="7e73abcd47">
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan_task" hash="f668d53720">
 <Summary>Works out what one row of a staff tasks file would do: add a task, change who does it, its status, repeat or notes, or skip it.</Summary>
 
 **When it runs.** [`cic_imp_plan`](#fn-cic_imp_plan) calls it for each row of a staff tasks file.
 
 **What goes in / what comes out.** `$in` (the row's cells by column), `$overwrite` and `$look` (from [`cic_imp_lookups`](#fn-cic_imp_lookups)). The same eight back as [`cic_imp_plan_org`](#fn-cic_imp_plan_org): the ID (0 for a new task), the title to show, how it matched (`id`, `same` or `''`), the changes, the columns kept, the problems, the values to write, and, for a new task, its key ([`cic_imp_task_key`](#fn-cic_imp_task_key)) as its claim, so a file that repeats a row adds it once.
 
-On a matched task, `assigned_to`, `status`, `repeat` and `notes` fill an empty value or, with Overwrite, replace a different one. A row matched by id does the same for `title`, `due`, `event`, `organization` and `contact`. A row matched as the same task leaves those five out: they are how it was found, so they can't differ. An empty cell never changes anything; `none` in `repeat` takes a repeat off.
+On a matched task, `assigned_to`, `status`, `repeat` and `notes` fill an empty value or, with Overwrite, replace a different one. A row matched by id does the same for `title`, `due`, `event`, `organization` and `contact`. A row matched as the same task leaves those five out: they are how it was found, so they can't differ. An empty cell never changes anything; `none` in `repeat` takes a repeat off. A plan step's Event can't change: the row has a problem instead.
 
 <Walkthrough file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan_task">
   <Step lines="1-7">The name, a helper that reads a cell trimmed, the match by id first ([`cic_imp_by_id`](#fn-cic_imp_by_id)), and the matched task's values from [`cic_imp_values`](#fn-cic_imp_values).</Step>
@@ -579,11 +579,12 @@ On a matched task, `assigned_to`, `status`, `repeat` and `notes` fill an empty v
   <Step lines="143-153">The row's values in the form an export writes them. A record the task already has keeps its current cell; a new one its name, or the Contact's cell, from the lookups.</Step>
   <Step lines="154-156">A row matched as the same task drops the five that made the match, so a title typed in other capitals isn't a change.</Step>
   <Step lines="157-161">`none` on a task that doesn't repeat is no change. [`cic_imp_merge`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_merge) compares the rest: filled, replaced with Overwrite, or kept.</Step>
-  <Step lines="162-173">The values to write: the cleaned fields, the owner's ID (0 for the importer), the status, the repeat (an empty one for `none`), and the Event, Organization and Contact IDs.</Step>
-  <Step lines="174-175">The eight, with the task's title (or the row's) to show, and the key as a new task's claim. The end of the function.</Step>
+  <Step lines="162-164">A change of Event on a plan step (a task with `cic_task_tpl`) is a problem, "This step belongs to a plan, so it stays with its Event or Expo.", in the words [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) would refuse it with, so the preview never promises a change the import can't make. A cell naming the step's own Event is no change, and without Overwrite another Event is only kept.</Step>
+  <Step lines="165-176">The values to write: the cleaned fields, the owner's ID (0 for the importer), the status, the repeat (an empty one for `none`), and the Event, Organization and Contact IDs.</Step>
+  <Step lines="177-178">The eight, with the task's title (or the row's) to show, and the key as a new task's claim. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A row matched as the same task that could change its title or due date would stop matching the next time; an `assigned_to` judged only against the staff list would turn every round trip of a former staff member's task into a problem. `dev/checks.php` checks it cleans through `cic_task_clean`, reads the repeat through `cic_task_repeat_parse`, compares through `cic_imp_merge`, has the three problems' words, and keeps the repeat from the clean judged against the task's due date. Spec `44-relationships-import` round-trips tasks with and without the id column, adds three tasks and skips them the second time, keeps and then overwrites a status and a repeat, fills and then overwrites a repeat from a row with no due cell, and shows each problem: a non-staff `assigned_to`, a repeat with no due date, an unreadable repeat, an unknown status, a repeat of 60 weeks, an empty title, an Event no Event has and one two Events share.
+**If you changed this.** A row matched as the same task that could change its title or due date would stop matching the next time; an `assigned_to` judged only against the staff list would turn every round trip of a former staff member's task into a problem. `dev/checks.php` checks it cleans through `cic_task_clean`, reads the repeat through `cic_task_repeat_parse`, compares through `cic_imp_merge`, has the three problems' words, and keeps the repeat from the clean judged against the task's due date. Spec `44-relationships-import` round-trips tasks with and without the id column, adds three tasks and skips them the second time, keeps and then overwrites a status and a repeat, fills and then overwrites a repeat from a row with no due cell, and shows each problem: a non-staff `assigned_to`, a repeat with no due date, an unreadable repeat, an unknown status, a repeat of 60 weeks, an empty title, an Event no Event has and one two Events share; and, in its plan template steps tests, a row moving a plan step to another Event with Overwrite (a problem), without it (kept) and naming its own Event (no change).
 
 **Related.** [`cic_imp_plan`](#fn-cic_imp_plan), [`cic_imp_write_task`](#fn-cic_imp_write_task), [`cic_imp_plan_tp`](#fn-cic_imp_plan_tp).
 </Function>

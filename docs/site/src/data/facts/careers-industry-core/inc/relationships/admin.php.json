@@ -319,6 +319,9 @@
         "name": "ci_task",
         "note": "every published task about the Event or Expo with a cic_task_tpl, any status, by ID"
       }
+    ],
+    "assumes": [
+      "Reads the tasks' posts and post meta into the cache before the cic_task_row calls."
     ]
   },
   "cic_plan_lines": {
@@ -396,7 +399,7 @@
       {
         "kind": "test",
         "name": "tests/e2e/specs/46-event-plans.spec.js",
-        "note": "a new Event with a template chosen"
+        "note": "a new Event with a template chosen; duplicates preselecting the original's template over an earlier Event of the Series"
       },
       {
         "kind": "test",
@@ -414,8 +417,13 @@
     "reads": [
       {
         "kind": "post-meta",
+        "name": "_cic_ev_dup_of",
+        "note": "the Event this draft was duplicated from: its plan's template is preselected first"
+      },
+      {
+        "kind": "post-meta",
         "name": "cic_ev_series",
-        "note": "on a draft, for the preselect: the template of the first other Event of the Series with a plan"
+        "note": "on a draft, for the preselect: the original's Series must still be this one; else the template of the first other Event of the Series (earliest first) with a plan"
       },
       {
         "kind": "post-meta",

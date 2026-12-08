@@ -155,25 +155,25 @@ Three <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="w
 **Related.** Called by [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page), which counts the Series with [`cic_event_series_members`](#fn-cic_event_series_members).
 </Function>
 
-<Function file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate" hash="b41a79fc10">
+<Function file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate" hash="254ab306d0">
 <Summary>Makes a Draft copy of an Event, with its title, free area, photo and facts but no date, its own sign-up key, and in the original's Series.</Summary>
 
 **When it runs.** When staff press Duplicate, in the Details box or on the All events list: the `admin_post_cic_event_duplicate` action above calls it. The end-to-end tests' `/event-duplicate` helper in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) calls it too.
 
-**What goes in / what comes out.** The original's ID. It hands back the copy's ID, or a `WP_Error` (WordPress's way of saying "something went wrong", with a message). It saves a new post with its facts, Series, key, filled-in form, photo and booking settings, may give the original a Series, adds a line to the plugin's Activity log (the record of changes staff read under Reports › Activity log) and throws away the saved lists.
+**What goes in / what comes out.** The original's ID. It hands back the copy's ID, or a `WP_Error` (WordPress's way of saying "something went wrong", with a message). It saves a new post with its facts, Series, key, the original's ID, filled-in form, photo and booking settings, may give the original a Series, adds a line to the plugin's Activity log (the record of changes staff read under Reports › Activity log) and throws away the saved lists.
 
 <Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate">
   <Step lines="1-8">An ID that isn't an Event, or one in the Trash or never saved (`auto-draft`), is refused. So is anyone who isn't staff who can manage the site.</Step>
   <Step lines="9-24">It reads the facts, then WordPress's `wp_insert_post` makes the copy: an Event, a Draft, with the same title and free area, by the person duplicating. `wp_slash` adds the backslashes WordPress expects to strip from what it is given, so the text arrives unchanged. If that fails, it stops with a message.</Step>
   <Step lines="25-27">Now the copy has an ID, [`cic_event_series_id`](#fn-cic_event_series_id) picks the Series (asking [`cic_event_series_taken`](#fn-cic_event_series_taken) whether the original's name is taken), and [`cic_event_duplicate_times`](#fn-cic_event_duplicate_times) picks the time of day.</Step>
-  <Step lines="28-31">It saves the facts from [`cic_event_duplicate_meta`](#fn-cic_event_duplicate_meta) with [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts), then the Series, the copy's own key from [`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key), and the filled-in form from [`cic_event_duplicate_form`](#fn-cic_event_duplicate_form).</Step>
-  <Step lines="32-35">The photo is shared, not copied: `set_post_thumbnail` points the copy at the same picture.</Step>
-  <Step lines="36-43">With booking on, the settings of the original's Review Event ([`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev)) are kept on the copy as `_cic_ev_rev_settings`. An original not yet Published has no Review Event, so it passes on the settings it carries itself.</Step>
-  <Step lines="44-46">An original that was in no Series joins the new one.</Step>
-  <Step lines="47-50">`cic_log` adds a line to the Activity log, [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists so the original's Series shows, and it hands back the copy's ID.</Step>
+  <Step lines="28-32">It saves the facts from [`cic_event_duplicate_meta`](#fn-cic_event_duplicate_meta) with [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts), then the Series, the copy's own key from [`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key), the original's ID as the hidden post meta `_cic_ev_dup_of` (the copy's Plan box, [`cic_plan_box`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_box), preselects the template of the original's plan), and the filled-in form from [`cic_event_duplicate_form`](#fn-cic_event_duplicate_form).</Step>
+  <Step lines="33-36">The photo is shared, not copied: `set_post_thumbnail` points the copy at the same picture.</Step>
+  <Step lines="37-44">With booking on, the settings of the original's Review Event ([`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev)) are kept on the copy as `_cic_ev_rev_settings`. An original not yet Published has no Review Event, so it passes on the settings it carries itself.</Step>
+  <Step lines="45-47">An original that was in no Series joins the new one.</Step>
+  <Step lines="48-51">`cic_log` adds a line to the Activity log, [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists so the original's Series shows, and it hands back the copy's ID.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would get different copies. A copy that shared the original's key would share its sign-ups. Copies are Drafts, so visitors see nothing until staff give one a date and publish it. The end-to-end test `36-series-and-site-calendar` checks a copy's facts, photo, times, Series and booking settings.
+**If you changed this.** Staff would get different copies. A copy that shared the original's key would share its sign-ups. Copies are Drafts, so visitors see nothing until staff give one a date and publish it. The end-to-end test `36-series-and-site-calendar` checks a copy's facts, photo, times, Series and booking settings; `46-event-plans` checks that a copy's Plan box preselects the template of the Event it was copied from.
 
 **Related.** Uses [`cic_event_series_id`](#fn-cic_event_series_id), [`cic_event_series_taken`](#fn-cic_event_series_taken), [`cic_event_duplicate_times`](#fn-cic_event_duplicate_times), [`cic_event_duplicate_meta`](#fn-cic_event_duplicate_meta), [`cic_event_duplicate_form`](#fn-cic_event_duplicate_form) and [`cic_event_duplicate_rev_settings`](#fn-cic_event_duplicate_rev_settings).
 </Function>

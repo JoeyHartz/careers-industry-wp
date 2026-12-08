@@ -291,7 +291,8 @@
    "careers-industry-core/inc/relationships/csv.php#cic_imp_merge"
   ],
   "reads": [
-   { "kind": "post-meta", "name": "cic_task_event", "note": "and cic_task_org, cic_task_contact, cic_task_owner: the matched task's own, kept when a cell names it" }
+   { "kind": "post-meta", "name": "cic_task_event", "note": "and cic_task_org, cic_task_contact, cic_task_owner: the matched task's own, kept when a cell names it" },
+   { "kind": "post-meta", "name": "cic_task_tpl", "note": "a plan step's Event can't change: a change is the problem \"This step belongs to a plan, so it stays with its Event or Expo.\"" }
   ],
   "assumes": [
    "`$look` is from cic_imp_lookups in the same request, for a staff tasks file, so it holds the Events, staff and tasks."

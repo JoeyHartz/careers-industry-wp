@@ -10,6 +10,9 @@
     "kind": "post-meta",
     "name": "cic_task_event, cic_task_expo, cic_task_tpl, cic_task_status, cic_task_check"
    }
+  ],
+  "assumes": [
+   "Reads the steps' post meta into the cache in one query, for the callers' loops."
   ]
  },
  "cic_plan_moved": {
@@ -248,6 +251,9 @@
     "kind": "post-meta",
     "name": "cic_task_event, cic_task_expo"
    }
+  ],
+  "assumes": [
+   "Reads every step's post meta into the cache in one query before the loop."
   ]
  }
 }

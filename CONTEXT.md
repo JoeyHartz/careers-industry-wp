@@ -91,7 +91,7 @@ A to-do assigned to one staff member (someone with Manage relationships), option
 _Avoid_: todo, reminder
 
 **Event plan**:
-An Event's or Expo's list of steps, made from a Plan template. Each step is a Staff task about that Event or Expo, so staff edit and finish steps in My tasks; an Event or Expo has one plan. Open steps move with the date, a step can tick itself (Registration opens, Exhibitors are confirmed, Reviewers are confirmed) and never unticks, and Apply to upcoming Events overwrites a changed template's open steps. Never public.
+An Event's or Expo's list of steps, made from a Plan template. Each step is a Staff task about that Event or Expo, so staff edit and finish steps in My tasks; an Event or Expo has one plan. Open steps move with the date, a step can tick itself (Registration opens, Exhibitors are confirmed, Reviewers are confirmed) and never unticks, and Apply to upcoming Events overwrites a changed template's open steps and adds new ones; a step deleted from one plan stays deleted when you Apply. A step stays with its Event or Expo. Never public.
 _Avoid_: checklist, runbook
 
 **Plan template**:

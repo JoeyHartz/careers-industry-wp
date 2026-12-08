@@ -321,6 +321,11 @@
    {
     "kind": "post-meta",
     "name": "cic_task_status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_tpl",
+    "note": "a plan step keeps its Event and Expo"
    }
   ],
   "writes": [
@@ -393,7 +398,8 @@
    }
   ],
   "assumes": [
-   "An Event, Organization, Contact or Expo is checked only when its ID differs from the one stored, so a task about an Event since trashed or deleted can still be edited."
+   "An Event, Organization, Contact or Expo is checked only when its ID differs from the one stored, so a task about an Event since trashed or deleted can still be edited.",
+   "A plan step (cic_task_tpl) is refused an event or expo that differs from the stored one, under that field: \"This step belongs to a plan, so it stays with its Event or Expo.\" The same value sent back passes."
   ]
  },
  "cic_task_spawn": {
@@ -584,6 +590,7 @@
    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_drop",
    "careers-industry-core/inc/accounts/core.php#cic_log"
   ],
   "writes": [
@@ -591,6 +598,11 @@
     "kind": "post",
     "name": "ci_task",
     "note": "deleted for good"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_tpl_dropped",
+    "note": "on the step's template, through cic_plan_drop, only once WordPress deleted the task"
    }
   ],
   "sends": [
@@ -599,6 +611,16 @@
     "name": "task_deleted",
     "note": "the title as detail, against the Organization, else the Contact, else 0"
    }
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_task_tpl, cic_task_step, cic_task_event, cic_task_expo",
+    "note": "read before the delete, for a plan step"
+   }
+  ],
+  "assumes": [
+   "A plan step is remembered under its Event, else its Expo, open or done, so Apply doesn't add it back."
   ]
  },
  "cic_task_ids_for_contact": {

@@ -174,7 +174,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can). Draws with [`cic_plan_box`](#fn-cic_plan_box); [`cic_plan_box_save`](#fn-cic_plan_box_save) saves it.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_step_rows" hash="6b2f907594">
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_step_rows" hash="4f3971060a">
 <Summary>The plan steps of an Event or an Expo, as task rows, open and done however long ago, in step order.</Summary>
 
 **When it runs.** [`cic_plan_lines`](#fn-cic_plan_lines) calls it when the Event or Expo has a plan.
@@ -183,7 +183,8 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 
 <Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_step_rows">
   <Step lines="1-21">Every published task (`ci_task`) about the Event (`cic_task_event`) or the Expo (`cic_task_expo`) that has a `cic_task_tpl`, whatever its status, oldest first. [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start) makes a plan's tasks in step order, so their IDs are in step order.</Step>
-  <Step lines="22-23">Each as a row, leaving out any that reads as nothing.</Step>
+  <Step lines="22">Reads those tasks' posts and post meta into WordPress's cache in two queries, so the rows don't ask the database again for each task.</Step>
+  <Step lines="23-24">Each as a row, leaving out any that reads as nothing.</Step>
 </Walkthrough>
 
 **If you changed this.** Using [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) instead would sort steps by due date and drop steps done more than 30 days ago, so the plan would look shorter than it is.
@@ -236,22 +237,24 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **Related.** [`cic_plan_new_expo_field`](#fn-cic_plan_new_expo_field) draws the new Expo form's own select, "Plan template".
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_box" hash="42e6c1519c">
-<Summary>Prints the Plan box. With no plan: the template select and "The steps are added when you save the Event.", preselecting a Series' template on a draft unless staff chose "No plan" over it before. Then the plan and the Event's other tasks.</Summary>
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_box" hash="2c6d0b9645">
+<Summary>Prints the Plan box. With no plan: the template select and "The steps are added when you save the Event.", preselecting on a draft in a Series the template of the Event it was duplicated from (else the Series' first), unless staff chose "No plan" over it before. Then the plan and the Event's other tasks.</Summary>
 
 **When it runs.** When an Event's edit screen draws its boxes, as the callback of the box `cic-tasks` that [`cic_task_event_box_add`](#fn-cic_task_event_box_add) adds.
 
 **What goes in / what comes out.** `$post`, the Event. It prints <Term k="html">HTML</Term> and hands back nothing.
 
 <Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_box">
-  <Step lines="1-3">The name. Takes the Event's ID; what follows, up to line 20, is only for an Event with no plan ([`cic_plan_of`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_of)).</Step>
-  <Step lines="4-14">The preselect. Duplicating an Event doesn't copy its plan, but the copy is a draft in the original's Series (`cic_ev_series`). So on a draft (or an auto-draft) in a Series, it goes through the Series' other Events, earliest first, from [`cic_event_series_members`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_members), and selects the template of the first that has a plan whose template is still there. A published Event is never preselected, so saving one in a Series without a plan never starts one unasked; nor is a draft with the hidden post meta `_cic_plan_declined` set to `'1'`, which [`cic_plan_box_save`](#fn-cic_plan_box_save) records when staff save "No plan" over the preselect, so a later save that doesn't touch the box doesn't start it.</Step>
-  <Step lines="15-16">The box's own nonce, `cic_plan_box` in the field `cic_plan_box_nonce`, which [`cic_plan_box_save`](#fn-cic_plan_box_save) checks, and the hidden field `cic_plan_offered`: the template preselected, or 0.</Step>
-  <Step lines="17-19">The select, "No plan" first, from [`cic_plan_select`](#fn-cic_plan_select); when it was drawn, "The steps are added when you save the Event."</Step>
-  <Step lines="21-22">The plan and the other tasks, from [`cic_plan_lines`](#fn-cic_plan_lines).</Step>
+  <Step lines="1-3">The name. Takes the Event's ID; what follows, up to line 25, is only for an Event with no plan ([`cic_plan_of`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_of)).</Step>
+  <Step lines="4-6">The preselect. Duplicating an Event doesn't copy its plan, but the copy is a draft in the original's Series (`cic_ev_series`), so the box starts it where the original did. Only on a draft (or an auto-draft) in a Series. A published Event is never preselected, so saving one in a Series without a plan never starts one unasked; nor is a draft with the hidden post meta `_cic_plan_declined` set to `'1'`, which [`cic_plan_box_save`](#fn-cic_plan_box_save) records when staff save "No plan" over the preselect, so a later save that doesn't touch the box doesn't start it.</Step>
+  <Step lines="7-11">First the Event it was duplicated from, which [`cic_event_duplicate`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate) records in `_cic_ev_dup_of`: while that Event is still in this Series and not in the Trash, the template of its plan, when that template is still there.</Step>
+  <Step lines="12-18">Otherwise (an Event duplicated before the original was recorded, or an original since unlinked or trashed) it goes through the Series' other Events, earliest first, from [`cic_event_series_members`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_members), and selects the template of the first that has a plan whose template is still there.</Step>
+  <Step lines="20-21">The box's own nonce, `cic_plan_box` in the field `cic_plan_box_nonce`, which [`cic_plan_box_save`](#fn-cic_plan_box_save) checks, and the hidden field `cic_plan_offered`: the template preselected, or 0.</Step>
+  <Step lines="22-24">The select, "No plan" first, from [`cic_plan_select`](#fn-cic_plan_select); when it was drawn, "The steps are added when you save the Event."</Step>
+  <Step lines="26-27">The plan and the other tasks, from [`cic_plan_lines`](#fn-cic_plan_lines).</Step>
 </Walkthrough>
 
-**If you changed this.** Spec `46-event-plans` opens a new Event, reads the box's title "Plan", the select's label, "No plan" and the note, chooses a template, saves a draft, and reads the plan back after a reload, with no select; it then duplicates the Event and finds the copy's select on the original's template, saves the copy with "No plan", and finds "No plan" after a reload and no tasks after a second save. Spec 45 reads the box with no plan and a task added from My tasks.
+**If you changed this.** Spec `46-event-plans` opens a new Event, reads the box's title "Plan", the select's label, "No plan" and the note, chooses a template, saves a draft, and reads the plan back after a reload, with no select; it then duplicates the Event and finds the copy's select on the original's template, saves the copy with "No plan", and finds "No plan" after a reload and no tasks after a second save. Then it gives the Series an earlier Event with a plan from another template, and finds a second copy of the original still on the original's template, and a copy of the earlier Event on the other. Spec 45 reads the box with no plan and a task added from My tasks.
 
 **Related.** Added by [`cic_task_event_box_add`](#fn-cic_task_event_box_add); saved by [`cic_plan_box_save`](#fn-cic_plan_box_save).
 </Function>

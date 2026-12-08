@@ -49,7 +49,7 @@ The plugin loads it with the other relationships files, right after [`plans.php`
 
 ## Functions
 
-<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_open_steps" hash="71bd6d7db1">
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_open_steps" hash="81b2d42edd">
 <Summary>Lists the open plan steps about one Event or Expo, oldest first, optionally only those with a check.</Summary>
 
 **When it runs.** [`cic_plan_moved`](#fn-cic_plan_moved) and [`cic_plan_verify`](#fn-cic_plan_verify) call it.
@@ -61,7 +61,8 @@ The plugin loads it with the other relationships files, right after [`plans.php`
   <Step lines="5-18">The three conditions every step must meet: about this Event or Expo (`cic_task_event` or `cic_task_expo` is the ID), a plan step (`cic_task_tpl` is there), and open (`cic_task_status` is `open`). So a done step and a task that isn't a step are never in the list.</Step>
   <Step lines="19-24">With `$checked`, a fourth: `cic_task_check` is there.</Step>
   <Step lines="25-35">WordPress's `get_posts` finds the published `ci_task` posts that meet them all, by ID from the lowest, as IDs only.</Step>
-  <Step lines="36-37">Hands them back as whole numbers.</Step>
+  <Step lines="36">Reads those steps' post meta into WordPress's cache in one query, so a caller going through them (moving their due dates, checking them) doesn't ask the database again for each.</Step>
+  <Step lines="37-38">Hands them back as whole numbers.</Step>
 </Walkthrough>
 
 **If you changed this.** A done step or another task about the Event could move or tick. The plans that follow checks in `dev/checks.php` read its conditions; spec `46-event-plans` checks a done step and an ordinary task stay as they are.
@@ -257,7 +258,7 @@ The plugin loads it with the other relationships files, right after [`plans.php`
 **Related.** Hooked to `transition_post_status`.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_tick" hash="a0b3007319">
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_tick" hash="7c13a1a3ad">
 <Summary>The daily sweep: checks every upcoming Event and Expo that has an open step with a check, so a check met with no change the site hears of still ticks.</Summary>
 
 **When it runs.** In the daily run, `cic_acct_daily` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), before the staff task emails (so a step it ticks is not emailed that morning); and the test helper route `plan-tick`.
@@ -267,8 +268,9 @@ The plugin loads it with the other relationships files, right after [`plans.php`
 <Walkthrough file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_tick">
   <Step lines="1-4">With the Relationships module off (`cic_rel_on`), nothing.</Step>
   <Step lines="5-26">Every open plan step with a check, in the whole site.</Step>
-  <Step lines="27-35">Each Event and Expo they are about, once (`$seen` is keyed by kind and ID).</Step>
-  <Step lines="36-43">For each that is upcoming ([`cic_plan_upcoming`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_upcoming)), [`cic_plan_verify`](#fn-cic_plan_verify) at `$now`, adding up the steps ticked.</Step>
+  <Step lines="27">Reads their post meta into the cache in one query, so the loop below doesn't ask the database twice per step.</Step>
+  <Step lines="28-36">Each Event and Expo they are about, once (`$seen` is keyed by kind and ID).</Step>
+  <Step lines="37-44">For each that is upcoming ([`cic_plan_upcoming`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_upcoming)), [`cic_plan_verify`](#fn-cic_plan_verify) at `$now`, adding up the steps ticked.</Step>
 </Walkthrough>
 
 **If you changed this.** Checks met with no event the site hears of would never tick: an Expo's invited window opening, a Reviewer withdrawing, an Event published by a way that skipped the listeners. Spec `46-event-plans` reopens a ticked step, runs `plan-tick` and checks it ticks again, and that an "Exhibitors are confirmed" step on an Event stays open. The plans that follow checks in `dev/checks.php` read that the daily run calls it after `cic_task_tick`.
