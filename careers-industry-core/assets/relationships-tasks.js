@@ -19,6 +19,31 @@ function relTaskGroup(task, today) {
   return n <= (7 - weekday) % 7 ? 'week' : 'later';
 }
 
+/**
+ * A task's plan and extras as markup for its row: the plan line ("Step in the {template} plan"), the check line ("Ticks itself
+ * when {check, lowercased}."), "Ticked by the site", the checklist as checkboxes labelled with each item (data-check holds the
+ * task's ID and the item's place), and the links, which open in a new tab. Empty when the task has none of them.
+ */
+function relTaskDetail(t) {
+  var out = '', p = t.plan;
+  if (p) {
+    out += '<div class="cic-rel-p__muted">' + relEsc(['Step in the', p.templateName, 'plan'].join(' ')) + '</div>';
+    if (p.checkLabel) out += '<div class="cic-rel-p__muted">' + relEsc(['Ticks itself when ', String(p.checkLabel).toLowerCase(), '.'].join('')) + '</div>';
+  }
+  if (t.auto) out += '<div class="cic-rel-p__muted">Ticked by the site</div>';
+  if (t.checklist && t.checklist.length) {
+    out += '<ul class="cic-rel-t__check">' + t.checklist.map(function (c, i) {
+      return '<li><label><input type="checkbox" data-check="' + relEsc(t.id) + '" data-i="' + relEsc(i) + '"' + (c.done ? ' checked' : '') + '> ' + relEsc(c.t) + '</label></li>';
+    }).join('') + '</ul>';
+  }
+  if (t.links && t.links.length) {
+    out += '<ul class="cic-rel-t__links">' + t.links.filter(function (l) { return /^https?:\/\//i.test(l.url); }).map(function (l) {
+      return '<li><a href="' + relEsc(l.url) + '" rel="noopener noreferrer" target="_blank">' + relEsc(l.label || l.url) + '</a></li>';
+    }).join('') + '</ul>';
+  }
+  return out;
+}
+
 (function () {
   'use strict';
   var R = window.cicRel = window.cicRel || {};
@@ -29,11 +54,11 @@ function relTaskGroup(task, today) {
   var FAIL = 'Something went wrong. Reload the page and try again.';
   var BAD = 'Not saved. Check the fields marked below.';
   var GROUPS = [['overdue', 'Overdue'], ['today', 'Today'], ['week', 'This week'], ['later', 'Later'], ['none', 'No due date']];
-  var GONE = ['a deleted Event', 'a deleted Organization', 'a deleted Contact'];
+  var GONE = ['a deleted Expo', 'a deleted Event', 'a deleted Organization', 'a deleted Contact'];
   // the state: whose tasks (me, all, none or a user ID), the Event they are filtered to (0 for any), the rows, the ID being
   // edited, whether the add form shows, whether the Done fold is open, whether the frame is drawn, the latest request's
   // number and whether the address's #task-{id} has been followed
-  var S = { who: 'me', event: 0, open: [], done: [], editing: 0, adding: false, fold: false, drawn: false, seq: 0, hashed: false, feedDrawn: false };
+  var S = { who: 'me', event: 0, expo: 0, open: [], done: [], editing: 0, adding: false, fold: false, drawn: false, seq: 0, hashed: false, feedDrawn: false };
   var $ = function (s, r) { return (r || el).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || el).querySelectorAll(s)); };
 
@@ -50,6 +75,13 @@ function relTaskGroup(task, today) {
     return null;
   }
 
+  /** The Expo with this ID, from the page's list of Expos, or null. */
+  function expoById(id) {
+    var list = Array.isArray(R.expos) ? R.expos : [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
   /** The tab's frame, drawn once: heading, the Assigned to select, the Add task button, the add form's place, the list's place and the status line. */
   function frame() {
     var staff = (Array.isArray(R.staff) ? R.staff : []).filter(function (s) { return s.id !== ME; });
@@ -60,6 +92,7 @@ function relTaskGroup(task, today) {
       '<div class="cic-rel-t__bar"><p class="cic-rel-t__who"><label for="cic-rel-t-who">Assigned to</label> <select id="cic-rel-t-who">' + html + '</select></p>' +
       '<p class="cic-rel-t__add"><button type="button" class="button button-primary" id="cic-rel-t-add" data-t="add" aria-expanded="false">Add task</button></p></div>' +
       '<p class="cic-rel-t__event" id="cic-rel-t-event" hidden></p>' +
+      '<p class="cic-rel-t__event" id="cic-rel-t-expo" hidden></p>' +
       '<div class="cic-rel-t__form" id="cic-rel-t-form"></div>' +
       '<p class="screen-reader-text" id="cic-rel-t-status" role="status"></p>' +
       '<div class="cic-rel-t__list" id="cic-rel-t-list"><p class="cic-rel__empty">Loading…</p></div>';
@@ -68,8 +101,13 @@ function relTaskGroup(task, today) {
 
   /** Puts the filters (who and Event) into the controls and the line that names the Event. */
   function drawControls() {
-    var who = $('#cic-rel-t-who'), line = $('#cic-rel-t-event');
+    var who = $('#cic-rel-t-who'), line = $('#cic-rel-t-event'), xline = $('#cic-rel-t-expo');
     if (who) who.value = S.who;
+    if (xline) {
+      var x = expoById(S.expo);
+      xline.innerHTML = S.expo ? 'Showing tasks for ' + relEsc(x ? x.title : 'one Expo') + '. <button type="button" class="button-link" data-t="all-expos">Show tasks for every Expo</button>' : '';
+      xline.hidden = !S.expo;
+    }
     if (!line) return;
     if (!S.event) { line.hidden = true; line.innerHTML = ''; return; }
     var e = eventById(S.event);
@@ -77,22 +115,23 @@ function relTaskGroup(task, today) {
     line.hidden = false;
   }
 
-  /** The add form, or nothing. A new task is about the Event the tab is filtered to. */
+  /** The add form, or nothing. A new task is about the Event and Expo the tab is filtered to. */
   function drawAdd() {
     var box = $('#cic-rel-t-form'), btn = $('#cic-rel-t-add');
     if (!box) return;
     if (btn) btn.setAttribute('aria-expanded', String(S.adding));
     if (!S.adding) { box.innerHTML = ''; return; }
     var e = eventById(S.event), cancel = ' <button type="button" class="button" data-t="add-cancel">Cancel</button>';
-    box.innerHTML = relTaskForm({ event: S.event, eventName: e ? e.title : '' }, { form: 'task', id: 'cic-rel-t-new', me: R.me, staff: R.staff, events: R.events || [], submit: 'Add task', extra: cancel });
+    box.innerHTML = relTaskForm({ event: S.event, eventName: e ? e.title : '', expo: S.expo, expoName: expoById(S.expo) ? expoById(S.expo).title : '' }, { form: 'task', id: 'cic-rel-t-new', me: R.me, staff: R.staff, events: R.events || [], expos: R.expos || [], submit: 'Add task', extra: cancel });
     var f = $('form', box);
     if (f) relTaskRepeat(f);
   }
 
-  /** What the task is about, as markup: the Event (a link to its edit screen), the Organization and the Contact (buttons that open their panels). */
+  /** What the task is about, as markup: the Event and the Expo (links to their edit screens), the Organization and the Contact (buttons that open their panels). */
   function about(t) {
     var bits = [];
     if (t.event) bits.push(t.eventEdit && GONE.indexOf(t.eventName) === -1 ? '<a href="' + relEsc(t.eventEdit) + '">' + relEsc(t.eventName) + '</a>' : relEsc(t.eventName));
+    if (t.expo) bits.push(t.expoEdit && GONE.indexOf(t.expoName) === -1 ? '<a href="' + relEsc(t.expoEdit) + '">' + relEsc(t.expoName) + '</a>' : relEsc(t.expoName));
     if (t.org) bits.push(GONE.indexOf(t.orgName) === -1 ? '<button type="button" class="cic-rel__link" data-open="org" data-id="' + relEsc(t.org) + '">' + relEsc(t.orgName) + '</button>' : relEsc(t.orgName));
     if (t.contact) bits.push(GONE.indexOf(t.contactName) === -1 ? '<button type="button" class="cic-rel__link" data-open="contact" data-id="' + relEsc(t.contact) + '">' + relEsc(t.contactName) + '</button>' : relEsc(t.contactName));
     return bits.join(', ');
@@ -103,7 +142,7 @@ function relTaskGroup(task, today) {
     var done = t.status === 'done';
     if (S.editing === t.id) {
       var more = ' <button type="button" class="button-link cic-rel-p__del" data-t="delete" data-id="' + relEsc(t.id) + '">Delete task</button> <button type="button" class="button" data-t="cancel" data-id="' + relEsc(t.id) + '">Cancel</button>';
-      return '<li class="cic-rel-p__item cic-rel-p__task" id="task-' + relEsc(t.id) + '">' + relTaskForm(t, { form: 'task-edit', id: ['cic-rel-t', t.id].join('-'), me: R.me, staff: R.staff, events: R.events || [], submit: 'Save task', extra: more }) + '</li>';
+      return '<li class="cic-rel-p__item cic-rel-p__task" id="task-' + relEsc(t.id) + '">' + relTaskForm(t, { form: 'task-edit', id: ['cic-rel-t', t.id].join('-'), me: R.me, staff: R.staff, events: R.events || [], expos: R.expos || [], submit: 'Save task', extra: more }) + '</li>';
     }
     var chips = '';
     if (t.overdue) chips += ' <span class="cic-rel-p__chip is-overdue">Overdue</span>';
@@ -116,7 +155,7 @@ function relTaskGroup(task, today) {
       '<div class="cic-rel-p__line">' + relEsc(relDueLine(t, TODAY)) + chips + '</div>' +
       (who ? '<div class="cic-rel-p__muted">' + relEsc(who) + '</div>' : '') +
       (on ? '<div class="cic-rel-p__muted">About ' + on + '</div>' : '') +
-      (t.notes ? '<div class="cic-rel-p__text">' + relEsc(t.notes) + '</div>' : '') +
+      (t.notes ? '<div class="cic-rel-p__text">' + relEsc(t.notes) + '</div>' : '') + relTaskDetail(t) +
       '</div><div class="cic-rel-p__btns">' + act + '</div></li>';
   }
 
@@ -197,7 +236,7 @@ function relTaskGroup(task, today) {
 
   /** Fetches the rows for the chosen person and Event and draws the list. Only the latest request draws. */
   function load() {
-    var n = ++S.seq, path = ['rel/tasks?who=', encodeURIComponent(S.who), S.event ? '&event=' + String(S.event) : ''].join('');
+    var n = ++S.seq, path = ['rel/tasks?who=', encodeURIComponent(S.who), S.event ? '&event=' + String(S.event) : '', S.expo ? '&expo=' + String(S.expo) : ''].join('');
     return R.api(path).then(function (d) {
       if (n !== S.seq) return;
       S.open = d.open || [];
@@ -247,11 +286,12 @@ function relTaskGroup(task, today) {
     if (b) b.focus();
   }
 
-  /** Keeps the Event filter in the address (&event=12) so a reload stays filtered. */
+  /** Keeps the Event and Expo filters in the address (&event=12, &expo=3) so a reload stays filtered. */
   function setUrl() {
     try {
       var u = new URL(location.href);
       if (S.event) u.searchParams.set('event', String(S.event)); else u.searchParams.delete('event');
+      if (S.expo) u.searchParams.set('expo', String(S.expo)); else u.searchParams.delete('expo');
       history.replaceState(history.state, '', u.toString());
     } catch (e) { /* an old browser keeps the address as it was */ }
   }
@@ -260,6 +300,7 @@ function relTaskGroup(task, today) {
     add: function () { S.adding = true; drawAdd(); var f = $('#cic-rel-t-new-title'); if (f) f.focus(); },
     'add-cancel': function () { S.adding = false; drawAdd(); var b = $('#cic-rel-t-add'); if (b) b.focus(); },
     'all-events': function () { S.event = 0; setUrl(); drawControls(); drawAdd(); load(); var b = $('#cic-rel-t-add'); if (b) b.focus(); },
+    'all-expos': function () { S.expo = 0; setUrl(); drawControls(); drawAdd(); load(); var b = $('#cic-rel-t-add'); if (b) b.focus(); },
     edit: function (id) { S.editing = id; drawList(); var f = $('#cic-rel-t-' + id + '-title'); if (f) f.focus(); },
     cancel: function (id) { S.editing = 0; drawList(); focusTask(id, 'edit'); },
     done: function (id) {
@@ -315,6 +356,19 @@ function relTaskGroup(task, today) {
     }
   };
 
+  /** Ticking a checklist item saves at once: the whole checklist goes to the task's route, then the list is drawn again with the focus back on the item. */
+  function tick(box) {
+    var id = parseInt(box.getAttribute('data-check'), 10), i = parseInt(box.getAttribute('data-i'), 10);
+    var t = S.open.concat(S.done).filter(function (x) { return x.id === id; })[0];
+    if (!t || !t.checklist || !t.checklist[i]) return;
+    var list = t.checklist.map(function (c, n) { return { t: c.t, done: n === i ? box.checked : c.done }; });
+    send(null, 'rel/tasks/' + id, 'POST', { checklist: list }).then(function (d) {
+      if (!d) { box.checked = !box.checked; return; }
+      say('Saved.');
+      load().then(function () { var b = $('[data-check="' + id + '"][data-i="' + i + '"]'); if (b) b.focus(); });
+    });
+  }
+
   el.addEventListener('click', function (ev) {
     var t = ev.target.closest('[data-t]');
     if (!t || !el.contains(t)) return;
@@ -329,6 +383,7 @@ function relTaskGroup(task, today) {
   el.addEventListener('change', function (ev) {
     if (ev.target.id === 'cic-rel-t-who') { S.who = ev.target.value; S.editing = 0; drawFeed(); load(); return; }
     if (ev.target.name === 'repeat_unit' && ev.target.form) relTaskRepeat(ev.target.form);
+    if (ev.target.hasAttribute && ev.target.hasAttribute('data-check')) tick(ev.target);
   });
 
   el.addEventListener('submit', function (ev) {
@@ -355,16 +410,18 @@ function relTaskGroup(task, today) {
   });
 
   /**
-   * Opens the tab: draws the frame the first time, reads the Event the address names (&event=12; the tab then shows everyone's
-   * tasks for it and the add form takes that Event), and loads the tasks.
+   * Opens the tab: draws the frame the first time, reads the Event and Expo the address names (&event=12, &expo=3; the tab then shows everyone's
+   * tasks for it and the add form takes that Event or Expo), and loads the tasks.
    */
   function show() {
     if (!S.drawn) {
       frame();
-      var ev = 0;
+      var ev = 0, xp = 0;
       if (/^#task-\d+$/.test(location.hash)) S.who = 'all'; // a link to a task opens it whoever it is assigned to
       try { ev = parseInt(new URLSearchParams(location.search).get('event'), 10) || 0; } catch (e) { ev = 0; }
+      try { xp = parseInt(new URLSearchParams(location.search).get('expo'), 10) || 0; } catch (e) { xp = 0; }
       if (ev) { S.event = ev; S.who = 'all'; }
+      if (xp) { S.expo = xp; S.who = 'all'; }
       drawControls();
     }
     drawFeed();

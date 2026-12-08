@@ -219,3 +219,6 @@ html.cic-rel-locked { overflow: hidden; }
 	.cic-rel-pl__form .button, .cic-rel-pl__add .button { min-height: 40px; }
 	.cic-rel-pl__form input, .cic-rel-pl__form select, .cic-rel-pl__form textarea { font-size: 16px; }
 }
+.cic-rel-t__check, .cic-rel-t__links { margin: 4px 0 0; padding: 0; list-style: none; }
+.cic-rel-t__check label { display: inline-flex; gap: 6px; align-items: baseline; }
+.cic-rel-t__links a { overflow-wrap: anywhere; }
