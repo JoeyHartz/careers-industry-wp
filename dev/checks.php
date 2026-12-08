@@ -5324,6 +5324,33 @@ preg_match_all( "/'\\s*\\+\\s*(?!relEsc\\()[A-Za-z_$][\\w$]*\\.[A-Za-z_$]/", $rl
 preg_match_all( "/[A-Za-z_$][\\w$]*\\.[A-Za-z_$][\\w$]*\\s*\\+\\s*'/", $rlJs, $rlRaw2 );
 check( 'rel plans: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $rlRaw1[0], $rlRaw2[0] ) ) . ')', ! $rlRaw1[0] && ! $rlRaw2[0] );
 
+/* The voice check: wording defaults that break docs/voice.md fail, except the ones dev/voice-baseline.json lists (each task that fixes one removes it there). */
+require_once __DIR__ . '/voice.php';
+foreach ( [
+	'accent'  => [ 'A|Heading', 'Get <i>feedback</i>' ],
+	'staff'   => [ 'A|Intro', 'Contact Careers staff.' ],
+	'time'    => [ 'A|When', '10 am – 3 pm' ],
+	'thanks'  => [ 'A|Note', 'Thanks: done' ],
+	'caps'    => [ 'A|Label', 'PROGRAM' ],
+	'phone'   => [ 'A|Call', 'Phone (123) 456-7890' ],
+	'tick'    => [ 'A|Help', 'Tick the box' ],
+	'tba'     => [ 'A|Date', 'Date [TBA].' ],
+	'emdash'  => [ 'A|Dash', 'One — two' ],
+	'dorm'    => [ 'A|Housing', 'Live in the dorms' ],
+] as $vr => [ $vk, $vd ] ) {
+	check( "voice: $vr is found", [ $vk => [ $vr ] ] === ci_voice_problems( [ [ 'k' => $vk, 'd' => $vd ] ] ) );
+}
+check( 'voice: an acronym in a longer default is fine', [] === ci_voice_problems( [ [ 'k' => 'A|Body', 'd' => 'IDSA members' ] ] ) );
+check( 'voice: italics are fine outside headings', [] === ci_voice_problems( [ [ 'k' => 'A|Body', 'd' => 'Get <i>feedback</i>' ] ] ) );
+check( 'voice: a guide step\'s h may not use italics', [ 'Guide|Steps' => [ 'accent' ] ] === ci_voice_problems( [ [ 'k' => 'Guide|Steps', 'd' => [ [ 'n' => 'Start', 'h' => 'An <i>effective</i> start', 'body' => [ '<p>Fine</p>' ] ] ] ] ] ) );
+check( 'voice: nested text is read', [ 'A|List' => [ 'tick' ] ] === ci_voice_problems( [ [ 'k' => 'A|List', 'd' => [ 'x' => [ 'fine', 'Tick it' ] ] ] ] ) );
+check( 'voice: a clean default has no problems', [] === ci_voice_problems( [ [ 'k' => 'A|Body', 'd' => 'Ask Industry Relations at 10 a.m.' ] ] ) );
+$vf = json_decode( (string) file_get_contents( "$theme/site-text.json" ), true )['fields'];
+$vb = json_decode( (string) file_get_contents( __DIR__ . '/voice-baseline.json' ), true ) ?: [];
+$vp = ci_voice_problems( $vf );
+foreach ( $vp as $vk => $vrs ) foreach ( $vrs as $vr ) check( "new voice problem: $vk $vr", in_array( $vk, $vb[ $vr ] ?? [], true ) );
+foreach ( $vb as $vr => $vks ) foreach ( $vks as $vk ) check( "fixed, remove from dev/voice-baseline.json: $vk $vr", in_array( $vr, $vp[ $vk ] ?? [], true ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
