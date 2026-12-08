@@ -91,11 +91,11 @@ A to-do assigned to one staff member (someone with Manage relationships), option
 _Avoid_: todo, reminder
 
 **Event plan**:
-An Event's or Expo's editable list of steps, copied from a Plan template.
+An Event's or Expo's list of steps, made from a Plan template. Each step is a Staff task about that Event or Expo, so staff edit and finish steps in My tasks; an Event or Expo has one plan. Open steps move with the date, a step can tick itself (Registration opens, Exhibitors are confirmed, Reviewers are confirmed) and never unticks, and Apply to upcoming Events overwrites a changed template's open steps. Never public.
 _Avoid_: checklist, runbook
 
 **Plan template**:
-The reusable list of steps an Event plan is copied from.
+The reusable, named list of steps an Event plan is made from: each step has a title, days from the event, an optional owner (otherwise whoever starts the plan), notes, a checklist, links and an optional self-tick. Deleting a template keeps the plans made from it. Staff only.
 _Avoid_: checklist, runbook
 
 ## Illinois Design Expo
