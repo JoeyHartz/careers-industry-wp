@@ -571,7 +571,7 @@ test('steps tick themselves', async ({ page, request }) => {
   expect(refused.ok(), await refused.text()).toBeTruthy();
   expect((await refused.json()).error).toContain('This Event was not published');
   expect((await tasksOf(page, 'event', ev))['E2E Plan open sign-up']).toEqual(['open', '2027-03-11', false]);
-  const pub =await request.post(R + 'event', { data: { id: ev, status: 'publish' } });
+  const pub = await request.post(R + 'event', { data: { id: ev, status: 'publish' } });
   expect(pub.ok(), await pub.text()).toBeTruthy();
   expect((await pub.json()).error).toBe('');
   const ticked = {

@@ -40,7 +40,8 @@
   ],
   "assumes": [
    "Nothing moves for the same day, a removed date, a done step or a task that isn't a plan step.",
-   "With no old day, a step staff gave a due date keeps it; with an old day, a step with no due date stays without one."
+   "With no old day, a step staff gave a due date keeps it; with an old day, a step with no due date stays without one.",
+   "A date removed and then set again leaves the due dates computed from the old date: from no old day it fills only steps with no due date."
   ]
  },
  "cic_plan_check_met": {
@@ -202,11 +203,21 @@
    {
     "kind": "hook",
     "name": "transition_post_status",
-    "note": "priority 30; a ci_event becoming publish"
+    "note": "priority 30; a ci_event becoming publish with no _cic_ev_first mark"
    }
   ],
   "calls": [
    "cic_plan_verify"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_first",
+    "note": "set by events/store.php at priority 10 on a first publish; when present, nothing is verified"
+   }
+  ],
+  "assumes": [
+   "A first publish is verified by cic_event_saved once its save goes through, or by the daily sweep, never here."
   ]
  },
  "cic_plan_tick": {

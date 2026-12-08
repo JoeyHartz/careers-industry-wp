@@ -43,7 +43,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 | `cic_expo_saved` (priority 20, 3 arguments) | [`cic_plan_on_expo_saved`](#fn-cic_plan_on_expo_saved) | An Expo was saved: the same. Priority 20 runs it after [`cic_plan_expo_created`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_expo_created) (10), which starts a new Expo's plan. |
 | `cic_expo_reg_changed` | [`cic_plan_on_reg_changed`](#fn-cic_plan_on_reg_changed) | A Table Registration's status changed: the Expo's steps are checked. |
 | `cic_rev_reviewer_status` (priority 20, 2 arguments) | [`cic_plan_on_reviewer_status`](#fn-cic_plan_on_reviewer_status) | A Reviewer was approved, declined or set back to waiting: the steps of the Event or Expo the Review Event belongs to are checked. |
-| `transition_post_status` (priority 30, 3 arguments) | [`cic_plan_on_event_status`](#fn-cic_plan_on_event_status) | An Event became Published, by any way: its steps are checked. |
+| `transition_post_status` (priority 30, 3 arguments) | [`cic_plan_on_event_status`](#fn-cic_plan_on_event_status) | An Event became Published with no first-publish check pending (scheduled, restored from the Trash): its steps are checked. |
 
 The plugin loads it with the other relationships files, right after [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/) and before `csv.php`. It calls the Events, Expo and Reviews files only while a request runs, never as the file loads, so it doesn't matter that those load after it.
 
@@ -81,13 +81,13 @@ The plugin loads it with the other relationships files, right after [`plans.php`
   <Step lines="5-8">`$days`, the days from the old day to the new one, from [`cic_plan_day_delta`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_day_delta), negative for an earlier day. 0 when there was no old day. With an old day and no difference (the two weren't real dates), nothing moves.</Step>
   <Step lines="9-11">For each open step ([`cic_plan_open_steps`](#fn-cic_plan_open_steps)), its due date as stored.</Step>
   <Step lines="12-13">With an old day: a step with a due date moves by `$days` ([`cic_plan_shift`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_shift)). The move keeps the distance staff gave it: a step they moved two days earlier stays two days earlier. A step with no due date stays without one.</Step>
-  <Step lines="14-16">With no old day (the Event had no date): a step with no due date and days from the event (`cic_task_offset`) is due on the new day plus those days ([`cic_plan_due`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_due)). A step staff gave a due date meanwhile keeps it, since there is no old day to move it from.</Step>
+  <Step lines="14-16">With no old day (the Event had no date): a step with no due date and days from the event (`cic_task_offset`) is due on the new day plus those days ([`cic_plan_due`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_due)). A step staff gave a due date meanwhile keeps it, since there is no old day to move it from. So does a step whose due date came from an earlier date: removing an Event's date and then setting a new one leaves those due dates where the old date put them (see the Known quirk below).</Step>
   <Step lines="17-19">No new date, or the same one: skip it.</Step>
   <Step lines="20-22">Saves the new due date with [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) as nobody (0), `$spawn` `false`, and counts it when it saved. Changing the due date clears `cic_task_overdue_mailed`, so the new date gets its own overdue email.</Step>
   <Step lines="23-25">Hands back the count.</Step>
 </Walkthrough>
 
-**If you changed this.** Moving an Event could move its finished steps, its other tasks, or move a step twice; or the steps could stay on the old dates and the Monday email would be wrong. Spec `46-event-plans` ("moving an Event’s date moves its open steps" and the Expo's) moves an Event and an Expo by a week, again to the same day at another time, and an Event from no date to one, and checks every task. The plans that follow checks in `dev/checks.php` read that it changes tasks only through `cic_task_update` with `$spawn` `false`.
+**If you changed this.** Moving an Event could move its finished steps, its other tasks, or move a step twice; or the steps could stay on the old dates and the Monday email would be wrong. Spec `46-event-plans` ("moving an Event’s date moves its open steps" and the Expo's) moves an Event and an Expo by a week, again to the same day at another time, and an Event from no date to one, and checks every task; "moving an Event twice" moves one a week later and then three days earlier and checks each open step moved by each real difference. The plans that follow checks in `dev/checks.php` read that it changes tasks only through `cic_task_update` with `$spawn` `false`.
 
 **Related.** Calls [`cic_plan_open_steps`](#fn-cic_plan_open_steps), [`cic_plan_day_delta`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_day_delta), [`cic_plan_shift`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_shift), [`cic_plan_due`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_due) and [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update).
 </Function>
@@ -239,18 +239,20 @@ The plugin loads it with the other relationships files, right after [`plans.php`
 **Related.** Hooked to `cic_rev_reviewer_status`.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_on_event_status" hash="74ebf61d68">
-<Summary>When an Event becomes Published, by any way, ticks its steps whose check is met.</Summary>
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_on_event_status" hash="6a2d9ada20">
+<Summary>When an Event becomes Published without a first-publish check pending, ticks its steps whose check is met.</Summary>
 
-**When it runs.** At WordPress's action `transition_post_status`, priority 30, which runs whenever a post's status is saved. It acts only for a `ci_event` becoming `publish` from anything else: the block editor's Publish, Quick Edit, a scheduled Event going live, or one restored from the Trash.
+**When it runs.** At WordPress's action `transition_post_status`, priority 30, which runs whenever a post's status is saved. It acts only for a `ci_event` becoming `publish` from anything else, and only when the Event has no `_cic_ev_first` mark: a scheduled Event going live, or one restored from the Trash. A first publish (the block editor's Publish, Quick Edit) is marked `_cic_ev_first` by `events/store.php`'s listener at priority 10 in the same change, and is skipped here.
 
 **What goes in / what comes out.** The new status, the old status and the post. Nothing comes back.
 
 <Walkthrough file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_on_event_status">
-  <Step lines="1-5">For a `ci_event` that wasn't Published and now is, [`cic_plan_verify`](#fn-cic_plan_verify). It reads the facts as stored at that moment; when the Details box is saved right after (the block editor saves the post first, then the boxes), `cic_event_saved` checks again.</Step>
+  <Step lines="1-4">Leaves anything that isn't a `ci_event` becoming Published from another status.</Step>
+  <Step lines="5-7">Leaves an Event still marked `_cic_ev_first`. Its first publish waits for the save of its facts, which can still refuse and put the Event back to Draft; when that save goes through, `cic_event_apply` clears the mark and `cic_event_saved` checks the steps with the facts kept.</Step>
+  <Step lines="8-9">Otherwise [`cic_plan_verify`](#fn-cic_plan_verify), with the facts as stored at that moment.</Step>
 </Walkthrough>
 
-**If you changed this.** Publishing an Event in a way that doesn't save the Details box, such as Quick Edit or a scheduled Event, would tick "Registration opens" only in the daily sweep. Spec `46-event-plans` publishes an Event and checks the step and the Plan box's "Ticked by the site".
+**If you changed this.** Verifying a first publish here would tick "Registration opens" for an Event whose publish is then refused and set back to Draft. A first publish no Details save follows, such as Quick Edit, ticks its steps only in the daily sweep. Spec `46-event-plans` publishes an Event and checks the step and the Plan box's "Ticked by the site", and sends a refused first publish and checks the step stays open. `dev/checks.php` checks the `_cic_ev_first` test comes before the verify.
 
 **Related.** Hooked to `transition_post_status`.
 </Function>
