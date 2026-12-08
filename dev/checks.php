@@ -4591,10 +4591,12 @@ check( 'plan start: cic_plan_expo_created listens to cic_expo_saved and starts a
 $psPost = fn_body( $psAdm, 'cic_plan_start_post' );
 check( 'plan start: cic_plan_start_post is the admin-post handler, checks the cic_plan_start nonce and cic_rel_can() before it starts', false !== strpos( $psAdSrc, "add_action( 'admin_post_cic_plan_start', 'cic_plan_start_post' );" ) && in_order( strpos( $psPost, "check_admin_referer( 'cic_plan_start' );" ), strpos( $psPost, 'cic_rel_can()' ), strpos( $psPost, 'cic_plan_start(' ) ) );
 $psStart = fn_body( $plFile, 'cic_plan_start' );
-check( 'plan start: cic_plan_start refuses a gone template (cic_rel_missing, fields.template), a gone Event or Expo, and one with a plan, before it writes', in_order( strpos( $psStart, 'cic_plan_template( $tpl )' ), strpos( $psStart, 'cic_rel_missing()' ), strpos( $psStart, 'cic_plan_of( $kind, $id )' ), strpos( $psStart, 'cic_task_add(' ) ) && false !== strpos( $psStart, "'This Event already has a plan.'" ) && false !== strpos( $psStart, "'This Expo already has a plan.'" ) && false !== strpos( $psStart, 'That template isn’t there any more.' ) );
-check( 'plan start: each step becomes a task with cic_task_add(), its plan meta written after, never through cic_task_update()', in_order( strpos( $psStart, 'cic_task_add(' ), strpos( $psStart, "'cic_task_tpl'" ), strpos( $psStart, "'cic_task_step'" ) ) && false !== strpos( $psStart, "'cic_task_offset'" ) && false !== strpos( $psStart, "'cic_task_check'" ) && false === strpos( $psStart, 'cic_task_update(' ) );
-check( 'plan start: a step\'s due is cic_plan_due() of the event day, its owner the step\'s when staff, else $by', false !== strpos( $psStart, 'cic_plan_due( $day, ' ) && false !== strpos( $psStart, 'cic_plan_event_day( $kind, $id )' ) && false !== strpos( $psStart, 'cic_task_owner_ok(' ) );
-check( 'plan start: cic_plan_start ends by calling cic_plan_verify() when it exists', in_order( strpos( $psStart, 'cic_task_add(' ), strpos( $psStart, "if ( function_exists( 'cic_plan_verify' ) ) {" ), strpos( $psStart, 'cic_plan_verify( $kind, $id );' ) ) );
+$psAdd   = fn_body( $plFile, 'cic_plan_add_step' );
+$psGone  = fn_body( $plFile, 'cic_plan_gone' );
+check( 'plan start: cic_plan_start refuses a gone template (cic_plan_gone(): cic_rel_missing, fields.template), a gone Event or Expo, and one with a plan, before it writes', in_order( strpos( $psStart, 'cic_plan_template( $tpl )' ), strpos( $psStart, 'cic_plan_gone()' ), strpos( $psStart, 'cic_rel_missing()' ), strpos( $psStart, 'cic_plan_of( $kind, $id )' ), strpos( $psStart, 'cic_plan_add_step(' ) ) && false !== strpos( $psStart, "'This Event already has a plan.'" ) && false !== strpos( $psStart, "'This Expo already has a plan.'" ) && false !== strpos( $psGone, 'cic_rel_missing()' ) && false !== strpos( $psGone, 'That template isn’t there any more.' ) );
+check( 'plan start: each step becomes a task with cic_task_add() in cic_plan_add_step(), its plan meta written after, never through cic_task_update()', in_order( strpos( $psAdd, 'cic_task_add(' ), strpos( $psAdd, "'cic_task_tpl'" ), strpos( $psAdd, "'cic_task_step'" ) ) && false !== strpos( $psAdd, "'cic_task_offset'" ) && false !== strpos( $psAdd, "'cic_task_check'" ) && false === strpos( $psAdd . $psStart, 'cic_task_update(' ) );
+check( 'plan start: a step\'s due is cic_plan_due() of the event day, its owner the step\'s when staff, else $by', false !== strpos( $psAdd, 'cic_plan_due( $day, ' ) && false !== strpos( $psStart, 'cic_plan_event_day( $kind, $id )' ) && false !== strpos( $psAdd, 'cic_task_owner_ok(' ) );
+check( 'plan start: cic_plan_start ends by calling cic_plan_verify() when it exists', in_order( strpos( $psStart, 'cic_plan_add_step(' ), strpos( $psStart, "if ( function_exists( 'cic_plan_verify' ) ) {" ), strpos( $psStart, 'cic_plan_verify( $kind, $id );' ) ) );
 check( 'plan start: a template with no steps is refused under fields.template, before the Event is checked', in_order( strpos( $psStart, 'cic_plan_template( $tpl )' ), strpos( $psStart, "if ( ! \$t['steps'] ) {" ), strpos( $psStart, "'This template has no steps yet.'" ), strpos( $psStart, 'cic_plan_of( $kind, $id )' ) ) && false !== strpos( $psStart, "[ 'template' => 'This template has no steps yet.' ]" ) );
 $psBoxFn = fn_body( $psAdm, 'cic_plan_box' );
 check( 'plan start: the Plan box skips the Series preselect once declined, and says what it preselected in cic_plan_offered', false !== strpos( $psBoxFn, "'1' !== get_post_meta( \$id, '_cic_plan_declined', true )" ) && before( $psBoxFn, '_cic_plan_declined', 'cic_event_series_members(' ) && false !== strpos( $psBoxFn, 'name="cic_plan_offered" value="\' . (int) $sel' ) );
@@ -4640,6 +4642,41 @@ $pfSrc = is_file( $pfFile ) ? (string) file_get_contents( $pfFile ) : '';
 foreach ( [ "add_action( 'cic_event_saved', 'cic_plan_on_event_saved', 10, 3 );", "add_action( 'cic_expo_saved', 'cic_plan_on_expo_saved', 20, 3 );", "add_action( 'cic_expo_reg_changed', 'cic_plan_on_reg_changed' );", "add_action( 'cic_rev_reviewer_status', 'cic_plan_on_reviewer_status', 20, 2 );", "add_action( 'transition_post_status', 'cic_plan_on_event_status', 30, 3 );" ] as $pfHook ) {
 	check( "plan follow: plan-follow.php has $pfHook", false !== strpos( $pfSrc, $pfHook ) );
 }
+
+// ---------- Relationships: Apply to upcoming Events ----------
+if ( '' !== $plSrc && preg_match( '/^function cic_plan_diff\s*\(/m', $plSrc ) ) {
+	lift( $plFile, 'cic_plan_diff' );
+}
+$apStep = fn( array $s = [] ) => $s + [ 'key' => 'aaaa1111', 'title' => 'Book the room', 'offset' => -14, 'owner' => 0, 'notes' => 'Ask facilities.', 'checklist' => [ 'A', 'B' ], 'links' => [ [ 'url' => 'https://example.com/', 'label' => 'Rooms' ] ], 'check' => '' ];
+$apRow  = fn( int $id, array $s, string $due, array $r = [] ) => $r + [ 'id' => $id, 'title' => $s['title'], 'notes' => $s['notes'], 'status' => 'open', 'due' => $due, 'owner' => 5, 'checklist' => array_map( fn( $t ) => [ 't' => $t, 'done' => false ], $s['checklist'] ), 'links' => $s['links'], 'plan' => [ 'step' => $s['key'], 'offset' => $s['offset'], 'check' => $s['check'] ] ];
+$apDiff = fn( array $steps, array $tasks, string $day ) => function_exists( 'cic_plan_diff' ) ? cic_plan_diff( $steps, $tasks, $day ) : null;
+$apNone = [ 'update' => [], 'add' => [] ];
+$apS    = $apStep();
+$apOld  = $apRow( 7, $apS, '2027-03-27' );
+check( 'apply: cic_plan_diff exists in plans.php', function_exists( 'cic_plan_diff' ) );
+check( 'apply: an unchanged step yields no entry', $apNone === $apDiff( [ $apS ], [ $apOld ], '2027-04-10' ) );
+check( 'apply: a step changed in title, with an open task, is one update with only title', [ 'update' => [ 7 => [ 'title' => 'Book the hall' ] ], 'add' => [] ] === $apDiff( [ $apStep( [ 'title' => 'Book the hall' ] ) ], [ $apOld ], '2027-04-10' ) );
+check( 'apply: the same with the task done yields nothing', $apNone === $apDiff( [ $apStep( [ 'title' => 'Book the hall' ] ) ], [ $apRow( 7, $apS, '2027-03-27', [ 'status' => 'done' ] ) ], '2027-04-10' ) );
+$apNew = $apStep( [ 'key' => 'bbbb2222', 'title' => 'Order food' ] );
+check( 'apply: a new step key is one add, the step as it is', [ 'update' => [], 'add' => [ $apNew ] ] === $apDiff( [ $apS, $apNew ], [ $apOld ], '2027-04-10' ) );
+check( 'apply: a done task still counts as its step being there (no add)', $apNone === $apDiff( [ $apS ], [ $apRow( 7, $apS, '2027-03-27', [ 'status' => 'done', 'title' => 'Old' ] ) ], '2027-04-10' ) );
+check( 'apply: a task whose key isn\'t in the steps yields nothing', $apNone === $apDiff( [ $apS ], [ $apOld, $apRow( 8, $apStep( [ 'key' => 'zzzz9999', 'title' => 'Gone' ] ), '' ) ], '2027-04-10' ) );
+check( 'apply: offset -14 to -7 on event day 2027-04-10 updates offset -7 and due 2027-04-03', [ 'update' => [ 7 => [ 'offset' => -7, 'due' => '2027-04-03' ] ], 'add' => [] ] === $apDiff( [ $apStep( [ 'offset' => -7 ] ) ], [ $apOld ], '2027-04-10' ) );
+check( 'apply: with no event day the offset changes and due stays out', [ 'update' => [ 7 => [ 'offset' => -7 ] ], 'add' => [] ] === $apDiff( [ $apStep( [ 'offset' => -7 ] ) ], [ $apRow( 7, $apS, '' ) ], '' ) );
+check( 'apply: a due staff moved is put back to the event day plus the offset (ruling 10)', [ 'update' => [ 7 => [ 'due' => '2027-03-27' ] ], 'add' => [] ] === $apDiff( [ $apS ], [ $apRow( 7, $apS, '2027-03-30' ) ], '2027-04-10' ) );
+check( 'apply: an offset removed takes the due date away (R-T5-1)', [ 'update' => [ 7 => [ 'offset' => null, 'due' => '' ] ], 'add' => [] ] === $apDiff( [ $apStep( [ 'offset' => null ] ) ], [ $apOld ], '2027-04-10' ) );
+check( 'apply: a step with no offset leaves a due date staff set (R-T5-1)', $apNone === $apDiff( [ $apStep( [ 'offset' => null ] ) ], [ $apRow( 7, $apStep( [ 'offset' => null ] ), '2027-03-30' ) ], '2027-04-10' ) );
+$apDone = $apRow( 7, $apS, '2027-03-27', [ 'checklist' => [ [ 't' => 'A', 'done' => true ], [ 't' => 'B', 'done' => false ] ] ] );
+check( 'apply: checklist A, B to A, C with A done is A done, C not', [ 'update' => [ 7 => [ 'checklist' => [ [ 't' => 'A', 'done' => true ], [ 't' => 'C', 'done' => false ] ] ] ], 'add' => [] ] === $apDiff( [ $apStep( [ 'checklist' => [ 'A', 'C' ] ] ) ], [ $apDone ], '2027-04-10' ) );
+check( 'apply: an unchanged checklist with an item done yields no entry', $apNone === $apDiff( [ $apS ], [ $apDone ], '2027-04-10' ) );
+check( 'apply: owner 0 in the step never yields owner', $apNone === $apDiff( [ $apS ], [ $apRow( 7, $apS, '2027-03-27', [ 'owner' => 9 ] ) ], '2027-04-10' ) );
+check( 'apply: a step owner who differs yields owner; the same owner doesn\'t', [ 'update' => [ 7 => [ 'owner' => 3 ] ], 'add' => [] ] === $apDiff( [ $apStep( [ 'owner' => 3 ] ) ], [ $apOld ], '2027-04-10' ) && $apNone === $apDiff( [ $apStep( [ 'owner' => 5 ] ) ], [ $apOld ], '2027-04-10' ) );
+check( 'apply: notes, links and check that differ each yield their key only', [ 'update' => [ 7 => [ 'notes' => 'N', 'links' => [], 'check' => 'reg_open' ] ], 'add' => [] ] === $apDiff( [ $apStep( [ 'notes' => 'N', 'links' => [], 'check' => 'reg_open' ] ) ], [ $apOld ], '2027-04-10' ) );
+$apFn = '' !== $plSrc && preg_match( '/^function cic_plan_apply\s*\(/m', $plSrc ) ? fn_body( $plFile, 'cic_plan_apply' ) : '';
+check( 'apply: cic_plan_apply writes through cic_task_update() with $spawn false, adds through cic_plan_add_step(), logs plan_template_applied, then verifies each', in_order( strpos( $apFn, 'cic_plan_uses( $tpl )' ), strpos( $apFn, 'cic_plan_diff(' ), strpos( $apFn, ', $by, false )' ), strpos( $apFn, 'cic_plan_add_step(' ), strpos( $apFn, "cic_log( 'plan_template_applied', 0, " ), strpos( $apFn, 'cic_plan_verify(' ) ) && false === strpos( $apFn, 'wp_delete_post' ) );
+check( 'apply: only a staff step owner reaches the diff', false !== strpos( $apFn, 'cic_task_owner_ok(' ) && before( $apFn, 'cic_task_owner_ok(', 'cic_plan_diff(' ) );
+$apRest = fn_body( "$core/relationships/rest.php", 'cic_rel_rest_template_apply' );
+check( 'apply: POST /rel/templates/{id}/apply is registered with cic_rel_rest_can and answers through cic_rel_private()', (bool) preg_match( "#'/rel/templates/\(\?P<id>\\\\d\+\)/apply',\s*\[\s*'methods'\s*=> 'POST',\s*'permission_callback' => 'cic_rel_rest_can',\s*'callback'\s*=> 'cic_rel_rest_template_apply',#", (string) file_get_contents( "$core/relationships/rest.php" ) ) && false !== strpos( $apRest, 'cic_rel_private(' ) && false !== strpos( $apRest, 'cic_plan_apply( (int) $r[\'id\'], get_current_user_id() )' ) );
 
 // ---------- Relationships: the private calendar link of a person's tasks ----------
 $tfFile = "$core/relationships/task-feed.php";
@@ -4895,8 +4932,8 @@ if ( '' !== $rrSrc ) {
 			$rrCbs = array_merge( $rrCbs, $rrC[1] );
 		}
 	}
-	check( 'rel routes: there are seventeen route paths, each under /rel/ in ci/v1', 17 === count( $rrRoutes ) && 17 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
-	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 25 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
+	check( 'rel routes: there are eighteen route paths, each under /rel/ in ci/v1', 18 === count( $rrRoutes ) && 18 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
+	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 26 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
 	$rrCan = fn_body( $rrFile, 'cic_rel_rest_can' );
 	check( 'rel routes: cic_rel_rest_can asks cic_rel_can(), 401 "Sign in first." signed out, 403 cic_rel_forbidden otherwise', false !== strpos( $rrCan, 'cic_rel_can()' ) && false !== strpos( $rrCan, "'rest_forbidden', 'Sign in first.', [ 'status' => 401 ]" ) && false !== strpos( $rrCan, "'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ]" ) );
 	$rrBad = array_filter( array_unique( $rrCbs ), fn( $cb ) => '' === fn_body( $rrFile, $cb ) || substr_count( fn_body( $rrFile, $cb ), 'return ' ) !== substr_count( fn_body( $rrFile, $cb ), 'return cic_rel_private(' ) );
@@ -4922,7 +4959,7 @@ if ( '' !== $rrSrc ) {
 	check( 'rel routes: rest.php never names the Contacts capability (cic_rel_can() is the gate)', false === strpos( $rrSrc, 'cic_manage_relationships' ) );
 	lift( $rrFile, 'cic_rel_args' );
 	check( 'rel routes: cic_rel_args makes each text a string and each ID a non-negative integer, so a forged array is refused', [ 'a' => [ 'type' => 'string' ], 'b' => [ 'type' => 'integer', 'minimum' => 0 ] ] === cic_rel_args( [ 'a' ], [ 'b' ] ) );
-	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args, arrays only for a task\'s checklist and links and a template\'s steps', 24 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) && 3 === substr_count( $rrSrc, "'type'  => 'array'," ) );
+	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args, arrays only for a task\'s checklist and links and a template\'s steps', 25 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) && 3 === substr_count( $rrSrc, "'type'  => 'array'," ) );
 	// staff tasks (phase 6): four routes, tasks in both panels, counts in the index
 	foreach ( [ 'GET' => 'cic_rel_rest_tasks', 'POST' => 'cic_rel_rest_task_add', 'DELETE' => 'cic_rel_rest_task_delete' ] as $trM => $trCb ) {
 		check( "rel routes: $trM /rel/tasks… is registered with cic_rel_rest_can and $trCb", (bool) preg_match( "#'/rel/tasks[^']*',.*?'methods'             => '$trM',\\s*'permission_callback' => 'cic_rel_rest_can',\\s*'callback'            => '$trCb',#s", $rrSrc ) );

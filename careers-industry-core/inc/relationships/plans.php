@@ -393,29 +393,70 @@ function cic_plan_of( string $kind, int $id ): int {
 	return $ids ? (int) get_post_meta( (int) $ids[0], 'cic_task_tpl', true ) : 0;
 }
 
+/** The refusal for a template that isn't there: cic_rel_missing (404) with fields.template. */
+function cic_plan_gone(): WP_Error {
+	$gone = cic_rel_missing();
+	$gone->add_data(
+		[
+			'status' => 404,
+			'fields' => (object) [ 'template' => 'That template isn’t there any more.' ],
+		]
+	);
+	return $gone;
+}
+
+/**
+ * Adds one step $s of template $tpl to the plan of an Event or Expo ($kind event or expo) whose event day is $day (Y-m-d,
+ * '' for none), as $by: an open task about that Event or Expo only, with the step's title, notes, checklist (no item
+ * done) and links, due on $day plus the step's offset (cic_plan_due(); none without either), assigned to the step's
+ * owner when they are staff (cic_task_owner_ok()), else to $by. It is written by cic_task_add(), then its plan meta:
+ * cic_task_tpl, cic_task_step, cic_task_offset (only for a step with one) and cic_task_check (only for a step with one).
+ *
+ * @return int|WP_Error The new task's ID, or what cic_task_add() refused.
+ */
+function cic_plan_add_step( int $tpl, array $s, string $kind, int $id, string $day, int $by ) {
+	$offset = isset( $s['offset'] ) ? (int) $s['offset'] : null;
+	$owner  = (int) ( $s['owner'] ?? 0 );
+	$task   = cic_task_add(
+		[
+			'title'     => (string) ( $s['title'] ?? '' ),
+			'notes'     => (string) ( $s['notes'] ?? '' ),
+			'due'       => cic_plan_due( $day, $offset ),
+			'checklist' => array_map( 'strval', (array) ( $s['checklist'] ?? [] ) ),
+			'links'     => (array) ( $s['links'] ?? [] ),
+			'owner'     => $owner && cic_task_owner_ok( $owner ) ? $owner : $by,
+		],
+		[ $kind => $id ],
+		$by
+	);
+	if ( is_wp_error( $task ) ) {
+		return $task;
+	}
+	update_post_meta( $task, 'cic_task_tpl', $tpl );
+	update_post_meta( $task, 'cic_task_step', (string) ( $s['key'] ?? '' ) );
+	if ( null !== $offset ) {
+		update_post_meta( $task, 'cic_task_offset', $offset );
+	}
+	if ( '' !== (string) ( $s['check'] ?? '' ) ) {
+		update_post_meta( $task, 'cic_task_check', (string) $s['check'] );
+	}
+	return (int) $task;
+}
+
 /**
  * Starts the plan of an Event or Expo ($kind event or expo) from template $tpl, as $by: every step becomes an open task
- * about that Event or Expo only, in step order, with the step's title, notes, checklist (no item done) and links, due on
- * the event day plus the step's offset (cic_plan_due(); none without either), assigned to the step's owner when they
- * are staff (cic_task_owner_ok()), else to $by. Each is written by cic_task_add(), then its plan meta: cic_task_tpl,
- * cic_task_step, cic_task_offset (only for a step with one) and cic_task_check (only for a step with one). Nothing is
- * logged. Ends with cic_plan_verify() when it is defined, so a check already met ticks its step at once.
+ * about that Event or Expo only, in step order, through cic_plan_add_step() on the Event's or Expo's event day
+ * (cic_plan_event_day()). Nothing is logged. Ends with cic_plan_verify() when it is defined, so a check already met
+ * ticks its step at once.
  *
  * @return array|WP_Error The new task IDs in step order; cic_rel_missing (404) for a template that isn't there (with
- *                        fields.template) or an Event or Expo that isn't; cic_invalid (400) with fields.template for a
- *                        template with no steps, or with fields.plan when it already has a plan.
+ *                        fields.template, cic_plan_gone()) or an Event or Expo that isn't; cic_invalid (400) with
+ *                        fields.template for a template with no steps, or with fields.plan when it already has a plan.
  */
 function cic_plan_start( int $tpl, string $kind, int $id, int $by ) {
 	$t = cic_plan_template( $tpl );
 	if ( ! $t ) {
-		$gone = cic_rel_missing();
-		$gone->add_data(
-			[
-				'status' => 404,
-				'fields' => (object) [ 'template' => 'That template isn’t there any more.' ],
-			]
-		);
-		return $gone;
+		return cic_plan_gone();
 	}
 	if ( ! $t['steps'] ) {
 		return cic_bad( 'Not started. Check the fields marked below.', [ 'template' => 'This template has no steps yet.' ] );
@@ -429,35 +470,210 @@ function cic_plan_start( int $tpl, string $kind, int $id, int $by ) {
 	$day = cic_plan_event_day( $kind, $id );
 	$out = [];
 	foreach ( $t['steps'] as $s ) {
-		$offset = isset( $s['offset'] ) ? (int) $s['offset'] : null;
-		$owner  = (int) ( $s['owner'] ?? 0 );
-		$task   = cic_task_add(
-			[
-				'title'     => (string) ( $s['title'] ?? '' ),
-				'notes'     => (string) ( $s['notes'] ?? '' ),
-				'due'       => cic_plan_due( $day, $offset ),
-				'checklist' => array_map( 'strval', (array) ( $s['checklist'] ?? [] ) ),
-				'links'     => (array) ( $s['links'] ?? [] ),
-				'owner'     => $owner && cic_task_owner_ok( $owner ) ? $owner : $by,
-			],
-			[ $kind => $id ],
-			$by
-		);
+		$task = cic_plan_add_step( $tpl, $s, $kind, $id, $day, $by );
 		if ( is_wp_error( $task ) ) {
 			return $task;
 		}
-		update_post_meta( $task, 'cic_task_tpl', $tpl );
-		update_post_meta( $task, 'cic_task_step', (string) ( $s['key'] ?? '' ) );
-		if ( null !== $offset ) {
-			update_post_meta( $task, 'cic_task_offset', $offset );
-		}
-		if ( '' !== (string) ( $s['check'] ?? '' ) ) {
-			update_post_meta( $task, 'cic_task_check', (string) $s['check'] );
-		}
-		$out[] = (int) $task;
+		$out[] = $task;
 	}
 	if ( function_exists( 'cic_plan_verify' ) ) {
 		cic_plan_verify( $kind, $id );
 	}
 	return $out;
+}
+
+/**
+ * What applying a template's $steps (as stored) to one plan's $tasks (cic_task_row() rows: id, status, title, notes,
+ * due, owner, checklist, links, plan.step, plan.offset, plan.check) changes, with the Event's or Expo's $event_day
+ * (Y-m-d, '' for none). For each open task whose plan.step is a step's key, an update holding only the keys that differ:
+ * title, notes, checklist (the step's items, each done when the task had a done item with the same text), links, check,
+ * offset, owner (only when the step's owner isn't 0; the caller passes only staff owners) and due. The due is the event
+ * day plus the new offset (cic_plan_due()), compared with the task's; with no offset it is '' only when the offset is
+ * being removed, so a due date staff set on a step with no offset stays (R-T5-1); with no event day, due stays out. A
+ * done task, or a task whose key isn't a step's, yields nothing. A step whose key no task of the plan has, open or done,
+ * is added. Pure.
+ *
+ * @return array [ 'update' => [ task ID => $in ], 'add' => [ step, … ] ], each in the order given.
+ */
+function cic_plan_diff( array $steps, array $tasks, string $event_day ): array {
+	$by_key = [];
+	foreach ( $steps as $s ) {
+		$by_key[ (string) ( $s['key'] ?? '' ) ] = $s;
+	}
+	$links  = fn( $list ) => array_map(
+		fn( $l ) => [
+			'url'   => (string) ( $l['url'] ?? '' ),
+			'label' => (string) ( $l['label'] ?? '' ),
+		],
+		array_values( (array) $list )
+	);
+	$have   = [];
+	$update = [];
+	foreach ( $tasks as $t ) {
+		$key = (string) ( $t['plan']['step'] ?? '' );
+		if ( '' === $key ) {
+			continue;
+		}
+		$have[ $key ] = true;
+		if ( 'open' !== ( $t['status'] ?? '' ) || ! isset( $by_key[ $key ] ) ) {
+			continue;
+		}
+		$s    = $by_key[ $key ];
+		$done = [];
+		foreach ( (array) ( $t['checklist'] ?? [] ) as $i ) {
+			if ( ! empty( $i['done'] ) ) {
+				$done[ (string) ( $i['t'] ?? '' ) ] = true;
+			}
+		}
+		$was_offset = isset( $t['plan']['offset'] ) ? (int) $t['plan']['offset'] : null;
+		$offset     = isset( $s['offset'] ) && '' !== $s['offset'] ? (int) $s['offset'] : null;
+		$want       = [
+			'title'     => (string) ( $s['title'] ?? '' ),
+			'notes'     => (string) ( $s['notes'] ?? '' ),
+			'checklist' => array_map(
+				fn( $x ) => [
+					't'    => (string) $x,
+					'done' => isset( $done[ (string) $x ] ),
+				],
+				array_values( (array) ( $s['checklist'] ?? [] ) )
+			),
+			'links'     => $links( $s['links'] ?? [] ),
+			'check'     => (string) ( $s['check'] ?? '' ),
+			'offset'    => $offset,
+		];
+		$now        = [
+			'title'     => (string) ( $t['title'] ?? '' ),
+			'notes'     => (string) ( $t['notes'] ?? '' ),
+			'checklist' => array_map(
+				fn( $i ) => [
+					't'    => (string) ( $i['t'] ?? '' ),
+					'done' => ! empty( $i['done'] ),
+				],
+				array_values( (array) ( $t['checklist'] ?? [] ) )
+			),
+			'links'     => $links( $t['links'] ?? [] ),
+			'check'     => (string) ( $t['plan']['check'] ?? '' ),
+			'offset'    => $was_offset,
+		];
+		$in         = array_filter( $want, fn( $v, $k ) => $v !== $now[ $k ], ARRAY_FILTER_USE_BOTH );
+		$owner      = (int) ( $s['owner'] ?? 0 );
+		if ( $owner && (int) ( $t['owner'] ?? 0 ) !== $owner ) {
+			$in['owner'] = $owner;
+		}
+		if ( '' !== $event_day && ( null !== $offset || null !== $was_offset ) ) {
+			$due = cic_plan_due( $event_day, $offset );
+			if ( $due !== (string) ( $t['due'] ?? '' ) ) {
+				$in['due'] = $due;
+			}
+		}
+		if ( $in ) {
+			$update[ (int) $t['id'] ] = $in;
+		}
+	}
+	$add = array_values( array_filter( $steps, fn( $s ) => ! isset( $have[ (string) ( $s['key'] ?? '' ) ] ) ) );
+	return [
+		'update' => $update,
+		'add'    => $add,
+	];
+}
+
+/**
+ * The tasks (ci_task) of the plan from template $tpl about an Event or an Expo ($kind event or expo), open or done, in
+ * the order they were made.
+ */
+function cic_plan_tasks( int $tpl, string $kind, int $id ): array {
+	if ( $tpl < 1 || $id < 1 || ! in_array( $kind, [ 'event', 'expo' ], true ) ) {
+		return [];
+	}
+	$ids = get_posts(
+		[
+			'post_type'   => 'ci_task',
+			'post_status' => 'publish',
+			'numberposts' => -1,
+			'fields'      => 'ids',
+			'orderby'     => 'ID',
+			'order'       => 'ASC',
+			'meta_query'  => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				[
+					'key'   => 'cic_task_' . $kind,
+					'value' => $id,
+				],
+				[
+					'key'   => 'cic_task_tpl',
+					'value' => $tpl,
+				],
+			],
+		]
+	);
+	return array_map( 'intval', $ids );
+}
+
+/**
+ * Applies template $tpl to the plans made from it on every upcoming Event and Expo (cic_plan_uses()), as $by. For each,
+ * cic_plan_diff() of the template's steps (a step's owner kept only when they are staff, cic_task_owner_ok()) against
+ * the plan's tasks (cic_plan_tasks(), as cic_task_row() rows) and the event day (cic_plan_event_day()). Each update is
+ * written by cic_task_update() as $by with $spawn false (title, notes, checklist, links, owner, due), then its plan
+ * meta cic_task_offset and cic_task_check (each deleted when it becomes none); each added step by cic_plan_add_step().
+ * A done task is never written, and nothing is deleted. Then logs plan_template_applied against 0, as $by, with "{name}:
+ * n Events and Expos, u steps changed, a added" (even when nothing changed), and runs cic_plan_verify() on each Event
+ * and Expo, so a check just added that is already met ticks its step.
+ *
+ * @return array|WP_Error [ 'events' => n, 'changed' => tasks changed, 'added' => tasks added ]; cic_plan_gone() (404)
+ *                        for a template that isn't there.
+ */
+function cic_plan_apply( int $tpl, int $by ) {
+	$t = cic_plan_template( $tpl );
+	if ( ! $t ) {
+		return cic_plan_gone();
+	}
+	$steps   = array_map(
+		function ( $s ) {
+			$owner      = (int) ( $s['owner'] ?? 0 );
+			$s['owner'] = $owner && cic_task_owner_ok( $owner ) ? $owner : 0;
+			return $s;
+		},
+		$t['steps']
+	);
+	$uses    = cic_plan_uses( $tpl );
+	$changed = 0;
+	$added   = 0;
+	foreach ( $uses as $u ) {
+		$day  = cic_plan_event_day( $u['kind'], $u['id'] );
+		$diff = cic_plan_diff( $steps, array_map( 'cic_task_row', cic_plan_tasks( $tpl, $u['kind'], $u['id'] ) ), $day );
+		foreach ( $diff['update'] as $task => $in ) {
+			$fields = array_diff_key( $in, array_flip( [ 'offset', 'check' ] ) );
+			if ( $fields && is_wp_error( cic_task_update( $task, $fields, $by, false ) ) ) {
+				continue;
+			}
+			if ( array_key_exists( 'offset', $in ) ) {
+				if ( null === $in['offset'] ) {
+					delete_post_meta( $task, 'cic_task_offset' );
+				} else {
+					update_post_meta( $task, 'cic_task_offset', (int) $in['offset'] );
+				}
+			}
+			if ( array_key_exists( 'check', $in ) ) {
+				if ( '' === $in['check'] ) {
+					delete_post_meta( $task, 'cic_task_check' );
+				} else {
+					update_post_meta( $task, 'cic_task_check', $in['check'] );
+				}
+			}
+			++$changed;
+		}
+		foreach ( $diff['add'] as $s ) {
+			if ( ! is_wp_error( cic_plan_add_step( $tpl, $s, $u['kind'], $u['id'], $day, $by ) ) ) {
+				++$added;
+			}
+		}
+	}
+	cic_log( 'plan_template_applied', 0, sprintf( '%s: %d Events and Expos, %d steps changed, %d added', $t['title'], count( $uses ), $changed, $added ), $by );
+	foreach ( $uses as $u ) {
+		cic_plan_verify( $u['kind'], $u['id'] );
+	}
+	return [
+		'events'  => count( $uses ),
+		'changed' => $changed,
+		'added'   => $added,
+	];
 }

@@ -748,6 +748,14 @@ function cic_rel_rest_template_delete( WP_REST_Request $r ) {
 }
 
 /**
+ * POST /rel/templates/{id}/apply: the template's steps applied to the open steps of the plans made from it on upcoming
+ * Events and Expos, as the signed-in staff member (cic_plan_apply()); { events, changed, added }.
+ */
+function cic_rel_rest_template_apply( WP_REST_Request $r ) {
+	return cic_rel_private( cic_plan_apply( (int) $r['id'], get_current_user_id() ) );
+}
+
+/**
  * POST /rel/plans: starts the plan of the Event (event) or else the Expo (expo) from template, as the signed-in staff
  * member (cic_plan_start()); { tasks } of the new tasks' rows in step order, 201.
  */
@@ -1077,6 +1085,16 @@ function cic_rel_rest_routes(): void {
 				'callback'            => 'cic_rel_rest_template_delete',
 				'args'                => $id,
 			],
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/templates/(?P<id>\d+)/apply',
+		[
+			'methods'             => 'POST',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_template_apply',
+			'args'                => $id,
 		]
 	);
 	register_rest_route(
