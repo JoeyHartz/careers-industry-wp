@@ -117,7 +117,7 @@ function relPlanResult(r) {
   function stepHtml(st, i, n) {
     var id = function (name) { return relEsc('cic-rel-pl-' + i + '-' + name); };
     var staff = (Array.isArray(R.staff) ? R.staff : []).map(function (s) { return [s.id, s.name]; });
-    if (st.owner && !staff.some(function (s) { return s[0] === st.owner; })) staff.unshift([st.owner, 'A former staff member (not staff)']);
+    if (st.owner && !staff.some(function (s) { return s[0] === st.owner; })) staff.unshift([st.owner, 'A former staff member']);
     var owners = [[0, 'Whoever starts the plan']].concat(staff).map(function (o) {
       return '<option value="' + relEsc(o[0]) + '"' + (o[0] === st.owner ? ' selected' : '') + '>' + relEsc(o[1]) + '</option>';
     }).join('');
@@ -153,7 +153,7 @@ function relPlanResult(r) {
       '<p class="cic-rel-p__btns"><button type="button" class="button" data-pl="add">Add step</button></p>' +
       '<p class="cic-rel-p__btns"><button type="submit" class="button button-primary">Save template</button> ' +
       (c.id ? '<button type="button" class="button" data-pl="delete">Delete template</button> ' : '') +
-      '<button type="button" class="button" data-pl="apply" id="cic-rel-pl-apply" aria-describedby="cic-rel-pl-apply-note">Apply to upcoming Events</button> ' +
+      '<button type="button" class="button" data-pl="apply" id="cic-rel-pl-apply">Apply to upcoming Events</button> ' +
       '<span class="cic-rel-pl__note" id="cic-rel-pl-apply-note">Save the template first.</span></p></form>';
     syncApply();
   }
@@ -164,7 +164,7 @@ function relPlanResult(r) {
     if (!b) return;
     var off = !S.cur || !S.cur.id || S.dirty;
     b.disabled = off;
-    if (note) note.hidden = !off;
+    if (note) { note.hidden = !off; if (off) b.setAttribute('aria-describedby', note.id); else b.removeAttribute('aria-describedby'); }
   }
 
   /** What the editor's form holds, as { id, uses, title, steps } with the steps as the editor keeps them (the form is the truth while it is open). */
@@ -225,7 +225,7 @@ function relPlanResult(r) {
   function send(form, path, method, body) {
     var buttons = form ? $$('button', form).filter(function (b) { return !b.disabled; }) : [];
     if (form) relClearErrors(form);
-    say('Saving…');
+    say(method === 'DELETE' ? 'Deleting…' : /\/apply$/.test(path) ? 'Applying…' : 'Saving…');
     buttons.forEach(function (b) { b.disabled = true; });
     var done = function () { buttons.forEach(function (b) { b.disabled = false; }); syncApply(); };
     return R.api(path, { method: method, body: body }).then(function (d) {

@@ -15,7 +15,7 @@ import Step from '../../../../../components/Step.astro';
 On the Relationships page, the fifth tab, "Plan templates", is where staff with Manage relationships keep the [Plan templates](/domain-words/#plan-template) that Events and Expos start their [plans](/domain-words/#event-plan) from. A template is a name and an ordered list of steps; starting a plan from it makes one open staff task for each step. This <Term k="file">file</Term> draws the tab and talks to the template <Term k="route">routes</Term> behind it. The tab, top to bottom:
 
 - **A heading** "Plan templates" and the button "New template".
-- **A status line**, a live region, that says "Saving…", "Template saved.", "Template deleted.", the result of Apply and any failure.
+- **A status line**, a live region, that says "Saving…", "Deleting…", "Applying…", "Template saved.", "Template deleted.", the result of Apply and any failure.
 - **The list**: each template's name as a button that opens it, and a line under it such as "2 steps · used by 3 upcoming Events and Expos" ("1 step", "1 upcoming Event or Expo", "not used by any upcoming Event or Expo").
 - **The editor** for the open template: "Template name", then each step in a box of its own with "Step", "Days from the event" (a minus sign for days before), "Assigned to" (the first choice "Whoever starts the plan"), "Notes", "Checklist" (one item per line, up to 30), "Links" (one per line, the web address then a space and a label, up to 10) and "Ticks itself when" (the first choice "Staff tick it"), and the buttons "Move up", "Move down" and "Remove step". Under the steps, "Add step", "Save template", "Delete template" and "Apply to upcoming Events".
 
@@ -298,7 +298,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`stepHtml`](#fn-stepHtml).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-plans.js" name="stepHtml" hash="09adcfa33c">
+<Function file="careers-industry-core/assets/relationships-plans.js" name="stepHtml" hash="16c767d8c3">
 <Summary>Draws one step as a fieldset: its seven fields and the buttons that move and remove it.</Summary>
 
 **When it runs.** In [`drawEditor`](#fn-drawEditor), once for each step.
@@ -309,7 +309,7 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="1">The name and what goes in.</Step>
   <Step lines="2">Makes ids for this step’s fields.</Step>
   <Step lines="3">The staff the page knows who can be assigned.</Step>
-  <Step lines="4">An owner who isn’t staff any more is kept as an option, so the route can refuse it and say so.</Step>
+  <Step lines="4">An owner who isn’t staff any more is kept as an option, "A former staff member", so the route can refuse it and say so.</Step>
   <Step lines="5-7">The "Assigned to" options, the first "Whoever starts the plan".</Step>
   <Step lines="8-11">The "Ticks itself when" options, the first "Staff tick it", then the checks the page lists.</Step>
   <Step lines="12">The fieldset with the step’s key and place, and its legend "Step \{n\}".</Step>
@@ -347,7 +347,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`stepHtml`](#fn-stepHtml).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-plans.js" name="drawEditor" hash="896c4441d6">
+<Function file="careers-industry-core/assets/relationships-plans.js" name="drawEditor" hash="03afcfd52c">
 <Summary>Draws the editor for the open template: its name, its steps and the buttons.</Summary>
 
 **When it runs.** When a template opens or a step is added, moved or removed, and when a template is deleted.
@@ -380,7 +380,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Calls [`stepHtml`](#fn-stepHtml) and [`syncApply`](#fn-syncApply).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-plans.js" name="syncApply" hash="7235d6399c">
+<Function file="careers-industry-core/assets/relationships-plans.js" name="syncApply" hash="734422cbfe">
 <Summary>Turns "Apply to upcoming Events" on only while the editor holds a saved template with nothing changed.</Summary>
 
 **When it runs.** After the editor draws, after every edit and after a request ends.
@@ -393,7 +393,7 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="3">Stops if the editor isn’t open.</Step>
   <Step lines="4">Off when there is no template, it is new (no ID yet) or it has unsaved changes.</Step>
   <Step lines="5">Disables the button.</Step>
-  <Step lines="6">Shows "Save the template first." only while it is off.</Step>
+  <Step lines="6">Shows "Save the template first." only while it is off, and points the button’s `aria-describedby` at it only then.</Step>
   <Step lines="7">The end of the function.</Step>
 </Walkthrough>
 
@@ -531,7 +531,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`send`](#fn-send). Uses [`firstStep`](#fn-firstStep) and [`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-plans.js" name="send" hash="afdaba0bbd">
+<Function file="careers-industry-core/assets/relationships-plans.js" name="send" hash="87cb913984">
 <Summary>Sends a change to a template route with the form’s buttons off until it answers, and shows a refusal where it belongs.</Summary>
 
 **When it runs.** For every save, delete and Apply.
@@ -542,7 +542,7 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="1">The name and what goes in.</Step>
   <Step lines="2">The buttons that are on now.</Step>
   <Step lines="3">Clears earlier refusals with [`relClearErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors).</Step>
-  <Step lines="4">Says "Saving…".</Step>
+  <Step lines="4">Says "Deleting…" for a delete, "Applying…" for Apply and "Saving…" for a save.</Step>
   <Step lines="5">Turns them off.</Step>
   <Step lines="6">A function that turns them back on and refreshes Apply.</Step>
   <Step lines="7">Sends it through `cicRel.api`.</Step>
