@@ -112,6 +112,7 @@ Finds an Expo's Review Event by its `uid`, whatever its status, or nothing when 
   - `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow`
   - `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_heal`
   - `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_people`
+  - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_facts`
 - Reads:
   - table `wp_cic_rev_events`: the row with uid `expo-<id>` and the latest start, whatever its status
 

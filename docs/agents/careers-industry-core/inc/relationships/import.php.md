@@ -1,12 +1,12 @@
 # careers-industry-core/inc/relationships/import.php
 
-Exporting and importing Organizations, Contacts, touchpoints and staff tasks as CSV files for Relationships. Which records an export takes, each record's values in its kind's columns, the export; and the import's plan (matching each row, cleaning it and comparing it with the record), its preview token, and the writes and log line of the import itself.
+Exporting and importing Organizations, Contacts, touchpoints, staff tasks and plan template steps as CSV files for Relationships. Which records an export takes, each record's values in its kind's columns, the export; and the import's plan (matching each row, cleaning it and comparing it with the record), its preview token, and the writes and log line of the import itself.
 
-Staff can take every Organization, every Contact, every touchpoint or every Staff task out of the site as a CSV file, to read in a spreadsheet or to change and bring back in. This file builds that file. For each record it works out the value of every column, written the way an import reads it: a Relationship as "Engaged", not `engaged`, a list of tags as `Advisory committee; Alumni board`, an Organization by its name, not its number. So a file exported and imported again changes nothing.
+Staff can take every Organization, every Contact, every touchpoint, every Staff task or every step of every Plan template out of the site as a CSV file, to read in a spreadsheet or to change and bring back in. This file builds that file. For each record it works out the value of every column, written the way an import reads it: a Relationship as "Engaged", not `engaged`, a list of tags as `Advisory committee; Alumni board`, an Organization by its name, not its number. So a file exported and imported again changes nothing.
 
 Page: `/codebase/careers-industry-core/inc/relationships/import/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
 
-Documented: 30. With facts: 30.
+Documented: 36. With facts: 36.
 
 ## `cic_imp_bad_kind`
 
@@ -23,7 +23,7 @@ The refusal for an import or export that doesn't say which kind of record the fi
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview`
 - Sends:
-  - response `400 cic_invalid with the caller's message`: "Not exported. …" from the export route, "Not imported. …" from the import routes and `cic_imp_plan`; with `fields.kind` "Choose what the file holds: Organizations, Contacts, Touchpoints or Staff tasks."
+  - response `400 cic_invalid with the caller's message`: "Not exported. …" from the export route, "Not imported. …" from the import routes and `cic_imp_plan`; with `fields.kind` "Choose what the file holds: Organizations, Contacts, Touchpoints, Staff tasks or Plan template steps."
 
 ## `cic_imp_org_name`
 
@@ -76,11 +76,12 @@ How a touchpoint's or a staff task's `contact` cell names its Contact: by email,
 - Id: `careers-industry-core/inc/relationships/import.php#cic_imp_ids`
 - Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_ids` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
 
-The IDs of every record an export of a kind writes, smallest first.
+The IDs of every record an export of a kind writes: smallest first, or for plan template steps, template by template.
 
 - Calls:
   - `careers-industry-core/inc/accounts/orgs.php#cic_orgs_all`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_stati`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_templates`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_export`
 - Reads:
@@ -88,6 +89,7 @@ The IDs of every record an export of a kind writes, smallest first.
   - post `ci_contact`: in the statuses cic_rel_contact_stati gives: all but the Trash and auto-drafts
   - post `ci_touchpoint`: published only
   - post `ci_task`: published (every task is): everyone's, open and done
+  - post `ci_plan_tpl`: through cic_plan_templates: every template, by name, and its steps (`cic_tpl_steps`) in order
 
 ## `cic_imp_values`
 
@@ -107,10 +109,13 @@ One record's values in its kind's columns, each written the way an import reads 
   - `careers-industry-core/inc/relationships/import.php#cic_imp_contact_cell`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_repeat_cell`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_step_find`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_link_cell`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_export`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_org`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_step`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_task`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
@@ -127,16 +132,46 @@ One record's values in its kind's columns, each written the way an import reads 
   - post-meta `cic_task_org`
   - post-meta `cic_task_contact`
   - other `ci_contact_tag`: a Contact's tag names, with `&amp;` and other entities decoded
+  - post-meta `cic_tpl_steps`: through cic_imp_step_find: a template's steps, and its title
+  - other `user accounts`: a step's owner, written as their email, or empty when the account is gone
 - Assumes:
   - The caller chose which records to ask about: a Contact in the Trash still has values here.
 
 Known quirks:
 
-- **question, open** (`imp-list-cell-separator-in-a-name`, found relationships phase 5, task 2 (export)): An export joins a Contact's past Organizations and tags with "; ", and nothing stops an Organization name holding a semicolon, or a tag holding a semicolon or a comma (an import splits tags on both), so such a record would not come back the same from its own export.
+- **question, open** (`imp-list-cell-separator-in-a-name`, found relationships phase 5, task 2 (export)): An export joins a Contact's past Organizations and tags with "; ", and nothing stops an Organization name holding a semicolon, or a tag holding a semicolon or a comma (an import splits tags on both), so such a record would not come back the same from its own export. The same holds for a plan template step's checklist items and link labels, joined with "; " too.
 
   The plan's ruling 9 chose semicolons because Organization names can hold commas. A name like "Smith; Jones" is still allowed by `cic_org_create` and the edit screen, and a tag like "Board, alumni" by the Tags screen. Rare at this site's size; the import reports the pieces of such a past Organization as Organizations it can't find (a problem on the row), and adds such a tag as two tags. Escaping the separator, or refusing it in names and tags, would close it.
 
-  Evidence: careers-industry-core/inc/relationships/import.php, `cic_imp_values` (`implode( '; ', ... )` for `past_organizations` and `tags`); careers-industry-core/inc/relationships/csv.php, `cic_imp_list` (splits on `;`, and on `,` when asked); import.php, `cic_imp_plan_contact` (past Organizations on semicolons only, tags on both).
+  Evidence: careers-industry-core/inc/relationships/import.php, `cic_imp_values` (`implode( '; ', ... )` for `past_organizations` and `tags`); careers-industry-core/inc/relationships/csv.php, `cic_imp_list` (splits on `;`, and on `,` when asked); import.php, `cic_imp_plan_contact` (past Organizations on semicolons only, tags on both); import.php, `cic_imp_values` and `cic_imp_link_cell` (a step's `checklist` and `links`), read back by `cic_imp_plan_step` on semicolons. `docs/editing.md` names the step case under Limits.
+
+## `cic_imp_step_find`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_step_find`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_step_find` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Finds the plan template step an id cell names, with its template.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_template`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_step`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
+- Reads:
+  - post `ci_plan_tpl`: only when `$tpls` isn't given
+  - post-meta `cic_tpl_steps`: only when `$tpls` isn't given
+
+## `cic_imp_link_cell`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_link_cell`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_link_cell` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Writes a step's links as one cell: each web address with its label after a space, separated by semicolons.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_step`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
+- Facts: checked, nothing to record.
 
 ## `cic_imp_export`
 
@@ -189,7 +224,7 @@ Which columns of a kind hold lists, and whether a list in them may use commas as
 - Id: `careers-industry-core/inc/relationships/import.php#cic_imp_noun`
 - Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_noun` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
 
-What a problem calls a record of a kind: Organization, Contact, touchpoint or task.
+What a problem calls a record of a kind: Organization, Contact, touchpoint, task or step.
 
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
@@ -227,9 +262,10 @@ What makes two staff tasks the same: the same title, due date, Event, Organizati
 - Id: `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`
 - Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_lookups` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
 
-Reads, once per plan, everything a row is matched against: Organizations by name and domain, Contacts by email and name, and touchpoints or staff tasks.
+Reads, once per plan, everything a row is matched against: Organizations by name and domain, Contacts by email and name, and touchpoints or staff tasks; or for plan template steps, the staff and the templates.
 
 - Calls:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_step_lookups`
   - `careers-industry-core/inc/accounts/orgs.php#cic_orgs_all`
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_email_key`
@@ -256,13 +292,12 @@ The part of the lookups only a staff tasks file needs: the Events by title, the 
 
 - Calls:
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
-  - `careers-industry-core/inc/relationships/tasks.php#cic_task_staff`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_staff`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_task_key`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`
 - Reads:
   - post `ci_event`: every status but the Trash and auto-draft, in one query
-  - other `user accounts`: the email of each staff member cic_task_staff lists
   - post `ci_task`: published (every task), in one query
   - post-meta `cic_task_due`
   - post-meta `cic_task_event`
@@ -270,6 +305,38 @@ The part of the lookups only a staff tasks file needs: the Events by title, the 
   - post-meta `cic_task_contact`
 - Assumes:
   - `$look` already holds the Organizations and Contacts cic_imp_lookups reads.
+
+## `cic_imp_staff`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_staff`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_staff` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+The staff who can be given a task or a plan template step, by their email.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_staff`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_step_lookups`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups`
+- Reads:
+  - other `user accounts`: the email of each staff member cic_task_staff lists
+
+## `cic_imp_step_lookups`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_step_lookups`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_step_lookups` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Reads, once per plan of a plan template steps file, the staff and every template, by name.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_staff`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_templates`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`
+- Reads:
+  - post `ci_plan_tpl`: every template, through cic_plan_templates
+  - post-meta `cic_tpl_steps`
 
 ## `cic_imp_find`
 
@@ -433,6 +500,30 @@ Works out what one row of a staff tasks file would do: add a task, change who do
 - Assumes:
   - `$look` is from cic_imp_lookups in the same request, for a staff tasks file, so it holds the Events, staff and tasks.
 
+## `cic_imp_plan_step`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_plan_step`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_step` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Works out what one row of a plan template steps file would do: which step it is, or that it adds one, and what it would change.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_clean_title`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_step_find`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_clean_steps`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_clean_links`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_offset_cell`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_choice`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_link_cell`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_merge`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
+- Assumes:
+  - `$look` is from cic_imp_lookups in the same request, for a steps file, so it holds the staff and the templates; cic_imp_plan adds `tpls.adds`, the steps earlier rows add to each template, for the 100-step limit.
+  - `$claimed` is cic_imp_plan's claims of the rows before this one.
+
 ## `cic_imp_counts`
 
 - Id: `careers-industry-core/inc/relationships/import.php#cic_imp_counts`
@@ -466,6 +557,7 @@ Works out what importing a file would do, row by row, without writing anything: 
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_tp`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_counts`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_task`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_step`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview`
@@ -527,6 +619,7 @@ Writes one planned row to the site through the same code the Relationships page 
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write_task`
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_write_step`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
 - Writes:
@@ -534,6 +627,7 @@ Writes one planned row to the site through the same code the Relationships page 
   - post `ci_contact`: through cic_rel_contact_save, with all five address parts when any changes
   - post `ci_touchpoint`: through cic_tp_add
   - post `ci_task`: through cic_imp_write_task
+  - post `ci_plan_tpl`: through cic_imp_write_step and cic_plan_save
 - Assumes:
   - `$row` and `$in` come from the same cic_imp_plan, and the row is added or updated.
 
@@ -555,6 +649,28 @@ Writes one planned staff task row through the task writers, and never makes the 
 - Assumes:
   - `$row` and `$in` come from the same cic_imp_plan of a staff tasks file, and the row is added or updated.
   - `$by` has Manage relationships: a new task with no `assigned_to` is theirs.
+
+## `cic_imp_write_step`
+
+- Id: `careers-industry-core/inc/relationships/import.php#cic_imp_write_step`
+- Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write_step` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
+
+Writes one planned plan template step row: adds the step at the end of its template, making the template when it is new, or changes the step's changed fields.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_template`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_templates`
+  - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
+- Called by:
+  - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
+- Writes:
+  - post `ci_plan_tpl`: through cic_plan_save only, with the template's whole list of steps, each keeping its key; a new template is authored by `$by`
+  - post-meta `cic_tpl_steps`: through cic_plan_save
+- Assumes:
+  - `$row` and `$in` come from the same cic_imp_plan of a steps file, and the row is added or updated.
+  - `$by` has Manage relationships.
 
 ## `cic_imp_batch`
 

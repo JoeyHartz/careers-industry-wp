@@ -34,6 +34,8 @@ Forgets the Expos this request remembered, so the next read goes to the table.
 - Runs when:
   - test `dev/checks.php`: lifted and run by the checks
 - Called by:
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_do_new`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
   - `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_locked`
 - Writes:
@@ -177,6 +179,12 @@ Reads one Expo by its ID, and remembers it for the rest of the request.
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_view`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+  - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_facts`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_upcoming`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 - Reads:
   - global `$GLOBALS['cic_expo_memo']['get']`: what this request already read, `null` included
   - table `wp_cic_expo_expos`: the one row by `id`, when not remembered
@@ -202,6 +210,7 @@ Reads every Expo, soonest first.
   - `careers-industry-core/inc/expo/expos.php#cic_expo_front`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_previous`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_expos`
 - Reads:
   - table `wp_cic_expo_expos`: every row, by `start_ts` then `id`
 - Assumes:

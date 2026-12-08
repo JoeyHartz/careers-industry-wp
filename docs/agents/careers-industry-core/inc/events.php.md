@@ -90,8 +90,11 @@ Hands back the time zone every Event is entered and shown in: Chicago.
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_status`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_upcoming`
   - `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_entries`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_events`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_expos`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert`

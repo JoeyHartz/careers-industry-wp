@@ -469,6 +469,7 @@ Reads every Reviewer of a Review Event, whatever their status, with the ones wai
 - Calls:
   - `careers-industry-core/inc/reviews/schema.php#cic_rev_tables`
 - Called by:
+  - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_facts`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_reviewers`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_survey`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`

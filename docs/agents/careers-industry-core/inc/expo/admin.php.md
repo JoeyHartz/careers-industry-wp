@@ -85,7 +85,7 @@ Lists when each of an Expo's Program Items starts, from their Schedule Entries: 
 - Id: `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
 - Page: `/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/expo/admin/actions.mdx`)
 
-Saves an Expo's details, then makes everything that depends on them follow: the Expo Schedule moves to a new date, its Review Event follows, and the people affected are emailed. It tells staff what moved and which deadlines changed.
+Saves an Expo's details, then makes everything that depends on them follow: the Expo Schedule moves to a new date, its Review Event follows, and the people affected are emailed. It tells staff what moved and which deadlines changed, and fires the action `cic_expo_saved` with the Expo before and after.
 
 - Calls:
   - `careers-industry-core/inc/expo/expos.php#cic_expo_get`
@@ -107,6 +107,7 @@ Saves an Expo's details, then makes everything that depends on them follow: the 
   - `careers-industry-core/inc/expo/expos.php#cic_expo_close_ts`
   - `careers-industry-core/inc/expo/attendees.php#cic_expo_signup_close_ts`
   - `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_close_ts`
+  - `careers-industry-core/inc/expo/expos.php#cic_expo_memo_reset`
 - Called by:
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
 - Reads:
@@ -121,6 +122,7 @@ Saves an Expo's details, then makes everything that depends on them follow: the 
   - email `expo_attend_moved`: to every Expo Attendee, through `cic_expo_attend_moved_mail`, when a Published Expo's day or hours change
   - email `expo_program_changed`: to the people of each Program Item the new date moved, through `cic_expo_items_moved_mail`
   - email `Review Event moved (Session Change `event_moved`)`: through `cic_expo_review_follow`: when its Review Event moves, its Reviewers and everyone booked get an updated invite
+  - event `cic_expo_saved`: $expo_id, the row before the save and cic_expo_get read again after cic_expo_memo_reset
 - Assumes:
   - The caller has checked `manage_options` and the nonce.
   - The Review Event's follow-up and the mail come after the Expo's lock is let go, so they are never nested inside it.
@@ -168,6 +170,7 @@ Creates a new Expo from the New Expo form. When asked, it copies the Sponsorship
   - `careers-industry-core/inc/expo/schedule.php#cic_expo_copy_schedule`
   - `careers-industry-core/inc/expo/schedule.php#cic_expo_entries`
   - `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_defaults`
+  - `careers-industry-core/inc/expo/expos.php#cic_expo_memo_reset`
 - Called by:
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
 - Reads:
@@ -179,6 +182,8 @@ Creates a new Expo from the New Expo form. When asked, it copies the Sponsorship
   - table `wp_cic_expo_spaces`: the copied Spaces
   - table `wp_cic_expo_entries`: the copied Schedule Entries, or the defaults
   - transient `cic_expo_front`: deleted through `cic_expo_save` and `cic_expo_package_save`
+- Sends:
+  - event `cic_expo_saved`: $id, [] and the new Expo read again; heard by cic_plan_expo_created
 
 ## `cic_expo_do_package`
 
@@ -860,6 +865,8 @@ Makes the address of the Illinois Design Expo screen: the list of Expos, or one 
   - `careers-industry-core/inc/expo/admin.php#cic_expo_form`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_item_admin_url`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_global`
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_start_post`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 - Assumes:
   - `admin.php?page=cic-events&tab=expo`, with `expo=<ID>` when `$expo_id` is not 0, then `$args`.
 
@@ -906,6 +913,7 @@ Counts an Expo's Table Registrations in each status, in one question to the data
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_dash`
+  - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_facts`
 - Reads:
   - table `wp_cic_expo_regs`: one `GROUP BY status` query
 - Assumes:
@@ -1509,7 +1517,7 @@ Prints the rows of the details form, shared by New Expo and an Expo's own screen
 - Id: `careers-industry-core/inc/expo/admin.php#cic_expo_admin_new`
 - Page: `/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_new` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/expo/admin/screens.mdx`)
 
-Draws the New Expo form: the details, and two ticked boxes to copy the Sponsorship Packages and the schedule of the Expo with the latest date.
+Draws the New Expo form: the details, the fields other modules add (the Plan template select), and two ticked boxes to copy the Sponsorship Packages and the schedule of the Expo with the latest date.
 
 - Calls:
   - `careers-industry-core/inc/expo/expos.php#cic_expo_all`
@@ -1522,6 +1530,7 @@ Draws the New Expo form: the details, and two ticked boxes to copy the Sponsorsh
   - table `wp_cic_expo_expos`: every Expo, for the one with the latest date
 - Sends:
   - output `the New Expo form`: `#expo-new`, with both copy boxes ticked when there is an Expo to copy
+  - event `cic_expo_new_fields`: inside the form, after the details; cic_plan_new_expo_field adds the Plan template select
 
 ## `cic_expo_admin_expo`
 
@@ -1545,6 +1554,7 @@ Draws one Expo's screen: its heading and buttons, the Report once the day has st
   - `careers-industry-core/inc/expo/attendees.php#cic_expo_signup_close_ts`
   - `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_close_ts`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_details_rows`
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_expo_section`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_review`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`

@@ -66,6 +66,7 @@ Says which of four states an Event is in: `draft`, `published`, `past` or `cance
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal`
   - `careers-industry-core/inc/events/series.php#cic_event_series_box`
   - `careers-industry-core/inc/events/store.php#cic_event_view`
+  - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_facts`
 - Assumes:
   - Any `post_status` but `publish` (scheduled, private, pending, trash) is `draft`.
   - `$end` is the stored end; an end of 0 on a Published Event reads as `past` (or `cancelled`).

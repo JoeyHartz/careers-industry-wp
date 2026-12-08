@@ -165,6 +165,7 @@ Finds the Events of a Series, in any state but the Trash, earliest first, with t
   - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
   - `careers-industry-core/inc/events/series.php#cic_event_series_box`
   - `careers-industry-core/inc/events/store.php#cic_event_view`
+  - `careers-industry-core/inc/relationships/admin.php#cic_plan_box`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_other_dates`
 - Reads:
   - post `ci_event`: Published, scheduled, Draft, pending and private ones with this `cic_ev_series`

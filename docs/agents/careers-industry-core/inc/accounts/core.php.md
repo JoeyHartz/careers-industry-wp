@@ -178,6 +178,7 @@ Reads a post's title as it is saved, without the "Private:" WordPress puts in fr
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_org_name`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_template`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
@@ -563,6 +564,8 @@ Writes one line in the activity log: what happened, to whom, by whom and the det
   - `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_export`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_apply`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_delete`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_set`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_delete`
@@ -608,7 +611,7 @@ Known quirks:
 
   For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.
 
-  Evidence: The labels are at careers-industry-core/inc/accounts/core.php:354-434, and the function falls back to the key at :435. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.
+  Evidence: The labels are at careers-industry-core/inc/accounts/core.php:375-469, and the function falls back to the key at :470. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.
 
 ## `cic_mailq_add`
 

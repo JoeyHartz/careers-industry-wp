@@ -1,6 +1,6 @@
 # careers-industry-core/assets/relationships-import.js
 
-The Import and export tab of the Relationships page. It previews and imports a CSV file of Organizations, Contacts, touchpoints or staff tasks, shows each kind's columns and a template, and downloads exports.
+The Import and export tab of the Relationships page. It previews and imports a CSV file of Organizations, Contacts, touchpoints, staff tasks or plan template steps, shows each kind's columns and a template, and downloads exports.
 
 On the Relationships page, the last tab, "Import and export", lets staff with Manage relationships bring Organizations, Contacts and touchpoints in from a CSV file, and take them out as one. This file draws that tab and talks to the three routes behind it. The tab, top to bottom:
 
@@ -94,7 +94,7 @@ Finds the first element inside the tab that matches a selector.
 - Id: `careers-industry-core/assets/relationships-import.js#label`
 - Page: `/codebase/careers-industry-core/assets/relationships-import-js/#fn-label` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-import-js.mdx`)
 
-Gives a kind's words: "Organizations", "Contacts", "Touchpoints", "Staff tasks".
+Gives a kind's words: "Organizations", "Contacts", "Touchpoints", "Staff tasks", "Plan template steps".
 
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Facts: checked, nothing to record.

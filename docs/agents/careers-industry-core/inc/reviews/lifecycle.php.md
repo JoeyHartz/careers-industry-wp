@@ -150,6 +150,7 @@ Says whether staff cancelled a Review Event.
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_follow`
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_follow_entry`
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_in_use`
+  - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_facts`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_status`

@@ -509,7 +509,7 @@ Changes a Table Registration: its package, what the organization is looking for,
 - Id: `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
 - Page: `/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/expo/registrations.mdx`)
 
-Moves a Table Registration to its next status: staff confirm, decline, approve or refuse a withdrawal, or reopen; the partner withdraws. Then it emails whoever the move concerns.
+Moves a Table Registration to its next status: staff confirm, decline, approve or refuse a withdrawal, or reopen; the partner withdraws. Then it emails whoever the move concerns, and fires the action `cic_expo_reg_changed`.
 
 - Runs when:
   - rest `POST /ci/v1/expo/registration/withdraw`: the partner's `withdraw`, with `$staff` false, after the write routes' limit
@@ -546,6 +546,7 @@ Moves a Table Registration to its next status: staff confirm, decline, approve o
   - email `expo_rep_confirmed`: on `confirm` and `refuse_withdraw`, through `cic_expo_reps_mail`
   - email `expo_alert_withdraw`: to staff, when a partner's `withdraw` leaves it `withdraw_req`
   - response `the registration, or a WP_Error`: 404 `cic_expo_none`; 409 `cic_expo_over`, `cic_expo_bad_move` or `cic_expo_sold_out`; 500 `cic_expo_db`; 503 `cic_expo_busy`
+  - event `cic_expo_reg_changed`: the Expo ID, after the status is written
 - Assumes:
   - The caller has checked who may act: `$staff` true is trusted as staff, and the partner route has matched the organization.
   - `reopen` sends no email.
