@@ -2,6 +2,8 @@
 
 How to change the Careers & Industry site in WordPress, as its editor. For working on the code, see [developing.md](developing.md).
 
+**Writing for visitors.** Wording you edit in the block editor follows [voice.md](voice.md): how we speak to each audience, Illinois style for dates, times and names, and the sentences to use as written.
+
 - [Building and changing pages](#building-and-changing-pages)
 - [Converting the original pages to blocks](#converting-the-original-pages-to-blocks)
 - [The site's features (section blocks)](#the-sites-features-section-blocks)

@@ -9,20 +9,13 @@
 //   _Avoid_: a, b (note, with commas), c                    optional, last: the words not to use for it
 //   - a list item                                          a note in the section (the Distinctions)
 // Anything else stops the build, naming the line, so a word is never dropped without anyone noticing.
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import GithubSlugger from 'github-slugger';
+import { repoRoot, repoFileReload } from './repo-file.mjs';
 
 /** Where the Domain words page lives. Its anchors are made from the headings it shows. */
 export const DOMAIN_WORDS_PATH = '/domain-words/';
-
-// The repository root: the folder above the one holding docs/site, found from the working directory (as in source.mjs).
-function repoRoot() {
-  for (let dir = process.cwd(); ; dir = dirname(dir)) {
-    if (existsSync(join(dir, 'docs', 'site', 'package.json'))) return dir;
-    if (dirname(dir) === dir) throw new Error(`Cannot find the repository root from ${process.cwd()}`);
-  }
-}
 
 /** The absolute path of the repository's CONTEXT.md. */
 export function contextPath() {
@@ -261,31 +254,7 @@ export const domainWordsPlugin = {
   },
 };
 
-/**
- * A Vite plugin (vite.plugins in astro.config.mjs) for `npm run dev`: CONTEXT.md is outside the site, so the dev server
- * does not watch it. This watches it and, when it changes, tells the server the Domain words page changed, so the page
- * is made again and the browser reloads. `npm run build` reads CONTEXT.md afresh every time and needs nothing.
- */
+/** A Vite plugin for `npm run dev`: an edit to CONTEXT.md remakes the Domain words page (repoFileReload). */
 export function domainWordsReload() {
-  return {
-    name: 'domain-words-reload',
-    apply: 'serve',
-    configureServer(server) {
-      const context = contextPath();
-      const page = join(server.config.root, 'src', 'content', 'docs', 'domain-words', 'index.mdx');
-      server.watcher.add(context);
-      const remake = () => server.watcher.emit('change', page);
-      // An editor or git may replace the file rather than write into it: the old one is removed ("unlink") and a new
-      // one written, which the watcher may not report. So after an unlink, watch the path again and, once the new file
-      // is there, remake the page.
-      server.watcher.on('all', (event, file) => {
-        if (file !== context) return;
-        if (event === 'change' || event === 'add') remake();
-        if (event === 'unlink') {
-          server.watcher.add(context);
-          setTimeout(() => existsSync(context) && remake(), 200);
-        }
-      });
-    },
-  };
+  return repoFileReload('domain-words-reload', contextPath, join('domain-words', 'index.mdx'));
 }
