@@ -149,7 +149,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **My tasks groups what's due.**
 
 1. With the permission, `task-staff` makes a second staff member, and `make` makes six tasks for `admin` and that person: due yesterday, today, in 3 days, in 20 days, with no due date, and one due tomorrow assigned to the other person.
-2. [`openTasks`](#fn-openTasks) opens the tab. It is the first of four tabs, in the order My tasks, Organizations, Contacts, Import and export.
+2. [`openTasks`](#fn-openTasks) opens the tab. It is the first of five tabs, in the order My tasks, Organizations, Contacts, Import and export, Plan templates.
 3. Each of the five tasks is under its group. The group for the task due in 3 days is worked out from today's weekday by [`groupOf`](#fn-groupOf): "This week" when the third day is by the coming Sunday, "Later" when it is not, so the test passes on any day. The groups come in the order Overdue, Today, This week, Later, No due date, and each heading has its count.
 4. The other person's task isn't under Me. Choosing Everyone in "Assigned to" shows it as "Assigned to E2E Task Staff …", without "no longer staff".
 5. Back on Me, "Mark “E2E Task group today” done" says "Done." and takes the task out of Today. The fold "Done in the last 30 days" has it, and "Reopen" puts it back under Today.

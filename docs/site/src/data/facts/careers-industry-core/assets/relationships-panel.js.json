@@ -614,5 +614,26 @@
  "relClearErrors": {},
  "relClearErrors.all": {},
  "relShowErrors": {},
- "relFormValues": {}
+ "relFormValues": {},
+ "relPlanLines": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run"
+   }
+  ]
+ },
+ "relPlanLinks": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run"
+   }
+  ],
+  "calls": [
+   "relPlanLines"
+  ]
+ }
 }

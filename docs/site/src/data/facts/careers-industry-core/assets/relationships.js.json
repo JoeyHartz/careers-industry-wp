@@ -214,7 +214,7 @@
   "writes": [
    {
     "kind": "dom",
-    "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby"
+    "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of the five panels"
    },
    {
     "kind": "other",
@@ -308,7 +308,11 @@
    "relDate"
   ],
   "triggers": [
-   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run with relDueLine" }
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run with relDueLine"
+   }
   ]
  },
  "relDueLine": {
@@ -317,7 +321,11 @@
    "relTaskDate"
   ],
   "triggers": [
-   { "kind": "test", "name": "dev/checks.php", "note": "compared with cic_task_due_line() on the same cases" }
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "compared with cic_task_due_line() on the same cases"
+   }
   ],
   "assumes": [
    "`today` is the site's date (cicRel.today)."

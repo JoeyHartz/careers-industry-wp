@@ -217,5 +217,30 @@
     "name": "GET /wp-json/ci-e2e/v1/task-get?id="
    }
   ]
- }
+ },
+ "templatesNow": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the Plan templates tab tests"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "GET ci/v1/rel/templates"
+   }
+  ]
+ },
+ "fillStep": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the Plan templates tab tests"
+   }
+  ]
+ },
+ "fillStep.set": {}
 }

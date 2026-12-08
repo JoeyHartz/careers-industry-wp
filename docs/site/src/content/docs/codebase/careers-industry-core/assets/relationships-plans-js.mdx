@@ -1,0 +1,859 @@
+---
+title: relationships-plans.js
+description: The Plan templates tab of the Relationships page. It lists the Plan templates, and lets staff make, change, reorder, delete and apply them. A template is an ordered list of steps, and Apply changes the open steps of the plans already made from it.
+source: careers-industry-core/assets/relationships-plans.js
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+On the Relationships page, the fifth tab, "Plan templates", is where staff with Manage relationships keep the [Plan templates](/domain-words/#plan-template) that Events and Expos start their [plans](/domain-words/#event-plan) from. A template is a name and an ordered list of steps; starting a plan from it makes one open staff task for each step. This <Term k="file">file</Term> draws the tab and talks to the template <Term k="route">routes</Term> behind it. The tab, top to bottom:
+
+- **A heading** "Plan templates" and the button "New template".
+- **A status line**, a live region, that says "Saving…", "Template saved.", "Template deleted.", the result of Apply and any failure.
+- **The list**: each template's name as a button that opens it, and a line under it such as "2 steps · used by 3 upcoming Events and Expos" ("1 step", "1 upcoming Event or Expo", "not used by any upcoming Event or Expo").
+- **The editor** for the open template: "Template name", then each step in a box of its own with "Step", "Days from the event" (a minus sign for days before), "Assigned to" (the first choice "Whoever starts the plan"), "Notes", "Checklist" (one item per line, up to 30), "Links" (one per line, the web address then a space and a label, up to 10) and "Ticks itself when" (the first choice "Staff tick it"), and the buttons "Move up", "Move down" and "Remove step". Under the steps, "Add step", "Save template", "Delete template" and "Apply to upcoming Events".
+
+"Apply to upcoming Events" is off, with the note "Save the template first.", while the editor holds changes that aren't saved, because Apply works from what the site holds.
+
+## Where it fits
+
+- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the empty panel `#cic-rel-plans`, loads this file after [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/), and puts `staff` and `plans` (the checks, and the templates as `{ id, title }`) in `window.cicRel`.
+- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) opens the tab: [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) hides the lists, shows the panel and calls `cicRel.plans.show()`. This file uses its [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc) and [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), and from the panel script [`relPlanLines`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relPlanLines), [`relPlanLinks`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relPlanLinks), [`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors) and [`relClearErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors).
+- The routes are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): `GET` and `POST ci/v1/rel/templates`, `POST` and `DELETE ci/v1/rel/templates/{id}` and `POST ci/v1/rel/templates/{id}/apply`; the work is in [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/).
+- Its styles are in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/), under "Plan templates".
+
+## Before reading this
+
+Read [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/) first: this file is built the same way, with HTML as strings and every value through `relEsc`, so a step titled `<img src=x onerror=alert(1)>` shows as text. Three ideas run through it:
+
+- **The form is the truth while it is open.** Moving, adding and removing a step redraw the editor, so each first reads the form back into the open template ([`readForm`](#fn-readForm)); nothing typed is lost.
+- **A step keeps its key.** The server gives each step a key when the template is saved; the editor keeps it in the step's box and sends it back, so Apply can tell which task came from which step even after steps are reordered or renamed. A new step has none.
+- **Saved or not.** A change in the editor makes it "dirty"; only a save makes it clean, and only a clean, saved template can be applied.
+
+## What runs when the file loads
+
+[`relPlanUse`](#fn-relPlanUse) and [`relPlanResult`](#fn-relPlanResult) at the top are declared outside everything else so `dev/checks.php` can copy them out and run them.
+
+The rest is wrapped in a function that runs straight away:
+
+1. `R` is `window.cicRel`. It looks for `#cic-rel-plans` and stops if there is none.
+2. It keeps the messages `FAIL`, `BAD` and `LEAVE`, the pattern for whole numbers (`OFFSET`), the hints (`HINTS`, which add the limits the server applies silently) and the state `S`: the templates, the one in the editor, whether it has unsaved changes, whether the frame is drawn and the latest request's number.
+3. It declares the functions below, and the object `actions`, whose functions the click handler runs by each button's `data-pl`.
+4. It adds listeners on the panel: a **click** (the buttons), **input** and **change** (any edit makes the editor unsaved, which turns Apply off) and a **submit** (Save template).
+5. It sets `R.plans.show`, and if the panel is already open (the address said `&tab=plans`, and `relationships.js` ran first) it shows the tab at once.
+
+## Functions
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="relPlanUse" hash="1999e69c33">
+<Summary>Words the line under a template’s name in the list: how many steps it has and how many upcoming Events and Expos use it.</Summary>
+
+**When it runs.** In [`drawList`](#fn-drawList), for each template.
+
+**What goes in / what comes out.** `tpl`, a template row of `GET ci/v1/rel/templates` (only `steps` and `uses` are read). It hands back a string such as "2 steps · not used by any upcoming Event or Expo". It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="relPlanUse">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">The number of steps and of upcoming Events and Expos that use it; missing numbers count as 0.</Step>
+  <Step lines="3">"1 step" in the singular, else "\{n\} steps".</Step>
+  <Step lines="4">"not used by any upcoming Event or Expo" for none, "used by 1 upcoming Event or Expo" for one, else "used by \{u\} upcoming Events and Expos".</Step>
+  <Step lines="5">Joins the two with a middle dot.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `dev/checks.php` lifts it and runs the four wordings, and spec 46 reads the line on the tab. The wording is fixed by the plan; change it in both places.
+
+**Related.** Used by [`drawList`](#fn-drawList).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="relPlanResult" hash="5af0d8c93e">
+<Summary>Words what Apply to upcoming Events did: steps changed and added, and on how many Events and Expos.</Summary>
+
+**When it runs.** In the `apply` action, once the route answers.
+
+**What goes in / what comes out.** `r`, the route’s `{ events, changed, added }`. It hands back "Changed 1 step and added 0 on 1 Event or Expo." or, in the plural, "Changed 5 steps and added 2 on 3 Events and Expos." It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="relPlanResult">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">The three numbers; a missing one counts as 0.</Step>
+  <Step lines="3">Builds the sentence. "1 step" and "1 Event or Expo" are singular; the number added is always a bare number.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `dev/checks.php` lifts it and runs it, and spec 46 reads the line after Apply.
+
+**Related.** Used by the [`apply`](#fn-apply) action.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="$" hash="27b60e29fd">
+<Summary>Finds the first element inside the tab (or inside another element) that matches a selector.</Summary>
+
+**When it runs.** Whenever this file looks something up.
+
+**What goes in / what comes out.** `s`, a selector, and `r`, where to look (the tab by default). It hands back the element, or null.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="$">
+  <Step lines="1">One line: `querySelector` on the root, or on `r`.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing outside the tab is ever found by accident.
+
+**Related.** Used throughout this file.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="$$" hash="ec40f09ca5">
+<Summary>Finds every element inside the tab that matches a selector, as a list.</Summary>
+
+**When it runs.** In [`send`](#fn-send), [`readForm`](#fn-readForm), [`stepOf`](#fn-stepOf) and others.
+
+**What goes in / what comes out.** `s` and `r` as for `$`. It hands back an array, which can be filtered, not a NodeList.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="$$">
+  <Step lines="1">One line: `querySelectorAll`, turned into an array.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else to know.
+
+**Related.** Used by [`send`](#fn-send), [`readForm`](#fn-readForm) and [`firstStep`](#fn-firstStep).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="say" hash="105cd45247">
+<Summary>Writes a line into the tab’s status line, which a screen reader also announces.</Summary>
+
+**When it runs.** After every save, delete, Apply, move and removal, and when something fails.
+
+**What goes in / what comes out.** `msg`, the words ("Saving…", "Template saved."). Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="say">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Finds `#cic-rel-pl-status`.</Step>
+  <Step lines="3">Sets its text, empty for no message. `textContent` never reads it as markup.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 46 reads this line to know a change has finished.
+
+**Related.** Used by every action in this file.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="frame" hash="2dd69e2300">
+<Summary>Draws the tab’s frame once: the heading, the New template button, the status line, the list’s place and the editor’s place.</Summary>
+
+**When it runs.** The first time the tab opens, from [`show`](#fn-show).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="frame">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Fills the panel `#cic-rel-plans`.</Step>
+  <Step lines="3">The heading "Plan templates".</Step>
+  <Step lines="4">The button "New template".</Step>
+  <Step lines="5">The status line, a live region (`role="status"`).</Step>
+  <Step lines="6">The list’s place, saying "Loading…" until [`load`](#fn-load) answers.</Step>
+  <Step lines="7">The editor’s place, empty.</Step>
+  <Step lines="8">Remembers the frame is drawn.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The ids here (`cic-rel-pl-new`, `-status`, `-list`, `-edit`) are what the other functions and spec 46 look for.
+
+**Related.** Called by [`show`](#fn-show).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="toEditor" hash="b015745c07">
+<Summary>Turns a step from the route into the form the editor keeps it in: every field as text.</Summary>
+
+**When it runs.** When a template is opened ([`edit`](#fn-edit)) and when a step is added ([`add`](#fn-add)).
+
+**What goes in / what comes out.** `st`, a step `{ key, title, offset, owner, notes, checklist, links, check }`, or nothing for a new, empty step. It hands back the same fields with the days as text (empty for none), the checklist as lines and the links as "address label" lines.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="toEditor">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">No step: an empty one.</Step>
+  <Step lines="3">Builds the editor’s step.</Step>
+  <Step lines="4">The key (empty for a new step), the title, and the days: `null` becomes an empty string so the field is empty for "no due date".</Step>
+  <Step lines="5">The owner as a number (0 for "Whoever starts the plan"), the notes and the check.</Step>
+  <Step lines="6">The checklist, one item per line.</Step>
+  <Step lines="7">The links, one per line: the address, then a space and the label when there is one.</Step>
+  <Step lines="8">The end of the object.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** [`toBody`](#fn-toBody) is its reverse; keep them in step.
+
+**Related.** Used by [`edit`](#fn-edit) and [`add`](#fn-add); undone by [`toBody`](#fn-toBody).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="toBody" hash="496586dfff">
+<Summary>Turns a step from the editor into what the template routes take.</Summary>
+
+**When it runs.** In the form’s submit handler, for each step.
+
+**What goes in / what comes out.** `st`, an editor step. It hands back `{ key?, title, offset, owner, notes, checklist, links, check }`: the days as a whole number when they look like one (else the text typed, for the route to refuse), the checklist as lines and the links as `{ url, label }`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="toBody">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">The days, trimmed.</Step>
+  <Step lines="3">A whole number is sent as a number, never a float; anything else (empty or not a number) is sent as typed. An empty string means no due date.</Step>
+  <Step lines="4">The checklist and links, read by the panel script’s [`relPlanLines`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relPlanLines) and [`relPlanLinks`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relPlanLinks).</Step>
+  <Step lines="5">The end of the object.</Step>
+  <Step lines="6">The key goes only for a step that already has one, so a new step gets its key from the server.</Step>
+  <Step lines="7">Hands it back.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The routes cut a checklist at 30 items and links at 10 without saying so; the hints under the fields say it instead.
+
+**Related.** Used by the submit handler. Uses [`relPlanLines`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relPlanLines) and [`relPlanLinks`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relPlanLinks).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="keep" hash="011ef1fe77">
+<Summary>Puts a saved template into the list of templates, by name.</Summary>
+
+**When it runs.** After a save, from the submit handler.
+
+**What goes in / what comes out.** `tpl`, the template the route answered with. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="keep">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Where it is in the list now, if it is.</Step>
+  <Step lines="3">Looks for its ID.</Step>
+  <Step lines="4">Replaces it, or adds it when it is new.</Step>
+  <Step lines="5">Sorts by name, ignoring capitals.</Step>
+  <Step lines="6">Tells [`sync`](#fn-sync).</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The list is the route’s order (by name); this keeps it without asking again.
+
+**Related.** Calls [`sync`](#fn-sync).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="sync" hash="e62e0c0e09">
+<Summary>Tells `cicRel.plans.templates` what the tab knows, so other screens that choose a template see the current names.</Summary>
+
+**When it runs.** After the templates load, are saved or deleted.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="sync">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Makes sure `cicRel.plans` exists.</Step>
+  <Step lines="3">Copies each template as `{ id, title }`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The task form in a later task reads that list for its template choices.
+
+**Related.** Called by [`keep`](#fn-keep), [`load`](#fn-load) and the delete action.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="drawList" hash="7079eabbc6">
+<Summary>Draws the list of templates: each name as a button that opens it, with its list line.</Summary>
+
+**When it runs.** After the templates load and whenever a template opens, saves or is deleted.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="drawList">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Finds the list’s place.</Step>
+  <Step lines="3">Stops if it isn’t there.</Step>
+  <Step lines="4">No templates: the line "No plan templates yet. Use New template to make one."</Step>
+  <Step lines="5">One row for each template.</Step>
+  <Step lines="6">Whether this is the template in the editor.</Step>
+  <Step lines="7">The name as a button (`aria-current` when open), through `relEsc`.</Step>
+  <Step lines="8">The list line from [`relPlanUse`](#fn-relPlanUse), through `relEsc`.</Step>
+  <Step lines="9">The end of the rows.</Step>
+  <Step lines="10">Puts the rows in a list.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A template name such as `<b>x</b>` shows as text; spec 46 checks it.
+
+**Related.** Calls [`relPlanUse`](#fn-relPlanUse).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="stepField" hash="a9fc8952f0">
+<Summary>Draws one field of a step: its label, its control and its hint.</Summary>
+
+**When it runs.** In [`stepHtml`](#fn-stepHtml), once for each field.
+
+**What goes in / what comes out.** `i`, the step’s place, `name`, the field’s name, `label`, its words, `control`, the input as markup, and `hint`, a line under it or nothing. It hands back the markup.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="stepField">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">The control’s id, from the step and the name, so every field on the page has its own.</Step>
+  <Step lines="3">The box, marked `data-name="step-{name}"` so a refusal can be shown under it, with the label tied to the control.</Step>
+  <Step lines="4">The hint, with an id the control points to, when there is one.</Step>
+</Walkthrough>
+
+**If you changed this.** The labels are the fixed wording ("Step", "Days from the event", …); spec 46 finds fields by these ids.
+
+**Related.** Used by [`stepHtml`](#fn-stepHtml).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="stepHtml" hash="09adcfa33c">
+<Summary>Draws one step as a fieldset: its seven fields and the buttons that move and remove it.</Summary>
+
+**When it runs.** In [`drawEditor`](#fn-drawEditor), once for each step.
+
+**What goes in / what comes out.** `st`, an editor step, `i`, its place and `n`, how many steps there are. It hands back the fieldset as markup.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="stepHtml">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">Makes ids for this step’s fields.</Step>
+  <Step lines="3">The staff the page knows who can be assigned.</Step>
+  <Step lines="4">An owner who isn’t staff any more is kept as an option, so the route can refuse it and say so.</Step>
+  <Step lines="5-7">The "Assigned to" options, the first "Whoever starts the plan".</Step>
+  <Step lines="8-11">The "Ticks itself when" options, the first "Staff tick it", then the checks the page lists.</Step>
+  <Step lines="12">The fieldset with the step’s key and place, and its legend "Step \{n\}".</Step>
+  <Step lines="13">"Step".</Step>
+  <Step lines="14">"Days from the event", with its hint.</Step>
+  <Step lines="15">"Assigned to".</Step>
+  <Step lines="16">"Notes".</Step>
+  <Step lines="17">"Checklist", with its hint.</Step>
+  <Step lines="18">"Links", with its hint.</Step>
+  <Step lines="19">"Ticks itself when".</Step>
+  <Step lines="20">"Move up", off for the first step.</Step>
+  <Step lines="21">"Move down", off for the last.</Step>
+  <Step lines="22">"Remove step".</Step>
+  <Step lines="23">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every value goes through `relEsc`. The hints add the limits the server applies silently: " Up to 30 items." and " Up to 10 links."
+
+**Related.** Calls [`stepField`](#fn-stepField). Used by [`drawEditor`](#fn-drawEditor).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="stepHtml.id" hash="23d849b66b">
+<Summary>Makes the id of one of this step’s fields.</Summary>
+
+**When it runs.** In [`stepHtml`](#fn-stepHtml), for each field.
+
+**What goes in / what comes out.** `name`, the field’s name. It hands back an id such as `cic-rel-pl-0-title`, through `relEsc`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="stepHtml.id">
+  <Step lines="1">One line: the prefix, the step’s place and the name.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 46 finds fields by these ids.
+
+**Related.** Used by [`stepHtml`](#fn-stepHtml).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="drawEditor" hash="896c4441d6">
+<Summary>Draws the editor for the open template: its name, its steps and the buttons.</Summary>
+
+**When it runs.** When a template opens or a step is added, moved or removed, and when a template is deleted.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="drawEditor">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Finds the editor’s place.</Step>
+  <Step lines="3">Stops if it isn’t there.</Step>
+  <Step lines="4">The open template.</Step>
+  <Step lines="5">None open: empties the place.</Step>
+  <Step lines="6">Each step as a fieldset, from [`stepHtml`](#fn-stepHtml).</Step>
+  <Step lines="7">The form.</Step>
+  <Step lines="8">Its heading, "Edit template" or "New template".</Step>
+  <Step lines="9">"Template name".</Step>
+  <Step lines="10">The steps.</Step>
+  <Step lines="11">A line for a refusal that isn’t about one field.</Step>
+  <Step lines="12">"Add step".</Step>
+  <Step lines="13">"Save template".</Step>
+  <Step lines="14">"Delete template", only for a template that is saved.</Step>
+  <Step lines="15">"Apply to upcoming Events".</Step>
+  <Step lines="16">The note "Save the template first.", then the end of the form.</Step>
+  <Step lines="17">Turns Apply on or off, by [`syncApply`](#fn-syncApply).</Step>
+  <Step lines="18">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The form is the truth while it is open: callers run [`readForm`](#fn-readForm) first, so a redraw keeps what was typed.
+
+**Related.** Calls [`stepHtml`](#fn-stepHtml) and [`syncApply`](#fn-syncApply).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="syncApply" hash="7235d6399c">
+<Summary>Turns "Apply to upcoming Events" on only while the editor holds a saved template with nothing changed.</Summary>
+
+**When it runs.** After the editor draws, after every edit and after a request ends.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="syncApply">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The button and its note.</Step>
+  <Step lines="3">Stops if the editor isn’t open.</Step>
+  <Step lines="4">Off when there is no template, it is new (no ID yet) or it has unsaved changes.</Step>
+  <Step lines="5">Disables the button.</Step>
+  <Step lines="6">Shows "Save the template first." only while it is off.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Apply would change other people’s tasks from what is saved, so it never runs on edits that aren’t.
+
+**Related.** Called by [`drawEditor`](#fn-drawEditor), [`send`](#fn-send) and the input listener.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="readForm" hash="e65d4d4fe1">
+<Summary>Reads what the editor’s form holds into the open template, so a redraw or a save uses what was typed.</Summary>
+
+**When it runs.** Before the editor is drawn again and when the form is submitted.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the open template with its name and steps filled from the form, or null when none is open.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="readForm">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The form.</Step>
+  <Step lines="3">No form or no template: nothing to read.</Step>
+  <Step lines="4">A helper for a step’s field by name.</Step>
+  <Step lines="5">The template name. (The first field called `title` is a step’s, so this finds the name by its id.)</Step>
+  <Step lines="6">Each step’s fieldset.</Step>
+  <Step lines="7-10">The step’s key (from the fieldset) and its fields.</Step>
+  <Step lines="11">The end of the steps.</Step>
+  <Step lines="12">Hands back the template.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A step’s key is kept from the fieldset, never typed, so Apply can tell which task came from which step.
+
+**Related.** Used by [`move`](#fn-move), the `add` and `remove` actions and the submit handler.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="readForm.get" hash="335c26dcfa">
+<Summary>Reads one named field inside a step’s fieldset as text.</Summary>
+
+**When it runs.** In [`readForm`](#fn-readForm), for each field.
+
+**What goes in / what comes out.** `fs`, the fieldset, and `n`, the field’s name. It hands back the value, or an empty string.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="readForm.get">
+  <Step lines="1">One line: finds the field by name inside the fieldset and returns its value.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else to know.
+
+**Related.** Used by [`readForm`](#fn-readForm).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="leave" hash="afd960600a">
+<Summary>Says whether it is fine to put the open template away: nothing changed, or staff agree to lose the changes.</Summary>
+
+**When it runs.** Before another template or a new one opens.
+
+**What goes in / what comes out.** Nothing goes in. It hands back true or false.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="leave">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">True with no template open or no unsaved changes; otherwise asks "Leave without saving? Your changes to this template will be lost."</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 46 doesn’t leave with unsaved changes, so the question is not exercised.
+
+**Related.** Used by the `new` and `open` actions.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="edit" hash="0307a74c9f">
+<Summary>Opens a template (or a new, empty one) in the editor.</Summary>
+
+**When it runs.** From the `open` and `new` actions, and after a save.
+
+**What goes in / what comes out.** `tpl`, a template row, or null for a new one. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="edit">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">Makes the open template: its ID, use count, name and steps as the editor keeps them; a new one has no ID and one empty step.</Step>
+  <Step lines="3">Nothing is unsaved yet.</Step>
+  <Step lines="4">Redraws the list, so the open template is marked.</Step>
+  <Step lines="5">Draws the editor.</Step>
+  <Step lines="6-7">Puts the focus in "Template name".</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** After a save the editor opens again from what the route answered, so the steps carry the keys the server made.
+
+**Related.** Calls [`toEditor`](#fn-toEditor), [`drawList`](#fn-drawList) and [`drawEditor`](#fn-drawEditor).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="firstStep" hash="6ac0f1d8f7">
+<Summary>Finds the first step whose field fits a test, for a refusal that is about one step.</Summary>
+
+**When it runs.** In [`showRefusals`](#fn-showRefusals).
+
+**What goes in / what comes out.** `name`, a field’s name, and `test`, a function of the field’s text. It hands back the field’s box, or null.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="firstStep">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">Every step.</Step>
+  <Step lines="3">One by one.</Step>
+  <Step lines="4">The field.</Step>
+  <Step lines="5">The first that fits the test.</Step>
+  <Step lines="6">The end of the loop.</Step>
+  <Step lines="7">None fits.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The route says "Give every step a title." for all steps at once; this finds the step to put it under.
+
+**Related.** Used by [`showRefusals`](#fn-showRefusals).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="showRefusals" hash="5fc0a23bbe">
+<Summary>Puts a save’s refusals under their fields: the name’s under "Template name", and a step’s under the step it is about when that can be told.</Summary>
+
+**When it runs.** In [`send`](#fn-send), when a route answers 400 with `data.fields`.
+
+**What goes in / what comes out.** `form`, the editor’s form, and `fields`, the route’s `{ title?, steps? }` messages. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="showRefusals">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">The steps’ message and the staff IDs.</Step>
+  <Step lines="3-4">The name’s message goes under "Template name" through [`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors).</Step>
+  <Step lines="5">No message about steps: done.</Step>
+  <Step lines="6">"Give every step a title.": the first step with no title.</Step>
+  <Step lines="7">"Days from the event…": the first step whose days aren’t a whole number from -730 to 730.</Step>
+  <Step lines="8">"Choose a staff member…": the first step whose owner isn’t staff.</Step>
+  <Step lines="9">"Use web addresses…": the first step with a link that doesn’t start with http:// or https://.</Step>
+  <Step lines="10-11">Under that field when one was found, else at the end of the form. Any other message (such as "A template can have at most 100 steps.") goes there.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The server gives one message per field, not per step, so the step is a best guess from what was typed; the save is refused either way. Spec 46 checks the title and the days.
+
+**Related.** Used by [`send`](#fn-send). Uses [`firstStep`](#fn-firstStep) and [`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="send" hash="afdaba0bbd">
+<Summary>Sends a change to a template route with the form’s buttons off until it answers, and shows a refusal where it belongs.</Summary>
+
+**When it runs.** For every save, delete and Apply.
+
+**What goes in / what comes out.** `form`, the form to disable and show refusals in (or null), `path`, `method` and `body`. It hands back the route’s answer, or null on a refusal or a failure (which it says).
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="send">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">The buttons that are on now.</Step>
+  <Step lines="3">Clears earlier refusals with [`relClearErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors).</Step>
+  <Step lines="4">Says "Saving…".</Step>
+  <Step lines="5">Turns them off.</Step>
+  <Step lines="6">A function that turns them back on and refreshes Apply.</Step>
+  <Step lines="7">Sends it through `cicRel.api`.</Step>
+  <Step lines="8-9">An answer: buttons on, hands it back.</Step>
+  <Step lines="10-11">A refusal or failure: buttons on.</Step>
+  <Step lines="12">The refusal’s fields, if any.</Step>
+  <Step lines="13">A 400 with fields: shows them ([`showRefusals`](#fn-showRefusals)) and says "Not saved. Check the fields marked below."</Step>
+  <Step lines="14">A 404: says "That template isn’t there any more." and loads the list again.</Step>
+  <Step lines="15">Anything else: says "Something went wrong. Reload the page and try again."</Step>
+  <Step lines="16">Hands back null.</Step>
+  <Step lines="17-18">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 46 reads the status line for "Not saved." and the refusals under the fields.
+
+**Related.** Calls [`say`](#fn-say), [`showRefusals`](#fn-showRefusals), [`syncApply`](#fn-syncApply) and [`load`](#fn-load). Used by the submit handler and the `delete` and `apply` actions.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="send.done" hash="1f732393b2">
+<Summary>Turns the form’s buttons back on and refreshes whether Apply is allowed.</Summary>
+
+**When it runs.** In [`send`](#fn-send), when the route has answered.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="send.done">
+  <Step lines="1">One line: turns each button back on, then runs [`syncApply`](#fn-syncApply), so Apply stays off when there are unsaved changes.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else to know.
+
+**Related.** Used by [`send`](#fn-send).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="load" hash="24b461b457">
+<Summary>Reads the templates from the site and draws the list. Only the latest request draws.</Summary>
+
+**When it runs.** When the tab opens, after Apply, and when a template turns out to be gone.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a promise.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="load">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Numbers the request.</Step>
+  <Step lines="3">Asks `GET ci/v1/rel/templates`.</Step>
+  <Step lines="4">A later request has started: this answer is dropped.</Step>
+  <Step lines="5">Keeps the templates.</Step>
+  <Step lines="6">Tells [`sync`](#fn-sync).</Step>
+  <Step lines="7-10">When a saved template is open: refreshes its use count, or closes the editor if it is gone.</Step>
+  <Step lines="11">Draws the list.</Step>
+  <Step lines="12-13">A failure, of an old request: nothing.</Step>
+  <Step lines="14-15">A failure: the list says what went wrong, and so does the status line.</Step>
+  <Step lines="16-17">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The list comes from the site every time the tab opens, so a template changed elsewhere shows its new name and use count.
+
+**Related.** Calls [`sync`](#fn-sync), [`drawList`](#fn-drawList), [`drawEditor`](#fn-drawEditor) and [`say`](#fn-say).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="focusStep" hash="cb0cdbd40a">
+<Summary>Puts the focus back on a step’s button after the editor is drawn again.</Summary>
+
+**When it runs.** After a step moves.
+
+**What goes in / what comes out.** `i`, the step’s place, and `what`, `up` or `down`. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="focusStep">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">The step’s fieldset and the button, unless it is off.</Step>
+  <Step lines="3">Else the step’s first field, else "Add step".</Step>
+  <Step lines="4">Focuses it.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A moved step is redrawn, so the focus would otherwise fall to the top of the page.
+
+**Related.** Used by [`move`](#fn-move).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="move" hash="402cd3a324">
+<Summary>Moves a step up or down one place, keeping what was typed.</Summary>
+
+**When it runs.** From the `up` and `down` actions.
+
+**What goes in / what comes out.** `i`, the step’s place, and `by`, -1 or 1. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="move">
+  <Step lines="1">The name and what goes in.</Step>
+  <Step lines="2">Reads the form and works out the new place.</Step>
+  <Step lines="3">Off the ends: nothing.</Step>
+  <Step lines="4-6">Swaps the two steps. Each keeps its key, so a moved step is still the same step.</Step>
+  <Step lines="7">The editor has unsaved changes.</Step>
+  <Step lines="8">Draws it again.</Step>
+  <Step lines="9">Says where the step went, for screen readers.</Step>
+  <Step lines="10">Focuses the same button on the step’s new place.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Order is the order tasks are made in when a plan starts; it isn’t saved until "Save template".
+
+**Related.** Calls [`readForm`](#fn-readForm), [`drawEditor`](#fn-drawEditor), [`say`](#fn-say) and [`focusStep`](#fn-focusStep).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="stepOf" hash="048f2a8e16">
+<Summary>Says which step a button sits in.</Summary>
+
+**When it runs.** In the `up`, `down` and `remove` actions.
+
+**What goes in / what comes out.** `btn`, a button. It hands back the step’s place (0 for the first).
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="stepOf">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The button’s fieldset.</Step>
+  <Step lines="3">Its place, from `data-i`; 0 when not found.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else to know.
+
+**Related.** Used by the `up`, `down` and `remove` actions.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="new" hash="7ca7f01040">
+<Summary>The "New template" button: opens an empty template in the editor.</Summary>
+
+**When it runs.** When "New template" is pressed.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="new">
+  <Step lines="1">The action.</Step>
+  <Step lines="2">Stops if staff don’t want to lose unsaved changes ([`leave`](#fn-leave)).</Step>
+  <Step lines="3">Opens an empty template ([`edit`](#fn-edit)).</Step>
+  <Step lines="4">The end of the action.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 46 makes its templates this way.
+
+**Related.** Calls [`leave`](#fn-leave) and [`edit`](#fn-edit).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="open" hash="8eb784fb23">
+<Summary>A template’s name in the list: opens it in the editor.</Summary>
+
+**When it runs.** When a template’s name is pressed.
+
+**What goes in / what comes out.** `id`, the template’s ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="open">
+  <Step lines="1">The action and what goes in.</Step>
+  <Step lines="2">Stops if staff don’t want to lose unsaved changes.</Step>
+  <Step lines="3">Finds the template in the list.</Step>
+  <Step lines="4">Opens it.</Step>
+  <Step lines="5">The end of the action.</Step>
+</Walkthrough>
+
+**If you changed this.** The steps come from the list the tab loaded, so no second request is made.
+
+**Related.** Calls [`leave`](#fn-leave) and [`edit`](#fn-edit).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="add" hash="56f1062222">
+<Summary>The "Add step" button: adds an empty step at the end.</Summary>
+
+**When it runs.** When "Add step" is pressed.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="add">
+  <Step lines="1">The action.</Step>
+  <Step lines="2">Reads the form, so what was typed is kept.</Step>
+  <Step lines="3">No editor: nothing.</Step>
+  <Step lines="4">Adds an empty step; it has no key yet.</Step>
+  <Step lines="5">Unsaved changes.</Step>
+  <Step lines="6">Draws the editor again.</Step>
+  <Step lines="7-8">Puts the focus in the new step’s "Step" field.</Step>
+  <Step lines="9">The end of the action.</Step>
+</Walkthrough>
+
+**If you changed this.** The server gives the new step its key when the template is saved.
+
+**Related.** Calls [`readForm`](#fn-readForm), [`toEditor`](#fn-toEditor) and [`drawEditor`](#fn-drawEditor).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="up" hash="1c7f2d5207">
+<Summary>The "Move up" button of a step.</Summary>
+
+**When it runs.** When "Move up" is pressed.
+
+**What goes in / what comes out.** The button; nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="up">
+  <Step lines="1">Moves the step up one place with [`move`](#fn-move).</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else to know.
+
+**Related.** Calls [`move`](#fn-move).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="down" hash="26f0b0c0eb">
+<Summary>The "Move down" button of a step.</Summary>
+
+**When it runs.** When "Move down" is pressed.
+
+**What goes in / what comes out.** The button; nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="down">
+  <Step lines="1">Moves the step down one place with [`move`](#fn-move).</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else to know.
+
+**Related.** Calls [`move`](#fn-move).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="remove" hash="5c401e4ac2">
+<Summary>The "Remove step" button: takes the step out of the editor.</Summary>
+
+**When it runs.** When "Remove step" is pressed.
+
+**What goes in / what comes out.** The button; nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="remove">
+  <Step lines="1">The action and what goes in.</Step>
+  <Step lines="2">Reads the form and finds the step.</Step>
+  <Step lines="3">No editor: nothing.</Step>
+  <Step lines="4">Takes the step out of the list.</Step>
+  <Step lines="5">The last place left.</Step>
+  <Step lines="6">Unsaved changes.</Step>
+  <Step lines="7">Draws the editor again.</Step>
+  <Step lines="8">Says "Step removed."</Step>
+  <Step lines="9-10">Puts the focus in the step now in that place, or on "Add step".</Step>
+  <Step lines="11">The end of the action.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing is deleted until "Save template", and even then the tasks of plans already made keep their steps: a step that leaves the template leaves its tasks alone.
+
+**Related.** Calls [`readForm`](#fn-readForm), [`stepOf`](#fn-stepOf), [`drawEditor`](#fn-drawEditor) and [`say`](#fn-say).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="delete" hash="0e2dfda173">
+<Summary>The "Delete template" button: asks, then deletes the template.</Summary>
+
+**When it runs.** When "Delete template" is pressed.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="delete">
+  <Step lines="1">The action.</Step>
+  <Step lines="2">The open template.</Step>
+  <Step lines="3">None, or not saved: nothing to delete.</Step>
+  <Step lines="4">Asks "Delete this template? Plans already made from it keep their steps."</Step>
+  <Step lines="5">Sends `DELETE ci/v1/rel/templates/{id}`.</Step>
+  <Step lines="6">A refusal: stops.</Step>
+  <Step lines="7">Takes it out of the list.</Step>
+  <Step lines="8">Tells [`sync`](#fn-sync).</Step>
+  <Step lines="9-10">Closes the editor.</Step>
+  <Step lines="11-12">Draws both again.</Step>
+  <Step lines="13">Says "Template deleted."</Step>
+  <Step lines="14">Puts the focus on "New template".</Step>
+  <Step lines="15-16">The end of the action.</Step>
+</Walkthrough>
+
+**If you changed this.** The route logs the delete. Plans already made from the template keep their tasks; their plan line reads "a deleted template".
+
+**Related.** Calls [`send`](#fn-send), [`sync`](#fn-sync), [`drawList`](#fn-drawList), [`drawEditor`](#fn-drawEditor) and [`say`](#fn-say).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="apply" hash="897e880462">
+<Summary>The "Apply to upcoming Events" button: asks, then changes the open steps of the plans made from this template.</Summary>
+
+**When it runs.** When "Apply to upcoming Events" is pressed (it is off while there are unsaved changes).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="apply">
+  <Step lines="1">The action.</Step>
+  <Step lines="2">The open template.</Step>
+  <Step lines="3">None, not saved or changed since: nothing to apply.</Step>
+  <Step lines="4">How many upcoming Events and Expos use it.</Step>
+  <Step lines="5">Asks "Change the open steps of \{n\} upcoming Events and Expos made from this template? Finished steps stay as they are."</Step>
+  <Step lines="6">Sends `POST ci/v1/rel/templates/{id}/apply`.</Step>
+  <Step lines="7">A refusal: stops.</Step>
+  <Step lines="8">Says the result with [`relPlanResult`](#fn-relPlanResult).</Step>
+  <Step lines="9">Loads the list again, so the counts are current.</Step>
+  <Step lines="10-11">Puts the focus back on the button.</Step>
+  <Step lines="12-13">The end of the action.</Step>
+</Walkthrough>
+
+**If you changed this.** The route changes only open tasks of upcoming plans and logs it; spec 46 checks the confirm and the result line.
+
+**Related.** Calls [`send`](#fn-send), [`relPlanResult`](#fn-relPlanResult) and [`load`](#fn-load).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-plans.js" name="show" hash="d920c6adc8">
+<Summary>Opens the tab: draws its frame the first time, and loads the templates.</Summary>
+
+**When it runs.** When [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) opens Plan templates, and once when this script loads if the tab is already open.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It is `cicRel.plans.show`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-plans.js" name="show">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The first time only: draws the frame.</Step>
+  <Step lines="3">Loads the templates, every time the tab is opened.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The script loads after `relationships.js`, which may already have opened the tab from the address (`&tab=plans`), so it shows itself when it finds its panel open.
+
+**Related.** Calls [`frame`](#fn-frame) and [`load`](#fn-load).
+</Function>
