@@ -4,7 +4,7 @@
    {
     "kind": "hook",
     "name": "init",
-    "note": "the file's anonymous function, at priority 40, only while `ci_copy_v` differs from `CI_COPY_VERSION`"
+    "note": "the file's anonymous function, at priority 40, only while `CI_COPY_FINAL` is true and `ci_copy_v` differs from `CI_COPY_VERSION`"
    }
   ],
   "reads": [
@@ -15,7 +15,7 @@
   ],
   "assumes": [
    "A missing or unreadable file gives `[]`, which `ci_copy_should_run()` treats as nothing to do.",
-   "A site whose `ci_copy_v` equals `CI_COPY_VERSION` never reads it."
+   "A site whose `ci_copy_v` equals `CI_COPY_VERSION`, or while `CI_COPY_FINAL` is false, never reads it."
   ]
  },
  "ci_copy_same": {
@@ -93,7 +93,7 @@
    {
     "kind": "hook",
     "name": "init",
-    "note": "the file's anonymous function, at priority 40, when `ci_copy_v` differs from `CI_COPY_VERSION`"
+    "note": "the file's anonymous function, at priority 40, when `CI_COPY_FINAL` is true and `ci_copy_v` differs from `CI_COPY_VERSION`"
    },
    {
     "kind": "test",

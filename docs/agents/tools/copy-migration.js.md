@@ -124,4 +124,4 @@ Works out the map: for each key whose default changed, its old and new default, 
   - A key in only one of the two lists is left out: keys are never renamed.
   - A `text` pair's old string is 20 characters or more, appears once in all the old defaults and nowhere in the new ones.
   - A guide's list of steps without `k` gets `steps`, from `pairSteps`; when that throws, the tool prints the message and exits 1 without writing.
-  - The map's `final` is `FINAL_MAP` (false until Phase 6 of the copy revision); the site runs only a final map.
+  - The map's `final` is read from `CI_COPY_FINAL` in `copy-migration.php` (false until Phase 6 of the copy revision); the site runs only a final map.

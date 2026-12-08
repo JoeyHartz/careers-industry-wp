@@ -16,13 +16,13 @@ Documented: 10. With facts: 10.
 Reads the map, `inc/copy-migration.json`, and hands it back as an array, or an empty array when the file is missing or isn't JSON.
 
 - Runs when:
-  - hook `init`: the file's anonymous function, at priority 40, only while `ci_copy_v` differs from `CI_COPY_VERSION`
+  - hook `init`: the file's anonymous function, at priority 40, only while `CI_COPY_FINAL` is true and `ci_copy_v` differs from `CI_COPY_VERSION`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - file `careers-industry/inc/copy-migration.json`
 - Assumes:
   - A missing or unreadable file gives `[]`, which `ci_copy_should_run()` treats as nothing to do.
-  - A site whose `ci_copy_v` equals `CI_COPY_VERSION` never reads it.
+  - A site whose `ci_copy_v` equals `CI_COPY_VERSION`, or while `CI_COPY_FINAL` is false, never reads it.
 
 ## `ci_copy_same`
 
@@ -140,7 +140,7 @@ Removes from the `ci_site_text` option each piece of wording that equals its key
 Says whether the `init` function should run the migration with a map: only a final map, with a version and fields, that the site hasn't run yet.
 
 - Runs when:
-  - hook `init`: the file's anonymous function, at priority 40, when `ci_copy_v` differs from `CI_COPY_VERSION`
+  - hook `init`: the file's anonymous function, at priority 40, when `CI_COPY_FINAL` is true and `ci_copy_v` differs from `CI_COPY_VERSION`
   - test `dev/checks.php`: the `copy migration` checks
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:

@@ -37,10 +37,11 @@ The map of old and new defaults is [`copy-migration.json`](/codebase/careers-ind
 
 ## What runs when the file loads
 
-The file stops if `ABSPATH` isn't defined and sets the <Term k="constant">constant</Term> `CI_COPY_VERSION` to the map's version, `2026-12`. [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) fails while the two differ. It then adds one <Term k="anonymous-function">anonymous function</Term> to the <Term k="action">action</Term> `init`, at <Term k="priority">priority</Term> 40. That is after `ci_fix_unslashed_steps` in `sections.php` (priority 30), so guide steps are read with their backslashes put back.
+The file stops if `ABSPATH` isn't defined and sets two <Term k="constant">constants</Term>: `CI_COPY_VERSION`, the map's version, `2026-12`, and `CI_COPY_FINAL`, `false` until Phase 6 of the copy revision sets it to `true` (the tool copies it into the map's `final`). [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) fails while the two differ. It then adds one <Term k="anonymous-function">anonymous function</Term> to the <Term k="action">action</Term> `init`, at <Term k="priority">priority</Term> 40. That is after `ci_fix_unslashed_steps` in `sections.php` (priority 30), so guide steps are read with their backslashes put back.
 
-On each request it reads the option `ci_copy_v` and stops when it holds `CI_COPY_VERSION`: a site already migrated never reads the map. Otherwise it reads the map with [`ci_copy_map`](#fn-ci_copy_map) and asks [`ci_copy_should_run`](#fn-ci_copy_should_run) whether to run it. If so, it saves the map's `version` in `ci_copy_v` first, then runs [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run). Three choices matter:
+On each request it stops when `CI_COPY_FINAL` is false (a site on a partial map never reads the file) or when the option `ci_copy_v` holds `CI_COPY_VERSION` (a site already migrated never reads the map). Otherwise it reads the map with [`ci_copy_map`](#fn-ci_copy_map) and asks [`ci_copy_should_run`](#fn-ci_copy_should_run) whether to run it. If so, it saves the map's `version` in `ci_copy_v` first, then runs [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run). Three choices matter:
 
+- **A site whose map isn't final doesn't read it.** While `CI_COPY_FINAL` is false, each request stops before the file is opened, so the map growing in Phases 2 to 5 costs nothing per request.
 - **A site that has run the map doesn't read it again.** The map is decoded only while `ci_copy_v` differs from `CI_COPY_VERSION`, so after the migration a request costs one option read, which WordPress has already loaded.
 - **Only the final map runs.** A map from a phase of the copy revision lists only some of the new defaults. If a site on `main` ran it, it would set `ci_copy_v` and never move the wording the later phases change.
 - **An empty map does nothing and marks nothing.** If an empty map set `ci_copy_v`, a site updated before the new defaults landed would count itself as migrated and never move its wording later.
@@ -62,7 +63,7 @@ On each request it reads the option `ci_copy_v` and stops when it holds `CI_COPY
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A site that hasn't run the map yet reads it on every request, so a slow read would slow every page; once `ci_copy_v` holds `CI_COPY_VERSION`, it isn't read.
+**If you changed this.** A site that hasn't run the map yet reads it on every request, so a slow read would slow every page; while `CI_COPY_FINAL` is false, or once `ci_copy_v` holds `CI_COPY_VERSION`, it isn't read.
 
 **Related.** Called by the `init` function above.
 </Function>
@@ -230,7 +231,7 @@ On each request it reads the option `ci_copy_v` and stops when it holds `CI_COPY
 <Function file="careers-industry/inc/copy-migration.php" name="ci_copy_should_run" hash="3b7f8ce3d9">
 <Summary>Says whether the `init` function should run the migration with a map: only a final map, with a version and fields, that the site hasn't run yet.</Summary>
 
-**When it runs.** In the `init` function above, on a request where `ci_copy_v` differs from `CI_COPY_VERSION`.
+**When it runs.** In the `init` function above, once `CI_COPY_FINAL` is true and on a request where `ci_copy_v` differs from `CI_COPY_VERSION`.
 
 **What goes in / what comes out.** The map, and `$done`, the option `ci_copy_v` (the version the site last ran, or `false`). It hands back `true` or `false`.
 
@@ -242,7 +243,7 @@ On each request it reads the option `ci_copy_v` and stops when it holds `CI_COPY
 
 **If you changed this.** Running a map that isn't final would mark the site migrated with only some of the new defaults. `dev/checks.php` checks a final map runs, and a map that isn't final, an empty one, one without a version and one already run don't.
 
-**Related.** Called by the `init` function above. `final` is written by [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) from its constant `FINAL_MAP`.
+**Related.** Called by the `init` function above. `final` is written by [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) from the constant `CI_COPY_FINAL` above, which it reads out of this file.
 </Function>
 
 <Function file="careers-industry/inc/copy-migration.php" name="ci_copy_migrate_run" hash="761e5e9b8f">

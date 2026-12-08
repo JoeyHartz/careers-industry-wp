@@ -679,9 +679,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `init`: `careers-industry-core/inc/relationships/tasks.php#cic_task_register`
 - `init`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_register`
 - `init`: `careers-industry-core/inc/reviews/events.php#cic_rev_page` (priority 20, the closure in this file that adds the rewrite rule for Review Event addresses and saves `cic_rev_rewrite`)
-- `init`: `careers-industry/inc/copy-migration.php#ci_copy_map` (the file's anonymous function, at priority 40, only while `ci_copy_v` differs from `CI_COPY_VERSION`)
+- `init`: `careers-industry/inc/copy-migration.php#ci_copy_map` (the file's anonymous function, at priority 40, only while `CI_COPY_FINAL` is true and `ci_copy_v` differs from `CI_COPY_VERSION`)
 - `init`: `careers-industry/inc/copy-migration.php#ci_copy_migrate_run` (the file's anonymous function, once per map `version`, when `ci_copy_should_run()` says so (a final map with fields; `ci_copy_v` differs); it sets `ci_copy_v` first)
-- `init`: `careers-industry/inc/copy-migration.php#ci_copy_should_run` (the file's anonymous function, at priority 40, when `ci_copy_v` differs from `CI_COPY_VERSION`)
+- `init`: `careers-industry/inc/copy-migration.php#ci_copy_should_run` (the file's anonymous function, at priority 40, when `CI_COPY_FINAL` is true and `ci_copy_v` differs from `CI_COPY_VERSION`)
 - `init`: `careers-industry/inc/pages.php#ci_create_pages` (an anonymous function in this file, priority 30: once per theme version (`ci_pages_v`), and only when `ci_pages` is set but lacks a view `ci_page_defs()` now lists)
 - `init`: `careers-industry/inc/pages.php#ci_page_defs` (an anonymous function in this file, priority 30: compares its views with `ci_pages`)
 - `init`: `careers-industry/inc/parts.php#ci_part_attributes` (an anonymous function in `inc/blocks.php`, registering `ci/header` and `ci/footer`)

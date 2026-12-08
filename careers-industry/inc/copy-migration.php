@@ -10,7 +10,7 @@
  * The map is inc/copy-migration.json, built by tools/copy-migration.js from tools/data/site-text-before-copy-2026-12.json
  * (the defaults before the copy revision) and inc/site-text.json:
  *   { "version": "2026-12", "final": false, "fields": { key: { "old": <default>, "new": <default>, "text": [ [ old, new ], … ] } } }
- * "final" is true only in the release's map (FINAL_MAP in the tool): each phase of the copy revision commits a map with
+ * "final" is true only in the release's map (CI_COPY_FINAL below, which the tool writes into the map): each phase of the copy revision commits a map with
  * the defaults changed so far, and a site must not run one of those and count itself migrated.
  * "text" lists the strings a converted page may hold: only those of 20 characters or more that occur once in the old
  * defaults, so a short word such as "Remove" is never replaced across a page.
@@ -21,6 +21,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** The map's version, so a site already migrated (ci_copy_v) never reads the map. tools/copy-migration.js --check fails when it differs from the map's. */
 const CI_COPY_VERSION = '2026-12';
+
+/**
+ * False until the release: Phase 6 of the copy revision sets it to true, then runs npm run copy-map, which writes it into the map's "final".
+ * While false the init hook returns before reading the map, so a site on a partial map costs nothing per request.
+ */
+const CI_COPY_FINAL = false;
 
 /** The map in inc/copy-migration.json ([] when it's missing or unreadable). */
 function ci_copy_map() {
@@ -274,7 +280,8 @@ function ci_copy_should_run( array $map, $done ): bool {
 	return true === ( $map['final'] ?? null ) && ! empty( $map['fields'] ) && ! empty( $map['version'] ) && $done !== $map['version'];
 }
 /*
- * Once per map version: a site already migrated returns before reading the map; otherwise ci_copy_should_run() decides.
+ * Once per map version: a site whose map is not final, or already migrated, returns before reading the map; otherwise
+ * ci_copy_should_run() decides.
  * The option is set first, so a run that fails partway doesn't start again on every request.
  * After ci_fix_unslashed_steps() (priority 30), so guide steps are read with their backslashes.
  */
@@ -282,7 +289,7 @@ add_action(
 	'init',
 	function () {
 		$done = get_option( 'ci_copy_v' );
-		if ( CI_COPY_VERSION === $done ) {
+		if ( ! CI_COPY_FINAL || CI_COPY_VERSION === $done ) {
 			return;
 		}
 		$map = ci_copy_map();

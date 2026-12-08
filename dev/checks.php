@@ -5419,7 +5419,8 @@ check( 'copy migration: it saves every page (any status) with the kses filters o
 check( 'copy migration: functions.php loads it', false !== strpos( (string) file_get_contents( "$ROOT/careers-industry/functions.php" ), "require_once CI_THEME_DIR . 'inc/copy-migration.php';" ) );
 $cmJson = json_decode( (string) @file_get_contents( "$theme/copy-migration.json" ), true );
 check( 'copy migration: copy-migration.json is built (version 2026-12, the same as CI_COPY_VERSION) and says whether it is the final map', is_array( $cmJson ) && '2026-12' === ( $cmJson['version'] ?? '' ) && ( $cmVer[1] ?? '' ) === $cmJson['version'] && is_bool( $cmJson['final'] ?? null ) && is_array( $cmJson['fields'] ?? null ) );
-check( 'copy migration: the tool writes final from FINAL_MAP and its --check compares CI_COPY_VERSION with the map\'s version', 1 === preg_match( '~^const FINAL_MAP = (true|false);~m', $cmTool ) && false !== strpos( $cmTool, 'final: FINAL_MAP' ) && false !== strpos( $cmTool, 'CI_COPY_VERSION' ) );
+check( 'copy migration: the tool reads final from CI_COPY_FINAL in the PHP (it has no flag of its own) and writes it, and its --check compares CI_COPY_VERSION with the map\'s version', 1 === preg_match( '~^const CI_COPY_FINAL = (true|false);~m', $cmSrc ) && false === strpos( $cmTool, 'FINAL_MAP' ) && false !== strpos( $cmTool, 'CI_COPY_FINAL' ) && false !== strpos( $cmTool, 'final: FINAL' ) && false !== strpos( $cmTool, 'CI_COPY_VERSION' ) );
+check( 'copy migration: on init, a site whose map is not final returns before the map is read (CI_COPY_FINAL is tested before ci_copy_map())', false !== strpos( $cmHook, '! CI_COPY_FINAL' ) && before( $cmHook, '! CI_COPY_FINAL', 'ci_copy_map()' ) );
 
 /* The voice check: wording defaults that break docs/voice.md fail, except the ones dev/voice-baseline.json lists (each task that fixes one removes it there). */
 require_once __DIR__ . '/voice.php';

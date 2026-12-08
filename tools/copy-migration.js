@@ -11,7 +11,7 @@
  * 20 characters or more, occurs once in all the old defaults and nowhere in the new ones (so a second run finds nothing).
  * Keys only in one of the two files are left out: a key is never renamed. A list of guide steps without k also gets
  * "steps": for each old step, the place of its new step (see STEP_MATCH); the tool stops when one can't be paired.
- * "final" is FINAL_MAP: only a final map runs on a site (inc/copy-migration.php), so the partial maps each phase of the
+ * "final" is CI_COPY_FINAL in inc/copy-migration.php (read from it, so there is one flag): only a final map runs on a site (inc/copy-migration.php), so the partial maps each phase of the
  * copy revision commits never mark a site migrated. The version is also CI_COPY_VERSION in inc/copy-migration.php, which
  * a migrated site compares instead of reading this file; --check fails when the two differ.
  *
@@ -26,8 +26,14 @@ const NOW = path.join(ROOT, 'careers-industry/inc/site-text.json');
 const OUT = path.join(ROOT, 'careers-industry/inc/copy-migration.json');
 const PHP = path.join(ROOT, 'careers-industry/inc/copy-migration.php');
 const VERSION = '2026-12';
-/* False until the release: Phase 6 of the copy revision sets it to true, then runs npm run copy-map for the release's map. */
-const FINAL_MAP = false;
+/* The release flag lives in the PHP (CI_COPY_FINAL); the map's "final" is read from it, and the tool stops when it can't be read. */
+const PHP_SRC = fs.readFileSync(PHP, 'utf8');
+const FINAL_FLAG = (PHP_SRC.match(/^const CI_COPY_FINAL = (true|false);/m) || [])[1];
+if (FINAL_FLAG === undefined) {
+  console.error('CI_COPY_FINAL not found in careers-industry/inc/copy-migration.php: it must be a line "const CI_COPY_FINAL = true;" or "= false;"');
+  process.exit(1);
+}
+const FINAL = FINAL_FLAG === 'true';
 const MIN = 20;
 /*
  * Guide steps without a k (the Resume guide's) are paired old to new by their name (n), or by place when the two lists are
@@ -87,12 +93,12 @@ function build() {
     const steps = pairSteps(k, o, n);
     fields[k] = Object.assign({ old: o, new: n }, steps ? { steps } : {}, text.length ? { text } : {});
   }
-  return JSON.stringify({ version: VERSION, final: FINAL_MAP, fields: sorted(fields) }, null, 2) + '\n';
+  return JSON.stringify({ version: VERSION, final: FINAL, fields: sorted(fields) }, null, 2) + '\n';
 }
 
 let out;
 try { out = build(); } catch (e) { console.error(e.message); process.exit(1); }
-const php = (fs.readFileSync(PHP, 'utf8').match(/^const CI_COPY_VERSION = '([^']*)';/m) || [])[1];
+const php = (PHP_SRC.match(/^const CI_COPY_VERSION = '([^']*)';/m) || [])[1];
 if (php !== VERSION) {
   console.error('CI_COPY_VERSION in careers-industry/inc/copy-migration.php is ' + JSON.stringify(php) + ', not the map\'s version ' + JSON.stringify(VERSION) + ': make them the same');
   process.exit(1);
