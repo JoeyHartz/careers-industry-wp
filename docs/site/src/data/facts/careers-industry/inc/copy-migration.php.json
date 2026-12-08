@@ -1,10 +1,17 @@
 {
  "ci_copy_map": {
   "triggers": [
-   { "kind": "hook", "name": "init", "note": "the file's anonymous function, at priority 40, on every request" }
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "the file's anonymous function, at priority 40, on every request"
+   }
   ],
   "reads": [
-   { "kind": "file", "name": "careers-industry/inc/copy-migration.json" }
+   {
+    "kind": "file",
+    "name": "careers-industry/inc/copy-migration.json"
+   }
   ],
   "assumes": [
    "A missing or unreadable file gives `[]`, which the `init` function treats as nothing to do."
@@ -34,19 +41,31 @@
   ]
  },
  "ci_copy_step": {
-  "calls": ["ci_copy_same"],
+  "calls": [
+   "ci_copy_same"
+  ],
   "assumes": [
    "PURE, apart from adding to `$n`.",
    "Only map fields whose key starts with the guide's group (`Resume guide|`, `Portfolio guide|`) and whose old default is a list are searched.",
    "With no match, or two old steps scoring the same, the step is handed back unchanged.",
-   "The new step is the one with the same `k`, or at the same place only when the old and new lists are as long."
+   "The new step is the one with the same `k`; for a step without `k`, the place the field's `steps` names (`null`: none), or without `steps` the one new step with the same `n`, or the same place when the old and new lists are as long."
   ]
  },
  "ci_copy_migrate_blocks": {
   "triggers": [
-   { "kind": "test", "name": "dev/checks.php", "note": "the `copy migration` checks" }
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `copy migration` checks"
+   }
   ],
-  "calls": ["ci_copy_pairs", "ci_copy_html", "ci_copy_same", "ci_copy_step", "ci_copy_attrs"],
+  "calls": [
+   "ci_copy_pairs",
+   "ci_copy_html",
+   "ci_copy_same",
+   "ci_copy_step",
+   "ci_copy_attrs"
+  ],
   "assumes": [
    "PURE. Works on the saved text, not on `parse_blocks()`: only `ci/section` and `ci/guide-step` comments are rewritten, and only when they changed, so every other block stays byte for byte.",
    "HTML inside an open `ci/section` block is skipped."
@@ -54,29 +73,66 @@
  },
  "ci_copy_migrate_option": {
   "triggers": [
-   { "kind": "test", "name": "dev/checks.php", "note": "the `copy migration` checks" }
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `copy migration` checks"
+   }
   ],
-  "calls": ["ci_copy_same"],
+  "calls": [
+   "ci_copy_same"
+  ],
   "assumes": [
    "PURE. Removes a key only when the map has an `old` for it and the saved value equals it."
   ]
  },
  "ci_copy_migrate_run": {
   "triggers": [
-   { "kind": "hook", "name": "init", "note": "the file's anonymous function, once per map `version`, when the map has fields and `ci_copy_v` differs; it sets `ci_copy_v` first" },
-   { "kind": "rest", "name": "POST /ci-e2e/v1/copy-migrate", "note": "the test site's route, with a test's map" }
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "the file's anonymous function, once per map `version`, when the map has fields and `ci_copy_v` differs; it sets `ci_copy_v` first"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci-e2e/v1/copy-migrate",
+    "note": "the test site's route, with a test's map"
+   }
   ],
-  "calls": ["ci_copy_migrate_option", "ci_copy_migrate_blocks", "careers-industry-core/inc/accounts/core.php#cic_log"],
+  "calls": [
+   "ci_copy_migrate_option",
+   "ci_copy_migrate_blocks",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
   "reads": [
-   { "kind": "option", "name": "ci_site_text" },
-   { "kind": "post", "name": "page", "note": "every page in any status" }
+   {
+    "kind": "option",
+    "name": "ci_site_text"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "every page in any status"
+   }
   ],
   "writes": [
-   { "kind": "option", "name": "ci_site_text", "note": "only when a key was removed" },
-   { "kind": "post", "name": "page", "note": "`post_content` of each page that changed, with the kses filters off" }
+   {
+    "kind": "option",
+    "name": "ci_site_text",
+    "note": "only when a key was removed"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "`post_content` of each page that changed, with the kses filters off"
+   }
   ],
   "sends": [
-   { "kind": "log", "name": "copy_migrated", "note": "one activity log line per changed page, as the System, when the plugin is on" }
+   {
+    "kind": "log",
+    "name": "copy_migrated",
+    "note": "one activity log line per changed page, as the System, when the plugin is on"
+   }
   ]
  }
 }

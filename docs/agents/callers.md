@@ -14466,6 +14466,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `tools/copy-migration.js#build`
 
+## `tools/copy-migration.js#isStep`
+
+- `tools/copy-migration.js#pairSteps`
+
+## `tools/copy-migration.js#pairSteps`
+
+- `tools/copy-migration.js#build`
+
 ## `tools/copy-migration.js#sorted`
 
 - `tools/copy-migration.js#build`

@@ -92574,8 +92574,8 @@
    "file": "careers-industry/inc/copy-migration.php",
    "name": "ci_copy_step",
    "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_step",
-   "pageHash": "d452425a4c",
-   "summary": "Moves one guide step's old wording to the new. It finds the old step this one came from; if the step is unchanged it becomes the new step, and if Joey edited it, only the fields he left alone move.",
+   "pageHash": "0d082e5b62",
+   "summary": "Moves one guide step's old wording to the new. It finds the old step this one came from and that step's new one; if the step is unchanged it becomes the new step, and if Joey edited it, only the fields he left alone move.",
    "hasFacts": true,
    "calls": [
     "careers-industry/inc/copy-migration.php#ci_copy_same"
@@ -92584,7 +92584,7 @@
     "PURE, apart from adding to `$n`.",
     "Only map fields whose key starts with the guide's group (`Resume guide|`, `Portfolio guide|`) and whose old default is a list are searched.",
     "With no match, or two old steps scoring the same, the step is handed back unchanged.",
-    "The new step is the one with the same `k`, or at the same place only when the old and new lists are as long."
+    "The new step is the one with the same `k`; for a step without `k`, the place the field's `steps` names (`null`: none), or without `steps` the one new step with the same `n`, or the same place when the old and new lists are as long."
    ],
    "calledBy": [
     "careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks"
@@ -113052,7 +113052,7 @@
    "file": "tools/copy-migration.js",
    "name": "build",
    "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-build",
-   "pageHash": "e0dc2dd24a",
+   "pageHash": "ed556e105a",
    "summary": "Works out the map: for each key whose default changed, its old and new default, and the strings safe to replace in converted pages. Hands it back as the text of the file.",
    "hasFacts": true,
    "triggers": [
@@ -113067,6 +113067,7 @@
     "tools/copy-migration.js#strings",
     "tools/copy-migration.js#changed",
     "tools/copy-migration.js#count",
+    "tools/copy-migration.js#pairSteps",
     "tools/copy-migration.js#sorted"
    ],
    "sends": [
@@ -113078,7 +113079,8 @@
    ],
    "assumes": [
     "A key in only one of the two lists is left out: keys are never renamed.",
-    "A `text` pair's old string is 20 characters or more, appears once in all the old defaults and nowhere in the new ones."
+    "A `text` pair's old string is 20 characters or more, appears once in all the old defaults and nowhere in the new ones.",
+    "A guide's list of steps without `k` gets `steps`, from `pairSteps`; when that throws, the tool prints the message and exits 1 without writing."
    ]
   },
   "tools/copy-migration.js#changed": {
@@ -113128,6 +113130,46 @@
    ],
    "assumes": [
     "The file has a `fields` list of `{ k, d }`; anything else throws."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#build"
+   ]
+  },
+  "tools/copy-migration.js#isStep": {
+   "file": "tools/copy-migration.js",
+   "name": "isStep",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-isStep",
+   "pageHash": "50385b2d87",
+   "summary": "Says whether a value is a step: an object, not a list.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#pairSteps"
+   ]
+  },
+  "tools/copy-migration.js#pairSteps": {
+   "file": "tools/copy-migration.js",
+   "name": "pairSteps",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-pairSteps",
+   "pageHash": "7f21782dc0",
+   "summary": "For a guide's list of steps without `k` (the Resume guide's), pairs each old step with its new one and hands back the new steps' places. It throws, naming the field and the step, when an old step can't be paired, so a map that would leave saved steps on the old wording without anyone knowing is never written.",
+   "hasFacts": true,
+   "calls": [
+    "tools/copy-migration.js#isStep"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "STEP_MATCH",
+     "note": "what became of renamed or removed steps, by old name"
+    }
+   ],
+   "assumes": [
+    "PURE, apart from reading `STEP_MATCH`.",
+    "Only `Resume guide|` and `Portfolio guide|` lists of steps without `k` are paired; anything else gives `null`.",
+    "Throws, naming the key and the old step, when an old step has no new step it can name, or two old steps would share one."
    ],
    "calledBy": [
     "tools/copy-migration.js#build"

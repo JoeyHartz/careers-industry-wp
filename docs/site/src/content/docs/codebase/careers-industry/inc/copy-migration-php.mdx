@@ -146,8 +146,8 @@ On each request it reads the map with [`ci_copy_map`](#fn-ci_copy_map) and stops
 **Related.** Called by [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
 </Function>
 
-<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_step" hash="d452425a4c">
-<Summary>Moves one guide step's old wording to the new. It finds the old step this one came from; if the step is unchanged it becomes the new step, and if Joey edited it, only the fields he left alone move.</Summary>
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_step" hash="0d082e5b62">
+<Summary>Moves one guide step's old wording to the new. It finds the old step this one came from and that step's new one; if the step is unchanged it becomes the new step, and if Joey edited it, only the fields he left alone move.</Summary>
 
 **When it runs.** For each `ci/guide-step` block, in [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
 
@@ -162,16 +162,18 @@ On each request it reads the map with [`ci_copy_map`](#fn-ci_copy_map) and stops
   <Step lines="22-26">A higher score becomes the best, and resets the count to 1. The same score again adds one to the count.</Step>
   <Step lines="27-28">The ends of the loops.</Step>
   <Step lines="29-31">With no match, or two old steps matching as well as each other, the step is handed back unchanged: guessing could put the wrong wording in.</Step>
-  <Step lines="32-33">Takes the old step, its field's new list, its place in the old list and the old list's length.</Step>
-  <Step lines="34-42">Finds the new step: the one with the same `k`, or else the one at the same place, but only when the old and new lists are as long (a step added or removed would move the others).</Step>
-  <Step lines="43-45">No new step: handed back unchanged.</Step>
-  <Step lines="46-47">The step without `process` (the portfolio guide's marker for where its process steps go), to compare with the old step.</Step>
-  <Step lines="48-54">A step equal to the old one becomes the new one, keeping its `process` marker, and counts as one change. When old and new are the same there is nothing to do.</Step>
-  <Step lines="55-60">An edited step: each field still equal to the old step's, and different in the new step, takes the new step's value, one change each. A field Joey edited is left alone.</Step>
-  <Step lines="61-62">The step handed back, and the end of the function.</Step>
+  <Step lines="32-33">Takes the old step, its field's new list, its place in the old list, the old list's length and the field's `steps` pairing, if the map has one.</Step>
+  <Step lines="34-39">Finds the new step. A step with `k` takes the new step with the same `k`.</Step>
+  <Step lines="40-42">The Resume guide's steps have no `k`, so [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) writes `steps`: for each old step, the place of its new step, or `null` for a step removed on purpose. A step added or removed elsewhere in the list doesn't stop the others moving.</Step>
+  <Step lines="43-50">A map without `steps` (one written by hand, as the checks do): the one new step with the same name (`n`), or, when no new step has that name and the lists are as long, the one at the same place. Two new steps with the name: none.</Step>
+  <Step lines="51-53">No new step: handed back unchanged.</Step>
+  <Step lines="54-55">The step without `process` (the portfolio guide's marker for where its process steps go), to compare with the old step.</Step>
+  <Step lines="56-62">A step equal to the old one becomes the new one, keeping its `process` marker, and counts as one change. When old and new are the same there is nothing to do.</Step>
+  <Step lines="63-68">An edited step: each field still equal to the old step's, and different in the new step, takes the new step's value, one change each. A field Joey edited is left alone.</Step>
+  <Step lines="69-70">The step handed back, and the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A looser match could move the wrong step's wording into a step. A field the new step adds is not added to an edited step: the block keeps the fields it had. `dev/checks.php` checks an unchanged step and an edited one.
+**If you changed this.** A looser match could move the wrong step's wording into a step. A field the new step adds is not added to an edited step: the block keeps the fields it had. `dev/checks.php` checks an unchanged step, an edited one, a list that grows from 2 steps to 3 (both untouched steps still move), a `steps` pairing with `null`, and a renamed step paired by `steps`.
 
 **Related.** Calls [`ci_copy_same`](#fn-ci_copy_same). Called by [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
 </Function>

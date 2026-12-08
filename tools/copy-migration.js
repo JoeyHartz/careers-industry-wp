@@ -9,7 +9,8 @@
  * and, when there are any, "text": [ [ old, new ], … ], the strings to replace in pages converted to core blocks: each
  * text that changed (a string, or a string inside a list or object, at the same place in both), when the old string is
  * 20 characters or more, occurs once in all the old defaults and nowhere in the new ones (so a second run finds nothing).
- * Keys only in one of the two files are left out: a key is never renamed.
+ * Keys only in one of the two files are left out: a key is never renamed. A list of guide steps without k also gets
+ * "steps": for each old step, the place of its new step (see STEP_MATCH); the tool stops when one can't be paired.
  *
  *   node tools/copy-migration.js          rebuild the file (npm run copy-map)
  *   node tools/copy-migration.js --check  fail if the file is out of date (CI and the release workflow run this)
@@ -22,6 +23,13 @@ const NOW = path.join(ROOT, 'careers-industry/inc/site-text.json');
 const OUT = path.join(ROOT, 'careers-industry/inc/copy-migration.json');
 const VERSION = '2026-12';
 const MIN = 20;
+/*
+ * Guide steps without a k (the Resume guide's) are paired old to new by their name (n), or by place when the two lists are
+ * as long. When a step was renamed in a list whose length changed, or removed, say here what became of it, by old name:
+ *   'Resume guide|Steps': { 'Old name': 'New name', 'Removed step': null }   (null: saved copies keep their wording)
+ * Without that, the tool stops: a saved step it can't pair would keep the old wording without anyone knowing.
+ */
+const STEP_MATCH = {};
 
 const defaults = (file) => new Map(JSON.parse(fs.readFileSync(file, 'utf8')).fields.map((f) => [f.k, f.d]));
 /** Every string in a default, however deep (an object's keys are not wording). */
@@ -38,6 +46,24 @@ const changed = (a, b, out = []) => {
   else if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) Object.keys(a).forEach((k) => { if (k in b) changed(a[k], b[k], out); });
   return out;
 };
+const isStep = (x) => x && typeof x === 'object' && !Array.isArray(x);
+/** For a list of steps without k: the new step's place for each old step (null for one removed on purpose). Throws when one can't be paired. */
+function pairSteps(key, o, n) {
+  if (!/^(Resume|Portfolio) guide\|/.test(key) || !Array.isArray(o) || !Array.isArray(n) || !o.length || !o.every(isStep) || o.some((x) => 'k' in x)) return null;
+  const by = STEP_MATCH[key] || {}, out = [], used = new Set();
+  o.forEach((x, i) => {
+    let j;
+    if (x.n !== undefined && Object.prototype.hasOwnProperty.call(by, x.n)) j = by[x.n] === null ? null : n.findIndex((y) => isStep(y) && y.n === by[x.n]);
+    else {
+      const same = n.map((y, k) => (isStep(y) && x.n !== undefined && y.n === x.n ? k : -1)).filter((k) => k >= 0);
+      j = same.length === 1 ? same[0] : !same.length && o.length === n.length && isStep(n[i]) ? i : -1;
+    }
+    if (j === -1 || (j !== null && used.has(j))) throw new Error(key + ': old step ' + (i + 1) + ' "' + (x.n || '') + '" has no matching new step (renamed or removed while the list changed length): name it in STEP_MATCH in tools/copy-migration.js');
+    if (j !== null) used.add(j);
+    out.push(j);
+  });
+  return out;
+}
 const count = (texts, s) => texts.reduce((n, t) => n + t.split(s).length - 1, 0);
 /** The same value, with every object's keys in order, so the file is the same however the defaults were read. */
 const sorted = (v) => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
@@ -52,12 +78,14 @@ function build() {
     if (JSON.stringify(sorted(o)) === JSON.stringify(sorted(n))) continue;
     const text = changed(o, n).filter(([a]) => a.length >= MIN && count(oldTexts, a) === 1 && count(newTexts, a) === 0)
       .sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
-    fields[k] = Object.assign({ old: o, new: n }, text.length ? { text } : {});
+    const steps = pairSteps(k, o, n);
+    fields[k] = Object.assign({ old: o, new: n }, steps ? { steps } : {}, text.length ? { text } : {});
   }
   return JSON.stringify({ version: VERSION, fields: sorted(fields) }, null, 2) + '\n';
 }
 
-const out = build();
+let out;
+try { out = build(); } catch (e) { console.error(e.message); process.exit(1); }
 if (process.argv.includes('--check')) {
   const have = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
   if (have !== out) {

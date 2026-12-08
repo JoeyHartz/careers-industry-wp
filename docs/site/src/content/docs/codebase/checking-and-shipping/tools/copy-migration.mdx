@@ -30,9 +30,9 @@ Run it from the top of the <Term k="repository">repository</Term>, after `node t
 
 ## What runs when the file loads
 
-It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and keeps the three files' <Term k="path">paths</Term>, the map's version, `2026-12`, and `MIN`, 20, the shortest old string it will list for converted pages. It sets up six small functions, then calls [`build`](#fn-build).
+It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and keeps the three files' <Term k="path">paths</Term>, the map's version, `2026-12`, and `MIN`, 20, the shortest old string it will list for converted pages. It keeps `STEP_MATCH`, empty today: for a list of guide steps without `k`, what became of an old step that was renamed while the list changed length, or removed (`'Old name': 'New name'`, or `null` for a step removed on purpose). It sets up eight small functions, then calls [`build`](#fn-build). When `build` throws (a step it can't pair), it prints the message and stops with <Term k="exit-code">exit code</Term> 1, writing nothing.
 
-- With `--check`, it reads the saved map (empty text when there is none) and compares it with what `build` made. If they differ, it prints `careers-industry/inc/copy-migration.json is out of date: run node tools/copy-migration.js (npm run copy-map)` and stops with <Term k="exit-code">exit code</Term> 1. Otherwise it prints `copy-migration.json is current`.
+- With `--check`, it reads the saved map (empty text when there is none) and compares it with what `build` made. If they differ, it prints `careers-industry/inc/copy-migration.json is out of date: run node tools/copy-migration.js (npm run copy-map)` and stops with exit code 1. Otherwise it prints `copy-migration.json is current`.
 - Without it, it writes the map and prints how many changed defaults it holds.
 
 ## Functions
@@ -88,9 +88,48 @@ It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and kee
   <Step lines="5-6">Hands back the list, and the end of the function. Values of different kinds (text in one, a list in the other) make no pair.</Step>
 </Walkthrough>
 
-**If you changed this.** A pair here becomes a find-and-replace on converted pages, after [`build`](#fn-build)'s filter. Comparing by place means a step added in the middle of a list pairs the wrong items; the uniqueness filter then drops most of them.
+**If you changed this.** A pair here becomes a find-and-replace on converted pages, after [`build`](#fn-build)'s filter. Comparing by place means a step added in the middle of a list pairs the wrong items; the uniqueness filter then drops most of them. (Guide steps themselves are paired by [`pairSteps`](#fn-pairSteps).)
 
 **Related.** Called by [`build`](#fn-build).
+</Function>
+
+<Function file="tools/copy-migration.js" name="isStep" hash="50385b2d87">
+<Summary>Says whether a value is a step: an <Term k="object">object</Term>, not a list.</Summary>
+
+**When it runs.** In [`pairSteps`](#fn-pairSteps).
+
+**What goes in / what comes out.** Any value; `true` or `false` (or the value itself when it is empty, which counts as false).
+
+<Walkthrough file="tools/copy-migration.js" name="isStep">
+  <Step lines="1">Something, of type `object`, and not an array.</Step>
+</Walkthrough>
+
+**If you changed this.** Lists of lists (the tiles' rows) would be taken for steps.
+
+**Related.** Called by [`pairSteps`](#fn-pairSteps).
+</Function>
+
+<Function file="tools/copy-migration.js" name="pairSteps" hash="7f21782dc0">
+<Summary>For a guide's list of steps without `k` (the Resume guide's), pairs each old step with its new one and hands back the new steps' places. It throws, naming the field and the step, when an old step can't be paired, so a map that would leave saved steps on the old wording without anyone knowing is never written.</Summary>
+
+**When it runs.** In [`build`](#fn-build), for each changed default.
+
+**What goes in / what comes out.** The key, the old default and the new one. It hands back `null` for anything but a `Resume guide|` or `Portfolio guide|` list of steps without `k`. Otherwise it hands back one entry per old step: the new step's place, or `null` for a step `STEP_MATCH` says was removed.
+
+<Walkthrough file="tools/copy-migration.js" name="pairSteps">
+  <Step lines="1-2">The name. Anything that isn't a guide's list of steps, or whose steps have `k` (the site matches those by `k`), gets `null`.</Step>
+  <Step lines="3">`STEP_MATCH`'s entry for this key, the list to fill, and the new places used so far.</Step>
+  <Step lines="4-5">Each old step.</Step>
+  <Step lines="6">A step named in `STEP_MATCH`: `null` stays `null`; a new name is looked up in the new list.</Step>
+  <Step lines="7-10">Otherwise the one new step with the same name (`n`), or, when none has it and the lists are as long, the step at the same place. Anything else is `-1`: no pair.</Step>
+  <Step lines="11">No pair, or a new step already paired with another old one: it throws, with the key, the step's number and name, and what to do.</Step>
+  <Step lines="12-14">Records the place, and the end of the loop.</Step>
+  <Step lines="15-16">The list handed back, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** This decides which new step each saved step becomes on the site ([`ci_copy_step`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_step) reads `steps`). A looser rule could pair the wrong steps; dropping the throw would let a renamed step stay on the old wording without anyone knowing. `dev/checks.php` checks the tool has `STEP_MATCH` and stops.
+
+**Related.** Calls [`isStep`](#fn-isStep). Called by [`build`](#fn-build).
 </Function>
 
 <Function file="tools/copy-migration.js" name="count" hash="3b21a070f5">
@@ -125,7 +164,7 @@ It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and kee
 **Related.** Called by [`build`](#fn-build).
 </Function>
 
-<Function file="tools/copy-migration.js" name="build" hash="e0dc2dd24a">
+<Function file="tools/copy-migration.js" name="build" hash="ed556e105a">
 <Summary>Works out the map: for each key whose default changed, its old and new default, and the strings safe to replace in converted pages. Hands it back as the text of the file.</Summary>
 
 **When it runs.** Once, each time the tool runs.
@@ -140,13 +179,14 @@ It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and kee
   <Step lines="5-6">Each old key, in alphabetical order. A key not in today's list is left out: keys are never renamed, so one gone means its field is gone.</Step>
   <Step lines="7-8">The two defaults. Unchanged ones, compared with [`sorted`](#fn-sorted), are left out.</Step>
   <Step lines="9-10">The pairs from [`changed`](#fn-changed) that are safe to replace in converted pages: the old string is 20 characters or more, appears exactly once in all the old defaults (so it can only be this field's wording), and nowhere in the new defaults (so the new text never holds it, and a second run finds nothing). Sorted by the old string.</Step>
-  <Step lines="11">The field: `old`, `new`, and `text` when any pair is left.</Step>
-  <Step lines="12">The end of the loop.</Step>
-  <Step lines="13">The map as JSON, the version first, the fields ordered with [`sorted`](#fn-sorted), two spaces of indent and a line break at the end.</Step>
-  <Step lines="14">The end of the function.</Step>
+  <Step lines="11">For a list of guide steps without `k`, the pairing from [`pairSteps`](#fn-pairSteps), which throws when an old step can't be paired.</Step>
+  <Step lines="12">The field: `old`, `new`, `steps` when there is a pairing, and `text` when any pair is left.</Step>
+  <Step lines="13">The end of the loop.</Step>
+  <Step lines="14">The map as JSON, the version first, the fields ordered with [`sorted`](#fn-sorted), two spaces of indent and a line break at the end.</Step>
+  <Step lines="15">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The rules for `text` are what keep the migration from replacing words like "Edit" or "Remove" across pages; [`ci_copy_pairs`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_pairs) repeats the length rule on the site. A default whose new wording only adds to the old (the old is part of the new) gets no `text` pair, so a converted page holding it keeps the old wording. After any change, run the tool and `--check`.
 
-**Related.** Calls [`defaults`](#fn-defaults), [`strings`](#fn-strings), [`changed`](#fn-changed), [`count`](#fn-count) and [`sorted`](#fn-sorted).
+**Related.** Calls [`defaults`](#fn-defaults), [`strings`](#fn-strings), [`changed`](#fn-changed), [`count`](#fn-count), [`pairSteps`](#fn-pairSteps) and [`sorted`](#fn-sorted).
 </Function>

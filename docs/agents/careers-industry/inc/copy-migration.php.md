@@ -81,7 +81,7 @@ Replaces each old string in a piece of a page's HTML with its new one, both as i
 - Id: `careers-industry/inc/copy-migration.php#ci_copy_step`
 - Page: `/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_step` (`docs/site/src/content/docs/codebase/careers-industry/inc/copy-migration-php.mdx`)
 
-Moves one guide step's old wording to the new. It finds the old step this one came from; if the step is unchanged it becomes the new step, and if Joey edited it, only the fields he left alone move.
+Moves one guide step's old wording to the new. It finds the old step this one came from and that step's new one; if the step is unchanged it becomes the new step, and if Joey edited it, only the fields he left alone move.
 
 - Calls:
   - `careers-industry/inc/copy-migration.php#ci_copy_same`
@@ -91,7 +91,7 @@ Moves one guide step's old wording to the new. It finds the old step this one ca
   - PURE, apart from adding to `$n`.
   - Only map fields whose key starts with the guide's group (`Resume guide|`, `Portfolio guide|`) and whose old default is a list are searched.
   - With no match, or two old steps scoring the same, the step is handed back unchanged.
-  - The new step is the one with the same `k`, or at the same place only when the old and new lists are as long.
+  - The new step is the one with the same `k`; for a step without `k`, the place the field's `steps` names (`null`: none), or without `steps` the one new step with the same `n`, or the same place when the old and new lists are as long.
 
 ## `ci_copy_migrate_blocks`
 

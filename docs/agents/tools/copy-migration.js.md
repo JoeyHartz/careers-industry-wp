@@ -6,7 +6,7 @@ When a wording default changes, pages that saved the old default keep showing it
 
 Page: `/codebase/checking-and-shipping/tools/copy-migration/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tools/copy-migration.mdx`)
 
-Documented: 6. With facts: 6.
+Documented: 8. With facts: 8.
 
 ## `defaults`
 
@@ -47,6 +47,36 @@ Lists the pieces of text that differ between an old default and a new one, compa
 - Assumes:
   - PURE. Compares lists by place and objects by key; values of different kinds make no pair.
 
+## `isStep`
+
+- Id: `tools/copy-migration.js#isStep`
+- Page: `/codebase/checking-and-shipping/tools/copy-migration/#fn-isStep` (`docs/site/src/content/docs/codebase/checking-and-shipping/tools/copy-migration.mdx`)
+
+Says whether a value is a step: an object, not a list.
+
+- Called by:
+  - `tools/copy-migration.js#pairSteps`
+- Assumes:
+  - PURE.
+
+## `pairSteps`
+
+- Id: `tools/copy-migration.js#pairSteps`
+- Page: `/codebase/checking-and-shipping/tools/copy-migration/#fn-pairSteps` (`docs/site/src/content/docs/codebase/checking-and-shipping/tools/copy-migration.mdx`)
+
+For a guide's list of steps without `k` (the Resume guide's), pairs each old step with its new one and hands back the new steps' places. It throws, naming the field and the step, when an old step can't be paired, so a map that would leave saved steps on the old wording without anyone knowing is never written.
+
+- Calls:
+  - `tools/copy-migration.js#isStep`
+- Called by:
+  - `tools/copy-migration.js#build`
+- Reads:
+  - global `STEP_MATCH`: what became of renamed or removed steps, by old name
+- Assumes:
+  - PURE, apart from reading `STEP_MATCH`.
+  - Only `Resume guide|` and `Portfolio guide|` lists of steps without `k` are paired; anything else gives `null`.
+  - Throws, naming the key and the old step, when an old step has no new step it can name, or two old steps would share one.
+
 ## `count`
 
 - Id: `tools/copy-migration.js#count`
@@ -85,6 +115,7 @@ Works out the map: for each key whose default changed, its old and new default, 
   - `tools/copy-migration.js#strings`
   - `tools/copy-migration.js#changed`
   - `tools/copy-migration.js#count`
+  - `tools/copy-migration.js#pairSteps`
   - `tools/copy-migration.js#sorted`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
@@ -92,3 +123,4 @@ Works out the map: for each key whose default changed, its old and new default, 
 - Assumes:
   - A key in only one of the two lists is left out: keys are never renamed.
   - A `text` pair's old string is 20 characters or more, appears once in all the old defaults and nowhere in the new ones.
+  - A guide's list of steps without `k` gets `steps`, from `pairSteps`; when that throws, the tool prints the message and exits 1 without writing.

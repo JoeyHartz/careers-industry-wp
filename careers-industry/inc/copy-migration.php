@@ -82,8 +82,9 @@ function ci_copy_html( $html, array $pairs, &$n ) {
 }
 /**
  * A guide step with its old wording moved to the new. The matching old step is the one with the same k (the portfolio
- * guide's steps have one), or else the one sharing the most fields with this step; the new step is the one with the same k,
- * or at the same place when the old and new lists are as long. A step equal to the old one becomes the new one; otherwise
+ * guide's steps have one), or else the one sharing the most fields with this step. The new step is the one with the same k;
+ * for a step without k, the one the map's "steps" pairing names (tools/copy-migration.js writes it), or without one the
+ * new step with the same name (n), or the one at the same place when the old and new lists are as long. A step equal to the old one becomes the new one; otherwise
  * each field equal to the old step's becomes the new step's. Adds the number of changes to $n.
  */
 function ci_copy_step( array $step, $kind, array $map, &$n ) {
@@ -108,7 +109,7 @@ function ci_copy_step( array $step, $kind, array $map, &$n ) {
 				}
 			}
 			if ( $s > $score ) {
-				[ $best, $score, $ties ] = [ [ $o, $f['new'], $i, count( $f['old'] ) ], $s, 1 ];
+				[ $best, $score, $ties ] = [ [ $o, $f['new'], $i, count( $f['old'] ), $f['steps'] ?? null ], $s, 1 ];
 			} elseif ( $s && $s === $score ) {
 				++$ties;
 			}
@@ -117,16 +118,24 @@ function ci_copy_step( array $step, $kind, array $map, &$n ) {
 	if ( ! $best || $ties > 1 ) {
 		return $step; // no old step matches, or two match as well
 	}
-	[ $o, $list, $i, $len ] = $best;
-	$new                    = null;
+	[ $o, $list, $i, $len, $pair ] = $best;
+	$new                           = null;
 	if ( isset( $o['k'] ) ) {
 		foreach ( $list as $x ) {
 			if ( is_array( $x ) && ( $x['k'] ?? null ) === $o['k'] ) {
 				$new = $x;
 			}
 		}
-	} elseif ( count( $list ) === $len && is_array( $list[ $i ] ?? null ) ) {
-		$new = $list[ $i ];
+	} elseif ( is_array( $pair ) ) {
+		$j   = $pair[ $i ] ?? null; // the tool's pairing: the new step's place, or null for a step removed on purpose
+		$new = is_int( $j ) && is_array( $list[ $j ] ?? null ) ? $list[ $j ] : null;
+	} else {
+		$same = isset( $o['n'] ) ? array_keys( array_filter( $list, fn( $x ) => is_array( $x ) && ( $x['n'] ?? null ) === $o['n'] ) ) : [];
+		if ( 1 === count( $same ) ) {
+			$new = $list[ $same[0] ]; // the step with the same name
+		} elseif ( ! $same && count( $list ) === $len && is_array( $list[ $i ] ?? null ) ) {
+			$new = $list[ $i ];
+		}
 	}
 	if ( ! $new ) {
 		return $step;

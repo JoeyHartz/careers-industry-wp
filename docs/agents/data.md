@@ -3729,6 +3729,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/account.js#appsTab`
 
+### `STEP_MATCH`
+
+- Read by: `tools/copy-migration.js#pairSteps`
+
 ### `STEP_TOTAL`
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step`
