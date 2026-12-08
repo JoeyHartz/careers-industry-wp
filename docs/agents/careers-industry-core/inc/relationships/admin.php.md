@@ -148,6 +148,8 @@ The plan steps of an Event or an Expo, as task rows, open and done however long 
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
 - Reads:
   - post `ci_task`: every published task about the Event or Expo with a cic_task_tpl, any status, by ID
+- Assumes:
+  - Reads the tasks' posts and post meta into the cache before the cic_task_row calls.
 
 ## `cic_plan_lines`
 
@@ -198,11 +200,11 @@ Prints the template select of a plan not yet started, "Start a plan from a templ
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_plan_box`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_box` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Prints the Plan box. With no plan: the template select and "The steps are added when you save the Event.", preselecting a Series' template on a draft unless staff chose "No plan" over it before. Then the plan and the Event's other tasks.
+Prints the Plan box. With no plan: the template select and "The steps are added when you save the Event.", preselecting on a draft in a Series the template of the Event it was duplicated from (else the Series' first), unless staff chose "No plan" over it before. Then the plan and the Event's other tasks.
 
 - Runs when:
   - hook `the Event edit screen's boxes`: the callback of the cic-tasks box
-  - test `tests/e2e/specs/46-event-plans.spec.js`: a new Event with a template chosen
+  - test `tests/e2e/specs/46-event-plans.spec.js`: a new Event with a template chosen; duplicates preselecting the original's template over an earlier Event of the Series
   - test `tests/e2e/specs/45-staff-tasks.spec.js`: no plan, then a task added from the link
 - Calls:
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_of`
@@ -212,7 +214,8 @@ Prints the Plan box. With no plan: the template select and "The steps are added 
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
-  - post-meta `cic_ev_series`: on a draft, for the preselect: the template of the first other Event of the Series with a plan
+  - post-meta `_cic_ev_dup_of`: the Event this draft was duplicated from: its plan's template is preselected first
+  - post-meta `cic_ev_series`: on a draft, for the preselect: the original's Series must still be this one; else the template of the first other Event of the Series (earliest first) with a plan
   - post-meta `_cic_plan_declined`: '1' turns the preselect off: staff saved No plan over it
 - Sends:
   - output `the nonce cic_plan_box`: in the field cic_plan_box_nonce, only with no plan

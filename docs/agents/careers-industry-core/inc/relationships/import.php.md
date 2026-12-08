@@ -497,6 +497,7 @@ Works out what one row of a staff tasks file would do: add a task, change who do
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan`
 - Reads:
   - post-meta `cic_task_event`: and cic_task_org, cic_task_contact, cic_task_owner: the matched task's own, kept when a cell names it
+  - post-meta `cic_task_tpl`: a plan step's Event can't change: a change is the problem "This step belongs to a plan, so it stays with its Event or Expo."
 - Assumes:
   - `$look` is from cic_imp_lookups in the same request, for a staff tasks file, so it holds the Events, staff and tasks.
 

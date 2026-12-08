@@ -132,6 +132,7 @@ Makes a Draft copy of an Event, with its title, free area, photo and facts but n
 - Writes:
   - post `ci_event`: a new Draft with the title and free area
   - post-meta `cic_ev_series`: on the copy, and on the original when it had none
+  - post-meta `_cic_ev_dup_of`: on the copy: the original's ID, for the Plan box's preselect
   - post-meta `cic_ev_key`
   - post-meta `_cic_ev_refused_in`: the copy's form, with no message
   - post-meta `_cic_ev_rev_settings`: on the copy, when booking is on and there are settings

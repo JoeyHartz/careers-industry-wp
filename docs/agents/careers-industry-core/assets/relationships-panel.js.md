@@ -77,7 +77,7 @@ The line a connected Contact's Details open with, naming only the fields its acc
 - Id: `careers-industry-core/assets/relationships-panel.js#relTaskForm`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted from, Notes, Checklist, Links and, when asked, an Event select and an Expo select.
+A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted from, Notes, Checklist, Links and, when asked, an Event select and an Expo select, which a plan step can't change.
 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the rel tasks checks
@@ -89,6 +89,7 @@ A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted 
   - `careers-industry-core/assets/relationships-panel.js#tasks`
 - Assumes:
   - `opts.extra` is markup the caller made; everything else is escaped.
+  - A plan step (`task.plan`) gets its Event and Expo selects disabled, described by "This step belongs to a plan, so it stays with its Event or Expo."; the task routes refuse the change anyway.
 
 ## `relTaskForm.opt`
 
@@ -150,6 +151,8 @@ What a task form holds, as the task routes take it.
   - `careers-industry-core/assets/relationships-panel.js#task-edit`
 - Reads:
   - dom `the task form's controls`
+- Assumes:
+  - A disabled Event or Expo select (a plan step's) is left out of the body.
 
 ## `relTaskBody.g`
 

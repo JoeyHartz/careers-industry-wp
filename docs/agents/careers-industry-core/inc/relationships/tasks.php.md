@@ -305,7 +305,7 @@ Adds a task: checks what it is about, cleans its fields, checks the owner is sta
 - Id: `careers-industry-core/inc/relationships/tasks.php#cic_task_update`
 - Page: `/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/tasks.mdx`)
 
-Changes a task: any of its fields, its checklist and links, its owner, what it is about, and its status. Finishing a repeating task makes the next one.
+Changes a task: any of its fields, its checklist and links, its owner, what it is about, and its status. Finishing a repeating task makes the next one. A plan step keeps its Event or Expo.
 
 - Runs when:
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the helper routes `task-make` and `task-done`
@@ -329,6 +329,7 @@ Changes a task: any of its fields, its checklist and links, its owner, what it i
   - post-meta `cic_task_repeat`
   - post-meta `cic_task_owner`
   - post-meta `cic_task_status`
+  - post-meta `cic_task_tpl`: a plan step keeps its Event and Expo
 - Writes:
   - post `ci_task`: the title and notes, when sent
   - post-meta `cic_task_due`
@@ -347,6 +348,7 @@ Changes a task: any of its fields, its checklist and links, its owner, what it i
   - post-meta `cic_task_auto`: removed on a reopen
 - Assumes:
   - An Event, Organization, Contact or Expo is checked only when its ID differs from the one stored, so a task about an Event since trashed or deleted can still be edited.
+  - A plan step (cic_task_tpl) is refused an event or expo that differs from the stored one, under that field: "This step belongs to a plan, so it stays with its Event or Expo." The same value sent back passes.
 
 ## `cic_task_spawn`
 
@@ -462,19 +464,25 @@ Counts the open tasks about each Organization and each Contact, in one database 
 - Id: `careers-industry-core/inc/relationships/tasks.php#cic_task_delete`
 - Page: `/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_delete` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/tasks.mdx`)
 
-Deletes a task for good, then writes `task_deleted` in the activity log. When WordPress couldn't delete it, it logs nothing and hands back an error.
+Deletes a task for good, then writes `task_deleted` in the activity log. A plan step is remembered as deleted from its plan, so Apply doesn't add it back. When WordPress couldn't delete it, it logs nothing and hands back an error.
 
 - Calls:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_drop`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete`
+- Reads:
+  - post-meta `cic_task_tpl, cic_task_step, cic_task_event, cic_task_expo`: read before the delete, for a plan step
 - Writes:
   - post `ci_task`: deleted for good
+  - post-meta `cic_tpl_dropped`: on the step's template, through cic_plan_drop, only once WordPress deleted the task
 - Sends:
   - log `task_deleted`: the title as detail, against the Organization, else the Contact, else 0
+- Assumes:
+  - A plan step is remembered under its Event, else its Expo, open or done, so Apply doesn't add it back.
 
 ## `cic_task_ids_for_contact`
 

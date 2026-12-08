@@ -6,7 +6,7 @@ A Plan template is the reusable list of steps an Event plan is copied from: "Boo
 
 Page: `/codebase/careers-industry-core/inc/relationships/plans/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/plans.mdx`)
 
-Documented: 22. With facts: 22.
+Documented: 24. With facts: 24.
 
 ## `cic_plan_register`
 
@@ -176,6 +176,8 @@ Lists every template, by name, each as `cic_plan_template` reads it.
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_templates`
 - Reads:
   - post `ci_plan_tpl`: every published one, by title, then ID
+- Assumes:
+  - Reads every template's post and post meta into the cache before reading each.
 
 ## `cic_plan_event_day`
 
@@ -232,6 +234,8 @@ Lists the upcoming Events and Expos with a plan from a template: those with a ta
   - post-meta `cic_task_tpl`: the tasks whose template is this one
   - post-meta `cic_task_event`
   - post-meta `cic_task_expo`
+- Assumes:
+  - Reads every task's post meta into the cache in one query before the loop.
 
 ## `cic_plan_save`
 
@@ -312,6 +316,45 @@ The refusal for a template that isn't there: a 404 with "That template isn't the
 - Assumes:
   - The 404 carries fields.template "That template isn’t there any more.", so a form can show it by the select or the Apply button.
 
+## `cic_plan_dropped`
+
+- Id: `careers-industry-core/inc/relationships/plans.php#cic_plan_dropped`
+- Page: `/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_dropped` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/plans.mdx`)
+
+The keys of the steps staff deleted from one plan of a template, so Apply doesn't add them back.
+
+- Runs when:
+  - call `careers-industry-core/inc/relationships/plans.php`: cic_plan_apply, for each upcoming Event and Expo
+- Called by:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_apply`
+- Reads:
+  - post-meta `cic_tpl_dropped`: the template's, under "{kind}:{id}"
+- Assumes:
+  - Keys come back as text in the order the steps were deleted; [] for none, or no template.
+
+## `cic_plan_drop`
+
+- Id: `careers-industry-core/inc/relationships/plans.php#cic_plan_drop`
+- Page: `/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_drop` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/plans.mdx`)
+
+Remembers that a step was deleted from one plan of a template, or forgets every step deleted from it. Kept on the template, so it goes when the template does.
+
+- Runs when:
+  - call `careers-industry-core/inc/relationships/tasks.php`: cic_task_delete, once a plan step's task is deleted
+  - call `careers-industry-core/inc/relationships/plans.php`: cic_plan_start, with no key
+  - test `tests/e2e/specs/46-event-plans.spec.js`: "a step deleted from one plan stays deleted when you Apply" reads `dropped` from plan-tpl
+- Called by:
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_delete`
+- Reads:
+  - post-meta `cic_tpl_dropped`
+- Writes:
+  - post-meta `cic_tpl_dropped`: [ "event:{id}" => [ key, … ], "expo:{id}" => [ … ] ] on the template; removed when empty
+- Assumes:
+  - Nothing for a template that isn't a ci_plan_tpl, an ID below 1 or a kind other than event or expo.
+  - Each key is listed once per plan.
+  - Step keys are [a-z0-9]{8}, so the value is written without wp_slash.
+
 ## `cic_plan_add_step`
 
 - Id: `careers-industry-core/inc/relationships/plans.php#cic_plan_add_step`
@@ -347,7 +390,7 @@ Starts an Event's or an Expo's plan from a template: every step becomes an open 
 - Runs when:
   - call `careers-industry-core/inc/relationships/admin.php`: the Plan box save, the new Expo form listener and "Start plan"
   - call `careers-industry-core/inc/relationships/rest.php`: POST rel/plans
-  - test `tests/e2e/specs/46-event-plans.spec.js`: three steps at -14, -1 and none on April 10, 2027
+  - test `tests/e2e/specs/46-event-plans.spec.js`: three steps at -14, -1 and none on April 10, 2027; a plan whose tasks were all deleted, started again
 - Calls:
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_template`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_gone`
@@ -356,6 +399,7 @@ Starts an Event's or an Expo's plan from a template: every step becomes an open 
   - `careers-industry-core/inc/expo/expos.php#cic_expo_get`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_of`
   - `careers-industry-core/inc/accounts/rest.php#cic_bad`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_drop`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_add_step`
   - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_verify`
@@ -366,6 +410,7 @@ Starts an Event's or an Expo's plan from a template: every step becomes an open 
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_plan_start`
 - Writes:
   - post `ci_task`: one open task per step, through cic_plan_add_step
+  - post-meta `cic_tpl_dropped`: this plan's entry removed (cic_plan_drop with no key), since every step is back
 - Assumes:
   - Refuses before it writes: a gone template (cic_plan_gone, 404 with fields.template), a template with no steps (400 fields.template), a gone Event or Expo (404), one with a plan (400 fields.plan).
   - Never calls cic_task_update, so no repeat or other side effect; calls cic_plan_verify at the end only when it is defined.
@@ -376,7 +421,7 @@ Starts an Event's or an Expo's plan from a template: every step becomes an open 
 - Id: `careers-industry-core/inc/relationships/plans.php#cic_plan_diff`
 - Page: `/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_diff` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/plans.mdx`)
 
-Works out what applying a template's steps to one plan changes: for each open task of a step, the fields that differ, and the steps the plan doesn't have yet. Writes nothing.
+Works out what applying a template's steps to one plan changes: for each open task of a step, the fields that differ, and the steps the plan doesn't have yet, leaving out any staff deleted from it. Writes nothing.
 
 - Runs when:
   - call `careers-industry-core/inc/relationships/plans.php`: cic_plan_apply, for each upcoming Event and Expo
@@ -392,6 +437,7 @@ Works out what applying a template's steps to one plan changes: for each open ta
   - Owner only when the step’s owner isn’t 0; the caller passes only staff owners.
   - Due only with an event day: the day plus the new offset ('' for no offset), whenever it differs, overwriting a due staff set or moved (ruling 10).
   - A checklist item keeps done when the task had a done item with the same text.
+  - A step whose key is in $dropped is never added, even though no task has it.
 
 ## `cic_plan_tasks`
 
@@ -408,6 +454,7 @@ The tasks of the plan from a template about one Event or Expo, open and done, ol
   - post `ci_task`: published, with cic_task_event or cic_task_expo the ID and cic_task_tpl the template
 - Assumes:
   - Open and done tasks both, by ID.
+  - Reads the tasks' posts and post meta into the cache before handing the IDs back, for the cic_task_row calls after.
 
 ## `cic_plan_apply`
 
@@ -418,7 +465,7 @@ The tasks of the plan from a template about one Event or Expo, open and done, ol
 
 - Runs when:
   - call `careers-industry-core/inc/relationships/rest.php`: POST rel/templates/{id}/apply
-  - test `tests/e2e/specs/46-event-plans.spec.js`: "Apply changes only open steps" and "Apply twice changes nothing the second time"
+  - test `tests/e2e/specs/46-event-plans.spec.js`: "Apply changes only open steps", "Apply twice changes nothing the second time" and "a step deleted from one plan stays deleted when you Apply"
 - Calls:
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_template`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_gone`
@@ -427,6 +474,7 @@ The tasks of the plan from a template about one Event or Expo, open and done, ol
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_diff`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_tasks`
+  - `careers-industry-core/inc/relationships/plans.php#cic_plan_dropped`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_update`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_add_step`
@@ -443,3 +491,4 @@ The tasks of the plan from a template about one Event or Expo, open and done, ol
   - Only upcoming Events and Expos (cic_plan_uses); a past or cancelled one is never touched.
   - A done task is never written, and nothing is deleted.
   - A refusal from cic_task_update skips that task without counting it.
+  - A step staff deleted from a plan (cic_plan_dropped) is never added back to that plan.

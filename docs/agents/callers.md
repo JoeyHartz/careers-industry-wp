@@ -6789,6 +6789,15 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_apply`
 
+## `careers-industry-core/inc/relationships/plans.php#cic_plan_drop`
+
+- `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
+- `careers-industry-core/inc/relationships/tasks.php#cic_task_delete`
+
+## `careers-industry-core/inc/relationships/plans.php#cic_plan_dropped`
+
+- `careers-industry-core/inc/relationships/plans.php#cic_plan_apply`
+
 ## `careers-industry-core/inc/relationships/plans.php#cic_plan_due`
 
 - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_moved`

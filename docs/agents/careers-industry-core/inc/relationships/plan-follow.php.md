@@ -21,6 +21,8 @@ Lists the open plan steps about one Event or Expo, oldest first, optionally only
 - Reads:
   - post `ci_task`: published, about the Event or Expo, with cic_task_tpl, open
   - post-meta `cic_task_event, cic_task_expo, cic_task_tpl, cic_task_status, cic_task_check`
+- Assumes:
+  - Reads the steps' post meta into the cache in one query, for the callers' loops.
 
 ## `cic_plan_moved`
 
@@ -229,7 +231,7 @@ When an Event becomes Published without a first-publish check pending, ticks its
 The daily sweep: checks every upcoming Event and Expo that has an open step with a check, so a check met with no change the site hears of still ticks.
 
 - Runs when:
-  - call `careers-industry-core/inc/accounts/core.php`: the cic_acct_daily closure, after cic_task_tick
+  - call `careers-industry-core/inc/accounts/core.php`: the cic_acct_daily closure, before cic_task_tick
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the plan-tick helper route
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_on`
@@ -239,3 +241,5 @@ The daily sweep: checks every upcoming Event and Expo that has an open step with
 - Reads:
   - post `ci_task`: every open plan step with a check
   - post-meta `cic_task_event, cic_task_expo`
+- Assumes:
+  - Reads every step's post meta into the cache in one query before the loop.

@@ -5888,6 +5888,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry/inc/setup.php#ci_meta_description`, `careers-industry/inc/snippet.php#ci_snippet`, `careers-industry/inc/snippet.php#ci_snippet_from_excerpts`, `tests/e2e/specs/09-editing.spec.js#meta`
 - Written by: `careers-industry/inc/snippet.php#ci_snippet_from_excerpts`, `tests/e2e/specs/09-editing.spec.js#mk`, `tests/e2e/specs/09-editing.spec.js#restore`
 
+### `_cic_ev_dup_of`
+
+- Read by: `careers-industry-core/inc/relationships/admin.php#cic_plan_box`
+- Written by: `careers-industry-core/inc/events/series.php#cic_event_duplicate`
+
 ### `_cic_ev_first`
 
 - Read by: `careers-industry-core/inc/events/admin.php#cic_event_apply`, `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_on_event_status`
@@ -6559,11 +6564,15 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_task_tpl`
 
-- Read by: `careers-industry-core/inc/relationships/plans.php#cic_plan_of`, `careers-industry-core/inc/relationships/plans.php#cic_plan_uses`, `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
+- Read by: `careers-industry-core/inc/relationships/import.php#cic_imp_plan_task`, `careers-industry-core/inc/relationships/plans.php#cic_plan_of`, `careers-industry-core/inc/relationships/plans.php#cic_plan_uses`, `careers-industry-core/inc/relationships/tasks.php#cic_task_row`, `careers-industry-core/inc/relationships/tasks.php#cic_task_update`
 
 ### `cic_task_tpl, cic_task_step`
 
 - Written by: `careers-industry-core/inc/relationships/plans.php#cic_plan_add_step`
+
+### `cic_task_tpl, cic_task_step, cic_task_event, cic_task_expo`
+
+- Read by: `careers-industry-core/inc/relationships/tasks.php#cic_task_delete`
 
 ### `cic_tp_contact`
 
@@ -6584,6 +6593,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_ids_for_contact`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`, `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject`
 - Written by: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add`
+
+### `cic_tpl_dropped`
+
+- Read by: `careers-industry-core/inc/relationships/plans.php#cic_plan_drop`, `careers-industry-core/inc/relationships/plans.php#cic_plan_dropped`
+- Written by: `careers-industry-core/inc/relationships/plans.php#cic_plan_drop`, `careers-industry-core/inc/relationships/plans.php#cic_plan_start`, `careers-industry-core/inc/relationships/tasks.php#cic_task_delete`
 
 ### `cic_tpl_steps`
 

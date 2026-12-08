@@ -2338,7 +2338,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "relTaskBody",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskBody",
-   "pageHash": "edddb01e8e",
+   "pageHash": "813aaac385",
    "summary": "What a task form holds, as the task routes take it.",
    "hasFacts": true,
    "triggers": [
@@ -2356,6 +2356,9 @@
      "kind": "dom",
      "name": "the task form's controls"
     }
+   ],
+   "assumes": [
+    "A disabled Event or Expo select (a plan step's) is left out of the body."
    ],
    "calledBy": [
     "careers-industry-core/assets/relationships-panel.js#task",
@@ -2377,8 +2380,8 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "relTaskForm",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm",
-   "pageHash": "7aba310336",
-   "summary": "A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted from, Notes, Checklist, Links and, when asked, an Event select and an Expo select.",
+   "pageHash": "cacdfbc56d",
+   "summary": "A task's form as markup: Task, Due, Assigned to, Repeats with Every and Counted from, Notes, Checklist, Links and, when asked, an Event select and an Expo select, which a plan step can't change.",
    "hasFacts": true,
    "triggers": [
     {
@@ -2392,7 +2395,8 @@
     "careers-industry-core/assets/relationships.js#relDate"
    ],
    "assumes": [
-    "`opts.extra` is markup the caller made; everything else is escaped."
+    "`opts.extra` is markup the caller made; everything else is escaped.",
+    "A plan step (`task.plan`) gets its Event and Expo selects disabled, described by \"This step belongs to a plan, so it stays with its Event or Expo.\"; the task routes refuse the change anyway."
    ],
    "calledBy": [
     "careers-industry-core/assets/relationships-panel.js#taskRow",
@@ -2436,7 +2440,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "relTaskForm.sel",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm-sel",
-   "pageHash": "bd67bedf1e",
+   "pageHash": "2b1fc4c7da",
    "summary": "One `<select>` of the task form from value and label pairs, with one chosen.",
    "hasFacts": true,
    "calls": [
@@ -25153,7 +25157,7 @@
    "file": "careers-industry-core/inc/events/series.php",
    "name": "cic_event_duplicate",
    "page": "/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate",
-   "pageHash": "b41a79fc10",
+   "pageHash": "254ab306d0",
    "summary": "Makes a Draft copy of an Event, with its title, free area, photo and facts but no date, its own sign-up key, and in the original's Series.",
    "hasFacts": true,
    "triggers": [
@@ -25218,6 +25222,11 @@
      "kind": "post-meta",
      "name": "cic_ev_series",
      "note": "on the copy, and on the original when it had none"
+    },
+    {
+     "kind": "post-meta",
+     "name": "_cic_ev_dup_of",
+     "note": "on the copy: the original's ID, for the Plan box's preselect"
     },
     {
      "kind": "post-meta",
@@ -45366,8 +45375,8 @@
    "file": "careers-industry-core/inc/relationships/admin.php",
    "name": "cic_plan_box",
    "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_box",
-   "pageHash": "42e6c1519c",
-   "summary": "Prints the Plan box. With no plan: the template select and \"The steps are added when you save the Event.\", preselecting a Series' template on a draft unless staff chose \"No plan\" over it before. Then the plan and the Event's other tasks.",
+   "pageHash": "2c6d0b9645",
+   "summary": "Prints the Plan box. With no plan: the template select and \"The steps are added when you save the Event.\", preselecting on a draft in a Series the template of the Event it was duplicated from (else the Series' first), unless staff chose \"No plan\" over it before. Then the plan and the Event's other tasks.",
    "hasFacts": true,
    "triggers": [
     {
@@ -45378,7 +45387,7 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/46-event-plans.spec.js",
-     "note": "a new Event with a template chosen"
+     "note": "a new Event with a template chosen; duplicates preselecting the original's template over an earlier Event of the Series"
     },
     {
      "kind": "test",
@@ -45396,8 +45405,13 @@
    "reads": [
     {
      "kind": "post-meta",
+     "name": "_cic_ev_dup_of",
+     "note": "the Event this draft was duplicated from: its plan's template is preselected first"
+    },
+    {
+     "kind": "post-meta",
      "name": "cic_ev_series",
-     "note": "on a draft, for the preselect: the template of the first other Event of the Series with a plan"
+     "note": "on a draft, for the preselect: the original's Series must still be this one; else the template of the first other Event of the Series (earliest first) with a plan"
     },
     {
      "kind": "post-meta",
@@ -45735,7 +45749,7 @@
    "file": "careers-industry-core/inc/relationships/admin.php",
    "name": "cic_plan_step_rows",
    "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_step_rows",
-   "pageHash": "6b2f907594",
+   "pageHash": "4f3971060a",
    "summary": "The plan steps of an Event or an Expo, as task rows, open and done however long ago, in step order.",
    "hasFacts": true,
    "calls": [
@@ -45747,6 +45761,9 @@
      "name": "ci_task",
      "note": "every published task about the Event or Expo with a cic_task_tpl, any status, by ID"
     }
+   ],
+   "assumes": [
+    "Reads the tasks' posts and post meta into the cache before the cic_task_row calls."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/admin.php#cic_plan_lines"
@@ -48956,7 +48973,7 @@
    "file": "careers-industry-core/inc/relationships/import.php",
    "name": "cic_imp_plan_task",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan_task",
-   "pageHash": "7e73abcd47",
+   "pageHash": "f668d53720",
    "summary": "Works out what one row of a staff tasks file would do: add a task, change who does it, its status, repeat or notes, or skip it.",
    "hasFacts": true,
    "calls": [
@@ -48978,6 +48995,11 @@
      "kind": "post-meta",
      "name": "cic_task_event",
      "note": "and cic_task_org, cic_task_contact, cic_task_owner: the matched task's own, kept when a cell names it"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_tpl",
+     "note": "a plan step's Event can't change: a change is the problem \"This step belongs to a plan, so it stays with its Event or Expo.\""
     }
    ],
    "assumes": [
@@ -49746,7 +49768,7 @@
    "file": "careers-industry-core/inc/relationships/plan-follow.php",
    "name": "cic_plan_open_steps",
    "page": "/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_open_steps",
-   "pageHash": "71bd6d7db1",
+   "pageHash": "81b2d42edd",
    "summary": "Lists the open plan steps about one Event or Expo, oldest first, optionally only those with a check.",
    "hasFacts": true,
    "reads": [
@@ -49760,6 +49782,9 @@
      "name": "cic_task_event, cic_task_expo, cic_task_tpl, cic_task_status, cic_task_check"
     }
    ],
+   "assumes": [
+    "Reads the steps' post meta into the cache in one query, for the callers' loops."
+   ],
    "calledBy": [
     "careers-industry-core/inc/relationships/plan-follow.php#cic_plan_moved",
     "careers-industry-core/inc/relationships/plan-follow.php#cic_plan_verify"
@@ -49769,14 +49794,14 @@
    "file": "careers-industry-core/inc/relationships/plan-follow.php",
    "name": "cic_plan_tick",
    "page": "/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_tick",
-   "pageHash": "a0b3007319",
+   "pageHash": "7c13a1a3ad",
    "summary": "The daily sweep: checks every upcoming Event and Expo that has an open step with a check, so a check met with no change the site hears of still ticks.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "call",
      "name": "careers-industry-core/inc/accounts/core.php",
-     "note": "the cic_acct_daily closure, after cic_task_tick"
+     "note": "the cic_acct_daily closure, before cic_task_tick"
     },
     {
      "kind": "call",
@@ -49799,6 +49824,9 @@
      "kind": "post-meta",
      "name": "cic_task_event, cic_task_expo"
     }
+   ],
+   "assumes": [
+    "Reads every step's post meta into the cache in one query before the loop."
    ]
   },
   "careers-industry-core/inc/relationships/plan-follow.php#cic_plan_verify": {
@@ -49908,7 +49936,7 @@
    "file": "careers-industry-core/inc/relationships/plans.php",
    "name": "cic_plan_apply",
    "page": "/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_apply",
-   "pageHash": "3dd7559602",
+   "pageHash": "1fb8d31349",
    "summary": "\"Apply to upcoming Events\": brings the open steps of every upcoming Event's and Expo's plan from a template into line with it, and adds its new steps. Finished steps never change and nothing is deleted. Logged, even when nothing changed.",
    "hasFacts": true,
    "triggers": [
@@ -49920,7 +49948,7 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/46-event-plans.spec.js",
-     "note": "\"Apply changes only open steps\" and \"Apply twice changes nothing the second time\""
+     "note": "\"Apply changes only open steps\", \"Apply twice changes nothing the second time\" and \"a step deleted from one plan stays deleted when you Apply\""
     }
    ],
    "calls": [
@@ -49931,6 +49959,7 @@
     "careers-industry-core/inc/relationships/plans.php#cic_plan_event_day",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_diff",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_tasks",
+    "careers-industry-core/inc/relationships/plans.php#cic_plan_dropped",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_update",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_add_step",
@@ -49959,7 +49988,8 @@
    "assumes": [
     "Only upcoming Events and Expos (cic_plan_uses); a past or cancelled one is never touched.",
     "A done task is never written, and nothing is deleted.",
-    "A refusal from cic_task_update skips that task without counting it."
+    "A refusal from cic_task_update skips that task without counting it.",
+    "A step staff deleted from a plan (cic_plan_dropped) is never added back to that plan."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_template_apply"
@@ -50073,8 +50103,8 @@
    "file": "careers-industry-core/inc/relationships/plans.php",
    "name": "cic_plan_diff",
    "page": "/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_diff",
-   "pageHash": "1b04857d51",
-   "summary": "Works out what applying a template's steps to one plan changes: for each open task of a step, the fields that differ, and the steps the plan doesn't have yet. Writes nothing.",
+   "pageHash": "1a945031cb",
+   "summary": "Works out what applying a template's steps to one plan changes: for each open task of a step, the fields that differ, and the steps the plan doesn't have yet, leaving out any staff deleted from it. Writes nothing.",
    "hasFacts": true,
    "triggers": [
     {
@@ -50097,7 +50127,83 @@
     "A done task, or one whose key isn’t a step’s, yields nothing; a done task still counts as its step being there, so the step isn’t added again.",
     "Owner only when the step’s owner isn’t 0; the caller passes only staff owners.",
     "Due only with an event day: the day plus the new offset ('' for no offset), whenever it differs, overwriting a due staff set or moved (ruling 10).",
-    "A checklist item keeps done when the task had a done item with the same text."
+    "A checklist item keeps done when the task had a done item with the same text.",
+    "A step whose key is in $dropped is never added, even though no task has it."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/plans.php#cic_plan_apply"
+   ]
+  },
+  "careers-industry-core/inc/relationships/plans.php#cic_plan_drop": {
+   "file": "careers-industry-core/inc/relationships/plans.php",
+   "name": "cic_plan_drop",
+   "page": "/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_drop",
+   "pageHash": "e86b0982d1",
+   "summary": "Remembers that a step was deleted from one plan of a template, or forgets every step deleted from it. Kept on the template, so it goes when the template does.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/tasks.php",
+     "note": "cic_task_delete, once a plan step's task is deleted"
+    },
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/plans.php",
+     "note": "cic_plan_start, with no key"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/46-event-plans.spec.js",
+     "note": "\"a step deleted from one plan stays deleted when you Apply\" reads `dropped` from plan-tpl"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_tpl_dropped"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_tpl_dropped",
+     "note": "[ \"event:{id}\" => [ key, … ], \"expo:{id}\" => [ … ] ] on the template; removed when empty"
+    }
+   ],
+   "assumes": [
+    "Nothing for a template that isn't a ci_plan_tpl, an ID below 1 or a kind other than event or expo.",
+    "Each key is listed once per plan.",
+    "Step keys are [a-z0-9]{8}, so the value is written without wp_slash."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/plans.php#cic_plan_start",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_delete"
+   ]
+  },
+  "careers-industry-core/inc/relationships/plans.php#cic_plan_dropped": {
+   "file": "careers-industry-core/inc/relationships/plans.php",
+   "name": "cic_plan_dropped",
+   "page": "/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_dropped",
+   "pageHash": "d600c4e4e8",
+   "summary": "The keys of the steps staff deleted from one plan of a template, so Apply doesn't add them back.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/plans.php",
+     "note": "cic_plan_apply, for each upcoming Event and Expo"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_tpl_dropped",
+     "note": "the template's, under \"{kind}:{id}\""
+    }
+   ],
+   "assumes": [
+    "Keys come back as text in the order the steps were deleted; [] for none, or no template."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/plans.php#cic_plan_apply"
@@ -50319,7 +50425,7 @@
    "file": "careers-industry-core/inc/relationships/plans.php",
    "name": "cic_plan_start",
    "page": "/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start",
-   "pageHash": "cd0d256cba",
+   "pageHash": "6c2308a45d",
    "summary": "Starts an Event's or an Expo's plan from a template: every step becomes an open task about it, in step order, due on the event day plus the step's days. Refuses a template or record that's gone, a template with no steps, and a second plan.",
    "hasFacts": true,
    "triggers": [
@@ -50336,7 +50442,7 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/46-event-plans.spec.js",
-     "note": "three steps at -14, -1 and none on April 10, 2027"
+     "note": "three steps at -14, -1 and none on April 10, 2027; a plan whose tasks were all deleted, started again"
     }
    ],
    "calls": [
@@ -50347,6 +50453,7 @@
     "careers-industry-core/inc/expo/expos.php#cic_expo_get",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_of",
     "careers-industry-core/inc/accounts/rest.php#cic_bad",
+    "careers-industry-core/inc/relationships/plans.php#cic_plan_drop",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_event_day",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_add_step",
     "careers-industry-core/inc/relationships/plan-follow.php#cic_plan_verify"
@@ -50356,6 +50463,11 @@
      "kind": "post",
      "name": "ci_task",
      "note": "one open task per step, through cic_plan_add_step"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_tpl_dropped",
+     "note": "this plan's entry removed (cic_plan_drop with no key), since every step is back"
     }
    ],
    "assumes": [
@@ -50374,7 +50486,7 @@
    "file": "careers-industry-core/inc/relationships/plans.php",
    "name": "cic_plan_tasks",
    "page": "/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_tasks",
-   "pageHash": "8c1189d5c5",
+   "pageHash": "dd74c823b0",
    "summary": "The tasks of the plan from a template about one Event or Expo, open and done, oldest first.",
    "hasFacts": true,
    "triggers": [
@@ -50392,7 +50504,8 @@
     }
    ],
    "assumes": [
-    "Open and done tasks both, by ID."
+    "Open and done tasks both, by ID.",
+    "Reads the tasks' posts and post meta into the cache before handing the IDs back, for the cic_task_row calls after."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/plans.php#cic_plan_apply"
@@ -50439,7 +50552,7 @@
    "file": "careers-industry-core/inc/relationships/plans.php",
    "name": "cic_plan_templates",
    "page": "/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_templates",
-   "pageHash": "b7f240a4db",
+   "pageHash": "2a39243687",
    "summary": "Lists every template, by name, each as `cic_plan_template` reads it.",
    "hasFacts": true,
    "calls": [
@@ -50451,6 +50564,9 @@
      "name": "ci_plan_tpl",
      "note": "every published one, by title, then ID"
     }
+   ],
+   "assumes": [
+    "Reads every template's post and post meta into the cache before reading each."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/admin.php#cic_plan_new_expo_field",
@@ -50499,7 +50615,7 @@
    "file": "careers-industry-core/inc/relationships/plans.php",
    "name": "cic_plan_uses",
    "page": "/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_uses",
-   "pageHash": "8d4c8e7965",
+   "pageHash": "1767613157",
    "summary": "Lists the upcoming Events and Expos with a plan from a template: those with a task from one of its steps.",
    "hasFacts": true,
    "calls": [
@@ -50519,6 +50635,9 @@
      "kind": "post-meta",
      "name": "cic_task_expo"
     }
+   ],
+   "assumes": [
+    "Reads every task's post meta into the cache in one query before the loop."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/plans.php#cic_plan_apply",
@@ -52467,7 +52586,7 @@
     {
      "kind": "cron",
      "name": "cic_acct_daily",
-     "note": "through a closure in `accounts/core.php`, each morning at 7:00 Chicago time, after the Review reminders"
+     "note": "through a closure in `accounts/core.php`, each morning at 7:00 Chicago time, after the Review reminders and the plan sweep (`cic_plan_tick`)"
     },
     {
      "kind": "test",
@@ -52811,20 +52930,33 @@
    "file": "careers-industry-core/inc/relationships/tasks.php",
    "name": "cic_task_delete",
    "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_delete",
-   "pageHash": "b1302446a5",
-   "summary": "Deletes a task for good, then writes `task_deleted` in the activity log. When WordPress couldn't delete it, it logs nothing and hands back an error.",
+   "pageHash": "e8587335f9",
+   "summary": "Deletes a task for good, then writes `task_deleted` in the activity log. A plan step is remembered as deleted from its plan, so Apply doesn't add it back. When WordPress couldn't delete it, it logs nothing and hands back an error.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_subject",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted",
+    "careers-industry-core/inc/relationships/plans.php#cic_plan_drop",
     "careers-industry-core/inc/accounts/core.php#cic_log"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_task_tpl, cic_task_step, cic_task_event, cic_task_expo",
+     "note": "read before the delete, for a plan step"
+    }
    ],
    "writes": [
     {
      "kind": "post",
      "name": "ci_task",
      "note": "deleted for good"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_tpl_dropped",
+     "note": "on the step's template, through cic_plan_drop, only once WordPress deleted the task"
     }
    ],
    "sends": [
@@ -52833,6 +52965,9 @@
      "name": "task_deleted",
      "note": "the title as detail, against the Organization, else the Contact, else 0"
     }
+   ],
+   "assumes": [
+    "A plan step is remembered under its Event, else its Expo, open or done, so Apply doesn't add it back."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete"
@@ -53328,8 +53463,8 @@
    "file": "careers-industry-core/inc/relationships/tasks.php",
    "name": "cic_task_update",
    "page": "/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update",
-   "pageHash": "2fa06d54b4",
-   "summary": "Changes a task: any of its fields, its checklist and links, its owner, what it is about, and its status. Finishing a repeating task makes the next one.",
+   "pageHash": "38c0b3b862",
+   "summary": "Changes a task: any of its fields, its checklist and links, its owner, what it is about, and its status. Finishing a repeating task makes the next one. A plan step keeps its Event or Expo.",
    "hasFacts": true,
    "triggers": [
     {
@@ -53364,6 +53499,11 @@
     {
      "kind": "post-meta",
      "name": "cic_task_status"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_task_tpl",
+     "note": "a plan step keeps its Event and Expo"
     }
    ],
    "writes": [
@@ -53436,7 +53576,8 @@
     }
    ],
    "assumes": [
-    "An Event, Organization, Contact or Expo is checked only when its ID differs from the one stored, so a task about an Event since trashed or deleted can still be edited."
+    "An Event, Organization, Contact or Expo is checked only when its ID differs from the one stored, so a task about an Event since trashed or deleted can still be edited.",
+    "A plan step (cic_task_tpl) is refused an event or expo that differs from the stored one, under that field: \"This step belongs to a plan, so it stays with its Event or Expo.\" The same value sent back passes."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_write_task",
