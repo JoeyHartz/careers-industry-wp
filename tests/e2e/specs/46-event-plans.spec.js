@@ -663,6 +663,7 @@ async function taskGet(request, id) {
 }
 
 let applied = 0; // the template the first Apply test changed, for the second
+let appliedEvent = 0; // its first Event (April 10, 2027)
 
 test('Apply changes only open steps', async ({ page, request }) => {
   await request.post(R + 'plan-reset');
@@ -735,6 +736,7 @@ test('Apply changes only open steps', async ({ page, request }) => {
   // nothing is deleted
   for (let i = 1; i < counts.length; i++) expect(counts[i]).toBeGreaterThanOrEqual(counts[i - 1]);
   applied = tpl;
+  appliedEvent = first;
 });
 
 test('Apply twice changes nothing the second time', async ({ page, request }) => {
@@ -745,6 +747,19 @@ test('Apply twice changes nothing the second time', async ({ page, request }) =>
   expect(await taskCount(request)).toBe(before);
   const log = await (await request.get(R + 'relp-log?subject=0')).json();
   expect(log[0]).toMatchObject({ action: 'plan_template_applied', detail: 'E2E Plan Apply: 2 Events and Expos, 0 steps changed, 0 added' });
+
+  // no days, no due date: a due date staff set on an open step with no days is taken away by Apply (ruling 10)
+  await givePermission(page);
+  const steps = (await (await request.get(R + 'plan-tpl?id=' + applied)).json()).steps;
+  await relOk(page, 'POST', 'templates/' + applied, { steps: [...steps, { title: 'E2E Plan send thanks' }] });
+  expect(await relOk(page, 'POST', 'templates/' + applied + '/apply')).toEqual({ events: 2, changed: 0, added: 2 });
+  const thanks = (await relOk(page, 'GET', 'tasks?who=all&event=' + appliedEvent)).open.find((t) => t.title === 'E2E Plan send thanks');
+  expect(thanks.due).toBe('');
+  await relOk(page, 'POST', 'tasks/' + thanks.id, { due: '2027-04-20' });
+  expect(await relOk(page, 'POST', 'templates/' + applied + '/apply')).toEqual({ events: 2, changed: 1, added: 0 });
+  expect((await taskGet(request, thanks.id)).row.due).toBe('');
+  expect(await relOk(page, 'POST', 'templates/' + applied + '/apply')).toEqual({ events: 2, changed: 0, added: 0 });
+  expect(await taskCount(request)).toBe(before + 2);
 
   // a template that isn't there
   const gone = await rel(page, 'POST', 'templates/999999/apply');

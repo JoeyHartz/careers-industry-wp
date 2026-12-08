@@ -372,7 +372,7 @@
    "An update holds only the keys that differ, so an unchanged step yields no entry and a second Apply changes nothing.",
    "A done task, or one whose key isn’t a step’s, yields nothing; a done task still counts as its step being there, so the step isn’t added again.",
    "Owner only when the step’s owner isn’t 0; the caller passes only staff owners.",
-   "Due only with an event day: the day plus the new offset, overwriting a due staff moved (ruling 10); with no offset, '' only when the offset is being removed (R-T5-1).",
+   "Due only with an event day: the day plus the new offset ('' for no offset), whenever it differs, overwriting a due staff set or moved (ruling 10).",
    "A checklist item keeps done when the task had a done item with the same text."
   ]
  },

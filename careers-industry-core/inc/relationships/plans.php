@@ -488,8 +488,8 @@ function cic_plan_start( int $tpl, string $kind, int $id, int $by ) {
  * (Y-m-d, '' for none). For each open task whose plan.step is a step's key, an update holding only the keys that differ:
  * title, notes, checklist (the step's items, each done when the task had a done item with the same text), links, check,
  * offset, owner (only when the step's owner isn't 0; the caller passes only staff owners) and due. The due is the event
- * day plus the new offset (cic_plan_due()), compared with the task's; with no offset it is '' only when the offset is
- * being removed, so a due date staff set on a step with no offset stays (R-T5-1); with no event day, due stays out. A
+ * day plus the new offset (cic_plan_due(); '' for a step with no offset), whenever it differs from the task's, so a due
+ * date staff set or moved on an open step is put back (ruling 10); with no event day, due stays out. A
  * done task, or a task whose key isn't a step's, yields nothing. A step whose key no task of the plan has, open or done,
  * is added. Pure.
  *
@@ -560,7 +560,7 @@ function cic_plan_diff( array $steps, array $tasks, string $event_day ): array {
 		if ( $owner && (int) ( $t['owner'] ?? 0 ) !== $owner ) {
 			$in['owner'] = $owner;
 		}
-		if ( '' !== $event_day && ( null !== $offset || null !== $was_offset ) ) {
+		if ( '' !== $event_day ) {
 			$due = cic_plan_due( $event_day, $offset );
 			if ( $due !== (string) ( $t['due'] ?? '' ) ) {
 				$in['due'] = $due;
