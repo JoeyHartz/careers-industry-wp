@@ -1,0 +1,242 @@
+{
+ "cic_plan_open_steps": {
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "published, about the Event or Expo, with cic_task_tpl, open"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_event, cic_task_expo, cic_task_tpl, cic_task_status, cic_task_check"
+   }
+  ]
+ },
+ "cic_plan_moved": {
+  "calls": [
+   "cic_plan_open_steps",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_day_delta",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_shift",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_due",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_update"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_task_due"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_offset",
+    "note": "only when the Event had no date"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_task_due",
+    "note": "through cic_task_update, by 0, $spawn false; which also clears cic_task_overdue_mailed"
+   }
+  ],
+  "assumes": [
+   "Nothing moves for the same day, a removed date, a done step or a task that isn't a plan step.",
+   "With no old day, a step staff gave a due date keeps it; with an old day, a step with no due date stays without one."
+  ]
+ },
+ "cic_plan_check_met": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: plans that follow\" checks"
+   }
+  ],
+  "assumes": [
+   "Exhibitors and reviewers mean at least one confirmed or approved and none waiting: the site can't know how many are expected."
+  ]
+ },
+ "cic_plan_facts": {
+  "calls": [
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "careers-industry-core/inc/events/rules.php#cic_event_state",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/admin.php#cic_expo_reg_counts",
+   "careers-industry-core/inc/expo/review.php#cic_expo_review",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "careers-industry-core/inc/reviews/admin.php#cic_rev_reviewers_of"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "its status and facts"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "status and settings.early_from"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "counts by status"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "the Review Event's Reviewers"
+   }
+  ],
+  "assumes": [
+   "A Review Event that is cancelled counts as none.",
+   "An Expo's `withdraw_req` registrations are neither confirmed nor pending."
+  ]
+ },
+ "cic_plan_verify": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/plans.php",
+    "note": "cic_plan_start, at its end"
+   }
+  ],
+  "calls": [
+   "cic_plan_open_steps",
+   "cic_plan_facts",
+   "cic_plan_check_met",
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_update"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_task_check"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_task_status, cic_task_done_on, cic_task_done_by",
+    "note": "through cic_task_update: done, today, 0"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_auto",
+    "note": "'1' on each step it ticked"
+   }
+  ],
+  "assumes": [
+   "Never unticks: only open steps are read.",
+   "Emails nobody: cic_task_update sends nothing."
+  ]
+ },
+ "cic_plan_day_of": {},
+ "cic_plan_on_event_saved": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "cic_event_saved"
+   }
+  ],
+  "calls": [
+   "cic_plan_moved",
+   "cic_plan_day_of",
+   "cic_plan_verify"
+  ],
+  "assumes": [
+   "$new is the facts read again after any time a busy save put back."
+  ]
+ },
+ "cic_plan_on_expo_saved": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "cic_expo_saved",
+    "note": "priority 20"
+   }
+  ],
+  "calls": [
+   "cic_plan_moved",
+   "cic_plan_day_of",
+   "cic_plan_verify"
+  ]
+ },
+ "cic_plan_on_reg_changed": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "cic_expo_reg_changed"
+   }
+  ],
+  "calls": [
+   "cic_plan_verify"
+  ]
+ },
+ "cic_plan_on_reviewer_status": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "cic_rev_reviewer_status",
+    "note": "priority 20"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "cic_plan_verify"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the uid, event-{id} or expo-{id}"
+   }
+  ]
+ },
+ "cic_plan_on_event_status": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "transition_post_status",
+    "note": "priority 30; a ci_event becoming publish"
+   }
+  ],
+  "calls": [
+   "cic_plan_verify"
+  ]
+ },
+ "cic_plan_tick": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/accounts/core.php",
+    "note": "the cic_acct_daily closure, after cic_task_tick"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the plan-tick helper route"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_on",
+   "careers-industry-core/inc/relationships/plans.php#cic_plan_upcoming",
+   "cic_plan_verify"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_task",
+    "note": "every open plan step with a check"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_event, cic_task_expo"
+   }
+  ]
+ }
+}

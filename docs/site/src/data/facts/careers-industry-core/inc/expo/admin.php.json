@@ -261,7 +261,8 @@
    "careers-industry-core/inc/expo/notify.php#cic_expo_attend_moved_mail",
    "careers-industry-core/inc/expo/expos.php#cic_expo_close_ts",
    "careers-industry-core/inc/expo/attendees.php#cic_expo_signup_close_ts",
-   "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_close_ts"
+   "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_close_ts",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_memo_reset"
   ],
   "reads": [
    {
@@ -312,6 +313,11 @@
     "kind": "email",
     "name": "Review Event moved (Session Change `event_moved`)",
     "note": "through `cic_expo_review_follow`: when its Review Event moves, its Reviewers and everyone booked get an updated invite"
+   },
+   {
+    "kind": "event",
+    "name": "cic_expo_saved",
+    "note": "$expo_id, the row before the save and cic_expo_get read again after cic_expo_memo_reset"
    }
   ],
   "assumes": [

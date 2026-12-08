@@ -147,5 +147,45 @@
     "note": "the tests of starting a plan"
    }
   ]
+ },
+ "move": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of moving an Event’s and an Expo’s date"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/plan-move"
+   }
+  ]
+ },
+ "tasksOf": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of a plan following its Event or Expo"
+   }
+  ],
+  "calls": [
+   "relOk"
+  ]
+ },
+ "planToMove": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/46-event-plans.spec.js",
+    "note": "the tests of moving an Event’s and an Expo’s date"
+   }
+  ],
+  "calls": [
+   "threeSteps",
+   "relOk"
+  ]
  }
 }

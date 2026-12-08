@@ -1,0 +1,275 @@
+---
+title: plan-follow.php
+description: An Event plan follows its Event or Expo. Moving the date moves the plan's open steps by the same number of days, and a step with a check ticks itself once the check is met, when the Event, Expo, Table Registration or Reviewer changes and in a daily sweep.
+source: careers-industry-core/inc/relationships/plan-follow.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+An [Event plan](/domain-words/#event-plan) is the list of [Staff tasks](/domain-words/#staff-task) copied from a [Plan template](/domain-words/#plan-template) for one Event or Expo, each due a number of days before or after the event. This <Term k="file">file</Term> keeps a plan in step with its Event or Expo, with no staff action:
+
+- **When the date moves**, every open step with a due date moves by the same number of days, and steps waiting for a date get one when the Event first has one. Finished steps and the Event's other tasks stay as they are.
+- **When a check is met**, a step that "ticks itself" is marked done by the site: "Registration opens", "Exhibitors are confirmed" or "Reviewers are confirmed". The Plan box and My tasks then say "Ticked by the site".
+
+Nothing here ever unticks a step, deletes a task or emails anyone. Plans stay staff-only: nothing in this file prints anything.
+
+## Where it fits
+
+- The steps it changes are tasks that [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start) in [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/) made: `ci_task` <Term k="post">posts</Term> with the <Term k="post-meta">post meta</Term> `cic_task_tpl` (the template), `cic_task_offset` (the days from the event) and `cic_task_check` (a key of `CIC_PLAN_CHECKS`). A task about the Event without `cic_task_tpl` is never touched.
+- Every change goes through [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) as nobody (`$by` 0) and with `$spawn` `false`, so a ticked step's `cic_task_done_by` is 0 and no repeat is made. A tick also writes `cic_task_auto` `'1'`, which [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row) reads as `auto` and the Plan box ([`cic_plan_lines`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_lines)) shows as "Ticked by the site". When staff reopen the step, `cic_task_update` removes `cic_task_auto`.
+- It listens to three <Term k="action">actions</Term> other files fire once a change is saved: `cic_event_saved` from [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save), `cic_expo_saved` from [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) (and [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new)), and `cic_expo_reg_changed` from [`cic_expo_reg_act`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act). It also listens to the Reviewers' `cic_rev_reviewer_status`, fired by `cic_rev_set_status` in `reviews/reviewers.php`, and to WordPress's `transition_post_status`.
+- The daily run, the <Term k="cron">cron</Term> event `cic_acct_daily` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), calls [`cic_plan_tick`](#fn-cic_plan_tick) after the staff task emails.
+- The dates use [`cic_plan_day_delta`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_day_delta), [`cic_plan_shift`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_shift) and [`cic_plan_due`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_due), and the event day is in the Events' <Term k="time-zone">time zone</Term>, `cic_ev_tz()`.
+- The checks read an Event's facts with [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts) and its state with [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state); an Expo with [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get) and its Table Registrations with [`cic_expo_reg_counts`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_reg_counts); and the [Review Event](/domain-words/#review-event) of either with [`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev) or [`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review), and its [Reviewers](/domain-words/#reviewer) with `cic_rev_reviewers_of` in `reviews/admin.php`.
+- The test helper routes `plan-move`, `plan-reg`, `plan-reviewer` and `plan-tick` in `tests/e2e/mu-plugins/ci-e2e.php` drive it for spec `46-event-plans`.
+
+## Before reading this
+
+[`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/) explains templates, steps and starting a plan, and [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/) a Staff task and how it is finished and reopened.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it adds five <Term k="hook">hooks</Term>:
+
+| Hook | Function | Why |
+|---|---|---|
+| `cic_event_saved` (3 arguments) | [`cic_plan_on_event_saved`](#fn-cic_plan_on_event_saved) | An Event's facts were saved: its plan follows its date, then its steps are checked. |
+| `cic_expo_saved` (priority 20, 3 arguments) | [`cic_plan_on_expo_saved`](#fn-cic_plan_on_expo_saved) | An Expo was saved: the same. Priority 20 runs it after [`cic_plan_expo_created`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_expo_created) (10), which starts a new Expo's plan. |
+| `cic_expo_reg_changed` | [`cic_plan_on_reg_changed`](#fn-cic_plan_on_reg_changed) | A Table Registration's status changed: the Expo's steps are checked. |
+| `cic_rev_reviewer_status` (priority 20, 2 arguments) | [`cic_plan_on_reviewer_status`](#fn-cic_plan_on_reviewer_status) | A Reviewer was approved, declined or set back to waiting: the steps of the Event or Expo the Review Event belongs to are checked. |
+| `transition_post_status` (priority 30, 3 arguments) | [`cic_plan_on_event_status`](#fn-cic_plan_on_event_status) | An Event became Published, by any way: its steps are checked. |
+
+The plugin loads it with the other relationships files, right after [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/) and before `csv.php`. It calls the Events, Expo and Reviews files only while a request runs, never as the file loads, so it doesn't matter that those load after it.
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_open_steps" hash="71bd6d7db1">
+<Summary>Lists the open plan steps about one Event or Expo, oldest first, optionally only those with a check.</Summary>
+
+**When it runs.** [`cic_plan_moved`](#fn-cic_plan_moved) and [`cic_plan_verify`](#fn-cic_plan_verify) call it.
+
+**What goes in / what comes out.** `$kind`, `event` or `expo`; `$id`, the Event's post ID or the Expo's row ID; and `$checked`, true for only the steps with a check. It hands back their task IDs, in the order they were made, which is step order. Anything but `event` or `expo`, or an ID below 1, gives `[]`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_open_steps">
+  <Step lines="1-4">The name. A kind that isn't `event` or `expo`, or no ID, finds nothing.</Step>
+  <Step lines="5-18">The three conditions every step must meet: about this Event or Expo (`cic_task_event` or `cic_task_expo` is the ID), a plan step (`cic_task_tpl` is there), and open (`cic_task_status` is `open`). So a done step and a task that isn't a step are never in the list.</Step>
+  <Step lines="19-24">With `$checked`, a fourth: `cic_task_check` is there.</Step>
+  <Step lines="25-35">WordPress's `get_posts` finds the published `ci_task` posts that meet them all, by ID from the lowest, as IDs only.</Step>
+  <Step lines="36-37">Hands them back as whole numbers.</Step>
+</Walkthrough>
+
+**If you changed this.** A done step or another task about the Event could move or tick. The plans that follow checks in `dev/checks.php` read its conditions; spec `46-event-plans` checks a done step and an ordinary task stay as they are.
+
+**Related.** Called by [`cic_plan_moved`](#fn-cic_plan_moved) and [`cic_plan_verify`](#fn-cic_plan_verify). [`cic_plan_step_rows`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_step_rows) lists every step, open or done, for the Plan box.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_moved" hash="e745b65995">
+<Summary>Moves an Event's or Expo's open plan steps when its day changes: each due date by the same number of days, and a step with days from the event but no due date gets one when the Event first has a date.</Summary>
+
+**When it runs.** [`cic_plan_on_event_saved`](#fn-cic_plan_on_event_saved) and [`cic_plan_on_expo_saved`](#fn-cic_plan_on_expo_saved) call it after every save.
+
+**What goes in / what comes out.** `$kind` and `$id`, the Event or Expo; `$from_day` and `$to_day`, its event day before and after the save as `Y-m-d`, `''` for no date. It hands back how many steps it moved or gave a due date.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_moved">
+  <Step lines="1-4">The name. Nothing moves when the date was removed (`$to_day` empty) or the day is the same: a new time on the same day, or a save of something else.</Step>
+  <Step lines="5-8">`$days`, the days from the old day to the new one, from [`cic_plan_day_delta`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_day_delta), negative for an earlier day. 0 when there was no old day. With an old day and no difference (the two weren't real dates), nothing moves.</Step>
+  <Step lines="9-11">For each open step ([`cic_plan_open_steps`](#fn-cic_plan_open_steps)), its due date as stored.</Step>
+  <Step lines="12-13">With an old day: a step with a due date moves by `$days` ([`cic_plan_shift`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_shift)). The move keeps the distance staff gave it: a step they moved two days earlier stays two days earlier. A step with no due date stays without one.</Step>
+  <Step lines="14-16">With no old day (the Event had no date): a step with no due date and days from the event (`cic_task_offset`) is due on the new day plus those days ([`cic_plan_due`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_due)). A step staff gave a due date meanwhile keeps it, since there is no old day to move it from.</Step>
+  <Step lines="17-19">No new date, or the same one: skip it.</Step>
+  <Step lines="20-22">Saves the new due date with [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) as nobody (0), `$spawn` `false`, and counts it when it saved. Changing the due date clears `cic_task_overdue_mailed`, so the new date gets its own overdue email.</Step>
+  <Step lines="23-25">Hands back the count.</Step>
+</Walkthrough>
+
+**If you changed this.** Moving an Event could move its finished steps, its other tasks, or move a step twice; or the steps could stay on the old dates and the Monday email would be wrong. Spec `46-event-plans` ("moving an Event’s date moves its open steps" and the Expo's) moves an Event and an Expo by a week, again to the same day at another time, and an Event from no date to one, and checks every task. The plans that follow checks in `dev/checks.php` read that it changes tasks only through `cic_task_update` with `$spawn` `false`.
+
+**Related.** Calls [`cic_plan_open_steps`](#fn-cic_plan_open_steps), [`cic_plan_day_delta`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_day_delta), [`cic_plan_shift`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_shift), [`cic_plan_due`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_due) and [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_check_met" hash="b1ea979fb9">
+<Summary>Says whether a step's check is met, from the facts of its Event or Expo.</Summary>
+
+**When it runs.** [`cic_plan_verify`](#fn-cic_plan_verify) calls it for each open step with a check.
+
+**What goes in / what comes out.** `$check`, a key of `CIC_PLAN_CHECKS` (or anything else); `$facts`, from [`cic_plan_facts`](#fn-cic_plan_facts): `kind`, `reg_open`, `confirmed`, `pending`, `approved`, `waiting` and `has_review`. It hands back true or false. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_check_met">
+  <Step lines="1-4">The name. "Registration opens" (`reg_open`) is met when the facts say registration is open.</Step>
+  <Step lines="5-6">"Exhibitors are confirmed" (`exhibitors`): only on an Expo, with at least one Table Registration confirmed and none pending. An Event has no exhibitors, so the step never ticks there. The site can't know how many exhibitors staff expect, so "at least one and none waiting" stands for "confirmed".</Step>
+  <Step lines="7-8">"Reviewers are confirmed" (`reviewers`): there is a Review Event, with at least one Reviewer approved and none waiting.</Step>
+  <Step lines="9-11">No check, or one it doesn't know: never met.</Step>
+</Walkthrough>
+
+**If you changed this.** Steps would tick at another moment, or tick on records they don't fit. The plans that follow checks in `dev/checks.php` lift it and run each case.
+
+**Related.** Called by [`cic_plan_verify`](#fn-cic_plan_verify), with the facts of [`cic_plan_facts`](#fn-cic_plan_facts).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_facts" hash="f423880650">
+<Summary>Reads what the checks need to know about an Event or Expo now: whether registration is open, its Table Registrations confirmed and pending, and its Review Event's Reviewers approved and waiting.</Summary>
+
+**When it runs.** [`cic_plan_verify`](#fn-cic_plan_verify) calls it once per Event or Expo it checks.
+
+**What goes in / what comes out.** `$kind` and `$id`, the Event or Expo, and `$now`, the time to judge by (a <Term k="timestamp">timestamp</Term>). It hands back `kind`, `reg_open` (true or false), `confirmed`, `pending`, `approved` and `waiting` (counts), and `has_review` (true or false). An Event or Expo that isn't there gives all false and 0.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_facts">
+  <Step lines="1-11">The name, and the answer with nothing met yet.</Step>
+  <Step lines="12-16">An Event: its post, which must be a `ci_event`.</Step>
+  <Step lines="17-18">Registration is open when the Event is Published by [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state) (a published post, not [Cancelled](/domain-words/#cancelled), and not over by `$now`) and has sign-up or booking on. An Event with no date has an end of 0, which counts as over, so it isn't open.</Step>
+  <Step lines="19">Its Review Event, if it has one ([`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev)).</Step>
+  <Step lines="20-26">An Expo: its row. Registration is open when its status is `published` and its "Invited organizations only" window, if it has one, has started: `settings.early_from` is 0 or no later than `$now`.</Step>
+  <Step lines="27-30">Its Table Registrations counted by status ([`cic_expo_reg_counts`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_reg_counts)): `confirmed`, and `pending`, the ones waiting for staff. A registration asking to withdraw (`withdraw_req`) is neither. Then its Review Event ([`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review)).</Step>
+  <Step lines="31-41">A Review Event that isn't cancelled (`cic_rev_is_cancelled` in `reviews/lifecycle.php`) counts: `has_review`, then each of its Reviewers (`cic_rev_reviewers_of`), approved or `pending` (waiting). Declined and withdrawn ones count as neither.</Step>
+  <Step lines="42-43">Hands back the facts.</Step>
+</Walkthrough>
+
+**If you changed this.** A step could tick on a Draft or Cancelled Event, or before an Expo's invited window opens, or never. Spec `46-event-plans` ("steps tick themselves" and "an Event already Published ticks at start") publishes an Event, confirms registrations and approves a Reviewer, checking each step.
+
+**Related.** Called by [`cic_plan_verify`](#fn-cic_plan_verify); its answer goes to [`cic_plan_check_met`](#fn-cic_plan_check_met).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_verify" hash="f2389b13dc">
+<Summary>Ticks every open step of an Event's or Expo's plan whose check is met now, as the site, and marks each "Ticked by the site". It never unticks one.</Summary>
+
+**When it runs.** After every change the site hears of: the listeners in this file, [`cic_plan_tick`](#fn-cic_plan_tick) each day, and at the end of [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start), so a check already met when the plan starts (an Event already Published) ticks at once.
+
+**What goes in / what comes out.** `$kind` and `$id`, the Event or Expo, and `$now`, the time to judge by (0, the default, for now). It hands back how many steps it ticked.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_verify">
+  <Step lines="1-5">The name. The open steps with a check ([`cic_plan_open_steps`](#fn-cic_plan_open_steps)); with none, it stops at once, before reading anything else.</Step>
+  <Step lines="6-7">The facts, once for all the steps ([`cic_plan_facts`](#fn-cic_plan_facts)).</Step>
+  <Step lines="8-11">A step whose check isn't met ([`cic_plan_check_met`](#fn-cic_plan_check_met)) is left open.</Step>
+  <Step lines="12-15">One that is met is finished with [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) as nobody (`$by` 0, so `cic_task_done_by` is 0) with `$spawn` `false`, then marked `cic_task_auto` `'1'` and counted.</Step>
+  <Step lines="16-18">Hands back the count.</Step>
+</Walkthrough>
+
+**If you changed this.** A step could tick twice, untick, or make a next task if it repeats. Since only open steps are read, a step staff reopened ticks again only when it is checked again. The plans that follow checks in `dev/checks.php` read that it ticks through `cic_task_update( $t, [ 'status' => 'done' ], 0, false )` and marks `cic_task_auto` after; spec `46-event-plans` checks a step ticks once, and again after a reopen and the daily sweep.
+
+**Related.** Calls [`cic_plan_open_steps`](#fn-cic_plan_open_steps), [`cic_plan_facts`](#fn-cic_plan_facts), [`cic_plan_check_met`](#fn-cic_plan_check_met) and [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_day_of" hash="48381426cc">
+<Summary>Turns a start time into its event day, `Y-m-d` in the Events' time zone, or `''` for no start.</Summary>
+
+**When it runs.** The two save listeners call it for the start before and after.
+
+**What goes in / what comes out.** `$start`, a timestamp, 0 for none. It hands back the day, as [`cic_plan_event_day`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_event_day) works it out for a stored Event or Expo.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_day_of">
+  <Step lines="1-3">WordPress's `wp_date` writes the day in `cic_ev_tz()`; a start of 0 or less is `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** A plan could move a day too far, or not at all, when an Event starts late in the evening. Spec `46-event-plans` moves Events and Expos at 10 am.
+
+**Related.** Called by [`cic_plan_on_event_saved`](#fn-cic_plan_on_event_saved) and [`cic_plan_on_expo_saved`](#fn-cic_plan_on_expo_saved).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_on_event_saved" hash="b0fefcc404">
+<Summary>After an Event's facts are saved, moves its plan to its new day and ticks the steps whose check is met.</Summary>
+
+**When it runs.** At the action `cic_event_saved`, which [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save) fires at the end of every save of the Details box that went through.
+
+**What goes in / what comes out.** The Event's ID, its facts before the save and its facts read again after it (shapes of [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts)). Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_on_event_saved">
+  <Step lines="1-3">The days of the start before and after ([`cic_plan_day_of`](#fn-cic_plan_day_of)) go to [`cic_plan_moved`](#fn-cic_plan_moved). The facts after were read again once any time put back by a busy save was back, so a save that couldn't move the Event moves no steps either.</Step>
+  <Step lines="4-5">Then [`cic_plan_verify`](#fn-cic_plan_verify): the save may have published the Event or turned sign-up on.</Step>
+</Walkthrough>
+
+**If you changed this.** An Event's plan would stop following its date. Spec `46-event-plans` moves Events through the Details box's own save.
+
+**Related.** Hooked to `cic_event_saved`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_on_expo_saved" hash="7358686b26">
+<Summary>After an Expo is saved, moves its plan to its new day and ticks the steps whose check is met.</Summary>
+
+**When it runs.** At the action `cic_expo_saved`, priority 20: [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) fires it when staff save an Expo's details, and [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new) when they make one.
+
+**What goes in / what comes out.** The Expo's ID, its row before the save (`[]` for a new Expo) and its row after. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_on_expo_saved">
+  <Step lines="1-5">With a row before and after, the days of their `start_ts` go to [`cic_plan_moved`](#fn-cic_plan_moved). A new Expo has nothing to move.</Step>
+  <Step lines="6-7">Then [`cic_plan_verify`](#fn-cic_plan_verify): the save may have published the Expo.</Step>
+</Walkthrough>
+
+**If you changed this.** An Expo's plan would stop following its date. Spec `46-event-plans` ("moving an Expo’s date moves its open steps") saves Expos through `cic_expo_do_save`.
+
+**Related.** Hooked to `cic_expo_saved`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_on_reg_changed" hash="eba38c45c1">
+<Summary>After a Table Registration's status changes, ticks the Expo's steps whose check is met.</Summary>
+
+**When it runs.** At the action `cic_expo_reg_changed`, which [`cic_expo_reg_act`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act) fires once staff confirm, decline or reopen a registration, or a partner withdraws.
+
+**What goes in / what comes out.** The Expo's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_on_reg_changed">
+  <Step lines="1-3">[`cic_plan_verify`](#fn-cic_plan_verify) for the Expo.</Step>
+</Walkthrough>
+
+**If you changed this.** "Exhibitors are confirmed" would tick only in the daily sweep. A new registration, which waits as pending, fires nothing: it can't make the check met.
+
+**Related.** Hooked to `cic_expo_reg_changed`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_on_reviewer_status" hash="7f5b07cd40">
+<Summary>After staff approve, decline or set back a Reviewer, ticks the steps of the Event or Expo whose Review Event it is.</Summary>
+
+**When it runs.** At the action `cic_rev_reviewer_status`, priority 20, which `cic_rev_set_status` in `reviews/reviewers.php` fires after a status changed.
+
+**What goes in / what comes out.** The Reviewer's ID and the new status (not needed: the facts are read again). Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_on_reviewer_status">
+  <Step lines="1-2">The status is set aside with `unset`.</Step>
+  <Step lines="3-4">The Reviewer's row (`cic_rev_reviewer`), then its Review Event (`cic_rev_event`, in `reviews/events.php`).</Step>
+  <Step lines="5-7">A Review Event's `uid` names what it belongs to: `event-` and an Event's ID, or `expo-` and an Expo's. A <Term k="regular-expression">regular expression</Term> reads the kind and the ID; a Review Event of its own, with neither, stops here.</Step>
+  <Step lines="8-9">[`cic_plan_verify`](#fn-cic_plan_verify) for that Event or Expo.</Step>
+</Walkthrough>
+
+**If you changed this.** "Reviewers are confirmed" would tick only in the daily sweep. A Reviewer who withdraws themselves doesn't fire this action, so a step waiting only on them ticks in the next daily sweep. Spec `46-event-plans` approves a Reviewer of an Expo's Review Event and checks the step.
+
+**Related.** Hooked to `cic_rev_reviewer_status`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_on_event_status" hash="74ebf61d68">
+<Summary>When an Event becomes Published, by any way, ticks its steps whose check is met.</Summary>
+
+**When it runs.** At WordPress's action `transition_post_status`, priority 30, which runs whenever a post's status is saved. It acts only for a `ci_event` becoming `publish` from anything else: the block editor's Publish, Quick Edit, a scheduled Event going live, or one restored from the Trash.
+
+**What goes in / what comes out.** The new status, the old status and the post. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_on_event_status">
+  <Step lines="1-5">For a `ci_event` that wasn't Published and now is, [`cic_plan_verify`](#fn-cic_plan_verify). It reads the facts as stored at that moment; when the Details box is saved right after (the block editor saves the post first, then the boxes), `cic_event_saved` checks again.</Step>
+</Walkthrough>
+
+**If you changed this.** Publishing an Event in a way that doesn't save the Details box, such as Quick Edit or a scheduled Event, would tick "Registration opens" only in the daily sweep. Spec `46-event-plans` publishes an Event and checks the step and the Plan box's "Ticked by the site".
+
+**Related.** Hooked to `transition_post_status`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_tick" hash="a0b3007319">
+<Summary>The daily sweep: checks every upcoming Event and Expo that has an open step with a check, so a check met with no change the site hears of still ticks.</Summary>
+
+**When it runs.** In the daily run, `cic_acct_daily` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), after the staff task emails; and the test helper route `plan-tick`.
+
+**What goes in / what comes out.** `$now`, the time to judge by. It hands back how many steps it ticked.
+
+<Walkthrough file="careers-industry-core/inc/relationships/plan-follow.php" name="cic_plan_tick">
+  <Step lines="1-4">With the Relationships module off (`cic_rel_on`), nothing.</Step>
+  <Step lines="5-26">Every open plan step with a check, in the whole site.</Step>
+  <Step lines="27-35">Each Event and Expo they are about, once (`$seen` is keyed by kind and ID).</Step>
+  <Step lines="36-43">For each that is upcoming ([`cic_plan_upcoming`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_upcoming)), [`cic_plan_verify`](#fn-cic_plan_verify) at `$now`, adding up the steps ticked.</Step>
+</Walkthrough>
+
+**If you changed this.** Checks met with no event the site hears of would never tick: an Expo's invited window opening, a Reviewer withdrawing, an Event published by a way that skipped the listeners. Spec `46-event-plans` reopens a ticked step, runs `plan-tick` and checks it ticks again, and that an "Exhibitors are confirmed" step on an Event stays open. The plans that follow checks in `dev/checks.php` read that the daily run calls it after `cic_task_tick`.
+
+**Related.** Calls [`cic_plan_upcoming`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_upcoming) and [`cic_plan_verify`](#fn-cic_plan_verify).
+</Function>

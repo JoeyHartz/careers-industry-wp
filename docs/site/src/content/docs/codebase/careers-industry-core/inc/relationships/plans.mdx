@@ -16,7 +16,7 @@ A [Plan template](/domain-words/#plan-template) is the reusable list of steps an
 
 This <Term k="file">file</Term> sets up the record and its rules. Each template is a <Term k="post">post</Term> of the private <Term k="post-type">post type</Term> `ci_plan_tpl`. The file holds the list of checks a step can tick itself by, the rules that clean a template's name and steps, the date sums a plan's due dates are worked out with, the functions that read, list, save and delete templates, the event day of an Event or an Expo, the list of upcoming Events and Expos whose plan came from a template, and starting a plan: copying a template's steps into tasks about one Event or Expo.
 
-An Event plan isn't a record of its own: it is the [Staff tasks](/domain-words/#staff-task) about one Event or Expo that carry a step of a template. [`cic_plan_start`](#fn-cic_plan_start) starts one, and [`cic_plan_of`](#fn-cic_plan_of) tells which template an Event's or an Expo's plan came from. Moving its dates and ticking its steps come in later parts of this phase.
+An Event plan isn't a record of its own: it is the [Staff tasks](/domain-words/#staff-task) about one Event or Expo that carry a step of a template. [`cic_plan_start`](#fn-cic_plan_start) starts one, and [`cic_plan_of`](#fn-cic_plan_of) tells which template an Event's or an Expo's plan came from. Moving its dates and ticking its steps are in [`plan-follow.php`](/codebase/careers-industry-core/inc/relationships/plan-follow/).
 
 ## Where it fits
 
@@ -46,7 +46,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 |---|---|---|
 | `init` | [`cic_plan_register`](#fn-cic_plan_register) | Registers the post type. |
 
-The plugin loads it with the other relationships files, right after [`task-feed.php`](/codebase/careers-industry-core/inc/relationships/task-feed/) and before `csv.php`, `admin.php`, `rest.php` and `page.php`. It calls functions of `tasks.php` and `touchpoints.php`, loaded before it, and of `rest.php`, the accounts files and the Expo files only while a request runs, never as the file loads.
+The plugin loads it with the other relationships files, right after [`task-feed.php`](/codebase/careers-industry-core/inc/relationships/task-feed/) and before `plan-follow.php`, `csv.php`, `admin.php`, `rest.php` and `page.php`. It calls functions of `tasks.php` and `touchpoints.php`, loaded before it, and of `rest.php`, the accounts files and the Expo files only while a request runs, never as the file loads.
 
 ## Functions
 
@@ -144,7 +144,7 @@ The plugin loads it with the other relationships files, right after [`task-feed.
 <Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_shift" hash="a32889e406">
 <Summary>Moves a `Y-m-d` date by a number of days, earlier for a negative number. Anything that isn't a date gives `''`.</Summary>
 
-**When it runs.** [`cic_plan_due`](#fn-cic_plan_due) calls it. Moving a plan's open steps when an Event's date moves will too, in a later part of this phase.
+**When it runs.** [`cic_plan_due`](#fn-cic_plan_due) calls it, and [`cic_plan_moved`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_moved) moves a plan's open steps with it when an Event's or Expo's date moves.
 
 **What goes in / what comes out.** `$due`, the date, and `$days`. It hands back the moved date, or `''`. It is a <Term k="pure-function">pure function</Term>.
 
@@ -159,7 +159,7 @@ The plugin loads it with the other relationships files, right after [`task-feed.
 <Function file="careers-industry-core/inc/relationships/plans.php" name="cic_plan_day_delta" hash="7cdab86994">
 <Summary>Counts the days from one `Y-m-d` date to another, negative when the second is earlier. Either not a date gives 0.</Summary>
 
-**When it runs.** Nothing in the plugin calls it yet: moving a plan's steps by the days its Event moved, in a later part of this phase, will. The plan templates checks in `dev/checks.php` run it.
+**When it runs.** [`cic_plan_moved`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_moved) calls it for the days an Event or Expo moved. The plan templates checks in `dev/checks.php` run it.
 
 **What goes in / what comes out.** `$from` and `$to`, two dates. It hands back the whole number of days between them. It is a <Term k="pure-function">pure function</Term>.
 
@@ -332,7 +332,7 @@ The plugin loads it with the other relationships files, right after [`task-feed.
   <Step lines="39-41">A refusal from `cic_task_add` is handed back as it is. The steps before it stay, as tasks of the plan.</Step>
   <Step lines="42-49">Then the plan's own meta, which only this file writes: `cic_task_tpl` (the template), `cic_task_step` (the step's key), `cic_task_offset` (only for a step with days) and `cic_task_check` (only for a step that ticks itself). Each is written straight with `update_post_meta`, never through [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update), so nothing else happens.</Step>
   <Step lines="50-51">Keeps the ID.</Step>
-  <Step lines="52-54">When `cic_plan_verify` is there (a later part of this phase defines it), runs it for this Event or Expo, so a step whose check is already met ticks at once.</Step>
+  <Step lines="52-54">When [`cic_plan_verify`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_verify) is there (in `plan-follow.php`, loaded right after this file), runs it for this Event or Expo, so a step whose check is already met ticks at once: "Registration opens" on an Event already Published, for one.</Step>
   <Step lines="55-56">Hands back the IDs, in step order. Starting a plan isn't logged: it only adds tasks, which staff see.</Step>
 </Walkthrough>
 

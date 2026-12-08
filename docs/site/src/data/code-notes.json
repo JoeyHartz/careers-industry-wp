@@ -32,7 +32,7 @@
  {
   "id": "event-after-save-busy-set-keeps-new-time",
   "unit": "careers-industry-core/inc/events/lifecycle.php#cic_event_after_save",
-  "hash": "21e2b32b1b",
+  "hash": "8038e98cb2",
   "kind": "bug",
   "status": "fixed",
   "summary": "On the quiet `set` path a busy Review Event returns `cic_rev_busy` with no `time` or `place` data, so nothing is put back and the second `cic_event_rev_follow` call may apply the new times, yet the function returns -2 and staff read \"The time was not changed\".",
@@ -562,7 +562,7 @@
  {
   "id": "expo-admin-header-names-one-email",
   "unit": "careers-industry-core/inc/expo/admin.php#cic_expo_do_save",
-  "hash": "21197dc1c5",
+  "hash": "0e86d0234b",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The file's header comment says the one email started here is the attendee-moved mail. `cic_expo_do_save` also starts the Program Item moved mail (`cic_expo_items_moved_mail`), and through `cic_expo_review_follow` it sends Review Event moved invites.",
@@ -962,7 +962,7 @@
  {
   "id": "expo-reg-reopen-sends-no-email",
   "unit": "careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act",
-  "hash": "80f4ec6bea",
+  "hash": "a15a51c8b7",
   "kind": "question",
   "status": "open",
   "summary": "Reopening a declined or withdrawn Table Registration sends no email to the partner, unlike every other staff action here; the switch has no 'reopen' case.",

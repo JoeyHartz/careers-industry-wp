@@ -123,8 +123,8 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/), [Dates]
 **Related.** Called by [`cic_expo_do_save`](#fn-cic_expo_do_save).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_save" hash="21197dc1c5">
-<Summary>Saves an Expo's details, then makes everything that depends on them follow: the Expo Schedule moves to a new date, its Review Event follows, and the people affected are emailed. It tells staff what moved and which deadlines changed.</Summary>
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_save" hash="0e86d0234b">
+<Summary>Saves an Expo's details, then makes everything that depends on them follow: the Expo Schedule moves to a new date, its Review Event follows, and the people affected are emailed. It tells staff what moved and which deadlines changed, and fires the action `cic_expo_saved` with the Expo before and after.</Summary>
 
 **When it runs.** When staff press Save details on one Expo's screen: [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `save_expo`.
 
@@ -146,12 +146,13 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/), [Dates]
   <Step lines="43-49">If the day or the hours changed, any Schedule Entries now outside the Expo's hours are listed by title and time, with a reminder to move them in the Expo Schedule if they should.</Step>
   <Step lines="50-52">If the Expo is Published and its day or hours changed, every Expo Attendee is emailed the new time with an updated calendar file, by `cic_expo_attend_moved_mail` in `notify.php`.</Step>
   <Step lines="53-59">The message's notes: how many Schedule Entries moved, and each deadline that changed, with its new date at 11:59 pm.</Step>
-  <Step lines="60-61">"Saved." with the notes, as a warning when there is one.</Step>
+  <Step lines="60-61">Forgets the Expos this request remembered (`cic_expo_memo_reset`, in `expos.php`), so the Expo is read fresh, and fires the action `cic_expo_saved` with the Expo's ID, `$was` (the Expo just before this save, read under the lock) and the Expo as it is now. The Relationships module listens with [`cic_plan_on_expo_saved`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_on_expo_saved), which moves the Expo's plan to its new day and ticks the steps whose check is met.</Step>
+  <Step lines="62-63">"Saved." with the notes, as a warning when there is one.</Step>
 </Walkthrough>
 
-**If you changed this.** Saving the details is the riskiest button on the screen: it can move the whole day, its Review Event and its bookings, and email everyone. The end-to-end tests in `28-expo-program` ("moving the Expo by 7 days moves every entry to the same time of day", "new hours leave the entries where they are and warn about those outside"), `26-expo-attendees` ("moving the Expo moves the review and its bookings") and `30-expo-after` ("saving the details takes the Expo’s lock, and keeps the day-before milestone") cover it.
+**If you changed this.** Saving the details is the riskiest button on the screen: it can move the whole day, its Review Event and its bookings, and email everyone. The end-to-end tests in `28-expo-program` ("moving the Expo by 7 days moves every entry to the same time of day", "new hours leave the entries where they are and warn about those outside"), `26-expo-attendees` ("moving the Expo moves the review and its bookings") and `30-expo-after` ("saving the details takes the Expo’s lock, and keeps the day-before milestone") cover it. `46-event-plans` ("moving an Expo’s date moves its open steps") saves through it and checks the plan followed; the plans that follow checks in `dev/checks.php` read that `cic_expo_saved` fires after the lock and a memo reset.
 
-**Related.** Uses [`cic_expo_details_in`](#fn-cic_expo_details_in), [`cic_expo_item_times`](#fn-cic_expo_item_times), [`cic_expo_error_text`](#fn-cic_expo_error_text) and functions in `expos.php`, `schedule.php`, `program.php`, `review.php`, `notify.php`, `attendees.php` and `pitches.php`. Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
+**Related.** Uses [`cic_expo_details_in`](#fn-cic_expo_details_in), [`cic_expo_item_times`](#fn-cic_expo_item_times), [`cic_expo_error_text`](#fn-cic_expo_error_text) and functions in `expos.php`, `schedule.php`, `program.php`, `review.php`, `notify.php`, `attendees.php` and `pitches.php`. Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions). Fires `cic_expo_saved`, heard by [`cic_plan_on_expo_saved`](/codebase/careers-industry-core/inc/relationships/plan-follow/#fn-cic_plan_on_expo_saved) (and by [`cic_plan_expo_created`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_expo_created), which does nothing for an Expo that already existed).
 </Function>
 
 <Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_unpast" hash="5c32d2e6c8">

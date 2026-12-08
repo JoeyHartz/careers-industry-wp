@@ -281,7 +281,8 @@
    "cic_plan_event_day",
    "cic_plan_due",
    "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
-   "careers-industry-core/inc/relationships/tasks.php#cic_task_add"
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_add",
+   "careers-industry-core/inc/relationships/plan-follow.php#cic_plan_verify"
   ],
   "writes": [
    {

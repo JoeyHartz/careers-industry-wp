@@ -385,6 +385,11 @@
     "kind": "post-meta",
     "name": "cic_task_done_by",
     "note": "set on finishing, removed on reopening"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_task_auto",
+    "note": "removed on a reopen"
    }
   ],
   "assumes": [

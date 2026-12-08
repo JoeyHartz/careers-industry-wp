@@ -129,6 +129,11 @@
     "kind": "email",
     "name": "event_changed",
     "note": "queued (`cic_email_queue`) to each person signed up at the new start with a valid email, only when `cic_event_change_mails` says so and the Event has no booking"
+   },
+   {
+    "kind": "event",
+    "name": "cic_event_saved",
+    "note": "last, however it ends: $id, $old and cic_event_facts read again"
    }
   ],
   "assumes": [
