@@ -225,7 +225,7 @@
    {
     "kind": "call",
     "name": "careers-industry-core/inc/accounts/core.php",
-    "note": "the cic_acct_daily closure, after cic_task_tick"
+    "note": "the cic_acct_daily closure, before cic_task_tick"
    },
    {
     "kind": "call",

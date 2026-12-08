@@ -544,7 +544,7 @@ add_action(
 );
 add_action( 'cic_acct_mailq', 'cic_mailq_run' );
 
-/** Daily: event reminders, senior reminders, Review reminders, the staff task emails, the plan steps that tick themselves, and retention (declined requests, logs and sent mail after 90 days). */
+/** Daily: event reminders, senior reminders, Review reminders, the plan steps that tick themselves (before the staff task emails, so a step just ticked isn't emailed), the staff task emails, and retention (declined requests, logs and sent mail after 90 days). */
 add_action(
 	'cic_acct_daily',
 	function () {
@@ -557,11 +557,11 @@ add_action(
 		if ( function_exists( 'cic_rev_remind' ) ) {
 			cic_rev_remind();
 		}
+		if ( function_exists( 'cic_plan_tick' ) ) { // first, so a plan step it ticks isn't emailed as due or overdue this run
+			cic_plan_tick( time() );
+		}
 		if ( function_exists( 'cic_task_tick' ) ) {
 			cic_task_tick( time() );
-		}
-		if ( function_exists( 'cic_plan_tick' ) ) {
-			cic_plan_tick( time() );
 		}
 		cic_acct_retention();
 	}

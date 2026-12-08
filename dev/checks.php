@@ -4633,7 +4633,7 @@ check( 'plan follow: cic_expo_do_save fires cic_expo_saved with the Expo read ag
 $pfAct = fn_body( "$core/expo/registrations.php", 'cic_expo_reg_act' );
 check( 'plan follow: cic_expo_reg_act fires cic_expo_reg_changed after the status is written', in_order( strpos( $pfAct, '$wpdb->update(' ), strpos( $pfAct, "do_action( 'cic_expo_reg_changed', (int) \$out['expo_id'] );" ) ) );
 $pfDaily = block( (string) file_get_contents( "$core/accounts/core.php" ), "'cic_acct_daily',\n\tfunction" );
-check( 'plan follow: the daily run calls cic_plan_tick( time() ) after cic_task_tick, guarded by function_exists', in_order( strpos( $pfDaily, 'cic_task_tick( time() );' ), strpos( $pfDaily, "if ( function_exists( 'cic_plan_tick' ) ) {" ), strpos( $pfDaily, 'cic_plan_tick( time() );' ) ) );
+check( 'plan follow: the daily run calls cic_plan_tick( time() ) before cic_task_tick, guarded by function_exists, so a step it ticks is not emailed that run', in_order( strpos( $pfDaily, "if ( function_exists( 'cic_plan_tick' ) ) {" ), strpos( $pfDaily, 'cic_plan_tick( time() );' ), strpos( $pfDaily, "if ( function_exists( 'cic_task_tick' ) ) {" ), strpos( $pfDaily, 'cic_task_tick( time() );' ) ) );
 $pfVerify = is_file( $pfFile ) ? fn_body( $pfFile, 'cic_plan_verify' ) : '';
 check( 'plan follow: cic_plan_verify ticks through cic_task_update() as the site (by 0, $spawn false), then marks cic_task_auto', (bool) preg_match( "/cic_task_update\\( \\\$t, \\[ 'status' => 'done' \\], 0, false \\)/", $pfVerify ) && in_order( strpos( $pfVerify, 'cic_task_update(' ), strpos( $pfVerify, "update_post_meta( \$t, 'cic_task_auto', '1' );" ) ) );
 $pfMoved = is_file( $pfFile ) ? fn_body( $pfFile, 'cic_plan_moved' ) : '';
