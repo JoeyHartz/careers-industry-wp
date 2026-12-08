@@ -119,8 +119,8 @@ function relTaskDetail(t) {
     if (!box) return;
     if (btn) btn.setAttribute('aria-expanded', String(S.adding));
     if (!S.adding) { box.innerHTML = ''; return; }
-    var e = eventById(S.event), cancel = ' <button type="button" class="button" data-t="add-cancel">Cancel</button>';
-    box.innerHTML = relTaskForm({ event: S.event, eventName: e ? e.title : '', expo: S.expo, expoName: expoById(S.expo) ? expoById(S.expo).title : '' }, { form: 'task', id: 'cic-rel-t-new', me: R.me, staff: R.staff, events: R.events || [], expos: R.expos || [], submit: 'Add task', extra: cancel });
+    var e = eventById(S.event), x = expoById(S.expo), cancel = ' <button type="button" class="button" data-t="add-cancel">Cancel</button>';
+    box.innerHTML = relTaskForm({ event: S.event, eventName: e ? e.title : '', expo: S.expo, expoName: x ? x.title : '' }, { form: 'task', id: 'cic-rel-t-new', me: R.me, staff: R.staff, events: R.events || [], expos: R.expos || [], submit: 'Add task', extra: cancel });
     var f = $('form', box);
     if (f) relTaskRepeat(f);
   }
@@ -354,14 +354,22 @@ function relTaskDetail(t) {
     }
   };
 
-  /** Ticking a checklist item saves at once: the whole checklist goes to the task's route, then the list is drawn again with the focus back on the item. */
+  /**
+   * Ticking a checklist item saves at once: the whole checklist, read from the task's checkboxes as they are now, goes to the
+   * task's route, then the list is drawn again with the focus back on the item. The task's checkboxes are off while it saves.
+   */
   function tick(box) {
     var id = parseInt(box.getAttribute('data-check'), 10), i = parseInt(box.getAttribute('data-i'), 10);
     var t = S.open.concat(S.done).filter(function (x) { return x.id === id; })[0];
     if (!t || !t.checklist || !t.checklist[i]) return;
-    var list = t.checklist.map(function (c, n) { return { t: c.t, done: n === i ? box.checked : c.done }; });
+    var boxes = $$('[data-check="' + id + '"]');
+    var list = t.checklist.map(function (c, n) {
+      var b = boxes.filter(function (x) { return parseInt(x.getAttribute('data-i'), 10) === n; })[0];
+      return { t: c.t, done: b ? b.checked : c.done };
+    });
+    boxes.forEach(function (b) { b.disabled = true; });
     send(null, 'rel/tasks/' + id, 'POST', { checklist: list }).then(function (d) {
-      if (!d) { box.checked = !box.checked; return; }
+      if (!d) { box.checked = !box.checked; boxes.forEach(function (b) { b.disabled = false; }); return; }
       say('Saved.');
       load().then(function () { var b = $('[data-check="' + id + '"][data-i="' + i + '"]'); if (b) b.focus(); });
     });

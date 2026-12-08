@@ -910,7 +910,8 @@ test('a plan step in My tasks', async ({ page, request }) => {
   await login(page, 'admin');
   await givePermission(page);
   const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
-  const tpl = await threeSteps(request, 'Tasks', staff.id, { item: 'A' });
+  const bad = '<img src=x onerror=alert(1)>';
+  const tpl = await threeSteps(request, 'Tasks', staff.id, { item: bad, b: 'E2E Plan print badges ' + bad });
   const ev = await makeEvent(request, { title: 'Tasks', start: '2027-05-10' });
   await relOk(page, 'POST', 'plans', { template: tpl, event: ev }, 201);
 
@@ -923,13 +924,18 @@ test('a plan step in My tasks', async ({ page, request }) => {
   await expect(link).toHaveAttribute('href', 'https://example.com/rooms');
 
   const badges = page.locator('li.cic-rel-p__task', { hasText: 'E2E Plan print badges' });
-  await expect(badges.getByLabel('A', { exact: true })).not.toBeChecked();
-  await badges.getByLabel('A', { exact: true }).check();
+  await expect(badges).toContainText(bad);
+  await expect(page.locator('#cic-rel-tasks img')).toHaveCount(0);
+  await expect(badges.getByLabel(bad, { exact: true })).not.toBeChecked();
+  // two ticks in a row, without waiting for the list to be drawn again: both stay
+  await badges.getByLabel(bad, { exact: true }).check();
+  await badges.getByLabel('B', { exact: true }).check();
   await expect(page.locator('#cic-rel-t-status')).toHaveText('Saved.');
   await page.reload();
   const again = page.locator('li.cic-rel-p__task', { hasText: 'E2E Plan print badges' });
-  await expect(again.getByLabel('A', { exact: true })).toBeChecked();
-  await expect(again.getByLabel('B', { exact: true })).not.toBeChecked();
+  await expect(again.getByLabel(bad, { exact: true })).toBeChecked();
+  await expect(again.getByLabel('B', { exact: true })).toBeChecked();
+  await expect(page.locator('#cic-rel-tasks img')).toHaveCount(0);
 });
 
 test('an Expo’s tasks in My tasks', async ({ page, request }) => {
