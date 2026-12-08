@@ -163,3 +163,30 @@ test('the styles are in the editor, a marquee list moves, and people who turn mo
     await drop(page, pg);
   }
 });
+
+test('headings have no italic accent: a saved <i> in a heading is dropped, and an italic word in a Rising headline stays upright', async ({ page, browser, baseURL }) => {
+  await admin(page);
+  const attrs = JSON.stringify({ s: 'home.path', t: { 'Home|The path, year by year › Heading': 'The path,<br><i>year by year.</i>' } }).replace(/--/g, '\\u002d\\u002d').replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+  const sec = await makePage(page, '<!-- wp:ci/section ' + attrs + ' /-->');
+  const rising = await makePage(page, '<!-- wp:heading {"level":2,"className":"is-style-rising"} -->\n<h2 class="wp-block-heading is-style-rising">Get <em>feedback</em> on <i>your</i> work</h2>\n<!-- /wp:heading -->');
+  try {
+    const v = await (await browser.newContext({ baseURL, viewport: { width: 1280, height: 900 } })).newPage();
+    const errs = watchErrors(v);
+    await v.goto(sec.link);
+    const hd = v.locator('.path-aside h2').first();
+    await expect(hd).toContainText('year by year.');
+    await expect(hd).not.toContainText('<i>');
+    expect(await hd.locator('i, em').count()).toBe(0);
+    expect(await hd.evaluate((h) => getComputedStyle(h).fontStyle)).toBe('normal');
+    await v.goto(rising.link);
+    const h2 = v.locator('h2.is-style-rising');
+    await expect(h2).toContainText('Get feedback on your work');
+    for (const w of ['em', 'i']) expect(await h2.locator(w).evaluate((e) => getComputedStyle(e).fontStyle)).toBe('normal');
+    expect(await h2.locator('.swash').count()).toBe(0);
+    expect(errs).toEqual([]);
+    await v.context().close();
+  } finally {
+    await drop(page, sec);
+    await drop(page, rising);
+  }
+});

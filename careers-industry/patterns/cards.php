@@ -12,7 +12,7 @@
 <div class="wp-block-group alignwide is-style-section"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">What you can do</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-section"} -->
-<h2 class="wp-block-heading is-style-section">Three ways <em>in</em></h2>
+<h2 class="wp-block-heading is-style-section">Three ways in</h2>
 <!-- /wp:heading --><!-- wp:columns {"align":"wide"} -->
 <div class="wp-block-columns alignwide"><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:group {"className":"is-style-card","layout":{"type":"flex","orientation":"vertical"}} -->

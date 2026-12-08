@@ -1,0 +1,19 @@
+---
+title: voice-baseline.json
+description: The wording defaults that still break the voice guide, grouped by rule. The voice check allows these and fails on any other. Each task that fixes one removes it here.
+source: dev/voice-baseline.json
+---
+
+import Term from '../../../../../components/Term.astro';
+
+## What this file is for
+
+[`dev/voice.php`](/codebase/checking-and-shipping/dev/voice/) finds every wording default that breaks `docs/voice.md`. Some of those are not fixed yet. This <Term k="file">file</Term> lists them, so `php dev/checks.php` can pass today and still fail on any new problem.
+
+It is <Term k="json">JSON</Term>: one list for each rule (`staff`, `tba`, `tick`, `emdash`, `accent`, `caps`, `time`, `phone`, `thanks`, `dorm`), each holding the keys (`Group|Label`) of the defaults that break that rule. It holds no code, so this page has no Functions section.
+
+## Where it fits
+
+- `dev/checks.php` reads it and fails when a default breaks a rule that isn't listed here (a new problem).
+- It also fails when a listed default no longer breaks the rule, with the message "fixed, remove from dev/voice-baseline.json". So the file only shrinks: the task that rewrites a default deletes its entry.
+- Changing how headings are drawn does not touch it: the `accent` list is about the defaults written in the code, which keep their `<i>` until the page's wording is rewritten.

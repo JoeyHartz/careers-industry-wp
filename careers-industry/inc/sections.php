@@ -288,6 +288,7 @@ function ci_clean_t( $t ) {
 				$out[ $k ] = $u;
 			} continue; }
 		$c = ci_text_clean( $v, $f[ $k ]['html'], $f[ $k ]['d'] );
+		$c = $f[ $k ]['h'] ? ci_text_unitalic( $c ) : $c;
 		if ( $c !== null && gettype( $c ) === gettype( $f[ $k ]['d'] ) ) {
 			$out[ $k ] = $c;
 		}

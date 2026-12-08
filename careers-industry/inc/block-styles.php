@@ -29,7 +29,7 @@ const CI_BLOCK_STYLES = [
 		'section'    => 'Section',
 		'aside'      => 'Aside',
 		'card-title' => 'Card title',
-		'accent'     => 'Orange italics',
+		'accent'     => 'Orange accent',
 		'outline'    => 'Outline',
 		'rising'     => 'Rising headline (moves)',
 	],

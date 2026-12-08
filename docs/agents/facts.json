@@ -84127,7 +84127,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "b84c2acd3e",
+   "pageHash": "95aa6ee2d3",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -84991,8 +84991,8 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.T",
    "page": "/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T",
-   "pageHash": "29c863c52c",
-   "summary": "Gives the wording for a key: the saved edit, made plain unless its default has tags, or the default. In the editor it is marked for editing in place.",
+   "pageHash": "c1a717f26b",
+   "summary": "Gives the wording for a key: the saved edit, with italic tags dropped for a heading and made plain unless its default has tags, or the default. In the editor it is marked for editing in place.",
    "hasFacts": true,
    "calls": [
     "careers-industry/assets/js/site.js#window.CI_SITE.raw",
@@ -85007,6 +85007,7 @@
     }
    ],
    "assumes": [
+    "A saved value for a key whose label (after the first `|`) holds `Heading`, `Headline` or `Eyebrow` has its `<i>`/`<em>` tags removed before anything else; `ci_text_save` and `ci_clean_t` do the same on the server (`ci_text_unitalic`).",
     "`tools/site-text.js` reads each call’s key and default from the source without running it, so each must be a plain value written in the call."
    ],
    "calledBy": [
@@ -94439,18 +94440,20 @@
    "file": "careers-industry/inc/sections.php",
    "name": "ci_clean_t",
    "page": "/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t",
-   "pageHash": "b5a90ba132",
+   "pageHash": "aa1ca87e25",
    "summary": "Cleans a section's wording: keeps only keys the site knows, each value cleaned for its kind of field, and drops the rest.",
    "hasFacts": true,
    "calls": [
     "careers-industry/inc/site-text.php#ci_text_fields",
     "careers-industry/inc/site-text.php#ci_text_clean",
+    "careers-industry/inc/site-text.php#ci_text_unitalic",
     "careers-industry/inc/guide-layout.php#ci_pg_added_key"
    ],
    "assumes": [
     "Keys that are not in the field list are dropped, except an added design type's example (`Portfolio guide|Example: <name>`), cleaned against the Product Design example and kept only when it has `stages`.",
     "`Text section|Button link` goes through `esc_url_raw` and is dropped when that leaves nothing.",
-    "Every other value is cleaned by `ci_text_clean` (simple HTML for a field whose default has HTML, plain text otherwise) and kept only when its PHP type matches the default's."
+    "Every other value is cleaned by `ci_text_clean` (simple HTML for a field whose default has HTML, plain text otherwise) and kept only when its PHP type matches the default's.",
+    "A value for a field the list marks `h` (heading, headline, eyebrow) also has its `<i>`/`<em>` tags removed by `ci_text_unitalic`."
    ],
    "calledBy": [
     "careers-industry/inc/convert.php#ci_conv_page",
@@ -95803,8 +95806,8 @@
    "file": "careers-industry/inc/site-text.php",
    "name": "ci_text_fields",
    "page": "/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields",
-   "pageHash": "9b98d059b7",
-   "summary": "Hands back every piece of wording staff can change: its default, its labels, and whether it takes HTML. It builds the list once per request.",
+   "pageHash": "398f894241",
+   "summary": "Hands back every piece of wording staff can change: its default, its labels, whether it takes HTML, and whether it is a heading (never italic). It builds the list once per request.",
    "hasFacts": true,
    "triggers": [
     {
@@ -95842,7 +95845,8 @@
    ],
    "assumes": [
     "Every field in `site-text.json` with a key `k` also has a default `d`; a field without `k` is skipped.",
-    "`html` is true for keys starting `Resume guide|` or `Resume|Section by section`, or when `ci_text_is_html` finds a tag or an entity in the default. `site.js` (`hasTag`) decides the same thing from tags only."
+    "`html` is true for keys starting `Resume guide|` or `Resume|Section by section`, or when `ci_text_is_html` finds a tag or an entity in the default. `site.js` (`hasTag`) decides the same thing from tags only.",
+    "`h` is true when the part of the key after the first `|` holds `Heading`, `Headline` or `Eyebrow` (any case). `site.js` `T()` makes the same test on the label."
    ],
    "calledBy": [
     "careers-industry/inc/convert-features.php#ci_conv_feature_framing",
@@ -95892,7 +95896,7 @@
    "file": "careers-industry/inc/site-text.php",
    "name": "ci_text_save",
    "page": "/codebase/careers-industry/inc/site-text-php/#fn-ci_text_save",
-   "pageHash": "17953d2b9a",
+   "pageHash": "e1b8fbb1c2",
    "summary": "Saves changes to wording in `ci_site_text`, after cleaning each one, and keeps the last five versions of each changed field. It hands back how many fields changed.",
    "hasFacts": true,
    "triggers": [
@@ -95910,7 +95914,8 @@
    "calls": [
     "careers-industry/inc/site-text.php#ci_text_fields",
     "careers-industry/inc/site-text.php#ci_text_saved",
-    "careers-industry/inc/site-text.php#ci_text_clean"
+    "careers-industry/inc/site-text.php#ci_text_clean",
+    "careers-industry/inc/site-text.php#ci_text_unitalic"
    ],
    "reads": [
     {
@@ -95943,7 +95948,8 @@
    "assumes": [
     "The caller has checked the capability and the nonce; this function checks neither.",
     "`null`, or a value equal to the default, removes the saved value. A change whose cleaned value is `null` or of another PHP type than the default is skipped.",
-    "Both options are written only when at least one field changed."
+    "Both options are written only when at least one field changed.",
+    "A value for a field marked `h` has its `<i>`/`<em>` tags removed after cleaning, so an edit can't bring back an italic accent."
    ]
   },
   "careers-industry/inc/site-text.php#ci_text_saved": {
@@ -95997,6 +96003,25 @@
    ],
    "assumes": [
     "PURE. True when the part of the key before the first `|` is `Not found` or `Messages`; a key with no `|` is false."
+   ]
+  },
+  "careers-industry/inc/site-text.php#ci_text_unitalic": {
+   "file": "careers-industry/inc/site-text.php",
+   "name": "ci_text_unitalic",
+   "page": "/codebase/careers-industry/inc/site-text-php/#fn-ci_text_unitalic",
+   "pageHash": "b465331fde",
+   "summary": "Takes the italic tags (`<i>`, `<em>`) out of some wording and keeps the words. For a list, it does so for every item.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/inc/site-text.php#ci_text_unitalic"
+   ],
+   "assumes": [
+    "PURE. A string loses every `<i>`, `</i>`, `<em>` and `</em>` tag (an opening tag may carry attributes) and keeps the text between them; an array is treated item by item at any depth; anything else comes back as it is."
+   ],
+   "calledBy": [
+    "careers-industry/inc/sections.php#ci_clean_t",
+    "careers-industry/inc/site-text.php#ci_text_save",
+    "careers-industry/inc/site-text.php#ci_text_unitalic"
    ]
   },
   "careers-industry/inc/snapshot.php#ci_snapshot_can": {
@@ -97978,6 +98003,30 @@
    "assumes": [
     "`$GLOBALS['wpdb']` is the P3 stand-in, with `next` and `rows`."
    ]
+  },
+  "dev/voice.php#ci_voice_problems": {
+   "file": "dev/voice.php",
+   "name": "ci_voice_problems",
+   "page": "/codebase/checking-and-shipping/dev/voice/#fn-ci_voice_problems",
+   "pageHash": "58cca2597a",
+   "summary": "Says which voice rules each wording field breaks, as a list of keys, each with the names of the rules it breaks.",
+   "hasFacts": false
+  },
+  "dev/voice.php#ci_voice_step_heads": {
+   "file": "dev/voice.php",
+   "name": "ci_voice_step_heads",
+   "page": "/codebase/checking-and-shipping/dev/voice/#fn-ci_voice_step_heads",
+   "pageHash": "3e0c03f0ba",
+   "summary": "Collects the `h` (heading) of every guide step inside a default, at any depth.",
+   "hasFacts": false
+  },
+  "dev/voice.php#ci_voice_texts": {
+   "file": "dev/voice.php",
+   "name": "ci_voice_texts",
+   "page": "/codebase/checking-and-shipping/dev/voice/#fn-ci_voice_texts",
+   "pageHash": "582bf3e39b",
+   "summary": "Collects every piece of text inside a default, whether the default is a string, a list or nested lists, in order.",
+   "hasFacts": false
   },
   "dev/wp_shim.php#WP_Error::__construct": {
    "file": "dev/wp_shim.php",
@@ -118354,7 +118403,7 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "b84c2acd3e",
+   "hash": "95aa6ee2d3",
    "kind": "dead-code",
    "status": "open",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -118394,7 +118443,7 @@
   {
    "id": "site-text-history-never-read",
    "unit": "careers-industry/inc/site-text.php#ci_text_save",
-   "hash": "17953d2b9a",
+   "hash": "e1b8fbb1c2",
    "kind": "dead-code",
    "status": "open",
    "summary": "Each save keeps the last five earlier values of a field, with the time and the editor's display name, in the option `ci_site_text_hist`, but nothing in the theme, the plugin or the tests ever reads it, and nothing removes it (the plugin's privacy eraser and uninstall wipe cover only its own `cic_` data).",
@@ -118444,7 +118493,7 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "b84c2acd3e",
+   "hash": "95aa6ee2d3",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",
@@ -119124,7 +119173,7 @@
   {
    "id": "text-save-drops-header-footer-keys",
    "unit": "careers-industry/inc/site-text.php#ci_text_save",
-   "hash": "17953d2b9a",
+   "hash": "e1b8fbb1c2",
    "kind": "bug",
    "status": "fixed",
    "summary": "Any save on the Site messages screen that changes a field rewrites `ci_site_text` from `ci_text_saved()`, which keeps only keys in the field list, so it deletes the old `Header & footer|…` wording that `parts.php` deliberately leaves in the option for header and footer blocks placed straight in templates customized before 1.24.",

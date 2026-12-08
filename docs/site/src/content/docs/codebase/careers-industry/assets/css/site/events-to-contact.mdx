@@ -44,7 +44,7 @@ Read [About site.css](/codebase/careers-industry/assets/css/site/) for `var()`, 
 
 ### Portfolio
 
-- **`.promo`** is the orange "get feedback" box on the portfolio and resume pages, with a large line (`strong`) whose italic words are light.
+- **`.promo`** is the orange "get feedback" box on the portfolio and resume pages, with a large line (`strong`) whose `i` words are light and upright.
 - The other rules under this comment style things nothing prints today: `.ptabs` (a row of tabs with a sliding bar), `.guide` with `.gl` (a large letter beside a numbered list), `.checklist` and `.check` (tick boxes drawn with an <Term k="svg">SVG</Term> tick), and `.ring` (a round progress ring). The guides now have their own styles in [`guide.css`](/codebase/careers-industry/assets/css/guide/).
 
 ### Advising
@@ -54,7 +54,7 @@ Read [About site.css](/codebase/careers-industry/assets/css/site/) for `var()`, 
 - **`.slots-wrap`** lets the week scroll sideways on a narrow screen, and **`.slots`** is the week itself: five columns, at least 560 pixels in all. It fades up when drawn. Each `.col` is a day, with its name (`b`) over a 2-pixel line.
 - **`.slot`** is one time, a pill. Pointing at it darkens its edge. The chosen time (`aria-pressed="true"`) fills orange and bounces once (`pop`). A time that can't be chosen (`[disabled]`) is struck through and greyed.
 - **`.confirm-bar`** is the row under the form with the send button and a summary of the chosen time. The contact page's meeting form uses it too.
-- **`.done`** is the message that takes the form's place once a request is sent ("Request sent."), with a huge heading (up to 140 pixels) whose italics are orange. The contact page uses it after a message or meeting request, and `account.js` after a sign-in.
+- **`.done`** is the message that takes the form's place once a request is sent ("Request sent."), with a huge heading (up to 140 pixels) whose `i` words are orange and upright. The contact page uses it after a message or meeting request, and `account.js` after a sign-in.
 
 ### Outcomes
 

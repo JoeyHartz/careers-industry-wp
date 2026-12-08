@@ -56,12 +56,12 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
 
 ## Functions
 
-<Function file="careers-industry/inc/site-text.php" name="ci_text_fields" hash="9b98d059b7">
-<Summary>Hands back every piece of wording staff can change: its default, its labels, and whether it takes HTML. It builds the list once per request.</Summary>
+<Function file="careers-industry/inc/site-text.php" name="ci_text_fields" hash="398f894241">
+<Summary>Hands back every piece of wording staff can change: its default, its labels, whether it takes HTML, and whether it is a heading (never italic). It builds the list once per request.</Summary>
 
 **When it runs.** Whenever code needs to know which wording exists. [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t) asks it for every section it cleans. The block editor's code in `sections.php` asks it for the editor's list of fields. [`ci_view_to_sections`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_view_to_sections), [`ci_page_intro`](/codebase/careers-industry/inc/sections/intro-and-excerpt/#fn-ci_page_intro), [`ci_conv_wording`](/codebase/careers-industry/inc/convert/#fn-ci_conv_wording), [`ci_conv_feature_framing`](/codebase/careers-industry/inc/convert-features/#fn-ci_conv_feature_framing) and [`ci_pat_wording`](/codebase/careers-industry/inc/section-patterns/#fn-ci_pat_wording) read defaults from it. In this file, [`ci_text_saved`](#fn-ci_text_saved), [`ci_text_save`](#fn-ci_text_save), [`ci_footer_page`](#fn-ci_footer_page) and the `admin_init` code ask it too.
 
-**What goes in / what comes out.** Nothing goes in. It hands back an array with one entry per key. Each holds `d`, the default; `m`, the labels or help the editor shows (a list's column names, or a note like "One per line"), or `null`; and `html`, a <Term k="boolean">boolean</Term> that says whether the field takes HTML.
+**What goes in / what comes out.** Nothing goes in. It hands back an array with one entry per key. Each holds `d`, the default; `m`, the labels or help the editor shows (a list's column names, or a note like "One per line"), or `null`; `html`, a <Term k="boolean">boolean</Term> that says whether the field takes HTML, and `h`, a boolean that is true when the part of the key after `|` holds "Heading", "Headline" or "Eyebrow" (any case).
 
 <Walkthrough file="careers-industry/inc/site-text.php" name="ci_text_fields">
   <Step lines="1">The name. It takes nothing.</Step>
@@ -69,13 +69,32 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
   <Step lines="6-7">Starts an empty list, then goes through the `fields` in `site-text.json`, which [`ci_sections_json`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_sections_json) has read.</Step>
   <Step lines="8-10">Skips an entry with no key.</Step>
   <Step lines="11-12">`$rich` is true for the resume guide's wording: keys that start with `Resume guide|` or `Resume|Section by section`. Staff can add bold, italic and links there even where the default has none.</Step>
-  <Step lines="13-17">Adds the field under its key: the default, the labels (`?? null` when there are none), and `html`, which is true for the resume guide's wording or when [`ci_text_is_html`](#fn-ci_text_is_html) finds HTML in the default.</Step>
-  <Step lines="18-20">After the last field, it hands back the list.</Step>
+  <Step lines="13-18">Adds the field under its key: the default, the labels (`?? null` when there are none), `html`, which is true for the resume guide's wording or when [`ci_text_is_html`](#fn-ci_text_is_html) finds HTML in the default, and `h`, which marks a heading, headline or eyebrow field. [`ci_text_save`](#fn-ci_text_save) and `ci_clean_t` strip italic tags from those.</Step>
+  <Step lines="19-21">After the last field, it hands back the list.</Step>
 </Walkthrough>
 
 **If you changed this.** A field marked HTML keeps simple tags when it is saved, and a plain one loses every tag, so changing how `html` is decided changes what staff's saved wording keeps from then on. Wording already saved keeps its old cleaning until it is saved again, and each page's cleaned wording is kept in the <Term k="post-meta">post meta</Term> `_ci_blocks_cache` until the page, the theme's version or `site-text.json` changes. The browser makes the same choice on its own (`hasTag` in `site.js`), so change both together.
 
 **Related.** Uses [`ci_sections_json`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_sections_json) and [`ci_text_is_html`](#fn-ci_text_is_html). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry/inc/site-text.php" name="ci_text_unitalic" hash="b465331fde">
+<Summary>Takes the italic tags (`<i>`, `<em>`) out of some wording and keeps the words. For a list, it does so for every item.</Summary>
+
+**When it runs.** [`ci_text_save`](#fn-ci_text_save) and [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t) call it for a field [`ci_text_fields`](#fn-ci_text_fields) marks as a heading, headline or eyebrow, after the value is cleaned. It calls itself for each item of a list.
+
+**What goes in / what comes out.** A cleaned value: a <Term k="string">string</Term>, a list or anything else. A string comes back without its `<i>`, `</i>`, `<em>` and `</em>` tags (an opening tag may carry a class), a list comes back with each item treated the same way, and anything else comes back as it is.
+
+<Walkthrough file="careers-industry/inc/site-text.php" name="ci_text_unitalic">
+  <Step lines="1">The name and the value.</Step>
+  <Step lines="2-4">For a string, a <Term k="regular-expression">regular expression</Term> removes each opening or closing `i` or `em` tag. `preg_replace` leaves the words between them.</Step>
+  <Step lines="5-7">For a list, `array_map` runs this function on each item.</Step>
+  <Step lines="8-9">Anything else is handed back unchanged.</Step>
+</Walkthrough>
+
+**If you changed this.** Headings have no italic accent, so a saved value must never bring one back. `T()` in `site.js` removes the same tags when it draws a saved heading, so change both together. Pages saved before this still hold their old tags until they are saved again; the CSS draws those upright.
+
+**Related.** Called by [`ci_text_save`](#fn-ci_text_save) and [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t). Calls nothing but itself.
 </Function>
 
 <Function file="careers-industry/inc/site-text.php" name="ci_text_is_html" hash="989dda108e">
@@ -200,7 +219,7 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
 **Related.** Uses [`ci_text_allowed_html`](#fn-ci_text_allowed_html) and [`ci_text_plain`](#fn-ci_text_plain). Called by [`ci_text_save`](#fn-ci_text_save), [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t), [`ci_clean_step`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_step), and itself.
 </Function>
 
-<Function file="careers-industry/inc/site-text.php" name="ci_text_save" hash="17953d2b9a">
+<Function file="careers-industry/inc/site-text.php" name="ci_text_save" hash="e1b8fbb1c2">
 <Summary>Saves changes to wording in `ci_site_text`, after cleaning each one, and keeps the last five versions of each changed field. It hands back how many fields changed.</Summary>
 
 **When it runs.** Only from this file's `admin_init` code, when staff press Save or "Back to the original" on the Site messages screen. The end-to-end <Term k="test">test</Term> [`tests/e2e/specs/09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) saves wording there and checks it shows on the site.
@@ -211,20 +230,20 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
   <Step lines="1">The name, and `array $changes`: PHP stops if it isn't given an array.</Step>
   <Step lines="2-6">The list of fields, the saved wording, the earlier versions from `ci_site_text_hist`, a count starting at 0, and the name of the person saving.</Step>
   <Step lines="7-11">For each change, it skips a key that isn't in the list, and keeps the field's facts in `$f`.</Step>
-  <Step lines="12-17">A new value is cleaned with [`ci_text_clean`](#fn-ci_text_clean). If that leaves nothing usable, or the value's type differs from the default's (text where a list belongs), the change is skipped.</Step>
-  <Step lines="18">`$was` is the wording shown before: the saved value, or the default.</Step>
-  <Step lines="19-22">Going back to the default (`null`, or the default itself): if nothing was saved, there's nothing to do. Otherwise the saved value is removed.</Step>
-  <Step lines="23-24">The same as what's shown now: nothing to do.</Step>
-  <Step lines="25-27">Anything else is saved under the key.</Step>
-  <Step lines="28-37">Adds the wording shown before to the front of the field's history, with the time and the person's name, and keeps only the newest five.</Step>
-  <Step lines="38-39">Counts the change.</Step>
-  <Step lines="40-45">If anything changed, it writes both options. Into `ci_site_text` go the saved wording and, read again from the option, the old `Header & footer|…` keys that are not in the list of wording: header and footer blocks placed straight in a template customized before 1.24 still read them, through `ci_part_text` in [`parts.php`](/codebase/careers-industry/inc/parts/). `ci_site_text` is autoloaded (`true`): WordPress reads it with its other settings at the start of every request, because every page view needs the messages. The history is not.</Step>
-  <Step lines="46-47">Hands back the count.</Step>
+  <Step lines="12-17">A new value is cleaned with [`ci_text_clean`](#fn-ci_text_clean). If that leaves nothing usable, or the value's type differs from the default's (text where a list belongs), the change is skipped. A heading, headline or eyebrow field (`h` in the field list) then loses any `<i>` or `<em>` tags, through [`ci_text_unitalic`](#fn-ci_text_unitalic), and keeps the words.</Step>
+  <Step lines="19">`$was` is the wording shown before: the saved value, or the default.</Step>
+  <Step lines="20-23">Going back to the default (`null`, or the default itself): if nothing was saved, there's nothing to do. Otherwise the saved value is removed.</Step>
+  <Step lines="24-25">The same as what's shown now: nothing to do.</Step>
+  <Step lines="26-28">Anything else is saved under the key.</Step>
+  <Step lines="29-38">Adds the wording shown before to the front of the field's history, with the time and the person's name, and keeps only the newest five.</Step>
+  <Step lines="39-40">Counts the change.</Step>
+  <Step lines="41-46">If anything changed, it writes both options. Into `ci_site_text` go the saved wording and, read again from the option, the old `Header & footer|…` keys that are not in the list of wording: header and footer blocks placed straight in a template customized before 1.24 still read them, through `ci_part_text` in [`parts.php`](/codebase/careers-industry/inc/parts/). `ci_site_text` is autoloaded (`true`): WordPress reads it with its other settings at the start of every request, because every page view needs the messages. The history is not.</Step>
+  <Step lines="47-48">Hands back the count.</Step>
 </Walkthrough>
 
 **If you changed this.** Visitors see the new messages on their next page view: `sections.php` puts the saved `Messages|…` wording into `window.CI.text` on every page, and `site.js` uses it over the defaults. The page-not-found page reads it through [`ci_t`](#fn-ci_t). Because it starts from [`ci_text_saved`](#fn-ci_text_saved), every save that changes a field drops the saved keys that are not in the list of wording, except the old `Header & footer|…` wording, which it puts back. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks both. The history in `ci_site_text_hist` is written here but nothing in the theme or plugin reads it or shows it. This function does no checks of its own: the `admin_init` code checks the capability and the nonce before it calls it.
 
-**Related.** Uses [`ci_text_fields`](#fn-ci_text_fields), [`ci_text_saved`](#fn-ci_text_saved) and [`ci_text_clean`](#fn-ci_text_clean). Called only by this file's `admin_init` code.
+**Related.** Uses [`ci_text_fields`](#fn-ci_text_fields), [`ci_text_saved`](#fn-ci_text_saved), [`ci_text_clean`](#fn-ci_text_clean) and [`ci_text_unitalic`](#fn-ci_text_unitalic). Called only by this file's `admin_init` code.
 </Function>
 
 <Function file="careers-industry/inc/site-text.php" name="ci_text_sitewide" hash="0d2494ebcd">

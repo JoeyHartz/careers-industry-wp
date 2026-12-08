@@ -84,7 +84,8 @@ window.CI_SITE = function (CI_IN) {
     if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (x) { o[x] = plainDeep(v[x]); }); return o; }
     return v;
   }
-  function T(k, d) { var v = raw(k, d); if (typeof v !== 'string') return d; return mark(hasTag(d, k) ? v : plain(v), k, null, d); }
+  // Headings, headlines and eyebrows are never italic: a saved <i> or <em> goes and its words stay (as ci_text_unitalic() does when it is saved)
+  function T(k, d) { var v = raw(k, d); if (typeof v !== 'string') return d; if (v !== d && /Heading|Headline|Eyebrow/i.test(k.split('|').slice(1).join('|'))) v = v.replace(/<\/?(?:i|em)(?:\s[^>]*)?>/gi, ''); return mark(hasTag(d, k) ? v : plain(v), k, null, d); }
   function TR(k, d) { var v = raw(k, d); return typeof v === 'string' ? (hasTag(d, k) || /^(https?:|mailto:|#|\/)/.test(d) ? v : plain(v)) : d; }
   function TD(k, d) { var v = raw(k, d); v = (Array.isArray(d) ? Array.isArray(v) : typeof v === typeof d) ? v : d; if (v !== d && !hasTag(d, k)) v = plainDeep(v); return EDIT && CI.mark ? markDeep(v, k, [], d) : v; }
   var DAY = 86400000;
@@ -1244,7 +1245,7 @@ window.CI_SITE = function (CI_IN) {
   var PLACEHOLDER_RE = /\/assets\/patterns\/placeholder\.svg/;
   function setupMotion(root) {
     if (!root || root.hasAttribute('data-motion')) return; root.setAttribute('data-motion', '');
-    // rising headline: each line (split at line breaks) rises; bold lines heavy, italic lines orange with the swash
+    // rising headline: each line (split at line breaks) rises; bold lines heavy, a line wrapped in <i>/<em> orange with the swash (upright: CSS)
     $$('h1.is-style-rising, h2.is-style-rising, h3.is-style-rising, .ci-hero h1', root).forEach(function (h) {
       var lines = h.innerHTML.split(/<br\s*\/?>/i);
       h.innerHTML = lines.map(function (l, k) {

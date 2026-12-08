@@ -46,6 +46,7 @@ Cleans a section's wording: keeps only keys the site knows, each value cleaned f
 - Calls:
   - `careers-industry/inc/site-text.php#ci_text_fields`
   - `careers-industry/inc/site-text.php#ci_text_clean`
+  - `careers-industry/inc/site-text.php#ci_text_unitalic`
   - `careers-industry/inc/guide-layout.php#ci_pg_added_key`
 - Called by:
   - `careers-industry/inc/convert.php#ci_conv_page`
@@ -55,6 +56,7 @@ Cleans a section's wording: keeps only keys the site knows, each value cleaned f
   - Keys that are not in the field list are dropped, except an added design type's example (`Portfolio guide|Example: <name>`), cleaned against the Product Design example and kept only when it has `stages`.
   - `Text section|Button link` goes through `esc_url_raw` and is dropped when that leaves nothing.
   - Every other value is cleaned by `ci_text_clean` (simple HTML for a field whose default has HTML, plain text otherwise) and kept only when its PHP type matches the default's.
+  - A value for a field the list marks `h` (heading, headline, eyebrow) also has its `<i>`/`<em>` tags removed by `ci_text_unitalic`.
 
 ## `ci_clean_step`
 

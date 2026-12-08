@@ -72,7 +72,7 @@ Each of these <Term k="selector">selectors</Term> is wrapped in `:where(…)`. T
 
 A selector inside `:where()` adds nothing to how strongly the rule holds. So any block style later in the file, or a section's own rule, wins over these base styles without needing to be more specific.
 
-The last rules of this part set `--ci-accent` on a block with a navy, lighter navy, deep, orange or tint background color, and make plain links inside such a block take its text color. `--ci-accent` is not a token from [`tokens.css`](/codebase/careers-industry/assets/css/tokens/): it is a value set on that block, and the eyebrows, big numbers and orange italics inside it read it. So an eyebrow on navy turns Illini Orange (a lighter orange in dark mode), and one on orange turns navy, with no rule of its own for each background.
+The last rules of this part set `--ci-accent` on a block with a navy, lighter navy, deep, orange or tint background color, and make plain links inside such a block take its text color. `--ci-accent` is not a token from [`tokens.css`](/codebase/careers-industry/assets/css/tokens/): it is a value set on that block, and the eyebrows, big numbers and orange accent words inside it read it. So an eyebrow on navy turns Illini Orange (a lighter orange in dark mode), and one on orange turns navy, with no rule of its own for each background.
 
 ### Block styles, block by block
 
@@ -82,7 +82,7 @@ The next parts hold the rules for most block styles in `CI_BLOCK_STYLES`, in the
 |---|---|---|---|
 | Buttons | `core/button` | `solid`, `hot`, `light`, `big`, `chip` | Every button becomes a pill with a 2-pixel border and an arrow that slides right when the pointer is over it. Navy, orange, light on navy, big (fills its row) and small chip versions. On a navy or orange block, the plain button follows the block's text color. |
 | Text | `core/paragraph` | `eyebrow`, `lede`, `muted`, `small`, `big-number` | Small spaced capitals above a heading, a larger opening paragraph, quieter text, smaller text, and a huge figure. A lede on navy or orange takes a color that stands out there. |
-| Headings | `core/heading` | `display`, `section`, `aside`, `card-title`, `outline`, `accent` | Very large, section-sized, side-heading and card sizes; letters drawn as outlines; italics in orange. |
+| Headings | `core/heading` | `display`, `section`, `aside`, `card-title`, `outline`, `accent` | Very large, section-sized, side-heading and card sizes; letters drawn as outlines; accent words in orange (upright, since `.wp-block-heading :is(i, em)` is `font-style: normal`). |
 | Sections and cards | `core/group` | `card`, `card-navy`, `card-orange`, `card-tint`, `callout`, `promo`, `navy-panel`, `band-navy`, `paper-2`, `shadow-offset`, `ruled`, `tile`, `lift`, `section` | White, navy, orange and tint cards and panels, a full-width navy band, a note, an orange shadow, a line on top, a ruled tile, a card that lifts when the pointer is over it, and a section with generous space above and below. Each colored one sets `--ci-accent`. |
 | Two-part section | `core/columns` | `split` | The first column, the heading, stays in place while the page scrolls past the second (`position: sticky`). Under 900 pixels wide, it scrolls normally. |
 | Lists | `core/list` | `rows`, `pills`, `numbered`, `checklist` | Ruled rows, rounded pills, big orange numbers made by a counter, and orange check boxes. |

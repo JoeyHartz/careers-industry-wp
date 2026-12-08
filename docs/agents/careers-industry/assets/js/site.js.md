@@ -3049,7 +3049,7 @@ Makes every string inside a list or object plain text.
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.T`
 - Page: `/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/site/site-text.mdx`)
 
-Gives the wording for a key: the saved edit, made plain unless its default has tags, or the default. In the editor it is marked for editing in place.
+Gives the wording for a key: the saved edit, with italic tags dropped for a heading and made plain unless its default has tags, or the default. In the editor it is marked for editing in place.
 
 - Calls:
   - `careers-industry/assets/js/site.js#window.CI_SITE.raw`
@@ -3149,6 +3149,7 @@ Gives the wording for a key: the saved edit, made plain unless its default has t
 - Reads:
   - global `TXO`
 - Assumes:
+  - A saved value for a key whose label (after the first `|`) holds `Heading`, `Headline` or `Eyebrow` has its `<i>`/`<em>` tags removed before anything else; `ci_text_save` and `ci_clean_t` do the same on the server (`ci_text_unitalic`).
   - `tools/site-text.js` reads each call’s key and default from the source without running it, so each must be a plain value written in the call.
 
 ## `window.CI_SITE.TR`

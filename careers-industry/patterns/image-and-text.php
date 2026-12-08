@@ -17,7 +17,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Featured</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-section"} -->
-<h2 class="wp-block-heading is-style-section">A project <em>worth seeing</em></h2>
+<h2 class="wp-block-heading is-style-section">A project worth seeing</h2>
 <!-- /wp:heading --><!-- wp:paragraph {"className":"is-style-lede"} -->
 <p class="is-style-lede">Tell the story behind the image in a couple of sentences.</p>
 <!-- /wp:paragraph --><!-- wp:buttons -->

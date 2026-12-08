@@ -3651,7 +3651,11 @@ check( 'a one-time notice is taken by one screen only: shown by the request whos
 
 // Group G fixes (theme): wording, menus, the guide, converting
 lift( "$theme/site-text.php", 'ci_text_clean' );
+lift( "$theme/site-text.php", 'ci_text_plain' );
+lift( "$theme/site-text.php", 'ci_text_unitalic' );
 check( 'site text: a list cleaned against a default with names reads no [0] (no warning), and keeps its items', [ 1, 2 ] === ci_text_clean( [ 1, 2 ], false, [ 'a' => 1 ] ) );
+check( 'site text: italics are dropped from a plain heading value, keeping the words', 'Get feedback' === ci_text_clean( 'Get <i>feedback</i>', false, 'Get feedback' ) );
+check( 'site text: italics are dropped from a heading that has tags, other tags stay', 'The path,<br>year by <b>year</b>.' === ci_text_unitalic( 'The path,<br><i>year by <b>year</b>.</i>' ) && [ 'a x', 'b' ] === ci_text_unitalic( [ 'a <em class="q">x</em>', 'b' ] ) );
 if ( ! defined( 'CI_THEME_DIR' ) ) {
 	define( 'CI_THEME_DIR', "$ROOT/careers-industry/" );
 }
@@ -3663,6 +3667,7 @@ lift( "$theme/sections.php", 'ci_sections_json' );
 foreach ( [ 'ci_text_fields', 'ci_text_is_html', 'ci_text_plain', 'ci_text_saved', 'ci_text_save' ] as $fnG ) {
 	lift( "$theme/site-text.php", $fnG );
 }
+check( 'site text: heading, headline and eyebrow fields are marked, others are not', ! empty( ci_text_fields()['Home|The path, year by year › Heading']['h'] ) && ! empty( ci_text_fields()['Home|Hero › Headline, line 1']['h'] ) && empty( ci_text_fields()['Home|Hero › Intro']['h'] ) );
 $kG = '';
 foreach ( ci_text_fields() as $k => $f ) {
 	if ( 0 === strpos( $k, 'Messages|' ) && is_string( $f['d'] ) && ! $f['html'] && ! preg_match( '#^(https?://|mailto:)#', $f['d'] ) ) {

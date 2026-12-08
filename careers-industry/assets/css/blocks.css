@@ -61,6 +61,7 @@ p.is-style-big-number { font: 300 clamp(56px, 6vw, 92px)/.9 var(--serif); letter
 .wp-block-heading.is-style-card-title { font-size: clamp(36px, 3.8vw, 58px); font-weight: 300; line-height: .95; letter-spacing: -.04em; }
 .wp-block-heading.is-style-outline { color: transparent; -webkit-text-stroke: 2px var(--ink); }
 .wp-block-heading.is-style-accent em, .wp-block-heading.is-style-accent i { color: var(--ci-accent, var(--orange-ink)); }
+.wp-block-heading :is(i, em) { font-style: normal; font-weight: inherit; }
 
 /* ---------- Sections and cards (core/group) ---------- */
 .wp-block-group.is-style-card { background: var(--card); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius-md); padding: clamp(20px, 2.4vw, 28px); }

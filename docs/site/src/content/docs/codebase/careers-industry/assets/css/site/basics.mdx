@@ -73,7 +73,7 @@ The comment at the top says the look is "editorial long-form on a Swiss grid": h
 - **`.sr`** hides text from sight but keeps it for a <Term k="screen-reader">screen reader</Term>: a 1-pixel box with everything clipped away. `account.js` uses it for labels, and `parts.php` for the Quick find box's label.
 - **`.eyebrow`** is the small orange label above a heading: 13-pixel bold capitals, spaced out, in `var(--orange-ink)`.
 - **`.serif`** switches to the display font, `var(--serif)`.
-- **`i, em`** keeps italics italic.
+- **`i, em`** keeps italics italic in body text. Headings are the exception: a rule near the end of [`site.css`](/codebase/careers-industry/assets/css/site/site-wide/) draws an `i` or `em` inside a heading upright.
 - **`.outline`** draws letters as outlines only: the fill is transparent and `-webkit-text-stroke` draws a 2-pixel edge in `var(--ink)`. The numbers of the home page's steps use it on narrow screens.
 - **`.tabnum`** makes every digit the same width, so counting numbers don't jiggle.
 

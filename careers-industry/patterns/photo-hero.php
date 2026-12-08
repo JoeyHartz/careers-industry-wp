@@ -13,7 +13,7 @@
 <div class="wp-block-cover alignfull is-style-photo-hero"><span aria-hidden="true" class="wp-block-cover__background has-background-dim-70 has-background-dim"></span><img class="wp-block-cover__image-background" alt="" src="<?php echo esc_url( get_theme_file_uri( 'assets/patterns/placeholder.svg' ) ); ?>" data-object-fit="cover"/><div class="wp-block-cover__inner-container"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Illinois Design Expo</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-display"} -->
-<h2 class="wp-block-heading is-style-display">Where design <em>meets</em> industry</h2>
+<h2 class="wp-block-heading is-style-display">Where design meets industry</h2>
 <!-- /wp:heading --><!-- wp:paragraph {"className":"is-style-lede"} -->
 <p class="is-style-lede">Saturday, April 18, 2026 · Illini Union</p>
 <!-- /wp:paragraph --><!-- wp:buttons -->

@@ -12,7 +12,7 @@
 <div class="wp-block-group alignwide is-style-section"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Recap</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-section"} -->
-<h2 class="wp-block-heading is-style-section">Last year in <em>photos</em></h2>
+<h2 class="wp-block-heading is-style-section">Last year in photos</h2>
 <!-- /wp:heading --><!-- wp:gallery {"linkTo":"none","className":"is-style-mosaic"} -->
 <figure class="wp-block-gallery has-nested-images columns-default is-cropped is-style-mosaic"><!-- wp:image {"sizeSlug":"large","linkDestination":"none"} -->
 <figure class="wp-block-image size-large"><img src="<?php echo esc_url( get_theme_file_uri( 'assets/patterns/placeholder.svg' ) ); ?>" alt="Describe photo 1"/></figure>

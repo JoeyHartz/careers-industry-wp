@@ -369,6 +369,7 @@
    }
   ],
   "assumes": [
+   "A saved value for a key whose label (after the first `|`) holds `Heading`, `Headline` or `Eyebrow` has its `<i>`/`<em>` tags removed before anything else; `ci_text_save` and `ci_clean_t` do the same on the server (`ci_text_unitalic`).",
    "`tools/site-text.js` reads each call’s key and default from the source without running it, so each must be a plain value written in the call."
   ]
  },
