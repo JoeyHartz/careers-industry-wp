@@ -231,13 +231,21 @@ function cic_plan_on_reviewer_status( $rid, $status ) {
 add_action( 'cic_rev_reviewer_status', 'cic_plan_on_reviewer_status', 20, 2 );
 
 /**
- * An Event that becomes Published by any way (the block editor's first request, Quick Edit, a scheduled one) has its
- * steps verified; the Details box's save that follows fires cic_event_saved too.
+ * An Event that becomes Published without a first-publish check pending (a scheduled one going live, one restored from
+ * the Trash) has its steps verified. A first publish is marked _cic_ev_first by events/store.php's listener (priority
+ * 10, the same transition) until a save of its facts goes through; it is skipped here, because that save can still
+ * refuse and put the Event back to Draft. When it goes through, cic_event_apply() clears the mark and
+ * cic_event_saved verifies with the facts kept; a first publish no Details save follows (Quick Edit) waits for the
+ * daily sweep.
  */
 function cic_plan_on_event_status( $new, $old, $post ) {
-	if ( $post instanceof WP_Post && 'ci_event' === $post->post_type && 'publish' === $new && 'publish' !== $old ) {
-		cic_plan_verify( 'event', (int) $post->ID );
+	if ( ! $post instanceof WP_Post || 'ci_event' !== $post->post_type || 'publish' !== $new || 'publish' === $old ) {
+		return;
 	}
+	if ( metadata_exists( 'post', (int) $post->ID, '_cic_ev_first' ) ) {
+		return;
+	}
+	cic_plan_verify( 'event', (int) $post->ID );
 }
 add_action( 'transition_post_status', 'cic_plan_on_event_status', 30, 3 );
 

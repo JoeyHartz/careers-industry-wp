@@ -566,7 +566,12 @@ test('steps tick themselves', async ({ page, request }) => {
   const ev = await makeEvent(request, { title: 'Ticks', start: '2027-04-10', signup: true });
   const steps = (await relOk(page, 'POST', 'plans', { template: tpl, event: ev }, 201)).tasks;
   expect(steps.map((t) => [t.status, t.auto])).toEqual([['open', false], ['open', false], ['open', false]]);
-  const pub = await request.post(R + 'event', { data: { id: ev, status: 'publish' } });
+  // a first publish the Details save refuses goes back to Draft, and ticks nothing on the way
+  const refused = await request.post(R + 'event', { data: { id: ev, status: 'publish', date: '2027-02-30', end_date: '2027-02-30' } });
+  expect(refused.ok(), await refused.text()).toBeTruthy();
+  expect((await refused.json()).error).toContain('This Event was not published');
+  expect((await tasksOf(page, 'event', ev))['E2E Plan open sign-up']).toEqual(['open', '2027-03-11', false]);
+  const pub =await request.post(R + 'event', { data: { id: ev, status: 'publish' } });
   expect(pub.ok(), await pub.text()).toBeTruthy();
   expect((await pub.json()).error).toBe('');
   const ticked = {
@@ -602,6 +607,31 @@ test('steps tick themselves', async ({ page, request }) => {
   const rv = await request.post(R + 'plan-reviewer', { data: { kind: 'expo', id: expo, status: 'approved' } });
   expect(rv.ok(), await rv.text()).toBeTruthy();
   expect((await tasksOf(page, 'expo', expo))['E2E Plan reviewers in']).toEqual(['done', '', true]);
+  const once = (await relOk(page, 'GET', 'tasks?who=all&expo=' + expo)).done.filter((t) => t.title === 'E2E Plan reviewers in');
+  expect(once.map((t) => t.auto)).toEqual([true]);
+
+  // a second Reviewer approved right after changes nothing: one step, ticked once, its done date as it was
+  const rv2 = await request.post(R + 'plan-reviewer', { data: { kind: 'expo', id: expo, status: 'approved' } });
+  expect(rv2.ok(), await rv2.text()).toBeTruthy();
+  const twice = (await relOk(page, 'GET', 'tasks?who=all&expo=' + expo)).done.filter((t) => t.title === 'E2E Plan reviewers in');
+  expect(twice.map((t) => [t.id, t.auto, t.doneOn])).toEqual(once.map((t) => [t.id, true, t.doneOn]));
+});
+
+test('moving an Event twice moves its open steps by each real difference', async ({ page, request }) => {
+  await request.post(R + 'plan-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const ev = await makeEvent(request, { title: 'Twice', start: '2027-04-10' });
+  await planToMove(page, request, 'event', ev);
+
+  await move(request, 'event', ev, '2027-04-17'); // +7
+  await move(request, 'event', ev, '2027-04-14'); // -3
+  expect(await tasksOf(page, 'event', ev)).toEqual({
+    'E2E Plan book the room': ['done', '2027-03-27', false],
+    'E2E Plan print badges': ['open', '2027-04-09', false], // April 5 + 7 - 3
+    'E2E Plan thank everyone': ['open', '', false],
+    'E2E Plan ordinary task': ['open', '2027-04-01', false],
+  });
 });
 
 test('an Event already Published ticks at start', async ({ page, request }) => {
