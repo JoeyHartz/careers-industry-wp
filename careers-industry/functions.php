@@ -16,6 +16,7 @@ require_once CI_THEME_DIR . 'inc/pages.php';
 require_once CI_THEME_DIR . 'inc/site-text.php';
 require_once CI_THEME_DIR . 'inc/menus.php';
 require_once CI_THEME_DIR . 'inc/sections.php';
+require_once CI_THEME_DIR . 'inc/copy-migration.php';
 require_once CI_THEME_DIR . 'inc/snippet.php';
 require_once CI_THEME_DIR . 'inc/block-styles.php';
 require_once CI_THEME_DIR . 'inc/shared-text.php';

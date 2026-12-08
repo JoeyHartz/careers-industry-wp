@@ -1,0 +1,38 @@
+---
+title: copy-migration.json
+description: The map the one-time copy migration reads, built by tools/copy-migration.js. For each wording key whose default changed, the old default, the new one, and the strings to replace in converted pages. Empty today.
+source: careers-industry/inc/copy-migration.json
+---
+
+import Term from '../../../../../components/Term.astro';
+
+## What this file is for
+
+When a wording default changes, wording that pages saved still holds the old default. [`copy-migration.php`](/codebase/careers-industry/inc/copy-migration-php/) moves it to the new one, once, and this <Term k="file">file</Term> tells it what changed. It is <Term k="json">JSON</Term> and holds no code, so this page has no Functions section.
+
+Nobody edits it by hand. `npm run copy-map` (`node tools/copy-migration.js`) writes it from the defaults before the copy revision and the defaults now; see [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/).
+
+## Where it fits
+
+- **Written by** [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/), from [`tools/data/site-text-before-copy-2026-12.json`](/codebase/checking-and-shipping/tools/data/site-text-before-copy-2026-12/) and [`site-text.json`](/codebase/careers-industry/inc/site-text-json/).
+- **Checked by** the Checks workflow's step "Copy migration map is current" ([`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/)) and the release workflow's "Check the copy migration map is current" ([`release.yml`](/codebase/checking-and-shipping/github/workflows/release/)): both fail while it differs from what the tool would write.
+- **Read by** [`ci_copy_map`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_map) on every request, and by `dev/checks.php`, which checks it has the version `2026-12`.
+
+## Its structure
+
+Today, with no default changed yet:
+
+```json
+{
+  "version": "2026-12",
+  "fields": {}
+}
+```
+
+- **`version`** names this map. The migration runs when the <Term k="option">option</Term> `ci_copy_v` doesn't hold it yet, and saves it there first.
+- **`fields`** is keyed by wording key (`Group|Label`), in alphabetical order. Each entry has:
+  - `old`: the default before, as [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) held it: text, a list, or an object (a list of guide steps is a list of objects).
+  - `new`: the default now.
+  - `text`, only when there is one: a list of `[ old, new ]` strings to replace in the <Term k="html">HTML</Term> of pages converted to core blocks. Each old string is 20 characters or more, occurs once in all the old defaults and nowhere in the new ones.
+
+With `fields` empty, the migration does nothing at all, and doesn't mark the site as migrated.

@@ -36,7 +36,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   The `push` trigger is limited to `main`, but **Run workflow** can pick any branch. If that branch's `VERSION` isn't released yet, `plan` says publish, the checks and end-to-end tests run on that branch, and `jobs.release` tags and publishes it. `gh release create` marks a new release Latest by default (GitHub decides by date and version), so live sites would offer code that never reached `main`. It needs write access to start, and the checks still gate it. A guard such as `if: github.ref == 'refs/heads/main'` on `plan` would close it, if that is the intent.
 
-  Evidence: .github/workflows/release.yml:8 `workflow_dispatch:` with no branch check anywhere in the file; :158 `gh release create "v$V" ... --target "$GITHUB_SHA"` (the tip of whichever branch was run); careers-industry/inc/updater.php:64 sites install from `/releases/latest`.
+  Evidence: .github/workflows/release.yml:8 `workflow_dispatch:` with no branch check anywhere in the file; :161 `gh release create "v$V" ... --target "$GITHUB_SHA"` (the tip of whichever branch was run); careers-industry/inc/updater.php:64 sites install from `/releases/latest`.
 
 ### careers-industry-core/careers-industry-core.php
 
@@ -168,7 +168,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.
 
-  Evidence: The labels are at careers-industry-core/inc/accounts/core.php:375-469, and the function falls back to the key at :470. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.
+  Evidence: The labels are at careers-industry-core/inc/accounts/core.php:375-470, and the function falls back to the key at :471. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.
 - `cic_user_kind`, **comment-mismatch, open** (`user-kind-docblock-misses-kinds`, found batch 3 (Accounts)): The docblock says the function returns admin, student, faculty, pending or '', but it also returns employer, community and alumni.
 
   Evidence: careers-industry-core/inc/accounts/core.php:244 (docblock) vs core.php:260-268 (returns 'employer', 'community', 'alumni').
@@ -1327,10 +1327,10 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 - `window.CI_SITE`, **dead-code, open** (`site-sec-api-signin-href-twice`, found batch 6 (theme JavaScript)): SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.
 
-  Evidence: site.js:423 `signinHref: signinHref,` and site.js:473 `signinHref: signinHref,`
+  Evidence: site.js:424 `signinHref: signinHref,` and site.js:474 `signinHref: signinHref,`
 - `window.CI_SITE`, **dead-code, open** (`site-xyz-and-remind-never-written`, found batch 6 (theme JavaScript)): `S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.
 
-  Evidence: site.js:225 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:605, 779 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 796 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
+  Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:606, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
 - `window.CI_SITE.ADV_DONE`, **text-mismatch, open** (`advising-email-label-says-illinois`, found batch 6 (theme JavaScript)): The Career advising form always labels the email field "illinois.edu email *" with an illinois.edu placeholder, and "Request sent." by default promises "a calendar invite at your illinois.edu email". Staff can untick "Only @illinois.edu email addresses". Then any address is accepted and the invite goes to that address.
 
   `advising.js` is anonymous sections only (no units), so this note sits on `ADV_DONE`, which drives the "Request sent." box. The check depends on a setting. `site.js` refuses an address outside illinois.edu only when `ADV.illinoisOnly` is set. The plugin sets it from the `illinois` option (`cic_adv[illinois]`, the Settings tick box "Only @illinois.edu email addresses", on by default), and the server checks the same option. The label, the placeholder and the prefill rule (only an @illinois.edu address of the signed-in person) are fixed in the code. The "What happens next" sentence is wording staff can change, but its default names illinois.edu.

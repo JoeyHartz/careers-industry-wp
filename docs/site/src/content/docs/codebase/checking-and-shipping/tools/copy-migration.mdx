@@ -1,0 +1,152 @@
+---
+title: copy-migration.js
+description: The tool that writes careers-industry/inc/copy-migration.json, the map of every wording default that changed since the copy revision began, or checks that the saved map is current.
+source: tools/copy-migration.js
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+When a wording default changes, pages that saved the old default keep showing it. The theme's one-time [copy migration](/codebase/careers-industry/inc/copy-migration-php/) moves that saved wording to the new default, and it needs a map of what changed. This tool writes that map, [`careers-industry/inc/copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/).
+
+It compares two lists of defaults: the ones kept in [`tools/data/site-text-before-copy-2026-12.json`](/codebase/checking-and-shipping/tools/data/site-text-before-copy-2026-12/), from before the copy revision, and the ones in [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) now. Every key whose default differs gets its `old` and `new` default. With `--check`, it writes nothing and fails if the saved map differs from what it would write.
+
+Run it from the top of the <Term k="repository">repository</Term>, after `node tools/site-text.js`: `node tools/copy-migration.js`, or `npm run copy-map`.
+
+## Where it fits
+
+- **Reads**: the two lists of defaults, through [`defaults`](#fn-defaults).
+- **Writes**: [`copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/), with two spaces of indent and a line break at the end. The keys are in alphabetical order, at every level, so the file is the same each time and `--check` is stable.
+- **Run by**: a developer after changing a default; the step "Copy migration map is current" in the Checks <Term k="ci">CI</Term> workflow ([`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/)); and the step "Check the copy migration map is current" in the [release workflow](/codebase/checking-and-shipping/github/workflows/release/).
+
+## Before reading this
+
+[`site-text.js`](/codebase/checking-and-shipping/tools/site-text/) explains how the list of defaults is made, and [Reading a function](/learn/00-foundations/05-reading-a-function/) how to read a <Term k="function">function</Term>. Part 2, JavaScript, covers the language, starting with [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/).
+
+## What runs when the file loads
+
+It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and keeps the three files' <Term k="path">paths</Term>, the map's version, `2026-12`, and `MIN`, 20, the shortest old string it will list for converted pages. It sets up six small functions, then calls [`build`](#fn-build).
+
+- With `--check`, it reads the saved map (empty text when there is none) and compares it with what `build` made. If they differ, it prints `careers-industry/inc/copy-migration.json is out of date: run node tools/copy-migration.js (npm run copy-map)` and stops with <Term k="exit-code">exit code</Term> 1. Otherwise it prints `copy-migration.json is current`.
+- Without it, it writes the map and prints how many changed defaults it holds.
+
+## Functions
+
+<Function file="tools/copy-migration.js" name="defaults" hash="95174f2e08">
+<Summary>Reads a list of defaults and hands back each wording key with its default.</Summary>
+
+**When it runs.** Twice in [`build`](#fn-build): for the old list and for today's.
+
+**What goes in / what comes out.** A file's path. It hands back a `Map` from key (`Group|Label`) to default.
+
+<Walkthrough file="tools/copy-migration.js" name="defaults">
+  <Step lines="1">Reads the file as <Term k="json">JSON</Term>, takes its `fields` (each `{ k, d }`) and makes a `Map` of `k` to `d`.</Step>
+</Walkthrough>
+
+**If you changed this.** Both files have the same shape, so one reader serves both.
+
+**Related.** Called by [`build`](#fn-build).
+</Function>
+
+<Function file="tools/copy-migration.js" name="strings" hash="5afe938e3b">
+<Summary>Collects every piece of text in a default, however deep it sits in lists and <Term k="object">objects</Term>.</Summary>
+
+**When it runs.** In [`build`](#fn-build), for every old and every new default.
+
+**What goes in / what comes out.** A default, and the list to add to (a new one when none is given). It hands back the list.
+
+<Walkthrough file="tools/copy-migration.js" name="strings">
+  <Step lines="1">The function, with its list.</Step>
+  <Step lines="2">Text is added.</Step>
+  <Step lines="3">For a list, each item, by calling itself (<Term k="recursion">recursion</Term>).</Step>
+  <Step lines="4">For an object, each value. Its keys are names, not wording, so they are left out.</Step>
+  <Step lines="5-6">Hands back the list, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The counts [`build`](#fn-build) makes rest on this list: leaving text out could let a string that occurs twice look unique.
+
+**Related.** Called by [`build`](#fn-build).
+</Function>
+
+<Function file="tools/copy-migration.js" name="changed" hash="2966928960">
+<Summary>Lists the pieces of text that differ between an old default and a new one, compared place by place.</Summary>
+
+**When it runs.** In [`build`](#fn-build), for each key whose default changed.
+
+**What goes in / what comes out.** The old default, the new one, and the list to add to. It hands back a list of `[ old, new ]` pairs.
+
+<Walkthrough file="tools/copy-migration.js" name="changed">
+  <Step lines="1">The function.</Step>
+  <Step lines="2">Two pieces of text that differ make a pair.</Step>
+  <Step lines="3">Two lists: each item against the item at the same place, while the new list has one.</Step>
+  <Step lines="4">Two objects: each value against the value under the same key, when the new object has it.</Step>
+  <Step lines="5-6">Hands back the list, and the end of the function. Values of different kinds (text in one, a list in the other) make no pair.</Step>
+</Walkthrough>
+
+**If you changed this.** A pair here becomes a find-and-replace on converted pages, after [`build`](#fn-build)'s filter. Comparing by place means a step added in the middle of a list pairs the wrong items; the uniqueness filter then drops most of them.
+
+**Related.** Called by [`build`](#fn-build).
+</Function>
+
+<Function file="tools/copy-migration.js" name="count" hash="3b21a070f5">
+<Summary>Counts how often a string appears in a list of texts.</Summary>
+
+**When it runs.** In [`build`](#fn-build), twice per pair: in the old defaults and in the new ones.
+
+**What goes in / what comes out.** The list of texts and the string. It hands back the number of times it appears, not counting overlaps.
+
+<Walkthrough file="tools/copy-migration.js" name="count">
+  <Step lines="1">Splitting a text at the string gives one more piece than the times it appears, so each text adds its pieces less one.</Step>
+</Walkthrough>
+
+**If you changed this.** Counting overlaps would change nothing here: a string that overlaps itself already appears more than once.
+
+**Related.** Called by [`build`](#fn-build).
+</Function>
+
+<Function file="tools/copy-migration.js" name="sorted" hash="6de4bba7b5">
+<Summary>Hands back a copy of a value with every object's keys in alphabetical order, at every level. Lists keep their order.</Summary>
+
+**When it runs.** In [`build`](#fn-build), to compare two defaults and to write the map.
+
+**What goes in / what comes out.** Any value; its ordered copy.
+
+<Walkthrough file="tools/copy-migration.js" name="sorted">
+  <Step lines="1">A list: each item ordered. An object: its keys sorted, each value ordered. Anything else as it is.</Step>
+</Walkthrough>
+
+**If you changed this.** Two defaults with the same contents in a different key order would count as changed. [`ci_copy_same`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_same) ignores key order the same way when the migration compares saved wording.
+
+**Related.** Called by [`build`](#fn-build).
+</Function>
+
+<Function file="tools/copy-migration.js" name="build" hash="e0dc2dd24a">
+<Summary>Works out the map: for each key whose default changed, its old and new default, and the strings safe to replace in converted pages. Hands it back as the text of the file.</Summary>
+
+**When it runs.** Once, each time the tool runs.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the JSON text to write or compare.
+
+<Walkthrough file="tools/copy-migration.js" name="build">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Reads the old and the new defaults with [`defaults`](#fn-defaults).</Step>
+  <Step lines="3">Every piece of text in all the old defaults, and in all the new ones, from [`strings`](#fn-strings).</Step>
+  <Step lines="4">The map's fields, to fill.</Step>
+  <Step lines="5-6">Each old key, in alphabetical order. A key not in today's list is left out: keys are never renamed, so one gone means its field is gone.</Step>
+  <Step lines="7-8">The two defaults. Unchanged ones, compared with [`sorted`](#fn-sorted), are left out.</Step>
+  <Step lines="9-10">The pairs from [`changed`](#fn-changed) that are safe to replace in converted pages: the old string is 20 characters or more, appears exactly once in all the old defaults (so it can only be this field's wording), and nowhere in the new defaults (so the new text never holds it, and a second run finds nothing). Sorted by the old string.</Step>
+  <Step lines="11">The field: `old`, `new`, and `text` when any pair is left.</Step>
+  <Step lines="12">The end of the loop.</Step>
+  <Step lines="13">The map as JSON, the version first, the fields ordered with [`sorted`](#fn-sorted), two spaces of indent and a line break at the end.</Step>
+  <Step lines="14">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The rules for `text` are what keep the migration from replacing words like "Edit" or "Remove" across pages; [`ci_copy_pairs`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_pairs) repeats the length rule on the site. A default whose new wording only adds to the old (the old is part of the new) gets no `text` pair, so a converted page holding it keeps the old wording. After any change, run the tool and `--check`.
+
+**Related.** Calls [`defaults`](#fn-defaults), [`strings`](#fn-strings), [`changed`](#fn-changed), [`count`](#fn-count) and [`sorted`](#fn-sorted).
+</Function>

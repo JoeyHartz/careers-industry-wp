@@ -54,6 +54,10 @@ Most of these cut a small function out of `site.js`, `account.js` or a section s
 
 - **One-time notices.** In the plugin's `helpers.php`, a notice kept for the next screen is shown only by the request whose delete removed it, so two screens can't both show it.
 
+### The copy migration
+
+Near the end, before the voice check, the "copy migration" checks lift the functions of the theme's [`copy-migration.php`](/codebase/careers-industry/inc/copy-migration-php/) and run them with a small map of their own. A section field saved as the old default loses it, and one with Joey's own text keeps it; a guide step equal to the old step becomes the new one, and in an edited step only the untouched fields move; a paragraph's 25-character old string is replaced, and "Remove" (6 characters) is not; the escaped form a converted page saves is found; text in another block's attributes is left alone; a second run changes nothing. The `ci_site_text` option loses only the matching wording. The checks also read the file to see that the `init` run needs a map with fields and compares `ci_copy_v` with the map's version, setting it first; that pages are saved with the kses filters off and logged; that `functions.php` loads the file; and that `copy-migration.json` exists with the version `2026-12`.
+
 ### The summary line
 
 The file's last three lines end the run. Setting `$summary` to `true` tells the guard set up at the top that the run reached its end. Then the file prints `All N checks passed`, or `F of N checks failed` after a blank line, and exits with 0 or 1. Any code added below them would never run.

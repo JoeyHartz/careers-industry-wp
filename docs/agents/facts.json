@@ -229,7 +229,7 @@
    "file": ".github/workflows/ci.yml",
    "name": "jobs.site",
    "page": "/codebase/checking-and-shipping/github/workflows/ci/#fn-jobs-site",
-   "pageHash": "651822974f",
+   "pageHash": "52cd2b342c",
    "summary": "Checks that the theme's and plugin's copies of the update checker match, that they agree on the oldest WordPress, that every script can be read, and that each file a tool makes is up to date; then makes sure the release's smaller files can be built.",
    "hasFacts": true,
    "triggers": [
@@ -281,6 +281,11 @@
      "kind": "file",
      "name": "careers-industry/assets/data/pg-layout-*.json",
      "note": "`node tools/guide-capture.js --validate`"
+    },
+    {
+     "kind": "file",
+     "name": "careers-industry/inc/copy-migration.json",
+     "note": "`node tools/copy-migration.js --check` compares it with what the old and new wording defaults make"
     },
     {
      "kind": "file",
@@ -737,7 +742,7 @@
    "file": ".github/workflows/release.yml",
    "name": "jobs.release",
    "page": "/codebase/checking-and-shipping/github/workflows/release/#fn-jobs-release",
-   "pageHash": "704685a98d",
+   "pageHash": "963563f66c",
    "summary": "Writes the new version, and the WordPress version the tests passed on, into the theme and plugin; checks them again; builds the two zips; and publishes them as release `v<version>`.",
    "hasFacts": true,
    "triggers": [
@@ -787,6 +792,11 @@
      "kind": "file",
      "name": "careers-industry/inc/site-text.json",
      "note": "`node tools/site-text.js --check`; and `careers-industry/assets/data/pg-layout-*.json` for `tools/guide-capture.js --validate`"
+    },
+    {
+     "kind": "file",
+     "name": "careers-industry/inc/copy-migration.json",
+     "note": "`node tools/copy-migration.js --check`, against `tools/data/site-text-before-copy-2026-12.json` and `site-text.json`"
     }
    ],
    "writes": [
@@ -838,7 +848,7 @@
     }
    ],
    "assumes": [
-    "Before building it runs `node tools/site-text.js --check`, `node tools/guide-capture.js --validate`, a `diff` of the two `updater.php` copies and `php -l` on every PHP file, with the runner's preinstalled Node and PHP (Node 22 is set up only afterwards).",
+    "Before building it runs `node tools/site-text.js --check`, `node tools/copy-migration.js --check`, `node tools/guide-capture.js --validate`, a `diff` of the two `updater.php` copies and `php -l` on every PHP file, with the runner's preinstalled Node and PHP (Node 22 is set up only afterwards).",
     "A `sed` line that no longer matches its file changes nothing and fails no step.",
     "careers-industry/inc/updater.php (and its copy in the plugin) finds each zip by the name the theme's `functions.php` and the plugin's main file register, checks it against GitHub's SHA-256 digest of the asset, and reads `Tested with WordPress X` from the notes."
    ]
@@ -8381,7 +8391,8 @@
     "careers-industry-core/inc/reviews/change.php#cic_rev_change_tell",
     "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_agree_terms",
-    "careers-industry-core/inc/reviews/sessions.php#cic_rev_wait_join"
+    "careers-industry-core/inc/reviews/sessions.php#cic_rev_wait_join",
+    "careers-industry/inc/copy-migration.php#ci_copy_migrate_run"
    ]
   },
   "careers-industry-core/inc/accounts/core.php#cic_log_acct_sql": {
@@ -8427,7 +8438,7 @@
    "file": "careers-industry-core/inc/accounts/core.php",
    "name": "cic_log_label",
    "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label",
-   "pageHash": "a05af19264",
+   "pageHash": "c593c11311",
    "summary": "Turns an activity log key, like `approved`, into the words staff see, like \"Approved\".",
    "hasFacts": true,
    "triggers": [
@@ -84127,7 +84138,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "95aa6ee2d3",
+   "pageHash": "eb2f4235a5",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -89442,7 +89453,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.setupMotion",
    "page": "/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion",
-   "pageHash": "610a77544a",
+   "pageHash": "4cf6e306f6",
    "summary": "Gives the blocks of a page built from blocks the site's motion: rising headlines, the year-by-year path, stacking cards, timelines, steps, a names strip, counting figures, shapes, drawn pictures, and buttons that lean.",
    "hasFacts": true,
    "calls": [
@@ -92364,6 +92375,219 @@
    ],
    "calledBy": [
     "careers-industry/inc/convert.php#ci_conv_page"
+   ]
+  },
+  "careers-industry/inc/copy-migration.php#ci_copy_attrs": {
+   "file": "careers-industry/inc/copy-migration.php",
+   "name": "ci_copy_attrs",
+   "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_attrs",
+   "pageHash": "80f2efc0fd",
+   "summary": "Writes a block's attributes as WordPress writes them inside a block comment, so a changed block reads like one the editor saved.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. Writes `--`, `<`, `>`, `&` and `\\\"` as `\\u` codes, as WordPress's `serialize_block_attributes()` does."
+   ],
+   "calledBy": [
+    "careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks"
+   ]
+  },
+  "careers-industry/inc/copy-migration.php#ci_copy_html": {
+   "file": "careers-industry/inc/copy-migration.php",
+   "name": "ci_copy_html",
+   "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_html",
+   "pageHash": "18b794ab06",
+   "summary": "Replaces each old string in a piece of a page's HTML with its new one, both as it was typed and as a converted page saved it, and counts the replacements.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE, apart from adding to `$n`, which it takes by reference.",
+    "For an old string without `<`, also replaces its escaped forms (`htmlspecialchars` with and without quotes), as `convert.php` writes plain wording; a new string with `<` goes in as written."
+   ],
+   "calledBy": [
+    "careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks"
+   ]
+  },
+  "careers-industry/inc/copy-migration.php#ci_copy_map": {
+   "file": "careers-industry/inc/copy-migration.php",
+   "name": "ci_copy_map",
+   "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_map",
+   "pageHash": "fd51ea2d90",
+   "summary": "Reads the map, `inc/copy-migration.json`, and hands it back as an array, or an empty array when the file is missing or isn't JSON.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "init",
+     "note": "the file's anonymous function, at priority 40, on every request"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "file",
+     "name": "careers-industry/inc/copy-migration.json"
+    }
+   ],
+   "assumes": [
+    "A missing or unreadable file gives `[]`, which the `init` function treats as nothing to do."
+   ]
+  },
+  "careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks": {
+   "file": "careers-industry/inc/copy-migration.php",
+   "name": "ci_copy_migrate_blocks",
+   "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_migrate_blocks",
+   "pageHash": "19ad009fcc",
+   "summary": "Moves a page's saved wording from the old defaults to the new: section fields equal to their old default are removed, guide steps go through `ci_copy_step`, and the HTML of other blocks gets the map's string replacements. It hands back the new content and the number of changes.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `copy migration` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry/inc/copy-migration.php#ci_copy_pairs",
+    "careers-industry/inc/copy-migration.php#ci_copy_html",
+    "careers-industry/inc/copy-migration.php#ci_copy_same",
+    "careers-industry/inc/copy-migration.php#ci_copy_step",
+    "careers-industry/inc/copy-migration.php#ci_copy_attrs"
+   ],
+   "assumes": [
+    "PURE. Works on the saved text, not on `parse_blocks()`: only `ci/section` and `ci/guide-step` comments are rewritten, and only when they changed, so every other block stays byte for byte.",
+    "HTML inside an open `ci/section` block is skipped."
+   ],
+   "calledBy": [
+    "careers-industry/inc/copy-migration.php#ci_copy_migrate_run"
+   ]
+  },
+  "careers-industry/inc/copy-migration.php#ci_copy_migrate_option": {
+   "file": "careers-industry/inc/copy-migration.php",
+   "name": "ci_copy_migrate_option",
+   "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_migrate_option",
+   "pageHash": "1bb1366fae",
+   "summary": "Removes from the `ci_site_text` option each piece of wording that equals its key's old default, so the new default shows. Everything else stays.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `copy migration` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry/inc/copy-migration.php#ci_copy_same"
+   ],
+   "assumes": [
+    "PURE. Removes a key only when the map has an `old` for it and the saved value equals it."
+   ],
+   "calledBy": [
+    "careers-industry/inc/copy-migration.php#ci_copy_migrate_run"
+   ]
+  },
+  "careers-industry/inc/copy-migration.php#ci_copy_migrate_run": {
+   "file": "careers-industry/inc/copy-migration.php",
+   "name": "ci_copy_migrate_run",
+   "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_migrate_run",
+   "pageHash": "761e5e9b8f",
+   "summary": "Runs the migration with a map: over the `ci_site_text` option, and over every page, in any status. It saves each page that changed and writes one line for it in the activity log.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "init",
+     "note": "the file's anonymous function, once per map `version`, when the map has fields and `ci_copy_v` differs; it sets `ci_copy_v` first"
+    },
+    {
+     "kind": "rest",
+     "name": "POST /ci-e2e/v1/copy-migrate",
+     "note": "the test site's route, with a test's map"
+    }
+   ],
+   "calls": [
+    "careers-industry/inc/copy-migration.php#ci_copy_migrate_option",
+    "careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks",
+    "careers-industry-core/inc/accounts/core.php#cic_log"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "ci_site_text"
+    },
+    {
+     "kind": "post",
+     "name": "page",
+     "note": "every page in any status"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "option",
+     "name": "ci_site_text",
+     "note": "only when a key was removed"
+    },
+    {
+     "kind": "post",
+     "name": "page",
+     "note": "`post_content` of each page that changed, with the kses filters off"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "log",
+     "name": "copy_migrated",
+     "note": "one activity log line per changed page, as the System, when the plugin is on"
+    }
+   ]
+  },
+  "careers-industry/inc/copy-migration.php#ci_copy_pairs": {
+   "file": "careers-industry/inc/copy-migration.php",
+   "name": "ci_copy_pairs",
+   "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_pairs",
+   "pageHash": "f4f7a835a9",
+   "summary": "Collects the strings to replace in converted pages, old to new, from the map's `text` lists, leaving out any that are too short or would grow on each run.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. Keeps a `[ old, new ]` pair from a field's `text` only when the old string is 20 characters or more (`mb_strlen`) and the new string doesn't hold it.",
+    "A later pair with the same old string replaces an earlier one."
+   ],
+   "calledBy": [
+    "careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks"
+   ]
+  },
+  "careers-industry/inc/copy-migration.php#ci_copy_same": {
+   "file": "careers-industry/inc/copy-migration.php",
+   "name": "ci_copy_same",
+   "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_same",
+   "pageHash": "befadd15a9",
+   "summary": "Says whether two saved values are the same wording: the same text, or lists and objects with the same contents. The order of an object's keys doesn't matter; the order of a list does.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. An array whose keys aren't 0, 1, 2… in order is an object: its keys are sorted before comparing, at every level; a list keeps its order.",
+    "Compares with `===`, so the text `'1'` and the number `1` differ."
+   ],
+   "calledBy": [
+    "careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks",
+    "careers-industry/inc/copy-migration.php#ci_copy_migrate_option",
+    "careers-industry/inc/copy-migration.php#ci_copy_step"
+   ]
+  },
+  "careers-industry/inc/copy-migration.php#ci_copy_step": {
+   "file": "careers-industry/inc/copy-migration.php",
+   "name": "ci_copy_step",
+   "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_step",
+   "pageHash": "d452425a4c",
+   "summary": "Moves one guide step's old wording to the new. It finds the old step this one came from; if the step is unchanged it becomes the new step, and if Joey edited it, only the fields he left alone move.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/inc/copy-migration.php#ci_copy_same"
+   ],
+   "assumes": [
+    "PURE, apart from adding to `$n`.",
+    "Only map fields whose key starts with the guide's group (`Resume guide|`, `Portfolio guide|`) and whose old default is a list are searched.",
+    "With no match, or two old steps scoring the same, the step is handed back unchanged.",
+    "The new step is the one with the same `k`, or at the same place only when the old and new lists are as long."
+   ],
+   "calledBy": [
+    "careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks"
    ]
   },
   "careers-industry/inc/event-page.php#ci_event_default_img": {
@@ -110946,6 +111170,24 @@
     }
    ]
   },
+  "tests/e2e/specs/40-copy-migration.spec.js#attrs": {
+   "file": "tests/e2e/specs/40-copy-migration.spec.js",
+   "name": "attrs",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/#fn-attrs",
+   "pageHash": "ef7c42defb",
+   "summary": "Writes a block's attributes as WordPress writes them inside a block comment.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/40-copy-migration.spec.js",
+     "note": "once, building `CONTENT`"
+    }
+   ],
+   "assumes": [
+    "PURE."
+   ]
+  },
   "tests/e2e/specs/40-job-pay.spec.js#feed": {
    "file": "tests/e2e/specs/40-job-pay.spec.js",
    "name": "feed",
@@ -112804,6 +113046,119 @@
    ],
    "calledBy": [
     "tests/e2e/specs/46-event-plans.spec.js#planToMove"
+   ]
+  },
+  "tools/copy-migration.js#build": {
+   "file": "tools/copy-migration.js",
+   "name": "build",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-build",
+   "pageHash": "e0dc2dd24a",
+   "summary": "Works out the map: for each key whose default changed, its old and new default, and the strings safe to replace in converted pages. Hands it back as the text of the file.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "cli",
+     "name": "node tools/copy-migration.js",
+     "note": "also `npm run copy-map`; with `--check` in the Checks and Release workflows"
+    }
+   ],
+   "calls": [
+    "tools/copy-migration.js#defaults",
+    "tools/copy-migration.js#strings",
+    "tools/copy-migration.js#changed",
+    "tools/copy-migration.js#count",
+    "tools/copy-migration.js#sorted"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "careers-industry/inc/copy-migration.json",
+     "note": "the text the top-level code writes, or compares with `--check`"
+    }
+   ],
+   "assumes": [
+    "A key in only one of the two lists is left out: keys are never renamed.",
+    "A `text` pair's old string is 20 characters or more, appears once in all the old defaults and nowhere in the new ones."
+   ]
+  },
+  "tools/copy-migration.js#changed": {
+   "file": "tools/copy-migration.js",
+   "name": "changed",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-changed",
+   "pageHash": "2966928960",
+   "summary": "Lists the pieces of text that differ between an old default and a new one, compared place by place.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. Compares lists by place and objects by key; values of different kinds make no pair."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#build"
+   ]
+  },
+  "tools/copy-migration.js#count": {
+   "file": "tools/copy-migration.js",
+   "name": "count",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-count",
+   "pageHash": "3b21a070f5",
+   "summary": "Counts how often a string appears in a list of texts.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. Counts appearances that don't overlap."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#build"
+   ]
+  },
+  "tools/copy-migration.js#defaults": {
+   "file": "tools/copy-migration.js",
+   "name": "defaults",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-defaults",
+   "pageHash": "95174f2e08",
+   "summary": "Reads a list of defaults and hands back each wording key with its default.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "file",
+     "name": "tools/data/site-text-before-copy-2026-12.json"
+    },
+    {
+     "kind": "file",
+     "name": "careers-industry/inc/site-text.json"
+    }
+   ],
+   "assumes": [
+    "The file has a `fields` list of `{ k, d }`; anything else throws."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#build"
+   ]
+  },
+  "tools/copy-migration.js#sorted": {
+   "file": "tools/copy-migration.js",
+   "name": "sorted",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-sorted",
+   "pageHash": "6de4bba7b5",
+   "summary": "Hands back a copy of a value with every object's keys in alphabetical order, at every level. Lists keep their order.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. Lists keep their order."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#build"
+   ]
+  },
+  "tools/copy-migration.js#strings": {
+   "file": "tools/copy-migration.js",
+   "name": "strings",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-strings",
+   "pageHash": "5afe938e3b",
+   "summary": "Collects every piece of text in a default, however deep it sits in lists and objects.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. An object's keys are left out: only its values are wording."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#build"
    ]
   },
   "tools/fonts/brotli.py#_run": {
@@ -116683,11 +117038,11 @@
   {
    "id": "log-actions-without-labels",
    "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-   "hash": "a05af19264",
+   "hash": "c593c11311",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
-   "detail": "For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.\n\nEvidence: The labels are at careers-industry-core/inc/accounts/core.php:375-469, and the function falls back to the key at :470. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.",
+   "detail": "For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.\n\nEvidence: The labels are at careers-industry-core/inc/accounts/core.php:375-470, and the function falls back to the key at :471. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.",
    "found": "batch 3 (Accounts)"
   },
   {
@@ -117343,11 +117698,11 @@
   {
    "id": "release-runs-from-any-branch",
    "unit": ".github/workflows/release.yml#jobs.release",
-   "hash": "704685a98d",
+   "hash": "963563f66c",
    "kind": "question",
    "status": "open",
    "summary": "Release can be started by hand on any branch, and then publishes that branch's code as the release.",
-   "detail": "The `push` trigger is limited to `main`, but **Run workflow** can pick any branch. If that branch's `VERSION` isn't released yet, `plan` says publish, the checks and end-to-end tests run on that branch, and `jobs.release` tags and publishes it. `gh release create` marks a new release Latest by default (GitHub decides by date and version), so live sites would offer code that never reached `main`. It needs write access to start, and the checks still gate it. A guard such as `if: github.ref == 'refs/heads/main'` on `plan` would close it, if that is the intent.\n\nEvidence: .github/workflows/release.yml:8 `workflow_dispatch:` with no branch check anywhere in the file; :158 `gh release create \"v$V\" ... --target \"$GITHUB_SHA\"` (the tip of whichever branch was run); careers-industry/inc/updater.php:64 sites install from `/releases/latest`.",
+   "detail": "The `push` trigger is limited to `main`, but **Run workflow** can pick any branch. If that branch's `VERSION` isn't released yet, `plan` says publish, the checks and end-to-end tests run on that branch, and `jobs.release` tags and publishes it. `gh release create` marks a new release Latest by default (GitHub decides by date and version), so live sites would offer code that never reached `main`. It needs write access to start, and the checks still gate it. A guard such as `if: github.ref == 'refs/heads/main'` on `plan` would close it, if that is the intent.\n\nEvidence: .github/workflows/release.yml:8 `workflow_dispatch:` with no branch check anywhere in the file; :161 `gh release create \"v$V\" ... --target \"$GITHUB_SHA\"` (the tip of whichever branch was run); careers-industry/inc/updater.php:64 sites install from `/releases/latest`.",
    "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
   },
   {
@@ -118403,11 +118758,11 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "95aa6ee2d3",
+   "hash": "eb2f4235a5",
    "kind": "dead-code",
    "status": "open",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
-   "detail": "Evidence: site.js:423 `signinHref: signinHref,` and site.js:473 `signinHref: signinHref,`",
+   "detail": "Evidence: site.js:424 `signinHref: signinHref,` and site.js:474 `signinHref: signinHref,`",
    "found": "batch 6 (theme JavaScript)"
   },
   {
@@ -118493,11 +118848,11 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "95aa6ee2d3",
+   "hash": "eb2f4235a5",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",
-   "detail": "Evidence: site.js:225 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:605, 779 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 796 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.",
+   "detail": "Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:606, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.",
    "found": "batch 6 (theme JavaScript)"
   },
   {

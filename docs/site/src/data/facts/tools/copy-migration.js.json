@@ -1,0 +1,34 @@
+{
+ "defaults": {
+  "reads": [
+   { "kind": "file", "name": "tools/data/site-text-before-copy-2026-12.json" },
+   { "kind": "file", "name": "careers-industry/inc/site-text.json" }
+  ],
+  "assumes": ["The file has a `fields` list of `{ k, d }`; anything else throws."]
+ },
+ "strings": {
+  "assumes": ["PURE. An object's keys are left out: only its values are wording."]
+ },
+ "changed": {
+  "assumes": ["PURE. Compares lists by place and objects by key; values of different kinds make no pair."]
+ },
+ "count": {
+  "assumes": ["PURE. Counts appearances that don't overlap."]
+ },
+ "sorted": {
+  "assumes": ["PURE. Lists keep their order."]
+ },
+ "build": {
+  "triggers": [
+   { "kind": "cli", "name": "node tools/copy-migration.js", "note": "also `npm run copy-map`; with `--check` in the Checks and Release workflows" }
+  ],
+  "calls": ["defaults", "strings", "changed", "count", "sorted"],
+  "sends": [
+   { "kind": "output", "name": "careers-industry/inc/copy-migration.json", "note": "the text the top-level code writes, or compares with `--check`" }
+  ],
+  "assumes": [
+   "A key in only one of the two lists is left out: keys are never renamed.",
+   "A `text` pair's old string is 20 characters or more, appears once in all the old defaults and nowhere in the new ones."
+  ]
+ }
+}

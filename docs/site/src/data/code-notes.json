@@ -1452,11 +1452,11 @@
  {
   "id": "log-actions-without-labels",
   "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-  "hash": "a05af19264",
+  "hash": "c593c11311",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
-  "detail": "For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.\n\nEvidence: The labels are at careers-industry-core/inc/accounts/core.php:375-469, and the function falls back to the key at :470. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.",
+  "detail": "For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.\n\nEvidence: The labels are at careers-industry-core/inc/accounts/core.php:375-470, and the function falls back to the key at :471. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -3302,21 +3302,21 @@
  {
   "id": "site-sec-api-signin-href-twice",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "95aa6ee2d3",
+  "hash": "eb2f4235a5",
   "kind": "dead-code",
   "status": "open",
   "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
-  "detail": "Evidence: site.js:423 `signinHref: signinHref,` and site.js:473 `signinHref: signinHref,`",
+  "detail": "Evidence: site.js:424 `signinHref: signinHref,` and site.js:474 `signinHref: signinHref,`",
   "found": "batch 6 (theme JavaScript)"
  },
  {
   "id": "site-xyz-and-remind-never-written",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "95aa6ee2d3",
+  "hash": "eb2f4235a5",
   "kind": "dead-code",
   "status": "open",
   "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",
-  "detail": "Evidence: site.js:225 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:605, 779 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 796 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.",
+  "detail": "Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:606, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.",
   "found": "batch 6 (theme JavaScript)"
  },
  {
@@ -4452,11 +4452,11 @@
  {
   "id": "release-runs-from-any-branch",
   "unit": ".github/workflows/release.yml#jobs.release",
-  "hash": "704685a98d",
+  "hash": "963563f66c",
   "kind": "question",
   "status": "open",
   "summary": "Release can be started by hand on any branch, and then publishes that branch's code as the release.",
-  "detail": "The `push` trigger is limited to `main`, but **Run workflow** can pick any branch. If that branch's `VERSION` isn't released yet, `plan` says publish, the checks and end-to-end tests run on that branch, and `jobs.release` tags and publishes it. `gh release create` marks a new release Latest by default (GitHub decides by date and version), so live sites would offer code that never reached `main`. It needs write access to start, and the checks still gate it. A guard such as `if: github.ref == 'refs/heads/main'` on `plan` would close it, if that is the intent.\n\nEvidence: .github/workflows/release.yml:8 `workflow_dispatch:` with no branch check anywhere in the file; :158 `gh release create \"v$V\" ... --target \"$GITHUB_SHA\"` (the tip of whichever branch was run); careers-industry/inc/updater.php:64 sites install from `/releases/latest`.",
+  "detail": "The `push` trigger is limited to `main`, but **Run workflow** can pick any branch. If that branch's `VERSION` isn't released yet, `plan` says publish, the checks and end-to-end tests run on that branch, and `jobs.release` tags and publishes it. `gh release create` marks a new release Latest by default (GitHub decides by date and version), so live sites would offer code that never reached `main`. It needs write access to start, and the checks still gate it. A guard such as `if: github.ref == 'refs/heads/main'` on `plan` would close it, if that is the intent.\n\nEvidence: .github/workflows/release.yml:8 `workflow_dispatch:` with no branch check anywhere in the file; :161 `gh release create \"v$V\" ... --target \"$GITHUB_SHA\"` (the tip of whichever branch was run); careers-industry/inc/updater.php:64 sites install from `/releases/latest`.",
   "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
  },
  {

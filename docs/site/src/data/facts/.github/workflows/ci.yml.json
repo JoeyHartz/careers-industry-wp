@@ -144,6 +144,11 @@
    },
    {
     "kind": "file",
+    "name": "careers-industry/inc/copy-migration.json",
+    "note": "`node tools/copy-migration.js --check` compares it with what the old and new wording defaults make"
+   },
+   {
+    "kind": "file",
     "name": "careers-industry/patterns/*.php",
     "note": "`python3 tools/patterns.py --check` builds them in a temporary folder and compares"
    },

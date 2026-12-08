@@ -1148,6 +1148,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_agree_terms`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_wait_join`
+- `careers-industry/inc/copy-migration.php#ci_copy_migrate_run`
 
 ## `careers-industry-core/inc/accounts/core.php#cic_log_acct_sql`
 
@@ -13356,6 +13357,36 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/inc/convert.php#ci_conv_page`
 
+## `careers-industry/inc/copy-migration.php#ci_copy_attrs`
+
+- `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
+
+## `careers-industry/inc/copy-migration.php#ci_copy_html`
+
+- `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
+
+## `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
+
+- `careers-industry/inc/copy-migration.php#ci_copy_migrate_run`
+
+## `careers-industry/inc/copy-migration.php#ci_copy_migrate_option`
+
+- `careers-industry/inc/copy-migration.php#ci_copy_migrate_run`
+
+## `careers-industry/inc/copy-migration.php#ci_copy_pairs`
+
+- `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
+
+## `careers-industry/inc/copy-migration.php#ci_copy_same`
+
+- `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
+- `careers-industry/inc/copy-migration.php#ci_copy_migrate_option`
+- `careers-industry/inc/copy-migration.php#ci_copy_step`
+
+## `careers-industry/inc/copy-migration.php#ci_copy_step`
+
+- `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
+
 ## `careers-industry/inc/event-page.php#ci_event_html`
 
 - `careers-industry/inc/event-page.php#ci_render_event`
@@ -14422,6 +14453,26 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tests/e2e/specs/46-event-plans.spec.js#threeSteps`
 
 - `tests/e2e/specs/46-event-plans.spec.js#planToMove`
+
+## `tools/copy-migration.js#changed`
+
+- `tools/copy-migration.js#build`
+
+## `tools/copy-migration.js#count`
+
+- `tools/copy-migration.js#build`
+
+## `tools/copy-migration.js#defaults`
+
+- `tools/copy-migration.js#build`
+
+## `tools/copy-migration.js#sorted`
+
+- `tools/copy-migration.js#build`
+
+## `tools/copy-migration.js#strings`
+
+- `tools/copy-migration.js#build`
 
 ## `tools/fonts/brotli.py#_run`
 

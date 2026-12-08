@@ -139,6 +139,11 @@
     "kind": "file",
     "name": "careers-industry/inc/site-text.json",
     "note": "`node tools/site-text.js --check`; and `careers-industry/assets/data/pg-layout-*.json` for `tools/guide-capture.js --validate`"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/inc/copy-migration.json",
+    "note": "`node tools/copy-migration.js --check`, against `tools/data/site-text-before-copy-2026-12.json` and `site-text.json`"
    }
   ],
   "writes": [
@@ -190,7 +195,7 @@
    }
   ],
   "assumes": [
-   "Before building it runs `node tools/site-text.js --check`, `node tools/guide-capture.js --validate`, a `diff` of the two `updater.php` copies and `php -l` on every PHP file, with the runner's preinstalled Node and PHP (Node 22 is set up only afterwards).",
+   "Before building it runs `node tools/site-text.js --check`, `node tools/copy-migration.js --check`, `node tools/guide-capture.js --validate`, a `diff` of the two `updater.php` copies and `php -l` on every PHP file, with the runner's preinstalled Node and PHP (Node 22 is set up only afterwards).",
    "A `sed` line that no longer matches its file changes nothing and fails no step.",
    "careers-industry/inc/updater.php (and its copy in the plugin) finds each zip by the name the theme's `functions.php` and the plugin's main file register, checks it against GitHub's SHA-256 digest of the asset, and reads `Tested with WordPress X` from the notes."
   ]

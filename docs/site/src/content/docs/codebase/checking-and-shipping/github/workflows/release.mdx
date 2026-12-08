@@ -104,7 +104,7 @@ Read the [workflows folder overview](/codebase/checking-and-shipping/github/work
 **Related.** Calls `e2e.yml`'s [`newest`](/codebase/checking-and-shipping/github/workflows/e2e/#fn-jobs-newest) and [`e2e`](/codebase/checking-and-shipping/github/workflows/e2e/#fn-jobs-e2e) jobs.
 </Function>
 
-<Function file=".github/workflows/release.yml" name="jobs.release" hash="704685a98d">
+<Function file=".github/workflows/release.yml" name="jobs.release" hash="963563f66c">
 <Summary>Writes the new version, and the WordPress version the tests passed on, into the theme and plugin; checks them again; builds the two zips; and publishes them as release `v<version>`.</Summary>
 
 **When it runs.** After `plan`, `checks` and `e2e`, when `plan` passed and said `publish`, `checks` passed, and `e2e` either passed or was skipped because `plan` found an earlier passing run.
@@ -125,15 +125,15 @@ Read the [workflows folder overview](/codebase/checking-and-shipping/github/work
   <Step lines="48-51">`sed -i` rewrites lines in place: `Version:` in the theme's `style.css`, `CI_THEME_VERSION` in [`functions.php`](/codebase/careers-industry/functions/), and `Version:` and `CIC_VERSION` in the plugin's [main file](/codebase/careers-industry-core/careers-industry-core/).</Step>
   <Step lines="52-54">A comment, then "Tested up to" set in the theme's and plugin's headers to `TESTED`, the WordPress the tests passed on. (The Updates screen's compatibility line doesn't come from here: the updater reads it from the release notes, the last step.)</Step>
   <Step lines="55-56">Prints the changed lines to the log, so a person can see what was written.</Step>
-  <Step lines="57-62">Checks again, on the stamped files, that the list of the site's wording is up to date ([`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/)) and that the portfolio guide's layout files are well formed ([`tools/guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/)). Node isn't set up yet, so these use the runner's own.</Step>
-  <Step lines="63-65">Checks again that the two copies of `updater.php` match.</Step>
-  <Step lines="66-68">Checks again that every <Term k="php">PHP</Term> file can be read, with the PHP the runner comes with.</Step>
-  <Step lines="69-73">Installs Node 22.</Step>
-  <Step lines="74-76">Installs the build tools. The comment says why `--ignore-scripts` is here: no tool may run its own install code while this job can write releases.</Step>
-  <Step lines="77-79">[`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) makes the <Term k="minify">minified</Term> `.min.js` and `.min.css` copies that go into the theme's zip.</Step>
-  <Step lines="80-85">`zip` packs each <Term k="folder">folder</Term>, leaving out macOS's `.DS_Store` files. `sha256sum` works out each zip's SHA-256 hash and saves the two lines as `SHA256SUMS`.</Step>
-  <Step lines="86-93">The `Publish release` step, given the token, `V` and `NEW`. Its comment says the site checks each zip against the hash GitHub records for it, and reads "Tested with WordPress X" from the notes.</Step>
-  <Step lines="94">`gh release create` publishes `v<version>`, and makes a tag of that name on `$GITHUB_SHA`, the commit this run is for (the pushed commit, or the tip of the branch **Run workflow** ran on), with the two zips and `SHA256SUMS`. The notes start with "Tested with WordPress …", and `--generate-notes` adds GitHub's list of the changes since the last release.</Step>
+  <Step lines="57-65">Checks again, on the stamped files, that the list of the site's wording is up to date ([`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/)), that the copy migration's map is too ([`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/)), and that the portfolio guide's layout files are well formed ([`tools/guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/)). Node isn't set up yet, so these use the runner's own.</Step>
+  <Step lines="66-68">Checks again that the two copies of `updater.php` match.</Step>
+  <Step lines="69-71">Checks again that every <Term k="php">PHP</Term> file can be read, with the PHP the runner comes with.</Step>
+  <Step lines="72-76">Installs Node 22.</Step>
+  <Step lines="77-79">Installs the build tools. The comment says why `--ignore-scripts` is here: no tool may run its own install code while this job can write releases.</Step>
+  <Step lines="80-82">[`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) makes the <Term k="minify">minified</Term> `.min.js` and `.min.css` copies that go into the theme's zip.</Step>
+  <Step lines="83-88">`zip` packs each <Term k="folder">folder</Term>, leaving out macOS's `.DS_Store` files. `sha256sum` works out each zip's SHA-256 hash and saves the two lines as `SHA256SUMS`.</Step>
+  <Step lines="89-96">The `Publish release` step, given the token, `V` and `NEW`. Its comment says the site checks each zip against the hash GitHub records for it, and reads "Tested with WordPress X" from the notes.</Step>
+  <Step lines="97">`gh release create` publishes `v<version>`, and makes a tag of that name on `$GITHUB_SHA`, the commit this run is for (the pushed commit, or the tip of the branch **Run workflow** ran on), with the two zips and `SHA256SUMS`. The notes start with "Tested with WordPress …", and `--generate-notes` adds GitHub's list of the changes since the last release.</Step>
 </Walkthrough>
 
 **If you changed this.** Every live site is offered what this job publishes the next time WordPress checks for updates (the updater keeps GitHub's answer for up to an hour), or at once with **Check again** on the Updates screen. Changing a zip's name breaks updates: the theme's `functions.php` and the plugin's main file each tell the updater their zip's name, and it looks for that name in the release. Changing the notes' first words breaks the compatibility line on the Updates screen, which looks for "Tested with WordPress". A `sed` line that stops matching, because its file's line changed shape, leaves the old number in that file of the zip and fails no step. The `grep` lines print what was written, so read them in the log when you change one of those lines.

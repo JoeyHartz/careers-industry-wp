@@ -91,6 +91,7 @@ Writes the new version, and the WordPress version the tests passed on, into the 
   - file `careers-industry/inc/updater.php`: `diff` against `careers-industry-core/inc/updater.php`
   - file `package-lock.json`: `npm ci --ignore-scripts`
   - file `careers-industry/inc/site-text.json`: `node tools/site-text.js --check`; and `careers-industry/assets/data/pg-layout-*.json` for `tools/guide-capture.js --validate`
+  - file `careers-industry/inc/copy-migration.json`: `node tools/copy-migration.js --check`, against `tools/data/site-text-before-copy-2026-12.json` and `site-text.json`
 - Writes:
   - file `careers-industry/style.css`: `Version:` and `Tested up to:`; on the runner only, never committed
   - file `careers-industry/functions.php`: `CI_THEME_VERSION`
@@ -103,7 +104,7 @@ Writes the new version, and the WordPress version the tests passed on, into the 
   - http `the npm registry`: `npm ci --ignore-scripts --no-audit --no-fund`
   - log `the stamped Tested up to and Version lines`: `grep -H`, so a person can see what was written
 - Assumes:
-  - Before building it runs `node tools/site-text.js --check`, `node tools/guide-capture.js --validate`, a `diff` of the two `updater.php` copies and `php -l` on every PHP file, with the runner's preinstalled Node and PHP (Node 22 is set up only afterwards).
+  - Before building it runs `node tools/site-text.js --check`, `node tools/copy-migration.js --check`, `node tools/guide-capture.js --validate`, a `diff` of the two `updater.php` copies and `php -l` on every PHP file, with the runner's preinstalled Node and PHP (Node 22 is set up only afterwards).
   - A `sed` line that no longer matches its file changes nothing and fails no step.
   - careers-industry/inc/updater.php (and its copy in the plugin) finds each zip by the name the theme's `functions.php` and the plugin's main file register, checks it against GitHub's SHA-256 digest of the asset, and reads `Tested with WordPress X` from the notes.
 
@@ -113,4 +114,4 @@ Known quirks:
 
   The `push` trigger is limited to `main`, but **Run workflow** can pick any branch. If that branch's `VERSION` isn't released yet, `plan` says publish, the checks and end-to-end tests run on that branch, and `jobs.release` tags and publishes it. `gh release create` marks a new release Latest by default (GitHub decides by date and version), so live sites would offer code that never reached `main`. It needs write access to start, and the checks still gate it. A guard such as `if: github.ref == 'refs/heads/main'` on `plan` would close it, if that is the intent.
 
-  Evidence: .github/workflows/release.yml:8 `workflow_dispatch:` with no branch check anywhere in the file; :158 `gh release create "v$V" ... --target "$GITHUB_SHA"` (the tip of whichever branch was run); careers-industry/inc/updater.php:64 sites install from `/releases/latest`.
+  Evidence: .github/workflows/release.yml:8 `workflow_dispatch:` with no branch check anywhere in the file; :161 `gh release create "v$V" ... --target "$GITHUB_SHA"` (the tip of whichever branch was run); careers-industry/inc/updater.php:64 sites install from `/releases/latest`.

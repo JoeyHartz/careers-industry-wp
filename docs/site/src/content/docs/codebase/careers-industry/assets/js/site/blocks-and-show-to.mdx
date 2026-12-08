@@ -41,7 +41,7 @@ These <Term k="event-listener">listeners</Term> are not named functions, so they
 
 ## Functions
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupMotion" hash="610a77544a">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupMotion" hash="4cf6e306f6">
 <Summary>Gives the blocks of a page built from blocks the site's motion: rising headlines, the year-by-year path, stacking cards, timelines, steps, a names strip, counting figures, shapes, drawn pictures, and buttons that lean.</Summary>
 
 **When it runs.** Once, from [`mount`](#fn-window-CI_SITE-mount), on a page built from blocks.
@@ -50,7 +50,7 @@ These <Term k="event-listener">listeners</Term> are not named functions, so they
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupMotion">
   <Step lines="1-2">The name. Done before (`data-motion`): nothing.</Step>
-  <Step lines="3-12">**Rising headlines.** A heading with the Rising style, or the hero's `h1`, is split at its line breaks. Each line is wrapped so it can rise in turn (`--k`). A line all in bold gets `b`; a line all in italics gets `i` and the orange swash drawn under it. The <Term k="regular-expression">regular expressions</Term> spot a whole line in `<em>`, `<i>`, `<strong>` or `<b>`, and take those tags off.</Step>
+  <Step lines="3-12">**Rising headlines.** A heading with the Rising style, or the hero's `h1`, is split at its line breaks. Each line is wrapped so it can rise in turn (`--k`). A line all in bold gets `b`; a line all in italics gets `i` and the orange swash drawn under it (the stylesheet draws it upright, as every `<i>` in a heading). The <Term k="regular-expression">regular expressions</Term> spot a whole line in `<em>`, `<i>`, `<strong>` or `<b>`, and take those tags off.</Step>
   <Step lines="13-22">**Year by year.** The first Columns block with the Path style (or holding `.ci-chapter` groups): the right column's groups become chapters, each named from its eyebrow without the leading number. The left column gets the big number, the year's name, the rail and a button for each year. [`updatePath`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-updatePath) then follows the scroll.</Step>
   <Step lines="23-38">**Stacking cards.** A Group with the Stack style, or the ways-in tiles whose text says "commitment N of 5", becomes a stack. Each card gets the stack's colors, smallest commitment first. Its eyebrow loses "commitment N of 5", and a five-part bar shows it instead, with a label for <Term k="screen-reader">screen readers</Term>.</Step>
   <Step lines="39-51">The link at the card's foot becomes its button, escaped and given the arrow. The rest of the card is moved into one column beside it.</Step>

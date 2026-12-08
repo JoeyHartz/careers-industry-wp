@@ -71,6 +71,8 @@ jobs:
         run: node tools/prune-sections.js --check
       - name: Site text list is current
         run: node tools/site-text.js --check
+      - name: Copy migration map is current
+        run: node tools/copy-migration.js --check
       - name: Portfolio guide layouts
         run: node tools/guide-capture.js --validate
       - name: Block patterns are current

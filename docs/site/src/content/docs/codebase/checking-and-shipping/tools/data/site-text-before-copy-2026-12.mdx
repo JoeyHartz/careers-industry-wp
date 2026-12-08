@@ -1,0 +1,18 @@
+---
+title: site-text-before-copy-2026-12.json
+description: A copy of careers-industry/inc/site-text.json taken before the 2026-12 copy revision changed any default. The copy migration's map compares it with the defaults now.
+source: tools/data/site-text-before-copy-2026-12.json
+---
+
+import Term from '../../../../../../components/Term.astro';
+
+## What this file is for
+
+The copy revision rewrites much of the site's default wording. To move wording that pages saved from the old defaults to the new ones, the [copy migration](/codebase/careers-industry/inc/copy-migration-php/) needs to know what the old defaults were. This <Term k="file">file</Term> keeps them: a byte-for-byte copy of [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) as it was on `main` before the revision (commit `5e12e79`), taken before any default changed. It holds no code, so this page has no Functions section.
+
+It is never rebuilt and never edited: it records the past. Its structure is the same as `site-text.json`'s, whose page explains its four parts (`note`, `sections`, `sectionKeys`, `fields`). Only `fields`, each `{ k, d }` with the wording key and its default, is read here.
+
+## Where it fits
+
+- **Read by** [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/), which compares each key's default here with the one in `site-text.json` now and writes [`copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/). It also counts how often each old string occurs in all of these defaults, so only strings that occur once are replaced in converted pages.
+- It lives in `tools/`, outside the <Term k="theme">theme</Term>, so it is not in the release <Term k="zip">zip</Term>: the site reads only the map the tool builds from it.

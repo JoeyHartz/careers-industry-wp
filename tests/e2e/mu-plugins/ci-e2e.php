@@ -450,6 +450,64 @@ add_action(
 				},
 			]
 		);
+		// The one-time copy migration (inc/copy-migration.php), run now with a map: POST { map, content } puts content on the
+		// page "Copy migration test" (made once, then kept), runs ci_copy_migrate_run( map ) over every page and the
+		// ci_site_text option, and returns the page's id, link and content and what changed ({ page id: changes }).
+		// Without content, the page is left as it is. DELETE removes the page, so specs that count pages don't see it.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/copy-migrate',
+			[
+				'methods'             => 'POST, DELETE',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$was = get_posts(
+						[
+							'post_type'   => 'page',
+							'title'       => 'Copy migration test',
+							'post_status' => 'any',
+							'numberposts' => 1,
+						]
+					);
+					if ( 'DELETE' === $r->get_method() ) {
+						foreach ( $was as $p ) {
+							wp_delete_post( $p->ID, true );
+						}
+						return new WP_REST_Response( [ 'deleted' => count( $was ) ] );
+					}
+					$id = $was ? $was[0]->ID : 0;
+					if ( null !== $r['content'] ) {
+						$page = [
+							'post_type'    => 'page',
+							'post_title'   => 'Copy migration test',
+							'post_status'  => 'publish',
+							'post_content' => wp_slash( (string) $r['content'] ),
+						];
+						if ( $id ) {
+							$page['ID'] = $id;
+						}
+						$had = has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+						kses_remove_filters(); // saved as the site's own pages are, so the migration reads it as it would theirs
+						$id = $id ? wp_update_post( $page, true ) : wp_insert_post( $page, true );
+						if ( $had ) {
+							kses_init_filters();
+						}
+						if ( is_wp_error( $id ) ) {
+							return $id;
+						}
+					}
+					$changed = ci_copy_migrate_run( (array) $r['map'] );
+					return new WP_REST_Response(
+						[
+							'id'      => (int) $id,
+							'link'    => $id ? get_permalink( $id ) : '',
+							'content' => $id ? get_post( $id )->post_content : '',
+							'changed' => (object) $changed,
+						]
+					);
+				},
+			]
+		);
 		// A page converted to blocks (convert.php), without saving it: its content and what was converted or kept.
 		register_rest_route(
 			'ci-e2e/v1',

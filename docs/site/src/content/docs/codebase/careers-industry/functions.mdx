@@ -58,25 +58,26 @@ Each `inc/` file has one job. The [inc folder overview](/codebase/careers-indust
 | 2 | [`site-text.php`](/codebase/careers-industry/inc/site-text-php/) | The site's wording: the defaults and cleaning, and the Site messages screen. |
 | 3 | [`menus.php`](/codebase/careers-industry/inc/menus/) | The header, footer and Expo menus from Appearance › Menus. |
 | 4 | [`sections.php`](/codebase/careers-industry/inc/sections/) | The section blocks pages are made of, and the editor's side of them. |
-| 5 | [`snippet.php`](/codebase/careers-industry/inc/snippet/) | Each page's Search snippet. |
-| 6 | [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) | The design system in the block editor: block styles, motion options, patterns' category. |
-| 7 | [`shared-text.php`](/codebase/careers-industry/inc/shared-text/) | Wording one page owns and other pages show. |
-| 8 | [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/) | The portfolio guide's example page layouts. |
-| 9 | [`chrome.php`](/codebase/careers-industry/inc/chrome/) | The header's and footer's HTML. |
-| 10 | [`parts.php`](/codebase/careers-industry/inc/parts/) | The header and footer as template parts, their wording, and the overlays. |
-| 11 | [`convert.php`](/codebase/careers-industry/inc/convert/) | Turning a page of sections into ordinary blocks. |
-| 12 | [`convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) | The converter's writers for the sections that are wording and layout. |
-| 13 | [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) | The converter's writers for sections with a live part. |
-| 14 | [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/) | The converter's writers for the animated and drawn sections. |
-| 15 | [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) | The blocks of the [Expo](/domain-words/#expo)'s pages. |
-| 16 | [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/) | A pattern for every section. |
-| 17 | [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/) | The Appearance › Convert pages screen. |
-| 18 | [`blocks.php`](/codebase/careers-industry/inc/blocks/) | The theme's own blocks, and the page's main area. |
-| 19 | [`event-page.php`](/codebase/careers-industry/inc/event-page/) | An [Event](/domain-words/#event)'s own page. |
-| 20 | [`pathway-page.php`](/codebase/careers-industry/inc/pathway-page/) | A [Pathway](/domain-words/#pathway)'s or an [Industry](/domain-words/#industry)'s own page. |
-| 21 | [`setup.php`](/codebase/careers-industry/inc/setup/) | Styles, fonts, scripts, `window.CI`, the page's description. |
-| 22 | [`snapshot.php`](/codebase/careers-industry/inc/snapshot/) | Page snapshots: each page's content saved as HTML for search engines. |
-| 23 | [`updater.php`](/codebase/careers-industry/inc/updater/) | Updates from GitHub. The same file is in the plugin. |
+| 5 | [`copy-migration.php`](/codebase/careers-industry/inc/copy-migration-php/) | The one-time copy migration: saved wording that still equals an old default moves to the new one. |
+| 6 | [`snippet.php`](/codebase/careers-industry/inc/snippet/) | Each page's Search snippet. |
+| 7 | [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) | The design system in the block editor: block styles, motion options, patterns' category. |
+| 8 | [`shared-text.php`](/codebase/careers-industry/inc/shared-text/) | Wording one page owns and other pages show. |
+| 9 | [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/) | The portfolio guide's example page layouts. |
+| 10 | [`chrome.php`](/codebase/careers-industry/inc/chrome/) | The header's and footer's HTML. |
+| 11 | [`parts.php`](/codebase/careers-industry/inc/parts/) | The header and footer as template parts, their wording, and the overlays. |
+| 12 | [`convert.php`](/codebase/careers-industry/inc/convert/) | Turning a page of sections into ordinary blocks. |
+| 13 | [`convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) | The converter's writers for the sections that are wording and layout. |
+| 14 | [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) | The converter's writers for sections with a live part. |
+| 15 | [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/) | The converter's writers for the animated and drawn sections. |
+| 16 | [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) | The blocks of the [Expo](/domain-words/#expo)'s pages. |
+| 17 | [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/) | A pattern for every section. |
+| 18 | [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/) | The Appearance › Convert pages screen. |
+| 19 | [`blocks.php`](/codebase/careers-industry/inc/blocks/) | The theme's own blocks, and the page's main area. |
+| 20 | [`event-page.php`](/codebase/careers-industry/inc/event-page/) | An [Event](/domain-words/#event)'s own page. |
+| 21 | [`pathway-page.php`](/codebase/careers-industry/inc/pathway-page/) | A [Pathway](/domain-words/#pathway)'s or an [Industry](/domain-words/#industry)'s own page. |
+| 22 | [`setup.php`](/codebase/careers-industry/inc/setup/) | Styles, fonts, scripts, `window.CI`, the page's description. |
+| 23 | [`snapshot.php`](/codebase/careers-industry/inc/snapshot/) | Page snapshots: each page's content saved as HTML for search engines. |
+| 24 | [`updater.php`](/codebase/careers-industry/inc/updater/) | Updates from GitHub. The same file is in the plugin. |
 
 Does the order matter? Very little. Every file only defines functions and constants (and, in `updater.php`, a class) and joins functions to hooks: none of them calls another file's function while it is loading. The calls happen later, at the hooks, by which time every file is loaded. Two things do depend on it:
 
