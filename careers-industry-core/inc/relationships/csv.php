@@ -38,7 +38,7 @@ function cic_imp_columns(): array {
 	$kind = implode( ', ', CIC_TP_KINDS ) . ' (or their keys, such as studio_visit).';
 	$who  = "The Contact's email, or their exact name if they have no email.";
 	$tick = array_values( CIC_PLAN_CHECKS );
-	$tick = implode( ', ', array_slice( $tick, 0, -1 ) ) . ' or ' . $tick[ count( $tick ) - 1 ] . ' (or their keys, such as ' . array_key_first( CIC_PLAN_CHECKS ) . '). Empty for Staff tick it.';
+	$tick = implode( ', ', array_slice( $tick, 0, -1 ) ) . ' or ' . $tick[ count( $tick ) - 1 ] . ' (or their keys, such as ' . array_key_first( CIC_PLAN_CHECKS ) . '). Empty means "Staff tick it": staff mark the step done.';
 
 	return [
 		'orgs'        => [

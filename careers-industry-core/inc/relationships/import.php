@@ -101,9 +101,10 @@ function cic_imp_ids( string $kind ): array {
  * checklist joined with "; ", its links as cic_imp_link_cell() writes them and its check as its CIC_PLAN_CHECKS label.
  * [] for an unknown kind or an ID that isn't a record of it.
  *
- * @param int|string $id A record's ID; for steps, {template ID}-{step key}.
+ * @param int|string $id   A record's ID; for steps, {template ID}-{step key}.
+ * @param array|null $tpls For steps, the templates already read (cic_imp_step_lookups()'s, by ID); null reads the one.
  */
-function cic_imp_values( string $kind, int|string $id ): array {
+function cic_imp_values( string $kind, int|string $id, ?array $tpls = null ): array {
 	$columns = array_keys( cic_imp_columns()[ $kind ] ?? [] );
 	$v       = [];
 	if ( 'orgs' === $kind ) {
@@ -174,7 +175,7 @@ function cic_imp_values( string $kind, int|string $id ): array {
 			'contact'      => cic_imp_contact_cell( (int) $meta( 'contact' ) ),
 		];
 	} elseif ( 'steps' === $kind ) {
-		$found = cic_imp_step_find( (string) $id );
+		$found = cic_imp_step_find( (string) $id, $tpls );
 		if ( ! $found ) {
 			return [];
 		}
@@ -1167,7 +1168,9 @@ function cic_imp_plan_task( array $in, bool $overwrite, array $look ): array {
  * are cleaned by cic_plan_clean_steps(); the offset is read by cic_imp_offset_cell(), the check by cic_imp_choice() among
  * CIC_PLAN_CHECKS, and assigned_to looked up among the staff (a cell naming the step's own owner keeps them). On a match
  * each field fills or overwrites through cic_imp_merge(); on a row matched by title the title made the match, so it is
- * left out. An empty cell changes nothing. A new step needs a template and a title.
+ * left out. An empty cell changes nothing. A new step needs a template and a title, and its template room for it: at
+ * most 100 steps, counting those earlier rows add ($look['tpls']['adds'], which cic_imp_plan() keeps by the write's slot).
+ * The row's name is "{template} › {step}", either left out when empty.
  */
 function cic_imp_plan_step( array $in, bool $overwrite, array $look, array $claimed ): array {
 	$problems = [];
@@ -1244,7 +1247,12 @@ function cic_imp_plan_step( array $in, bool $overwrite, array $look, array $clai
 	if ( ! $id && '' === $clean['title'] && '' === $cell( 'id' ) ) {
 		$problems[] = 'Give the step a title.';
 	}
-	$current = $id ? cic_imp_values( 'steps', $id ) : [];
+	$current = $id ? cic_imp_values( 'steps', $id, $tpls ) : [];
+	// a template has at most 100 steps (cic_plan_clean_steps()): the ones it has, and those earlier rows add
+	$slot = $tpl ? 'id:' . $tpl['id'] : 'name:' . $tpl_key;
+	if ( ! $id && ( $tpl || '' !== $tpl_name ) && count( $tpl['steps'] ?? [] ) + ( $look['tpls']['adds'][ $slot ] ?? 0 ) >= 100 ) {
+		$problems[] = 'A template can have at most 100 steps.';
+	}
 
 	[ $offset, $bad ] = cic_imp_offset_cell( $cell( 'days_from_event' ) );
 	if ( '' !== $bad ) {
@@ -1298,8 +1306,9 @@ function cic_imp_plan_step( array $in, bool $overwrite, array $look, array $clai
 		'checklist' => $clean['checklist'],
 		'links'     => $clean['links'],
 		'check'     => $check,
+		'slot'      => $slot,
 	];
-	$name  = trim( ( $tpl ? $name_of( $tpl ) : $tpl_name ) . ' › ' . ( $current ? $current['title'] : $clean['title'] ), ' ›' );
+	$name  = implode( ' › ', array_filter( [ $tpl ? $name_of( $tpl ) : $tpl_name, $current ? $current['title'] : $clean['title'] ], 'strlen' ) );
 	return [ $id, $name, $matched, $changes, $kept, $problems, $write, [] ];
 }
 
@@ -1391,6 +1400,9 @@ function cic_imp_plan( string $kind, string $csv, bool $overwrite, ?array &$writ
 			$status = 'added';
 		} else {
 			$status = $changes ? 'updated' : 'skipped';
+		}
+		if ( 'steps' === $kind && 'added' === $status ) { // the steps a template gets, for the 100-step limit
+			$look['tpls']['adds'][ $write['slot'] ] = ( $look['tpls']['adds'][ $write['slot'] ] ?? 0 ) + 1;
 		}
 		$list = [];
 		foreach ( $changes as $column => $change ) {

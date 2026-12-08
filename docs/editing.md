@@ -331,7 +331,7 @@ Every file has the columns of its kind, in this order. The `id` is empty for a n
 | `notes` | Details for whoever does it. | Text, up to 5,000 characters. |
 | `checklist` | Things to tick off along the way. | Items separated by semicolons. |
 | `links` | Web pages that help with the step. | Web addresses separated by semicolons, each optionally followed by a space and a label. |
-| `ticks_when` | What ticks the step by itself. | Registration opens, Exhibitors are confirmed or Reviewers are confirmed (or their keys, such as reg_open). Empty for Staff tick it. |
+| `ticks_when` | What ticks the step by itself. | Registration opens, Exhibitors are confirmed or Reviewers are confirmed (or their keys, such as reg_open). Empty means "Staff tick it": staff mark the step done. |
 
 ## Pathways, Role Titles and Industries
 
