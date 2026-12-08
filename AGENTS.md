@@ -20,3 +20,7 @@ Every change to the theme, plugin, tests, tools or workflows updates the documen
 4. `npm run agents` to regenerate `docs/agents/`, and commit it (CI fails while it is out of date), then `npm run check`.
 
 When the code disagrees with a page, a comment or the site's own wording, the code is the truth: add a code note (WRITING.md, section 10) rather than bending the prose to what the code seems meant to do.
+
+## dev-skills
+
+This repo uses the dev-skills plugin. Its config is `.claude/project.md`: read it before running any dev-skills skill, and update it with the setup-project skill when commands, paths or policies change.
