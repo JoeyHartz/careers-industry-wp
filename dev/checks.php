@@ -1806,7 +1806,7 @@ if ( function_exists( 'cic_event_moved_says' ) ) {
 preg_match( '/^function cic_event_after_save\(.*?^}/ms', (string) file_get_contents( $lc ), $as3 );
 $as3 = $as3[0] ?? '';
 $bk3 = block( $as3, "if ( \$new['booking'] ) {" ); // the booking block alone: the first "return 0;" in the function is the ! $post guard
-check( 'after save: an Event with booking on follows its Review Event, before (and instead of) the sign-up move and the change email (B2, B3)', false !== strpos( $bk3, 'cic_event_rev_follow( $id, $old )' ) && 1 === preg_match( '/\n\t\treturn 0;\n\t\}$/', $bk3 ) && false === strpos( $bk3, 'cic_event_move_plan(' ) && before( $as3, $bk3, 'cic_event_move_plan(' ) );
+check( 'after save: an Event with booking on follows its Review Event, before (and instead of) the sign-up move and the change email (B2, B3)', false !== strpos( $bk3, 'cic_event_rev_follow( $id, $old )' ) && 1 === preg_match( '/\n\t\t\treturn 0;\n\t\t\}$/', $bk3 ) && false === strpos( $bk3, 'cic_event_move_plan(' ) && before( $as3, $bk3, 'cic_event_move_plan(' ) );
 check( 'after save: a busy Review Event puts back what the save changed of the time and the place, and says -2, -4 or -5 (I2)', strpos( $as3, 'cic_event_put_time_back( $id, $old, $place )' ) !== false && strpos( $as3, "update_post_meta( \$id, 'cic_ev_loc', (string) \$old['loc'] )" ) !== false && strpos( $as3, 'return $place ? ( $time ? -5 : -4 ) : -2;' ) !== false && strpos( $as3, 'cic_event_put_time_back( $id, $old, true )' ) !== false );
 check( 'apply: what a refused move says comes from cic_event_moved_says', strpos( (string) file_get_contents( "$core/events/admin.php" ), "new WP_Error( 'cic_event', cic_event_moved_says( \$moved ) )" ) !== false );
 check( 'details box: an Event with a Review Event shows the updated-invite notice', strpos( $bx3, 'cic_event_rev( (int) $post->ID ) ? cic_event_change_notice_rev( cic_event_people( (int) $post->ID ) )' ) !== false );
@@ -1816,7 +1816,7 @@ check( 'follow: marks the move as the Expo does, asks event_moved (or event_plac
 check( 'follow: event_moved is asked only for a move with the same all day (all day is not copied before it; a change of all day is a set under the lock)', 1 === substr_count( $fw, "cic_rev_change(" ) && before( $fw, "\$moved = 'move' === \$kind;", "cic_rev_change( \$moved" ) && before( $fw, "unset( \$copy['allday'] )", 'array_diff_assoc(' ) && before( $fw, "if ( 'set' === \$kind )", "\$moved = 'move' === \$kind;" ) && strpos( $fw, 'CIC_EVENT_REV_ALLDAY' ) !== false );
 check( 'follow: a place the people booked are told of is not copied straight to the row but asked with the change (I2)', strpos( $fw, "unset( \$copy['loc'] )" ) !== false && before( $fw, "unset( \$copy['loc'] )", 'array_diff_assoc(' ) && strpos( $fw, "[ 'loc' => \$loc ]" ) !== false && before( $fw, 'cic_event_rev_place_told(', "unset( \$copy['loc'] )" ) && strpos( $fw, "'place' => \$told" ) !== false );
 check( 'follow: a move mark left on a row that already has the Event\'s times is cleared, under the Review Event\'s lock (M2)', strpos( $fw, "if ( 'none' === \$kind && 'moved' === (string) \$row['status'] )" ) !== false && before( $fw, "if ( 'none' === \$kind && 'moved'", "SET status = 'active', new_start = 0, new_end = 0" ) && 2 === substr_count( $fw, 'cic_rev_with_event(' ) && strpos( $fw, "'moved' === (string) \$now['status']" ) !== false );
-check( 'after save: someone attached since the check turns a change of all day into -3', strpos( $as3, "if ( 'cic_event_allday' === \$followed->get_error_code() ) {\n\t\t\t\treturn -3;" ) !== false );
+check( 'after save: someone attached since the check turns a change of all day into -3', strpos( $as3, "if ( 'cic_event_allday' === \$followed->get_error_code() ) {\n\t\t\t\t\treturn -3;" ) !== false );
 check( 'follow: a busy Review Event on the quiet set path says the time was not taken, so the save puts it back', before( $fw, "if ( 'set' === \$kind )", "'cic_rev_busy' === \$done->get_error_code()" ) && strpos( $fw, "new WP_Error( 'cic_rev_busy', \$done->get_error_message(), [ 'time' => true ] )" ) !== false );
 foreach ( [ "$core/reviews/change.php", "$core/reviews/lifecycle.php", "$core/reviews/admin.php" ] as $f ) {
 	check( 'next id: ' . basename( dirname( $f ) ) . '/' . basename( $f ) . ' asks cic_rev_next_id after a move', ! preg_match( "/cic_rev_id\\( \\\$(row|facts)\\[/", (string) file_get_contents( $f ) ) && strpos( (string) file_get_contents( $f ), 'cic_rev_next_id(' ) !== false );
@@ -3701,7 +3701,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -4604,6 +4604,40 @@ check( 'plan start: cic_plan_of reads cic_task_tpl of any task about the Event o
 $psRest = fn_body( "$core/relationships/rest.php", 'cic_rel_rest_plan_start' );
 check( 'plan start: POST /rel/plans is registered with cic_rel_rest_can and cic_rel_rest_plan_start, and answers only through cic_rel_private(), 201 when made', (bool) preg_match( "#'/rel/plans',\\s*\\[\\s*'methods'             => 'POST',\\s*'permission_callback' => 'cic_rel_rest_can',\\s*'callback'            => 'cic_rel_rest_plan_start',#s", $plRest ) && '' !== $psRest && substr_count( $psRest, 'return ' ) === substr_count( $psRest, 'return cic_rel_private(' ) && false !== strpos( $psRest, ', 201 )' ) && false !== strpos( $psRest, 'get_current_user_id()' ) );
 
+// ---------- Relationships: plans that follow ----------
+$pfFile = "$core/relationships/plan-follow.php";
+if ( is_file( $pfFile ) ) {
+	lift( $pfFile, 'cic_plan_check_met' );
+}
+$pfMet = fn( string $c, array $f ) => function_exists( 'cic_plan_check_met' ) && cic_plan_check_met( $c, $f + [ 'kind' => 'expo', 'reg_open' => false, 'confirmed' => 0, 'pending' => 0, 'approved' => 0, 'waiting' => 0, 'has_review' => false ] );
+check( 'plan follow: reg_open is met when registration is open, and not otherwise', $pfMet( 'reg_open', [ 'reg_open' => true ] ) && ! $pfMet( 'reg_open', [] ) && $pfMet( 'reg_open', [ 'kind' => 'event', 'reg_open' => true ] ) );
+check( 'plan follow: exhibitors on an Expo is met with 2 confirmed and none pending', $pfMet( 'exhibitors', [ 'confirmed' => 2 ] ) );
+check( 'plan follow: exhibitors is not met with one pending, or none confirmed', ! $pfMet( 'exhibitors', [ 'confirmed' => 2, 'pending' => 1 ] ) && ! $pfMet( 'exhibitors', [ 'confirmed' => 0 ] ) );
+check( 'plan follow: exhibitors on an Event is never met', ! $pfMet( 'exhibitors', [ 'kind' => 'event', 'confirmed' => 2 ] ) );
+check( 'plan follow: reviewers is met with 1 approved, none waiting and a Review Event', $pfMet( 'reviewers', [ 'approved' => 1, 'has_review' => true ] ) && $pfMet( 'reviewers', [ 'kind' => 'event', 'approved' => 1, 'has_review' => true ] ) );
+check( 'plan follow: reviewers is not met with one waiting, or no Review Event, or none approved', ! $pfMet( 'reviewers', [ 'approved' => 1, 'waiting' => 1, 'has_review' => true ] ) && ! $pfMet( 'reviewers', [ 'approved' => 1 ] ) && ! $pfMet( 'reviewers', [ 'has_review' => true ] ) );
+check( 'plan follow: no check, or one not in CIC_PLAN_CHECKS, is never met', ! $pfMet( '', [ 'reg_open' => true, 'confirmed' => 2, 'approved' => 1, 'has_review' => true ] ) && ! $pfMet( 'other', [ 'reg_open' => true ] ) );
+check( 'plan follow: the module loads plan-follow right after plans', false !== strpos( $relMain, "'plans', 'plan-follow', 'csv'" ) );
+$pfAfter = fn_body( "$core/events/lifecycle.php", 'cic_event_after_save' );
+check( 'plan follow: cic_event_after_save fires cic_event_saved with the facts read again, after its last cic_event_put_time_back()', in_order( strrpos( $pfAfter, 'cic_event_put_time_back(' ), strpos( $pfAfter, "do_action( 'cic_event_saved', \$id, \$old, cic_event_facts( \$id ) );" ) ) );
+$pfSave = fn_body( "$core/expo/admin.php", 'cic_expo_do_save' );
+check( 'plan follow: cic_expo_do_save fires cic_expo_saved with the Expo read again after a memo reset', in_order( strpos( $pfSave, 'cic_expo_locked(' ), strrpos( $pfSave, 'cic_expo_memo_reset();' ), strpos( $pfSave, "do_action( 'cic_expo_saved', \$expo_id, \$was, cic_expo_get( \$expo_id ) );" ) ) );
+$pfAct = fn_body( "$core/expo/registrations.php", 'cic_expo_reg_act' );
+check( 'plan follow: cic_expo_reg_act fires cic_expo_reg_changed after the status is written', in_order( strpos( $pfAct, '$wpdb->update(' ), strpos( $pfAct, "do_action( 'cic_expo_reg_changed', (int) \$out['expo_id'] );" ) ) );
+$pfDaily = block( (string) file_get_contents( "$core/accounts/core.php" ), "'cic_acct_daily',\n\tfunction" );
+check( 'plan follow: the daily run calls cic_plan_tick( time() ) after cic_task_tick, guarded by function_exists', in_order( strpos( $pfDaily, 'cic_task_tick( time() );' ), strpos( $pfDaily, "if ( function_exists( 'cic_plan_tick' ) ) {" ), strpos( $pfDaily, 'cic_plan_tick( time() );' ) ) );
+$pfVerify = is_file( $pfFile ) ? fn_body( $pfFile, 'cic_plan_verify' ) : '';
+check( 'plan follow: cic_plan_verify ticks through cic_task_update() as the site (by 0, $spawn false), then marks cic_task_auto', (bool) preg_match( "/cic_task_update\\( \\\$t, \\[ 'status' => 'done' \\], 0, false \\)/", $pfVerify ) && in_order( strpos( $pfVerify, 'cic_task_update(' ), strpos( $pfVerify, "update_post_meta( \$t, 'cic_task_auto', '1' );" ) ) );
+$pfMoved = is_file( $pfFile ) ? fn_body( $pfFile, 'cic_plan_moved' ) : '';
+$pfOpen  = is_file( $pfFile ) ? fn_body( $pfFile, 'cic_plan_open_steps' ) : '';
+check( 'plan follow: cic_plan_open_steps reads only open tasks with cic_task_tpl about the Event or Expo', false !== strpos( $pfOpen, "'cic_task_tpl'" ) && false !== strpos( $pfOpen, "'cic_task_' . \$kind" ) && (bool) preg_match( "/'key'\s+=> 'cic_task_status',\s*'value' => 'open',/", $pfOpen ) );
+check( 'plan follow: cic_plan_moved changes only open plan steps, through cic_task_update() with $spawn false', false !== strpos( $pfMoved, 'cic_plan_open_steps( $kind, $id )' ) &&(bool) preg_match( '/cic_task_update\( \$t, \[ \'due\' => \$due \], 0, false \)/', $pfMoved ) );
+check( 'plan follow: a staff reopen clears cic_task_auto', false !== strpos( fn_body( "$core/relationships/tasks.php", 'cic_task_update' ), "delete_post_meta( \$id, 'cic_task_auto' );" ) );
+$pfSrc = is_file( $pfFile ) ? (string) file_get_contents( $pfFile ) : '';
+foreach ( [ "add_action( 'cic_event_saved', 'cic_plan_on_event_saved', 10, 3 );", "add_action( 'cic_expo_saved', 'cic_plan_on_expo_saved', 20, 3 );", "add_action( 'cic_expo_reg_changed', 'cic_plan_on_reg_changed' );", "add_action( 'cic_rev_reviewer_status', 'cic_plan_on_reviewer_status', 20, 2 );", "add_action( 'transition_post_status', 'cic_plan_on_event_status', 30, 3 );" ] as $pfHook ) {
+	check( "plan follow: plan-follow.php has $pfHook", false !== strpos( $pfSrc, $pfHook ) );
+}
+
 // ---------- Relationships: the private calendar link of a person's tasks ----------
 $tfFile = "$core/relationships/task-feed.php";
 $tfSrc  = (string) @file_get_contents( $tfFile );
@@ -4916,7 +4950,7 @@ $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
-check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
 check( 'rel page: the menu order has Relationships after Accounts and before Contacts', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
 $rpM = fn_body( $rpFile, 'cic_rel_page_menu' );

@@ -111,74 +111,79 @@ function cic_event_put_time_back( int $id, array $old, bool $place ): void {
  * When the Review Event was busy, what the save changed of the start, end and all day, and of the place, is put back, the
  * row takes the Event's words as it ends up, and -2 (the time), -4 (the place) or -5 (both) is returned
  * (cic_event_moved_says()); -3 when someone was attached to it between the save's check and a change between all day and
- * set times (CIC_EVENT_REV_ALLDAY).
+ * set times (CIC_EVENT_REV_ALLDAY). However it ends, it then fires cic_event_saved with $old and the facts read again
+ * (after any cic_event_put_time_back()), so an Event's plan follows the day the Event really has.
  */
 function cic_event_after_save( int $id, array $old, string $old_title, string $old_state ): int {
 	$post = get_post( $id );
 	if ( ! $post ) {
 		return 0;
 	}
-	$tz    = cic_ev_tz();
-	$new   = cic_event_facts( $id );
-	$key   = '' !== $new['key'] ? $new['key'] : cic_event_key( $id );
-	$title = (string) $post->post_title;
-	$live  = 'publish' === $post->post_status && $new['cancelled'] <= 0;
-	if ( $new['booking'] ) { // B2, B3: no sign-ups to move or email; the Review Event (when it has one yet) follows the Event
-		$followed = cic_event_rev( $id ) ? cic_event_rev_follow( $id, $old ) : true;
-		if ( is_wp_error( $followed ) ) {
-			$d     = (array) $followed->get_error_data();
-			$time  = 'cic_event_allday' === $followed->get_error_code() || ! empty( $d['time'] );
-			$place = ! empty( $d['place'] );
-			if ( $time ) {
-				cic_event_put_time_back( $id, $old, $place );
-			} elseif ( $place ) {
-				update_post_meta( $id, 'cic_ev_loc', (string) $old['loc'] );
+	try {
+		$tz    = cic_ev_tz();
+		$new   = cic_event_facts( $id );
+		$key   = '' !== $new['key'] ? $new['key'] : cic_event_key( $id );
+		$title = (string) $post->post_title;
+		$live  = 'publish' === $post->post_status && $new['cancelled'] <= 0;
+		if ( $new['booking'] ) { // B2, B3: no sign-ups to move or email; the Review Event (when it has one yet) follows the Event
+			$followed = cic_event_rev( $id ) ? cic_event_rev_follow( $id, $old ) : true;
+			if ( is_wp_error( $followed ) ) {
+				$d     = (array) $followed->get_error_data();
+				$time  = 'cic_event_allday' === $followed->get_error_code() || ! empty( $d['time'] );
+				$place = ! empty( $d['place'] );
+				if ( $time ) {
+					cic_event_put_time_back( $id, $old, $place );
+				} elseif ( $place ) {
+					update_post_meta( $id, 'cic_ev_loc', (string) $old['loc'] );
+				}
+				cic_event_rev_follow( $id, $old ); // the time and place are as the row has them again: only the words (the address too) are copied
+				if ( 'cic_event_allday' === $followed->get_error_code() ) {
+					return -3;
+				}
+				return $place ? ( $time ? -5 : -4 ) : -2;
 			}
-			cic_event_rev_follow( $id, $old ); // the time and place are as the row has them again: only the words (the address too) are copied
-			if ( 'cic_event_allday' === $followed->get_error_code() ) {
-				return -3;
-			}
-			return $place ? ( $time ? -5 : -4 ) : -2;
+			return 0;
 		}
-		return 0;
-	}
-	$plan = cic_event_move_plan( $old, $new, $old_title !== $title, 'publish' === $post->post_status, $tz );
-	if ( $plan['move'] ) {
-		$copy  = cic_event_signup_copy( $title, $new, time(), $tz );
-		$moved = cic_signup_move( $key, (int) $old['start'], $new['start'], $copy, $plan['rearm'] );
-		if ( $moved < 0 ) {
+		$plan = cic_event_move_plan( $old, $new, $old_title !== $title, 'publish' === $post->post_status, $tz );
+		if ( $plan['move'] ) {
+			$copy  = cic_event_signup_copy( $title, $new, time(), $tz );
 			$moved = cic_signup_move( $key, (int) $old['start'], $new['start'], $copy, $plan['rearm'] );
+			if ( $moved < 0 ) {
+				$moved = cic_signup_move( $key, (int) $old['start'], $new['start'], $copy, $plan['rearm'] );
+			}
+			if ( $moved < 0 ) {
+				cic_event_put_time_back( $id, $old, true );
+				return -1;
+			}
 		}
-		if ( $moved < 0 ) {
-			cic_event_put_time_back( $id, $old, true );
-			return -1;
+		if ( $live && $new['start'] > time() ) {
+			cic_signup_promote_now( $key, $new['start'] ); // under the lock a sign-up or a cancel takes for this start; whoever moves up is emailed after it (P5)
 		}
-	}
-	if ( $live && $new['start'] > time() ) {
-		cic_signup_promote_now( $key, $new['start'] ); // under the lock a sign-up or a cancel takes for this start; whoever moves up is emailed after it (P5)
-	}
-	if ( ! cic_event_change_mails( $old, $new, $old_state ) ) {
-		return 0;
-	}
-	$was  = cic_event_signup_copy( $old_title, $old, time(), $tz );
-	$sent = 0;
-	foreach ( cic_signup_people( $key, $new['start'] ) as $r ) {
-		$m = cic_signup_mail_args(
-			(int) $r->user_id,
-			(array) $r,
-			'changed',
-			0,
-			[
-				'old_when' => $was['when'],
-				'old_loc'  => $was['loc'],
-			]
-		);
-		if ( $m && is_email( $m[1] ) ) {
-			cic_email_queue( ...$m );
-			++$sent;
+		if ( ! cic_event_change_mails( $old, $new, $old_state ) ) {
+			return 0;
 		}
+		$was  = cic_event_signup_copy( $old_title, $old, time(), $tz );
+		$sent = 0;
+		foreach ( cic_signup_people( $key, $new['start'] ) as $r ) {
+			$m = cic_signup_mail_args(
+				(int) $r->user_id,
+				(array) $r,
+				'changed',
+				0,
+				[
+					'old_when' => $was['when'],
+					'old_loc'  => $was['loc'],
+				]
+			);
+			if ( $m && is_email( $m[1] ) ) {
+				cic_email_queue( ...$m );
+				++$sent;
+			}
+		}
+		return $sent;
+	} finally { // every way out of a save that went through, after any cic_event_put_time_back(): the facts as they end up
+		do_action( 'cic_event_saved', $id, $old, cic_event_facts( $id ) );
 	}
-	return $sent;
 }
 
 /** How a P5 refusal (cic_event_guard()) ends, for sign-ups and for a Review Event's people alike. */

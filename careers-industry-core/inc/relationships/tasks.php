@@ -475,7 +475,7 @@ function cic_task_add( array $in, array $about, int $by ) {
  * contact, expo, and status open or done; an empty checklist or links removes its meta). A due date without the repeat keeps the task's repeat (checked against it), and a repeat without a due date is
  * checked against the task's. An event, org, contact or expo is checked (live, not in the Trash) only when it differs
  * from the task's stored one, so a task about an Event since trashed or deleted can still be edited. Changing the due date clears cic_task_overdue_mailed. Finishing (open to done) records
- * the day and $by, then, with $spawn and a repeat, makes the next task; reopening removes both, and never the next task.
+ * the day and $by, then, with $spawn and a repeat, makes the next task; reopening removes both and cic_task_auto, and never the next task.
  *
  * @return array|WP_Error [ 'id' => $id, 'next' => the task a finish made, else 0 ]; cic_rel_missing (404) for anything
  *                        not a task or a dead record; cic_invalid (400) with the fields.
@@ -581,6 +581,7 @@ function cic_task_update( int $id, array $in, int $by, bool $spawn = true ) {
 		update_post_meta( $id, 'cic_task_status', 'open' );
 		delete_post_meta( $id, 'cic_task_done_on' );
 		delete_post_meta( $id, 'cic_task_done_by' );
+		delete_post_meta( $id, 'cic_task_auto' ); // reopened: a plan step the site ticked is staff's again until it is verified again
 	}
 	return [
 		'id'   => $id,

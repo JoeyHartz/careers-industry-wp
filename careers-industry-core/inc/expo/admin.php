@@ -321,7 +321,7 @@ function cic_expo_item_times( int $expo_id ): array {
 	return $out;
 }
 
-/** Save an Expo's details. Returns [ ok, message ]. */
+/** Save an Expo's details, then fire cic_expo_saved with the Expo as it was and as it is now. Returns [ ok, message ]. */
 function cic_expo_do_save( int $expo_id, array $in ): array {
 	$was = cic_expo_get( $expo_id );
 	if ( ! $was ) {
@@ -381,6 +381,8 @@ function cic_expo_do_save( int $expo_id, array $in ): array {
 	$note  .= cic_expo_close_ts( $was ) !== $close ? ' Table registration now closes ' . wp_date( 'D, M j', $close, cic_ev_tz() ) . ' at 11:59 pm.' : '';
 	$note  .= cic_expo_signup_close_ts( $was ) !== $signup ? ' Attendee sign-up now closes ' . wp_date( 'D, M j', $signup, cic_ev_tz() ) . ' at 11:59 pm.' : '';
 	$note  .= cic_expo_pitch_close_ts( $was ) !== $pitch ? ' Pitches now close ' . wp_date( 'D, M j', $pitch, cic_ev_tz() ) . ' at 11:59 pm.' : '';
+	cic_expo_memo_reset();
+	do_action( 'cic_expo_saved', $expo_id, $was, cic_expo_get( $expo_id ) ); // the Expo just before this save and as it is now (an Expo's plan follows its day)
 	return '' !== $warn ? [ 'warning', 'Saved.' . $note . ' ' . $warn ] : [ true, 'Saved.' . $note ];
 }
 
