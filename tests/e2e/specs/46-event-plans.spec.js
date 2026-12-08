@@ -346,6 +346,13 @@ test('a new Event starts its plan from the Plan box', async ({ page, request }) 
   await expect(box).toContainText('Due dates are set when the Event has a date.');
   await expect(box.locator('.cic-plan-steps li').nth(0)).toContainText('No due date');
 
+  // a duplicate doesn't copy the plan, and its Plan box preselects the original's template
+  const copy = (await (await request.post(R + 'event-duplicate', { data: { id: ev } })).json()).id;
+  expect(copy).toBeGreaterThan(0);
+  expect((await relOk(page, 'GET', 'tasks?who=all&event=' + copy)).open).toHaveLength(0);
+  await eventEditor(page, copy);
+  await expect(box.getByLabel('Start a plan from a template')).toHaveValue(String(tpl));
+
   // without Manage relationships the box isn't there
   await request.post(R + 'task-reset');
   await eventEditor(page, ev);

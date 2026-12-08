@@ -251,7 +251,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
   <Step lines="20-21">The plan and the other tasks, from [`cic_plan_lines`](#fn-cic_plan_lines).</Step>
 </Walkthrough>
 
-**If you changed this.** Spec `46-event-plans` opens a new Event, reads the box's title "Plan", the select's label, "No plan" and the note, chooses a template, saves a draft, and reads the plan back after a reload, with no select; spec 45 reads the box with no plan and a task added from My tasks.
+**If you changed this.** Spec `46-event-plans` opens a new Event, reads the box's title "Plan", the select's label, "No plan" and the note, chooses a template, saves a draft, and reads the plan back after a reload, with no select; it then duplicates the Event and finds the copy's select on the original's template. Spec 45 reads the box with no plan and a task added from My tasks.
 
 **Related.** Added by [`cic_task_event_box_add`](#fn-cic_task_event_box_add); saved by [`cic_plan_box_save`](#fn-cic_plan_box_save).
 </Function>
