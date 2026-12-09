@@ -59,7 +59,8 @@ test('edits to the header and footer parts show on the site; the buttons still w
       await expect(v.locator('section.school')).toHaveAttribute('aria-labelledby', 'school-h');
       await expect(v.locator('.school a', { hasText: 'Our school' })).toHaveAttribute('target', '_blank');
       const about = v.locator('footer.foot .foot-grid p').first();
-      await expect(about).toHaveText('A test line bold x()');
+      // the <script> goes; its text x() stays up to WordPress 7.1, and wp_kses() drops it too from 7.2
+      await expect(about).toHaveText(/^A test line bold\s*(x\(\))?\s*$/);
       await expect(about.locator('b')).toHaveCount(1);
       await expect(about.locator('script')).toHaveCount(0);
       await expect(v.locator('footer.foot h3', { hasText: 'Elsewhere' })).toHaveCount(0);

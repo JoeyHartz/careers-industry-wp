@@ -18,31 +18,46 @@ Cheapest first. Each row says what the check proves and which changes it is enou
 | Layer | Command | Proves | Enough for | Time |
 | --- | --- | --- | --- | --- |
 | Static | `find careers-industry careers-industry-core -name '*.php' -print0 \| xargs -0 -n1 php -l` and `vendor/bin/phpcs` | PHP syntax; WordPress coding and security standards | comments, copy in PHP, formatting | seconds |
-| Static (site) | the `site` job in `.github/workflows/ci.yml`: `node --check` on the theme, plugin and tools JS, then `node tools/prune-sections.js --check`, `node tools/site-text.js --check`, `node tools/guide-capture.js --validate`, `python3 tools/patterns.py --check`, `bash tools/build-assets.sh` | JS syntax; generated sections, site text, guides and patterns match their sources; assets build | JS, CSS, site text, patterns | seconds |
-| Unit | `php dev/checks.php` | pure rules and source checks, without WordPress | logic inside pure functions | seconds |
+| Static (site) | the `site` job in `.github/workflows/ci.yml`: `node --check` on the theme, plugin and tools JS, then `node tools/prune-sections.js --check`, `node tools/site-text.js --check`, `node tools/copy-migration.js --check`, `node tools/guide-capture.js --validate`, `python3 tools/patterns.py --check`, `bash tools/build-assets.sh` | JS syntax; the updaters match; generated sections, site text, the copy migration map, guides and patterns match their sources; assets build | JS, CSS, site text, patterns | seconds |
+| Unit | `php dev/checks.php` | pure rules and source checks, without WordPress, including the voice check | logic inside pure functions | seconds |
 | Docs | `cd docs/site && npm run index && npm run coverage && npm run agents -- --check` | every file and function has a current entry; `docs/agents/` is up to date | every code change (AGENTS.md) | seconds |
 | Feature | `npx playwright test --config tests/e2e/playwright.config.js {specs}` | a feature works in a real WordPress site | changes inside one feature | minutes |
 | Full | `npm run e2e`, and `cd docs/site && npm run check` for the Learn site | everything works together | shared code, test setup, releases | long |
 
 - Set up the test environment: `npm ci`, `composer install` (as root, set `COMPOSER_ALLOW_SUPERUSER=1` or the WordPress standards are not registered and PHPCS fails with "Referenced sniff does not exist"), `cd docs/site && npm ci`; for end-to-end, `npm run e2e:start` (needs Docker)
 - Tear it down: `npm run e2e:stop`
-- Required checks on pull requests: the `php`, `phpcs`, `site`, `audit` and `docs` jobs in `ci.yml` (workflow "Checks"), and the `e2e` job in `e2e.yml` (workflow "End-to-end"). `main` has no branch protection or rulesets, so nothing on GitHub enforces this; agents do.
+- Required checks on pull requests: `php (8.0)`, `php (8.3)`, `phpcs`, `site`, `audit` and `docs` (jobs in `ci.yml`, workflow "Checks"), and `e2e (passed)` (`e2e.yml`, workflow "End-to-end"). `e2e.yml` has `paths-ignore` for changes that are only words for people, so a pull request like that gets no `e2e (passed)` at all: wait for it only when the pull request touches anything else. For that reason the ruleset "Main" on `main` requires the six `ci.yml` checks and not `e2e (passed)`, by their plain check-run names (not `checks / …`). It also blocks force pushes and deleting `main`, has no bypass list, and doesn't require branches to be up to date; auto-merge is on for the repo. Cloud sessions can't change the ruleset: the owner changes it in Settings → Rules → Rulesets.
 
 ## Domain and docs
 
 - Glossary: CONTEXT.md
 - Voice and tone: docs/voice.md
+- Copy lives in: keyed defaults, `T('Group|Label', 'Text')`, `TD()` and `TR()` in `careers-industry/assets/js/site.js` and `assets/js/sections/*.js`, `ci_t()` in PHP, the guides in `assets/js/guides.js` and `assets/data/pg-examples.json`; all listed in `careers-industry/inc/site-text.json` (rebuilt by `node tools/site-text.js`). Patterns and emails hold their own wording in PHP.
+- Voice check: `php dev/checks.php` (runs `dev/voice.php` over `site-text.json`; known problems not yet fixed are in the shrink-only `dev/voice-baseline.json`)
 - Decision records: docs/adr/ (amended in place with dated banners)
+- Review standards: none
+- Invariants: none
+- Locked decisions: none
+- Shortcut log: none (code shortcuts are `shortcut:` markers)
+- Debt baselines: dev/voice-baseline.json (voice problems; read by the voice check)
+- Tried already: none
 - Developer reference: docs/developing.md; code reference in docs/agents/ (start at docs/agents/README.md)
-- Living docs: yes (see AGENTS.md, "Every code change updates the docs"; writing rules in docs/site/WRITING.md)
+- Living docs: yes (see AGENTS.md, "Every code change updates the docs")
+  - Writing guide: `docs/site/WRITING.md`
+  - Entries: pages under `docs/site/src/content/docs/codebase/`, one per source file; each unit's entry is a `<Function>` tag with its file, name and hash; Learn walkthroughs under `docs/site/src/content/docs/learn/` carry a hash too
+  - Facts: `docs/site/src/data/facts/<source path>.json`
+  - Code notes: `docs/site/src/data/code-notes.json`
   - Index units: `cd docs/site && npm run index`
   - Coverage report: `cd docs/site && npm run coverage`
-  - Stamp a checked page: `cd docs/site && node scripts/stamp.mjs {page}`; for a code note, `npm run stamp-notes -- {id}`
+  - Strict: on (`docs/site/coverage.config.json`)
+  - Stamp a checked page: `cd docs/site && node scripts/stamp.mjs {page}`
+  - Stamp a code note: `cd docs/site && npm run stamp-notes -- {id}`
   - Regenerate agent docs: `cd docs/site && npm run agents`
+  - Docs check: `cd docs/site && npm run index && npm run coverage && npm run agents -- --check`
   - Unit extractors: PHP `docs/site/scripts/units/php-units.php`; JavaScript `js-units.mjs`; Python `py-units.py`; shell `sh-units.mjs`; YAML `yml-units.mjs`
   - Exclude from coverage: careers-industry/assets/js/qr.js should be (a bundled third-party QR code library the project calls but does not maintain), but `inScope()` in `docs/site/scripts/index-source.mjs` does not exclude it yet, so today it is still covered
 - Prose that no check covers, to sweep after a change: `docs/site/src/content/docs/` overviews, tours, lessons and quizzes; `docs/site/src/data/glossary.json`; `docs/*.md`; the READMEs; CONTEXT.md
-- Generated files, never edited by hand: `docs/agents/`: `cd docs/site && npm run agents`
+- Generated files, never edited by hand: `docs/agents/`: `cd docs/site && npm run agents`; `careers-industry/inc/site-text.json`: `node tools/site-text.js`; the copy migration map: `npm run copy-map`; minified assets: `bash tools/build-assets.sh`; block patterns: `python3 tools/patterns.py`
 
 ## Workflow
 
@@ -51,6 +66,7 @@ Cheapest first. Each row says what the check proves and which changes it is enou
 - Progress log: docs/superpowers/specs/<program>-progress.md
 - Plan review: pr
 - Merge: auto
+- Merge method: merge
 - Changes that always wait for the owner: none
 - Fix rounds before stopping on a failing check: 3
 - Model tiers: strongest for data models, security and copy the spec fixes word for word; mid-tier for mechanical edits

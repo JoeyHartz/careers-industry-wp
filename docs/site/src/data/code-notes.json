@@ -5258,5 +5258,15 @@
   "summary": "Removing an Event's or Expo's date and then setting a new one leaves its open plan steps due on the dates the old date gave them.",
   "detail": "Removing the date moves nothing (`$to_day` empty). The next save comes from no old day, so `$days` is 0 and only a step with no due date gets one (`cic_plan_due` from `cic_task_offset`); a step whose due date was computed from the removed date keeps it, as does any date staff gave it. The site can't tell a due date computed from the old date from one staff typed. Staff move those steps by hand. Remembering the last real day (in meta, when the date is removed) would let the next date move them by the real difference.\n\nEvidence: careers-industry-core/inc/relationships/plan-follow.php, `cic_plan_moved` (returns at once for an empty `$to_day`; with an empty `$from_day` it sets a due date only where `cic_task_due` is empty).",
   "found": "relationships phase 7, task 4 review"
+ },
+ {
+  "id": "import-tag-typed-amp-split-at-semicolon",
+  "unit": "careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact",
+  "hash": "7cf41cf387",
+  "kind": "question",
+  "status": "open",
+  "summary": "A tags cell that holds a typed `&amp;` is split at its semicolon, so `R &amp; D` becomes two tags, `R &` and `D`.",
+  "detail": "Tags are separated by semicolons or commas, and the split doesn't know about entities. A tag typed as `R & D` is one tag, as expected; only the literal text `&amp;` is split. Re-importing the same file or its export still changes nothing. Recognising `&amp;` (or decoding entities before splitting) would keep it one tag.\n\nEvidence: careers-industry-core/inc/relationships/import.php, `cic_imp_plan_contact` (`cic_imp_list( $in['tags'] ?? '', true )`); careers-industry-core/inc/relationships/csv.php, `cic_imp_list` (`preg_split( '/[;,]/', … )`). Spec 44 imports `E2E Imp x<y; E2E Imp R &amp; D` and gets three tags.",
+  "found": "WordPress 7.2 end-to-end failures"
  }
 ]

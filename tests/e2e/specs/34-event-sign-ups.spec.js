@@ -2,7 +2,7 @@
 // Each test makes its own Events through the test helper (the Details box's own save) and writes its sign-up rows with
 // /event-signups, so no confirmation email is sent and accounts need no approval.
 const { test, expect } = require('@playwright/test');
-const { login, mail, clearMail, runCron, ourPhpErrors, watchErrors, restNonce, day, uniq } = require('../helpers');
+const { NOTICE, ERROR_NOTICE, login, mail, clearMail, runCron, ourPhpErrors, watchErrors, restNonce, day, uniq } = require('../helpers');
 
 async function event(request, body) {
   const r = await request.post('/wp-json/ci-e2e/v1/event', { data: body });
@@ -240,7 +240,7 @@ test.describe('Leaving Published, and deleting for good', () => {
     // a refused save is not followed by the Details box's save (post.php): nothing of the Event changes
     const boxSaves = [];
     page.on('request', (q) => { if (q.method() === 'POST' && /\/wp-admin\/post\.php/.test(q.url())) boxSaves.push(q.url()); });
-    const notice = page.locator('.components-notice, .components-snackbar').filter({ hasText: P5(2) });
+    const notice = page.locator(NOTICE + ', .components-snackbar').filter({ hasText: P5(2) });
     await page.evaluate(() => { wp.data.dispatch('core/notices').removeNotice('cic-event-refused'); wp.data.dispatch('core/editor').editPost({ status: 'draft' }); return wp.data.dispatch('core/editor').savePost(); });
     await saved(page);
     await expect(notice.first()).toBeVisible();
@@ -262,7 +262,7 @@ test.describe('Leaving Published, and deleting for good', () => {
     }
     // older editors stay and show the sentence; newer ones go to All events whatever the answer, which then says it
     const confirm = page.getByRole('dialog').getByRole('button', { name: /^(Move to trash|Trash)$/ });
-    const told = page.locator('.components-notice, .components-snackbar, .notice').filter({ hasText: P5(2) });
+    const told = page.locator(NOTICE + ', .components-snackbar, .notice').filter({ hasText: P5(2) });
     await Promise.race([told.first().waitFor(), confirm.waitFor().then(() => confirm.click()).catch(() => {})]);
     await expect(told.first()).toBeVisible();
     if (page.url().includes('page=cic-events')) await expect(page.locator('.notice-error').filter({ hasText: `“${title}” was not moved to the Trash. ${P5(2)}` })).toBeVisible();
@@ -550,7 +550,7 @@ test.describe('Changing an Event people signed up for', () => {
     await expect(page.locator('#cic_event_details .notice-info')).toHaveText('1 person is signed up and will be emailed about a change of time or place.');
     await page.fill('#cic-ev-date', day(8));
     await save(page);
-    await expect(page.locator('.components-notice.is-error')).toHaveCount(0);
+    await expect(page.locator(ERROR_NOTICE)).toHaveCount(0);
 
     // one email (the editor's own save and the Details box's are one change), with the new time and the old
     const out = await sent(request, 'Changed: ' + title);
@@ -636,7 +636,7 @@ test.describe('Changing an Event people signed up for', () => {
     await openDetails(page, e.id);
     await page.uncheck('input[name="cic_ev[signup]"]');
     await save(page);
-    await expect(page.locator('.components-notice').filter({ hasText: why })).toBeVisible();
+    await expect(page.locator(NOTICE).filter({ hasText: why })).toBeVisible();
     expect(await page.evaluate(() => wp.data.select('core/editor').getEditedPostAttribute('status'))).toBe('publish');
     // after a reload: still told, the box shows sign-up unticked as typed (P12), and what is stored still takes sign-ups
     await openDetails(page, e.id);

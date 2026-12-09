@@ -250,7 +250,8 @@
   ],
   "assumes": [
    "`$look` is from cic_imp_lookups in the same request, for a Contacts file.",
-   "A name cell is compared with the record's own Organization and past Organizations before it is looked up, so a shared name keeps the record's own."
+   "A name cell is compared with the record's own Organization and past Organizations before it is looked up, so a shared name keeps the record's own.",
+   "Tags are compared as WordPress stores a term name (sanitize_term_field), so an unchanged file matches whatever that cleaning does in the WordPress version running."
   ]
  },
  "cic_imp_plan_tp": {

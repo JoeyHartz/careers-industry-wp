@@ -2,7 +2,7 @@
 // Type's page, the lists read them, and the addresses keep working when the title, date or type changes.
 // Each test makes its own Events through the test helper (the Details box's own save) unless it says "in wp-admin".
 const { test, expect } = require('@playwright/test');
-const { login, watchErrors, ourPhpErrors, runCron, restNonce, day, uniq } = require('../helpers');
+const { NOTICE, ERROR_NOTICE, login, watchErrors, ourPhpErrors, runCron, restNonce, day, uniq } = require('../helpers');
 
 /** Make (or, with id, change) an Event through the helper; returns { id, key, url, slug, error }. */
 async function event(request, body) {
@@ -81,7 +81,7 @@ test.describe('Making Events', () => {
     await page.selectOption('#cic-ev-type', 'workshops');
     await publish(page);
     // told at once, in the editor, and not told it was published
-    await expect(page.locator('.components-notice').filter({ hasText: 'Give the event a date.' })).toBeVisible();
+    await expect(page.locator(NOTICE).filter({ hasText: 'Give the event a date.' })).toBeVisible();
     await expect(page.locator('.components-snackbar', { hasText: /published/i })).toHaveCount(0);
     expect(await page.evaluate(() => wp.data.select('core/editor').getEditedPostAttribute('status'))).toBe('draft');
     const id = await page.evaluate(() => wp.data.select('core/editor').getCurrentPostId());
@@ -89,7 +89,7 @@ test.describe('Making Events', () => {
     await page.reload();
     await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
     expect(await page.evaluate(() => wp.data.select('core/editor').getEditedPostAttribute('status'))).toBe('draft');
-    await expect(page.locator('.components-notice').filter({ hasText: 'Give the event a date.' })).toBeVisible();
+    await expect(page.locator(NOTICE).filter({ hasText: 'Give the event a date.' })).toBeVisible();
     await expect(page.locator('#cic_event_details')).toContainText('Give the event a date.');
     // not on the public list, and its address is not public
     expect((await listed(request)).map((e) => e.t)).not.toContain(title);
@@ -103,7 +103,7 @@ test.describe('Making Events', () => {
     await page.fill('#cic-ev-date', day(2));
     await page.check('input[name="cic_ev[allday]"]');
     await publish(page);
-    await expect(page.locator('.components-notice').filter({ hasText: 'Give the event a date.' })).toHaveCount(0);
+    await expect(page.locator(NOTICE).filter({ hasText: 'Give the event a date.' })).toHaveCount(0);
     expect(await page.evaluate(() => wp.data.select('core/editor').getEditedPostAttribute('status'))).toBe('publish');
     await expect.poll(async () => (await listed(request)).map((e) => e.t)).toContain(title);
   });
@@ -129,7 +129,7 @@ test.describe('Making Events', () => {
     await page.evaluate((t) => wp.data.dispatch('core/editor').editPost({ title: t }), renamed);
     await page.fill('#cic-ev-to', '15:00');
     await save();
-    const msg = page.locator('.components-notice').filter({ hasText: 'The end time is before the start time.' });
+    const msg = page.locator(NOTICE).filter({ hasText: 'The end time is before the start time.' });
     await expect(msg).toBeVisible();
     await expect(msg).toContainText('still Published');
     expect(await page.evaluate(() => wp.data.select('core/editor').getEditedPostAttribute('status'))).toBe('publish');
@@ -155,7 +155,7 @@ test.describe('Making Events', () => {
     }
     await page.fill('#cic-ev-to', '18:00');
     await save();
-    await expect(page.locator('.components-notice').filter({ hasText: 'The end time is before the start time.' })).toHaveCount(0);
+    await expect(page.locator(NOTICE).filter({ hasText: 'The end time is before the start time.' })).toHaveCount(0);
     await expect.poll(async () => ((await listed(request)).find((e) => e.id === ev.key) || {}).time).toMatch(/4\s*[–-]\s*6\s*pm/);
     expect(await ourPhpErrors(request)).toEqual([]);
   });

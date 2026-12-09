@@ -445,6 +445,15 @@ Works out what one row of a Contacts file would do, keeping the values a connect
 - Assumes:
   - `$look` is from cic_imp_lookups in the same request, for a Contacts file.
   - A name cell is compared with the record's own Organization and past Organizations before it is looked up, so a shared name keeps the record's own.
+  - Tags are compared as WordPress stores a term name (sanitize_term_field), so an unchanged file matches whatever that cleaning does in the WordPress version running.
+
+Known quirks:
+
+- **question, open** (`import-tag-typed-amp-split-at-semicolon`, found WordPress 7.2 end-to-end failures): A tags cell that holds a typed `&amp;` is split at its semicolon, so `R &amp; D` becomes two tags, `R &` and `D`.
+
+  Tags are separated by semicolons or commas, and the split doesn't know about entities. A tag typed as `R & D` is one tag, as expected; only the literal text `&amp;` is split. Re-importing the same file or its export still changes nothing. Recognising `&amp;` (or decoding entities before splitting) would keep it one tag.
+
+  Evidence: careers-industry-core/inc/relationships/import.php, `cic_imp_plan_contact` (`cic_imp_list( $in['tags'] ?? '', true )`); careers-industry-core/inc/relationships/csv.php, `cic_imp_list` (`preg_split( '/[;,]/', … )`). Spec 44 imports `E2E Imp x<y; E2E Imp R &amp; D` and gets three tags.
 
 ## `cic_imp_plan_tp`
 
