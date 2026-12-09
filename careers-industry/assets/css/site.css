@@ -272,6 +272,10 @@ i, em { font-style: italic; }
 .pw-ind p { margin: 6px 0 14px; font-size: 16px; }
 .pw-ind ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .pw-ind li { padding: 9px 14px; border: var(--rule-hair) solid var(--ink); border-radius: var(--radius-pill); background: var(--card); font: 500 15px/1.2 var(--sans); }
+/* "Considering Illinois design?" above the closing buttons: a heading, a line and the admissions link */
+.pw-admit { padding-top: clamp(48px, 7vw, 88px); }
+.pw-admit h2 { margin: 0 0 12px; font: 500 clamp(36px, 4.4vw, 60px)/.95 var(--serif); letter-spacing: -.035em; }
+.pw-admit p { max-width: 640px; margin: 0 0 20px; font-size: 18px; line-height: 1.55; color: var(--slate); }
 @media (prefers-reduced-motion: reduce) { .rg-step { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .rd-page { transition: none; } }
 

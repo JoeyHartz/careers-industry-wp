@@ -14,7 +14,7 @@ import Stage from '../../../../../../../components/Stage.astro';
 
 ## What this file is for
 
-The Pathways page shows where a Graphic Design or Industrial Design degree can lead. This <Term k="file">file</Term> holds its five sections, drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>: the page heading, how job titles grow, the two programs with their [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry), the strip of names, and three buttons.
+The Pathways page shows the roles and industries Graphic Design and Industrial Design graduates work in. This <Term k="file">file</Term> holds its five sections, drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>: the page heading, how job titles grow, the two programs with their [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry), the strip of names, and a closing section that asks "Considering Illinois design?" above three buttons.
 
 It also does one live job. A signed-in student gets a tick box beside every Pathway and Industry, and each tick saves to their [Career Interests](/domain-words/#career-interests) straight away. Six small <Term k="function">functions</Term> share that work.
 
@@ -32,10 +32,10 @@ It also does one live job. A signed-in student gets a tick box beside every Path
 
 ## What runs when the file loads
 
-The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps six helpers from `A` under short names (`SECTION`, `T`, `TD`, `esc`, `marquee` and `pageHead`), then:
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps seven helpers from `A` under short names (`SECTION`, `T`, `TD`, `TR`, `esc`, `marquee` and `pageHead`), then:
 
-- registers **`pathways.head`, Page heading**: number `07`, "Everyone", the title "Pathways", and an intro that reminds the reader titles vary by company.
-- registers **`pathways.ladder`, How titles grow**: a numbered list of eight titles from "Intern or co-op" to "Head or VP of design" (a list staff can change, through `TD`), then the search box `#pw-q`, "Find a role or industry", and `#pw-count`, where `filterPW` says how many match.
+- registers **`pathways.head`, Page heading**: number `07`, "For students, families and employers", the title "Pathways", and an intro that says entry-level design roles are competitive and asks the reader to search for every version of the title they want.
+- registers **`pathways.ladder`, How titles grow**: the eyebrow "How job titles change as you advance", a numbered list of eight titles from "Intern or co-op" to "Head or VP of design" (a list staff can change, through `TD`), then the search box `#pw-q`, "Find a role or industry", and `#pw-count`, where `filterPW` says how many match.
 - sets up three <Term k="variable">variables</Term> for Career Interests. `I` is `window.CI_INTERESTS`, the toolbox [`interests.js`](/codebase/careers-industry/assets/js/interests/) leaves, or nothing when that file isn't loaded. `LIST` is this page's copy of the student's ticks, empty until [`mine`](#fn-mine) fills it. `change` is one sender made by `I.sender( A.api )`, which sends each tick to the server on its own, in order.
 - adds an <Term k="event-listener">event listener</Term> for `change` anywhere on the page. When a box with the class `pw-tick` changes, and `LIST` has been filled:
   1. It makes the change in `LIST` at once with `I.toggle`, and [`pickSync`](#fn-pickSync) shows it on every box. A Pathway under both programs has two boxes, and both follow.
@@ -45,7 +45,7 @@ The whole file is one <Term k="anonymous-function">anonymous function</Term>, ad
 - adds an event listener for clicks. A click on a link with `data-pw-jump` moves to the element it names, without a page change, and gives that element <Term k="focus">focus</Term> so a keyboard or <Term k="screen-reader">screen reader</Term> user lands there too. The "Also see" link above the programs uses it.
 - registers **`pathways.programs`, Programs: roles and industries**, the main section. For each program it draws the degree, the name, how many roles it has across how many areas, a box for each Pathway with its Role Titles, and the Industries. More below.
 - registers **`pathways.strip`, Partner names strip**: when any names are [In the Strip](/domain-words/#in-the-strip), the label "Students and alumni have joined" and the moving line of names from `marquee`; otherwise nothing. Its `core` version, used when the section is placed as a feature, cuts the label off.
-- registers **`pathways.buttons`, Buttons**: Students: open roles, Talk through your options, and Employers: recruit. The last has `data-action="inquire"` and `data-interest="Recruiting"`, so `site.js` opens the Contact <Term k="form">form</Term> with Recruiting chosen.
+- registers **`pathways.buttons`, Buttons**. First a short section for someone still choosing a school: the heading "Considering Illinois design?", a line about sponsored studio projects, the Illinois Design Expo and career advising, and the button "Visit School of Art & Design admissions". The button goes to the address in `Pathways|Considering Illinois design? › Button link` (`https://art.illinois.edu/` unless staff change it), read with `TR` so the address is never marked for the editor, passed through `safeUrl` and opened in a new tab with ↗. When that address is empty, or `safeUrl` refuses it, the button is left out and the heading and line stay. [`ci_conv_pathways_admit`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_pathways_admit) draws the same as blocks on a converted page. Then the three buttons: Browse open roles, Book career advising, and Recruit Illinois design students. The last has `data-action="inquire"` and `data-interest="Recruiting"`, so `site.js` opens the Contact <Term k="form">form</Term> with Recruiting chosen.
 
 ### How the programs section is drawn
 
@@ -61,7 +61,7 @@ Choose Next to follow, one step at a time, what `pathways.programs` does each ti
 
 ## If you changed this
 
-The Pathways page would show your change, for any wording staff haven't changed. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date. The end-to-end test `38-career-interests` ticks, unticks and fails saves on this page, and checks it meets WCAG 2 AA, the accessibility standard, in both themes.
+The Pathways page would show your change, for any wording staff haven't changed. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date. The end-to-end test `38-career-interests` ticks, unticks and fails saves on this page, and checks it meets WCAG 2 AA, the accessibility standard, in both themes. `37-pathways` checks the "Considering Illinois design?" heading and its button's address.
 
 ## Functions
 
@@ -138,7 +138,7 @@ The Pathways page would show your change, for any wording staff haven't changed.
 **Related.** Uses [`pickEntry`](#fn-pickEntry), [`pickName`](#fn-pickName), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr). The same kind of box on a Pathway's own page is drawn by `pageTicks` in `site.js`.
 </Function>
 
-<Function file="careers-industry/assets/js/sections/pathways.js" name="pickLine" hash="e8effd7374">
+<Function file="careers-industry/assets/js/sections/pathways.js" name="pickLine" hash="affc444f73">
 <Summary>Writes the line above the programs that tells a student what they have ticked, like "2 Pathways and 1 Industry ticked."</Summary>
 
 **When it runs.** When the programs section is drawn for a student, and again from [`pickSync`](#fn-pickSync) after every change.
@@ -148,7 +148,7 @@ The Pathways page would show your change, for any wording staff haven't changed.
 <Walkthrough file="careers-industry/assets/js/sections/pathways.js" name="pickLine">
   <Step lines="1">The name. It needs nothing.</Step>
   <Step lines="2">How many Pathways (`p`) and Industries (`n`) are ticked.</Step>
-  <Step lines="3">Nothing ticked: the prompt "Tick the Pathways and Industries you’re interested in.", from `T`, so staff can change it.</Step>
+  <Step lines="3">Nothing ticked: the prompt "Select the roles and industries you’re interested in.", from `T`, so staff can change it.</Step>
   <Step lines="4">Otherwise the count, with "Pathway" or "Pathways" and "Industry" or "Industries" to match the numbers. When more are ticked than is useful (`I.over`: more than 5 Pathways or 8 Industries), it adds the note "The fewer you pick, the more useful this is to the people helping you.", escaped with `esc`. Nothing stops the student ticking more.</Step>
   <Step lines="5">The end.</Step>
 </Walkthrough>

@@ -27,6 +27,24 @@
    "PURE. Each button is `[ label HTML, url, style?, opts? ]`; empty ones are dropped."
   ]
  },
+ "ci_conv_pathways_admit": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `converting: Pathways' \"Considering Illinois design?\"` checks"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_group",
+   "careers-industry/inc/convert.php#ci_b_h",
+   "careers-industry/inc/convert.php#ci_b_p",
+   "ci_conv_btns"
+  ],
+  "assumes": [
+   "`$w` is the converter's wording reader: `$w( key, 'html' )` gives safe HTML."
+  ]
+ },
  "ci_conv_tiles": {
   "calls": [
    "careers-industry/inc/convert.php#ci_conv_inquire",
@@ -70,7 +88,8 @@
    "ci_conv_btns",
    "ci_conv_tiles",
    "careers-industry/inc/convert-features.php#ci_conv_feature_generators",
-   "careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators"
+   "careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators",
+   "ci_conv_pathways_admit"
   ],
   "assumes": [
    "Most calls listed are made by the generators it returns, when they run; it calls `ci_conv_feature_generators` and `ci_conv_drawn_generators` itself.",

@@ -288,7 +288,7 @@
     var any = l.pathways.length || l.industries.length, to = esc(ROUTES.pathways || '#');
     return any
       ? chips('pathways', 'Pathways') + chips('industries', 'Industries') + (CII.over(l) ? '<p class="small ci-note">' + esc(CII.NOTE) + '</p>' : '') + '<p style="margin:0"><a class="btn" href="' + to + '">Add more on the Pathways page ' + ARR + '</a></p>'
-      : '<p class="muted" style="margin:0">Tick the Pathways and Industries you’re interested in.</p><p style="margin:0"><a class="btn" href="' + to + '">Choose on the Pathways page ' + ARR + '</a></p>';
+      : '<p class="muted" style="margin:0">Select the roles and industries you’re interested in.</p><p style="margin:0"><a class="btn" href="' + to + '">Choose on the Pathways page ' + ARR + '</a></p>';
   }
   function ciSection() { return D.careerInterests && CII ? sec('My <i>interests</i>', '', '<div class="ci-mine" id="ac-ci">' + ciMine() + '</div>') : ''; }
   function ciRedraw() { var el = $('#ac-ci'); if (el) el.innerHTML = ciMine(); } // only this part: what's typed in the profile form stays

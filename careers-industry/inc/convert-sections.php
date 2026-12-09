@@ -30,6 +30,25 @@ function ci_conv_paras( $html, $style = '' ) {
 function ci_conv_btns( ...$b ) {
 	return ci_b_btns( array_map( fn( $x ) => ci_b_btn( $x[0], $x[1], $x[2] ?? '', $x[3] ?? [] ), array_filter( $b ) ) );
 }
+/**
+ * Pathways' "Considering Illinois design?" (pathways.js, above the buttons): a heading, a line and one button to the
+ * admissions site in a new tab. An empty link, or one esc_url() drops, draws no button, as on the site's own page.
+ */
+function ci_conv_pathways_admit( $w ) {
+	$go = (string) $w( 'Pathways|Considering Illinois design? › Button link' );
+	return ci_b_group(
+		[
+			ci_b_h( $w( 'Pathways|Considering Illinois design? › Heading', 'html' ) ),
+			ci_b_p( $w( 'Pathways|Considering Illinois design? › Text', 'html' ) ),
+			'' !== esc_url( $go ) ? ci_conv_btns( [ $w( 'Pathways|Considering Illinois design? › Button', 'html' ), $go, '', [ 'newtab' => true ] ] ) : '',
+		],
+		'',
+		'wide',
+		null,
+		'',
+		'ci-pw-admit'
+	);
+}
 /** The ways-in tiles (site.js waysGrid()): {k, t, d, go, action|href, tone}. */
 function ci_conv_tiles( $tiles, $style = '' ) {
 	$cards = [];
@@ -225,7 +244,7 @@ function ci_conv_generators_list() {
 		'',
 		'ci-start'
 	);
-	$g['pathways.buttons'] = fn( $w ) => ci_b_group(
+	$g['pathways.buttons'] = fn( $w ) => ci_conv_pathways_admit( $w ) . "\n\n" . ci_b_group(
 		[
 			ci_conv_btns(
 				[ $w( 'Pathways|Buttons › Students', 'html' ), ci_conv_url( '#jobs' ), 'hot' ],

@@ -207,17 +207,17 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 <Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.TR" hash="984b122134">
 <Summary>Like [`T`](#fn-window-CI_SITE-T), but never marked for editing. It is for wording that isn't drawn on the section itself: messages, link addresses, a date.</Summary>
 
-**When it runs.** For pop-up messages (the toast's "Saved." or "Couldn't save"), status lines, the text section's button link, the spring fair's date, and a few labels.
+**When it runs.** For pop-up messages (the toast's "Saved." or "Couldn't save"), status lines, the text section's button link, the Pathways page's "Considering Illinois design?" button link, the spring fair's date, and a few labels.
 
 **What goes in / what comes out.** The key and the default. It hands back the saved value as it is when the default has tags or looks like an address (starting `http:`, `https:`, `mailto:`, `#` or `/`), the value made plain otherwise, or the default if the saved value isn't a string.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.TR">
-  <Step lines="1">The same lookup as `T`, without `mark`. A default that looks like an address lets the saved value through unplained. No `TR` call in the theme's scripts has such a default today: the text section's button link has the default `''`, so it is made plain, then checked with [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl) and escaped with `attr` where it is used.</Step>
+  <Step lines="1">The same lookup as `T`, without `mark`. A default that looks like an address lets the saved value through unplained. In `site.js` and the section files, one `TR` call has such a default: the Pathways page's `Pathways|Considering Illinois design? › Button link`, `https://art.illinois.edu/`, in [`pathways.js`](/codebase/careers-industry/assets/js/sections/pathways/). The text section's button link has the default `''`, so it is made plain. Both are checked with [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl) and escaped with `attr` where they are used.</Step>
 </Walkthrough>
 
 **If you changed this.** A message edited on the Site Content screen reaches the page through it. Marking it would put invisible characters into pop-ups and addresses.
 
-**Related.** Calls [`raw`](#fn-window-CI_SITE-raw), [`hasTag`](#fn-window-CI_SITE-hasTag) and [`plain`](#fn-window-CI_SITE-plain). Called throughout this file and by `guides.js`.
+**Related.** Calls [`raw`](#fn-window-CI_SITE-raw), [`hasTag`](#fn-window-CI_SITE-hasTag) and [`plain`](#fn-window-CI_SITE-plain). Called throughout this file, by `guides.js`, and by `pathways.js` through `SEC_API`.
 </Function>
 
 <Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.TD" hash="775c007d55">

@@ -189,7 +189,7 @@ test('a student ticks Pathways and Industries on the Pathways page and they are 
   await login(page, 'student');
   const errs = watchErrors(page);
   await page.goto('/pathways/');
-  await expect(page.locator('#pw-pick')).toHaveText('Tick the Pathways and Industries you’re interested in.');
+  await expect(page.locator('#pw-pick')).toHaveText('Select the roles and industries you’re interested in.');
   await expect(page.locator('.pw h2').first()).toHaveText('Graphic Design'); // their own major first
   await expect(page.getByRole('link', { name: 'Also see Industrial Design' })).toBeVisible();
   await tick(page, 'Brand & identity').check();
@@ -425,7 +425,7 @@ test('My interests in the account lists the ticks, removes one, and links to the
   await expect.poll(async () => (await person(request, 'student')).shown.pathways).toEqual(['Type & lettering']);
   await expect(page.locator('#f-about')).toHaveValue('Typed and not saved yet');
   await sec.getByRole('button', { name: 'Remove Type & lettering' }).click();
-  await expect(sec).toContainText('Tick the Pathways and Industries you’re interested in.');
+  await expect(sec).toContainText('Select the roles and industries you’re interested in.');
   await expect(sec.getByRole('link', { name: 'Choose on the Pathways page' })).toBeVisible();
   // the section sits before sharing, and says nothing about who sees it
   const titles = await page.locator('#ac-body .ac-sec h2').allInnerTexts();

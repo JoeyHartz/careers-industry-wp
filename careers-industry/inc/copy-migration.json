@@ -662,6 +662,68 @@
         ]
       ]
     },
+    "Pathways|Buttons › Advising": {
+      "new": "Book career advising",
+      "old": "Talk through your options",
+      "text": [
+        [
+          "Talk through your options",
+          "Book career advising"
+        ]
+      ]
+    },
+    "Pathways|Buttons › Employers": {
+      "new": "Recruit Illinois design students",
+      "old": "Employers: recruit"
+    },
+    "Pathways|Buttons › Students": {
+      "new": "Browse open roles",
+      "old": "Students: open roles",
+      "text": [
+        [
+          "Students: open roles",
+          "Browse open roles"
+        ]
+      ]
+    },
+    "Pathways|How titles grow › Eyebrow": {
+      "new": "How job titles change as you advance",
+      "old": "How titles grow"
+    },
+    "Pathways|Industries › Text after the program name": {
+      "new": " graduates work in many industries, including:",
+      "old": " graduates work across almost every industry. A few of the places your work could live:",
+      "text": [
+        [
+          " graduates work across almost every industry. A few of the places your work could live:",
+          " graduates work in many industries, including:"
+        ]
+      ]
+    },
+    "Pathways|Interests › Nothing ticked yet": {
+      "new": "Select the roles and industries you’re interested in.",
+      "old": "Tick the Pathways and Industries you’re interested in.",
+      "text": [
+        [
+          "Tick the Pathways and Industries you’re interested in.",
+          "Select the roles and industries you’re interested in."
+        ]
+      ]
+    },
+    "Pathways|Intro": {
+      "new": "Roles and industries that Graphic Design and Industrial Design graduates work in. Entry-level design roles are competitive. Apply widely, and search for every version of the title you want.",
+      "old": "Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want.",
+      "text": [
+        [
+          "Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want.",
+          "Roles and industries that Graphic Design and Industrial Design graduates work in. Entry-level design roles are competitive. Apply widely, and search for every version of the title you want."
+        ]
+      ]
+    },
+    "Pathways|Page label": {
+      "new": "For students, families and employers",
+      "old": "Everyone"
+    },
     "Portfolio|Get feedback › Heading": {
       "new": "Get feedback",
       "old": "Get <i>feedback</i>"

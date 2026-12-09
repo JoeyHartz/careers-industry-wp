@@ -17,7 +17,7 @@ function ci_page_defs() {
 		'portfolio'       => [ 'Portfolio', 'Build your portfolio one project at a time, with examples for your program, then get feedback at a portfolio review.', 'portfolio', '' ],
 		'resume'          => [ 'Resume', 'Build your design resume one section at a time with the workshop template, then get feedback on it.', 'resume', '' ],
 		'advising'        => [ 'Career Advising', 'Book a one-on-one appointment with Joey Hartz in Industry Relations & Careers to talk about your resume, portfolio, internship credit, job search or an offer.', 'advising', '' ],
-		'pathways'        => [ 'Pathways', 'Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want.', 'pathways', '' ],
+		'pathways'        => [ 'Pathways', 'Roles and industries that Graphic Design and Industrial Design graduates work in. Entry-level design roles are competitive. Apply widely, and search for every version of the title you want.', 'pathways', '' ],
 		'partners'        => [ 'Partner With Us', 'From a single job posting to a multi-year program partnership, there’s a way to engage at every scale.', 'partners', '' ],
 		'employers'       => [ 'Employers', 'Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs.', 'employers', '' ],
 		'community'       => [ 'Community', 'Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.', 'community', '' ],

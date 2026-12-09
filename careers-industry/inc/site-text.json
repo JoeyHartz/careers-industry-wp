@@ -443,6 +443,7 @@
    "Pathways|Partner names strip"
   ],
   "pathways.buttons": [
+   "Pathways|Considering Illinois design?",
    "Pathways|Buttons"
   ],
   "partners.head": [
@@ -1574,11 +1575,11 @@
   },
   {
    "k": "Pathways|Page label",
-   "d": "Everyone"
+   "d": "For students, families and employers"
   },
   {
    "k": "Pathways|Intro",
-   "d": "Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want."
+   "d": "Roles and industries that Graphic Design and Industrial Design graduates work in. Entry-level design roles are competitive. Apply widely, and search for every version of the title you want."
   },
   {
    "k": "Pathways|How titles grow",
@@ -1596,7 +1597,7 @@
   },
   {
    "k": "Pathways|How titles grow › Eyebrow",
-   "d": "How titles grow"
+   "d": "How job titles change as you advance"
   },
   {
    "k": "Pathways|Search › Label",
@@ -1608,11 +1609,11 @@
   },
   {
    "k": "Pathways|Interests › Nothing ticked yet",
-   "d": "Tick the Pathways and Industries you’re interested in."
+   "d": "Select the roles and industries you’re interested in."
   },
   {
    "k": "Pathways|Industries › Text after the program name",
-   "d": " graduates work across almost every industry. A few of the places your work could live:"
+   "d": " graduates work in many industries, including:"
   },
   {
    "k": "Pathways|Interests › Link to the other program",
@@ -1631,16 +1632,32 @@
    "d": "Students and alumni have joined"
   },
   {
+   "k": "Pathways|Considering Illinois design? › Button link",
+   "d": "https://art.illinois.edu/"
+  },
+  {
+   "k": "Pathways|Considering Illinois design? › Heading",
+   "d": "Considering Illinois design?"
+  },
+  {
+   "k": "Pathways|Considering Illinois design? › Text",
+   "d": "Industrial Design and Graphic Design students at Illinois work on sponsored studio projects, meet employers at the Illinois Design Expo in Chicago, and get career advising from their first year."
+  },
+  {
+   "k": "Pathways|Considering Illinois design? › Button",
+   "d": "Visit School of Art &amp; Design admissions"
+  },
+  {
    "k": "Pathways|Buttons › Students",
-   "d": "Students: open roles"
+   "d": "Browse open roles"
   },
   {
    "k": "Pathways|Buttons › Advising",
-   "d": "Talk through your options"
+   "d": "Book career advising"
   },
   {
    "k": "Pathways|Buttons › Employers",
-   "d": "Employers: recruit"
+   "d": "Recruit Illinois design students"
   },
   {
    "k": "Partner with us|Partnership levels",

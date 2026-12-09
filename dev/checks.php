@@ -3693,6 +3693,15 @@ foreach ( [ 'ci_b_attrs', 'ci_b_cls', 'ci_b_p', 'ci_b_group', 'ci_conv_head' ] a
 	lift( "$theme/convert.php", $fnG );
 }
 check( 'converting: a page head with no second paragraph draws one lede, with one draws two in order', 1 === substr_count( ci_conv_head( '', 'For students', 'First.' ), '<p class="is-style-lede">' ) && 2 === substr_count( ci_conv_head( '', 'For students', 'First.', 'Second.' ), '<p class="is-style-lede">' ) && before( ci_conv_head( '', 'For students', 'First.', 'Second.' ), '>First.</p>', '>Second.</p>' ) );
+foreach ( [ 'ci_b_h', 'ci_b_btn', 'ci_b_btns' ] as $fnG ) {
+	lift( "$theme/convert.php", $fnG );
+}
+foreach ( [ 'ci_conv_btns', 'ci_conv_pathways_admit' ] as $fnG ) {
+	lift( "$theme/convert-sections.php", $fnG );
+}
+$paG = fn( $link ) => ci_conv_pathways_admit( fn( $k, $as = '' ) => str_ends_with( $k, '› Button link' ) ? $link : ( str_ends_with( $k, '› Heading' ) ? 'Considering Illinois design?' : ( str_ends_with( $k, '› Button' ) ? 'Visit admissions' : 'A line.' ) ) );
+check( 'converting: Pathways\' "Considering Illinois design?" draws a heading, a line and its button to the link in a new tab', false !== strpos( $paG( 'https://art.illinois.edu/' ), '<h2 class="wp-block-heading">Considering Illinois design?</h2>' ) && false !== strpos( $paG( 'https://art.illinois.edu/' ), 'href="https://art.illinois.edu/" target="_blank" rel="noreferrer noopener">Visit admissions</a>' ) );
+check( 'converting: an empty "Considering Illinois design?" link (or one that isn\'t a web address) draws no button, the heading and line stay', ! preg_match( '/wp:buttons?\b/', $paG( '' ) ) && ! preg_match( '/wp:buttons?\b/', $paG( 'javascript:alert(1)' ) ) && false !== strpos( $paG( '' ), 'Considering Illinois design?</h2>' ) && false !== strpos( $paG( '' ), '>A line.</p>' ) );
 lift( "$theme/sections.php", 'ci_section_blocks' );
 if ( ! function_exists( 'get_post_field' ) ) {
 	eval( 'function get_post_field( $f, $p ) { return ""; }' ); // stand-ins (eval: WordPress's, not a unit of the theme)
@@ -5574,6 +5583,20 @@ $ci_copy_expect( 'portfolio-resume-advising', [
 	[ 'Career advising|Form › Note under the button', [], 'We’ll hold this time for you. You’ll get an email now, and a calendar invite once it’s confirmed.' ],
 	[ 'Career advising|Times unavailable › Text', [], 'Open times couldn’t load. You can still book on Microsoft Bookings.' ],
 	[ 'Career advising|Step 1 › No open times', [], 'No open times in the next {days} days. Check back in a few days, or try Microsoft Bookings.' ],
+] );
+$ci_copy_expect( 'pathways', [
+	[ 'Pathways|Page label', [], 'For students, families and employers' ],
+	[ 'Pathways|Intro', [], 'Roles and industries that Graphic Design and Industrial Design graduates work in. Entry-level design roles are competitive. Apply widely, and search for every version of the title you want.' ],
+	[ 'Pathways|How titles grow › Eyebrow', [], 'How job titles change as you advance' ],
+	[ 'Pathways|Interests › Nothing ticked yet', [], 'Select the roles and industries you’re interested in.' ],
+	[ 'Pathways|Industries › Text after the program name', [], ' graduates work in many industries, including:' ],
+	[ 'Pathways|Buttons › Students', [], 'Browse open roles' ],
+	[ 'Pathways|Buttons › Advising', [], 'Book career advising' ],
+	[ 'Pathways|Buttons › Employers', [], 'Recruit Illinois design students' ],
+	[ 'Pathways|Considering Illinois design? › Heading', [], 'Considering Illinois design?' ],
+	[ 'Pathways|Considering Illinois design? › Text', [], 'Industrial Design and Graphic Design students at Illinois work on sponsored studio projects, meet employers at the Illinois Design Expo in Chicago, and get career advising from their first year.' ],
+	[ 'Pathways|Considering Illinois design? › Button', [], 'Visit School of Art &amp; Design admissions' ],
+	[ 'Pathways|Considering Illinois design? › Button link', [], 'https://art.illinois.edu/' ],
 ] );
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

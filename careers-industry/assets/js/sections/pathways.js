@@ -3,15 +3,15 @@
    draws one section; A is what site.js shares with them (its wording helpers, data and state, read live). */
 (window.CI_SECS = window.CI_SECS || []).push(function (A) {
   'use strict';
-  var SECTION = A.SECTION, T = A.T, TD = A.TD, esc = A.esc, marquee = A.marquee, pageHead = A.pageHead;
+  var SECTION = A.SECTION, T = A.T, TD = A.TD, TR = A.TR, esc = A.esc, marquee = A.marquee, pageHead = A.pageHead;
 
   SECTION('pathways.head', 'Page heading', function () {
-    return pageHead('07', T('Pathways|Page label', 'Everyone'), 'Pathways', T('Pathways|Intro', 'Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want.'));
+    return pageHead('07', T('Pathways|Page label', 'For students, families and employers'), 'Pathways', T('Pathways|Intro', 'Roles and industries that Graphic Design and Industrial Design graduates work in. Entry-level design roles are competitive. Apply widely, and search for every version of the title you want.'));
   });
   SECTION('pathways.ladder', 'How titles grow', function () {
     var ladder = TD('Pathways|How titles grow', ['Intern or co-op', 'Junior or associate designer', 'Designer', 'Senior designer', 'Lead or principal designer', 'Design manager', 'Design director', 'Head or VP of design'], 'One per line');
     return '<div class="wrap" style="padding-top:28px"><p class="eyebrow">' +
-      T('Pathways|How titles grow › Eyebrow', 'How titles grow') +
+      T('Pathways|How titles grow › Eyebrow', 'How job titles change as you advance') +
       '</p><ol class="pw-ladder" aria-label="A typical design career ladder">' +
       ladder.map(function (l, i) { return '<li><span>' + String(i + 1).padStart(2, '0') + '</span>' + esc(l) + '</li>'; }).join('') +
       '</ol>' +
@@ -50,7 +50,7 @@
   /* HTML: the T wording is drawn as T gives it (already safe), the count is built here. */
   function pickLine() {
     var p = LIST.pathways.length, n = LIST.industries.length;
-    if (!p && !n) return T('Pathways|Interests › Nothing ticked yet', 'Tick the Pathways and Industries you’re interested in.');
+    if (!p && !n) return T('Pathways|Interests › Nothing ticked yet', 'Select the roles and industries you’re interested in.');
     return p + (p === 1 ? ' Pathway' : ' Pathways') + ' and ' + n + (n === 1 ? ' Industry' : ' Industries') + ' ticked.' + (I.over(LIST) ? ' ' + esc(I.NOTE) : '');
   }
   function pickSync() {
@@ -80,7 +80,7 @@
       var n = 0; o[3].forEach(function (g) { n += g[1].length; });
       return '<section class="pw" data-reveal aria-labelledby="pw-h' + i + '"><div class="pw-h"><p class="eyebrow">' + esc(o[1]) + '</p><h2 id="pw-h' + i + '">' + esc(o[0]) + '</h2><p class="muted pw-n" data-n="' + n + '" data-g="' + o[3].length + '">' + n + ' roles across ' + o[3].length + ' areas</p></div>' +
         '<div class="pw-grid">' + o[3].map(function (g) { return '<div class="pw-g"><h3>' + (m ? pickBox('pathways', g[0], o[5]) : pickName('pathways', g[0], o[5])) + '</h3><ul>' + g[1].map(function (r) { return '<li data-r="' + esc(r.toLowerCase()) + '">' + esc(r) + (count[r] > 1 ? ' <span class="pw-both" title="Open to both majors">ID + GD</span>' : '') + '</li>'; }).join('') + '</ul></div>'; }).join('') + '</div>' +
-        '<div class="pw-ind"' + (i ? '' : ' id="pw-industries"') + '><h3>Industries <span>' + o[4].length + '</span></h3><p class="muted">' + esc(o[0]) + T('Pathways|Industries › Text after the program name', ' graduates work across almost every industry. A few of the places your work could live:') + '</p><ul>' + o[4].map(function (x) { return '<li data-r="' + esc(x.toLowerCase()) + '">' + (m ? pickBox('industries', x, o[5]) : pickName('industries', x, o[5])) + '</li>'; }).join('') + '</ul></div></section>';
+        '<div class="pw-ind"' + (i ? '' : ' id="pw-industries"') + '><h3>Industries <span>' + o[4].length + '</span></h3><p class="muted">' + esc(o[0]) + T('Pathways|Industries › Text after the program name', ' graduates work in many industries, including:') + '</p><ul>' + o[4].map(function (x) { return '<li data-r="' + esc(x.toLowerCase()) + '">' + (m ? pickBox('industries', x, o[5]) : pickName('industries', x, o[5])) + '</li>'; }).join('') + '</ul></div></section>';
     }).join('');
     // above the programs: a student's count of ticks (or the prompt to start); a signed-out visitor's way in, once accounts
     // are live (in preview, nothing on the public pages invites a sign-in); nothing for anyone else
@@ -96,17 +96,28 @@
   SECTION('pathways.strip', 'Partner names strip', function () {
     return (A.PARTNERS.length ? '<div class="wrap" style="padding-top:32px"><p class="eyebrow" style="color:var(--ink)">' + T('Pathways|Partner names strip label', 'Students and alumni have joined') + '</p></div>' + marquee('margin-top:16px', '') : '');
   }, { core: function (b, full) { return full(b).replace(/^<div class="wrap" style="padding-top:32px">[\s\S]*?<\/div>/, ''); } });
+  /* Above the buttons, for someone still choosing a school: a heading, a line and the admissions site (an outside link,
+     as the Resume guide's template link is drawn; an empty link hides the button). convert-sections.php's
+     ci_conv_pathways_admit() draws the same as blocks. */
   SECTION('pathways.buttons', 'Buttons', function () {
-    return '<div class="wrap" style="padding-block:40px 96px;display:flex;flex-wrap:wrap;gap:10px"><a class="btn hot magnetic" href="#jobs">' +
-      T('Pathways|Buttons › Students', 'Students: open roles') +
+    var go = A.safeUrl(TR('Pathways|Considering Illinois design? › Button link', 'https://art.illinois.edu/'));
+    return '<section class="wrap pw-admit" aria-labelledby="pw-admit-h"><h2 id="pw-admit-h">' +
+      T('Pathways|Considering Illinois design? › Heading', 'Considering Illinois design?') +
+      '</h2><p>' +
+      T('Pathways|Considering Illinois design? › Text', 'Industrial Design and Graphic Design students at Illinois work on sponsored studio projects, meet employers at the Illinois Design Expo in Chicago, and get career advising from their first year.') +
+      '</p>' +
+      (go ? '<a class="btn" href="' + A.attr(go) + '" target="_blank" rel="noopener">' + T('Pathways|Considering Illinois design? › Button', 'Visit School of Art &amp; Design admissions') + ' <span aria-hidden="true">↗</span></a>' : '') +
+      '</section>' +
+      '<div class="wrap" style="padding-block:40px 96px;display:flex;flex-wrap:wrap;gap:10px"><a class="btn hot magnetic" href="#jobs">' +
+      T('Pathways|Buttons › Students', 'Browse open roles') +
       ' ' +
       A.ARR +
       '</a><a class="btn magnetic" href="#advising">' +
-      T('Pathways|Buttons › Advising', 'Talk through your options') +
+      T('Pathways|Buttons › Advising', 'Book career advising') +
       ' ' +
       A.ARR +
       '</a><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="Recruiting">' +
-      T('Pathways|Buttons › Employers', 'Employers: recruit') +
+      T('Pathways|Buttons › Employers', 'Recruit Illinois design students') +
       ' ' +
       A.ARR +
       '</button></div>';

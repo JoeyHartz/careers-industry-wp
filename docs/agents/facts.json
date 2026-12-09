@@ -62925,7 +62925,7 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "ciMine",
    "page": "/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciMine",
-   "pageHash": "79eb724232",
+   "pageHash": "bdb88ef202",
    "summary": "Draws My interests: the student's ticked Pathways and Industries as chips with a Remove button each, and a link to add more on the Pathways page.",
    "hasFacts": true,
    "calls": [
@@ -82594,7 +82594,7 @@
    "file": "careers-industry/assets/js/sections/pathways.js",
    "name": "pickLine",
    "page": "/codebase/careers-industry/assets/js/sections/pathways/#fn-pickLine",
-   "pageHash": "e8effd7374",
+   "pageHash": "affc444f73",
    "summary": "Writes the line above the programs that tells a student what they have ticked, like \"2 Pathways and 1 Industry ticked.\"",
    "hasFacts": true,
    "triggers": [
@@ -84139,7 +84139,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "624b37fe04",
+   "pageHash": "a5f67b0087",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -91716,6 +91716,7 @@
    "calledBy": [
     "careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators",
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
+    "careers-industry/inc/convert-sections.php#ci_conv_pathways_admit",
     "careers-industry/inc/expo-pages.php#ci_page_blocks_for"
    ]
   },
@@ -91723,7 +91724,7 @@
    "file": "careers-industry/inc/convert-sections.php",
    "name": "ci_conv_generators_list",
    "page": "/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list",
-   "pageHash": "5865ca77eb",
+   "pageHash": "785d57180c",
    "summary": "Builds the full list of generators: this file's own, then the ones for sections with a live part and for drawn sections.",
    "hasFacts": true,
    "calls": [
@@ -91745,7 +91746,8 @@
     "careers-industry/inc/convert-sections.php#ci_conv_btns",
     "careers-industry/inc/convert-sections.php#ci_conv_tiles",
     "careers-industry/inc/convert-features.php#ci_conv_feature_generators",
-    "careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators"
+    "careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators",
+    "careers-industry/inc/convert-sections.php#ci_conv_pathways_admit"
    ],
    "assumes": [
     "Most calls listed are made by the generators it returns, when they run; it calls `ci_conv_feature_generators` and `ci_conv_drawn_generators` itself.",
@@ -91769,6 +91771,33 @@
    ],
    "assumes": [
     "PURE. With any `<p>…</p>` in the wording, only their insides are kept; without, the whole wording is one paragraph."
+   ],
+   "calledBy": [
+    "careers-industry/inc/convert-sections.php#ci_conv_generators_list"
+   ]
+  },
+  "careers-industry/inc/convert-sections.php#ci_conv_pathways_admit": {
+   "file": "careers-industry/inc/convert-sections.php",
+   "name": "ci_conv_pathways_admit",
+   "page": "/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_pathways_admit",
+   "pageHash": "21ba568be9",
+   "summary": "Writes the Pathways page's \"Considering Illinois design?\" section as blocks: a heading, a line of text and one button to the admissions site, which opens in a new tab. With no usable link, the button is left out.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `converting: Pathways' \"Considering Illinois design?\"` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry/inc/convert.php#ci_b_group",
+    "careers-industry/inc/convert.php#ci_b_h",
+    "careers-industry/inc/convert.php#ci_b_p",
+    "careers-industry/inc/convert-sections.php#ci_conv_btns"
+   ],
+   "assumes": [
+    "`$w` is the converter's wording reader: `$w( key, 'html' )` gives safe HTML."
    ],
    "calledBy": [
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list"
@@ -91973,6 +92002,7 @@
     "careers-industry/inc/convert-features.php#ci_b_split_x",
     "careers-industry/inc/convert-features.php#ci_conv_feature_generators",
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
+    "careers-industry/inc/convert-sections.php#ci_conv_pathways_admit",
     "careers-industry/inc/convert-sections.php#ci_conv_tiles",
     "careers-industry/inc/convert.php#ci_b_split",
     "careers-industry/inc/convert.php#ci_conv_head",
@@ -92002,6 +92032,7 @@
     "careers-industry/inc/convert-features.php#ci_b_split_x",
     "careers-industry/inc/convert-features.php#ci_conv_feature_generators",
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
+    "careers-industry/inc/convert-sections.php#ci_conv_pathways_admit",
     "careers-industry/inc/convert-sections.php#ci_conv_tiles",
     "careers-industry/inc/convert.php#ci_b_split",
     "careers-industry/inc/expo-pages.php#ci_expo_recap",
@@ -92050,6 +92081,7 @@
     "careers-industry/inc/convert-features.php#ci_conv_feature_generators",
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
     "careers-industry/inc/convert-sections.php#ci_conv_paras",
+    "careers-industry/inc/convert-sections.php#ci_conv_pathways_admit",
     "careers-industry/inc/convert.php#ci_b_details",
     "careers-industry/inc/convert.php#ci_b_split",
     "careers-industry/inc/convert.php#ci_conv_head",
@@ -94108,7 +94140,7 @@
    "file": "careers-industry/inc/pages.php",
    "name": "ci_page_defs",
    "page": "/codebase/careers-industry/inc/pages/#fn-ci_page_defs",
-   "pageHash": "bb753afeed",
+   "pageHash": "569fcb82a8",
    "summary": "The list of every page the site needs, by view: its title, a short summary, the last part of its address, the page it sits under, and whether it starts as ordinary blocks.",
    "hasFacts": true,
    "triggers": [
@@ -115231,7 +115263,7 @@
   {
    "id": "conv-expect-null-branch-overridden",
    "unit": "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
-   "hash": "5865ca77eb",
+   "hash": "785d57180c",
    "kind": "dead-code",
    "status": "open",
    "summary": "The `….expect` generator's `null` branch for Exhibitions and Portfolio reviews never runs: `convert-drawn.php` defines `exhibitions.expect` and `reviews.expect` too, and `array_merge` lets those replace these.",
@@ -117431,7 +117463,7 @@
   {
    "id": "pathways-pick-line-escaped-twice",
    "unit": "careers-industry/assets/js/sections/pathways.js#pickLine",
-   "hash": "e8effd7374",
+   "hash": "affc444f73",
    "kind": "bug",
    "status": "fixed",
    "summary": "`pickLine` hands back `T` wording that is already HTML-ready (staff's `<` and `>` turned into `&lt;` and `&gt;`), but both callers treat it as plain text. A changed prompt containing `<` or `>` would show the entity text literally.",
@@ -118911,7 +118943,7 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "624b37fe04",
+   "hash": "a5f67b0087",
    "kind": "dead-code",
    "status": "open",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -119001,7 +119033,7 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "624b37fe04",
+   "hash": "a5f67b0087",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",

@@ -269,3 +269,11 @@ test('staff are told about similar Pathway names until they dismiss it', async (
   await expect(page.locator('.notice', { hasText: 'very similar names' })).toHaveCount(0);
   expect((await state(request)).similar).toEqual([]);
 });
+
+test('the Pathways page asks "Considering Illinois design?" and links to the admissions site', async ({ page }) => {
+  const errs = watchErrors(page);
+  await page.goto('/pathways/');
+  await expect(page.getByRole('heading', { name: 'Considering Illinois design?' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Visit School of Art & Design admissions/ })).toHaveAttribute('href', 'https://art.illinois.edu/');
+  expect(errs).toEqual([]);
+});
