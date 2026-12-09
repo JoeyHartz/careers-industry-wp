@@ -46,7 +46,7 @@ Then, in a student's window, the list of Reviewers must hold Rae Viewer. The pub
 
 Signed out, the page must show no list of Reviewers. In the form, the "list me publicly" box `[name=public]` must start ticked, and a sign-in link must be offered. It types a name that starts with an `<img>` <Term k="html">HTML</Term> tag whose `onerror` would set `window.__x`, a new `example.com` address, and the area Branding, and sends it.
 
-- The thank-you must show, with no `img` in it and a "Create an account" link, and `window.__x` must stay unset: the name was never treated as HTML.
+- The thank-you must show, saying "Thanks for signing up. Industry Relations will review it and email you.", with no `img` in it and a "Create an account" link, and `window.__x` must stay unset: the name was never treated as HTML.
 - After the queued-email task runs, the "we got your sign-up" <Term k="email">email</Term> must reach that address. Its subject may hold no line break, and its body no `<img`. [`cic_rev_reviewer_clean`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_reviewer_clean) strips HTML from what a Reviewer types.
 - In a student's window, Rae Viewer is listed and "Pat" is not, because Pat is still waiting for staff. `window.__x` stays unset there too.
 

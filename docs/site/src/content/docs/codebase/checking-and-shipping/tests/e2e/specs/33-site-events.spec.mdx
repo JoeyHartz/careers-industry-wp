@@ -84,6 +84,13 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the he
    - Staff then trash the upcoming Event from its editor. The button moved between versions of WordPress, so the test tries "Move to trash", then the Actions menu, and confirms the question newer editors ask. The editor goes back to All events, sent there by the plugin, and the Event's page answers 404.
    - A "Trash (n)" link appears. In WordPress's own Trash list, the test hovers the row and presses Restore. The notice says it was restored from the Trash, the page answers 200 again, and All events lists the talk and the upcoming one as before. WordPress restores a post as a Draft; the plugin's `wp_untrash_post_status` filter in `store.php` gives an Event back the status it had. No PHP error.
 
+### Get involved
+
+1. **"Offer a talk" on Guest Speakers opens Contact with the topic "Other" selected.** The test opens `/events/guest-speakers/`, presses the "Offer a talk" button (the page's `hostH`, with `host[2]` as the topic), and the address must become `/contact/`. The topic button "Other" must have `aria-pressed` true. No script error.
+2. **"Host a visit" on Field Trips does the same.** The test opens `/events/field-trips/`, presses "Host a visit", and checks the same two things. Both topics are "Other".
+
+The two tests are made from one list of `[path, button, topic]`, so adding a page to the list adds a test. They make no Events and need no login.
+
 ## Functions
 
 <Function file="tests/e2e/specs/33-site-events.spec.js" name="event" hash="8874c86d1d">
