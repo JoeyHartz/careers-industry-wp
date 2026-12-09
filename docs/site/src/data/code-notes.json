@@ -92,7 +92,7 @@
  {
   "id": "events-subscribe-webcal-swap-case-sensitive",
   "unit": "careers-industry/assets/js/sections/events.js#evSubscribe",
-  "hash": "5802c55c0f",
+  "hash": "8458459c32",
   "kind": "bug",
   "status": "fixed",
   "summary": "The scheme check ignores case (`/^https?:\\/\\//i`) but the `webcal://` swap does not (`/^https?:\\/\\//`), so an address starting `HTTPS://` would get a Subscribe link that still points to `HTTPS://`.",
@@ -1122,7 +1122,7 @@
  {
   "id": "rev-survey-busy-409-reads-as-answered",
   "unit": "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save",
-  "hash": "077145347f",
+  "hash": "663b7a2419",
   "kind": "bug",
   "status": "fixed",
   "summary": "A busy survey lock answers 409, the same status as \"already answered\", and the survey page treats every 409 as answered: it can show \"You've already sent your answers\" when nothing was saved.",
@@ -1162,7 +1162,7 @@
  {
   "id": "review-event-sec-book-unused",
   "unit": "careers-industry/assets/js/sections/review-event.js#bookingParts",
-  "hash": "075811bb7f",
+  "hash": "b51bb2a2b6",
   "kind": "dead-code",
   "status": "open",
   "summary": "The booking area writes an empty `<div id=\"sec-book\"></div>` before `#rev-box` that nothing in the theme, its styles or its tests uses.",
@@ -3302,7 +3302,7 @@
  {
   "id": "site-sec-api-signin-href-twice",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "5d78c57c06",
+  "hash": "cf23a7d867",
   "kind": "dead-code",
   "status": "fixed",
   "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -3312,7 +3312,7 @@
  {
   "id": "site-xyz-and-remind-never-written",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "5d78c57c06",
+  "hash": "cf23a7d867",
   "kind": "dead-code",
   "status": "open",
   "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",

@@ -227,7 +227,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **Related.** Called by [`reviewersHtml`](#fn-reviewersHtml).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/review-event.js" name="availHtml" hash="f604aac9a1">
+<Function file="careers-industry/assets/js/sections/review-event.js" name="availHtml" hash="94d0d2bab8">
 <Summary>Draws a Reviewer's [Availability](/domain-words/#availability): every Slot of the Review Event as a box to tick, with Save buttons.</Summary>
 
 **When it runs.** In [`reviewerBoxHtml`](#fn-reviewerBoxHtml), for a Reviewer whose sign-up is approved or waiting.
@@ -251,7 +251,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **Related.** Called by [`reviewerBoxHtml`](#fn-reviewerBoxHtml).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/review-event.js" name="bookedHtml" hash="deed9b4447">
+<Function file="careers-industry/assets/js/sections/review-event.js" name="bookedHtml" hash="78203200d5">
 <Summary>Draws the Review Sessions booked with a Reviewer, or the terms they must agree to first.</Summary>
 
 **When it runs.** In [`reviewerBoxHtml`](#fn-reviewerBoxHtml), under [`availHtml`](#fn-availHtml).
@@ -263,7 +263,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
   <Step lines="4-8">A Reviewer without an account who hasn't agreed to the student information terms sees the terms, a box to tick and an Agree and continue button, and no student. The terms' HTML comes from the plugin and goes in as it is.</Step>
   <Step lines="9-10">The heading, and "No one has booked a time with you yet." when the list is empty.</Step>
   <Step lines="11-13">For each session: its time and the student's name, the areas they chose, and their note. Every piece is escaped.</Step>
-  <Step lines="14-15">The student's link, which opens in a new tab, and the portfolio PDF when the plugin has given its address.</Step>
+  <Step lines="14-15">"Portfolio link" to the student's link, which opens in a new tab, and the portfolio PDF when the plugin has given its address.</Step>
   <Step lines="16">When the Reviewer must first agree to the terms in their account, a line says so.</Step>
   <Step lines="17">Cancel this review, when the plugin allows it. `data-sid` holds the session's number for the click listener.</Step>
   <Step lines="18-20">An error line under the list, and the HTML is handed back.</Step>
@@ -396,7 +396,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **Related.** Uses [`studentHtml`](#fn-studentHtml) and [`reviewersHtml`](#fn-reviewersHtml). Called by [`peopleHtml`](#fn-peopleHtml).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/review-event.js" name="reviewerBoxHtml" hash="dcfd8f5e94">
+<Function file="careers-industry/assets/js/sections/review-event.js" name="reviewerBoxHtml" hash="d70ffccea4">
 <Summary>Draws everything a Reviewer, or someone who could become one, sees: their sign-up and its state, their times and sessions, or the way to volunteer.</Summary>
 
 **When it runs.** In [`peopleHtml`](#fn-peopleHtml), for an approved account that isn't a student's, and for someone with a Reviewer's link.
@@ -421,7 +421,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **Related.** Uses [`chips`](#fn-chips), [`availHtml`](#fn-availHtml), [`bookedHtml`](#fn-bookedHtml), [`thanksHtml`](#fn-thanksHtml), [`volunteerHtml`](#fn-volunteerHtml) and [`reviewersHtml`](#fn-reviewersHtml). Called by [`peopleHtml`](#fn-peopleHtml).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/review-event.js" name="thanksHtml" hash="6b2ed8386d">
+<Function file="careers-industry/assets/js/sections/review-event.js" name="thanksHtml" hash="3098683da1">
 <Summary>Thanks someone who signed up to review without an account, and offers to make one.</Summary>
 
 **When it runs.** In [`reviewerBoxHtml`](#fn-reviewerBoxHtml) and [`visitorBoxHtml`](#fn-visitorBoxHtml), once `RS.done` is set by a sign-up sent while signed out.
@@ -455,7 +455,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **Related.** Uses [`signupOpen`](#fn-signupOpen) and [`formHtml`](#fn-formHtml).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/review-event.js" name="visitorBoxHtml" hash="b73b24a3a7">
+<Function file="careers-industry/assets/js/sections/review-event.js" name="visitorBoxHtml" hash="e8a2aacaa6">
 <Summary>Draws what a signed-out visitor sees: two ways in, side by side, one for students and one for Reviewers.</Summary>
 
 **When it runs.** In [`peopleHtml`](#fn-peopleHtml), for someone signed out without a Reviewer's link.
@@ -476,7 +476,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **Related.** Uses [`thanksHtml`](#fn-thanksHtml), [`volunteerHtml`](#fn-volunteerHtml), [`formHtml`](#fn-formHtml) and `signinHref` from `site.js`.
 </Function>
 
-<Function file="careers-industry/assets/js/sections/review-event.js" name="peopleHtml" hash="ed5890edbf">
+<Function file="careers-industry/assets/js/sections/review-event.js" name="peopleHtml" hash="80401e1a1a">
 <Summary>Picks which box to draw in the booking area, by who is looking.</Summary>
 
 **When it runs.** In [`bookingParts`](#fn-bookingParts), for the first drawing, and in [`draw`](#fn-draw) each time the area is drawn again.
@@ -802,7 +802,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **Related.** Called by [`svHtml`](#fn-svHtml).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/review-event.js" name="svHtml" hash="4e1fe3b6b2">
+<Function file="careers-industry/assets/js/sections/review-event.js" name="svHtml" hash="e7373f7547">
 <Summary>Draws the Session Survey: the form, or a message for a broken link, loading, thanks, or answers already sent.</Summary>
 
 **When it runs.** In [`bookingParts`](#fn-bookingParts), for the first drawing, and in [`svDraw`](#fn-svDraw).
@@ -856,7 +856,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **Related.** Uses [`rest`](#fn-rest), [`svPath`](#fn-svPath) and [`svDraw`](#fn-svDraw).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/review-event.js" name="bookingParts" hash="075811bb7f">
+<Function file="careers-industry/assets/js/sections/review-event.js" name="bookingParts" hash="b51bb2a2b6">
 <Summary>Writes the booking area and "How it works" for who is looking, or the survey alone for a survey link, and sets off the requests that fill them.</Summary>
 
 **When it runs.** Each time the section is drawn: from its drawing function on the Review Event's own page, and from its `core` on an Event's page.
@@ -898,7 +898,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **Related.** Uses `split` from `site.js`. Called by [`bookingParts`](#fn-bookingParts).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/review-event.js" name="goneHtml" hash="22f1c81d1a">
+<Function file="careers-industry/assets/js/sections/review-event.js" name="goneHtml" hash="9f118a31a1">
 <Summary>Says "This portfolio review isn't available." to someone whose personal link leads to an Event's page without its Review Event.</Summary>
 
 **When it runs.** In the section's `core`, on an Event's page, when the page has no Review Event, or not the one its booking place names, and the address carries a Reviewer's link or a survey link.

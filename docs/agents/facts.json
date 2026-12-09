@@ -60875,7 +60875,7 @@
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_save",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_save",
-   "pageHash": "077145347f",
+   "pageHash": "663b7a2419",
    "summary": "Saves one side's answers: one row per question answered, with the question's wording and kind as they are now. Review Notes send the student an email.",
    "hasFacts": true,
    "triggers": [
@@ -77958,7 +77958,7 @@
    "file": "careers-industry/assets/js/sections/events.js",
    "name": "evSubscribe",
    "page": "/codebase/careers-industry/assets/js/sections/events/#fn-evSubscribe",
-   "pageHash": "5802c55c0f",
+   "pageHash": "8458459c32",
    "summary": "Writes the Subscribe in your calendar app and Copy the address links for the Site calendar, or nothing when the page has no calendar address.",
    "hasFacts": true,
    "triggers": [
@@ -82714,7 +82714,7 @@
    "file": "careers-industry/assets/js/sections/review-event.js",
    "name": "availHtml",
    "page": "/codebase/careers-industry/assets/js/sections/review-event/#fn-availHtml",
-   "pageHash": "f604aac9a1",
+   "pageHash": "94d0d2bab8",
    "summary": "Draws a Reviewer's Availability: every Slot of the Review Event as a box to tick, with Save buttons.",
    "hasFacts": true,
    "triggers": [
@@ -82855,7 +82855,7 @@
    "file": "careers-industry/assets/js/sections/review-event.js",
    "name": "bookedHtml",
    "page": "/codebase/careers-industry/assets/js/sections/review-event/#fn-bookedHtml",
-   "pageHash": "deed9b4447",
+   "pageHash": "78203200d5",
    "summary": "Draws the Review Sessions booked with a Reviewer, or the terms they must agree to first.",
    "hasFacts": true,
    "calls": [
@@ -82881,7 +82881,7 @@
    "file": "careers-industry/assets/js/sections/review-event.js",
    "name": "bookingParts",
    "page": "/codebase/careers-industry/assets/js/sections/review-event/#fn-bookingParts",
-   "pageHash": "075811bb7f",
+   "pageHash": "b51bb2a2b6",
    "summary": "Writes the booking area and \"How it works\" for who is looking, or the survey alone for a survey link, and sets off the requests that fill them.",
    "hasFacts": true,
    "triggers": [
@@ -83148,7 +83148,7 @@
    "file": "careers-industry/assets/js/sections/review-event.js",
    "name": "goneHtml",
    "page": "/codebase/careers-industry/assets/js/sections/review-event/#fn-goneHtml",
-   "pageHash": "22f1c81d1a",
+   "pageHash": "9f118a31a1",
    "summary": "Says \"This portfolio review isn't available.\" to someone whose personal link leads to an Event's page without its Review Event.",
    "hasFacts": true,
    "triggers": [
@@ -83334,7 +83334,7 @@
    "file": "careers-industry/assets/js/sections/review-event.js",
    "name": "peopleHtml",
    "page": "/codebase/careers-industry/assets/js/sections/review-event/#fn-peopleHtml",
-   "pageHash": "ed5890edbf",
+   "pageHash": "80401e1a1a",
    "summary": "Picks which box to draw in the booking area, by who is looking.",
    "hasFacts": true,
    "triggers": [
@@ -83453,7 +83453,7 @@
    "file": "careers-industry/assets/js/sections/review-event.js",
    "name": "reviewerBoxHtml",
    "page": "/codebase/careers-industry/assets/js/sections/review-event/#fn-reviewerBoxHtml",
-   "pageHash": "dcfd8f5e94",
+   "pageHash": "d70ffccea4",
    "summary": "Draws everything a Reviewer, or someone who could become one, sees: their sign-up and its state, their times and sessions, or the way to volunteer.",
    "hasFacts": true,
    "triggers": [
@@ -83849,7 +83849,7 @@
    "file": "careers-industry/assets/js/sections/review-event.js",
    "name": "svHtml",
    "page": "/codebase/careers-industry/assets/js/sections/review-event/#fn-svHtml",
-   "pageHash": "4e1fe3b6b2",
+   "pageHash": "e7373f7547",
    "summary": "Draws the Session Survey: the form, or a message for a broken link, loading, thanks, or answers already sent.",
    "hasFacts": true,
    "triggers": [
@@ -83967,7 +83967,7 @@
    "file": "careers-industry/assets/js/sections/review-event.js",
    "name": "thanksHtml",
    "page": "/codebase/careers-industry/assets/js/sections/review-event/#fn-thanksHtml",
-   "pageHash": "6b2ed8386d",
+   "pageHash": "3098683da1",
    "summary": "Thanks someone who signed up to review without an account, and offers to make one.",
    "hasFacts": true,
    "calls": [
@@ -84039,7 +84039,7 @@
    "file": "careers-industry/assets/js/sections/review-event.js",
    "name": "visitorBoxHtml",
    "page": "/codebase/careers-industry/assets/js/sections/review-event/#fn-visitorBoxHtml",
-   "pageHash": "b73b24a3a7",
+   "pageHash": "e8a2aacaa6",
    "summary": "Draws what a signed-out visitor sees: two ways in, side by side, one for students and one for Reviewers.",
    "hasFacts": true,
    "triggers": [
@@ -84139,7 +84139,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "5d78c57c06",
+   "pageHash": "cf23a7d867",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -87698,7 +87698,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.nextUp",
    "page": "/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-nextUp",
-   "pageHash": "4cbae0faa1",
+   "pageHash": "21ca2b6dde",
    "summary": "Draws the next Event from a list as a large card, or a \"no next date\" card with a link to the full calendar.",
    "hasFacts": true,
    "calls": [
@@ -88434,7 +88434,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderEvents",
    "page": "/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderEvents",
-   "pageHash": "66bac13c0b",
+   "pageHash": "1dce189a84",
    "summary": "Draws the Fairs & Events page's list of Events for the chosen audience, grouped by month, with past ones faded.",
    "hasFacts": true,
    "triggers": [
@@ -88478,7 +88478,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderFairPanel",
    "page": "/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderFairPanel",
-   "pageHash": "b06c870370",
+   "pageHash": "361dc95765",
    "summary": "Fills the spring fair's panel with the students' checklist or the partners' details, and marks the chosen tab.",
    "hasFacts": true,
    "triggers": [
@@ -94140,7 +94140,7 @@
    "file": "careers-industry/inc/pages.php",
    "name": "ci_page_defs",
    "page": "/codebase/careers-industry/inc/pages/#fn-ci_page_defs",
-   "pageHash": "569fcb82a8",
+   "pageHash": "d19583babf",
    "summary": "The list of every page the site needs, by view: its title, a short summary, the last part of its address, the page it sits under, and whether it starts as ordinary blocks.",
    "hasFacts": true,
    "triggers": [
@@ -115873,7 +115873,7 @@
   {
    "id": "events-subscribe-webcal-swap-case-sensitive",
    "unit": "careers-industry/assets/js/sections/events.js#evSubscribe",
-   "hash": "5802c55c0f",
+   "hash": "8458459c32",
    "kind": "bug",
    "status": "fixed",
    "summary": "The scheme check ignores case (`/^https?:\\/\\//i`) but the `webcal://` swap does not (`/^https?:\\/\\//`), so an address starting `HTTPS://` would get a Subscribe link that still points to `HTTPS://`.",
@@ -118363,7 +118363,7 @@
   {
    "id": "rev-survey-busy-409-reads-as-answered",
    "unit": "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save",
-   "hash": "077145347f",
+   "hash": "663b7a2419",
    "kind": "bug",
    "status": "fixed",
    "summary": "A busy survey lock answers 409, the same status as \"already answered\", and the survey page treats every 409 as answered: it can show \"You've already sent your answers\" when nothing was saved.",
@@ -118443,7 +118443,7 @@
   {
    "id": "review-event-sec-book-unused",
    "unit": "careers-industry/assets/js/sections/review-event.js#bookingParts",
-   "hash": "075811bb7f",
+   "hash": "b51bb2a2b6",
    "kind": "dead-code",
    "status": "open",
    "summary": "The booking area writes an empty `<div id=\"sec-book\"></div>` before `#rev-box` that nothing in the theme, its styles or its tests uses.",
@@ -118943,7 +118943,7 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "5d78c57c06",
+   "hash": "cf23a7d867",
    "kind": "dead-code",
    "status": "fixed",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -119033,7 +119033,7 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "5d78c57c06",
+   "hash": "cf23a7d867",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",
