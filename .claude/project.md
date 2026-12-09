@@ -35,7 +35,7 @@ Cheapest first. Each row says what the check proves and which changes it is enou
 - Copy lives in: keyed defaults, `T('Group|Label', 'Text')`, `TD()` and `TR()` in `careers-industry/assets/js/site.js` and `assets/js/sections/*.js`, `ci_t()` in PHP, the guides in `assets/js/guides.js` and `assets/data/pg-examples.json`; all listed in `careers-industry/inc/site-text.json` (rebuilt by `node tools/site-text.js`). Patterns and emails hold their own wording in PHP.
 - Voice check: `php dev/checks.php` (runs `dev/voice.php` over `site-text.json`; known problems not yet fixed are in the shrink-only `dev/voice-baseline.json`)
 - Decision records: docs/adr/ (amended in place with dated banners)
-- Review standards: none
+- Review standards: docs/review-standards.md (judgment rules reviewers hold every change to)
 - Invariants: none
 - Locked decisions: none
 - Shortcut log: none (code shortcuts are `shortcut:` markers)
