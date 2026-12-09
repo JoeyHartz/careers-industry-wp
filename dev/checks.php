@@ -5640,6 +5640,15 @@ $rgNew    = $ci_copy_def['Resume guide|Steps'] ?? [];
 check( 'copy resume-guide: the new steps keep the old steps\' {tokens} and bracket blocks, apart from {contactEmail}', $rgOld && $rgTok( $rgOld ) === $rgTok( $rgNew ) );
 check( 'copy resume-guide: no step is renamed, and copy-migration.json pairs the steps in order', array_column( $rgOld, 'n' ) === array_column( $rgNew, 'n' ) && range( 0, count( $rgOld ) - 1 ) === ( $cmJson['fields']['Resume guide|Steps']['steps'] ?? null ) );
 check( 'copy resume-guide: a new guide step\'s default heading is "A new step", with no italics', 1 === preg_match( "/const CI_STEP_DEFAULT = \\[\\s*'n'    => 'New step',\\s*'h'    => 'A new step',/", (string) file_get_contents( "$theme/sections.php" ) ) );
+// the editors' JS copies of the new step (editor.js: the resume guide's add button and block default; guide-editor.js: the portfolio guide's) match CI_STEP_DEFAULT's label and heading, and editor.js's its first line (retro of #68)
+$stepJs = function ( $file ) use ( $ROOT ) {
+	preg_match_all( "/\\bn: 'New step', h: '([^']*)', body: \\['([^']*)'\\]/", (string) file_get_contents( "$ROOT/careers-industry/assets/js/$file" ), $m, PREG_SET_ORDER );
+	return $m;
+};
+preg_match( "/const CI_STEP_DEFAULT = \\[\\s*'n'    => '([^']*)',\\s*'h'    => '([^']*)',\\s*'body' => \\[ '([^']*)' \\],/", (string) file_get_contents( "$theme/sections.php" ), $stepPhp );
+$stepEd = $stepJs( 'editor.js' );
+$stepGe = $stepJs( 'guide-editor.js' );
+check( 'copy resume-guide: editor.js and guide-editor.js add a new step with CI_STEP_DEFAULT\'s label and heading', 4 === count( $stepPhp ) && 'New step' === $stepPhp[1] && 2 === count( $stepEd ) && 1 === count( $stepGe ) && [ $stepPhp[2] ] === array_values( array_unique( array_column( array_merge( $stepEd, $stepGe ), 1 ) ) ) && [ $stepPhp[3] ] === array_values( array_unique( array_column( $stepEd, 2 ) ) ) );
 $ci_copy_expect( 'portfolio-guide', [
 	[ 'Portfolio guide|Opening steps', [ 0, 'h' ], 'Building your portfolio' ],
 	[ 'Portfolio guide|Opening steps', [ 0, 'body', 0 ], '<p>Your resume gets someone to open your portfolio, and your portfolio is what gets you an interview. Reviewers want to see your best work and the process behind it.</p>' ],
