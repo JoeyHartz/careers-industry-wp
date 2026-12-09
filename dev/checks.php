@@ -5545,6 +5545,36 @@ $ci_copy_expect( 'credit', [
 	[ 'Internship credit|How to apply › Heading', [], 'How to apply' ],
 	[ 'Internship credit|What can count › Heading', [], 'What can count' ],
 ] );
+$ci_copy_expect( 'portfolio-resume-advising', [
+	[ 'Portfolio|Intro', [], 'Build your portfolio one project at a time, with examples for your program, then get feedback at a portfolio review.' ],
+	[ 'Portfolio|Page by page › Heading', [], 'Your portfolio, page by page' ],
+	[ 'Portfolio|Student portfolios › Heading', [], 'Student portfolios' ],
+	[ 'Portfolio|Student portfolios › Intro', [], 'Portfolios from recent graduates, shared with their permission. Filter by major, then open one to see how each designer presents their process.' ],
+	[ 'Portfolio|Get feedback › Heading', [], 'Get feedback' ],
+	[ 'Portfolio|Get feedback › Promo heading', [], 'Get feedback on your portfolio' ],
+	[ 'Portfolio|Get feedback › Promo text', [], 'Bring your portfolio to a portfolio review night with faculty and visiting designers, or book a 30-minute one-on-one review.' ],
+	[ 'Portfolio|Get feedback › Resume note', [], 'Employers read your resume and portfolio together.' ],
+	[ 'Resume|Intro', [], 'Build your design resume one section at a time with the workshop template, then get feedback on it.' ],
+	[ 'Resume|Section by section › Heading', [], 'Your resume, section by section' ],
+	[ 'Resume|Section by section › Intro', [], 'Pick your program, then scroll through each section of the workshop template. The example fills in as you go.' ],
+	[ 'Resume|Get feedback › Heading', [], 'Get feedback' ],
+	[ 'Resume|Get feedback › Promo heading', [], 'Get feedback on your resume' ],
+	[ 'Resume|Get feedback › Promo text', [], 'Bring your resume and portfolio to a portfolio review night, or book a 30-minute career advising appointment.' ],
+	[ 'Resume|Get feedback › Portfolio note', [], 'Your resume should link to your portfolio.' ],
+	[ 'Career advising|Intro', [], 'Book a one-on-one appointment with Joey Hartz in Industry Relations & Careers to talk about your resume, portfolio, internship credit, job search or an offer.' ],
+	[ 'Career advising|Step 1 › Heading', [], 'Pick a time' ],
+	[ 'Career advising|Step 2 › Heading', [], 'Tell us about you' ],
+	[ 'Career advising|For faculty › Label', [], 'For faculty' ],
+	[ 'Career advising|For faculty › Text', [], 'Send students here to book a one-on-one appointment. To reach Industry Relations yourself, email jhartz4@illinois.edu.' ],
+	[ 'Career advising|For partners › Label', [], 'For partners and alumni' ],
+	[ 'Career advising|For partners › Text', [], 'Employers, community partners and alumni can book a meeting with Industry Relations instead.' ],
+	[ 'Career advising|Request sent › Heading', [], 'Request sent' ],
+	[ 'Career advising|Request sent › What happens next', [], 'You’ll get a calendar invite at your illinois.edu email when it’s confirmed, usually within one business day.' ],
+	[ 'Career advising|Form › Notes hint', [], 'Add links to your portfolio or resume if you’d like feedback on them.' ],
+	[ 'Career advising|Form › Note under the button', [], 'We’ll hold this time for you. You’ll get an email now, and a calendar invite once it’s confirmed.' ],
+	[ 'Career advising|Times unavailable › Text', [], 'Open times couldn’t load. You can still book on Microsoft Bookings.' ],
+	[ 'Career advising|Step 1 › No open times', [], 'No open times in the next {days} days. Check back in a few days, or try Microsoft Bookings.' ],
+] );
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

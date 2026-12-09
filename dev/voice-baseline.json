@@ -4,9 +4,6 @@
         "Alumni|Stay in touch › Heading",
         "Alumni|Ways to help › Heading",
         "Alumni|Where they are now › Heading",
-        "Career advising|Request sent › Heading",
-        "Career advising|Step 1 › Heading",
-        "Career advising|Step 2 › Heading",
         "Community|Good for both sides › Heading",
         "Community|Partners › Heading",
         "Community|Recent work › Heading",
@@ -59,14 +56,7 @@
         "Portfolio guide|Product Design example",
         "Portfolio guide|Service Design example",
         "Portfolio guide|UI/UX example",
-        "Portfolio|Get feedback › Heading",
-        "Portfolio|Get feedback › Promo heading",
-        "Portfolio|Page by page › Heading",
-        "Portfolio|Student portfolios › Heading",
         "Resume guide|Steps",
-        "Resume|Get feedback › Heading",
-        "Resume|Get feedback › Promo heading",
-        "Resume|Section by section › Heading",
         "Review event|About heading",
         "Review event|How it works heading",
         "Review event|Inactive heading",
@@ -135,8 +125,6 @@
         "Review event|Terms tick"
     ],
     "time": [
-        "Fairs & events|The spring fair › Time and place",
-        "Portfolio|Get feedback › Promo text",
-        "Resume|Get feedback › Promo text"
+        "Fairs & events|The spring fair › Time and place"
     ]
 }

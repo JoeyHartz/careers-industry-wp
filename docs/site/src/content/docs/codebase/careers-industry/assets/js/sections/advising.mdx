@@ -8,7 +8,7 @@ import Term from '../../../../../../../components/Term.astro';
 
 ## What this file is for
 
-The Career advising page lets a student book a one-on-one with Industry Relations & Careers. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its three sections: the page heading, Step 1 (pick a time) and Step 2 (about you).
+The Career advising page lets a student book a one-on-one appointment with Joey Hartz in Industry Relations & Careers. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its three sections: the page heading, Step 1 (pick a time) and Step 2 (tell us about you).
 
 The sections draw only the frame: empty places for the open times and the topic buttons, and the <Term k="form">form</Term>. `site.js` fills those places with the times it asks the plugin for, and sends the form when the student presses Request this time. Most of the wording is a default that staff can change, and the section shows their version instead.
 
@@ -32,11 +32,11 @@ Then it registers three sections with `SECTION`. Each drawing function inside is
 
 - **`advising.head`, Page heading.** Number `06`, "For students", the title "Career advising", and the intro.
 - **`advising.times`, Step 1: pick a time.** This section chooses one of four things to draw, checking in this order:
-  1. A signed-in faculty member (`A.ME.kind` is `faculty`) gets a box saying career advising is for students, and to send their students here.
-  2. Anyone else `canAdvising` turns away gets a box saying employer partners, community partners and alumni can book a meeting instead, with a Book a meeting button to `#contact/meeting`. `canAdvising` turns away signed-in people whose kind is `employer`, `community` or `alumni`, besides faculty.
-  3. When a request has been sent (`A.ADV_DONE` is set and is not a meeting), "Request sent." with the time held, the student's first name, and that it isn't confirmed yet. Then three buttons: See it in your account (only when someone is signed in, to the account page's `#advising` tab), Prep your portfolio and Resume guide. `site.js` sets `ADV_DONE` when the plugin accepts the request, and draws the page again.
+  1. A signed-in faculty member (`A.ME.kind` is `faculty`) gets a box labeled "For faculty" saying career advising is for students, to send students here, and the Industry Relations email address to write to themselves.
+  2. Anyone else `canAdvising` turns away gets a box labeled "For partners and alumni" saying employers, community partners and alumni can book a meeting instead, with a Book a meeting button to `#contact/meeting`. `canAdvising` turns away signed-in people whose kind is `employer`, `community` or `alumni`, besides faculty.
+  3. When a request has been sent (`A.ADV_DONE` is set and is not a meeting), "Request sent" with the time held, the student's first name, and that it isn't confirmed yet. Then three buttons: See it in your account (only when someone is signed in, to the account page's `#advising` tab), Prep your portfolio and Resume guide. `site.js` sets `ADV_DONE` when the plugin accepts the request, and draws the page again.
   4. Otherwise, the eyebrow "Step 1", the heading "Pick a time", and an empty `#bk-times` for `renderAdv` to fill. `aria-live="polite"` makes a <Term k="screen-reader">screen reader</Term> read out what is put there.
-- **`advising.form`, Step 2: about you.** Nothing (`''`) for the people the first two cases turn away, and after a request is sent. Otherwise the eyebrow "Step 2", the heading "About you", and the form `#bk-form`:
+- **`advising.form`, Step 2: about you.** Nothing (`''`) for the people the first two cases turn away, and after a request is sent. Otherwise the eyebrow "Step 2", the heading "Tell us about you", and the form `#bk-form`:
   - Name, filled in with the signed-in person's name.
   - An illinois.edu email address, filled in only when the signed-in person's address ends `@illinois.edu`. Its label always says "illinois.edu email", even when staff let any address book on the plugin's side.
   - Major and Year, two drop-down lists. Their choices are lists staff can change, through `TD`, and `opts` turns each into `<option>` lines.
@@ -45,14 +45,14 @@ Then it registers three sections with `SECTION`. Each drawing function inside is
   - A field labeled "Leave this empty", which people never see (`class="hp"` moves it far off the screen, `aria-hidden` hides it from screen readers and `tabindex="-1"` keeps the Tab key out). A program that fills in every field fills this one too. `site.js` sends it as `website`. When it is not empty, the plugin answers that all went well but books nothing, so the program learns nothing.
   - `tsBox('adv')`, the place for the Cloudflare Turnstile check, which asks the visitor to prove they are a person. `site.js` draws it only for a signed-out visitor, outside the block editor, when the site has a Turnstile key; otherwise it is `''`.
   - The Request this time button, which starts `disabled`, and "Pick a time to continue" beside it. When a time is picked, `site.js` turns the button on and writes the time there instead (`updateSlotSum`).
-  - A note that the time is held while it's confirmed.
+  - A note that the time is held for them: an email comes now, and a calendar invite once it's confirmed.
 
 `novalidate` on the form stops the browser checking the fields itself: `site.js` checks them and shows its own messages in each field's empty `class="err"` place.
 
 A few things to notice:
 
-- Everything that came from a person goes through `esc`, which <Term k="escape">escapes</Term> it: the name and email filled in, and the time and first name in "Request sent.".
-- Some words are not wording staff can change: the labels Name, illinois.edu email and Meeting format, the three buttons after "Request sent.", the sentence with the held time, and "Pick a time to continue".
+- Everything that came from a person goes through `esc`, which <Term k="escape">escapes</Term> it: the name and email filled in, and the time and first name in "Request sent".
+- Some words are not wording staff can change: the labels Name, illinois.edu email and Meeting format, the three buttons after "Request sent", the sentence with the held time, and "Pick a time to continue".
 
 ## If you changed this
 

@@ -2232,7 +2232,7 @@
  {
   "id": "booking-page-says-times-are-central",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderAdv",
-  "hash": "707f9760d1",
+  "hash": "1521e58352",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "The booking page always says \"Times are Central.\", but the advising time zone can be changed in Settings › Advising, and the times and emails follow that setting.",
@@ -3292,7 +3292,7 @@
  {
   "id": "site-render-adv-taken-times-branch-unused",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderAdv",
-  "hash": "707f9760d1",
+  "hash": "1521e58352",
   "kind": "dead-code",
   "status": "open",
   "summary": "renderAdv draws taken times as disabled buttons labeled \"unavailable\", but the plugin sends only open times, each with `open => true`, so that branch never runs.",
@@ -3302,7 +3302,7 @@
  {
   "id": "site-sec-api-signin-href-twice",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "e9f878ee21",
+  "hash": "624b37fe04",
   "kind": "dead-code",
   "status": "open",
   "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -3312,7 +3312,7 @@
  {
   "id": "site-xyz-and-remind-never-written",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "e9f878ee21",
+  "hash": "624b37fe04",
   "kind": "dead-code",
   "status": "open",
   "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",
@@ -3955,8 +3955,8 @@
   "hash": "15724d94a6",
   "kind": "text-mismatch",
   "status": "open",
-  "summary": "The Career advising form always labels the email field \"illinois.edu email *\" with an illinois.edu placeholder, and \"Request sent.\" by default promises \"a calendar invite at your illinois.edu email\". Staff can untick \"Only @illinois.edu email addresses\". Then any address is accepted and the invite goes to that address.",
-  "detail": "`advising.js` is anonymous sections only (no units), so this note sits on `ADV_DONE`, which drives the \"Request sent.\" box. The check depends on a setting. `site.js` refuses an address outside illinois.edu only when `ADV.illinoisOnly` is set. The plugin sets it from the `illinois` option (`cic_adv[illinois]`, the Settings tick box \"Only @illinois.edu email addresses\", on by default), and the server checks the same option. The label, the placeholder and the prefill rule (only an @illinois.edu address of the signed-in person) are fixed in the code. The \"What happens next\" sentence is wording staff can change, but its default names illinois.edu.\n\nEvidence: careers-industry/assets/js/sections/advising.js:15,23; careers-industry/assets/js/site.js:720; careers-industry-core/inc/advising.php:47,472,1396,1870",
+  "summary": "The Career advising form always labels the email field \"illinois.edu email *\" with an illinois.edu placeholder, and \"Request sent\" by default promises \"a calendar invite at your illinois.edu email\". Staff can untick \"Only @illinois.edu email addresses\". Then any address is accepted and the invite goes to that address.",
+  "detail": "`advising.js` is anonymous sections only (no units), so this note sits on `ADV_DONE`, which drives the \"Request sent\" box. The check depends on a setting. `site.js` refuses an address outside illinois.edu only when `ADV.illinoisOnly` is set. The plugin sets it from the `illinois` option (`cic_adv[illinois]`, the Settings tick box \"Only @illinois.edu email addresses\", on by default), and the server checks the same option. The label, the placeholder and the prefill rule (only an @illinois.edu address of the signed-in person) are fixed in the code. The \"What happens next\" sentence is wording staff can change, but its default names illinois.edu.\n\nEvidence: careers-industry/assets/js/sections/advising.js:15,23; careers-industry/assets/js/site.js:720; careers-industry-core/inc/advising.php:47,472,1396,1870",
   "found": "batch 6 (theme JavaScript)"
  },
  {

@@ -661,7 +661,7 @@ window.CI_SITE = function (CI_IN) {
      The same booker books meetings for employer partners, community partners and alumni on the inquiry page:
      there #bk-times has data-type="meeting", and the request goes in as a meeting. */
   var ADV = null, ADV_STATE = 'idle', ADV_DONE = null, ADV_SEL = { ts: null, topic: '', format: '' }, ADV_PER = 5;
-  var ADV_LEDE = 'Book a one-on-one with Industry Relations & Careers: resumes, portfolios, internship credit, job searches and offers.';
+  var ADV_LEDE = 'Book a one-on-one appointment with Joey Hartz in Industry Relations & Careers to talk about your resume, portfolio, internship credit, job search or an offer.';
   var MEET_KINDS = ['employer', 'community', 'alumni'];
   /* Who books what: career advising is for students (and anyone signed out; not faculty); meetings for signed-in partners and alumni.
      (The server also lets Administrators book a meeting; the page shows them the advising booker only, so a page with
@@ -685,7 +685,7 @@ window.CI_SITE = function (CI_IN) {
     if (ADV_STATE === 'loading' || ADV_STATE === 'idle') { box.innerHTML = '<p class="muted" style="margin:0 0 10px;font-weight:600">' + TR('Messages|Advising › Loading times', 'Loading open times…') + '</p><div class="skel"><span></span><span></span><span></span></div>'; return; }
     if (ADV_STATE !== 'ok') {
       var bk = (ADV && ADV.backup) || CI.advisingBackup;
-      box.innerHTML = '<div class="callout"><div><span class="eyebrow">' + T('Career advising|Times unavailable › Label', 'Live times unavailable') + '</span><b>' + T('Career advising|Times unavailable › Heading', 'Book on Microsoft Bookings instead') + '</b><span class="muted">' + T('Career advising|Times unavailable › Text', 'Open times couldn’t load here right now.') + '</span></div>' + (bk ? '<a class="btn hot" href="' + esc(bk) + '" target="_blank" rel="noopener">' + T('Career advising|Times unavailable › Button', 'Open Bookings ↗') + '</a>' : '') + '</div>';
+      box.innerHTML = '<div class="callout"><div><span class="eyebrow">' + T('Career advising|Times unavailable › Label', 'Live times unavailable') + '</span><b>' + T('Career advising|Times unavailable › Heading', 'Book on Microsoft Bookings instead') + '</b><span class="muted">' + T('Career advising|Times unavailable › Text', 'Open times couldn’t load. You can still book on Microsoft Bookings.') + '</span></div>' + (bk ? '<a class="btn hot" href="' + esc(bk) + '" target="_blank" rel="noopener">' + T('Career advising|Times unavailable › Button', 'Open Bookings ↗') + '</a>' : '') + '</div>';
       var fm = $('#bk-form'); if (fm) (advType() === 'meeting' ? fm : fm.closest('.wrap')).hidden = true; // a meeting's form shares its section with the times
       return;
     }
@@ -700,7 +700,7 @@ window.CI_SITE = function (CI_IN) {
         return '<button class="slot" type="button" data-action="slot" data-id="' + s.ts + '" aria-pressed="' + on + '" ' + (s.open ? '' : 'disabled aria-label="' + esc(s.label) + ' unavailable"') + '>' + esc(s.label) + '</button>';
       }).join('') + '</div>';
     }).join('') + '</div></div>';
-    if (!any) html += '<p class="muted" style="margin:14px 0 0">' + fill(TR('Career advising|Step 1 › No open times', 'No open times in the next {days} days. Check back soon.'), { days: ADV.window || 14 }) + (ADV.backup ? ' <a class="link" href="' + esc(ADV.backup) + '" target="_blank" rel="noopener">' + T('Career advising|Step 1 › No open times, Bookings link', 'Try Microsoft Bookings ↗') + '</a>' : '') + '</p>';
+    if (!any) html += '<p class="muted" style="margin:14px 0 0">' + fill(TR('Career advising|Step 1 › No open times', 'No open times in the next {days} days. Check back in a few days, or try Microsoft Bookings.'), { days: ADV.window || 14 }) + (ADV.backup ? ' <a class="link" href="' + esc(ADV.backup) + '" target="_blank" rel="noopener">' + T('Career advising|Step 1 › No open times, Bookings link', 'Try Microsoft Bookings ↗') + '</a>' : '') + '</p>';
     else html += '<p class="small muted" style="margin:14px 0 0">' + (ADV.length || 30) + (ADV.type === 'meeting' ? '-minute meetings with ' : '-minute appointments with ') + esc(ADV.adviser || 'Industry Relations') + '. Times are Central. Book at least ' + (ADV.lead || 24) + ' hours ahead.</p>';
     box.innerHTML = html;
     var tp = $('#bk-topics');

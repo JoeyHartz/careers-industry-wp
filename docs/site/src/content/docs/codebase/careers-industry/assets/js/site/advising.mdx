@@ -165,7 +165,7 @@ The `submit` listener for `#bk-form`, right after [`updateSlotSum`](#fn-window-C
 **Related.** Called by [`renderAdv`](#fn-window-CI_SITE-renderAdv) and [`slotLabel`](#fn-window-CI_SITE-slotLabel).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderAdv" hash="707f9760d1">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderAdv" hash="1521e58352">
 <Summary>Draws the booker: loading lines, a "Book on Microsoft Bookings instead" box when the times can't be had, or five days of open times with their topics and formats.</Summary>
 
 **When it runs.** From [`loadAdvising`](#fn-window-CI_SITE-loadAdvising) as it loads and when the answer comes; from [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) when the times are already loaded; and when the ← and → buttons are pressed (`data-action="week"`).
@@ -191,7 +191,7 @@ The `submit` listener for `#bk-form`, right after [`updateSlotSum`](#fn-window-C
   <Step lines="17">Whether it is the one chosen.</Step>
   <Step lines="18">A button (`data-action="slot"`) with `aria-pressed`. A time that isn't open would be turned off; none reach here.</Step>
   <Step lines="19-20">The end of the times and the days.</Step>
-  <Step lines="21">No open times: "No open times in the next 14 days. Check back soon." with a Bookings link when there is one. The number of days is the plugin's `window`.</Step>
+  <Step lines="21">No open times: "No open times in the next 14 days. Check back in a few days, or try Microsoft Bookings." with a Bookings link when there is one. The number of days is the plugin's `window`.</Step>
   <Step lines="22">Otherwise a line: "30-minute appointments with Industry Relations. Times are Central. Book at least 24 hours ahead.", with the length, adviser and notice from the answer.</Step>
   <Step lines="23">The times go in.</Step>
   <Step lines="24-25">The topics, as chips (`data-action="bk-topic"`).</Step>

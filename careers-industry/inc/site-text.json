@@ -1380,11 +1380,11 @@
   },
   {
    "k": "Portfolio|Intro",
-   "d": "Build a portfolio project by project, with guidance for your program, then bring it in for review."
+   "d": "Build your portfolio one project at a time, with examples for your program, then get feedback at a portfolio review."
   },
   {
    "k": "Portfolio|Page by page › Heading",
-   "d": "Page by <i>page</i>"
+   "d": "Your portfolio, page by page"
   },
   {
    "k": "Portfolio|Page by page › Intro",
@@ -1392,11 +1392,11 @@
   },
   {
    "k": "Portfolio|Student portfolios › Heading",
-   "d": "Student <i>portfolios</i>"
+   "d": "Student portfolios"
   },
   {
    "k": "Portfolio|Student portfolios › Intro",
-   "d": "Portfolios from recent graduates, shared with their permission. Filter by major, then open one to see how they told the story of their work."
+   "d": "Portfolios from recent graduates, shared with their permission. Filter by major, then open one to see how each designer presents their process."
   },
   {
    "k": "Portfolio|Student portfolios › All filter",
@@ -1404,15 +1404,15 @@
   },
   {
    "k": "Portfolio|Get feedback › Heading",
-   "d": "Get <i>feedback</i>"
+   "d": "Get feedback"
   },
   {
    "k": "Portfolio|Get feedback › Promo heading",
-   "d": "Get eyes on <i>your work.</i>"
+   "d": "Get feedback on your portfolio"
   },
   {
    "k": "Portfolio|Get feedback › Promo text",
-   "d": "Next Portfolio Review Night: Wednesday, Jan 27, 6–8 pm, Art &amp; Design Building Room 302. Or book a 30-minute one-on-one."
+   "d": "Bring your portfolio to a portfolio review night with faculty and visiting designers, or book a 30-minute one-on-one review."
   },
   {
    "k": "Portfolio|Get feedback › Promo button",
@@ -1420,7 +1420,7 @@
   },
   {
    "k": "Portfolio|Get feedback › Resume note",
-   "d": "Your resume travels with your portfolio."
+   "d": "Employers read your resume and portfolio together."
   },
   {
    "k": "Portfolio|Get feedback › Resume link",
@@ -1432,27 +1432,27 @@
   },
   {
    "k": "Resume|Intro",
-   "d": "Build a design resume section by section with the workshop template, then bring it in for feedback."
+   "d": "Build your design resume one section at a time with the workshop template, then get feedback on it."
   },
   {
    "k": "Resume|Section by section › Heading",
-   "d": "Section by <i>section</i>"
+   "d": "Your resume, section by section"
   },
   {
    "k": "Resume|Section by section › Intro",
-   "d": "Get a start on your resume before you bring it in for feedback. Pick your program, then scroll through each section of the workshop template and watch the example fill in."
+   "d": "Pick your program, then scroll through each section of the workshop template. The example fills in as you go."
   },
   {
    "k": "Resume|Get feedback › Heading",
-   "d": "Get <i>feedback</i>"
+   "d": "Get feedback"
   },
   {
    "k": "Resume|Get feedback › Promo heading",
-   "d": "Get a <i>second look.</i>"
+   "d": "Get feedback on your resume"
   },
   {
    "k": "Resume|Get feedback › Promo text",
-   "d": "Bring your resume and portfolio to the next Portfolio Review Night: Wednesday, Jan 27, 6–8 pm, Art &amp; Design Building Room 302. Or book a 30-minute one-on-one."
+   "d": "Bring your resume and portfolio to a portfolio review night, or book a 30-minute career advising appointment."
   },
   {
    "k": "Resume|Get feedback › Promo button",
@@ -1460,7 +1460,7 @@
   },
   {
    "k": "Resume|Get feedback › Portfolio note",
-   "d": "Your resume points to your portfolio."
+   "d": "Your resume should link to your portfolio."
   },
   {
    "k": "Resume|Get feedback › Portfolio link",
@@ -1472,11 +1472,11 @@
   },
   {
    "k": "Career advising|Intro",
-   "d": "Book a one-on-one with Industry Relations & Careers: resumes, portfolios, internship credit, job searches and offers."
+   "d": "Book a one-on-one appointment with Joey Hartz in Industry Relations & Careers to talk about your resume, portfolio, internship credit, job search or an offer."
   },
   {
    "k": "Career advising|For faculty › Label",
-   "d": "For students"
+   "d": "For faculty"
   },
   {
    "k": "Career advising|For faculty › Heading",
@@ -1484,11 +1484,11 @@
   },
   {
    "k": "Career advising|For faculty › Text",
-   "d": "Send your students here to book a one-on-one with Industry Relations & Careers."
+   "d": "Send students here to book a one-on-one appointment. To reach Industry Relations yourself, email jhartz4@illinois.edu."
   },
   {
    "k": "Career advising|For partners › Label",
-   "d": "For students"
+   "d": "For partners and alumni"
   },
   {
    "k": "Career advising|For partners › Heading",
@@ -1496,7 +1496,7 @@
   },
   {
    "k": "Career advising|For partners › Text",
-   "d": "Employer partners, community partners and alumni can book a meeting with Industry Relations instead."
+   "d": "Employers, community partners and alumni can book a meeting with Industry Relations instead."
   },
   {
    "k": "Career advising|For partners › Button",
@@ -1504,7 +1504,7 @@
   },
   {
    "k": "Career advising|Request sent › Heading",
-   "d": "Request <i>sent.</i>"
+   "d": "Request sent"
   },
   {
    "k": "Career advising|Request sent › Not confirmed yet",
@@ -1512,7 +1512,7 @@
   },
   {
    "k": "Career advising|Request sent › What happens next",
-   "d": "You’ll get a calendar invite at your illinois.edu email once it is, usually within a business day."
+   "d": "You’ll get a calendar invite at your illinois.edu email when it’s confirmed, usually within one business day."
   },
   {
    "k": "Career advising|Step 1 › Eyebrow",
@@ -1520,7 +1520,7 @@
   },
   {
    "k": "Career advising|Step 1 › Heading",
-   "d": "Pick a <i>time</i>"
+   "d": "Pick a time"
   },
   {
    "k": "Career advising|Step 2 › Eyebrow",
@@ -1528,7 +1528,7 @@
   },
   {
    "k": "Career advising|Step 2 › Heading",
-   "d": "About <i>you</i>"
+   "d": "Tell us about you"
   },
   {
    "k": "Career advising|Form › Major choices",
@@ -1562,7 +1562,7 @@
   },
   {
    "k": "Career advising|Form › Notes hint",
-   "d": "Links to your portfolio or resume are welcome."
+   "d": "Add links to your portfolio or resume if you’d like feedback on them."
   },
   {
    "k": "Career advising|Form › Button",
@@ -1570,7 +1570,7 @@
   },
   {
    "k": "Career advising|Form › Note under the button",
-   "d": "Your time is held while it’s confirmed. You’ll get an email right away, then a calendar invite once it’s confirmed."
+   "d": "We’ll hold this time for you. You’ll get an email now, and a calendar invite once it’s confirmed."
   },
   {
    "k": "Pathways|Page label",
@@ -4437,7 +4437,7 @@
   },
   {
    "k": "Career advising|Times unavailable › Text",
-   "d": "Open times couldn’t load here right now."
+   "d": "Open times couldn’t load. You can still book on Microsoft Bookings."
   },
   {
    "k": "Career advising|Times unavailable › Button",
@@ -4445,7 +4445,7 @@
   },
   {
    "k": "Career advising|Step 1 › No open times",
-   "d": "No open times in the next {days} days. Check back soon."
+   "d": "No open times in the next {days} days. Check back in a few days, or try Microsoft Bookings."
   },
   {
    "k": "Career advising|Step 1 › No open times, Bookings link",
