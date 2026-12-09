@@ -59,7 +59,7 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Ruling: the Career Advising lines that repeat "Microsoft Bookings" next to the existing heading and link, and the job-market line used three times (Jobs, Pathways, Resume guide) though the deck's intro says once, stay as the deck's rows word them (Decision 1) — fixing either changes a field the deck doesn't list — cost if wrong: a repeated phrase until Joey trims it.
 - Ruling: built-in page excerpts in `careers-industry/inc/pages.php` that copy a page's Intro are updated with it (Global constraint 6) — cost if wrong: none.
 - Ruling: Docker was started in the cloud container (`dockerd`) and the end-to-end specs ran locally; the gitignored `.min` files `tools/build-assets.sh` writes were deleted after each run so the local site served the edited sources — cost if wrong: none.
-- Ruling: `15-convert`'s "converting every page; Restore all puts them back" failed locally on the contact heading offset (97px) on this branch and on base `8d37c82` alike, after passing earlier in the session — it depends on the site state left by earlier runs, as phase 1 noted; CI runs it on a fresh site — cost if wrong: a real regression found only in CI.
+- Ruling: `15-convert`'s "converting every page; Restore all puts them back" failed locally on the contact heading offset (97px) on this branch and on base `8d37c82` alike, after passing earlier in the session, and passed again in the full local suite (742 of 742) — it depends on the site state left by earlier runs, as phase 1 noted — cost if wrong: none seen.
 
 ### Parked or left over
 
