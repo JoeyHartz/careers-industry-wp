@@ -120,7 +120,7 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 ## Phase 4: Illinois Design Expo
 
 - Date: 2026-12-09
-- Pull request: pending
+- Pull request: #72
 - Status: DONE
 
 ### Shipped
