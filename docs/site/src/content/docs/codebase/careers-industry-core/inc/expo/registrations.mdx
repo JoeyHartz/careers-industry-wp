@@ -386,7 +386,7 @@ Everything else is a function, run when other code calls it. One of them fires a
   <Step lines="11-18">Under the lock, the registration is read again.</Step>
   <Step lines="19-22">Its status must be one in `CIC_EXPO_EDITABLE`, and [`cic_expo_open_for_changes`](#fn-cic_expo_open_for_changes) must say yes, or 409, "This registration can’t be changed now."</Step>
   <Step lines="23-33">`array_merge` lays the fields sent over what is stored, so a field not sent keeps its value.</Step>
-  <Step lines="34-37">The form is checked like a new one, with the registration as it was: a confirmed one may not change its package ("To change your package, contact us.").</Step>
+  <Step lines="34-37">The form is checked like a new one, with the registration as it was: a confirmed one may not change its package ("To change your Sponsorship Package, contact Industry Relations.").</Step>
   <Step lines="38-40">The row is written, and a failed write is an error.</Step>
   <Step lines="41-45">The Representatives, and the organization's website, are saved as in [`cic_expo_reg_create`](#fn-cic_expo_reg_create).</Step>
   <Step lines="46-48">The saved registration goes back, and the lock is let go.</Step>

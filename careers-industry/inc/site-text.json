@@ -2992,19 +2992,19 @@
   },
   {
    "k": "Illinois Design Expo|Date › Days",
-   "d": "DAYS"
+   "d": "Days"
   },
   {
    "k": "Illinois Design Expo|Date › Hours",
-   "d": "HOURS"
+   "d": "Hours"
   },
   {
    "k": "Illinois Design Expo|Date › Minutes",
-   "d": "MINUTES"
+   "d": "Minutes"
   },
   {
    "k": "Illinois Design Expo|Date › Seconds",
-   "d": "SECONDS"
+   "d": "Seconds"
   },
   {
    "k": "Illinois Design Expo|Date › Eyebrow",
@@ -3012,7 +3012,7 @@
   },
   {
    "k": "Illinois Design Expo|Date › Heading",
-   "d": "Save the <i>date</i>"
+   "d": "Save the date"
   },
   {
    "k": "Illinois Design Expo|Packages › Sign in button",
@@ -3040,7 +3040,7 @@
   },
   {
    "k": "Illinois Design Expo|Packages › Heading",
-   "d": "Sponsorship <i>packages</i>"
+   "d": "Sponsorship Packages"
   },
   {
    "k": "Illinois Design Expo|Table registration › Status, pending",
@@ -3096,7 +3096,7 @@
   },
   {
    "k": "Illinois Design Expo|Table registration › Package locked",
-   "d": "To change your package, contact us."
+   "d": "To change your Sponsorship Package, contact Industry Relations."
   },
   {
    "k": "Illinois Design Expo|Table registration › Looking for",
@@ -3140,7 +3140,7 @@
   },
   {
    "k": "Illinois Design Expo|Table registration › Representatives hint",
-   "d": "Who will staff your table, up to 6."
+   "d": "Who will be at your table, up to 6."
   },
   {
    "k": "Illinois Design Expo|Table registration › Add representative",
@@ -3212,11 +3212,11 @@
   },
   {
    "k": "Illinois Design Expo|Table registration › Inactive account",
-   "d": "Your account isn’t active. Contact Careers staff if that’s a surprise."
+   "d": "Your account isn’t active. If you think this is a mistake, contact Industry Relations."
   },
   {
    "k": "Illinois Design Expo|Table registration › No organization",
-   "d": "Your account isn’t linked to an organization yet. Ask us and we’ll set it up."
+   "d": "Your account isn’t linked to an organization yet. Contact Industry Relations to link it."
   },
   {
    "k": "Illinois Design Expo|Table registration › For organization",
@@ -3240,7 +3240,7 @@
   },
   {
    "k": "Illinois Design Expo|Table registration › Heading",
-   "d": "Register a <i>table</i>"
+   "d": "Register a table"
   },
   {
    "k": "Illinois Design Expo|Exhibitors › Filter label",
@@ -3264,7 +3264,7 @@
   },
   {
    "k": "Illinois Design Expo|Exhibitors › Heading",
-   "d": "Who’s <i>coming</i>"
+   "d": "Who’s coming"
   },
   {
    "k": "Illinois Design Expo|Sign-up › Pending account",
@@ -3272,7 +3272,7 @@
   },
   {
    "k": "Illinois Design Expo|Sign-up › Closed",
-   "d": "Sign-up has closed. Contact us and we’ll add you."
+   "d": "Sign-up has closed. Contact Industry Relations to be added."
   },
   {
    "k": "Illinois Design Expo|Status › Over",
@@ -3300,7 +3300,7 @@
   },
   {
    "k": "Illinois Design Expo|Status › Staff",
-   "d": "You’re viewing as staff."
+   "d": "You’re viewing as Industry Relations."
   },
   {
    "k": "Illinois Design Expo|Status › Staff button",
@@ -3344,7 +3344,7 @@
   },
   {
    "k": "Illinois Design Expo|Status › Heading",
-   "d": "Where you <i>stand</i>"
+   "d": "Your status"
   },
   {
    "k": "Illinois Design Expo|Sign-up › Sign in text",
@@ -3372,11 +3372,11 @@
   },
   {
    "k": "Illinois Design Expo|Sign-up › Eyebrow",
-   "d": "Come along"
+   "d": "Attend"
   },
   {
    "k": "Illinois Design Expo|Sign-up › Heading",
-   "d": "Sign up to <i>attend</i>"
+   "d": "Sign up to attend"
   },
   {
    "k": "Illinois Design Expo|Attending students › Shares resume",
@@ -3416,7 +3416,7 @@
   },
   {
    "k": "Illinois Design Expo|Attending students › Heading",
-   "d": "Who’s <i>attending</i>"
+   "d": "Who’s attending"
   },
   {
    "k": "Illinois Design Expo|Menu › Label",
@@ -3532,7 +3532,7 @@
   },
   {
    "k": "Illinois Design Expo|Program › Heading",
-   "d": "Workshops, talks and <i>panels</i>"
+   "d": "Workshops, talks and panels"
   },
   {
    "k": "Illinois Design Expo|My Expo › State, added",
@@ -3608,7 +3608,7 @@
   },
   {
    "k": "Illinois Design Expo|My Expo › Heading",
-   "d": "Your <i>day</i>"
+   "d": "Your day"
   },
   {
    "k": "Illinois Design Expo|Program Pitch › Length, choose",
@@ -3700,7 +3700,7 @@
   },
   {
    "k": "Illinois Design Expo|Program Pitch › Status, submitted",
-   "d": "Waiting for staff"
+   "d": "Waiting for review"
   },
   {
    "k": "Illinois Design Expo|Program Pitch › Status, changes",
@@ -3736,7 +3736,7 @@
   },
   {
    "k": "Illinois Design Expo|Program Pitch › Heading",
-   "d": "Pitch a <i>workshop or talk</i>"
+   "d": "Pitch a workshop or talk"
   },
   {
    "k": "Illinois Design Expo|Panel invitations › Accepted",
@@ -3780,7 +3780,7 @@
   },
   {
    "k": "Illinois Design Expo|Panel invitations › Heading",
-   "d": "Your <i>invitation</i>"
+   "d": "Your invitation"
   },
   {
    "k": "Illinois Design Expo|Expo Survey › Greeting",
@@ -3812,7 +3812,7 @@
   },
   {
    "k": "Illinois Design Expo|Expo Survey › Bad link",
-   "d": "This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help."
+   "d": "This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations."
   },
   {
    "k": "Illinois Design Expo|Expo Survey › Loading",
@@ -3836,7 +3836,7 @@
   },
   {
    "k": "Illinois Design Expo|Expo Survey › Heading",
-   "d": "How did the <i>Expo</i> go?"
+   "d": "How did the Expo go?"
   },
   {
    "k": "Illinois Design Expo|Expo invitations › Bad link",
@@ -3872,7 +3872,7 @@
   },
   {
    "k": "Illinois Design Expo|Expo invitations › Heading",
-   "d": "Future <i>Expos</i>"
+   "d": "Future Expos"
   },
   {
    "k": "Illinois Design Expo|Sign-up › Cancel confirm",
@@ -3884,7 +3884,7 @@
   },
   {
    "k": "Illinois Design Expo|Sign-up › Review kept, end",
-   "d": "is still booked. Please write to Industry Relations to cancel it."
+   "d": "is still booked. Contact Industry Relations to cancel it."
   },
   {
    "k": "Illinois Design Expo|Sign-up › Cancelled",
@@ -3940,15 +3940,15 @@
   },
   {
    "k": "Illinois Design Expo|Table registration › Received",
-   "d": "Thanks: we got your registration and emailed you a copy. We’ll be in touch once staff have looked at it."
+   "d": "Thanks. We received your registration and emailed you a copy. Industry Relations will contact you once it’s reviewed."
   },
   {
    "k": "Illinois Design Expo|Program Pitch › Resent",
-   "d": "Thanks: your changed pitch is with staff again."
+   "d": "Thanks. Your updated pitch has been sent for review."
   },
   {
    "k": "Illinois Design Expo|Program Pitch › Received",
-   "d": "Thanks: we got your pitch and emailed you a copy. We’ll be in touch once staff have looked at it."
+   "d": "Thanks. We received your pitch and emailed you a copy. Industry Relations will contact you once it’s reviewed."
   },
   {
    "k": "Employers|Page label › Group",

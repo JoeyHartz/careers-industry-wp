@@ -540,9 +540,9 @@ test('employer2 pitches a Talk through the form; staff ask for changes; the pitc
   await expect(box.getByLabel('Title *')).toHaveValue('Hiring for R&D "research"'); // kept through the redraw
   await box.locator('#expo-cp-e0').fill('cora@acme-e2e.example');
   await box.getByRole('button', { name: /Send our pitch/ }).click();
-  await expect(box.locator('.expo-saved')).toHaveText('Thanks: we got your pitch and emailed you a copy. We’ll be in touch once staff have looked at it.');
+  await expect(box.locator('.expo-saved')).toHaveText('Thanks. We received your pitch and emailed you a copy. Industry Relations will contact you once it’s reviewed.');
   const item = box.locator('.expo-pitch', { hasText: 'Hiring for R&D "research"' });
-  await expect(item.locator('.expo-chip')).toHaveText('Waiting for staff');
+  await expect(item.locator('.expo-chip')).toHaveText('Waiting for review');
   pitchId = Number(await item.getAttribute('data-pitch'));
   await expect(box.getByLabel('Title *')).toHaveValue(''); // a fresh form for another
 
@@ -556,8 +556,8 @@ test('employer2 pitches a Talk through the form; staff ask for changes; the pitc
   await expect(box.locator('#expo-cp-e0')).toHaveValue('cora@acme-e2e.example');
   await box.getByLabel(/^Length/).selectOption('30');
   await box.getByRole('button', { name: /Send it again/ }).click();
-  await expect(box.locator('.expo-saved')).toHaveText('Thanks: your changed pitch is with staff again.');
-  await expect(item.locator('.expo-chip')).toHaveText('Waiting for staff');
+  await expect(box.locator('.expo-saved')).toHaveText('Thanks. Your updated pitch has been sent for review.');
+  await expect(item.locator('.expo-chip')).toHaveText('Waiting for review');
   await expect(item).toContainText('30 minutes');
 
   p.once('dialog', (d) => d.accept());

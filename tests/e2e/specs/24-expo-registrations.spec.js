@@ -437,7 +437,7 @@ test.describe('staff screens', () => {
     // confirmed: the package is staff's to change now; the other fields still change
     const pk = await api(member, 'PATCH', 'expo/registration', { package_id: PK.sponsor });
     expect(pk.status).toBe(400);
-    expect(pk.body.data.fields.package_id).toBe('To change your package, contact us.');
+    expect(pk.body.data.fields.package_id).toBe('To change your Sponsorship Package, contact Industry Relations.');
     const ok = await api(member, 'PATCH', 'expo/registration', { package_id: PK.table, looking: 'Interaction designers' });
     expect(ok.status).toBe(200);
     expect(ok.body.reg).toMatchObject({ status: 'confirmed', package: { name: 'Table' } });

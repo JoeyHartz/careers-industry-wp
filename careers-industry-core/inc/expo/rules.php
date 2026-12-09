@@ -151,7 +151,7 @@ function cic_expo_reg_clean( array $in, array $pkgs, array $taken, ?array $was )
 	$same                = $was && (int) ( $was['package_id'] ?? 0 ) === $pid;
 	if ( $locked && ! $same ) {
 		// once staff have confirmed it (and maybe invoiced it), the package is staff's to change
-		$errors['package_id'] = 'To change your package, contact us.';
+		$errors['package_id'] = 'To change your Sponsorship Package, contact Industry Relations.';
 	} elseif ( ! $pkg || ( empty( $pkg['active'] ) && ! $same ) ) {
 		$errors['package_id'] = 'Choose a Sponsorship Package.';
 	} elseif ( ! $same ) {
@@ -354,7 +354,7 @@ function cic_expo_attend_message( string $code ): string {
 		'signin'        => 'Sign in to sign up.',
 		'inactive'      => 'Your account is waiting for approval.',
 		'not_attendee'  => 'The Expo sign-up is for students, faculty and alumni.',
-		'closed'        => 'Sign-up has closed. Contact us and we’ll add you.',
+		'closed'        => 'Sign-up has closed. Contact Industry Relations to be added.',
 		'over'          => 'This Expo is over.',
 		'already'       => 'You’re already signed up.',
 		'not_attending' => 'You’re not signed up.',

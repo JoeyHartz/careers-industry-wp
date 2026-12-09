@@ -60,7 +60,7 @@ Then, signed out, the Program page shows the Talk's card without a time, and My 
 
 ### The landing conversion puts My Expo right after the status; on the landing it draws only for people taking part
 
-1. The helper route `convert/expo` converts the Expo's landing page to blocks without saving. In the result, [`f`](#fn-f) finds each feature block: My Expo comes after the status and before the Representatives' feature, the heading `Your <i>day</i>` comes after the status, and My Expo is there once.
+1. The helper route `convert/expo` converts the Expo's landing page to blocks without saving. In the result, [`f`](#fn-f) finds each feature block: My Expo comes after the status and before the Representatives' feature, the heading `Your day` comes after the status, and My Expo is there once.
 2. [`asLanding`](#fn-asLanding) makes the test page pretend to be the landing page. Signed out, `CI.routes.expo` is the test page's address, the Program draws, and My Expo's box is hidden, with no "sign in" line.
 3. `reviewer` is not taking part (`expo/me` says so). Once the page has stopped loading, My Expo's box is hidden for them too.
 4. `faculty2` is taking part, and sees "Teaching design" on the day.

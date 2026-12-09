@@ -38669,7 +38669,7 @@
    "name": "cic_expo_attend_message",
    "page": "/codebase/careers-industry-core/inc/expo/rules/attending/#fn-cic_expo_attend_message",
    "pageHash": "205c4dfca4",
-   "summary": "Turns a refusal code about signing up or cancelling into the sentence a person reads, like \"Sign-up has closed. Contact us and we’ll add you.\"",
+   "summary": "Turns a refusal code about signing up or cancelling into the sentence a person reads, like \"Sign-up has closed. Contact Industry Relations to be added.\"",
    "hasFacts": true,
    "triggers": [
     {
@@ -80832,7 +80832,7 @@
    "name": "pitchStatus",
    "page": "/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-pitchStatus",
    "pageHash": "f6803c7480",
-   "summary": "Gives the words for a pitch's status: Withdrawn by you, Waiting for staff, Changes asked for, Approved or Declined.",
+   "summary": "Gives the words for a pitch's status: Withdrawn by you, Waiting for review, Changes asked for, Approved or Declined.",
    "hasFacts": true,
    "calls": [
     "careers-industry/assets/js/site.js#window.CI_SITE.T",

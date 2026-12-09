@@ -55,9 +55,9 @@ A new, signed-out window opens the test page, with [`withMenu`](#fn-withMenu) gi
 
 1. On the empty form, "Send our pitch" shows "Check the highlighted fields." and an error under the format, the title and the length. These are [`cic_expo_pitch_clean`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_pitch_clean)'s words.
 2. They choose Talk, a title with `&` and quotes in it (`Hiring for R&D "research"`), a description and 45 minutes, and add a co-presenter with the address "not an email". The error is "Each co-presenter needs a name and a valid email.", and the title is still in its box after the form is drawn again.
-3. With a real address, it goes: "Thanks: we got your pitch and emailed you a copy…". The pitch is listed as "Waiting for staff", its ID goes in `pitchId`, and the form is empty again.
+3. With a real address, it goes: "Thanks. We received your pitch and emailed you a copy…". The pitch is listed as "Waiting for review", its ID goes in `pitchId`, and the form is empty again.
 4. The helper route `expo-pitch-act` asks for changes, with a note holding `&` and `<i>` tags. After a reload the pitch says "Changes asked for" and "From Industry Relations: Make it shorter & simpler please.": the tags were taken out when the note was saved, and the `&` is shown as itself.
-5. "Change and send again" fills the form with the pitch, the co-presenter's address included. They choose 30 minutes and press "Send it again": "Thanks: your changed pitch is with staff again.", "Waiting for staff", "30 minutes".
+5. "Change and send again" fills the form with the pitch, the co-presenter's address included. They choose 30 minutes and press "Send it again": "Thanks. Your updated pitch has been sent for review.", "Waiting for review", "30 minutes".
 6. They accept the browser's "are you sure" dialog and press Withdraw. The pitch says "Withdrawn by you" and has no buttons.
 
 ### People who may not pitch see no pitch form

@@ -795,7 +795,7 @@ check( 'attend why: closed after the deadline', cic_expo_attend_why( '', false, 
 foreach ( [ 'signin', 'inactive', 'not_attendee', 'closed', 'over', 'already', 'not_attending' ] as $code ) {
 	check( "attend message: $code has its own", cic_expo_attend_message( $code ) !== cic_expo_attend_message( 'zzz' ) );
 }
-check( 'attend message: closed says staff can add', cic_expo_attend_message( 'closed' ) === 'Sign-up has closed. Contact us and we’ll add you.' );
+check( 'attend message: closed says to contact Industry Relations', cic_expo_attend_message( 'closed' ) === 'Sign-up has closed. Contact Industry Relations to be added.' );
 [ $c, $e ] = cic_expo_reg_clean( [ 'website' => 'https://x.org/a' ] + $ok, $pk, [], null );
 check( 'clean keeps https website', $c['website'] === 'https://x.org/a' );
 [ $c, $e ] = cic_expo_reg_clean( [ 'looking' => '<b>UX</b> <script>x</script>interns' ] + $ok, $pk, [], null );
@@ -908,7 +908,7 @@ $pk2 = $pk + [ 9 => [ 'id' => 9, 'qty' => 0, 'active' => 1 ] ];
 check( 'clean: a pending registration may change its package', ! isset( $e['package_id'] ) );
 foreach ( [ 'confirmed', 'withdraw_req' ] as $st ) {
 	[ , $e ] = cic_expo_reg_clean( [ 'package_id' => 9 ] + $ok, $pk2, [], [ 'package_id' => 7, 'status' => $st ] );
-	check( "clean: a $st registration can't change its package", ( $e['package_id'] ?? '' ) === 'To change your package, contact us.' );
+	check( "clean: a $st registration can't change its package", ( $e['package_id'] ?? '' ) === 'To change your Sponsorship Package, contact Industry Relations.' );
 }
 [ , $e ] = cic_expo_reg_clean( $ok, $pk2, [], [ 'package_id' => 7, 'status' => 'confirmed' ] );
 check( 'clean: a confirmed registration keeps its own package', ! isset( $e['package_id'] ) );
@@ -5765,6 +5765,41 @@ $ci_copy_expect( 'expo', [
 	[ 'Illinois Design Expo|Stay posted › Heading', [], 'Get updates' ],
 	[ 'Illinois Design Expo|Stay posted › Text', [], 'The date and venue will be announced on this page first. For questions, contact Industry Relations. We reply within three business days.' ],
 ] );
+$ci_copy_expect( 'expo-live', [
+	[ 'Illinois Design Expo|Date › Heading', [], 'Save the date' ],
+	[ 'Illinois Design Expo|Date › Days', [], 'Days' ],
+	[ 'Illinois Design Expo|Date › Hours', [], 'Hours' ],
+	[ 'Illinois Design Expo|Date › Minutes', [], 'Minutes' ],
+	[ 'Illinois Design Expo|Date › Seconds', [], 'Seconds' ],
+	[ 'Illinois Design Expo|Packages › Heading', [], 'Sponsorship Packages' ],
+	[ 'Illinois Design Expo|Table registration › Heading', [], 'Register a table' ],
+	[ 'Illinois Design Expo|Exhibitors › Heading', [], 'Who’s coming' ],
+	[ 'Illinois Design Expo|Attending students › Heading', [], 'Who’s attending' ],
+	[ 'Illinois Design Expo|Program › Heading', [], 'Workshops, talks and panels' ],
+	[ 'Illinois Design Expo|Status › Heading', [], 'Your status' ],
+	[ 'Illinois Design Expo|Sign-up › Eyebrow', [], 'Attend' ],
+	[ 'Illinois Design Expo|Sign-up › Heading', [], 'Sign up to attend' ],
+	[ 'Illinois Design Expo|Sign-up › Closed', [], 'Sign-up has closed. Contact Industry Relations to be added.' ],
+	[ 'Illinois Design Expo|Table registration › Inactive account', [], 'Your account isn’t active. If you think this is a mistake, contact Industry Relations.' ],
+	[ 'Illinois Design Expo|Table registration › No organization', [], 'Your account isn’t linked to an organization yet. Contact Industry Relations to link it.' ],
+	[ 'Illinois Design Expo|Table registration › Package locked', [], 'To change your Sponsorship Package, contact Industry Relations.' ],
+	[ 'Illinois Design Expo|Table registration › Received', [], 'Thanks. We received your registration and emailed you a copy. Industry Relations will contact you once it’s reviewed.' ],
+	[ 'Illinois Design Expo|Program Pitch › Received', [], 'Thanks. We received your pitch and emailed you a copy. Industry Relations will contact you once it’s reviewed.' ],
+	[ 'Illinois Design Expo|Program Pitch › Resent', [], 'Thanks. Your updated pitch has been sent for review.' ],
+	[ 'Illinois Design Expo|Sign-up › Review kept, end', [], 'is still booked. Contact Industry Relations to cancel it.' ],
+	[ 'Illinois Design Expo|Expo Survey › Bad link', [], 'This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations.' ],
+	[ 'Illinois Design Expo|Table registration › Representatives hint', [], 'Who will be at your table, up to 6.' ],
+	[ 'Illinois Design Expo|Status › Staff', [], 'You’re viewing as Industry Relations.' ],
+	[ 'Illinois Design Expo|Program Pitch › Status, submitted', [], 'Waiting for review' ],
+	[ 'Illinois Design Expo|My Expo › Heading', [], 'Your day' ],
+	[ 'Illinois Design Expo|Program Pitch › Heading', [], 'Pitch a workshop or talk' ],
+	[ 'Illinois Design Expo|Panel invitations › Heading', [], 'Your invitation' ],
+	[ 'Illinois Design Expo|Expo Survey › Heading', [], 'How did the Expo go?' ],
+	[ 'Illinois Design Expo|Expo invitations › Heading', [], 'Future Expos' ],
+] );
+$ciExpoLiveSrc = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/expo-live.js" );
+preg_match_all( "/T\\('(Illinois Design Expo\\|[^']*(?:Heading|Headline|Eyebrow))', '((?:[^'\\\\]|\\\\.)*)'/u", $ciExpoLiveSrc, $ciExpoLiveHeads, PREG_SET_ORDER );
+check( 'expo-live: no heading, headline or eyebrow default holds <i>', count( $ciExpoLiveHeads ) > 10 && ! array_filter( $ciExpoLiveHeads, function ( $m ) { return false !== strpos( $m[2], '<i>' ); } ) );
 $ciExpoPagesSrc = (string) file_get_contents( "$ROOT/careers-industry/inc/expo-pages.php" );
 $ciPagesSrc     = (string) file_get_contents( "$ROOT/careers-industry/inc/pages.php" );
 check( 'expo: the block pages hold no <em> in a heading', false === strpos( $ciExpoPagesSrc, '<em>' ) );

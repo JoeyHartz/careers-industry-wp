@@ -71,7 +71,7 @@ The tests are in four `test.describe` groups. The fourth has a `test.beforeAll` 
 20. **The dashboard counts the Table Registrations waiting for staff.** The Illinois Design Expo card on the dashboard at `admin.php?page=cic-collections` says "1 table registration to confirm".
 21. **Staff reopen and confirm Acme Labs: both Members are emailed, and it is listed as an Exhibitor.** The declined row shows its note. Reopen makes it "Waiting to confirm", and Confirm makes it "Confirmed", with its Representative. [`bothAcme`](#fn-bothAcme) waits for "your table is confirmed" to both Members.
    - The public answer now lists Acme Labs as an Exhibitor, without its table, Representatives or addresses. `employer2` now sees `tables_visible: true`.
-   - Confirmed, the package is staff's to change: asking for another answers 400, "To change your package, contact us.". Other fields still change.
+   - Confirmed, the package is staff's to change: asking for another answers 400, "To change your Sponsorship Package, contact Industry Relations.". Other fields still change.
    - Staff stop offering "Table" (`expo-pkg-active`). The public list drops it, and a change sending `package_id: 0`, as the page's form would with no package to send, still saves, keeping "Table" and saving a second Representative. The `finally` block offers "Table" again.
 22. **Staff mark Acme Labs invoiced, then paid, and give it table A4.** [`pay`](#fn-pay) sets each, and both Members get "your invoice is on its way" and then "thank you, we got your payment". The table label A4 is saved and never appears in the public answer.
    - The <Term k="csv">CSV</Term> download's first line names the columns, and Acme Labs' row has A4, Confirmed, Paid and its Representative.

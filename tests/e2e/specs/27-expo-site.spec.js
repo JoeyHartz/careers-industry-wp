@@ -367,7 +367,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
   test('staff see a staff line with the Expo screen, and the attending students', async ({ browser }) => {
     const page = await signedIn(browser, 'admin');
     const errs = await open(page);
-    await expect(sec(page, 'status').locator('.expo-line')).toHaveText('You’re viewing as staff.');
+    await expect(sec(page, 'status').locator('.expo-line')).toHaveText('You’re viewing as Industry Relations.');
     expect(await sec(page, 'status').locator('a.expo-admin').getAttribute('href')).toContain('page=cic-events&tab=expo');
     await expect(page.locator('[data-action="expo-attend"]')).toHaveCount(0);
     await expect(sec(page, 'attendees').locator('.expo-att')).toHaveText([/Ada Student/]);

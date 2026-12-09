@@ -181,7 +181,7 @@ test('after the sign-up deadline a student cannot sign up but staff can add them
   const r = await api(stu, 'POST', 'expo/attend');
   expect(r.status).toBe(409);
   expect(r.body.code).toBe('cic_expo_closed');
-  expect(r.body.message).toBe('Sign-up has closed. Contact us and we’ll add you.');
+  expect(r.body.message).toBe('Sign-up has closed. Contact Industry Relations to be added.');
 
   const page = await signedIn(browser, 'admin');
   await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
