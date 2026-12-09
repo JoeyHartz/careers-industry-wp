@@ -47,15 +47,6 @@
         "Partner with us|Every way in, by time › Heading",
         "Partner with us|Partnership levels › Heading",
         "Partner with us|Sponsored studios › Heading",
-        "Portfolio guide|Branding example",
-        "Portfolio guide|CMF example",
-        "Portfolio guide|Closing steps",
-        "Portfolio guide|Example pages › Closing heading",
-        "Portfolio guide|Marketing example",
-        "Portfolio guide|Opening steps",
-        "Portfolio guide|Product Design example",
-        "Portfolio guide|Service Design example",
-        "Portfolio guide|UI/UX example",
         "Review event|About heading",
         "Review event|How it works heading",
         "Review event|Inactive heading",
@@ -72,12 +63,6 @@
         "Illinois Design Expo|Date › Minutes",
         "Illinois Design Expo|Date › Seconds"
     ],
-    "dorm": [
-        "Portfolio guide|Product Design example"
-    ],
-    "phone": [
-        "Portfolio guide|Example pages › Closing contact"
-    ],
     "staff": [
         "Illinois Design Expo|Expo Survey › Bad link",
         "Illinois Design Expo|Program Pitch › Received",
@@ -87,9 +72,6 @@
         "Illinois Design Expo|Table registration › Inactive account",
         "Illinois Design Expo|Table registration › Received",
         "Illinois Design Expo|Table registration › Representatives hint",
-        "Portfolio guide|Branding example",
-        "Portfolio guide|Service Design example",
-        "Portfolio guide|UI/UX example",
         "Review event|Inactive, message",
         "Review event|Reviewer, thanks",
         "Review event|Reviewer, waiting",

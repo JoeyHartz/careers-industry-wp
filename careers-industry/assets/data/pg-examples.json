@@ -59,7 +59,7 @@
      ],
      [
       "Client",
-      "Local bakery, 6 staff"
+      "Local bakery, 6 employees"
      ],
      [
       "Tools",
@@ -70,7 +70,7 @@
      [
       "brief",
       "The brief",
-      "Start with the <i>brief</i>",
+      "Start with the brief",
       [
        "Explain the brief: the client, the audience, what they needed and what wasn’t working before.",
        "List the goals, constraints and deliverables, so the reader can judge the work against them. A big, simple statement page works well here."
@@ -109,7 +109,7 @@
      [
       "research",
       "Research",
-      "Show your <i>research</i>",
+      "Show your research",
       [
        "Show what informed the work: audience research, a competitive audit, references and moodboards.",
        "Lead with your key finding in large type, then a gallery of references. Say what you took from it, so the research connects to the design."
@@ -158,7 +158,7 @@
      [
       "concept",
       "Concept & sketches",
-      "Find the <i>idea</i>",
+      "Find the idea",
       [
        "Digitize your sketches and lay them out to show progression: quick thumbnails and word lists flowing into larger, more resolved sketches of the idea. Setting sketches beside the final mark or letterforms shows how far the idea traveled.",
        "State the concept in one sentence. It gives every later decision something to answer to."
@@ -205,7 +205,7 @@
      [
       "explore",
       "Explorations",
-      "Show the <i>directions</i>",
+      "Show the directions",
       [
        "Show 2 or 3 directions you developed, side by side, with type, color and mark explorations.",
        "Say why one was chosen, including client or critique feedback, and what you learned from the ones you didn’t pick."
@@ -251,7 +251,7 @@
      [
       "system",
       "The system",
-      "Build the <i>system</i>",
+      "Build the system",
       [
        "Show the identity as guideline boards: the mark and its construction, lockups and color variations, a palette with color codes, and type specimens.",
        "Boards like these, or a few spreads from your brand guidelines, show you can hand a system to someone else."
@@ -316,7 +316,7 @@
      [
       "apps",
       "Applications",
-      "Show it <i>in use</i>",
+      "Show it in use",
       [
        "Show the system across real touchpoints: packaging, signage, print, social and digital, arranged as a grid of tiles in different sizes.",
        "Use realistic mockups at true scale, like a storefront sign next to a person, and photos of produced work when you have them."
@@ -359,7 +359,7 @@
      [
       "prod",
       "Production",
-      "Show it got <i>made</i>",
+      "Show it got made",
       [
        "Show how the work was produced: print specs, paper, press checks, dielines, and templates or handoff to the client.",
        "Production shows employers you can take work all the way to the finish."
@@ -374,7 +374,7 @@
          "cap": "Label proofs and dielines",
          "list": [
           "Built dielines for 3 bag and box sizes",
-          "Set up label templates the staff print in-house"
+          "Set up label templates the bakery prints in-house"
          ]
         }
        ]
@@ -472,7 +472,7 @@
      [
       "teardown",
       "Reverse engineering",
-      "Take it <i>apart</i>",
+      "Take it apart",
       [
        "Start by understanding the product: take it apart, photograph every part laid out, and note how each one is made and finished.",
        "A labeled teardown shows a reviewer you understand materials and processes, not only color."
@@ -510,7 +510,7 @@
      [
       "trends",
       "Trend research",
-      "Read the <i>trends</i>",
+      "Read the trends",
       [
        "Show the trends that shaped your direction: cultural shifts, materials in fashion and interiors, and what competitors are doing.",
        "Group references into 2 or 3 named directions, with a few words each, then say which one you chose and why."
@@ -556,7 +556,7 @@
      [
       "palette",
       "Palette",
-      "Build the <i>palette</i>",
+      "Build the palette",
       [
        "Pull colors from your trend imagery, then name them and give each a code you can match, like Pantone, RAL or hex.",
        "Showing where each color came from makes the palette feel earned."
@@ -643,7 +643,7 @@
      [
       "materials",
       "Materials & finishes",
-      "Choose <i>materials</i>",
+      "Choose materials",
       [
        "Show physical samples: materials, textures and finishes, with what each is, how it’s made and why it fits.",
        "Photograph real samples when you can. Touch and sheen are hard to render."
@@ -698,7 +698,7 @@
      [
       "colorways",
       "Colorways",
-      "Show the <i>colorways</i>",
+      "Show the colorways",
       [
        "Apply the palette to the product in a grid of colorways, then narrow to the 2 or 3 you recommend.",
        "Keep the views identical, so the only thing changing is color and finish."
@@ -759,7 +759,7 @@
      [
       "final",
       "Final CMF",
-      "Show the <i>final</i> design",
+      "Show the final design",
       [
        "Render the final colorways in KeyShot with accurate materials, then add callouts that name the color, material and finish of each part."
       ],
@@ -816,7 +816,7 @@
      [
       "spec",
       "Spec sheet",
-      "Hand off a <i>spec sheet</i>",
+      "Hand off a spec sheet",
       [
        "A CMF spec sheet lists every part with its color code, material, finish and process, ready for a manufacturer.",
        "It’s the page that shows you can take CMF all the way to production."
@@ -957,7 +957,7 @@
      [
       "brief",
       "Brief & goals",
-      "Set the <i>goals</i>",
+      "Set the goals",
       [
        "Start with the problem and what success looks like: goals with measurable targets, the budget and the timeline.",
        "Clear goals up front make your results page mean something."
@@ -996,7 +996,7 @@
      [
       "audience",
       "Audience & insight",
-      "Know the <i>audience</i>",
+      "Know the audience",
       [
        "Show who you’re talking to: personas or audience segments built from research.",
        "Then state the insight the campaign is built on, in one sentence."
@@ -1044,7 +1044,7 @@
      [
       "idea",
       "Big idea",
-      "Find the <i>big idea</i>",
+      "Find the big idea",
       [
        "State the campaign idea in one line, with the tagline and the key visual that carry it.",
        "Show the sketches and alternate lines you tried, so the reader sees how you got there."
@@ -1091,7 +1091,7 @@
      [
       "creative",
       "Creative system",
-      "Build the <i>creative</i>",
+      "Build the creative",
       [
        "Show the campaign look as a system: key visual, headline variations, color and type, and templates that flex across channels."
       ],
@@ -1136,7 +1136,7 @@
      [
       "channels",
       "Channels",
-      "Show it <i>everywhere</i>",
+      "Show it everywhere",
       [
        "Show the campaign across channels in a grid of mockups at real scale: social, posters, video, email and web.",
        "Photos of the real posters on campus beat any mockup."
@@ -1179,7 +1179,7 @@
      [
       "rollout",
       "Rollout",
-      "Plan the <i>rollout</i>",
+      "Plan the rollout",
       [
        "A timeline shows how the campaign unfolded: teasers, launch, reminders and wrap-up, by channel."
       ],
@@ -1245,7 +1245,7 @@
      [
       "results",
       "Results",
-      "Measure the <i>results</i>",
+      "Measure the results",
       [
        "Report against the goals you set: reach, engagement and the behavior you wanted to change, with a simple chart.",
        "Be honest about what didn’t work. It shows you can read data."
@@ -1383,7 +1383,7 @@
      [
       "research",
       "Problem & research",
-      "Find the <i>problem</i>",
+      "Find the problem",
       [
        "Show what you learned before designing: interviews, surveys and a review of the current product, with the key finding in large type."
       ],
@@ -1436,7 +1436,7 @@
      [
       "personas",
       "Personas & journeys",
-      "Map the <i>experience</i>",
+      "Map the experience",
       [
        "Turn research into personas and a journey map that shows where the experience breaks down."
       ],
@@ -1488,7 +1488,7 @@
      [
       "flows",
       "Flows & structure",
-      "Plan the <i>structure</i>",
+      "Plan the structure",
       [
        "Show the information architecture and key user flows before any screens: what goes where, and the steps to finish a task."
       ],
@@ -1525,7 +1525,7 @@
      [
       "wire",
       "Wireframes",
-      "Sketch the <i>screens</i>",
+      "Sketch the screens",
       [
        "Show low-fidelity work, from paper sketches to gray-box wireframes, and the layouts you tested and changed.",
        "Arrange them to show progression, like sketches in a product portfolio."
@@ -1572,7 +1572,7 @@
      [
       "ui",
       "Visual design",
-      "Design the <i>interface</i>",
+      "Design the interface",
       [
        "Show the UI system: color, type, components and states, built so screens stay consistent and accessible.",
        "Note contrast and tap-target checks. Reviewers look for them."
@@ -1617,7 +1617,7 @@
      [
       "hifi",
       "Final screens",
-      "Show the <i>final screens</i>",
+      "Show the final screens",
       [
        "Show the key screens in device mockups, in a grid, with a short label on what each one solves."
       ],
@@ -1659,7 +1659,7 @@
      [
       "test",
       "Usability testing",
-      "Test it with <i>people</i>",
+      "Test it with people",
       [
        "Show how you tested the prototype: the tasks, the participants, what failed and what you changed.",
        "Report before-and-after numbers when you have them."
@@ -1717,7 +1717,7 @@
     "finCap": "Final app, 14 screens",
     "stat": "40 s",
     "statL": "to find tonight’s menu, down from 2 minutes",
-    "reflect": "Next: test with dining staff, who update the menus.",
+    "reflect": "Next: test with dining hall workers, who update the menus.",
     "bio": "I design digital products by testing them early and often with the people who use them.",
     "look": "Looking for UX/UI and product design roles.",
     "count": "3 or 4 case studies",
@@ -1782,7 +1782,7 @@
      ],
      [
       "Team",
-      "2 classmates, facilities staff"
+      "2 classmates, facilities team"
      ],
      [
       "Methods",
@@ -1793,7 +1793,7 @@
      [
       "context",
       "Context & question",
-      "Frame the <i>question</i>",
+      "Frame the question",
       [
        "Set up the context: what’s happening, who it affects and why it matters. A full-page photo of the situation, with your question on top, is a strong opener.",
        "State your research question. It shows the project was driven by inquiry, not a solution you had in mind."
@@ -1804,7 +1804,7 @@
         {
          "t": "bleed",
          "art": "plan",
-         "text": "Bikes blocked ramps and doorways at three buildings, putting wheelchair users and delivery staff at risk.",
+         "text": "Bikes blocked ramps and doorways at three buildings, putting wheelchair users and delivery workers at risk.",
          "quote": "What makes people park where they shouldn’t?"
         }
        ]
@@ -1827,7 +1827,7 @@
      [
       "stake",
       "Stakeholders",
-      "Map who’s <i>involved</i>",
+      "Map who’s involved",
       [
        "Show everyone who has a stake: the people affected, the people who decide and the partners you worked with.",
        "Note how you handled consent and ethics, especially when working with vulnerable groups."
@@ -1840,7 +1840,7 @@
          "art": "stake",
          "cap": "Stakeholder map",
          "list": [
-          "Riders, facilities staff, disability services and delivery drivers",
+          "Riders, facilities workers, disability services and delivery drivers",
           "Consent for every interview; no faces in photos"
          ]
         }
@@ -1860,7 +1860,7 @@
      [
       "field",
       "Fieldwork",
-      "Show your <i>methods</i>",
+      "Show your methods",
       [
        "Say what you did, where and with how many people: observation, interviews, surveys, diary studies.",
        "A gallery of photos and artifacts from the field makes research tangible. Blur faces and leave out names."
@@ -1881,14 +1881,14 @@
           ],
           [
            "workshop",
-           "Interviews with staff"
+           "Interviews with facilities workers"
           ]
          ]
         },
         {
          "t": "list",
          "list": [
-          "Interviewed 18 riders and 6 staff",
+          "Interviewed 18 riders and 6 facilities workers",
           "Counted bikes 4 times a day"
          ]
         }
@@ -1908,7 +1908,7 @@
      [
       "synth",
       "Synthesis",
-      "Make <i>sense</i> of it",
+      "Make sense of it",
       [
        "Show how you got from data to insight: affinity mapping, journey maps and systems maps.",
        "Lead with 2 to 4 clear insights, supported by quotes and evidence."
@@ -1943,7 +1943,7 @@
      [
       "frame",
       "Opportunities",
-      "Frame the <i>opportunity</i>",
+      "Frame the opportunity",
       [
        "Turn insights into opportunities, like “how might we” questions, design principles or criteria.",
        "This is where your thinking shows. A big, simple statement page keeps it short and specific."
@@ -1983,7 +1983,7 @@
      [
       "codesign",
       "Co-design & ideation",
-      "Design <i>with</i> people",
+      "Design with people",
       [
        "Show how the people affected shaped the ideas: workshops, concept testing and storyboards.",
        "Say who took part and what changed because of their input."
@@ -2020,7 +2020,7 @@
      [
       "pilot",
       "Prototypes & pilots",
-      "Test it in the <i>real world</i>",
+      "Test it in the real world",
       [
        "Show how you tested ideas in context: service prototypes, pilots, and what you measured.",
        "Include what didn’t work. Changing course based on evidence is a strength."
@@ -2054,7 +2054,7 @@
      [
       "impl",
       "Implementation",
-      "Plan what <i>comes next</i>",
+      "Plan what comes next",
       [
        "Show how the work lives on: who adopted it, the handoff, a roadmap or recommendations.",
        "Good service design thinks past launch: who maintains it, and who might be left out."

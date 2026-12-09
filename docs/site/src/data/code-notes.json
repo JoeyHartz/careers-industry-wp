@@ -4022,7 +4022,7 @@
  {
   "id": "guide-css-unused-classes",
   "unit": "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc",
-  "hash": "5ff3f59662",
+  "hash": "2f11eb58ca",
   "kind": "dead-code",
   "status": "open",
   "summary": "`guide.css` styles classes that no JS, PHP, JSON or HTML in the theme or plugin writes: `.xyz-f`, `.xyz-try`, `.dd`, `.pd-hero`, `.pd-crumb`, `.pd-frames` (`.n1`/`.n2`/`.n3`), `.pd-about`, `.pd-face`, `.pin.blk`, the older sketch progression (`.pd-prog`, `.pd-pc`, `.pd-rough`, `.pd-mid`, `.pd-fin`), `.pd-cols` and the older callouts (`.cl-art`, `.cl-lines`, `.cl-l`).",
@@ -4032,7 +4032,7 @@
  {
   "id": "guide-css-rules-overridden-later",
   "unit": "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc",
-  "hash": "5ff3f59662",
+  "hash": "2f11eb58ca",
   "kind": "question",
   "status": "open",
   "summary": "`guide.css` overrides its own rules later in the file. `.pd-ov` gets background `rgba(255,255,255,.94)`, then `#fff`. `.pd-ov.pd-open` gets `rgba(14,23,40,.9)`, then `.92`. `.pd-prog`'s `grid-template-columns` is set three times, twice with `!important`, and `.pd-prog` is itself unused. Only the last value of each takes effect.",

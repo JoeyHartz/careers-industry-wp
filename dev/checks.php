@@ -5640,6 +5640,61 @@ $rgNew    = $ci_copy_def['Resume guide|Steps'] ?? [];
 check( 'copy resume-guide: the new steps keep the old steps\' {tokens} and bracket blocks, apart from {contactEmail}', $rgOld && $rgTok( $rgOld ) === $rgTok( $rgNew ) );
 check( 'copy resume-guide: no step is renamed, and copy-migration.json pairs the steps in order', array_column( $rgOld, 'n' ) === array_column( $rgNew, 'n' ) && range( 0, count( $rgOld ) - 1 ) === ( $cmJson['fields']['Resume guide|Steps']['steps'] ?? null ) );
 check( 'copy resume-guide: a new guide step\'s default heading is "A new step", with no italics', 1 === preg_match( "/const CI_STEP_DEFAULT = \\[\\s*'n'    => 'New step',\\s*'h'    => 'A new step',/", (string) file_get_contents( "$theme/sections.php" ) ) );
+$ci_copy_expect( 'portfolio-guide', [
+	[ 'Portfolio guide|Opening steps', [ 0, 'h' ], 'Building your portfolio' ],
+	[ 'Portfolio guide|Opening steps', [ 0, 'body', 0 ], '<p>Your resume gets someone to open your portfolio, and your portfolio is what gets you an interview. Reviewers want to see your best work and the process behind it.</p>' ],
+	[ 'Portfolio guide|Opening steps', [ 1, 'h' ], 'Website or PDF' ],
+	[ 'Portfolio guide|Opening steps', [ 2, 'h' ], 'Choose your best work' ],
+	[ 'Portfolio guide|Opening steps', [ 2, 'body', 0 ], '<p>Show {count}. A few detailed projects tell a reviewer more than many short ones.</p>' ],
+	[ 'Portfolio guide|Opening steps', [ 3, 'h' ], 'Open each project with a summary' ],
+	[ 'Portfolio guide|Closing steps', [ 0, 'h' ], 'Show the outcome' ],
+	[ 'Portfolio guide|Closing steps', [ 1, 'h' ], 'Introduce yourself' ],
+	[ 'Portfolio guide|Closing steps', [ 2, 'h' ], 'Get it ready to send' ],
+	[ 'Portfolio guide|Closing steps', [ 2, 'body', 2 ], '<p>Want feedback? Bring it to a portfolio review, or book a career advising appointment.</p>' ],
+	[ 'Portfolio guide|Example pages › Closing heading', [], 'Thank you' ],
+	[ 'Portfolio guide|Example pages › Closing contact', [], 'See more at <b>yourname.com</b><br>yourname@illinois.edu<br>123-456-7890' ],
+	[ 'Portfolio guide|Product Design example', [ 'sum' ], 'A modular desk caddy for small residence hall desks, designed, manufactured and sold by a four-person studio team in one semester.' ],
+	[ 'Portfolio guide|Product Design example', [ 'stages', 0, 4, 'blocks', 0, 'text' ], 'Residence hall desks are small, and everything lands on them: laptop, chargers, keys, pens and snacks.' ],
+	[ 'Portfolio guide|Product Design example', [ 'stages', 5, 4, 'blocks', 1, 'items', 0, 1 ], 'In context: a residence hall desk' ],
+	[ 'Portfolio guide|Branding example', [ 'meta', 2, 1 ], 'Local bakery, 6 employees' ],
+	[ 'Portfolio guide|Branding example', [ 'stages', 6, 4, 'blocks', 0, 'list', 1 ], 'Set up label templates the bakery prints in-house' ],
+	[ 'Portfolio guide|UI/UX example', [ 'reflect' ], 'Next: test with dining hall workers, who update the menus.' ],
+	[ 'Portfolio guide|Service Design example', [ 'meta', 2, 1 ], '2 classmates, facilities team' ],
+	[ 'Portfolio guide|Service Design example', [ 'stages', 0, 4, 'blocks', 0, 'text' ], 'Bikes blocked ramps and doorways at three buildings, putting wheelchair users and delivery workers at risk.' ],
+	[ 'Portfolio guide|Service Design example', [ 'stages', 1, 4, 'blocks', 0, 'list', 0 ], 'Riders, facilities workers, disability services and delivery drivers' ],
+	[ 'Portfolio guide|Service Design example', [ 'stages', 2, 4, 'blocks', 0, 'items', 2, 1 ], 'Interviews with facilities workers' ],
+	[ 'Portfolio guide|Service Design example', [ 'stages', 2, 4, 'blocks', 1, 'list', 0 ], 'Interviewed 18 riders and 6 facilities workers' ],
+] );
+// the opening and closing steps keep the old steps' {tokens} and bracket blocks (apart from {contactEmail}, Ruling 3), their names and keys in order; steps with a k pair by it, so copy-migration.json carries both lists and no "steps" pairing
+$pgOldDef = array_column( json_decode( (string) file_get_contents( "$ROOT/tools/data/site-text-before-copy-2026-12.json" ), true )['fields'], 'd', 'k' );
+foreach ( [ 'Opening steps', 'Closing steps' ] as $pgPart ) {
+	$pgOld = $pgOldDef[ "Portfolio guide|$pgPart" ] ?? [];
+	$pgNew = $ci_copy_def[ "Portfolio guide|$pgPart" ] ?? [];
+	check( "copy portfolio-guide: the new $pgPart keep the old steps' {tokens} and bracket blocks, apart from {contactEmail}", $pgOld && $rgTok( $pgOld ) === $rgTok( $pgNew ) );
+	check( "copy portfolio-guide: no step in $pgPart is renamed or rekeyed, and copy-migration.json pairs the steps in order by k", array_column( $pgOld, 'n' ) === array_column( $pgNew, 'n' ) && array_column( $pgOld, 'k' ) === array_column( $pgNew, 'k' ) && count( $pgOld ) === count( array_column( $pgOld, 'k' ) ) && array_column( $cmJson['fields'][ "Portfolio guide|$pgPart" ]['new'] ?? [], 'k' ) === array_column( $pgNew, 'k' ) && ! isset( $cmJson['fields'][ "Portfolio guide|$pgPart" ]['steps'] ) );
+}
+// the example portfolios are sample content: apart from the Wording replacements for "staff" and "dorm", only the <i> in each stage title (a stage's third item) goes
+$pgFix = [
+	'small dorm desks'                         => 'small residence hall desks',
+	'Dorm desks are small'                     => 'Residence hall desks are small',
+	'In context: a dorm desk'                  => 'In context: a residence hall desk',
+	'2 classmates, facilities staff'           => '2 classmates, facilities team',
+	'delivery staff at risk'                   => 'delivery workers at risk',
+	'Interviewed 18 riders and 6 staff'        => 'Interviewed 18 riders and 6 facilities workers',
+	'Interviews with staff'                    => 'Interviews with facilities workers',
+	'Local bakery, 6 staff'                    => 'Local bakery, 6 employees',
+	'test with dining staff'                   => 'test with dining hall workers',
+	'Riders, facilities staff,'                => 'Riders, facilities workers,',
+	'label templates the staff print in-house' => 'label templates the bakery prints in-house',
+];
+foreach ( [ 'Product Design', 'Branding', 'CMF', 'Marketing', 'UI/UX', 'Service Design' ] as $pgType ) {
+	$pgEx = $pgOldDef[ "Portfolio guide|$pgType example" ] ?? null;
+	if ( is_array( $pgEx ) ) {
+		foreach ( $pgEx['stages'] as $pgI => $pgSt ) $pgEx['stages'][ $pgI ][2] = str_replace( [ '<i>', '</i>' ], '', $pgSt[2] );
+		$pgEx = json_decode( strtr( (string) json_encode( $pgEx, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ), $pgFix ), true );
+	}
+	check( "copy portfolio-guide: the $pgType example changes only by the staff and dorm wording and its stage titles' italics", null !== $pgEx && $pgEx === ( $ci_copy_def[ "Portfolio guide|$pgType example" ] ?? false ) );
+}
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

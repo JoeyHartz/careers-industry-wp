@@ -45,7 +45,7 @@ Read [About guides.js](/codebase/careers-industry/assets/js/guides/) first. [Sit
 <Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.contactEmail" hash="96be6546a2">
 <Summary>The careers office's email address as a link, or a link to the contact part of the page when the site has no usable address.</Summary>
 
-**When it runs.** When [`tpl`](#fn-window-CI_GUIDES-tpl) meets `{contactEmail}` in a step's wording. The portfolio guide's last step says "email `{contactEmail}` to set up a meeting". The resume guide's last step no longer uses it: it sends students to a portfolio review or a career advising appointment instead.
+**When it runs.** When [`tpl`](#fn-window-CI_GUIDES-tpl) meets `{contactEmail}` in a step's wording. No default wording uses it any more: the last steps of both guides send students to a portfolio review or a career advising appointment instead of an email address. It still fills in `{contactEmail}` in a step whose wording staff wrote or saved with it.
 
 **What goes in / what comes out.** Nothing goes in. It reads `CI.site.email`, the public address the page carries. It hands back an HTML link: `mailto:` and the address, or `#contact` with the words "Industry Relations", which staff can change.
 
@@ -56,7 +56,7 @@ Read [About guides.js](/codebase/careers-industry/assets/js/guides/) first. [Sit
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The portfolio guide's last step would say something else, and so would any guide step whose wording staff gave `{contactEmail}`. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that every `CI.site` value this file reads is one the Resume and Portfolio pages are given.
+**If you changed this.** Any guide step whose wording staff gave `{contactEmail}` would say something else; the default steps would not change. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that every `CI.site` value this file reads is one the Resume and Portfolio pages are given.
 
 **Related.** Called by [`tpl`](#fn-window-CI_GUIDES-tpl). Uses `esc` and `T` from `site.js`.
 </Function>

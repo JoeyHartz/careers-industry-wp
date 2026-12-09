@@ -73504,7 +73504,7 @@
    "file": "careers-industry/assets/js/guides.js",
    "name": "window.CI_GUIDES",
    "page": "/codebase/careers-industry/assets/js/guides/what-it-hands-back/#fn-window-CI_GUIDES",
-   "pageHash": "c2a776ddcd",
+   "pageHash": "1eba24a83e",
    "summary": "The whole file: sets up both guides with the tools `site.js` passes in, adds the scroll, resize and pointing listeners, and hands back the guides' functions and lists.",
    "hasFacts": true,
    "triggers": [
@@ -74420,7 +74420,7 @@
    "file": "careers-industry/assets/js/guides.js",
    "name": "window.CI_GUIDES.pgDoc",
    "page": "/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc",
-   "pageHash": "5ff3f59662",
+   "pageHash": "2f11eb58ca",
    "summary": "Draws an example portfolio as HTML, page by page, as a website or a PDF.",
    "hasFacts": true,
    "calls": [
@@ -116603,7 +116603,7 @@
   {
    "id": "guide-css-rules-overridden-later",
    "unit": "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc",
-   "hash": "5ff3f59662",
+   "hash": "2f11eb58ca",
    "kind": "question",
    "status": "open",
    "summary": "`guide.css` overrides its own rules later in the file. `.pd-ov` gets background `rgba(255,255,255,.94)`, then `#fff`. `.pd-ov.pd-open` gets `rgba(14,23,40,.9)`, then `.92`. `.pd-prog`'s `grid-template-columns` is set three times, twice with `!important`, and `.pd-prog` is itself unused. Only the last value of each takes effect.",
@@ -116613,7 +116613,7 @@
   {
    "id": "guide-css-unused-classes",
    "unit": "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc",
-   "hash": "5ff3f59662",
+   "hash": "2f11eb58ca",
    "kind": "dead-code",
    "status": "open",
    "summary": "`guide.css` styles classes that no JS, PHP, JSON or HTML in the theme or plugin writes: `.xyz-f`, `.xyz-try`, `.dd`, `.pd-hero`, `.pd-crumb`, `.pd-frames` (`.n1`/`.n2`/`.n3`), `.pd-about`, `.pd-face`, `.pin.blk`, the older sketch progression (`.pd-prog`, `.pd-pc`, `.pd-rough`, `.pd-mid`, `.pd-fin`), `.pd-cols` and the older callouts (`.cl-art`, `.cl-lines`, `.cl-l`).",
