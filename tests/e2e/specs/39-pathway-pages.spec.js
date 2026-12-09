@@ -323,7 +323,7 @@ test('a student ticks "I\'m interested" on a Pathway page and on an Industry pag
   await page.getByRole('checkbox', { name: 'I’m interested' }).check();
   await expect.poll(async () => (await ticked(request)).industries).toEqual([i.name]);
   await page.goto('/pathways/');
-  await expect(page.locator('#pw-pick')).toHaveText('1 Pathway and 1 Industry ticked.'); // ticked there too
+  await expect(page.locator('#pw-pick')).toHaveText('1 Pathway and 1 Industry selected.'); // ticked there too
   await page.goto(p.url);
   await expect(page.getByRole('checkbox', { name: 'I’m interested' })).toBeChecked();
   await page.getByRole('checkbox', { name: 'I’m interested' }).uncheck();

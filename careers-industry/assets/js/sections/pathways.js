@@ -51,7 +51,7 @@
   function pickLine() {
     var p = LIST.pathways.length, n = LIST.industries.length;
     if (!p && !n) return T('Pathways|Interests › Nothing ticked yet', 'Select the roles and industries you’re interested in.');
-    return p + (p === 1 ? ' Pathway' : ' Pathways') + ' and ' + n + (n === 1 ? ' Industry' : ' Industries') + ' ticked.' + (I.over(LIST) ? ' ' + esc(I.NOTE) : '');
+    return p + (p === 1 ? ' Pathway' : ' Pathways') + ' and ' + n + (n === 1 ? ' Industry' : ' Industries') + ' selected.' + (I.over(LIST) ? ' ' + esc(I.NOTE) : '');
   }
   function pickSync() {
     Array.prototype.forEach.call(document.querySelectorAll('.pw-tick'), function (b) { b.checked = LIST[b.dataset.kind].indexOf(+b.dataset.id) > -1; });

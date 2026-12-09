@@ -82594,8 +82594,8 @@
    "file": "careers-industry/assets/js/sections/pathways.js",
    "name": "pickLine",
    "page": "/codebase/careers-industry/assets/js/sections/pathways/#fn-pickLine",
-   "pageHash": "affc444f73",
-   "summary": "Writes the line above the programs that tells a student what they have ticked, like \"2 Pathways and 1 Industry ticked.\"",
+   "pageHash": "14f1afc68d",
+   "summary": "Writes the line above the programs that tells a student what they have ticked, like \"2 Pathways and 1 Industry selected.\"",
    "hasFacts": true,
    "triggers": [
     {
@@ -117463,7 +117463,7 @@
   {
    "id": "pathways-pick-line-escaped-twice",
    "unit": "careers-industry/assets/js/sections/pathways.js#pickLine",
-   "hash": "affc444f73",
+   "hash": "14f1afc68d",
    "kind": "bug",
    "status": "fixed",
    "summary": "`pickLine` hands back `T` wording that is already HTML-ready (staff's `<` and `>` turned into `&lt;` and `&gt;`), but both callers treat it as plain text. A changed prompt containing `<` or `>` would show the entity text literally.",

@@ -194,12 +194,12 @@ test('a student ticks Pathways and Industries on the Pathways page and they are 
   await expect(page.getByRole('link', { name: 'Also see Industrial Design' })).toBeVisible();
   await tick(page, 'Brand & identity').check();
   await page.locator('.pw').first().locator('.pw-ind').getByRole('checkbox').first().check();
-  await expect(page.locator('#pw-pick')).toHaveText('1 Pathway and 1 Industry ticked.');
+  await expect(page.locator('#pw-pick')).toHaveText('1 Pathway and 1 Industry selected.');
   await expect.poll(async () => (await person(request, 'student')).shown.pathways).toEqual(['Brand & identity']);
   await expect.poll(async () => (await person(request, 'student')).shown.industries.length).toBe(1);
   await page.reload();
   await expect(tick(page, 'Brand & identity')).toBeChecked();
-  await expect(page.locator('#pw-pick')).toHaveText('1 Pathway and 1 Industry ticked.');
+  await expect(page.locator('#pw-pick')).toHaveText('1 Pathway and 1 Industry selected.');
   await tick(page, 'Brand & identity').uncheck();
   await expect.poll(async () => (await person(request, 'student')).shown.pathways).toEqual([]);
   expect(errs).toEqual([]);
@@ -240,7 +240,7 @@ test('a save that fails puts the box back and says so', async ({ page, request }
   await box.click(); // not check(): the refused save can untick the box before check() looks, and it then says the click changed nothing
   await expect(box).not.toBeChecked();
   await expect(page.locator('#toast')).toContainText('Try again.');
-  await expect(page.locator('#pw-pick')).toHaveText('5 Pathways and 1 Industry ticked.');
+  await expect(page.locator('#pw-pick')).toHaveText('5 Pathways and 1 Industry selected.');
   await page.unroute('**/ci/v1/me/career-interests');
   expect((await person(request, 'student')).shown.pathways).toHaveLength(5);
 });
@@ -290,7 +290,7 @@ test('a page left open does not undo ticks made somewhere else', async ({ page, 
   await tick(phone, 'Motion, film & media').check();
   await expect.poll(async () => (await person(request, 'student')).shown.pathways).toEqual(['Editorial & publishing', 'Type & lettering', 'Motion, film & media']);
   await expect(tick(phone, 'Production & print')).not.toBeChecked();
-  await expect(phone.locator('#pw-pick')).toHaveText('3 Pathways and 0 Industries ticked.');
+  await expect(phone.locator('#pw-pick')).toHaveText('3 Pathways and 0 Industries selected.');
   await ctx.close();
 });
 

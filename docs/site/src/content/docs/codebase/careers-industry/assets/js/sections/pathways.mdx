@@ -61,7 +61,7 @@ Choose Next to follow, one step at a time, what `pathways.programs` does each ti
 
 ## If you changed this
 
-The Pathways page would show your change, for any wording staff haven't changed. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date. The end-to-end test `38-career-interests` ticks, unticks and fails saves on this page, and checks it meets WCAG 2 AA, the accessibility standard, in both themes. `37-pathways` checks the "Considering Illinois design?" heading and its button's address.
+The Pathways page would show your change, for any wording staff haven't changed. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)`, `TR(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date. The end-to-end test `38-career-interests` ticks, unticks and fails saves on this page, and checks it meets WCAG 2 AA, the accessibility standard, in both themes. `37-pathways` checks the "Considering Illinois design?" heading and its button's address.
 
 ## Functions
 
@@ -138,8 +138,8 @@ The Pathways page would show your change, for any wording staff haven't changed.
 **Related.** Uses [`pickEntry`](#fn-pickEntry), [`pickName`](#fn-pickName), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr). The same kind of box on a Pathway's own page is drawn by `pageTicks` in `site.js`.
 </Function>
 
-<Function file="careers-industry/assets/js/sections/pathways.js" name="pickLine" hash="affc444f73">
-<Summary>Writes the line above the programs that tells a student what they have ticked, like "2 Pathways and 1 Industry ticked."</Summary>
+<Function file="careers-industry/assets/js/sections/pathways.js" name="pickLine" hash="14f1afc68d">
+<Summary>Writes the line above the programs that tells a student what they have ticked, like "2 Pathways and 1 Industry selected."</Summary>
 
 **When it runs.** When the programs section is drawn for a student, and again from [`pickSync`](#fn-pickSync) after every change.
 
@@ -149,7 +149,7 @@ The Pathways page would show your change, for any wording staff haven't changed.
   <Step lines="1">The name. It needs nothing.</Step>
   <Step lines="2">How many Pathways (`p`) and Industries (`n`) are ticked.</Step>
   <Step lines="3">Nothing ticked: the prompt "Select the roles and industries you’re interested in.", from `T`, so staff can change it.</Step>
-  <Step lines="4">Otherwise the count, with "Pathway" or "Pathways" and "Industry" or "Industries" to match the numbers. When more are ticked than is useful (`I.over`: more than 5 Pathways or 8 Industries), it adds the note "The fewer you pick, the more useful this is to the people helping you.", escaped with `esc`. Nothing stops the student ticking more.</Step>
+  <Step lines="4">Otherwise the count, with "Pathway" or "Pathways" and "Industry" or "Industries" to match the numbers, ending "selected." (the same word as the prompt, not "ticked"). When more are ticked than is useful (`I.over`: more than 5 Pathways or 8 Industries), it adds the note "The fewer you pick, the more useful this is to the people helping you.", escaped with `esc`. Nothing stops the student ticking more.</Step>
   <Step lines="5">The end.</Step>
 </Walkthrough>
 

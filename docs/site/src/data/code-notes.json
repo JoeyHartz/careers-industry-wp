@@ -3912,7 +3912,7 @@
  {
   "id": "pathways-pick-line-escaped-twice",
   "unit": "careers-industry/assets/js/sections/pathways.js#pickLine",
-  "hash": "affc444f73",
+  "hash": "14f1afc68d",
   "kind": "bug",
   "status": "fixed",
   "summary": "`pickLine` hands back `T` wording that is already HTML-ready (staff's `<` and `>` turned into `&lt;` and `&gt;`), but both callers treat it as plain text. A changed prompt containing `<` or `>` would show the entity text literally.",

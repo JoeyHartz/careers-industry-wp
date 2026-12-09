@@ -91,7 +91,7 @@ Writes a student's tick box for a Pathway or Industry, ticked when it is already
 - Id: `careers-industry/assets/js/sections/pathways.js#pickLine`
 - Page: `/codebase/careers-industry/assets/js/sections/pathways/#fn-pickLine` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/sections/pathways.mdx`)
 
-Writes the line above the programs that tells a student what they have ticked, like "2 Pathways and 1 Industry ticked."
+Writes the line above the programs that tells a student what they have ticked, like "2 Pathways and 1 Industry selected."
 
 - Runs when:
   - page-load `the pathways.programs section`: for a student, the line `#pw-pick` above the programs
