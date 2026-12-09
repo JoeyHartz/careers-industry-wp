@@ -96,6 +96,386 @@
         ]
       ]
     },
+    "Event pages|Exhibitions": {
+      "new": {
+        "aud": "Students & partners",
+        "expect": [
+          [
+            "For students",
+            "Show finished and in-progress work to faculty, classmates and industry guests."
+          ],
+          [
+            "For partners",
+            "See student work first-hand and meet the people who made it."
+          ],
+          [
+            "Where",
+            "On campus: studios, the Art & Design Building and Krannert Art Museum."
+          ]
+        ],
+        "gallery": true,
+        "host": [
+          "Sponsor a show, display student work in your space, or bring your team to an opening.",
+          "Support an exhibition",
+          "Sponsorship / giving"
+        ],
+        "hostH": "Support an exhibition",
+        "kind": "exhibition",
+        "lede": "Showcases, open studios and senior shows where students present their work, and where partners meet them before they graduate.",
+        "none": "No exhibition on the calendar yet",
+        "title": "Exhibitions"
+      },
+      "old": {
+        "aud": "Students & partners",
+        "expect": [
+          [
+            "For students",
+            "Show finished and in-progress work to faculty, classmates and industry guests."
+          ],
+          [
+            "For partners",
+            "See student work first-hand and meet the people who made it."
+          ],
+          [
+            "Where",
+            "On campus: studios, the Art & Design Building and Krannert Art Museum."
+          ]
+        ],
+        "gallery": true,
+        "host": [
+          "Sponsor a show, host work in your space, or bring your team to an opening.",
+          "Support an exhibition",
+          "Sponsorship / giving"
+        ],
+        "hostH": "Show <i>with us</i>",
+        "kind": "exhibition",
+        "lede": "Showcases, open studios and senior shows where students present their work, and where partners meet them before they graduate.",
+        "none": "No exhibition on the calendar yet",
+        "title": "Exhibitions"
+      },
+      "text": [
+        [
+          "Sponsor a show, host work in your space, or bring your team to an opening.",
+          "Sponsor a show, display student work in your space, or bring your team to an opening."
+        ]
+      ]
+    },
+    "Event pages|Field trips": {
+      "new": {
+        "aud": "For students",
+        "expect": [
+          [
+            "How",
+            "Travel together with faculty. Each listing gives the departure time and place."
+          ],
+          [
+            "Where",
+            "Design studios and companies, mostly in Chicago."
+          ],
+          [
+            "Cost",
+            "Each listing gives the cost, if there is one."
+          ]
+        ],
+        "host": [
+          "Host students at your studio or office for an afternoon. Give a short tour, show some current work, and leave time for questions.",
+          "Host a visit",
+          "Other"
+        ],
+        "hostH": "Host a visit",
+        "kind": "trip",
+        "lede": "Visits to design studios and companies, to see how design work happens day to day and who does it.",
+        "none": "No trip on the calendar yet",
+        "title": "Field Trips"
+      },
+      "old": {
+        "aud": "For students",
+        "expect": [
+          [
+            "How",
+            "Travel together with faculty. Each listing gives the departure time and place."
+          ],
+          [
+            "Where",
+            "Design studios and companies, starting with Chicago. More destinations [TBA]."
+          ],
+          [
+            "Cost",
+            "[TBA]"
+          ]
+        ],
+        "host": [
+          "Open your studio or office for an afternoon: a short tour, a look at real projects, and time for students to ask questions.",
+          "Host a visit",
+          "Recruiting"
+        ],
+        "hostH": "Host a <i>visit</i>",
+        "kind": "trip",
+        "lede": "Visits to design studios and companies, to see how design work happens day to day and who does it.",
+        "none": "No trip on the calendar yet",
+        "title": "Field Trips"
+      },
+      "text": [
+        [
+          "Design studios and companies, starting with Chicago. More destinations [TBA].",
+          "Design studios and companies, mostly in Chicago."
+        ],
+        [
+          "Open your studio or office for an afternoon: a short tour, a look at real projects, and time for students to ask questions.",
+          "Host students at your studio or office for an afternoon. Give a short tour, show some current work, and leave time for questions."
+        ]
+      ]
+    },
+    "Event pages|Guest speakers": {
+      "new": {
+        "aud": "For students",
+        "expect": [
+          [
+            "Format",
+            "A talk or panel, with time for questions."
+          ],
+          [
+            "Speakers",
+            "Alumni, industry partners and visiting designers."
+          ],
+          [
+            "Open to",
+            "Graphic Design and Industrial Design students."
+          ]
+        ],
+        "host": [
+          "Alumni and partners can talk to students about their work and career path, in person or online.",
+          "Offer a talk",
+          "Other"
+        ],
+        "hostH": "Give a talk",
+        "kind": "speaker",
+        "lede": "Designers, alumni and industry leaders talk about their work, their paths, and what they look for in new designers.",
+        "none": "No talk on the calendar yet",
+        "title": "Guest Speakers"
+      },
+      "old": {
+        "aud": "For students",
+        "expect": [
+          [
+            "Format",
+            "A talk or panel, with time for questions."
+          ],
+          [
+            "Speakers",
+            "Alumni, industry partners and visiting designers."
+          ],
+          [
+            "Open to",
+            "Graphic Design and Industrial Design students."
+          ],
+          [
+            "Recordings",
+            "[TBA]"
+          ]
+        ],
+        "host": [
+          "Alumni and partners: tell students what your work is really like. In person or online.",
+          "Offer a talk",
+          "Mentoring (alumni)"
+        ],
+        "hostH": "Give a <i>talk</i>",
+        "kind": "speaker",
+        "lede": "Designers, alumni and industry leaders talk about their work, their paths, and what they look for in new designers.",
+        "none": "No talk on the calendar yet",
+        "title": "Guest Speakers"
+      },
+      "text": [
+        [
+          "Alumni and partners: tell students what your work is really like. In person or online.",
+          "Alumni and partners can talk to students about their work and career path, in person or online."
+        ]
+      ]
+    },
+    "Event pages|Portfolio reviews": {
+      "new": {
+        "aud": "For students",
+        "expect": [
+          [
+            "Format",
+            "Short one-on-one slots with a reviewer. Sign up for a time."
+          ],
+          [
+            "Bring",
+            "Your portfolio on a laptop or tablet, or printed, plus your resume."
+          ],
+          [
+            "Before",
+            "Work through the guide for your program and the resume guide."
+          ]
+        ],
+        "host": [
+          "Alumni and industry designers can join a review night and give students specific feedback before they meet employers.",
+          "Volunteer as a reviewer",
+          "Mentoring (alumni)"
+        ],
+        "hostH": "Volunteer as a reviewer",
+        "kind": "review",
+        "lede": "Get feedback on your portfolio from faculty and visiting designers, at review nights and in one-on-one appointments.",
+        "none": "No review night on the calendar yet",
+        "oneOnOne": true,
+        "title": "Portfolio Reviews"
+      },
+      "old": {
+        "aud": "For students",
+        "expect": [
+          [
+            "Format",
+            "Short one-on-one slots with a reviewer. Sign up for a time."
+          ],
+          [
+            "Bring",
+            "Your portfolio on a laptop or tablet, or printed, plus your resume."
+          ],
+          [
+            "Before",
+            "Work through the guide for your program and the resume guide."
+          ]
+        ],
+        "host": [
+          "Alumni and industry designers: join a review night and give students honest, specific feedback before they meet employers.",
+          "Volunteer as a reviewer",
+          "Mentoring (alumni)"
+        ],
+        "hostH": "Be a <i>reviewer</i>",
+        "kind": "review",
+        "lede": "Get feedback on your portfolio from faculty and visiting designers, at review nights and in one-on-one appointments.",
+        "none": "No review night on the calendar yet",
+        "oneOnOne": true,
+        "title": "Portfolio Reviews"
+      },
+      "text": [
+        [
+          "Alumni and industry designers: join a review night and give students honest, specific feedback before they meet employers.",
+          "Alumni and industry designers can join a review night and give students specific feedback before they meet employers."
+        ],
+        [
+          "Be a <i>reviewer</i>",
+          "Volunteer as a reviewer"
+        ]
+      ]
+    },
+    "Event pages|Portfolio reviews › One-on-one box, text": {
+      "new": "Book a 30-minute one-on-one review on the Career Advising page.",
+      "old": "Pick a reviewer type and a time on Career Advising.",
+      "text": [
+        [
+          "Pick a reviewer type and a time on Career Advising.",
+          "Book a 30-minute one-on-one review on the Career Advising page."
+        ]
+      ]
+    },
+    "Event pages|Shared › Next up heading": {
+      "new": "Next date",
+      "old": "Next <i>up</i>"
+    },
+    "Event pages|Shared › No next date, detail": {
+      "new": "No date is scheduled yet. New dates are added through the year.",
+      "old": "New dates are added through the year. See the full calendar, or check back soon.",
+      "text": [
+        [
+          "New dates are added through the year. See the full calendar, or check back soon.",
+          "No date is scheduled yet. New dates are added through the year."
+        ]
+      ]
+    },
+    "Event pages|Shared › This season heading": {
+      "new": "All dates",
+      "old": "This <i>season</i>"
+    },
+    "Event pages|Shared › What to expect heading": {
+      "new": "What to expect",
+      "old": "What to <i>expect</i>",
+      "text": [
+        [
+          "What to <i>expect</i>",
+          "What to expect"
+        ]
+      ]
+    },
+    "Event pages|Workshops": {
+      "new": {
+        "aud": "For students",
+        "expect": [
+          [
+            "Format",
+            "Hands-on and practical. Bring your resume, portfolio or questions."
+          ],
+          [
+            "Where",
+            "In person or online. Each listing says which."
+          ],
+          [
+            "Topics",
+            "Resumes and LinkedIn, internship credit, negotiating your first offer."
+          ],
+          [
+            "Sign-up",
+            "Sign up on each workshop’s page. Spots can be limited."
+          ]
+        ],
+        "host": [
+          "Employers and alumni can teach a workshop on a skill students need, such as interviewing, pricing freelance work or presenting a portfolio.",
+          "Offer a workshop",
+          "Other"
+        ],
+        "hostH": "Teach a workshop",
+        "kind": "workshop",
+        "lede": "Short, hands-on workshops on resumes, LinkedIn, internship credit and job offers. Bring a draft to work on.",
+        "none": "No workshop on the calendar yet",
+        "title": "Workshops"
+      },
+      "old": {
+        "aud": "For students",
+        "expect": [
+          [
+            "Format",
+            "Hands-on and practical. Bring your resume, portfolio or questions."
+          ],
+          [
+            "Where",
+            "In person or online. Each listing says which."
+          ],
+          [
+            "Topics",
+            "Resumes and LinkedIn, internship credit, negotiating your first offer."
+          ],
+          [
+            "Sign-up",
+            "[TBA]"
+          ]
+        ],
+        "host": [
+          "Industry partners and alumni can teach a session on a skill students need: interviewing, pricing freelance work, presenting a portfolio.",
+          "Offer a workshop",
+          "Other"
+        ],
+        "hostH": "Teach a <i>workshop</i>",
+        "kind": "workshop",
+        "lede": "Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.",
+        "none": "No workshop on the calendar yet",
+        "title": "Workshops"
+      },
+      "text": [
+        [
+          "Industry partners and alumni can teach a session on a skill students need: interviewing, pricing freelance work, presenting a portfolio.",
+          "Employers and alumni can teach a workshop on a skill students need, such as interviewing, pricing freelance work or presenting a portfolio."
+        ],
+        [
+          "Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.",
+          "Short, hands-on workshops on resumes, LinkedIn, internship credit and job offers. Bring a draft to work on."
+        ],
+        [
+          "Teach a <i>workshop</i>",
+          "Teach a workshop"
+        ]
+      ]
+    },
     "Fairs & events|Chicago Expo › Heading": {
       "new": "Illinois Design Expo",
       "old": "Chicago <i>Expo</i>"

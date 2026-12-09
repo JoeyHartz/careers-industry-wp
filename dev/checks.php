@@ -5690,6 +5690,31 @@ $ci_copy_expect( 'events', [
 	[ 'Fairs & events|The season › Subscribe', [], 'Subscribe in your calendar app' ],
 	[ 'Fairs & events|The season › No events', [], 'No events for this audience yet. New ones are added through the year.' ],
 ] );
+$ci_copy_expect( 'event-pages', [
+	[ 'Event pages|Workshops', [ 'lede' ], 'Short, hands-on workshops on resumes, LinkedIn, internship credit and job offers. Bring a draft to work on.' ],
+	[ 'Event pages|Workshops', [ 'expect', 3, 1 ], 'Sign up on each workshop’s page. Spots can be limited.' ],
+	[ 'Event pages|Workshops', [ 'host', 0 ], 'Employers and alumni can teach a workshop on a skill students need, such as interviewing, pricing freelance work or presenting a portfolio.' ],
+	[ 'Event pages|Workshops', [ 'hostH' ], 'Teach a workshop' ],
+	[ 'Event pages|Guest speakers', [ 'expect', 3 ], null ],
+	[ 'Event pages|Guest speakers', [ 'expect', 2, 0 ], 'Open to' ],
+	[ 'Event pages|Guest speakers', [ 'host', 0 ], 'Alumni and partners can talk to students about their work and career path, in person or online.' ],
+	[ 'Event pages|Guest speakers', [ 'host', 2 ], 'Other' ],
+	[ 'Event pages|Guest speakers', [ 'hostH' ], 'Give a talk' ],
+	[ 'Event pages|Exhibitions', [ 'host', 0 ], 'Sponsor a show, display student work in your space, or bring your team to an opening.' ],
+	[ 'Event pages|Exhibitions', [ 'hostH' ], 'Support an exhibition' ],
+	[ 'Event pages|Portfolio reviews', [ 'host', 0 ], 'Alumni and industry designers can join a review night and give students specific feedback before they meet employers.' ],
+	[ 'Event pages|Portfolio reviews', [ 'hostH' ], 'Volunteer as a reviewer' ],
+	[ 'Event pages|Field trips', [ 'expect', 1 ], [ 'Where', 'Design studios and companies, mostly in Chicago.' ] ],
+	[ 'Event pages|Field trips', [ 'expect', 2 ], [ 'Cost', 'Each listing gives the cost, if there is one.' ] ],
+	[ 'Event pages|Field trips', [ 'host', 0 ], 'Host students at your studio or office for an afternoon. Give a short tour, show some current work, and leave time for questions.' ],
+	[ 'Event pages|Field trips', [ 'host', 2 ], 'Other' ],
+	[ 'Event pages|Field trips', [ 'hostH' ], 'Host a visit' ],
+	[ 'Event pages|Shared › Next up heading', [], 'Next date' ],
+	[ 'Event pages|Shared › What to expect heading', [], 'What to expect' ],
+	[ 'Event pages|Shared › This season heading', [], 'All dates' ],
+	[ 'Event pages|Shared › No next date, detail', [], 'No date is scheduled yet. New dates are added through the year.' ],
+	[ 'Event pages|Portfolio reviews › One-on-one box, text', [], 'Book a 30-minute one-on-one review on the Career Advising page.' ],
+] );
 // the opening and closing steps keep the old steps' {tokens} and bracket blocks (apart from {contactEmail}, Ruling 3), their names and keys in order; steps with a k pair by it, so copy-migration.json carries both lists and no "steps" pairing
 $pgOldDef = array_column( json_decode( (string) file_get_contents( "$ROOT/tools/data/site-text-before-copy-2026-12.json" ), true )['fields'], 'd', 'k' );
 foreach ( [ 'Opening steps', 'Closing steps' ] as $pgPart ) {

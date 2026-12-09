@@ -792,7 +792,7 @@ window.CI_SITE = function (CI_IN) {
   }
   function nextUp(list, emptyText) {
     var nx = list.filter(function (e) { return e.dt >= today; })[0];
-    if (!nx) return '<div class="nextup none"><span class="eyebrow">' + T('Event pages|Shared › Next date eyebrow', 'Next date') + '</span><b class="nu-t">' + esc(emptyText) + '</b><span>' + T('Event pages|Shared › No next date, detail', 'New dates are added through the year. See the full calendar, or check back soon.') + '</span><a class="btn light" href="#events">' + T('Event pages|Shared › Full calendar button', 'Full calendar') + ' ' + ARR + '</a></div>';
+    if (!nx) return '<div class="nextup none"><span class="eyebrow">' + T('Event pages|Shared › Next date eyebrow', 'Next date') + '</span><b class="nu-t">' + esc(emptyText) + '</b><span>' + T('Event pages|Shared › No next date, detail', 'No date is scheduled yet. New dates are added through the year.') + '</span><a class="btn light" href="#events">' + T('Event pages|Shared › Full calendar button', 'Full calendar') + ' ' + ARR + '</a></div>';
     var on = S.remind.indexOf(nx.id) > -1;
     return '<div class="nextup"><div class="nu-date"><span class="nu-m">' + esc(nx.mon) + '</span><span class="nu-d">' + nx.day + '</span><span class="nu-w">' + esc(nx.dow) + '</span></div>' +
       '<div class="nu-tx"><span class="eyebrow">' + esc(countdownDays(nx.dt)) + '</span><b class="nu-t">' + esc(nx.t) + '</b><span>' + esc(nx.time) + ' · ' + esc(nx.loc) + '</span><p>' + esc(nx.desc) + '</p>' +

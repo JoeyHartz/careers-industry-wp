@@ -1898,7 +1898,7 @@
     "kind": "workshop",
     "title": "Workshops",
     "aud": "For students",
-    "lede": "Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.",
+    "lede": "Short, hands-on workshops on resumes, LinkedIn, internship credit and job offers. Bring a draft to work on.",
     "none": "No workshop on the calendar yet",
     "expect": [
      [
@@ -1915,15 +1915,15 @@
      ],
      [
       "Sign-up",
-      "[TBA]"
+      "Sign up on each workshop’s page. Spots can be limited."
      ]
     ],
     "host": [
-     "Industry partners and alumni can teach a session on a skill students need: interviewing, pricing freelance work, presenting a portfolio.",
+     "Employers and alumni can teach a workshop on a skill students need, such as interviewing, pricing freelance work or presenting a portfolio.",
      "Offer a workshop",
      "Other"
     ],
-    "hostH": "Teach a <i>workshop</i>"
+    "hostH": "Teach a workshop"
    },
    "m": {
     "hide": [
@@ -1965,18 +1965,14 @@
      [
       "Open to",
       "Graphic Design and Industrial Design students."
-     ],
-     [
-      "Recordings",
-      "[TBA]"
      ]
     ],
     "host": [
-     "Alumni and partners: tell students what your work is really like. In person or online.",
+     "Alumni and partners can talk to students about their work and career path, in person or online.",
      "Offer a talk",
-     "Mentoring (alumni)"
+     "Other"
     ],
-    "hostH": "Give a <i>talk</i>"
+    "hostH": "Give a talk"
    },
    "m": {
     "hide": [
@@ -2022,11 +2018,11 @@
     ],
     "gallery": true,
     "host": [
-     "Sponsor a show, host work in your space, or bring your team to an opening.",
+     "Sponsor a show, display student work in your space, or bring your team to an opening.",
      "Support an exhibition",
      "Sponsorship / giving"
     ],
-    "hostH": "Show <i>with us</i>"
+    "hostH": "Support an exhibition"
    },
    "m": {
     "hide": [
@@ -2073,11 +2069,11 @@
     ],
     "oneOnOne": true,
     "host": [
-     "Alumni and industry designers: join a review night and give students honest, specific feedback before they meet employers.",
+     "Alumni and industry designers can join a review night and give students specific feedback before they meet employers.",
      "Volunteer as a reviewer",
      "Mentoring (alumni)"
     ],
-    "hostH": "Be a <i>reviewer</i>"
+    "hostH": "Volunteer as a reviewer"
    },
    "m": {
     "hide": [
@@ -2115,19 +2111,19 @@
      ],
      [
       "Where",
-      "Design studios and companies, starting with Chicago. More destinations [TBA]."
+      "Design studios and companies, mostly in Chicago."
      ],
      [
       "Cost",
-      "[TBA]"
+      "Each listing gives the cost, if there is one."
      ]
     ],
     "host": [
-     "Open your studio or office for an afternoon: a short tour, a look at real projects, and time for students to ask questions.",
+     "Host students at your studio or office for an afternoon. Give a short tour, show some current work, and leave time for questions.",
      "Host a visit",
-     "Recruiting"
+     "Other"
     ],
-    "hostH": "Host a <i>visit</i>"
+    "hostH": "Host a visit"
    },
    "m": {
     "hide": [
@@ -2155,7 +2151,7 @@
   },
   {
    "k": "Event pages|Shared › Next up heading",
-   "d": "Next <i>up</i>"
+   "d": "Next date"
   },
   {
    "k": "Event pages|Portfolio reviews › One-on-one box, eyebrow",
@@ -2167,7 +2163,7 @@
   },
   {
    "k": "Event pages|Portfolio reviews › One-on-one box, text",
-   "d": "Pick a reviewer type and a time on Career Advising."
+   "d": "Book a 30-minute one-on-one review on the Career Advising page."
   },
   {
    "k": "Event pages|Portfolio reviews › One-on-one box, button",
@@ -2179,7 +2175,7 @@
   },
   {
    "k": "Event pages|Shared › What to expect heading",
-   "d": "What to <i>expect</i>"
+   "d": "What to expect"
   },
   {
    "k": "Event pages|Shared › This season eyebrow",
@@ -2187,7 +2183,7 @@
   },
   {
    "k": "Event pages|Shared › This season heading",
-   "d": "This <i>season</i>"
+   "d": "All dates"
   },
   {
    "k": "Event pages|Shared › See every event link",
@@ -4495,7 +4491,7 @@
   },
   {
    "k": "Event pages|Shared › No next date, detail",
-   "d": "New dates are added through the year. See the full calendar, or check back soon."
+   "d": "No date is scheduled yet. New dates are added through the year."
   },
   {
    "k": "Event pages|Shared › Full calendar button",
