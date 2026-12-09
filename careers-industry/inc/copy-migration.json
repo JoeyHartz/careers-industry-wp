@@ -633,12 +633,12 @@
       ]
     },
     "Open roles|Job details › Internship credit note": {
-      "new": "This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See Internships for Credit.",
+      "new": "This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See <a href=\"#credit\">Internships for Credit</a>.",
       "old": "Internships may count for course credit: up to 4 credit hours, graded S/U, with a faculty supervisor. Submit your proposal before you start.",
       "text": [
         [
           "Internships may count for course credit: up to 4 credit hours, graded S/U, with a faculty supervisor. Submit your proposal before you start.",
-          "This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See Internships for Credit."
+          "This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See <a href=\"#credit\">Internships for Credit</a>."
         ]
       ]
     },

@@ -213,4 +213,6 @@ test('a job sent from the form is sent for review, and once approved its card sh
   await expect(drawer.locator('dt', { hasText: 'BENEFITS' })).toBeVisible();
   await expect(drawer.locator('dd', { hasText: 'dental' })).toHaveText('Health & dental'); // the server stripped the tags; shown as text
   await expect(drawer.locator('dd b')).toHaveCount(0);
+  // an internship's credit note links to the Internships for Credit page
+  await expect(drawer.getByRole('link', { name: 'Internships for Credit' })).toHaveAttribute('href', /credit/);
 });

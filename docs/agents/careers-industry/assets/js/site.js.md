@@ -3652,10 +3652,10 @@ Known quirks:
 
 - **dead-code, open** (`site-sec-api-signin-href-twice`, found batch 6 (theme JavaScript)): SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.
 
-  Evidence: site.js:424 `signinHref: signinHref,` and site.js:474 `signinHref: signinHref,`
+  Evidence: site.js:424 `signinHref: signinHref,` and site.js:475 `signinHref: signinHref,`
 - **dead-code, open** (`site-xyz-and-remind-never-written`, found batch 6 (theme JavaScript)): `S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.
 
-  Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:606, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
+  Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:607, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
 
 ## `window.CI_SITE.$`
 

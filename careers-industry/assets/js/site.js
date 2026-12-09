@@ -662,7 +662,6 @@ window.CI_SITE = function (CI_IN) {
      The same booker books meetings for employer partners, community partners and alumni on the inquiry page:
      there #bk-times has data-type="meeting", and the request goes in as a meeting. */
   var ADV = null, ADV_STATE = 'idle', ADV_DONE = null, ADV_SEL = { ts: null, topic: '', format: '' }, ADV_PER = 5;
-  var ADV_LEDE = 'Book a one-on-one appointment with Joey Hartz in Industry Relations & Careers to talk about your resume, portfolio, internship credit, job search or an offer.';
   var MEET_KINDS = ['employer', 'community', 'alumni'];
   /* Who books what: career advising is for students (and anyone signed out; not faculty); meetings for signed-in partners and alumni.
      (The server also lets Administrators book a meeting; the page shows them the advising booker only, so a page with
@@ -1597,7 +1596,7 @@ window.CI_SITE = function (CI_IN) {
       '<h2 id="dr-title">' + esc(j.title) + '</h2><p style="margin:0;font-size:19px">' + esc([j.company, j.location].filter(Boolean).join(' · ')) + '</p>' +
       '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' +
       (j.note ? '<p style="margin:0;padding:14px;background:var(--tint);color:var(--on-bright)"><b>Note:</b> ' + esc(j.note) + '</p>' : '') +
-      (intern ? '<p class="muted" style="margin:0">' + T('Open roles|Job details › Internship credit note', 'This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See Internships for Credit.') + '</p>' : '') +
+      (intern ? '<p class="muted" style="margin:0">' + T('Open roles|Job details › Internship credit note', 'This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See <a href="#credit">Internships for Credit</a>.') + '</p>' : '') +
       '<p class="small muted" style="margin:0">' + T('Open roles|Job details › Disclaimer', 'Listings can close without notice. Confirm dates, pay and eligibility on the employer’s site.') + '</p>' +
       '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:auto">' + (j.link ? '<a class="btn hot" href="' + esc(safeUrl(j.link)) + '" target="_blank" rel="noopener">View posting ↗</a>' : '') + '<button class="btn" type="button" data-action="save" data-id="' + id + '" aria-pressed="' + saved + '">' + (saved ? 'Saved' : 'Save role') + '</button>' + (ME && ME.canTrack ? trackBtn(j, id) : '') + (intern ? '<a class="btn" href="#credit" data-action="close-drawer">Credit steps ' + ARR + '</a>' : '') + '</div>';
     var d = $('#drawer'); d.hidden = false; document.body.style.overflow = 'hidden';

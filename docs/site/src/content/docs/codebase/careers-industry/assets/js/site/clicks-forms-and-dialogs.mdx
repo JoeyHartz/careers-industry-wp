@@ -235,7 +235,7 @@ Read [Lists and widgets](/codebase/careers-industry/assets/js/site/page-widgets/
 **Related.** Calls [`tsToken`](#fn-window-CI_SITE-tsToken) and [`bad`](#fn-window-CI_SITE-bad).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.openDrawer" hash="99cd0fdf42">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.openDrawer" hash="925dc7181c">
 <Summary>Opens the job details drawer for a role: its details, a note, the internship credit note, and its buttons.</Summary>
 
 **When it runs.** When a role's title or Details button is pressed (`data-action="job"`), and when a role is chosen in Quick find on the job board page.
@@ -252,7 +252,7 @@ Read [Lists and widgets](/codebase/careers-industry/assets/js/site/page-widgets/
   <Step lines="7">The title (`dr-title`, which names the dialog), the company and the place.</Step>
   <Step lines="8">The rows, escaped.</Step>
   <Step lines="9">The role's note.</Step>
-  <Step lines="10">For an internship, the editable note about course credit.</Step>
+  <Step lines="10">For an internship, the editable note about course credit. Its wording holds a link to the Internships for Credit page (`#credit`), so the field takes HTML.</Step>
   <Step lines="11">The editable reminder that listings can close.</Step>
   <Step lines="12">The buttons: View posting (a safe link only), Save role, Track application for those who may ([`trackBtn`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-trackBtn)), and for an internship, Credit steps.</Step>
   <Step lines="13">The drawer shows, and the page behind stops scrolling.</Step>

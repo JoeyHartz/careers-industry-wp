@@ -5538,7 +5538,7 @@ $ci_copy_expect( 'jobs', [
 	[ 'Open roles|Disclaimer', [], 'Listings come from an automated search and can close without notice. Check dates, pay and eligibility on the employer’s site. International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position. For roles outside the US, also check visa requirements with the employer.' ],
 	[ 'Open roles|No saved roles › Text', [], 'Select the bookmark on any role to save it here.' ],
 	[ 'Open roles|No matches › Heading', [], 'No roles match these filters.' ],
-	[ 'Open roles|Job details › Internship credit note', [], 'This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See Internships for Credit.' ],
+	[ 'Open roles|Job details › Internship credit note', [], 'This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See <a href="#credit">Internships for Credit</a>.' ],
 ] );
 
 $ci_copy_expect( 'credit', [
