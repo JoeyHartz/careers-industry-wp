@@ -5829,6 +5829,13 @@ function ci_pattern_stale_headings( string $html, array $defaults, string $group
 check( 'expo pattern: a heading that is no longer a default is found', [ 'How it <em>runs</em>' ] === ci_pattern_stale_headings( '<h2 class="x">The day</h2><h2>How it <em>runs</em></h2><h2>Good to know</h2>', [ 'Illinois Design Expo|How it runs › Heading' => 'The day', 'Other|Heading' => 'How it <em>runs</em>' ], 'Illinois Design Expo', [ 'Good to know' ] ) );
 check( 'expo pattern: list defaults count, entities match either way, and a clean pattern has nothing stale', [] === ci_pattern_stale_headings( '<h2>Who’s coming</h2><h2>Tables &amp; packages</h2><h2>Q & A</h2>', [ 'Illinois Design Expo|List' => [ [ 'a', 'Who’s coming' ] ], 'Illinois Design Expo|H' => 'Tables & packages', 'Illinois Design Expo|Q' => 'Q &amp; A' ], 'Illinois Design Expo', [] ) );
 check( 'expo pattern: every <h2> in page-expo.php is a current Illinois Design Expo default (or the pattern\'s own Last year in photos and Good to know)', [] === ci_pattern_stale_headings( (string) file_get_contents( "$ROOT/careers-industry/patterns/page-expo.php" ), $ci_copy_def, 'Illinois Design Expo', [ 'Last year in photos', 'Good to know' ] ) );
+// each page's copy expectations are described on the checks page (docs/review-standards.md: a new check gets its paragraph), named there as `$ci_copy_expect( '<page>', … )`
+$ciCopyDoc = (string) file_get_contents( "$ROOT/docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx" );
+preg_match_all( "/^\\\$ci_copy_expect\\( '([a-z-]+)'/m", (string) file_get_contents( __FILE__ ), $ciCopyCalls );
+check( 'copy expect: the run makes the copy calls it is meant to', count( $ciCopyCalls[1] ) >= 10 );
+foreach ( $ciCopyCalls[1] as $ciCopyPage ) {
+	check( "copy expect: the checks page describes \$ci_copy_expect( '$ciCopyPage', … )", false !== strpos( $ciCopyDoc, "`\$ci_copy_expect( '$ciCopyPage', … )`" ) );
+}
 // the opening and closing steps keep the old steps' {tokens} and bracket blocks (apart from {contactEmail}, Ruling 3), their names and keys in order; steps with a k pair by it, so copy-migration.json carries both lists and no "steps" pairing
 $pgOldDef = array_column( json_decode( (string) file_get_contents( "$ROOT/tools/data/site-text-before-copy-2026-12.json" ), true )['fields'], 'd', 'k' );
 foreach ( [ 'Opening steps', 'Closing steps' ] as $pgPart ) {
