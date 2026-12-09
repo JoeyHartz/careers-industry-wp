@@ -794,7 +794,7 @@ Says whether a role's apply-by date is two weeks away or less.
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.pageHead`
 - Page: `/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-pageHead` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/site/drawing-helpers.mdx`)
 
-Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title and the lede.
+Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title, the lede and, when there is one, a second lede paragraph.
 
 - Calls:
   - `careers-industry/assets/js/site.js#window.CI_SITE.esc`
@@ -2588,9 +2588,9 @@ Hands a section file `ADV_DONE`: what the person has booked, set by the booking 
 
 Known quirks:
 
-- **text-mismatch, open** (`advising-email-label-says-illinois`, found batch 6 (theme JavaScript)): The Career advising form always labels the email field "illinois.edu email *" with an illinois.edu placeholder, and "Request sent." by default promises "a calendar invite at your illinois.edu email". Staff can untick "Only @illinois.edu email addresses". Then any address is accepted and the invite goes to that address.
+- **text-mismatch, open** (`advising-email-label-says-illinois`, found batch 6 (theme JavaScript)): The Career advising form always labels the email field "illinois.edu email *" with an illinois.edu placeholder, and "Request sent" by default promises "a calendar invite at your illinois.edu email". Staff can untick "Only @illinois.edu email addresses". Then any address is accepted and the invite goes to that address.
 
-  `advising.js` is anonymous sections only (no units), so this note sits on `ADV_DONE`, which drives the "Request sent." box. The check depends on a setting. `site.js` refuses an address outside illinois.edu only when `ADV.illinoisOnly` is set. The plugin sets it from the `illinois` option (`cic_adv[illinois]`, the Settings tick box "Only @illinois.edu email addresses", on by default), and the server checks the same option. The label, the placeholder and the prefill rule (only an @illinois.edu address of the signed-in person) are fixed in the code. The "What happens next" sentence is wording staff can change, but its default names illinois.edu.
+  `advising.js` is anonymous sections only (no units), so this note sits on `ADV_DONE`, which drives the "Request sent" box. The check depends on a setting. `site.js` refuses an address outside illinois.edu only when `ADV.illinoisOnly` is set. The plugin sets it from the `illinois` option (`cic_adv[illinois]`, the Settings tick box "Only @illinois.edu email addresses", on by default), and the server checks the same option. The label, the placeholder and the prefill rule (only an @illinois.edu address of the signed-in person) are fixed in the code. The "What happens next" sentence is wording staff can change, but its default names illinois.edu.
 
   Evidence: careers-industry/assets/js/sections/advising.js:15,23; careers-industry/assets/js/site.js:720; careers-industry-core/inc/advising.php:47,472,1396,1870
 
@@ -3021,14 +3021,14 @@ Says whether a piece of wording may hold HTML: when its default has a tag, or it
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.plain`
 - Page: `/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-plain` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/site/site-text.mdx`)
 
-Makes edited wording plain text by turning `<` and `>` into `&lt;` and `&gt;`, so it can't add a tag.
+Makes edited wording plain text: a line break becomes a space, then `<` and `>` become `&lt;` and `&gt;`, so it can't add a tag.
 
 - Called by:
   - `careers-industry/assets/js/site.js#window.CI_SITE.T`
   - `careers-industry/assets/js/site.js#window.CI_SITE.TR`
   - `careers-industry/assets/js/site.js#window.CI_SITE.plainDeep`
 - Assumes:
-  - PURE. Turns only `<` and `>` into entities; anything not a string is handed back as it is.
+  - PURE. Turns each `<br>` (with the spaces around it) into one space, then turns `<` and `>` into entities; anything not a string is handed back as it is.
 
 ## `window.CI_SITE.plainDeep`
 
@@ -3652,10 +3652,10 @@ Known quirks:
 
 - **dead-code, open** (`site-sec-api-signin-href-twice`, found batch 6 (theme JavaScript)): SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.
 
-  Evidence: site.js:424 `signinHref: signinHref,` and site.js:474 `signinHref: signinHref,`
+  Evidence: site.js:424 `signinHref: signinHref,` and site.js:475 `signinHref: signinHref,`
 - **dead-code, open** (`site-xyz-and-remind-never-written`, found batch 6 (theme JavaScript)): `S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.
 
-  Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:606, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
+  Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:607, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
 
 ## `window.CI_SITE.$`
 

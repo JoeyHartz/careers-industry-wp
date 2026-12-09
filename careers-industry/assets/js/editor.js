@@ -389,7 +389,7 @@
   };
   var RS_LIST_NAMES = { jobs: 'job', projs: 'project', pubs: 'entry', ress: 'research entry', awards: 'award', invs: 'role', skills: 'skill group', edu: 'school' };
   var EX_KEY = { id: 'Resume guide|Industrial Design example', gd: 'Resume guide|Graphic Design example' };
-  var NEW_STEP = { n: 'New step', h: 'A new <i>step</i>', body: ['<p>Write this step’s advice here.</p>'], secs: [] };
+  var NEW_STEP = { n: 'New step', h: 'A new step', body: ['<p>Write this step’s advice here.</p>'], secs: [] };
 
   /* Text edited in place without React redrawing it (so the caret stays put). */
   function EditableText(p) {
@@ -981,7 +981,7 @@
   });
   reg('ci/guide-step', {
     apiVersion: 3, title: 'Guide step', category: 'careers-industry', icon: 'list-view', parent: ['ci/section'],
-    attributes: { kind: { type: 'string', default: 'resume' }, step: { type: 'object', default: { n: 'New step', h: 'A new <i>step</i>', body: ['<p>Write this step’s advice here.</p>'], secs: [] } } },
+    attributes: { kind: { type: 'string', default: 'resume' }, step: { type: 'object', default: { n: 'New step', h: 'A new step', body: ['<p>Write this step’s advice here.</p>'], secs: [] } } },
     supports: { html: false, reusable: false, className: false, customClassName: false },
     __experimentalLabel: function (a) { return a.step && a.step.process ? 'Design type’s process steps' : 'Step: ' + strip(String((a.step && a.step.n) || '')).replace(/<[^>]+>/g, ''); },
     edit: StepEdit,

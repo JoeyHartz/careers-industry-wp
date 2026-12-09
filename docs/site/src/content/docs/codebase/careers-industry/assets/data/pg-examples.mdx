@@ -82,7 +82,7 @@ The values fall into five groups. [`pgDoc`](/codebase/careers-industry/assets/js
 
 Names like `hero`, `fin` and the last item of a tile are the names of drawings: [`pgArt`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgArt) draws a picture for each name, as a stand-in for real work.
 
-The words are <Term k="html">HTML</Term>. That's why the bakery's name is written `Hearth &amp; Grain`: `&amp;` is the <Term k="html-entity">HTML entity</Term> for `&`. Headings put a word in `<i>…</i>` to show it in italics.
+The words are <Term k="html">HTML</Term>. That's why the bakery's name is written `Hearth &amp; Grain`: `&amp;` is the <Term k="html-entity">HTML entity</Term> for `&`. Headings are plain words, with no `<i>` for italics: `docs/voice.md` keeps italics out of headings, and `dev/checks.php` fails a stage heading that has one.
 
 ### A stage
 
@@ -92,7 +92,7 @@ Each stage is a list of six items. Here is Branding's first stage:
      [
       "brief",
       "The brief",
-      "Start with the <i>brief</i>",
+      "Start with the brief",
       [
        "Explain the brief: the client, the audience, what they needed and what wasn’t working before.",
        "List the goals, constraints and deliverables, so the reader can judge the work against them. A big, simple statement page works well here."

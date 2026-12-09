@@ -8,7 +8,7 @@ import Term from '../../../../../../../components/Term.astro';
 
 ## What this file is for
 
-The Internship credit page tells students how to earn academic credit for an internship or similar work outside class. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its six sections: the page heading, the facts at a glance, "Can I apply?", how to apply, what can count, and the questions.
+The Internship credit page tells students how to earn course credit for an internship or similar work outside class. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its six sections: the page heading, the facts at a glance, "Can I apply?", how to apply, what can count, and the questions.
 
 Every piece of wording here is a default. Staff can change each one, and the section shows their version instead.
 
@@ -28,14 +28,14 @@ The whole file is one <Term k="anonymous-function">anonymous function</Term>, ad
 
 Then it reads three tables of wording with `TD`, which gives staff's version when they changed it and the default otherwise. The third thing given to each `TD` (like `['Question', 'Answer']`) is not used here: [`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/) copies it, and the block editor's side panel shows it as the names of the table's columns.
 
-- `FAQS`: six questions and answers, from "How many credit hours can I earn?" to "Does my program have its own requirements?"
+- `FAQS`: seven questions and answers, from "How many credit hours can I earn?" to "I’m an international student. What do I need to know?"
 - `CREDIT_FACTS`: six facts, each a big value (`v`, like `3.3`), a label (`t`) and a detail (`d`). Most also have a number to count up to (`c`), with decimal places (`dec`) and text after it (`suf`, like ` hrs`). "S/U" has no number, so it doesn't count.
-- `CREDIT_STEPS`: six steps, from "Draft a proposal" to "Complete & report".
+- `CREDIT_STEPS`: six steps, from "Draft a proposal" to "Finish and report".
 
 Then it registers six sections with `SECTION`. Each drawing function inside is anonymous, so none has a name of its own to explain here:
 
 - **`credit.head`, Page heading.** Number `02`, "For students", the title "Internship credit", and the intro.
-- **`credit.glance`, At a glance.** One box for each of `CREDIT_FACTS`. A fact with a number gets `data-count`, and `data-dec` and `data-suf` when it has them. When the box scrolls into view, `site.js` counts it up from 0 (`fire` and `countTo`), unless the visitor asked their device for less motion.
+- **`credit.glance`, At a glance.** The heading "Requirements at a glance", then one box for each of `CREDIT_FACTS`. A fact with a number gets `data-count`, and `data-dec` and `data-suf` when it has them. When the box scrolls into view, `site.js` counts it up from 0 (`fire` and `countTo`), unless the visitor asked their device for less motion.
 - **`credit.apply`, Can I apply?** Three switches, one for each requirement: 30 or more credits, a 3.3 GPA last semester, and finishing before the final semester. Each is a tick box with `data-elig` and its number. `site.js` keeps the answers in `S.elig` and, at each change, writes the result into `#elig-result` (`renderElig`): "Looks good" when all three are on, or "Not yet" with what is still needed. `aria-live` makes a <Term k="screen-reader">screen reader</Term> read the result out.
 - **`credit.steps`, How to apply.** The numbered steps, with a line beside them (`#steps-line`) that `site.js` grows as the reader scrolls. Under them, two buttons to the Undergraduate and Graduate Internship Study Forms. Their addresses are wording staff can change (both start as `https://faa.illinois.edu`), checked by `safeUrl`, which lets through only a web address, an address on this site, or a `mailto:` or `tel:` link; anything else becomes `#`. They open in a new tab (`target="_blank"`), and `rel="noopener"` stops the new tab reaching back to this one.
 - **`credit.count`, What can count.** A pill for each kind of activity in `A.MODES`, from Internships to Workshops.

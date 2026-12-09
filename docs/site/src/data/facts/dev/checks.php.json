@@ -304,5 +304,13 @@
   "triggers": [
    { "kind": "test", "name": "dev/checks.php", "note": "the touchpoints checks, through the lifted `cic_tp_text`" }
   ]
+ },
+ "ci_copy_expect_at": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "`$ci_copy_expect`, once per row of a page's copy expectations, and the helper's own self-test" }
+  ],
+  "assumes": [
+   "A row's wanted value is never `null`, so a path that leads nowhere always fails its check."
+  ]
  }
 }

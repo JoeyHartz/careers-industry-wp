@@ -12,12 +12,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 function ci_page_defs() {
 	return [
 		'home'            => [ 'Home', '', 'home', '' ],
-		'jobs'            => [ 'Jobs & Internships', 'Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. Checked every weekday morning; each listing links straight to the employer or the board it came from.', 'jobs', '' ],
-		'credit'          => [ 'Internships for Credit', 'Earn academic credit for learning outside the curriculum through an external partner or sponsor, such as an internship, commission, fellowship or exhibition. Your program’s faculty decide whether an activity qualifies.', 'internship-credit', '' ],
-		'portfolio'       => [ 'Portfolio', 'Build a portfolio project by project, with guidance for your program, then bring it in for review.', 'portfolio', '' ],
-		'resume'          => [ 'Resume', 'Build a design resume section by section with the workshop template, then bring it in for feedback.', 'resume', '' ],
-		'advising'        => [ 'Career Advising', 'Book a one-on-one with Industry Relations & Careers: resumes, portfolios, internship credit, job searches and offers.', 'advising', '' ],
-		'pathways'        => [ 'Pathways', 'Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want.', 'pathways', '' ],
+		'jobs'            => [ 'Jobs & Internships', 'Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. The list is updated every weekday morning. Each listing links to the employer’s posting or the job board it came from.', 'jobs', '' ],
+		'credit'          => [ 'Internships for Credit', 'Earn course credit for work with an outside partner or sponsor, such as an internship, commission, fellowship or exhibition. Faculty in your program decide whether an activity qualifies.', 'internship-credit', '' ],
+		'portfolio'       => [ 'Portfolio', 'Build your portfolio one project at a time, with examples for your program, then get feedback at a portfolio review.', 'portfolio', '' ],
+		'resume'          => [ 'Resume', 'Build your design resume one section at a time with the workshop template, then get feedback on it.', 'resume', '' ],
+		'advising'        => [ 'Career Advising', 'Book a one-on-one appointment with Joey Hartz in Industry Relations & Careers to talk about your resume, portfolio, internship credit, job search or an offer.', 'advising', '' ],
+		'pathways'        => [ 'Pathways', 'Roles and industries that Graphic Design and Industrial Design graduates work in. Entry-level design roles are competitive. Apply widely, and search for every version of the title you want.', 'pathways', '' ],
 		'partners'        => [ 'Partner With Us', 'From a single job posting to a multi-year program partnership, there’s a way to engage at every scale.', 'partners', '' ],
 		'employers'       => [ 'Employers', 'Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs.', 'employers', '' ],
 		'community'       => [ 'Community', 'Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.', 'community', '' ],

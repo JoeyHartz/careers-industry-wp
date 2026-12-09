@@ -6,7 +6,7 @@ The page converter rewrites a page made of the theme's sections as ordinary bloc
 
 Page: `/codebase/careers-industry/inc/convert-sections/` (`docs/site/src/content/docs/codebase/careers-industry/inc/convert-sections.mdx`)
 
-Documented: 5. With facts: 5.
+Documented: 6. With facts: 6.
 
 ## `ci_conv_rows`
 
@@ -53,9 +53,29 @@ Writes a row of buttons, each given as a short list: label, link, style, options
 - Called by:
   - `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
   - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+  - `careers-industry/inc/convert-sections.php#ci_conv_pathways_admit`
   - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
 - Assumes:
   - PURE. Each button is `[ label HTML, url, style?, opts? ]`; empty ones are dropped.
+
+## `ci_conv_pathways_admit`
+
+- Id: `careers-industry/inc/convert-sections.php#ci_conv_pathways_admit`
+- Page: `/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_pathways_admit` (`docs/site/src/content/docs/codebase/careers-industry/inc/convert-sections.mdx`)
+
+Writes the Pathways page's "Considering Illinois design?" section as blocks: a heading, a line of text and one button to the admissions site, which opens in a new tab. With no usable link, the button is left out.
+
+- Runs when:
+  - test `dev/checks.php`: the `converting: Pathways' "Considering Illinois design?"` checks
+- Calls:
+  - `careers-industry/inc/convert.php#ci_b_group`
+  - `careers-industry/inc/convert.php#ci_b_h`
+  - `careers-industry/inc/convert.php#ci_b_p`
+  - `careers-industry/inc/convert-sections.php#ci_conv_btns`
+- Called by:
+  - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+- Assumes:
+  - `$w` is the converter's wording reader: `$w( key, 'html' )` gives safe HTML.
 
 ## `ci_conv_tiles`
 
@@ -109,6 +129,7 @@ Builds the full list of generators: this file's own, then the ones for sections 
   - `careers-industry/inc/convert-sections.php#ci_conv_tiles`
   - `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
   - `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+  - `careers-industry/inc/convert-sections.php#ci_conv_pathways_admit`
 - Called by:
   - `careers-industry/inc/convert.php#ci_conv_generators`
 - Assumes:

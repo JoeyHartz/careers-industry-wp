@@ -8,7 +8,7 @@ import Term from '../../../../../../../components/Term.astro';
 
 ## What this file is for
 
-The Portfolio page helps a student build a portfolio and bring it in for review. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its four sections: the page heading, the portfolio guide ("Page by page"), student portfolios, and "Get feedback".
+The Portfolio page helps a student build a portfolio one project at a time and get feedback on it at a portfolio review. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its four sections: the page heading, the portfolio guide ("Your portfolio, page by page"), student portfolios, and "Get feedback".
 
 The two big parts are drawn by other files. The guide comes from the theme's `assets/js/guides.js`, and the student portfolios are put in by `site.js`. This file draws the frame around them. Most of the wording is a default that staff can change, and the section shows their version instead.
 
@@ -31,13 +31,13 @@ The whole file is one <Term k="anonymous-function">anonymous function</Term>, ad
 Then it registers four sections with `SECTION`. Each drawing function inside is anonymous, so none has a name of its own to explain here:
 
 - **`portfolio.head`, Page heading.** Number `04`, "For students", the title "Portfolio", and the intro.
-- **`portfolio.guide`, Portfolio guide.** It draws its own frame rather than using `split`: a heading part (`rg-head`) with the number, "Page by page" and a short intro, then whatever `A.G.pgSection()` hands back. When `guides.js` isn't loaded, `A.G` has no `pgSection` and the guide is left out, so the section is only its heading.
+- **`portfolio.guide`, Portfolio guide.** It draws its own frame rather than using `split`: a heading part (`rg-head`) with the number, "Your portfolio, page by page" and a short intro, then whatever `A.G.pgSection()` hands back. When `guides.js` isn't loaded, `A.G` has no `pgSection` and the guide is left out, so the section is only its heading.
 
   This section is given a `core` version, the one drawn when staff place the guide as a feature on a page built from <Term k="block">blocks</Term> (Portfolio guide, in `inc/convert-features.php`). It draws the full section, then takes out the heading part with a <Term k="regular-expression">regular expression</Term>, and adds the class `ci-core-guide`. The feature's heading and intro are ordinary blocks around it.
 - **`portfolio.students`, Student portfolios.** The number, "Student portfolios" and an intro. Then a row of filter buttons: All majors, then one for each major in `A.RGP` (Industrial Design and Graphic Design). Each has `data-action="sp-f"` and its key in `data-f`, and `site.js` answers a press by keeping the choice in `S.spF` and calling `renderSP`. `aria-pressed` tells a <Term k="screen-reader">screen reader</Term> which button is on: the one `A.S.spF` names, or All majors when it names none. Under them, `#sp-count`, read out by screen readers through `aria-live`, and the empty grid `#sp-grid`.
 
   Without the plugin (`A.SITE` is empty), the section ends with a "Sample layout." line saying the names, programs and covers are placeholders. `renderSP` then fills the grid with sample cards. Staff can also place this section as a feature (Student portfolios); there `split` draws only its body.
-- **`portfolio.feedback`, Get feedback.** The number, "Get feedback", and a box with the next Portfolio Review Night and a Book a review button to the Career advising page (`#advising`). Under it, a link to the resume guide (`#resume`). The box's date, place and time are words in the default wording, not read from an [Event](/domain-words/#event).
+- **`portfolio.feedback`, Get feedback.** The number, "Get feedback", and a box, "Get feedback on your portfolio", that sends the student to a portfolio review night or a 30-minute one-on-one review, with a Book a review button to the Career advising page (`#advising`). Under it, a link to the resume guide (`#resume`). The box names no date: the default wording gives none, and nothing reads the next review night from an [Event](/domain-words/#event).
 
 ## If you changed this
 

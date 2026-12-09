@@ -62925,7 +62925,7 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "ciMine",
    "page": "/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciMine",
-   "pageHash": "79eb724232",
+   "pageHash": "bdb88ef202",
    "summary": "Draws My interests: the student's ticked Pathways and Industries as chips with a Remove button each, and a link to add more on the Pathways page.",
    "hasFacts": true,
    "calls": [
@@ -70207,7 +70207,7 @@
    "file": "careers-industry/assets/js/guide-editor.js",
    "name": "GuideLayoutEditor",
    "page": "/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor",
-   "pageHash": "7135c43d4a",
+   "pageHash": "978af6305a",
    "summary": "The layout editor's whole window: its draft and settings, the canvas and the strip of small pages, everything that answers the mouse and keys, and the side panel, with Done and Cancel.",
    "hasFacts": true,
    "calls": [
@@ -70404,7 +70404,7 @@
    "file": "careers-industry/assets/js/guide-editor.js",
    "name": "GuideLayoutEditor.addShared",
    "page": "/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-addShared",
-   "pageHash": "0fe8f27ce3",
+   "pageHash": "1367a7e2a4",
    "summary": "Adds a new shared step, shown by every design type, after the chosen shared step, and chooses it.",
    "hasFacts": true,
    "calls": [
@@ -73504,7 +73504,7 @@
    "file": "careers-industry/assets/js/guides.js",
    "name": "window.CI_GUIDES",
    "page": "/codebase/careers-industry/assets/js/guides/what-it-hands-back/#fn-window-CI_GUIDES",
-   "pageHash": "9c8ef5dbf4",
+   "pageHash": "1eba24a83e",
    "summary": "The whole file: sets up both guides with the tools `site.js` passes in, adds the scroll, resize and pointing listeners, and hands back the guides' functions and lists.",
    "hasFacts": true,
    "triggers": [
@@ -74420,7 +74420,7 @@
    "file": "careers-industry/assets/js/guides.js",
    "name": "window.CI_GUIDES.pgDoc",
    "page": "/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc",
-   "pageHash": "5ff3f59662",
+   "pageHash": "2f11eb58ca",
    "summary": "Draws an example portfolio as HTML, page by page, as a website or a PDF.",
    "hasFacts": true,
    "calls": [
@@ -75735,7 +75735,7 @@
    "file": "careers-industry/assets/js/guides.js",
    "name": "window.CI_GUIDES.rgDoc",
    "page": "/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgDoc",
-   "pageHash": "f8986bdd20",
+   "pageHash": "d219d71d01",
    "summary": "Draws an example resume as HTML: the header, then each section in the saved order, in one column or two.",
    "hasFacts": true,
    "calls": [
@@ -82451,7 +82451,7 @@
    "file": "careers-industry/assets/js/sections/home.js",
    "name": "homeFinder",
    "page": "/codebase/careers-industry/assets/js/sections/home/#fn-homeFinder",
-   "pageHash": "62a6a4316b",
+   "pageHash": "d8a2ba43d6",
    "summary": "Writes the search box under the hero's heading: its label, the text box and an empty place for the suggestion buttons.",
    "hasFacts": true,
    "triggers": [
@@ -82594,8 +82594,8 @@
    "file": "careers-industry/assets/js/sections/pathways.js",
    "name": "pickLine",
    "page": "/codebase/careers-industry/assets/js/sections/pathways/#fn-pickLine",
-   "pageHash": "e8effd7374",
-   "summary": "Writes the line above the programs that tells a student what they have ticked, like \"2 Pathways and 1 Industry ticked.\"",
+   "pageHash": "14f1afc68d",
+   "summary": "Writes the line above the programs that tells a student what they have ticked, like \"2 Pathways and 1 Industry selected.\"",
    "hasFacts": true,
    "triggers": [
     {
@@ -84139,7 +84139,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "eb2f4235a5",
+   "pageHash": "5eedf544fa",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -87865,7 +87865,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.openDrawer",
    "page": "/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openDrawer",
-   "pageHash": "8f429e20a2",
+   "pageHash": "925dc7181c",
    "summary": "Opens the job details drawer for a role: its details, a note, the internship credit note, and its buttons.",
    "hasFacts": true,
    "triggers": [
@@ -88012,8 +88012,8 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.pageHead",
    "page": "/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-pageHead",
-   "pageHash": "f070f940f8",
-   "summary": "Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title and the lede.",
+   "pageHash": "663aa97107",
+   "summary": "Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title, the lede and, when there is one, a second lede paragraph.",
    "hasFacts": true,
    "calls": [
     "careers-industry/assets/js/site.js#window.CI_SITE.esc"
@@ -88208,11 +88208,11 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.plain",
    "page": "/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-plain",
-   "pageHash": "ad7a9ed2c4",
-   "summary": "Makes edited wording plain text by turning `<` and `>` into `&lt;` and `&gt;`, so it can't add a tag.",
+   "pageHash": "d5a724ad5a",
+   "summary": "Makes edited wording plain text: a line break becomes a space, then `<` and `>` become `&lt;` and `&gt;`, so it can't add a tag.",
    "hasFacts": true,
    "assumes": [
-    "PURE. Turns only `<` and `>` into entities; anything not a string is handed back as it is."
+    "PURE. Turns each `<br>` (with the spaces around it) into one space, then turns `<` and `>` into entities; anything not a string is handed back as it is."
    ],
    "calledBy": [
     "careers-industry/assets/js/site.js#window.CI_SITE.T",
@@ -88322,7 +88322,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderAdv",
    "page": "/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-renderAdv",
-   "pageHash": "707f9760d1",
+   "pageHash": "1521e58352",
    "summary": "Draws the booker: loading lines, a \"Book on Microsoft Bookings instead\" box when the times can't be had, or five days of open times with their topics and formats.",
    "hasFacts": true,
    "triggers": [
@@ -88400,7 +88400,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderElig",
    "page": "/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderElig",
-   "pageHash": "db492cc12b",
+   "pageHash": "5980e62f5d",
    "summary": "Shows the internship credit check's answer: \"Looks good\", or \"Not yet\" with what's still needed.",
    "hasFacts": true,
    "triggers": [
@@ -88585,7 +88585,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderJobs",
    "page": "/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs",
-   "pageHash": "226a8492c7",
+   "pageHash": "f713518ff6",
    "summary": "Draws the job board: the status line, the count, this page of roles that pass the filters, and the pager.",
    "hasFacts": true,
    "triggers": [
@@ -90302,7 +90302,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.typewriter",
    "page": "/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-typewriter",
-   "pageHash": "493bbdbdd5",
+   "pageHash": "7606200bca",
    "summary": "Makes the home page's search box placeholder type and delete suggestions, pausing while the box is out of view or the tab is hidden.",
    "hasFacts": true,
    "calls": [
@@ -91716,6 +91716,7 @@
    "calledBy": [
     "careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators",
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
+    "careers-industry/inc/convert-sections.php#ci_conv_pathways_admit",
     "careers-industry/inc/expo-pages.php#ci_page_blocks_for"
    ]
   },
@@ -91723,7 +91724,7 @@
    "file": "careers-industry/inc/convert-sections.php",
    "name": "ci_conv_generators_list",
    "page": "/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list",
-   "pageHash": "735a03b4e0",
+   "pageHash": "785d57180c",
    "summary": "Builds the full list of generators: this file's own, then the ones for sections with a live part and for drawn sections.",
    "hasFacts": true,
    "calls": [
@@ -91745,7 +91746,8 @@
     "careers-industry/inc/convert-sections.php#ci_conv_btns",
     "careers-industry/inc/convert-sections.php#ci_conv_tiles",
     "careers-industry/inc/convert-features.php#ci_conv_feature_generators",
-    "careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators"
+    "careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators",
+    "careers-industry/inc/convert-sections.php#ci_conv_pathways_admit"
    ],
    "assumes": [
     "Most calls listed are made by the generators it returns, when they run; it calls `ci_conv_feature_generators` and `ci_conv_drawn_generators` itself.",
@@ -91769,6 +91771,33 @@
    ],
    "assumes": [
     "PURE. With any `<p>…</p>` in the wording, only their insides are kept; without, the whole wording is one paragraph."
+   ],
+   "calledBy": [
+    "careers-industry/inc/convert-sections.php#ci_conv_generators_list"
+   ]
+  },
+  "careers-industry/inc/convert-sections.php#ci_conv_pathways_admit": {
+   "file": "careers-industry/inc/convert-sections.php",
+   "name": "ci_conv_pathways_admit",
+   "page": "/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_pathways_admit",
+   "pageHash": "21ba568be9",
+   "summary": "Writes the Pathways page's \"Considering Illinois design?\" section as blocks: a heading, a line of text and one button to the admissions site, which opens in a new tab. With no usable link, the button is left out.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `converting: Pathways' \"Considering Illinois design?\"` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry/inc/convert.php#ci_b_group",
+    "careers-industry/inc/convert.php#ci_b_h",
+    "careers-industry/inc/convert.php#ci_b_p",
+    "careers-industry/inc/convert-sections.php#ci_conv_btns"
+   ],
+   "assumes": [
+    "`$w` is the converter's wording reader: `$w( key, 'html' )` gives safe HTML."
    ],
    "calledBy": [
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list"
@@ -91973,6 +92002,7 @@
     "careers-industry/inc/convert-features.php#ci_b_split_x",
     "careers-industry/inc/convert-features.php#ci_conv_feature_generators",
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
+    "careers-industry/inc/convert-sections.php#ci_conv_pathways_admit",
     "careers-industry/inc/convert-sections.php#ci_conv_tiles",
     "careers-industry/inc/convert.php#ci_b_split",
     "careers-industry/inc/convert.php#ci_conv_head",
@@ -92002,6 +92032,7 @@
     "careers-industry/inc/convert-features.php#ci_b_split_x",
     "careers-industry/inc/convert-features.php#ci_conv_feature_generators",
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
+    "careers-industry/inc/convert-sections.php#ci_conv_pathways_admit",
     "careers-industry/inc/convert-sections.php#ci_conv_tiles",
     "careers-industry/inc/convert.php#ci_b_split",
     "careers-industry/inc/expo-pages.php#ci_expo_recap",
@@ -92050,6 +92081,7 @@
     "careers-industry/inc/convert-features.php#ci_conv_feature_generators",
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
     "careers-industry/inc/convert-sections.php#ci_conv_paras",
+    "careers-industry/inc/convert-sections.php#ci_conv_pathways_admit",
     "careers-industry/inc/convert.php#ci_b_details",
     "careers-industry/inc/convert.php#ci_b_split",
     "careers-industry/inc/convert.php#ci_conv_head",
@@ -92174,8 +92206,8 @@
    "file": "careers-industry/inc/convert.php",
    "name": "ci_conv_head",
    "page": "/codebase/careers-industry/inc/convert/#fn-ci_conv_head",
-   "pageHash": "dcc3edab25",
-   "summary": "Writes a page's heading: the breadcrumbs, an eyebrow like \"02 — For students\", the page's title, and its intro.",
+   "pageHash": "adc0a33b8d",
+   "summary": "Writes a page's heading: the breadcrumbs, an eyebrow like \"02 — For students\", the page's title, its intro and, when there is one, a second intro paragraph.",
    "hasFacts": true,
    "calls": [
     "careers-industry/inc/convert.php#ci_b_group",
@@ -94108,7 +94140,7 @@
    "file": "careers-industry/inc/pages.php",
    "name": "ci_page_defs",
    "page": "/codebase/careers-industry/inc/pages/#fn-ci_page_defs",
-   "pageHash": "1517a04bc2",
+   "pageHash": "569fcb82a8",
    "summary": "The list of every page the site needs, by view: its title, a short summary, the last part of its address, the page it sits under, and whether it starts as ordinary blocks.",
    "hasFacts": true,
    "triggers": [
@@ -96137,11 +96169,11 @@
    "file": "careers-industry/inc/site-text.php",
    "name": "ci_text_plain",
    "page": "/codebase/careers-industry/inc/site-text-php/#fn-ci_text_plain",
-   "pageHash": "b4612f84c9",
-   "summary": "Turns wording into plain text: it removes every tag, including tags hidden as HTML entities, and drops any `<` or `>` left.",
+   "pageHash": "d7ff8d590f",
+   "summary": "Turns wording into plain text: a line break becomes a space, then it removes every tag, including tags hidden as HTML entities, and drops any `<` or `>` left.",
    "hasFacts": true,
    "assumes": [
-    "PURE. Removes `script` and `style` elements with their contents, then decodes entities and strips tags up to five times, then deletes every `<` and `>`: plain wording can never hold an angle bracket, and its entities are stored decoded."
+    "PURE. Turns each `<br>` (with the spaces around it) into one space, removes `script` and `style` elements with their contents, then decodes entities and strips tags up to five times, then deletes every `<` and `>`: plain wording can never hold an angle bracket, and its entities are stored decoded."
    ],
    "calledBy": [
     "careers-industry/inc/site-text.php#ci_text_clean"
@@ -97600,6 +97632,24 @@
    ],
    "assumes": [
     "`$ok` is read as true or false, so any value PHP reads as true passes."
+   ]
+  },
+  "dev/checks.php#ci_copy_expect_at": {
+   "file": "dev/checks.php",
+   "name": "ci_copy_expect_at",
+   "page": "/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-ci_copy_expect_at",
+   "pageHash": "d2b9f1e118",
+   "summary": "Reads one value out of a wording default by following a path of list places and object names, or hands back `null` when a step isn't there.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "dev/checks.php",
+     "note": "`$ci_copy_expect`, once per row of a page's copy expectations, and the helper's own self-test"
+    }
+   ],
+   "assumes": [
+    "A row's wanted value is never `null`, so a path that leads nowhere always fails its check."
    ]
   },
   "dev/checks.php#cic_acct_tables": {
@@ -114906,8 +114956,8 @@
    "hash": "15724d94a6",
    "kind": "text-mismatch",
    "status": "open",
-   "summary": "The Career advising form always labels the email field \"illinois.edu email *\" with an illinois.edu placeholder, and \"Request sent.\" by default promises \"a calendar invite at your illinois.edu email\". Staff can untick \"Only @illinois.edu email addresses\". Then any address is accepted and the invite goes to that address.",
-   "detail": "`advising.js` is anonymous sections only (no units), so this note sits on `ADV_DONE`, which drives the \"Request sent.\" box. The check depends on a setting. `site.js` refuses an address outside illinois.edu only when `ADV.illinoisOnly` is set. The plugin sets it from the `illinois` option (`cic_adv[illinois]`, the Settings tick box \"Only @illinois.edu email addresses\", on by default), and the server checks the same option. The label, the placeholder and the prefill rule (only an @illinois.edu address of the signed-in person) are fixed in the code. The \"What happens next\" sentence is wording staff can change, but its default names illinois.edu.\n\nEvidence: careers-industry/assets/js/sections/advising.js:15,23; careers-industry/assets/js/site.js:720; careers-industry-core/inc/advising.php:47,472,1396,1870",
+   "summary": "The Career advising form always labels the email field \"illinois.edu email *\" with an illinois.edu placeholder, and \"Request sent\" by default promises \"a calendar invite at your illinois.edu email\". Staff can untick \"Only @illinois.edu email addresses\". Then any address is accepted and the invite goes to that address.",
+   "detail": "`advising.js` is anonymous sections only (no units), so this note sits on `ADV_DONE`, which drives the \"Request sent\" box. The check depends on a setting. `site.js` refuses an address outside illinois.edu only when `ADV.illinoisOnly` is set. The plugin sets it from the `illinois` option (`cic_adv[illinois]`, the Settings tick box \"Only @illinois.edu email addresses\", on by default), and the server checks the same option. The label, the placeholder and the prefill rule (only an @illinois.edu address of the signed-in person) are fixed in the code. The \"What happens next\" sentence is wording staff can change, but its default names illinois.edu.\n\nEvidence: careers-industry/assets/js/sections/advising.js:15,23; careers-industry/assets/js/site.js:720; careers-industry-core/inc/advising.php:47,472,1396,1870",
    "found": "batch 6 (theme JavaScript)"
   },
   {
@@ -114993,7 +115043,7 @@
   {
    "id": "booking-page-says-times-are-central",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderAdv",
-   "hash": "707f9760d1",
+   "hash": "1521e58352",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "The booking page always says \"Times are Central.\", but the advising time zone can be changed in Settings › Advising, and the times and emails follow that setting.",
@@ -115213,7 +115263,7 @@
   {
    "id": "conv-expect-null-branch-overridden",
    "unit": "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
-   "hash": "735a03b4e0",
+   "hash": "785d57180c",
    "kind": "dead-code",
    "status": "open",
    "summary": "The `….expect` generator's `null` branch for Exhibitions and Portfolio reviews never runs: `convert-drawn.php` defines `exhibitions.expect` and `reviews.expect` too, and `array_merge` lets those replace these.",
@@ -116553,7 +116603,7 @@
   {
    "id": "guide-css-rules-overridden-later",
    "unit": "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc",
-   "hash": "5ff3f59662",
+   "hash": "2f11eb58ca",
    "kind": "question",
    "status": "open",
    "summary": "`guide.css` overrides its own rules later in the file. `.pd-ov` gets background `rgba(255,255,255,.94)`, then `#fff`. `.pd-ov.pd-open` gets `rgba(14,23,40,.9)`, then `.92`. `.pd-prog`'s `grid-template-columns` is set three times, twice with `!important`, and `.pd-prog` is itself unused. Only the last value of each takes effect.",
@@ -116563,7 +116613,7 @@
   {
    "id": "guide-css-unused-classes",
    "unit": "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc",
-   "hash": "5ff3f59662",
+   "hash": "2f11eb58ca",
    "kind": "dead-code",
    "status": "open",
    "summary": "`guide.css` styles classes that no JS, PHP, JSON or HTML in the theme or plugin writes: `.xyz-f`, `.xyz-try`, `.dd`, `.pd-hero`, `.pd-crumb`, `.pd-frames` (`.n1`/`.n2`/`.n3`), `.pd-about`, `.pd-face`, `.pin.blk`, the older sketch progression (`.pd-prog`, `.pd-pc`, `.pd-rough`, `.pd-mid`, `.pd-fin`), `.pd-cols` and the older callouts (`.cl-art`, `.cl-lines`, `.cl-l`).",
@@ -116613,7 +116663,7 @@
   {
    "id": "guide-editor-perf-comment-names-tests",
    "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor",
-   "hash": "7135c43d4a",
+   "hash": "978af6305a",
    "kind": "comment-mismatch",
    "status": "open",
    "summary": "The comment on `PERF` says the tests read it, but no test in the repository reads `PERF` or `window.CIGuideEditor.perf`.",
@@ -116643,7 +116693,7 @@
   {
    "id": "guide-editor-types-now-and-props-unused",
    "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor",
-   "hash": "7135c43d4a",
+   "hash": "978af6305a",
    "kind": "dead-code",
    "status": "open",
    "summary": "`TYPES_NOW` is set to null at the top of the file and never read. `editor.js` also passes the props `fields` and `types`, which the window never reads.",
@@ -116843,7 +116893,7 @@
   {
    "id": "home-finder-placeholder-overwritten",
    "unit": "careers-industry/assets/js/sections/home.js#homeFinder",
-   "hash": "62a6a4316b",
+   "hash": "d8a2ba43d6",
    "kind": "bug",
    "status": "fixed",
    "summary": "Staff can change the hero search box's placeholder wording (`Home|Hero › Finder placeholder`), but visitors never see it: site.js's `typewriter` writes its own examples over it as soon as the page is drawn.",
@@ -117413,7 +117463,7 @@
   {
    "id": "pathways-pick-line-escaped-twice",
    "unit": "careers-industry/assets/js/sections/pathways.js#pickLine",
-   "hash": "e8effd7374",
+   "hash": "14f1afc68d",
    "kind": "bug",
    "status": "fixed",
    "summary": "`pickLine` hands back `T` wording that is already HTML-ready (staff's `<` and `>` turned into `&lt;` and `&gt;`), but both callers treat it as plain text. A changed prompt containing `<` or `>` would show the entity text literally.",
@@ -118783,7 +118833,7 @@
   {
    "id": "site-css-unused-selectors",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderJobs",
-   "hash": "226a8492c7",
+   "hash": "f713518ff6",
    "kind": "dead-code",
    "status": "open",
    "summary": "`site.css` keeps rules for classes that no theme or plugin file prints: `.badge`, `.job.closed`, `.note-box`, `.ptabs`, `.guide` (`.gl`, `ol`, `li`), `.checklist`/`.check`/`.bx`, `.ring`, `.adv-cards`/`.adv`, the outcomes `.prog` block (`.pl`, `.roles`), `.xyz-f`, and `.school .btn.light:hover`.",
@@ -118873,7 +118923,7 @@
   {
    "id": "site-render-adv-taken-times-branch-unused",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderAdv",
-   "hash": "707f9760d1",
+   "hash": "1521e58352",
    "kind": "dead-code",
    "status": "open",
    "summary": "renderAdv draws taken times as disabled buttons labeled \"unavailable\", but the plugin sends only open times, each with `open => true`, so that branch never runs.",
@@ -118893,11 +118943,11 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "eb2f4235a5",
+   "hash": "5eedf544fa",
    "kind": "dead-code",
    "status": "open",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
-   "detail": "Evidence: site.js:424 `signinHref: signinHref,` and site.js:474 `signinHref: signinHref,`",
+   "detail": "Evidence: site.js:424 `signinHref: signinHref,` and site.js:475 `signinHref: signinHref,`",
    "found": "batch 6 (theme JavaScript)"
   },
   {
@@ -118983,11 +119033,11 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "eb2f4235a5",
+   "hash": "5eedf544fa",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",
-   "detail": "Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:606, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.",
+   "detail": "Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:607, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.",
    "found": "batch 6 (theme JavaScript)"
   },
   {

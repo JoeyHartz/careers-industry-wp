@@ -211,7 +211,7 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
 **Related.** Uses [`$$`](/codebase/careers-industry/assets/js/account/shared/#fn-$$). Called by [`ciAskPicked`](#fn-ciAskPicked).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="ciMine" hash="79eb724232">
+<Function file="careers-industry/assets/js/account.js" name="ciMine" hash="bdb88ef202">
 <Summary>Draws My interests: the student's ticked Pathways and Industries as chips with a Remove button each, and a link to add more on the Pathways page.</Summary>
 
 **When it runs.** From [`ciSection`](#fn-ciSection), when the Profile tab is drawn, and from [`ciRedraw`](#fn-ciRedraw), after a Remove.
@@ -223,7 +223,7 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
   <Step lines="3-8">[`chips`](#fn-ciMine-chips) draws one kind's chips.</Step>
   <Step lines="9">Whether anything is ticked, and the Pathways page's address.</Step>
   <Step lines="10-11">With ticks: the Pathways chips, the Industries chips, `CII.NOTE` when too many are ticked, and "Add more on the Pathways page".</Step>
-  <Step lines="12">With none: a line asking them to tick some, and "Choose on the Pathways page".</Step>
+  <Step lines="12">With none: the line "Select the roles and industries you’re interested in.", and "Choose on the Pathways page".</Step>
   <Step lines="13">The end of the function.</Step>
 </Walkthrough>
 

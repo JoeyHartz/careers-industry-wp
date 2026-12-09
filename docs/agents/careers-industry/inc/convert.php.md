@@ -76,6 +76,7 @@ Writes a paragraph block, with an optional style from the design system.
   - `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
   - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
   - `careers-industry/inc/convert-sections.php#ci_conv_paras`
+  - `careers-industry/inc/convert-sections.php#ci_conv_pathways_admit`
   - `careers-industry/inc/convert.php#ci_b_details`
   - `careers-industry/inc/convert.php#ci_b_split`
   - `careers-industry/inc/convert.php#ci_conv_head`
@@ -116,6 +117,7 @@ Writes a heading block, level 2 unless told otherwise, with an optional style.
   - `careers-industry/inc/convert-features.php#ci_b_split_x`
   - `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
   - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+  - `careers-industry/inc/convert-sections.php#ci_conv_pathways_admit`
   - `careers-industry/inc/convert-sections.php#ci_conv_tiles`
   - `careers-industry/inc/convert.php#ci_b_split`
   - `careers-industry/inc/expo-pages.php#ci_expo_recap`
@@ -168,6 +170,7 @@ Writes a group block: a box around other blocks, with an optional style, width, 
   - `careers-industry/inc/convert-features.php#ci_b_split_x`
   - `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
   - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+  - `careers-industry/inc/convert-sections.php#ci_conv_pathways_admit`
   - `careers-industry/inc/convert-sections.php#ci_conv_tiles`
   - `careers-industry/inc/convert.php#ci_b_split`
   - `careers-industry/inc/convert.php#ci_conv_head`
@@ -444,7 +447,7 @@ Gives the list of every generator, keyed by section name, built once per request
 - Id: `careers-industry/inc/convert.php#ci_conv_head`
 - Page: `/codebase/careers-industry/inc/convert/#fn-ci_conv_head` (`docs/site/src/content/docs/codebase/careers-industry/inc/convert.mdx`)
 
-Writes a page's heading: the breadcrumbs, an eyebrow like "02 — For students", the page's title, and its intro.
+Writes a page's heading: the breadcrumbs, an eyebrow like "02 — For students", the page's title, its intro and, when there is one, a second intro paragraph.
 
 - Calls:
   - `careers-industry/inc/convert.php#ci_b_group`

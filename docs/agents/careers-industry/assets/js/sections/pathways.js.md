@@ -2,7 +2,7 @@
 
 The Pathways page's sections, drawn in the browser, and the tick boxes a student uses to save their Career Interests.
 
-The Pathways page shows where a Graphic Design or Industrial Design degree can lead. This file holds its five sections, drawn in the browser by the theme's JavaScript: the page heading, how job titles grow, the two programs with their Pathways, Role Titles and Industries, the strip of names, and three buttons.
+The Pathways page shows the roles and industries Graphic Design and Industrial Design graduates work in. This file holds its five sections, drawn in the browser by the theme's JavaScript: the page heading, how job titles grow, the two programs with their Pathways, Role Titles and Industries, the strip of names, and a closing section that asks "Considering Illinois design?" above three buttons.
 
 Page: `/codebase/careers-industry/assets/js/sections/pathways/` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/sections/pathways.mdx`)
 
@@ -91,7 +91,7 @@ Writes a student's tick box for a Pathway or Industry, ticked when it is already
 - Id: `careers-industry/assets/js/sections/pathways.js#pickLine`
 - Page: `/codebase/careers-industry/assets/js/sections/pathways/#fn-pickLine` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/sections/pathways.mdx`)
 
-Writes the line above the programs that tells a student what they have ticked, like "2 Pathways and 1 Industry ticked."
+Writes the line above the programs that tells a student what they have ticked, like "2 Pathways and 1 Industry selected."
 
 - Runs when:
   - page-load `the pathways.programs section`: for a student, the line `#pw-pick` above the programs

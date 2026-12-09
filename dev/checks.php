@@ -3489,6 +3489,15 @@ foreach ( [ 'site.js' => $sj9, 'account.js' => $aj9 ] as $f9 => $src9 ) {
 		check( "S22: $f9 safeUrl( " . json_encode( (string) array_keys( $su9_cases )[ $k ] ) . ' ) is ' . json_encode( $want ), is_array( $su9_out ) && ( $su9_out[ $k ] ?? null ) === $want );
 	}
 }
+// plain(): a line break saved while a field took HTML becomes one space, as ci_text_plain() does; other tags stay visible text
+$pl9 = preg_match( "/^\s*var plain = function \(v\) \{.*?\};/m", $sj9, $pl9m ) ? trim( $pl9m[0] ) : '';
+$pl9_out = '' === $pl9 ? null : js_run( $pl9 . "\nprocess.stdout.write(JSON.stringify([plain('The path,<br>year by year.'), plain('a <br/> b'), plain('a<BR />b'), plain('<b>x</b>')]));\n" );
+check( 'plain(): a <br> in any form becomes one space, and other tags are escaped', $pl9_out === [ 'The path, year by year.', 'a b', 'a b', '&lt;b&gt;x&lt;/b&gt;' ] );
+// the hero search box's typed examples each lead to at least one Quick find suggestion (matchIntents: every word in label, page or audience)
+$ph9 = preg_match( "/var phrases = (\[[^\]]*\]);/", $sj9, $ph9m ) ? $ph9m[1] : '';
+$in9 = preg_match( "/var INTENTS = TD\('Quick find\|Suggestions on the home page', (\[[\s\S]*?\n  \]), \[/", $sj9, $in9m ) ? $in9m[1] : '';
+$ph9_out = ( '' === $ph9 || '' === $in9 ) ? null : js_run( "const P = $ph9, I = $in9;\nprocess.stdout.write(JSON.stringify(P.map((p) => { const w = p.replace(/^Try “|”$/g, '').toLowerCase().split(/\s+/); return [p, I.filter((it) => { const s = (it[0] + ' ' + it[1] + ' ' + it[2]).toLowerCase(); return w.every((x) => s.indexOf(x) > -1); }).length]; })));\n" );
+check( 'typewriter: every example phrase matches a Quick find suggestion', is_array( $ph9_out ) && count( $ph9_out ) === 5 && [] === array_filter( $ph9_out, function ( $r ) { return $r[1] < 1; } ) );
 // attr(): wording put in an attribute is escaped once, whether or not plain() has already turned < and > into entities
 $at9 = js_fn_src( $sj9, 'attr' );
 $es9 = js_fn_src( $sj9, 'esc' );
@@ -3655,6 +3664,7 @@ lift( "$theme/site-text.php", 'ci_text_plain' );
 lift( "$theme/site-text.php", 'ci_text_unitalic' );
 check( 'site text: a list cleaned against a default with names reads no [0] (no warning), and keeps its items', [ 1, 2 ] === ci_text_clean( [ 1, 2 ], false, [ 'a' => 1 ] ) );
 check( 'site text: italics are dropped from a plain heading value, keeping the words', 'Get feedback' === ci_text_clean( 'Get <i>feedback</i>', false, 'Get feedback' ) );
+check( 'site text: a <br> in a plain value becomes one space (any form), so the words don\'t run together', 'The path, year by year.' === ci_text_clean( 'The path,<br><i>year by year.</i>', false, 'Your path, year by year' ) && 'a b c' === ci_text_clean( 'a <br/> b<BR />c', false, 'x' ) );
 check( 'site text: italics are dropped from a heading that has tags, other tags stay', 'The path,<br>year by <b>year</b>.' === ci_text_unitalic( 'The path,<br><i>year by <b>year</b>.</i>' ) && [ 'a x', 'b' ] === ci_text_unitalic( [ 'a <em class="q">x</em>', 'b' ] ) );
 if ( ! defined( 'CI_THEME_DIR' ) ) {
 	define( 'CI_THEME_DIR', "$ROOT/careers-industry/" );
@@ -3668,7 +3678,7 @@ foreach ( [ 'ci_text_fields', 'ci_text_is_html', 'ci_text_plain', 'ci_text_saved
 	lift( "$theme/site-text.php", $fnG );
 }
 check( 'site text: heading, headline and eyebrow fields are marked, others are not', ! empty( ci_text_fields()['Home|The path, year by year › Heading']['h'] ) && ! empty( ci_text_fields()['Home|Hero › Headline, line 1']['h'] ) && empty( ci_text_fields()['Home|Hero › Intro']['h'] ) );
-$hG = 'Home|The path, year by year › Heading';
+$hG = 'Partner with us|Partnership levels › Heading'; // a heading whose default still has italics; the copy revision's Phase 5 drops them, and then these checks need another fixture
 $GLOBALS['__opt']['ci_site_text'] = [];
 $nH = ci_text_save( [ $hG => ci_text_fields()[ $hG ]['d'] ] );
 check( 'site text: a heading whose original has italics, saved unchanged, is not stored as an edit', '' !== ci_text_unitalic( ci_text_fields()[ $hG ]['d'] ) && ci_text_unitalic( ci_text_fields()[ $hG ]['d'] ) !== ci_text_fields()[ $hG ]['d'] && 0 === $nH && [] === $GLOBALS['__opt']['ci_site_text'] );
@@ -3679,6 +3689,19 @@ unset( $GLOBALS['__opt']['ci_site_text'], $GLOBALS['__opt']['ci_site_text_hist']
 foreach ( [ 'ci_conv_kses', 'ci_conv_wording' ] as $fnG ) {
 	lift( "$theme/convert.php", $fnG );
 }
+foreach ( [ 'ci_b_attrs', 'ci_b_cls', 'ci_b_p', 'ci_b_group', 'ci_conv_head' ] as $fnG ) {
+	lift( "$theme/convert.php", $fnG );
+}
+check( 'converting: a page head with no second paragraph draws one lede, with one draws two in order', 1 === substr_count( ci_conv_head( '', 'For students', 'First.' ), '<p class="is-style-lede">' ) && 2 === substr_count( ci_conv_head( '', 'For students', 'First.', 'Second.' ), '<p class="is-style-lede">' ) && before( ci_conv_head( '', 'For students', 'First.', 'Second.' ), '>First.</p>', '>Second.</p>' ) );
+foreach ( [ 'ci_b_h', 'ci_b_btn', 'ci_b_btns' ] as $fnG ) {
+	lift( "$theme/convert.php", $fnG );
+}
+foreach ( [ 'ci_conv_btns', 'ci_conv_pathways_admit' ] as $fnG ) {
+	lift( "$theme/convert-sections.php", $fnG );
+}
+$paG = fn( $link ) => ci_conv_pathways_admit( fn( $k, $as = '' ) => str_ends_with( $k, '› Button link' ) ? $link : ( str_ends_with( $k, '› Heading' ) ? 'Considering Illinois design?' : ( str_ends_with( $k, '› Button' ) ? 'Visit admissions' : 'A line.' ) ) );
+check( 'converting: Pathways\' "Considering Illinois design?" draws a heading, a line and its button to the link in a new tab', false !== strpos( $paG( 'https://art.illinois.edu/' ), '<h2 class="wp-block-heading">Considering Illinois design?</h2>' ) && false !== strpos( $paG( 'https://art.illinois.edu/' ), 'href="https://art.illinois.edu/" target="_blank" rel="noreferrer noopener">Visit admissions</a>' ) );
+check( 'converting: an empty "Considering Illinois design?" link (or one that isn\'t a web address) draws no button, the heading and line stay', ! preg_match( '/wp:buttons?\b/', $paG( '' ) ) && ! preg_match( '/wp:buttons?\b/', $paG( 'javascript:alert(1)' ) ) && false !== strpos( $paG( '' ), 'Considering Illinois design?</h2>' ) && false !== strpos( $paG( '' ), '>A line.</p>' ) );
 lift( "$theme/sections.php", 'ci_section_blocks' );
 if ( ! function_exists( 'get_post_field' ) ) {
 	eval( 'function get_post_field( $f, $p ) { return ""; }' ); // stand-ins (eval: WordPress's, not a unit of the theme)
@@ -3687,7 +3710,7 @@ if ( ! function_exists( 'parse_blocks' ) ) {
 	eval( 'function parse_blocks( $c ) { return []; }' );
 }
 $wG = ci_conv_wording( 0 );
-check( 'converting: a heading\'s original wording comes out without italics (other tags stay)', 'The path,<br>year by year.' === $wG( $hG, 'html' ) && 'The path,<br>year by year.' === $wG( $hG ) );
+check( 'converting: a heading\'s original wording comes out without italics', 'Partnership levels' === $wG( $hG, 'html' ) && 'Partnership levels' === $wG( $hG ) );
 check( 'converting: wording that isn\'t a heading is unchanged', ci_conv_kses( ci_text_fields()['Home|Hero › Intro']['d'] ) === $wG( 'Home|Hero › Intro', 'html' ) );
 $kG = '';
 foreach ( ci_text_fields() as $k => $f ) {
@@ -5354,7 +5377,7 @@ check( 'rel plans: no property is joined into a string without relEsc() (' . imp
 $cmFile = "$theme/copy-migration.php";
 foreach ( [ 'ci_copy_same', 'ci_copy_attrs', 'ci_copy_pairs', 'ci_copy_html', 'ci_copy_step', 'ci_copy_migrate_blocks', 'ci_copy_migrate_option', 'ci_copy_should_run' ] as $cmFn ) lift( $cmFile, $cmFn );
 $cmOld = [ [ 'n' => 'Start', 'h' => 'Crafting an <i>effective</i> resume', 'secs' => [], 'body' => [ '<p>Old start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Introducing <i>yourself</i>', 'secs' => [ 'header' ], 'body' => [ '<p>Old intro advice.</p>' ] ] ];
-$cmNew = [ [ 'n' => 'Start', 'h' => 'Crafting an effective resume', 'secs' => [], 'body' => [ '<p>New start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Introducing yourself', 'secs' => [ 'header' ], 'body' => [ '<p>New intro advice.</p>' ] ] ];
+$cmNew = [ [ 'n' => 'Start', 'h' => 'Writing your resume', 'secs' => [], 'body' => [ '<p>New start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Your name and contact information', 'secs' => [ 'header' ], 'body' => [ '<p>New intro advice.</p>' ] ] ];
 $cmMap = [
 	'version' => 'test',
 	'fields'  => [
@@ -5378,7 +5401,7 @@ $cmEdited = array_merge( $cmOld[1], [ 'h' => 'My own <i>intro</i>' ] );
 check( 'copy migration: a guide step equal to the old step gets the new one', false !== strpos( $cm4, $cmStep( $cmNew[0] ) ) && false === strpos( $cm4, $cmStep( $cmOld[0] ) ) );
 check( 'copy migration: in a guide step Joey edited, the fields still equal to the old step move and his own field stays', false !== strpos( $cm4, $cmStep( array_merge( $cmNew[1], [ 'h' => 'My own <i>intro</i>' ] ) ) ) && 2 === $cmN4 );
 // a list whose length changes (2 steps become 3): steps without k are matched by their name, or by the tool's pairing
-$cmNew3 = [ [ 'n' => 'Start', 'h' => 'Crafting an effective resume', 'secs' => [], 'body' => [ '<p>New start advice.</p>' ] ], [ 'n' => 'Contact', 'h' => 'Your contact details', 'secs' => [], 'body' => [ '<p>Added step.</p>' ] ], $cmNew[1] ];
+$cmNew3 = [ [ 'n' => 'Start', 'h' => 'Writing your resume', 'secs' => [], 'body' => [ '<p>New start advice.</p>' ] ], [ 'n' => 'Contact', 'h' => 'Your contact details', 'secs' => [], 'body' => [ '<p>Added step.</p>' ] ], $cmNew[1] ];
 $cmMap3 = [ 'version' => 'test', 'fields' => [ 'Resume guide|Steps' => [ 'old' => $cmOld, 'new' => $cmNew3 ] ] ];
 [ $cm3a, $cmN3a ] = ci_copy_migrate_blocks( $cmStep( $cmOld[0] ) . "\n" . $cmStep( $cmOld[1] ), $cmMap3 );
 check( 'copy migration: when a step is added (2 steps become 3), each untouched step still moves, matched by its name', $cmStep( $cmNew3[0] ) . "\n" . $cmStep( $cmNew[1] ) === $cm3a && 2 === $cmN3a );
@@ -5452,6 +5475,226 @@ $vp = ci_voice_problems( $vf );
 foreach ( $vp as $vk => $vrs ) foreach ( $vrs as $vr ) check( "new voice problem: $vk $vr", in_array( $vk, $vb[ $vr ] ?? [], true ) );
 foreach ( $vb as $vr => $vks ) foreach ( $vks as $vk ) check( "fixed, remove from dev/voice-baseline.json: $vk $vr", in_array( $vr, $vp[ $vk ] ?? [], true ) );
 
+/* Copy expectations: each page's copy revision pins the defaults it applies, read from site-text.json by key and path. */
+function ci_copy_expect_at( $d, array $path ) {
+	foreach ( $path as $step ) {
+		if ( ! is_array( $d ) || ! array_key_exists( $step, $d ) ) return null;
+		$d = $d[ $step ];
+	}
+	return $d;
+}
+check( 'copy expect: a path reads into lists and objects', 'b' === ci_copy_expect_at( [ [ 'x' => 'a' ], [ 'x' => 'b' ] ], [ 1, 'x' ] ) && null === ci_copy_expect_at( [ 'a' ], [ 3 ] ) );
+$ci_copy_def    = array_column( $vf, 'd', 'k' );
+$ci_copy_expect = function ( string $page, array $rows ) use ( $ci_copy_def ) {
+	foreach ( $rows as [ $key, $path, $want ] ) {
+		check( "copy $page: {$key}[" . implode( ',', $path ) . ']', array_key_exists( $key, $ci_copy_def ) && $want === ci_copy_expect_at( $ci_copy_def[ $key ], $path ) );
+	}
+};
+$ci_copy_expect( 'home', [
+	[ 'Home|Hero › Headline, line 1', [], 'Your design' ],
+	[ 'Home|Hero › Headline, line 2', [], 'career,' ],
+	[ 'Home|Hero › Headline, line 3', [], 'step by step.' ],
+	[ 'Home|Hero › Intro', [], 'Guides, advising and events to help Industrial Design and Graphic Design students find internships and jobs. Employers, community partners and alumni can work with students here too.' ],
+	[ 'Home|Hero › Finder placeholder', [], 'Try “internship credit” or “portfolio”' ],
+	[ 'Home|This week › Calendar tile when empty', [], 'No events scheduled yet.' ],
+	[ 'Home|This week › Calendar tile when empty, detail', [], 'Workshops, portfolio reviews and fairs are added through the year.' ],
+	[ 'Home|This week › Expo tile text', [], 'A daytime employer fair and an evening reception. Date to be announced.' ],
+	[ 'Home|This week › Expo tile link', [], 'About the Expo' ],
+	[ 'Home|The path, year by year › Heading', [], 'Your path, year by year' ],
+	[ 'Home|The path, year by year › Years', [ 0, 1 ], 'Explore.' ],
+	[ 'Home|The path, year by year › Years', [ 0, 2 ], 'Book a career advising appointment to talk through your interests. See what designers do day to day on Pathways, and go to a guest speaker talk.' ],
+	[ 'Home|The path, year by year › Years', [ 1, 1 ], 'Build your portfolio.' ],
+	[ 'Home|The path, year by year › Years', [ 1, 2 ], 'Use the portfolio and resume guides for your program, then get feedback at a portfolio review with faculty and working designers.' ],
+	[ 'Home|The path, year by year › Years', [ 2, 1 ], 'Get an internship.' ],
+	[ 'Home|The path, year by year › Years', [ 2, 2 ], 'Find one on the job board, and earn up to 4 credit hours for it with a faculty supervisor.' ],
+	[ 'Home|The path, year by year › Years', [ 3, 1 ], 'Meet employers.' ],
+	[ 'Home|The path, year by year › Years', [ 3, 2 ], 'Go to the FAA Spring Career & Internship Fair and the Illinois Design Expo in Chicago, and check the job board, updated every weekday.' ],
+	[ 'Home|The path, year by year › Years', [ 4, 1 ], 'Stay involved.' ],
+	[ 'Home|The path, year by year › Years', [ 4, 2 ], 'Send us an update, review portfolios, speak on a panel, mentor students or hire new graduates.' ],
+	[ 'Home|The path, year by year › Years', [ 4, 3 ], 'Ways to help' ],
+	[ 'Home|The path, year by year › Years', [ 4, 4 ], 'alumni' ],
+	[ 'Home|For partners › Heading', [], 'Ways to work with our students' ],
+	[ 'Home|Dates › Heading', [], 'Upcoming dates' ],
+	[ 'Home|Dates › When there are no dates', [], 'No dates scheduled yet. New ones are added through the year.' ],
+	[ 'Home|Start here › Heading', [], 'Where to start' ],
+	[ 'Home|Start here › Button 3', [], 'Contact Industry Relations' ],
+	[ 'Quick find|Suggestions on the home page', [ 4 ], [ 'Book a one-on-one portfolio review', 'advising', 'Student' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 18 ], [ 'Find a portfolio review night', 'reviews', 'Student' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 6 ], [ 'Improve my resume', 'resume', 'Student' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 3 ], [ 'Prepare for a career fair', 'events', 'Student' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 14 ], [ 'Learn about the Illinois Design Expo', 'expo', 'Anyone' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 9 ], [ 'Post a role', 'contact', 'Partner', 'Recruiting' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 20 ], [ 'Host an intern at a nonprofit', 'community', 'Partner' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 21 ], [ 'Send an alumni update', 'alumni', 'Alumni' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 22 ], [ 'Contact Industry Relations', 'contact', 'Anyone' ] ],
+] );
+$ci_copy_expect( 'jobs', [
+	[ 'Open roles|Intro', [], 'Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. The list is updated every weekday morning. Each listing links to the employer’s posting or the job board it came from.' ],
+	[ 'Open roles|Intro, second paragraph', [], 'Entry-level design roles are competitive. Apply widely, and search for every version of the title you want.' ],
+	[ 'Open roles|Filters › Program', [], 'Program' ],
+	[ 'Open roles|Filters › Type', [], 'Type' ],
+	[ 'Open roles|Filters › Where', [], 'Location' ],
+	[ 'Open roles|Filters › Search', [], 'Search' ],
+	[ 'Open roles|Disclaimer', [], 'Listings come from an automated search and can close without notice. Check dates, pay and eligibility on the employer’s site. International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position. For roles outside the US, also check visa requirements with the employer.' ],
+	[ 'Open roles|No saved roles › Text', [], 'Select the bookmark on any role to save it here.' ],
+	[ 'Open roles|No matches › Heading', [], 'No roles match these filters.' ],
+	[ 'Open roles|Job details › Internship credit note', [], 'This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See <a href="#credit">Internships for Credit</a>.' ],
+] );
+
+$ci_copy_expect( 'credit', [
+	[ 'Internship credit|Intro', [], 'Earn course credit for work with an outside partner or sponsor, such as an internship, commission, fellowship or exhibition. Faculty in your program decide whether an activity qualifies.' ],
+	[ 'Internship credit|At a glance › Heading', [], 'Requirements at a glance' ],
+	[ 'Internship credit|At a glance › Facts', [ 4, 'd' ], 'Graded Satisfactory or Unsatisfactory (S/U) only, not a letter grade.' ],
+	[ 'Internship credit|What can count', [ 5 ], 'Exhibitions and expositions' ],
+	[ 'Internship credit|How to apply › Steps', [ 5 ], [ 'Finish and report', 'Before the next semester starts, your faculty supervisor files a short report based on your partner’s evaluation.' ] ],
+	[ 'Internship credit|Questions', [ 6 ], [ 'I’m an international student. What do I need to know?', 'Check your work authorization (CPT or OPT) with Illinois International before you accept a position.' ] ],
+	[ 'Internship credit|Can I apply? › Result: yes, button', [], 'Book career advising' ],
+	[ 'Internship credit|Can I apply? › Result: not yet, help', [], 'Not sure? Your academic advisor can check your record with you.' ],
+	[ 'Internship credit|Can I apply? › Heading', [], 'Can I apply?' ],
+	[ 'Internship credit|How to apply › Heading', [], 'How to apply' ],
+	[ 'Internship credit|What can count › Heading', [], 'What can count' ],
+] );
+$ci_copy_expect( 'portfolio-resume-advising', [
+	[ 'Portfolio|Intro', [], 'Build your portfolio one project at a time, with examples for your program, then get feedback at a portfolio review.' ],
+	[ 'Portfolio|Page by page › Heading', [], 'Your portfolio, page by page' ],
+	[ 'Portfolio|Student portfolios › Heading', [], 'Student portfolios' ],
+	[ 'Portfolio|Student portfolios › Intro', [], 'Portfolios from recent graduates, shared with their permission. Filter by major, then open one to see how each designer presents their process.' ],
+	[ 'Portfolio|Get feedback › Heading', [], 'Get feedback' ],
+	[ 'Portfolio|Get feedback › Promo heading', [], 'Get feedback on your portfolio' ],
+	[ 'Portfolio|Get feedback › Promo text', [], 'Bring your portfolio to a portfolio review night with faculty and visiting designers, or book a 30-minute one-on-one review.' ],
+	[ 'Portfolio|Get feedback › Resume note', [], 'Employers read your resume and portfolio together.' ],
+	[ 'Resume|Intro', [], 'Build your design resume one section at a time with the workshop template, then get feedback on it.' ],
+	[ 'Resume|Section by section › Heading', [], 'Your resume, section by section' ],
+	[ 'Resume|Section by section › Intro', [], 'Pick your program, then scroll through each section of the workshop template. The example fills in as you go.' ],
+	[ 'Resume|Get feedback › Heading', [], 'Get feedback' ],
+	[ 'Resume|Get feedback › Promo heading', [], 'Get feedback on your resume' ],
+	[ 'Resume|Get feedback › Promo text', [], 'Bring your resume and portfolio to a portfolio review night, or book a 30-minute career advising appointment.' ],
+	[ 'Resume|Get feedback › Portfolio note', [], 'Your resume should link to your portfolio.' ],
+	[ 'Career advising|Intro', [], 'Book a one-on-one appointment with Joey Hartz in Industry Relations & Careers to talk about your resume, portfolio, internship credit, job search or an offer.' ],
+	[ 'Career advising|Step 1 › Heading', [], 'Pick a time' ],
+	[ 'Career advising|Step 2 › Heading', [], 'Tell us about you' ],
+	[ 'Career advising|For faculty › Label', [], 'For faculty' ],
+	[ 'Career advising|For faculty › Text', [], 'Send students here to book a one-on-one appointment. To reach Industry Relations yourself, email jhartz4@illinois.edu.' ],
+	[ 'Career advising|For partners › Label', [], 'For partners and alumni' ],
+	[ 'Career advising|For partners › Text', [], 'Employers, community partners and alumni can book a meeting with Industry Relations instead.' ],
+	[ 'Career advising|Request sent › Heading', [], 'Request sent' ],
+	[ 'Career advising|Request sent › What happens next', [], 'You’ll get a calendar invite at your illinois.edu email when it’s confirmed, usually within one business day.' ],
+	[ 'Career advising|Form › Notes hint', [], 'Add links to your portfolio or resume if you’d like feedback on them.' ],
+	[ 'Career advising|Form › Note under the button', [], 'We’ll hold this time for you. You’ll get an email now, and a calendar invite once it’s confirmed.' ],
+	[ 'Career advising|Times unavailable › Text', [], 'Open times couldn’t load. You can still book on Microsoft Bookings.' ],
+	[ 'Career advising|Step 1 › No open times', [], 'No open times in the next {days} days. Check back in a few days, or try Microsoft Bookings.' ],
+] );
+$ci_copy_expect( 'pathways', [
+	[ 'Pathways|Page label', [], 'For students, families and employers' ],
+	[ 'Pathways|Intro', [], 'Roles and industries that Graphic Design and Industrial Design graduates work in. Entry-level design roles are competitive. Apply widely, and search for every version of the title you want.' ],
+	[ 'Pathways|How titles grow › Eyebrow', [], 'How job titles change as you advance' ],
+	[ 'Pathways|Interests › Nothing ticked yet', [], 'Select the roles and industries you’re interested in.' ],
+	[ 'Pathways|Industries › Text after the program name', [], ' graduates work in many industries, including:' ],
+	[ 'Pathways|Buttons › Students', [], 'Browse open roles' ],
+	[ 'Pathways|Buttons › Advising', [], 'Book career advising' ],
+	[ 'Pathways|Buttons › Employers', [], 'Recruit Illinois design students' ],
+	[ 'Pathways|Considering Illinois design? › Heading', [], 'Considering Illinois design?' ],
+	[ 'Pathways|Considering Illinois design? › Text', [], 'Industrial Design and Graphic Design students at Illinois work on sponsored studio projects, meet employers at the Illinois Design Expo in Chicago, and get career advising from their first year.' ],
+	[ 'Pathways|Considering Illinois design? › Button', [], 'Visit School of Art &amp; Design admissions' ],
+	[ 'Pathways|Considering Illinois design? › Button link', [], 'https://art.illinois.edu/' ],
+] );
+$ci_copy_expect( 'resume-guide', [
+	[ 'Resume guide|Steps', [ 0, 'h' ], 'Writing your resume' ],
+	[ 'Resume guide|Steps', [ 0, 'lead' ], 'A one-page summary of your experience that leads a reader to your portfolio.' ],
+	[ 'Resume guide|Steps', [ 0, 'body', 0 ], '<p>A design resume works alongside your portfolio. Its main job is to get a reader to open your portfolio. Entry-level design roles are competitive, so tailor a version to each posting.</p>' ],
+	[ 'Resume guide|Steps', [ 0, 'body', 1 ], '<p>Keep the layout clean and single-column, so applicant tracking systems and busy reviewers can read it. Show your craft through typography and spacing instead of graphics.</p>' ],
+	[ 'Resume guide|Steps', [ 1, 'h' ], 'Your name and contact information' ],
+	[ 'Resume guide|Steps', [ 1, 'body', 0 ], '<p>Start with your name and contact information: portfolio, phone number, email and LinkedIn.</p>' ],
+	[ 'Resume guide|Steps', [ 1, 'body', 2 ], '<p>Use a professional email, like your illinois.edu address. Leave out personal details (home address, age, gender, race, ethnicity, photo) and a personal statement.</p>' ],
+	[ 'Resume guide|Steps', [ 2, 'h' ], 'Education &amp; certifications' ],
+	[ 'Resume guide|Steps', [ 2, 'body', 0 ], '<p>Make the university, degree and graduation date the easiest things to find.[degrees: List your current degree first, then earlier ones.]</p>' ],
+	[ 'Resume guide|Steps', [ 3, 'h' ], 'Professional experience' ],
+	[ 'Resume guide|Steps', [ 3, 'body', 0 ], '<p>Make your role, the company, the dates and what you did easy to tell apart. <b>Tailor this section</b> to each role you apply for.</p>' ],
+	[ 'Resume guide|Steps', [ 4, 'h' ], 'Show your impact' ],
+	[ 'Resume guide|Steps', [ 5, 'h' ], 'Projects &amp; research' ],
+	[ 'Resume guide|Steps', [ 6, 'h' ], 'Awards' ],
+	[ 'Resume guide|Steps', [ 6, 'body', 0 ], '<p>List design awards and college academic awards. For {label}, that could be {awardsTip}.</p>' ],
+	[ 'Resume guide|Steps', [ 6, 'body', 1 ], '<p>Shortlisted, finalist and “selected for” all count. Leave out awards from before college. A short list is fine.</p>' ],
+	[ 'Resume guide|Steps', [ 7, 'h' ], 'Skills' ],
+	[ 'Resume guide|Steps', [ 7, 'body', 0 ], '<p>Your skills are the keywords that applicant tracking systems (ATS) search for, and they show a reader what you can do. Group them by category, with both hard and soft skills: {skillsTip}.</p>' ],
+	[ 'Resume guide|Steps', [ 7, 'body', 2 ], '<p><b>Don’t rate your skills.</b> Skill bars and star ratings take up space and don’t tell the reader what you can do.</p>' ],
+	[ 'Resume guide|Steps', [ 8, 'n' ], 'Leadership & volunteer' ],
+	[ 'Resume guide|Steps', [ 8, 'h' ], 'Leadership and volunteer work' ],
+	[ 'Resume guide|Steps', [ 8, 'body', 0 ], '<p>Leadership and volunteer roles show how you work with others and what you’ve learned outside class.</p>' ],
+	[ 'Resume guide|Steps', [ 9, 'h' ], 'Get feedback' ],
+	[ 'Resume guide|Steps', [ 9, 'body', 2 ], '<p>Want feedback? Bring it to a portfolio review, or book a career advising appointment.</p>' ],
+	[ 'Resume guide|Example resume › Phone', [], '123-456-7890' ],
+	[ 'Resume guide|Industrial Design example', [ 'ex', 1, 1, 0, 1 ], 'Designed and manufactured a modular desk caddy for residence hall rooms' ],
+	[ 'Resume guide|Industrial Design example', [ 'ex', 2, 1, 0, 1 ], 'Designed and manufactured a modular desk caddy for residence hall rooms' ],
+	[ 'Resume guide|Graphic Design example', [ 'ex', 2, 1, 4, 1 ], 'by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the client uses in-house' ],
+] );
+// the rewrite keeps every {token} and [pdf: …]-style block of the old steps, apart from {contactEmail} (Ruling 3); no step is renamed and the migration pairs them in order
+$rgTok    = function ( $steps ) {
+	preg_match_all( '/\{[A-Za-z]+\}|\[(?:pdf|web|degrees|exhibitions): [^\]]*\]/', (string) json_encode( $steps, JSON_UNESCAPED_UNICODE ), $m );
+	$t = array_values( array_unique( array_diff( $m[0], [ '{contactEmail}' ] ) ) );
+	sort( $t );
+	return $t;
+};
+$rgOld    = array_column( json_decode( (string) file_get_contents( "$ROOT/tools/data/site-text-before-copy-2026-12.json" ), true )['fields'], 'd', 'k' )['Resume guide|Steps'] ?? [];
+$rgNew    = $ci_copy_def['Resume guide|Steps'] ?? [];
+check( 'copy resume-guide: the new steps keep the old steps\' {tokens} and bracket blocks, apart from {contactEmail}', $rgOld && $rgTok( $rgOld ) === $rgTok( $rgNew ) );
+check( 'copy resume-guide: no step is renamed, and copy-migration.json pairs the steps in order', array_column( $rgOld, 'n' ) === array_column( $rgNew, 'n' ) && range( 0, count( $rgOld ) - 1 ) === ( $cmJson['fields']['Resume guide|Steps']['steps'] ?? null ) );
+check( 'copy resume-guide: a new guide step\'s default heading is "A new step", with no italics', 1 === preg_match( "/const CI_STEP_DEFAULT = \\[\\s*'n'    => 'New step',\\s*'h'    => 'A new step',/", (string) file_get_contents( "$theme/sections.php" ) ) );
+$ci_copy_expect( 'portfolio-guide', [
+	[ 'Portfolio guide|Opening steps', [ 0, 'h' ], 'Building your portfolio' ],
+	[ 'Portfolio guide|Opening steps', [ 0, 'body', 0 ], '<p>Your resume gets someone to open your portfolio, and your portfolio is what gets you an interview. Reviewers want to see your best work and the process behind it.</p>' ],
+	[ 'Portfolio guide|Opening steps', [ 1, 'h' ], 'Website or PDF' ],
+	[ 'Portfolio guide|Opening steps', [ 2, 'h' ], 'Choose your best work' ],
+	[ 'Portfolio guide|Opening steps', [ 2, 'body', 0 ], '<p>Show {count}. A few detailed projects tell a reviewer more than many short ones.</p>' ],
+	[ 'Portfolio guide|Opening steps', [ 3, 'h' ], 'Open each project with a summary' ],
+	[ 'Portfolio guide|Closing steps', [ 0, 'h' ], 'Show the outcome' ],
+	[ 'Portfolio guide|Closing steps', [ 1, 'h' ], 'Introduce yourself' ],
+	[ 'Portfolio guide|Closing steps', [ 2, 'h' ], 'Get it ready to send' ],
+	[ 'Portfolio guide|Closing steps', [ 2, 'body', 2 ], '<p>Want feedback? Bring it to a portfolio review, or book a career advising appointment.</p>' ],
+	[ 'Portfolio guide|Example pages › Closing heading', [], 'Thank you' ],
+	[ 'Portfolio guide|Example pages › Closing contact', [], 'See more at <b>yourname.com</b><br>yourname@illinois.edu<br>123-456-7890' ],
+	[ 'Portfolio guide|Product Design example', [ 'sum' ], 'A modular desk caddy for small residence hall desks, designed, manufactured and sold by a four-person studio team in one semester.' ],
+	[ 'Portfolio guide|Product Design example', [ 'stages', 0, 4, 'blocks', 0, 'text' ], 'Residence hall desks are small, and everything lands on them: laptop, chargers, keys, pens and snacks.' ],
+	[ 'Portfolio guide|Product Design example', [ 'stages', 5, 4, 'blocks', 1, 'items', 0, 1 ], 'In context: a residence hall desk' ],
+	[ 'Portfolio guide|Branding example', [ 'meta', 2, 1 ], 'Local bakery, 6 employees' ],
+	[ 'Portfolio guide|Branding example', [ 'stages', 6, 4, 'blocks', 0, 'list', 1 ], 'Set up label templates the bakery prints in-house' ],
+	[ 'Portfolio guide|UI/UX example', [ 'reflect' ], 'Next: test with dining hall workers, who update the menus.' ],
+	[ 'Portfolio guide|Service Design example', [ 'meta', 2, 1 ], '2 classmates, facilities team' ],
+	[ 'Portfolio guide|Service Design example', [ 'stages', 0, 4, 'blocks', 0, 'text' ], 'Bikes blocked ramps and doorways at three buildings, putting wheelchair users and delivery workers at risk.' ],
+	[ 'Portfolio guide|Service Design example', [ 'stages', 1, 4, 'blocks', 0, 'list', 0 ], 'Riders, facilities workers, disability services and delivery drivers' ],
+	[ 'Portfolio guide|Service Design example', [ 'stages', 2, 4, 'blocks', 0, 'items', 2, 1 ], 'Interviews with facilities workers' ],
+	[ 'Portfolio guide|Service Design example', [ 'stages', 2, 4, 'blocks', 1, 'list', 0 ], 'Interviewed 18 riders and 6 facilities workers' ],
+] );
+// the opening and closing steps keep the old steps' {tokens} and bracket blocks (apart from {contactEmail}, Ruling 3), their names and keys in order; steps with a k pair by it, so copy-migration.json carries both lists and no "steps" pairing
+$pgOldDef = array_column( json_decode( (string) file_get_contents( "$ROOT/tools/data/site-text-before-copy-2026-12.json" ), true )['fields'], 'd', 'k' );
+foreach ( [ 'Opening steps', 'Closing steps' ] as $pgPart ) {
+	$pgOld = $pgOldDef[ "Portfolio guide|$pgPart" ] ?? [];
+	$pgNew = $ci_copy_def[ "Portfolio guide|$pgPart" ] ?? [];
+	check( "copy portfolio-guide: the new $pgPart keep the old steps' {tokens} and bracket blocks, apart from {contactEmail}", $pgOld && $rgTok( $pgOld ) === $rgTok( $pgNew ) );
+	check( "copy portfolio-guide: no step in $pgPart is renamed or rekeyed, and copy-migration.json pairs the steps in order by k", array_column( $pgOld, 'n' ) === array_column( $pgNew, 'n' ) && array_column( $pgOld, 'k' ) === array_column( $pgNew, 'k' ) && count( $pgOld ) === count( array_column( $pgOld, 'k' ) ) && array_column( $cmJson['fields'][ "Portfolio guide|$pgPart" ]['new'] ?? [], 'k' ) === array_column( $pgNew, 'k' ) && ! isset( $cmJson['fields'][ "Portfolio guide|$pgPart" ]['steps'] ) );
+}
+// the example portfolios are sample content: apart from the Wording replacements for "staff" and "dorm", only the <i> in each stage title (a stage's third item) goes
+$pgFix = [
+	'small dorm desks'                         => 'small residence hall desks',
+	'Dorm desks are small'                     => 'Residence hall desks are small',
+	'In context: a dorm desk'                  => 'In context: a residence hall desk',
+	'2 classmates, facilities staff'           => '2 classmates, facilities team',
+	'delivery staff at risk'                   => 'delivery workers at risk',
+	'Interviewed 18 riders and 6 staff'        => 'Interviewed 18 riders and 6 facilities workers',
+	'Interviews with staff'                    => 'Interviews with facilities workers',
+	'Local bakery, 6 staff'                    => 'Local bakery, 6 employees',
+	'test with dining staff'                   => 'test with dining hall workers',
+	'Riders, facilities staff,'                => 'Riders, facilities workers,',
+	'label templates the staff print in-house' => 'label templates the bakery prints in-house',
+];
+foreach ( [ 'Product Design', 'Branding', 'CMF', 'Marketing', 'UI/UX', 'Service Design' ] as $pgType ) {
+	$pgEx = $pgOldDef[ "Portfolio guide|$pgType example" ] ?? null;
+	if ( is_array( $pgEx ) ) {
+		foreach ( $pgEx['stages'] as $pgI => $pgSt ) $pgEx['stages'][ $pgI ][2] = str_replace( [ '<i>', '</i>' ], '', $pgSt[2] );
+		$pgEx = json_decode( strtr( (string) json_encode( $pgEx, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ), $pgFix ), true );
+	}
+	check( "copy portfolio-guide: the $pgType example changes only by the staff and dorm wording and its stage titles' italics", null !== $pgEx && $pgEx === ( $ci_copy_def[ "Portfolio guide|$pgType example" ] ?? false ) );
+}
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

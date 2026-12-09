@@ -15,7 +15,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this part is for
 
-This part of [`site.js`](/codebase/careers-industry/assets/js/site/) decides what each piece of wording on a section says. Every heading, button label and message the sections draw is written in the code like this: `T('Open roles|No matches › Heading', 'No positions match these filters right now.')`. The first <Term k="string">string</Term> is the wording's key; the second is its default, the wording until someone edits it.
+This part of [`site.js`](/codebase/careers-industry/assets/js/site/) decides what each piece of wording on a section says. Every heading, button label and message the sections draw is written in the code like this: `T('Open roles|No matches › Heading', 'No roles match these filters.')`. The first <Term k="string">string</Term> is the wording's key; the second is its default, the wording until someone edits it.
 
 Editors change wording in the <Term k="block-editor">block editor</Term>, and each section <Term k="block">block</Term> keeps its own edits. Messages like "Saved." are edited on the theme's Site Content screen. All of these reach the page in its facts, and this part looks them up.
 
@@ -151,15 +151,15 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 **Related.** Called by [`T`](#fn-window-CI_SITE-T), [`TR`](#fn-window-CI_SITE-TR) and [`TD`](#fn-window-CI_SITE-TD).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.plain" hash="ad7a9ed2c4">
-<Summary>Makes edited wording plain text by turning `<` and `>` into `&lt;` and `&gt;`, so it can't add a tag.</Summary>
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.plain" hash="d5a724ad5a">
+<Summary>Makes edited wording plain text: a line break becomes a space, then `<` and `>` become `&lt;` and `&gt;`, so it can't add a tag.</Summary>
 
 **When it runs.** From [`T`](#fn-window-CI_SITE-T), [`TR`](#fn-window-CI_SITE-TR) and [`plainDeep`](#fn-window-CI_SITE-plainDeep), for wording whose default has no tag.
 
-**What goes in / what comes out.** A value. A string comes back with the two characters replaced; anything else comes back as it is.
+**What goes in / what comes out.** A value. A string comes back with each `<br>` (any form) turned into one space and the two characters replaced; anything else comes back as it is.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.plain">
-  <Step lines="1">Only strings are changed. `&` and quotes are left alone, because the wording is drawn as page text, where only `<` starts a tag.</Step>
+  <Step lines="1">Only strings are changed. First a line break, `<br>`, `<br/>` or `<br />`, becomes one space, with any spaces around it, as [`ci_text_plain`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_plain) does on the server: a heading saved with `<br>` while its default took HTML reads "The path, year by year." instead of showing the tag. Then `<` and `>` are escaped. `&` and quotes are left alone, because the wording is drawn as page text, where only `<` starts a tag.</Step>
 </Walkthrough>
 
 **If you changed this.** [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr) undoes exactly these two replacements before escaping wording for an attribute. Change one and change the other.
@@ -207,17 +207,17 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 <Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.TR" hash="984b122134">
 <Summary>Like [`T`](#fn-window-CI_SITE-T), but never marked for editing. It is for wording that isn't drawn on the section itself: messages, link addresses, a date.</Summary>
 
-**When it runs.** For pop-up messages (the toast's "Saved." or "Couldn't save"), status lines, the text section's button link, the spring fair's date, and a few labels.
+**When it runs.** For pop-up messages (the toast's "Saved." or "Couldn't save"), status lines, the text section's button link, the Pathways page's "Considering Illinois design?" button link, the spring fair's date, and a few labels.
 
 **What goes in / what comes out.** The key and the default. It hands back the saved value as it is when the default has tags or looks like an address (starting `http:`, `https:`, `mailto:`, `#` or `/`), the value made plain otherwise, or the default if the saved value isn't a string.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.TR">
-  <Step lines="1">The same lookup as `T`, without `mark`. A default that looks like an address lets the saved value through unplained. No `TR` call in the theme's scripts has such a default today: the text section's button link has the default `''`, so it is made plain, then checked with [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl) and escaped with `attr` where it is used.</Step>
+  <Step lines="1">The same lookup as `T`, without `mark`. A default that looks like an address lets the saved value through unplained. In `site.js` and the section files, one `TR` call has such a default: the Pathways page's `Pathways|Considering Illinois design? › Button link`, `https://art.illinois.edu/`, in [`pathways.js`](/codebase/careers-industry/assets/js/sections/pathways/). The text section's button link has the default `''`, so it is made plain. Both are checked with [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl) and escaped with `attr` where they are used.</Step>
 </Walkthrough>
 
 **If you changed this.** A message edited on the Site Content screen reaches the page through it. Marking it would put invisible characters into pop-ups and addresses.
 
-**Related.** Calls [`raw`](#fn-window-CI_SITE-raw), [`hasTag`](#fn-window-CI_SITE-hasTag) and [`plain`](#fn-window-CI_SITE-plain). Called throughout this file and by `guides.js`.
+**Related.** Calls [`raw`](#fn-window-CI_SITE-raw), [`hasTag`](#fn-window-CI_SITE-hasTag) and [`plain`](#fn-window-CI_SITE-plain). Called throughout this file, by `guides.js`, and by `pathways.js` through `SEC_API`.
 </Function>
 
 <Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.TD" hash="775c007d55">

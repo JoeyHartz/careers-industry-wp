@@ -226,12 +226,12 @@ Three page-wide <Term k="event-listener">listeners</Term> sit in this part:
 **Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.typewriter" hash="493bbdbdd5">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.typewriter" hash="7606200bca">
 <Summary>Makes the home page's search box placeholder type and delete suggestions, pausing while the box is out of view or the tab is hidden.</Summary>
 
 **When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) when the page has `#home-chips`.
 
-**What goes in / what comes out.** Nothing goes in, and nothing comes back. It writes the placeholder of `#home-find`. With reduced motion, the placeholder is fixed: "Try "credit", "portfolio" or "sponsor"".
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It writes the placeholder of `#home-find`. With reduced motion, it leaves the placeholder [`homeFinder`](/codebase/careers-industry/assets/js/sections/home/#fn-homeFinder) drew, "Try “internship credit” or “portfolio”".
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.typewriter">
   <Step lines="1">The name.</Step>
@@ -239,7 +239,7 @@ Three page-wide <Term k="event-listener">listeners</Term> sit in this part:
   <Step lines="3">Any earlier run's timer is stopped.</Step>
   <Step lines="4">And its watcher.</Step>
   <Step lines="5">When staff changed the box's placeholder wording (`Home|Hero › Finder placeholder`, read with [`TR`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TR)), the box keeps the wording [`homeFinder`](/codebase/careers-industry/assets/js/sections/home/#fn-homeFinder) drew, and nothing is typed.</Step>
-  <Step lines="6">Reduced motion: the fixed placeholder.</Step>
+  <Step lines="6">Reduced motion: the box keeps the placeholder `homeFinder` drew, and nothing is typed.</Step>
   <Step lines="7">The five phrases.</Step>
   <Step lines="8">Which phrase, how many letters, whether deleting, and whether the box is in view.</Step>
   <Step lines="9-21">[`step`](#fn-window-CI_SITE-typewriter-step) types or deletes one letter.</Step>

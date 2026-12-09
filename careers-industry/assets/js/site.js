@@ -77,7 +77,7 @@ window.CI_SITE = function (CI_IN) {
   // (the resume guide's wording takes bold, italic and links even where its original has none: inc/site-text.php)
   var RICH = /^(Resume guide\||Resume\|Section by section)/;
   var hasTag = function (d, k) { return (k && RICH.test(k)) || /<[a-z!\/]/i.test(typeof d === 'string' ? d : JSON.stringify(d)); };
-  var plain = function (v) { return typeof v === 'string' ? v.replace(/</g, '&lt;').replace(/>/g, '&gt;') : v; };
+  var plain = function (v) { return typeof v === 'string' ? v.replace(/[ \t]*<br\s*\/?>[ \t]*/gi, ' ').replace(/</g, '&lt;').replace(/>/g, '&gt;') : v; }; // a <br> saved while the field took HTML is a space, as in ci_text_plain()
   function plainDeep(v) {
     if (typeof v === 'string') return plain(v);
     if (Array.isArray(v)) return v.map(plainDeep);
@@ -176,7 +176,7 @@ window.CI_SITE = function (CI_IN) {
   var upcoming = EVENTS.filter(function (e) { return e.dt >= today && e.type !== 'expo'; });
   if (!upcoming.length && !CI.events) upcoming = EVENTS.slice(-3);
 
-  var MODES = TD('Internship credit|What can count', ['Internships', 'Commissions', 'Community collaborations', 'Corporate partnerships', 'Exchange programs', 'Exhibitions & expositions', 'Fellowships', 'Lab or studio work', 'Student organizations', 'Summer jobs', 'Travel', 'Workshops'], 'One per line');
+  var MODES = TD('Internship credit|What can count', ['Internships', 'Commissions', 'Community collaborations', 'Corporate partnerships', 'Exchange programs', 'Exhibitions and expositions', 'Fellowships', 'Lab or studio work', 'Student organizations', 'Summer jobs', 'Travel', 'Workshops'], 'One per line');
   var OUTCOMES = (SITE && SITE.pathways && SITE.pathways.some(function (o) { return o[3].length; })) ? SITE.pathways.filter(function (o) { return o[3].length || o[4].length; }) : [['Graphic Design', 'BFA', ['Brand designer', 'UX/UI designer', 'Art director', 'Motion designer'], [['Brand & identity', ['Brand designer', 'Visual identity designer', 'Brand identity designer', 'Brand strategist', 'Brand experience designer', 'Packaging designer', 'Brand marketing designer']], ['Advertising & marketing', ['Graphic designer', 'Junior art director', 'Art director', 'Creative director', 'Marketing designer', 'Campaign designer', 'Social media designer', 'Email designer', 'Presentation designer', 'Copywriter and designer']], ['Digital, UI/UX & product', ['UI designer', 'UX designer', 'Product designer', 'Visual designer', 'Interaction designer', 'Web designer', 'Design systems designer', 'Accessibility designer', 'UX researcher']], ['Editorial & publishing', ['Editorial designer', 'Publication designer', 'Book designer', 'Book cover designer', 'Magazine designer', 'Layout designer', 'Newsroom graphics designer']], ['Type & lettering', ['Type designer', 'Lettering artist', 'Typographer', 'Font production designer']], ['Motion, film & media', ['Motion designer', 'Motion graphics artist', 'Animator', 'Title designer', 'Broadcast designer', 'Video editor', '3D artist']], ['Environmental & experiential', ['Environmental graphic designer', 'Wayfinding designer', 'Exhibit designer', 'Signage designer', 'Experiential designer', 'Retail and visual merchandising designer', 'Event designer']], ['Illustration & information', ['Illustrator', 'Information designer', 'Data visualization designer', 'Infographic designer', 'Icon designer', 'Map designer']], ['Production & print', ['Production artist', 'Prepress specialist', 'Print production manager', 'Packaging production artist', 'Digital production designer']], ['Leadership & independent work', ['Senior designer', 'Design lead', 'Design manager', 'Design director', 'Creative operations manager', 'Design strategist', 'Freelance designer', 'Studio founder', 'Design educator']]], ['Branding and design agencies', 'Advertising agencies', 'In-house corporate design teams', 'Tech and software', 'Publishing', 'News and journalism', 'Film, TV and streaming', 'Video games', 'Music and live events', 'Consumer packaged goods', 'Food and beverage', 'Retail and e-commerce', 'Fashion and beauty', 'Sports and athletics', 'Healthcare and pharma', 'Financial services', 'Higher education', 'Nonprofits and cultural organizations', 'Museums and exhibitions', 'Government and civic services', 'Architecture and real estate', 'Hospitality and travel', 'Print and packaging production', 'Freelance and independent studios']], ['Industrial Design', 'BFA', ['Product designer', 'CMF designer', 'Design researcher', 'Medical device designer'], [['Product design', ['Industrial designer', 'Product designer', 'Consumer product designer', 'Housewares designer', 'Furniture designer', 'Lighting designer', 'Toy designer', 'Sporting goods designer', 'Consumer electronics designer', 'Structural packaging designer', 'Packaging designer']], ['Soft goods & footwear', ['Footwear designer', 'Soft goods designer', 'Bag and accessories designer', 'Outdoor gear designer', 'Technical designer', 'Apparel product developer']], ['CMF & trends', ['CMF designer', 'Color and materials designer', 'Trend forecaster', 'Materials specialist', 'Textile designer', 'Finish and surface designer']], ['Engineering & manufacturing', ['Design engineer', 'CAD designer', 'Mechanical designer', 'Product development engineer', 'Product developer', 'Sourcing and development specialist', 'Prototyping specialist', 'Model maker']], ['Visualization', ['3D visualization artist', 'Rendering specialist', 'Concept artist', 'Digital sculptor', '3D artist']], ['Transportation & mobility', ['Transportation designer', 'Automotive exterior designer', 'Automotive interior designer', 'Clay modeler', 'Micromobility designer', 'Aircraft interior designer']], ['Medical, health & accessibility', ['Medical device designer', 'Human factors specialist', 'Ergonomics specialist', 'Assistive technology designer', 'Healthcare experience designer']], ['Research & strategy', ['Design researcher', 'UX researcher', 'Design strategist', 'Innovation consultant', 'Service designer', 'Product strategist']], ['Digital & interaction', ['UX designer', 'UI designer', 'Interaction designer', 'AR and VR designer', 'Connected product designer']], ['Spaces & experiences', ['Exhibit designer', 'Retail fixture designer', 'Point-of-purchase display designer', 'Experiential designer', 'Set and prop designer', 'Environmental designer']], ['Leadership & independent work', ['Senior industrial designer', 'Lead designer', 'Design manager', 'Design director', 'Product manager', 'Creative director', 'Freelance designer', 'Studio founder', 'Design educator']]], ['Consumer products', 'Housewares and kitchen appliances', 'Consumer electronics', 'Smart home and connected devices', 'Furniture and interiors', 'Lighting', 'Toys and juvenile products', 'Sporting goods and outdoor', 'Footwear and apparel', 'Bags and accessories', 'Beauty and personal care', 'Pet products', 'Medical devices and healthcare', 'Automotive and transportation', 'Aerospace and aviation', 'Agriculture and heavy equipment', 'Industrial and commercial equipment', 'Tools and hardware', 'Packaging', 'Retail fixtures and displays', 'Exhibits and museums', 'Design and innovation consultancies', 'Contract manufacturing and product development', 'Materials and plastics suppliers', 'Freelance and independent studios']]];
   // each list falls back to empty: site data cached by an older plugin may not have it (the strip came in 1.47.0)
   var PARTNERS = SITE ? (SITE.strip || []) : ['MillerKnoll', 'TricorBraun', 'Fortune Brands Innovations', 'Wilson Sporting Goods', 'Innovative Marketing Solutions'];
@@ -191,11 +191,11 @@ window.CI_SITE = function (CI_IN) {
   var PROJ_STEPS = TD('Partner with us|Sponsored studios › Timeline', [['Months before', 'Brief', 'Shape a brief with faculty.'], ['Week 1', 'Kickoff', 'Present the challenge to students.'], ['Weeks 2–6', 'Research', 'Field research and concept directions.'], ['Week 8', 'Midterm review', 'Give feedback on concepts.'], ['Week 15', 'Final presentation', 'Prototypes and process books.']], ['When', 'Step', 'Detail']);
   var PROJECTS = TD('Partner with us|Sponsored studios › Example projects', [['Wearables for first responders', 'Industrial Design · Junior studio', 0], ['Wayfinding for a public library', 'Graphic Design · Senior studio', 1], ['Community garden signage', 'Graphic Design · Community partner studio', 2]], ['Project', 'Program and studio', 'Picture style (0, 1 or 2)']);
   var PATH = TD('Home|The path, year by year › Years', [
-    ['First year', 'Look around.', 'Meet FAA Career Services or your program’s career liaison. Learn what designers actually do, and what you want to try first.', 'Book advising', 'advising', 'Yr 1'],
-    ['Second year', 'Build the book.', 'Discipline-specific portfolio and resume guidance, then a Portfolio Review Night with faculty and working designers.', 'Portfolio guidance', 'portfolio', 'Yr 2'],
-    ['Third year', 'Go work somewhere.', 'Land an internship and turn it into course credit: up to 4 credit hours, graded S/U, with a faculty supervisor.', 'Credit steps', 'credit', 'Yr 3'],
-    ['Fourth year', 'Meet everyone.', 'The FAA Spring Career & Internship Fair, the Illinois Design Expo in Chicago, and a job board refreshed every weekday.', 'Open roles', 'jobs', 'Yr 4'],
-    ['After Illinois', 'Come back.', 'Mentor students, sit on a panel, review portfolios, and hire the next class.', 'Stay connected', 'contact', 'Alum']
+    ['First year', 'Explore.', 'Book a career advising appointment to talk through your interests. See what designers do day to day on Pathways, and go to a guest speaker talk.', 'Book advising', 'advising', 'Yr 1'],
+    ['Second year', 'Build your portfolio.', 'Use the portfolio and resume guides for your program, then get feedback at a portfolio review with faculty and working designers.', 'Portfolio guidance', 'portfolio', 'Yr 2'],
+    ['Third year', 'Get an internship.', 'Find one on the job board, and earn up to 4 credit hours for it with a faculty supervisor.', 'Credit steps', 'credit', 'Yr 3'],
+    ['Fourth year', 'Meet employers.', 'Go to the FAA Spring Career & Internship Fair and the Illinois Design Expo in Chicago, and check the job board, updated every weekday.', 'Open roles', 'jobs', 'Yr 4'],
+    ['After Illinois', 'Stay involved.', 'Send us an update, review portfolios, speak on a panel, mentor students or hire new graduates.', 'Ways to help', 'alumni', 'Alum']
   ], ['When', 'Headline', 'Text', 'Button label', 'Button goes to (page)', 'Short label on the year meter']);
   var INTERESTS = (SITE && SITE.interests && SITE.interests.length) ? SITE.interests : ['Recruiting', 'Sponsored studio project', 'Career fair', 'Sponsorship / giving', 'Mentoring (alumni)', 'Other'];
   var HINTS = { 'Recruiting': 'Role title, location, start date, and which programs you’d like to reach.', 'Sponsored studio project': 'A sentence or two about the challenge and your preferred semester.', 'Career fair': 'Which fair, and how many representatives you plan to bring.', 'Sponsorship / giving': 'The level you’re considering, or what you’d like to support.', 'Mentoring (alumni)': 'Your program, graduation year, and how you’d like to help.', 'Other': 'Tell us anything. We’ll route it to the right person.' };
@@ -203,10 +203,10 @@ window.CI_SITE = function (CI_IN) {
   var FOLLOWUP = (SITE && SITE.followup) || 'within three business days';
   var INTENTS = TD('Quick find|Suggestions on the home page', [
     ['Find an internship or job', 'jobs', 'Student'], ['Get credit for an internship', 'credit', 'Student'], ['Check if I can earn credit', 'credit', 'Student'],
-    ['Prepare for the career fair', 'events', 'Student'], ['Book a portfolio review', 'advising', 'Student'], ['Improve my portfolio', 'portfolio', 'Student'],
-    ['Resume guide', 'resume', 'Student'], ['Book career advising', 'advising', 'Student'], ['See where graduates work', 'pathways', 'Anyone'],
-    ['Post a job or internship', 'contact', 'Partner', 'Recruiting'], ['Sponsor a studio project', 'partners', 'Partner'], ['Reserve a career fair table', 'contact', 'Partner', 'Career fair'],
-    ['Become an annual partner', 'partners', 'Partner'], ['Mentor a student', 'contact', 'Alumni', 'Mentoring (alumni)'], ['Illinois Design Expo in Chicago', 'expo', 'Anyone'], ['Find a workshop', 'workshops', 'Student'], ['Hear a guest speaker', 'speakers', 'Student'], ['Visit a design studio', 'field-trips', 'Student'], ['Get my portfolio reviewed', 'reviews', 'Student'], ['Recruit Illinois designers', 'employers', 'Partner'], ['Partner as a nonprofit', 'community', 'Partner'], ['Give back as an alum', 'alumni', 'Alumni'], ['Talk to Industry Relations', 'contact', 'Anyone']
+    ['Prepare for a career fair', 'events', 'Student'], ['Book a one-on-one portfolio review', 'advising', 'Student'], ['Improve my portfolio', 'portfolio', 'Student'],
+    ['Improve my resume', 'resume', 'Student'], ['Book career advising', 'advising', 'Student'], ['See where graduates work', 'pathways', 'Anyone'],
+    ['Post a role', 'contact', 'Partner', 'Recruiting'], ['Sponsor a studio project', 'partners', 'Partner'], ['Reserve a career fair table', 'contact', 'Partner', 'Career fair'],
+    ['Become an annual partner', 'partners', 'Partner'], ['Mentor a student', 'contact', 'Alumni', 'Mentoring (alumni)'], ['Learn about the Illinois Design Expo', 'expo', 'Anyone'], ['Find a workshop', 'workshops', 'Student'], ['Hear a guest speaker', 'speakers', 'Student'], ['Visit a design studio', 'field-trips', 'Student'], ['Find a portfolio review night', 'reviews', 'Student'], ['Recruit Illinois designers', 'employers', 'Partner'], ['Host an intern at a nonprofit', 'community', 'Partner'], ['Send an alumni update', 'alumni', 'Alumni'], ['Contact Industry Relations', 'contact', 'Anyone']
   ], ['Suggestion', 'Goes to (page)', 'Who it’s for', 'Contact form topic (optional)']);
   /* Central time 'YYYY-MM-DD HH:MM' to a timestamp (US daylight time: second Sunday of March to first Sunday of November). */
   function centralTs(v) {
@@ -332,11 +332,11 @@ window.CI_SITE = function (CI_IN) {
   function tag(d) { return '<span class="tag t-' + d + '">' + TAGL[d] + '</span>'; }
   function dlText(j) { return j.applyBy ? 'Apply by ' + fmtD(j.applyBy) : 'Rolling'; }
   function urgent(j) { return j.daysLeft != null && j.daysLeft <= 14; }
-  function pageHead(num, aud, title, lede) {
+  function pageHead(num, aud, title, lede, lede2) {
     if (/^\d+$/.test(num)) { PAGE_NUM = num; SEC_N = 0; }
     if (CI.page) { if (CI.page.title) title = CI.page.title; if (CI.page.lede && !BLOCKS) lede = CI.page.lede; }
     return '<section class="wrap phead"><div class="crumbs"><a href="#home">Home</a><span aria-hidden="true">/</span><span>' + esc(title) + '</span></div>' +
-      '<p class="eyebrow">' + num + ' — ' + esc(aud) + '</p><h1><span class="ovf"><span>' + esc(title) + '</span></span></h1><p class="lede">' + esc(lede) + '</p></section>';
+      '<p class="eyebrow">' + num + ' — ' + esc(aud) + '</p><h1><span class="ovf"><span>' + esc(title) + '</span></span></h1><p class="lede">' + esc(lede) + '</p>' + (lede2 ? '<p class="lede">' + esc(lede2) + '</p>' : '') + '</section>';
   }
   // a section set to leave out its heading (it sits under heading blocks on a page built from blocks) draws only its body
   var BODY_ONLY = false;
@@ -448,6 +448,7 @@ window.CI_SITE = function (CI_IN) {
     SN: SN,
     T: T,
     TD: TD,
+    TR: TR,
     get WAYS() { return WAYS; },
     art: art,
     chipRow: chipRow,
@@ -555,7 +556,7 @@ window.CI_SITE = function (CI_IN) {
         '<button class="save" type="button" data-action="save" data-id="' + j.id + '" aria-pressed="' + saved + '" aria-label="' + (saved ? 'Remove from saved: ' : 'Save: ') + esc(j.title) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>' +
         '<button class="btn" type="button" data-action="job" data-id="' + j.id + '" style="min-height:44px">Details</button>' +
         (j.link ? '<a class="btn solid" href="' + esc(safeUrl(j.link)) + '" target="_blank" rel="noopener" style="min-height:44px">View posting ↗</a>' : '') + '</span></div></article>';
-    }).join('') : (S.savedOnly && !S.saved.length) ? '<div class="empty"><b class="serif" style="font-size:28px">' + T('Open roles|No saved roles › Heading', 'No saved roles yet.') + '</b><p class="muted">' + T('Open roles|No saved roles › Text', 'Tap the bookmark on any role to keep it here.') + '</p></div>' : '<div class="empty"><b class="serif" style="font-size:28px">' + T('Open roles|No matches › Heading', 'No positions match these filters right now.') + '</b><p class="muted">' + T('Open roles|No matches › Text', 'Try another program, type or location, or clear the search.') + '</p><button class="btn" type="button" data-action="clear-filters">Clear filters</button></div>';
+    }).join('') : (S.savedOnly && !S.saved.length) ? '<div class="empty"><b class="serif" style="font-size:28px">' + T('Open roles|No saved roles › Heading', 'No saved roles yet.') + '</b><p class="muted">' + T('Open roles|No saved roles › Text', 'Select the bookmark on any role to save it here.') + '</p></div>' : '<div class="empty"><b class="serif" style="font-size:28px">' + T('Open roles|No matches › Heading', 'No roles match these filters.') + '</b><p class="muted">' + T('Open roles|No matches › Text', 'Try another program, type or location, or clear the search.') + '</p><button class="btn" type="button" data-action="clear-filters">Clear filters</button></div>';
     var pg = $('#job-pager'); if (!pg) return;
     pg.hidden = !rows.length;
     if (!rows.length) return;
@@ -583,8 +584,8 @@ window.CI_SITE = function (CI_IN) {
     var r = $('#elig-result'); if (!r) return;
     var labels = [T('Internship credit|Can I apply? › Missing item 1', '30+ credits'), T('Internship credit|Can I apply? › Missing item 2', 'a 3.3 GPA'), T('Internship credit|Can I apply? › Missing item 3', 'time before your final semester')];
     var miss = labels.filter(function (l, i) { return !S.elig[i]; });
-    if (!miss.length) { r.className = 'result ok'; r.innerHTML = '<span class="eyebrow" style="color:var(--on-bright)">' + T('Internship credit|Can I apply? › Result: yes, label', 'Looks good') + '</span><strong>' + T('Internship credit|Can I apply? › Result: yes, heading', 'You meet the school-wide requirements.') + '</strong><span>' + T('Internship credit|Can I apply? › Result: yes, next step', 'Next: draft your proposal and find a faculty supervisor.') + '</span><a class="btn solid" href="#advising" style="align-self:flex-start">' + T('Internship credit|Can I apply? › Result: yes, button', 'Talk it through') + ' ' + ARR + '</a>'; }
-    else { r.className = 'result no'; r.innerHTML = '<span class="eyebrow" style="color:var(--accent-on-navy)">' + T('Internship credit|Can I apply? › Result: not yet, label', 'Not yet') + '</span><strong>' + T('Internship credit|Can I apply? › Result: not yet, heading start', 'Still needed:') + ' ' + esc(miss.join(', ')) + '.</strong><span style="color:var(--mist)">' + T('Internship credit|Can I apply? › Result: not yet, help', 'Not sure? An advisor can check your record with you.') + '</span>'; }
+    if (!miss.length) { r.className = 'result ok'; r.innerHTML = '<span class="eyebrow" style="color:var(--on-bright)">' + T('Internship credit|Can I apply? › Result: yes, label', 'Looks good') + '</span><strong>' + T('Internship credit|Can I apply? › Result: yes, heading', 'You meet the school-wide requirements.') + '</strong><span>' + T('Internship credit|Can I apply? › Result: yes, next step', 'Next: draft your proposal and find a faculty supervisor.') + '</span><a class="btn solid" href="#advising" style="align-self:flex-start">' + T('Internship credit|Can I apply? › Result: yes, button', 'Book career advising') + ' ' + ARR + '</a>'; }
+    else { r.className = 'result no'; r.innerHTML = '<span class="eyebrow" style="color:var(--accent-on-navy)">' + T('Internship credit|Can I apply? › Result: not yet, label', 'Not yet') + '</span><strong>' + T('Internship credit|Can I apply? › Result: not yet, heading start', 'Still needed:') + ' ' + esc(miss.join(', ')) + '.</strong><span style="color:var(--mist)">' + T('Internship credit|Can I apply? › Result: not yet, help', 'Not sure? Your academic advisor can check your record with you.') + '</span>'; }
   }
 
   function renderFairPanel() {
@@ -661,7 +662,6 @@ window.CI_SITE = function (CI_IN) {
      The same booker books meetings for employer partners, community partners and alumni on the inquiry page:
      there #bk-times has data-type="meeting", and the request goes in as a meeting. */
   var ADV = null, ADV_STATE = 'idle', ADV_DONE = null, ADV_SEL = { ts: null, topic: '', format: '' }, ADV_PER = 5;
-  var ADV_LEDE = 'Book a one-on-one with Industry Relations & Careers: resumes, portfolios, internship credit, job searches and offers.';
   var MEET_KINDS = ['employer', 'community', 'alumni'];
   /* Who books what: career advising is for students (and anyone signed out; not faculty); meetings for signed-in partners and alumni.
      (The server also lets Administrators book a meeting; the page shows them the advising booker only, so a page with
@@ -685,7 +685,7 @@ window.CI_SITE = function (CI_IN) {
     if (ADV_STATE === 'loading' || ADV_STATE === 'idle') { box.innerHTML = '<p class="muted" style="margin:0 0 10px;font-weight:600">' + TR('Messages|Advising › Loading times', 'Loading open times…') + '</p><div class="skel"><span></span><span></span><span></span></div>'; return; }
     if (ADV_STATE !== 'ok') {
       var bk = (ADV && ADV.backup) || CI.advisingBackup;
-      box.innerHTML = '<div class="callout"><div><span class="eyebrow">' + T('Career advising|Times unavailable › Label', 'Live times unavailable') + '</span><b>' + T('Career advising|Times unavailable › Heading', 'Book on Microsoft Bookings instead') + '</b><span class="muted">' + T('Career advising|Times unavailable › Text', 'Open times couldn’t load here right now.') + '</span></div>' + (bk ? '<a class="btn hot" href="' + esc(bk) + '" target="_blank" rel="noopener">' + T('Career advising|Times unavailable › Button', 'Open Bookings ↗') + '</a>' : '') + '</div>';
+      box.innerHTML = '<div class="callout"><div><span class="eyebrow">' + T('Career advising|Times unavailable › Label', 'Live times unavailable') + '</span><b>' + T('Career advising|Times unavailable › Heading', 'Book on Microsoft Bookings instead') + '</b><span class="muted">' + T('Career advising|Times unavailable › Text', 'Open times couldn’t load. You can still book on Microsoft Bookings.') + '</span></div>' + (bk ? '<a class="btn hot" href="' + esc(bk) + '" target="_blank" rel="noopener">' + T('Career advising|Times unavailable › Button', 'Open Bookings ↗') + '</a>' : '') + '</div>';
       var fm = $('#bk-form'); if (fm) (advType() === 'meeting' ? fm : fm.closest('.wrap')).hidden = true; // a meeting's form shares its section with the times
       return;
     }
@@ -700,7 +700,7 @@ window.CI_SITE = function (CI_IN) {
         return '<button class="slot" type="button" data-action="slot" data-id="' + s.ts + '" aria-pressed="' + on + '" ' + (s.open ? '' : 'disabled aria-label="' + esc(s.label) + ' unavailable"') + '>' + esc(s.label) + '</button>';
       }).join('') + '</div>';
     }).join('') + '</div></div>';
-    if (!any) html += '<p class="muted" style="margin:14px 0 0">' + fill(TR('Career advising|Step 1 › No open times', 'No open times in the next {days} days. Check back soon.'), { days: ADV.window || 14 }) + (ADV.backup ? ' <a class="link" href="' + esc(ADV.backup) + '" target="_blank" rel="noopener">' + T('Career advising|Step 1 › No open times, Bookings link', 'Try Microsoft Bookings ↗') + '</a>' : '') + '</p>';
+    if (!any) html += '<p class="muted" style="margin:14px 0 0">' + fill(TR('Career advising|Step 1 › No open times', 'No open times in the next {days} days. Check back in a few days, or try Microsoft Bookings.'), { days: ADV.window || 14 }) + (ADV.backup ? ' <a class="link" href="' + esc(ADV.backup) + '" target="_blank" rel="noopener">' + T('Career advising|Step 1 › No open times, Bookings link', 'Try Microsoft Bookings ↗') + '</a>' : '') + '</p>';
     else html += '<p class="small muted" style="margin:14px 0 0">' + (ADV.length || 30) + (ADV.type === 'meeting' ? '-minute meetings with ' : '-minute appointments with ') + esc(ADV.adviser || 'Industry Relations') + '. Times are Central. Book at least ' + (ADV.lead || 24) + ' hours ahead.</p>';
     box.innerHTML = html;
     var tp = $('#bk-topics');
@@ -856,8 +856,8 @@ window.CI_SITE = function (CI_IN) {
       skillsTip: 'SolidWorks, Rhino and KeyShot next to sketching, model making and CMF',
       ex: [
         ['OK', [['x', 'Designed a desk organizer for students'], ['', '.']], 'Says what you did, but not why it mattered.'],
-        ['Better', [['x', 'Designed and manufactured a modular desk caddy for dorm rooms'], ['', ', '], ['y', 'selling 38 of 40 units at a studio sale day'], ['', '.']], 'Adds the result, so the reader knows it mattered.'],
-        ['Best', [['x', 'Designed and manufactured a modular desk caddy for dorm rooms'], ['', ', '], ['y', 'selling 38 of 40 units at a studio sale day'], ['', ', '], ['z', 'by surveying 30 students, prototyping 3 versions and thermoforming trays for CNC-milled birch bases'], ['', '.']], 'Adds how you did it, so the reader sees your process and skills.']
+        ['Better', [['x', 'Designed and manufactured a modular desk caddy for residence hall rooms'], ['', ', '], ['y', 'selling 38 of 40 units at a studio sale day'], ['', '.']], 'Adds the result, so the reader knows it mattered.'],
+        ['Best', [['x', 'Designed and manufactured a modular desk caddy for residence hall rooms'], ['', ', '], ['y', 'selling 38 of 40 units at a studio sale day'], ['', ', '], ['z', 'by surveying 30 students, prototyping 3 versions and thermoforming trays for CNC-milled birch bases'], ['', '.']], 'Adds how you did it, so the reader sees your process and skills.']
       ],
       pdf: true
     })),
@@ -884,7 +884,7 @@ window.CI_SITE = function (CI_IN) {
       ex: [
         ['OK', [['x', 'Designed packaging for a local bakery'], ['', '.']], 'Says what you did, but not why it mattered.'],
         ['Better', [['x', 'Designed the identity and packaging for a local bakery'], ['', ', '], ['y', 'helping lift weekend sales of packaged loaves 25%'], ['', '.']], 'Adds the result, so the reader knows it mattered.'],
-        ['Best', [['x', 'Designed the identity and packaging for a local bakery'], ['', ', '], ['y', 'helping lift weekend sales of packaged loaves 25%'], ['', ', '], ['z', 'by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the staff use in-house'], ['', '.']], 'Adds how you did it, so the reader sees your process and skills.']
+        ['Best', [['x', 'Designed the identity and packaging for a local bakery'], ['', ', '], ['y', 'helping lift weekend sales of packaged loaves 25%'], ['', ', '], ['z', 'by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the client uses in-house'], ['', '.']], 'Adds how you did it, so the reader sees your process and skills.']
       ]
     }))
   };
@@ -981,9 +981,9 @@ window.CI_SITE = function (CI_IN) {
     var input = $('#home-find'); if (!input) return;
     clearTimeout(typeT); typeT = null; typeGo = null;
     if (typeIO) { typeIO.disconnect(); typeIO = null; }
-    if (TR('Home|Hero › Finder placeholder', 'Try “credit”') !== 'Try “credit”') return; // staff's own wording (home.js) stays as it is
-    if (RM) { input.placeholder = 'Try “credit”, “portfolio” or “sponsor”'; return; }
-    var phrases = ['Try “internship credit”', 'Try “portfolio review”', 'Try “sponsor a studio”', 'Try “career fair”', 'Try “post a job”'];
+    if (TR('Home|Hero › Finder placeholder', 'Try “internship credit” or “portfolio”') !== 'Try “internship credit” or “portfolio”') return; // staff's own wording (home.js) stays as it is
+    if (RM) return; // with motion off, the default placeholder (home.js) stays as it is
+    var phrases = ['Try “internship credit”', 'Try “portfolio review”', 'Try “sponsor a studio”', 'Try “career fair”', 'Try “post a role”'];
     var pi = 0, ci = 0, del = false, seen = true;
     function step() {
       typeT = null;
@@ -1596,7 +1596,7 @@ window.CI_SITE = function (CI_IN) {
       '<h2 id="dr-title">' + esc(j.title) + '</h2><p style="margin:0;font-size:19px">' + esc([j.company, j.location].filter(Boolean).join(' · ')) + '</p>' +
       '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' +
       (j.note ? '<p style="margin:0;padding:14px;background:var(--tint);color:var(--on-bright)"><b>Note:</b> ' + esc(j.note) + '</p>' : '') +
-      (intern ? '<p class="muted" style="margin:0">' + T('Open roles|Job details › Internship credit note', 'Internships may count for course credit: up to 4 credit hours, graded S/U, with a faculty supervisor. Submit your proposal before you start.') + '</p>' : '') +
+      (intern ? '<p class="muted" style="margin:0">' + T('Open roles|Job details › Internship credit note', 'This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See <a href="#credit">Internships for Credit</a>.') + '</p>' : '') +
       '<p class="small muted" style="margin:0">' + T('Open roles|Job details › Disclaimer', 'Listings can close without notice. Confirm dates, pay and eligibility on the employer’s site.') + '</p>' +
       '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:auto">' + (j.link ? '<a class="btn hot" href="' + esc(safeUrl(j.link)) + '" target="_blank" rel="noopener">View posting ↗</a>' : '') + '<button class="btn" type="button" data-action="save" data-id="' + id + '" aria-pressed="' + saved + '">' + (saved ? 'Saved' : 'Save role') + '</button>' + (ME && ME.canTrack ? trackBtn(j, id) : '') + (intern ? '<a class="btn" href="#credit" data-action="close-drawer">Credit steps ' + ARR + '</a>' : '') + '</div>';
     var d = $('#drawer'); d.hidden = false; document.body.style.overflow = 'hidden';
@@ -1675,7 +1675,7 @@ window.CI_SITE = function (CI_IN) {
     'portfolio.head': ['Portfolio|Page label', 'Portfolio|Intro'], 'portfolio.guide': ['Portfolio|Page by page', 'Portfolio guide|'], 'portfolio.students': ['Portfolio|Student portfolios'], 'portfolio.feedback': ['Portfolio|Get feedback'],
     'resume.head': ['Resume|Page label', 'Resume|Intro'], 'resume.guide': ['Resume|Section by section', 'Resume guide|'], 'resume.feedback': ['Resume|Get feedback'],
     'advising.head': ['Career advising|Page label', 'Career advising|Intro'], 'advising.times': ['Career advising|Step 1', 'Career advising|Request sent', 'Career advising|Times unavailable', 'Career advising|For partners', 'Career advising|For faculty'], 'advising.form': ['Career advising|Step 2', 'Career advising|Form'],
-    'pathways.head': ['Pathways|Page label', 'Pathways|Intro'], 'pathways.ladder': ['Pathways|How titles grow', 'Pathways|Search'], 'pathways.programs': ['Pathways|Industries', 'Pathways|Search › Nothing'], 'pathways.strip': ['Pathways|Partner names strip'], 'pathways.buttons': ['Pathways|Buttons'],
+    'pathways.head': ['Pathways|Page label', 'Pathways|Intro'], 'pathways.ladder': ['Pathways|How titles grow', 'Pathways|Search'], 'pathways.programs': ['Pathways|Industries', 'Pathways|Search › Nothing'], 'pathways.strip': ['Pathways|Partner names strip'], 'pathways.buttons': ['Pathways|Considering Illinois design?', 'Pathways|Buttons'],
     'partners.head': ['Partner with us|Page label', 'Partner with us|Intro'], 'partners.ways': ['Partner with us|Every way in, by time'], 'partners.studios': ['Partner with us|Sponsored studios'], 'partners.levels': ['Partner with us|Partnership levels'],
     'contact.head': ['Contact|Page label', 'Contact|Intro'], 'contact.form': ['Contact|Sent', 'Contact|Write to us', 'Contact|Form', 'Contact|For students', 'Contact|For faculty'], 'contact.meeting': ['Contact|Meeting'],
     'expo.head': ['Illinois Design Expo|Page label', 'Illinois Design Expo|Intro'], 'expo.banner': ['Illinois Design Expo|Banner', 'Illinois Design Expo|At a glance'], 'expo.day': ['Illinois Design Expo|How it runs'],

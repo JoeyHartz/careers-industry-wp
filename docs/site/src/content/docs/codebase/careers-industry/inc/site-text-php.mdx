@@ -172,8 +172,8 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
 **Related.** Called by [`ci_text_clean`](#fn-ci_text_clean) and [`ci_gl_allowed_html`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_allowed_html).
 </Function>
 
-<Function file="careers-industry/inc/site-text.php" name="ci_text_plain" hash="b4612f84c9">
-<Summary>Turns wording into plain text: it removes every tag, including tags hidden as HTML entities, and drops any `<` or `>` left.</Summary>
+<Function file="careers-industry/inc/site-text.php" name="ci_text_plain" hash="d7ff8d590f">
+<Summary>Turns wording into plain text: a line break becomes a space, then it removes every tag, including tags hidden as HTML entities, and drops any `<` or `>` left.</Summary>
 
 **When it runs.** [`ci_text_clean`](#fn-ci_text_clean) calls it for every string of a field that doesn't take HTML.
 
@@ -181,12 +181,13 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
 
 <Walkthrough file="careers-industry/inc/site-text.php" name="ci_text_plain">
   <Step lines="1">The name and the value.</Step>
-  <Step lines="2">Removes each `script` or `style` element with everything inside it, so their code doesn't stay behind as words.</Step>
-  <Step lines="3-9">Up to five times: decode the entities (so `&lt;b&gt;` becomes `<b>`), then remove the tags with `strip_tags`. It stops early once a round changes nothing. Repeating it catches a tag encoded more than once.</Step>
-  <Step lines="10-11">Removes every `<` and `>` still there, then hands back the result.</Step>
+  <Step lines="2">A line break, `<br>`, `<br/>` or `<br />` in any capitals, becomes one space, taking any spaces or tabs around it with it. Wording saved while its field took HTML, like a heading saved as `The path,<br><i>year by year.</i>`, then reads "The path, year by year." instead of running the words together.</Step>
+  <Step lines="3">Removes each `script` or `style` element with everything inside it, so their code doesn't stay behind as words.</Step>
+  <Step lines="4-10">Up to five times: decode the entities (so `&lt;b&gt;` becomes `<b>`), then remove the tags with `strip_tags`. It stops early once a round changes nothing. Repeating it catches a tag encoded more than once.</Step>
+  <Step lines="11-12">Removes every `<` and `>` still there, then hands back the result.</Step>
 </Walkthrough>
 
-**If you changed this.** `site.js` draws wording as HTML, so this is what stops plain wording from adding a tag to the page. A plain field can never hold `<` or `>`: `x < 3` is saved as `x  3`. Entities are saved decoded, so `&amp;` typed into a plain field is saved as `&`.
+**If you changed this.** `site.js` draws wording as HTML, so this is what stops plain wording from adding a tag to the page. A plain field can never hold `<` or `>`: `x < 3` is saved as `x  3`. Entities are saved decoded, so `&amp;` typed into a plain field is saved as `&`. A line break is a space, the same as [`plain`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-plain) in `site.js` does, so a page and the block editor show the same words.
 
 **Related.** Called by [`ci_text_clean`](#fn-ci_text_clean).
 </Function>

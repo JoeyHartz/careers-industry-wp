@@ -13167,6 +13167,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
 - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+- `careers-industry/inc/convert-sections.php#ci_conv_pathways_admit`
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
 
 ## `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
@@ -13174,6 +13175,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/inc/convert.php#ci_conv_generators`
 
 ## `careers-industry/inc/convert-sections.php#ci_conv_paras`
+
+- `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+
+## `careers-industry/inc/convert-sections.php#ci_conv_pathways_admit`
 
 - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
 
@@ -13243,6 +13248,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/inc/convert-features.php#ci_b_split_x`
 - `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
 - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+- `careers-industry/inc/convert-sections.php#ci_conv_pathways_admit`
 - `careers-industry/inc/convert-sections.php#ci_conv_tiles`
 - `careers-industry/inc/convert.php#ci_b_split`
 - `careers-industry/inc/convert.php#ci_conv_head`
@@ -13258,6 +13264,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/inc/convert-features.php#ci_b_split_x`
 - `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
 - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
+- `careers-industry/inc/convert-sections.php#ci_conv_pathways_admit`
 - `careers-industry/inc/convert-sections.php#ci_conv_tiles`
 - `careers-industry/inc/convert.php#ci_b_split`
 - `careers-industry/inc/expo-pages.php#ci_expo_recap`
@@ -13277,6 +13284,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/inc/convert-features.php#ci_conv_feature_generators`
 - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
 - `careers-industry/inc/convert-sections.php#ci_conv_paras`
+- `careers-industry/inc/convert-sections.php#ci_conv_pathways_admit`
 - `careers-industry/inc/convert.php#ci_b_details`
 - `careers-industry/inc/convert.php#ci_b_split`
 - `careers-industry/inc/convert.php#ci_conv_head`

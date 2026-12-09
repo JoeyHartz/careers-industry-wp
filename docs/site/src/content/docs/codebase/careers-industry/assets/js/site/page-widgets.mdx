@@ -171,7 +171,7 @@ Read [The job feed and accounts](/codebase/careers-industry/assets/js/site/jobs-
 **Related.** Called by [`renderJobs`](#fn-window-CI_SITE-renderJobs).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderJobs" hash="226a8492c7">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderJobs" hash="f713518ff6">
 <Summary>Draws the job board: the status line, the count, this page of roles that pass the filters, and the pager.</Summary>
 
 **When it runs.** From [`onFeed`](#fn-window-CI_SITE-onFeed) when the feed arrives, from [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), and again when a filter chip, a page button or the page size changes, when "Saved only" is ticked, when a role is saved or unsaved with "Saved only" on, and 150 milliseconds after typing in the search box stops.
@@ -201,7 +201,7 @@ Read [The job feed and accounts](/codebase/careers-industry/assets/js/site/jobs-
   <Step lines="20">The bookmark button (`data-action="save"`). `aria-pressed` and its label say whether it is saved.</Step>
   <Step lines="21">The Details button.</Step>
   <Step lines="22">"View posting ↗", when the role has a safe link, opening in a new tab.</Step>
-  <Step lines="23">No roles: "No saved roles yet." when "Saved only" is on and nothing is saved; otherwise "No positions match these filters right now." Both are editable.</Step>
+  <Step lines="23">No roles: "No saved roles yet." when "Saved only" is on and nothing is saved; otherwise "No roles match these filters." Both are editable.</Step>
   <Step lines="24">The pager. Not on the page: it stops.</Step>
   <Step lines="25">It is hidden when there are no roles.</Step>
   <Step lines="26">And then there is nothing more to draw.</Step>
@@ -260,7 +260,7 @@ Read [The job feed and accounts](/codebase/careers-industry/assets/js/site/jobs-
 **Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`renderJobs`](#fn-window-CI_SITE-renderJobs) and [`updateHomeJobs`](#fn-window-CI_SITE-updateHomeJobs).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderElig" hash="db492cc12b">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderElig" hash="5980e62f5d">
 <Summary>Shows the internship credit check's answer: "Looks good", or "Not yet" with what's still needed.</Summary>
 
 **When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), and each time one of the check's three boxes (`[data-elig]`) changes.
@@ -272,8 +272,8 @@ Read [The job feed and accounts](/codebase/careers-industry/assets/js/site/jobs-
   <Step lines="2">No answer box: it stops.</Step>
   <Step lines="3">The three requirements, as words: 30+ credits, a 3.3 GPA, time before the final semester.</Step>
   <Step lines="4">Those not ticked.</Step>
-  <Step lines="5">None missing: "Looks good", the next step, and a "Talk it through" link to advising.</Step>
-  <Step lines="6">Otherwise "Not yet", "Still needed:" and the missing ones, escaped, and a note that an advisor can check.</Step>
+  <Step lines="5">None missing: "Looks good", the next step, and a "Book career advising" link to advising.</Step>
+  <Step lines="6">Otherwise "Not yet", "Still needed:" and the missing ones, escaped, and a note that your academic advisor can check your record.</Step>
   <Step lines="7">The end of the function.</Step>
 </Walkthrough>
 

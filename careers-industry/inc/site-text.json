@@ -443,6 +443,7 @@
    "Pathways|Partner names strip"
   ],
   "pathways.buttons": [
+   "Pathways|Considering Illinois design?",
    "Pathways|Buttons"
   ],
   "partners.head": [
@@ -601,7 +602,7 @@
     "Community collaborations",
     "Corporate partnerships",
     "Exchange programs",
-    "Exhibitions & expositions",
+    "Exhibitions and expositions",
     "Fellowships",
     "Lab or studio work",
     "Student organizations",
@@ -729,42 +730,42 @@
    "d": [
     [
      "First year",
-     "Look around.",
-     "Meet FAA Career Services or your program’s career liaison. Learn what designers actually do, and what you want to try first.",
+     "Explore.",
+     "Book a career advising appointment to talk through your interests. See what designers do day to day on Pathways, and go to a guest speaker talk.",
      "Book advising",
      "advising",
      "Yr 1"
     ],
     [
      "Second year",
-     "Build the book.",
-     "Discipline-specific portfolio and resume guidance, then a Portfolio Review Night with faculty and working designers.",
+     "Build your portfolio.",
+     "Use the portfolio and resume guides for your program, then get feedback at a portfolio review with faculty and working designers.",
      "Portfolio guidance",
      "portfolio",
      "Yr 2"
     ],
     [
      "Third year",
-     "Go work somewhere.",
-     "Land an internship and turn it into course credit: up to 4 credit hours, graded S/U, with a faculty supervisor.",
+     "Get an internship.",
+     "Find one on the job board, and earn up to 4 credit hours for it with a faculty supervisor.",
      "Credit steps",
      "credit",
      "Yr 3"
     ],
     [
      "Fourth year",
-     "Meet everyone.",
-     "The FAA Spring Career & Internship Fair, the Illinois Design Expo in Chicago, and a job board refreshed every weekday.",
+     "Meet employers.",
+     "Go to the FAA Spring Career & Internship Fair and the Illinois Design Expo in Chicago, and check the job board, updated every weekday.",
      "Open roles",
      "jobs",
      "Yr 4"
     ],
     [
      "After Illinois",
-     "Come back.",
-     "Mentor students, sit on a panel, review portfolios, and hire the next class.",
-     "Stay connected",
-     "contact",
+     "Stay involved.",
+     "Send us an update, review portfolios, speak on a panel, mentor students or hire new graduates.",
+     "Ways to help",
+     "alumni",
      "Alum"
     ]
    ],
@@ -796,12 +797,12 @@
      "Student"
     ],
     [
-     "Prepare for the career fair",
+     "Prepare for a career fair",
      "events",
      "Student"
     ],
     [
-     "Book a portfolio review",
+     "Book a one-on-one portfolio review",
      "advising",
      "Student"
     ],
@@ -811,7 +812,7 @@
      "Student"
     ],
     [
-     "Resume guide",
+     "Improve my resume",
      "resume",
      "Student"
     ],
@@ -826,7 +827,7 @@
      "Anyone"
     ],
     [
-     "Post a job or internship",
+     "Post a role",
      "contact",
      "Partner",
      "Recruiting"
@@ -854,7 +855,7 @@
      "Mentoring (alumni)"
     ],
     [
-     "Illinois Design Expo in Chicago",
+     "Learn about the Illinois Design Expo",
      "expo",
      "Anyone"
     ],
@@ -874,7 +875,7 @@
      "Student"
     ],
     [
-     "Get my portfolio reviewed",
+     "Find a portfolio review night",
      "reviews",
      "Student"
     ],
@@ -884,17 +885,17 @@
      "Partner"
     ],
     [
-     "Partner as a nonprofit",
+     "Host an intern at a nonprofit",
      "community",
      "Partner"
     ],
     [
-     "Give back as an alum",
+     "Send an alumni update",
      "alumni",
      "Alumni"
     ],
     [
-     "Talk to Industry Relations",
+     "Contact Industry Relations",
      "contact",
      "Anyone"
     ]
@@ -972,7 +973,7 @@
   },
   {
    "k": "Home|Hero › Finder placeholder",
-   "d": "Try “credit”"
+   "d": "Try “internship credit” or “portfolio”"
   },
   {
    "k": "Home|Hero › Eyebrow",
@@ -980,19 +981,19 @@
   },
   {
    "k": "Home|Hero › Headline, line 1",
-   "d": "Getting hired"
+   "d": "Your design"
   },
   {
    "k": "Home|Hero › Headline, line 2",
-   "d": "in design,"
+   "d": "career,"
   },
   {
    "k": "Home|Hero › Headline, line 3",
-   "d": "demystified."
+   "d": "step by step."
   },
   {
    "k": "Home|Hero › Intro",
-   "d": "Portfolios, resumes, internships and interviews, explained step by step. Know what employers look for, what to do next, and be ready when the right opportunity opens."
+   "d": "Guides, advising and events to help Industrial Design and Graphic Design students find internships and jobs. Employers, community partners and alumni can work with students here too."
   },
   {
    "k": "Home|This week › Jobs tile link",
@@ -1008,11 +1009,11 @@
   },
   {
    "k": "Home|This week › Calendar tile when empty",
-   "d": "New dates coming soon."
+   "d": "No events scheduled yet."
   },
   {
    "k": "Home|This week › Calendar tile when empty, detail",
-   "d": "Workshops, reviews and fairs are added through the year."
+   "d": "Workshops, portfolio reviews and fairs are added through the year."
   },
   {
    "k": "Home|This week › Expo tile label",
@@ -1024,11 +1025,11 @@
   },
   {
    "k": "Home|This week › Expo tile text",
-   "d": "Employer fair by day, reception by evening. Date [TBA]."
+   "d": "A daytime employer fair and an evening reception. Date to be announced."
   },
   {
    "k": "Home|This week › Expo tile link",
-   "d": "Get involved"
+   "d": "About the Expo"
   },
   {
    "k": "Home|Partner names strip label",
@@ -1040,7 +1041,7 @@
   },
   {
    "k": "Home|The path, year by year › Heading",
-   "d": "The path,<br><i>year by year.</i>"
+   "d": "Your path, year by year"
   },
   {
    "k": "Home|For partners › Eyebrow",
@@ -1048,7 +1049,7 @@
   },
   {
    "k": "Home|For partners › Heading",
-   "d": "Start small.<br><b>Stay for years.</b>"
+   "d": "Ways to work with our students"
   },
   {
    "k": "Home|Dates › Eyebrow",
@@ -1056,11 +1057,11 @@
   },
   {
    "k": "Home|Dates › Heading",
-   "d": "Mark the <i>dates.</i>"
+   "d": "Upcoming dates"
   },
   {
    "k": "Home|Dates › When there are no dates",
-   "d": "New dates are added through the year."
+   "d": "No dates scheduled yet. New ones are added through the year."
   },
   {
    "k": "Home|Dates › Calendar link",
@@ -1068,7 +1069,7 @@
   },
   {
    "k": "Home|Start here › Heading",
-   "d": "Start <i>here.</i>"
+   "d": "Where to start"
   },
   {
    "k": "Home|Start here › Button 1",
@@ -1080,7 +1081,7 @@
   },
   {
    "k": "Home|Start here › Button 3",
-   "d": "Ask a question"
+   "d": "Contact Industry Relations"
   },
   {
    "k": "Open roles|Page label",
@@ -1088,23 +1089,27 @@
   },
   {
    "k": "Open roles|Intro",
-   "d": "Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. Checked every weekday morning; each listing links straight to the employer or the board it came from."
+   "d": "Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. The list is updated every weekday morning. Each listing links to the employer’s posting or the job board it came from."
+  },
+  {
+   "k": "Open roles|Intro, second paragraph",
+   "d": "Entry-level design roles are competitive. Apply widely, and search for every version of the title you want."
   },
   {
    "k": "Open roles|Filters › Program",
-   "d": "PROGRAM"
+   "d": "Program"
   },
   {
    "k": "Open roles|Filters › Type",
-   "d": "TYPE"
+   "d": "Type"
   },
   {
    "k": "Open roles|Filters › Where",
-   "d": "WHERE"
+   "d": "Location"
   },
   {
    "k": "Open roles|Filters › Search",
-   "d": "SEARCH"
+   "d": "Search"
   },
   {
    "k": "Open roles|Filters › Search placeholder",
@@ -1116,7 +1121,7 @@
   },
   {
    "k": "Open roles|Disclaimer",
-   "d": "Listings are gathered by an automated search and can close without notice. Confirm dates, pay and eligibility on the employer’s site. For roles outside the US, check visa and work-authorization requirements with the employer and with Illinois International before applying."
+   "d": "Listings come from an automated search and can close without notice. Check dates, pay and eligibility on the employer’s site. International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position. For roles outside the US, also check visa requirements with the employer."
   },
   {
    "k": "Internship credit|Questions",
@@ -1144,6 +1149,10 @@
     [
      "Does my program have its own requirements?",
      "It may. Programs can add internal procedures and use their own rubrics alongside these school-wide steps."
+    ],
+    [
+     "I’m an international student. What do I need to know?",
+     "Check your work authorization (CPT or OPT) with Illinois International before you accept a position."
     ]
    ],
    "m": [
@@ -1184,7 +1193,7 @@
     {
      "v": "S/U",
      "t": "Grade mode",
-     "d": "Satisfactory / Unsatisfactory only."
+     "d": "Graded Satisfactory or Unsatisfactory (S/U) only, not a letter grade."
     },
     {
      "v": "10 days",
@@ -1229,8 +1238,8 @@
      "Use the Undergraduate or Graduate Internship Study Form."
     ],
     [
-     "Complete & report",
-     "Before the next semester starts, your supervisor files a brief report based on the partner’s evaluation."
+     "Finish and report",
+     "Before the next semester starts, your faculty supervisor files a short report based on your partner’s evaluation."
     ]
    ],
    "m": [
@@ -1244,11 +1253,11 @@
   },
   {
    "k": "Internship credit|Intro",
-   "d": "Earn academic credit for learning outside the curriculum through an external partner or sponsor, such as an internship, commission, fellowship or exhibition. Your program’s faculty decide whether an activity qualifies."
+   "d": "Earn course credit for work with an outside partner or sponsor, such as an internship, commission, fellowship or exhibition. Faculty in your program decide whether an activity qualifies."
   },
   {
    "k": "Internship credit|At a glance › Heading",
-   "d": "At a <i>glance</i>"
+   "d": "Requirements at a glance"
   },
   {
    "k": "Internship credit|Can I apply? › Checkbox 1",
@@ -1264,11 +1273,11 @@
   },
   {
    "k": "Internship credit|Can I apply? › Heading",
-   "d": "Can I <i>apply?</i>"
+   "d": "Can I apply?"
   },
   {
    "k": "Internship credit|How to apply › Heading",
-   "d": "How to <i>apply</i>"
+   "d": "How to apply"
   },
   {
    "k": "Internship credit|How to apply › Forms text",
@@ -1292,7 +1301,7 @@
   },
   {
    "k": "Internship credit|What can count › Heading",
-   "d": "What can <i>count</i>"
+   "d": "What can count"
   },
   {
    "k": "Internship credit|Questions › Heading",
@@ -1372,11 +1381,11 @@
   },
   {
    "k": "Portfolio|Intro",
-   "d": "Build a portfolio project by project, with guidance for your program, then bring it in for review."
+   "d": "Build your portfolio one project at a time, with examples for your program, then get feedback at a portfolio review."
   },
   {
    "k": "Portfolio|Page by page › Heading",
-   "d": "Page by <i>page</i>"
+   "d": "Your portfolio, page by page"
   },
   {
    "k": "Portfolio|Page by page › Intro",
@@ -1384,11 +1393,11 @@
   },
   {
    "k": "Portfolio|Student portfolios › Heading",
-   "d": "Student <i>portfolios</i>"
+   "d": "Student portfolios"
   },
   {
    "k": "Portfolio|Student portfolios › Intro",
-   "d": "Portfolios from recent graduates, shared with their permission. Filter by major, then open one to see how they told the story of their work."
+   "d": "Portfolios from recent graduates, shared with their permission. Filter by major, then open one to see how each designer presents their process."
   },
   {
    "k": "Portfolio|Student portfolios › All filter",
@@ -1396,15 +1405,15 @@
   },
   {
    "k": "Portfolio|Get feedback › Heading",
-   "d": "Get <i>feedback</i>"
+   "d": "Get feedback"
   },
   {
    "k": "Portfolio|Get feedback › Promo heading",
-   "d": "Get eyes on <i>your work.</i>"
+   "d": "Get feedback on your portfolio"
   },
   {
    "k": "Portfolio|Get feedback › Promo text",
-   "d": "Next Portfolio Review Night: Wednesday, Jan 27, 6–8 pm, Art &amp; Design Building Room 302. Or book a 30-minute one-on-one."
+   "d": "Bring your portfolio to a portfolio review night with faculty and visiting designers, or book a 30-minute one-on-one review."
   },
   {
    "k": "Portfolio|Get feedback › Promo button",
@@ -1412,7 +1421,7 @@
   },
   {
    "k": "Portfolio|Get feedback › Resume note",
-   "d": "Your resume travels with your portfolio."
+   "d": "Employers read your resume and portfolio together."
   },
   {
    "k": "Portfolio|Get feedback › Resume link",
@@ -1424,27 +1433,27 @@
   },
   {
    "k": "Resume|Intro",
-   "d": "Build a design resume section by section with the workshop template, then bring it in for feedback."
+   "d": "Build your design resume one section at a time with the workshop template, then get feedback on it."
   },
   {
    "k": "Resume|Section by section › Heading",
-   "d": "Section by <i>section</i>"
+   "d": "Your resume, section by section"
   },
   {
    "k": "Resume|Section by section › Intro",
-   "d": "Get a start on your resume before you bring it in for feedback. Pick your program, then scroll through each section of the workshop template and watch the example fill in."
+   "d": "Pick your program, then scroll through each section of the workshop template. The example fills in as you go."
   },
   {
    "k": "Resume|Get feedback › Heading",
-   "d": "Get <i>feedback</i>"
+   "d": "Get feedback"
   },
   {
    "k": "Resume|Get feedback › Promo heading",
-   "d": "Get a <i>second look.</i>"
+   "d": "Get feedback on your resume"
   },
   {
    "k": "Resume|Get feedback › Promo text",
-   "d": "Bring your resume and portfolio to the next Portfolio Review Night: Wednesday, Jan 27, 6–8 pm, Art &amp; Design Building Room 302. Or book a 30-minute one-on-one."
+   "d": "Bring your resume and portfolio to a portfolio review night, or book a 30-minute career advising appointment."
   },
   {
    "k": "Resume|Get feedback › Promo button",
@@ -1452,7 +1461,7 @@
   },
   {
    "k": "Resume|Get feedback › Portfolio note",
-   "d": "Your resume points to your portfolio."
+   "d": "Your resume should link to your portfolio."
   },
   {
    "k": "Resume|Get feedback › Portfolio link",
@@ -1464,11 +1473,11 @@
   },
   {
    "k": "Career advising|Intro",
-   "d": "Book a one-on-one with Industry Relations & Careers: resumes, portfolios, internship credit, job searches and offers."
+   "d": "Book a one-on-one appointment with Joey Hartz in Industry Relations & Careers to talk about your resume, portfolio, internship credit, job search or an offer."
   },
   {
    "k": "Career advising|For faculty › Label",
-   "d": "For students"
+   "d": "For faculty"
   },
   {
    "k": "Career advising|For faculty › Heading",
@@ -1476,11 +1485,11 @@
   },
   {
    "k": "Career advising|For faculty › Text",
-   "d": "Send your students here to book a one-on-one with Industry Relations & Careers."
+   "d": "Send students here to book a one-on-one appointment. To reach Industry Relations yourself, email jhartz4@illinois.edu."
   },
   {
    "k": "Career advising|For partners › Label",
-   "d": "For students"
+   "d": "For partners and alumni"
   },
   {
    "k": "Career advising|For partners › Heading",
@@ -1488,7 +1497,7 @@
   },
   {
    "k": "Career advising|For partners › Text",
-   "d": "Employer partners, community partners and alumni can book a meeting with Industry Relations instead."
+   "d": "Employers, community partners and alumni can book a meeting with Industry Relations instead."
   },
   {
    "k": "Career advising|For partners › Button",
@@ -1496,7 +1505,7 @@
   },
   {
    "k": "Career advising|Request sent › Heading",
-   "d": "Request <i>sent.</i>"
+   "d": "Request sent"
   },
   {
    "k": "Career advising|Request sent › Not confirmed yet",
@@ -1504,7 +1513,7 @@
   },
   {
    "k": "Career advising|Request sent › What happens next",
-   "d": "You’ll get a calendar invite at your illinois.edu email once it is, usually within a business day."
+   "d": "You’ll get a calendar invite at your illinois.edu email when it’s confirmed, usually within one business day."
   },
   {
    "k": "Career advising|Step 1 › Eyebrow",
@@ -1512,7 +1521,7 @@
   },
   {
    "k": "Career advising|Step 1 › Heading",
-   "d": "Pick a <i>time</i>"
+   "d": "Pick a time"
   },
   {
    "k": "Career advising|Step 2 › Eyebrow",
@@ -1520,7 +1529,7 @@
   },
   {
    "k": "Career advising|Step 2 › Heading",
-   "d": "About <i>you</i>"
+   "d": "Tell us about you"
   },
   {
    "k": "Career advising|Form › Major choices",
@@ -1554,7 +1563,7 @@
   },
   {
    "k": "Career advising|Form › Notes hint",
-   "d": "Links to your portfolio or resume are welcome."
+   "d": "Add links to your portfolio or resume if you’d like feedback on them."
   },
   {
    "k": "Career advising|Form › Button",
@@ -1562,15 +1571,15 @@
   },
   {
    "k": "Career advising|Form › Note under the button",
-   "d": "Your time is held while it’s confirmed. You’ll get an email right away, then a calendar invite once it’s confirmed."
+   "d": "We’ll hold this time for you. You’ll get an email now, and a calendar invite once it’s confirmed."
   },
   {
    "k": "Pathways|Page label",
-   "d": "Everyone"
+   "d": "For students, families and employers"
   },
   {
    "k": "Pathways|Intro",
-   "d": "Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want."
+   "d": "Roles and industries that Graphic Design and Industrial Design graduates work in. Entry-level design roles are competitive. Apply widely, and search for every version of the title you want."
   },
   {
    "k": "Pathways|How titles grow",
@@ -1588,7 +1597,7 @@
   },
   {
    "k": "Pathways|How titles grow › Eyebrow",
-   "d": "How titles grow"
+   "d": "How job titles change as you advance"
   },
   {
    "k": "Pathways|Search › Label",
@@ -1600,11 +1609,11 @@
   },
   {
    "k": "Pathways|Interests › Nothing ticked yet",
-   "d": "Tick the Pathways and Industries you’re interested in."
+   "d": "Select the roles and industries you’re interested in."
   },
   {
    "k": "Pathways|Industries › Text after the program name",
-   "d": " graduates work across almost every industry. A few of the places your work could live:"
+   "d": " graduates work in many industries, including:"
   },
   {
    "k": "Pathways|Interests › Link to the other program",
@@ -1623,16 +1632,32 @@
    "d": "Students and alumni have joined"
   },
   {
+   "k": "Pathways|Considering Illinois design? › Button link",
+   "d": "https://art.illinois.edu/"
+  },
+  {
+   "k": "Pathways|Considering Illinois design? › Heading",
+   "d": "Considering Illinois design?"
+  },
+  {
+   "k": "Pathways|Considering Illinois design? › Text",
+   "d": "Industrial Design and Graphic Design students at Illinois work on sponsored studio projects, meet employers at the Illinois Design Expo in Chicago, and get career advising from their first year."
+  },
+  {
+   "k": "Pathways|Considering Illinois design? › Button",
+   "d": "Visit School of Art &amp; Design admissions"
+  },
+  {
    "k": "Pathways|Buttons › Students",
-   "d": "Students: open roles"
+   "d": "Browse open roles"
   },
   {
    "k": "Pathways|Buttons › Advising",
-   "d": "Talk through your options"
+   "d": "Book career advising"
   },
   {
    "k": "Pathways|Buttons › Employers",
-   "d": "Employers: recruit"
+   "d": "Recruit Illinois design students"
   },
   {
    "k": "Partner with us|Partnership levels",
@@ -4291,11 +4316,11 @@
   },
   {
    "k": "Open roles|No saved roles › Text",
-   "d": "Tap the bookmark on any role to keep it here."
+   "d": "Select the bookmark on any role to save it here."
   },
   {
    "k": "Open roles|No matches › Heading",
-   "d": "No positions match these filters right now."
+   "d": "No roles match these filters."
   },
   {
    "k": "Open roles|No matches › Text",
@@ -4327,7 +4352,7 @@
   },
   {
    "k": "Internship credit|Can I apply? › Result: yes, button",
-   "d": "Talk it through"
+   "d": "Book career advising"
   },
   {
    "k": "Internship credit|Can I apply? › Result: not yet, label",
@@ -4339,7 +4364,7 @@
   },
   {
    "k": "Internship credit|Can I apply? › Result: not yet, help",
-   "d": "Not sure? An advisor can check your record with you."
+   "d": "Not sure? Your academic advisor can check your record with you."
   },
   {
    "k": "Fairs & events|The spring fair › Student checklist",
@@ -4429,7 +4454,7 @@
   },
   {
    "k": "Career advising|Times unavailable › Text",
-   "d": "Open times couldn’t load here right now."
+   "d": "Open times couldn’t load. You can still book on Microsoft Bookings."
   },
   {
    "k": "Career advising|Times unavailable › Button",
@@ -4437,7 +4462,7 @@
   },
   {
    "k": "Career advising|Step 1 › No open times",
-   "d": "No open times in the next {days} days. Check back soon."
+   "d": "No open times in the next {days} days. Check back in a few days, or try Microsoft Bookings."
   },
   {
    "k": "Career advising|Step 1 › No open times, Bookings link",
@@ -4611,7 +4636,7 @@
       [
        [
         "x",
-        "Designed and manufactured a modular desk caddy for dorm rooms"
+        "Designed and manufactured a modular desk caddy for residence hall rooms"
        ],
        [
         "",
@@ -4633,7 +4658,7 @@
       [
        [
         "x",
-        "Designed and manufactured a modular desk caddy for dorm rooms"
+        "Designed and manufactured a modular desk caddy for residence hall rooms"
        ],
        [
         "",
@@ -4824,7 +4849,7 @@
        ],
        [
         "z",
-        "by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the staff use in-house"
+        "by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the client uses in-house"
        ],
        [
         "",
@@ -4850,7 +4875,7 @@
   },
   {
    "k": "Resume guide|Example resume › Phone",
-   "d": "(123) 456-7890"
+   "d": "123-456-7890"
   },
   {
    "k": "Resume guide|Example resume › Email",
@@ -4893,25 +4918,25 @@
    "d": [
     {
      "n": "Start",
-     "h": "Crafting an <i>effective</i> resume",
+     "h": "Writing your resume",
      "secs": [],
-     "lead": "A clear and concise story about you and your experiences.",
+     "lead": "A one-page summary of your experience that leads a reader to your portfolio.",
      "body": [
-      "<p>A design resume works alongside your portfolio. Its job is to get someone to open it.</p>",
-      "<p>Keep the layout clean and single-column, so applicant tracking systems and busy reviewers can read it. Show your craft through typography and spacing, not graphics.</p>",
+      "<p>A design resume works alongside your portfolio. Its main job is to get a reader to open your portfolio. Entry-level design roles are competitive, so tailor a version to each posting.</p>",
+      "<p>Keep the layout clean and single-column, so applicant tracking systems and busy reviewers can read it. Show your craft through typography and spacing instead of graphics.</p>",
       "<p class=\"muted\">Pick your program above. The example and the tips change to match.</p>"
      ]
     },
     {
      "n": "Introduce yourself",
-     "h": "Introducing <i>yourself</i>",
+     "h": "Your name and contact information",
      "secs": [
       "header"
      ],
      "body": [
-      "<p>Introduce yourself and your basic contact information: portfolio, phone number, email, LinkedIn.</p>",
+      "<p>Start with your name and contact information: portfolio, phone number, email and LinkedIn.</p>",
       "<p>Your portfolio is the most important link on the page. Put it first or set it apart. Behance, Cargo or Squarespace all work; make sure it opens and isn’t password-protected, or include the password.</p>",
-      "<p>Use a professional email, like your illinois.edu address. Don’t include personal sensitive information (address, age, gender, race, ethnicity, photo) or a personal statement.</p>"
+      "<p>Use a professional email, like your illinois.edu address. Leave out personal details (home address, age, gender, race, ethnicity, photo) and a personal statement.</p>"
      ],
      "ann": [
       [
@@ -4938,12 +4963,12 @@
     },
     {
      "n": "Education",
-     "h": "Education &amp; <i>certifications</i>",
+     "h": "Education &amp; certifications",
      "secs": [
       "education"
      ],
      "body": [
-      "<p>Use a clear, hierarchical layout that gives clear distinction to key information: the university, degree, and graduation date.[degrees: List your current degree first, then earlier ones.]</p>",
+      "<p>Make the university, degree and graduation date the easiest things to find.[degrees: List your current degree first, then earlier ones.]</p>",
       "<p>Only include your GPA if it is 3.5 or higher. Tailor your relevant courses to the job, for example {courseTip}.</p>",
       "<p>Add certifications you’ve earned, like {certTip}, plus minors and study abroad.</p>"
      ],
@@ -4980,12 +5005,12 @@
     },
     {
      "n": "Experience",
-     "h": "Professional <i>experience</i>",
+     "h": "Professional experience",
      "secs": [
       "experience"
      ],
      "body": [
-      "<p>Give clear distinction to your role, company name, dates, and responsibilities. Always <b>tailor your experiences</b> to the role you’re applying for.</p>",
+      "<p>Make your role, the company, the dates and what you did easy to tell apart. <b>Tailor this section</b> to each role you apply for.</p>",
       "<p>Start bullets with verbs designers use: {verbs}.</p>",
       "<p>Non-design jobs count: frame them around insight into people, deadlines and teamwork. List freelance work as “{freelance}”, naming clients in the bullets.</p>"
      ],
@@ -5018,7 +5043,7 @@
     },
     {
      "n": "Quantify impact",
-     "h": "Show your <i>impact</i>",
+     "h": "Show your impact",
      "secs": [
       "experience"
      ],
@@ -5031,7 +5056,7 @@
     },
     {
      "n": "Projects & research",
-     "h": "Projects &amp; <i>research</i>",
+     "h": "Projects &amp; research",
      "secs": [
       "projects",
       "publications",
@@ -5072,13 +5097,13 @@
     },
     {
      "n": "Awards",
-     "h": "<i>Awards</i>",
+     "h": "Awards",
      "secs": [
       "awards"
      ],
      "body": [
-      "<p>Awards, whether design or collegiate-level academic, distinguish you and showcase accomplishments. For {label}, think {awardsTip}.</p>",
-      "<p>Shortlisted, finalist and “selected for” all count. Don’t include awards from before college to fill space. Less can be more.</p>"
+      "<p>List design awards and college academic awards. For {label}, that could be {awardsTip}.</p>",
+      "<p>Shortlisted, finalist and “selected for” all count. Leave out awards from before college. A short list is fine.</p>"
      ],
      "ann": [
       [
@@ -5101,14 +5126,14 @@
     },
     {
      "n": "Skills",
-     "h": "<i>Skills</i>",
+     "h": "Skills",
      "secs": [
       "skills"
      ],
      "body": [
-      "<p>Your skills are the keywords that make the applicant tracking system (ATS) happy, and show at a glance what you can do. Group them by category, with both hard and soft skills: {skillsTip}.</p>",
+      "<p>Your skills are the keywords that applicant tracking systems (ATS) search for, and they show a reader what you can do. Group them by category, with both hard and soft skills: {skillsTip}.</p>",
       "<p>Use the exact tool names from the job posting, like “Adobe Illustrator,” not “Adobe.”</p>",
-      "<p><b>Never rank or assess your skills.</b> Skill bars and star ratings are common on designer resumes, take up space, and tell the reader nothing.</p>"
+      "<p><b>Don’t rate your skills.</b> Skill bars and star ratings take up space and don’t tell the reader what you can do.</p>"
      ],
      "ann": [
       [
@@ -5123,12 +5148,12 @@
     },
     {
      "n": "Leadership & volunteer",
-     "h": "Leadership &amp; <i>volunteer</i>",
+     "h": "Leadership and volunteer work",
      "secs": [
       "involvement"
      ],
      "body": [
-      "<p>Leadership and volunteering show you care about more than yourself, and that you’ve sought out opportunities to broaden your knowledge and transferable skills.</p>",
+      "<p>Leadership and volunteer roles show how you work with others and what you’ve learned outside class.</p>",
       "<p>For {label} students, that might be {invTip}.</p>"
      ],
      "ann": [
@@ -5156,7 +5181,7 @@
     },
     {
      "n": "Get feedback",
-     "h": "Get a <i>second look</i>",
+     "h": "Get feedback",
      "secs": [
       "all"
      ],
@@ -5164,7 +5189,7 @@
      "body": [
       "<p>Before you send it:</p>",
       "<ul class=\"rg-check\"><li>Save it as a PDF named <b>Firstname-Lastname-Resume.pdf</b></li><li>Keep it to one page</li><li>Tailor a version to each posting</li></ul>",
-      "<p>Want help? Bring it to a Portfolio Review Night, or email {contactEmail} to set up a meeting.</p>"
+      "<p>Want feedback? Bring it to a portfolio review, or book a career advising appointment.</p>"
      ]
     }
    ],
@@ -5268,7 +5293,7 @@
     "edu": "BFA Industrial Design, University of Illinois Urbana-Champaign, 2026",
     "exp": "Industrial Design Intern, Fathom Product Studio · Shop Assistant, Wood & Metal Shop",
     "skl": "Sketching, model making, SolidWorks, KeyShot, CMF, thermoforming, CNC",
-    "sum": "A modular desk caddy for small dorm desks, designed, manufactured and sold by a four-person studio team in one semester.",
+    "sum": "A modular desk caddy for small residence hall desks, designed, manufactured and sold by a four-person studio team in one semester.",
     "meta": [
      [
       "Role",
@@ -5291,7 +5316,7 @@
      [
       "opp",
       "Problem & opportunity",
-      "Frame the <i>opportunity</i>",
+      "Frame the opportunity",
       [
        "Say who the product is for and what’s wrong today, then turn it into an opportunity: what could be better, and for whom.",
        "Include the brief and constraints you designed within: price point, materials, manufacturing, and the sponsor’s goals if there was one.",
@@ -5303,7 +5328,7 @@
         {
          "t": "bleed",
          "art": "clutter",
-         "text": "Dorm desks are small, and everything lands on them: laptop, chargers, keys, pens and snacks.",
+         "text": "Residence hall desks are small, and everything lands on them: laptop, chargers, keys, pens and snacks.",
          "list": [
           "Opportunity: keep the essentials in reach and free up desk space",
           "Brief: design, manufacture and sell 40 units in 15 weeks",
@@ -5330,7 +5355,7 @@
      [
       "research",
       "Research",
-      "Show your <i>research</i>",
+      "Show your research",
       [
        "Show how you learned about the people and the product: observation, interviews, surveys and benchmarking existing products.",
        "Lead with your key finding in large type, then the photos and comparisons behind it."
@@ -5384,7 +5409,7 @@
      [
       "ideate",
       "Ideation & sketching",
-      "Show the <i>range</i> of ideas",
+      "Show the range of ideas",
       [
        "Digitize your sketches and lay them out across the page to show progression. Small, rough thumbnails flow into larger, more finished sketches of the idea you chose.",
        "Use size and placement to show what matters: the refined sketch is the biggest thing on the page, and it leads into your first prototypes.",
@@ -5432,7 +5457,7 @@
      [
       "proto",
       "Prototyping",
-      "Build it to <i>test</i> it",
+      "Build it to test it",
       [
        "Show the models you made to learn something: foam, cardboard and 3D prints, from rough looks-like models to works-like ones.",
        "A gallery of versions side by side shows iteration at a glance. Label each version and say what it tested and what changed.",
@@ -5482,7 +5507,7 @@
      [
       "cad",
       "CAD",
-      "Show the <i>engineering</i>",
+      "Show the engineering",
       [
        "Show that the design is resolved: CAD models in SolidWorks, Rhino or Fusion, section views, and orthographic drawings with key dimensions.",
        "You don’t need every screenshot. Pick views that show decisions, like wall thickness, draft or how parts fit together."
@@ -5519,7 +5544,7 @@
      [
       "render",
       "Renders",
-      "Make the <i>hero</i> images",
+      "Make the hero images",
       [
        "High-fidelity renders in KeyShot or similar show the final form, color and finish. Give your best one a full page.",
        "Add in-context renders that show the product in use, in its environment and at the right scale, and a gallery of other views."
@@ -5538,7 +5563,7 @@
          "items": [
           [
            "context",
-           "In context: a dorm desk"
+           "In context: a residence hall desk"
           ],
           [
            "render",
@@ -5566,7 +5591,7 @@
      [
       "features",
       "Features",
-      "Call out the <i>features</i>",
+      "Call out the features",
       [
        "Show the final product on a clean background with thin leader lines to each labeled feature, so a reviewer understands how it works at a glance.",
        "Keep labels short: a name and one line on what it does and why. An exploded view works the same way for internal parts."
@@ -5623,7 +5648,7 @@
      [
       "cmf",
       "CMF",
-      "Color, material, <i>finish</i>",
+      "Color, material, finish",
       [
        "When color, material and finish matter, give them their own pages: colorways side by side in a grid, and a labeled palette with color codes next to the materials and finishes.",
        "Tie choices back to research, like colors pulled from photos of students’ rooms."
@@ -5683,7 +5708,7 @@
      [
       "mfg",
       "Manufacturing",
-      "Show it can be <i>made</i>",
+      "Show it can be made",
       [
        "Show how you made it, or how it would be produced: numbered process steps with photos, an exploded view, and the materials.",
        "A bill of materials with quantities and costs shows you designed for the real world."
@@ -5755,7 +5780,7 @@
      [
       "market",
       "Marketing & sales",
-      "Bring it to <i>market</i>",
+      "Bring it to market",
       [
        "Some projects go all the way to market: naming, packaging, a price point, and selling it, like a studio sale day.",
        "A positioning map shows where the product fits against competitors. Lay the rest out like the product’s own promotional booklet."
@@ -5864,7 +5889,7 @@
      ],
      [
       "Client",
-      "Local bakery, 6 staff"
+      "Local bakery, 6 employees"
      ],
      [
       "Tools",
@@ -5875,7 +5900,7 @@
      [
       "brief",
       "The brief",
-      "Start with the <i>brief</i>",
+      "Start with the brief",
       [
        "Explain the brief: the client, the audience, what they needed and what wasn’t working before.",
        "List the goals, constraints and deliverables, so the reader can judge the work against them. A big, simple statement page works well here."
@@ -5914,7 +5939,7 @@
      [
       "research",
       "Research",
-      "Show your <i>research</i>",
+      "Show your research",
       [
        "Show what informed the work: audience research, a competitive audit, references and moodboards.",
        "Lead with your key finding in large type, then a gallery of references. Say what you took from it, so the research connects to the design."
@@ -5963,7 +5988,7 @@
      [
       "concept",
       "Concept & sketches",
-      "Find the <i>idea</i>",
+      "Find the idea",
       [
        "Digitize your sketches and lay them out to show progression: quick thumbnails and word lists flowing into larger, more resolved sketches of the idea. Setting sketches beside the final mark or letterforms shows how far the idea traveled.",
        "State the concept in one sentence. It gives every later decision something to answer to."
@@ -6010,7 +6035,7 @@
      [
       "explore",
       "Explorations",
-      "Show the <i>directions</i>",
+      "Show the directions",
       [
        "Show 2 or 3 directions you developed, side by side, with type, color and mark explorations.",
        "Say why one was chosen, including client or critique feedback, and what you learned from the ones you didn’t pick."
@@ -6056,7 +6081,7 @@
      [
       "system",
       "The system",
-      "Build the <i>system</i>",
+      "Build the system",
       [
        "Show the identity as guideline boards: the mark and its construction, lockups and color variations, a palette with color codes, and type specimens.",
        "Boards like these, or a few spreads from your brand guidelines, show you can hand a system to someone else."
@@ -6121,7 +6146,7 @@
      [
       "apps",
       "Applications",
-      "Show it <i>in use</i>",
+      "Show it in use",
       [
        "Show the system across real touchpoints: packaging, signage, print, social and digital, arranged as a grid of tiles in different sizes.",
        "Use realistic mockups at true scale, like a storefront sign next to a person, and photos of produced work when you have them."
@@ -6164,7 +6189,7 @@
      [
       "prod",
       "Production",
-      "Show it got <i>made</i>",
+      "Show it got made",
       [
        "Show how the work was produced: print specs, paper, press checks, dielines, and templates or handoff to the client.",
        "Production shows employers you can take work all the way to the finish."
@@ -6179,7 +6204,7 @@
          "cap": "Label proofs and dielines",
          "list": [
           "Built dielines for 3 bag and box sizes",
-          "Set up label templates the staff print in-house"
+          "Set up label templates the bakery prints in-house"
          ]
         }
        ]
@@ -6276,7 +6301,7 @@
      [
       "teardown",
       "Reverse engineering",
-      "Take it <i>apart</i>",
+      "Take it apart",
       [
        "Start by understanding the product: take it apart, photograph every part laid out, and note how each one is made and finished.",
        "A labeled teardown shows a reviewer you understand materials and processes, not only color."
@@ -6314,7 +6339,7 @@
      [
       "trends",
       "Trend research",
-      "Read the <i>trends</i>",
+      "Read the trends",
       [
        "Show the trends that shaped your direction: cultural shifts, materials in fashion and interiors, and what competitors are doing.",
        "Group references into 2 or 3 named directions, with a few words each, then say which one you chose and why."
@@ -6360,7 +6385,7 @@
      [
       "palette",
       "Palette",
-      "Build the <i>palette</i>",
+      "Build the palette",
       [
        "Pull colors from your trend imagery, then name them and give each a code you can match, like Pantone, RAL or hex.",
        "Showing where each color came from makes the palette feel earned."
@@ -6447,7 +6472,7 @@
      [
       "materials",
       "Materials & finishes",
-      "Choose <i>materials</i>",
+      "Choose materials",
       [
        "Show physical samples: materials, textures and finishes, with what each is, how it’s made and why it fits.",
        "Photograph real samples when you can. Touch and sheen are hard to render."
@@ -6502,7 +6527,7 @@
      [
       "colorways",
       "Colorways",
-      "Show the <i>colorways</i>",
+      "Show the colorways",
       [
        "Apply the palette to the product in a grid of colorways, then narrow to the 2 or 3 you recommend.",
        "Keep the views identical, so the only thing changing is color and finish."
@@ -6563,7 +6588,7 @@
      [
       "final",
       "Final CMF",
-      "Show the <i>final</i> design",
+      "Show the final design",
       [
        "Render the final colorways in KeyShot with accurate materials, then add callouts that name the color, material and finish of each part."
       ],
@@ -6620,7 +6645,7 @@
      [
       "spec",
       "Spec sheet",
-      "Hand off a <i>spec sheet</i>",
+      "Hand off a spec sheet",
       [
        "A CMF spec sheet lists every part with its color code, material, finish and process, ready for a manufacturer.",
        "It’s the page that shows you can take CMF all the way to production."
@@ -6760,7 +6785,7 @@
      [
       "brief",
       "Brief & goals",
-      "Set the <i>goals</i>",
+      "Set the goals",
       [
        "Start with the problem and what success looks like: goals with measurable targets, the budget and the timeline.",
        "Clear goals up front make your results page mean something."
@@ -6799,7 +6824,7 @@
      [
       "audience",
       "Audience & insight",
-      "Know the <i>audience</i>",
+      "Know the audience",
       [
        "Show who you’re talking to: personas or audience segments built from research.",
        "Then state the insight the campaign is built on, in one sentence."
@@ -6847,7 +6872,7 @@
      [
       "idea",
       "Big idea",
-      "Find the <i>big idea</i>",
+      "Find the big idea",
       [
        "State the campaign idea in one line, with the tagline and the key visual that carry it.",
        "Show the sketches and alternate lines you tried, so the reader sees how you got there."
@@ -6894,7 +6919,7 @@
      [
       "creative",
       "Creative system",
-      "Build the <i>creative</i>",
+      "Build the creative",
       [
        "Show the campaign look as a system: key visual, headline variations, color and type, and templates that flex across channels."
       ],
@@ -6939,7 +6964,7 @@
      [
       "channels",
       "Channels",
-      "Show it <i>everywhere</i>",
+      "Show it everywhere",
       [
        "Show the campaign across channels in a grid of mockups at real scale: social, posters, video, email and web.",
        "Photos of the real posters on campus beat any mockup."
@@ -6982,7 +7007,7 @@
      [
       "rollout",
       "Rollout",
-      "Plan the <i>rollout</i>",
+      "Plan the rollout",
       [
        "A timeline shows how the campaign unfolded: teasers, launch, reminders and wrap-up, by channel."
       ],
@@ -7048,7 +7073,7 @@
      [
       "results",
       "Results",
-      "Measure the <i>results</i>",
+      "Measure the results",
       [
        "Report against the goals you set: reach, engagement and the behavior you wanted to change, with a simple chart.",
        "Be honest about what didn’t work. It shows you can read data."
@@ -7185,7 +7210,7 @@
      [
       "research",
       "Problem & research",
-      "Find the <i>problem</i>",
+      "Find the problem",
       [
        "Show what you learned before designing: interviews, surveys and a review of the current product, with the key finding in large type."
       ],
@@ -7238,7 +7263,7 @@
      [
       "personas",
       "Personas & journeys",
-      "Map the <i>experience</i>",
+      "Map the experience",
       [
        "Turn research into personas and a journey map that shows where the experience breaks down."
       ],
@@ -7290,7 +7315,7 @@
      [
       "flows",
       "Flows & structure",
-      "Plan the <i>structure</i>",
+      "Plan the structure",
       [
        "Show the information architecture and key user flows before any screens: what goes where, and the steps to finish a task."
       ],
@@ -7327,7 +7352,7 @@
      [
       "wire",
       "Wireframes",
-      "Sketch the <i>screens</i>",
+      "Sketch the screens",
       [
        "Show low-fidelity work, from paper sketches to gray-box wireframes, and the layouts you tested and changed.",
        "Arrange them to show progression, like sketches in a product portfolio."
@@ -7374,7 +7399,7 @@
      [
       "ui",
       "Visual design",
-      "Design the <i>interface</i>",
+      "Design the interface",
       [
        "Show the UI system: color, type, components and states, built so screens stay consistent and accessible.",
        "Note contrast and tap-target checks. Reviewers look for them."
@@ -7419,7 +7444,7 @@
      [
       "hifi",
       "Final screens",
-      "Show the <i>final screens</i>",
+      "Show the final screens",
       [
        "Show the key screens in device mockups, in a grid, with a short label on what each one solves."
       ],
@@ -7461,7 +7486,7 @@
      [
       "test",
       "Usability testing",
-      "Test it with <i>people</i>",
+      "Test it with people",
       [
        "Show how you tested the prototype: the tasks, the participants, what failed and what you changed.",
        "Report before-and-after numbers when you have them."
@@ -7519,7 +7544,7 @@
     "finCap": "Final app, 14 screens",
     "stat": "40 s",
     "statL": "to find tonight’s menu, down from 2 minutes",
-    "reflect": "Next: test with dining staff, who update the menus.",
+    "reflect": "Next: test with dining hall workers, who update the menus.",
     "bio": "I design digital products by testing them early and often with the people who use them.",
     "look": "Looking for UX/UI and product design roles.",
     "count": "3 or 4 case studies",
@@ -7583,7 +7608,7 @@
      ],
      [
       "Team",
-      "2 classmates, facilities staff"
+      "2 classmates, facilities team"
      ],
      [
       "Methods",
@@ -7594,7 +7619,7 @@
      [
       "context",
       "Context & question",
-      "Frame the <i>question</i>",
+      "Frame the question",
       [
        "Set up the context: what’s happening, who it affects and why it matters. A full-page photo of the situation, with your question on top, is a strong opener.",
        "State your research question. It shows the project was driven by inquiry, not a solution you had in mind."
@@ -7605,7 +7630,7 @@
         {
          "t": "bleed",
          "art": "plan",
-         "text": "Bikes blocked ramps and doorways at three buildings, putting wheelchair users and delivery staff at risk.",
+         "text": "Bikes blocked ramps and doorways at three buildings, putting wheelchair users and delivery workers at risk.",
          "quote": "What makes people park where they shouldn’t?"
         }
        ]
@@ -7628,7 +7653,7 @@
      [
       "stake",
       "Stakeholders",
-      "Map who’s <i>involved</i>",
+      "Map who’s involved",
       [
        "Show everyone who has a stake: the people affected, the people who decide and the partners you worked with.",
        "Note how you handled consent and ethics, especially when working with vulnerable groups."
@@ -7641,7 +7666,7 @@
          "art": "stake",
          "cap": "Stakeholder map",
          "list": [
-          "Riders, facilities staff, disability services and delivery drivers",
+          "Riders, facilities workers, disability services and delivery drivers",
           "Consent for every interview; no faces in photos"
          ]
         }
@@ -7661,7 +7686,7 @@
      [
       "field",
       "Fieldwork",
-      "Show your <i>methods</i>",
+      "Show your methods",
       [
        "Say what you did, where and with how many people: observation, interviews, surveys, diary studies.",
        "A gallery of photos and artifacts from the field makes research tangible. Blur faces and leave out names."
@@ -7682,14 +7707,14 @@
           ],
           [
            "workshop",
-           "Interviews with staff"
+           "Interviews with facilities workers"
           ]
          ]
         },
         {
          "t": "list",
          "list": [
-          "Interviewed 18 riders and 6 staff",
+          "Interviewed 18 riders and 6 facilities workers",
           "Counted bikes 4 times a day"
          ]
         }
@@ -7709,7 +7734,7 @@
      [
       "synth",
       "Synthesis",
-      "Make <i>sense</i> of it",
+      "Make sense of it",
       [
        "Show how you got from data to insight: affinity mapping, journey maps and systems maps.",
        "Lead with 2 to 4 clear insights, supported by quotes and evidence."
@@ -7744,7 +7769,7 @@
      [
       "frame",
       "Opportunities",
-      "Frame the <i>opportunity</i>",
+      "Frame the opportunity",
       [
        "Turn insights into opportunities, like “how might we” questions, design principles or criteria.",
        "This is where your thinking shows. A big, simple statement page keeps it short and specific."
@@ -7784,7 +7809,7 @@
      [
       "codesign",
       "Co-design & ideation",
-      "Design <i>with</i> people",
+      "Design with people",
       [
        "Show how the people affected shaped the ideas: workshops, concept testing and storyboards.",
        "Say who took part and what changed because of their input."
@@ -7821,7 +7846,7 @@
      [
       "pilot",
       "Prototypes & pilots",
-      "Test it in the <i>real world</i>",
+      "Test it in the real world",
       [
        "Show how you tested ideas in context: service prototypes, pilots, and what you measured.",
        "Include what didn’t work. Changing course based on evidence is a strength."
@@ -7855,7 +7880,7 @@
      [
       "impl",
       "Implementation",
-      "Plan what <i>comes next</i>",
+      "Plan what comes next",
       [
        "Show how the work lives on: who adopted it, the handoff, a roadmap or recommendations.",
        "Good service design thinks past launch: who maintains it, and who might be left out."
@@ -7987,11 +8012,11 @@
   },
   {
    "k": "Portfolio guide|Example pages › Closing heading",
-   "d": "Thank <i>you.</i>"
+   "d": "Thank you"
   },
   {
    "k": "Portfolio guide|Example pages › Closing contact",
-   "d": "See more at <b>yourname.com</b><br>yourname@illinois.edu<br>(123) 456-7890"
+   "d": "See more at <b>yourname.com</b><br>yourname@illinois.edu<br>123-456-7890"
   },
   {
    "k": "Portfolio guide|Opening steps",
@@ -7999,11 +8024,11 @@
     {
      "k": "start",
      "n": "Start",
-     "h": "Building your <i>portfolio</i>",
+     "h": "Building your portfolio",
      "secs": [],
      "lead": "Your best work, organized so a reviewer can see how you think.",
      "body": [
-      "<p>Your resume gets someone to open your portfolio. Your portfolio is what gets you the interview: reviewers want to see your best work, and the whole process behind it.</p>",
+      "<p>Your resume gets someone to open your portfolio, and your portfolio is what gets you an interview. Reviewers want to see your best work and the process behind it.</p>",
       "<p>Each project is a case study that walks from the problem to the finished result, so expect each one to run many pages or screens.</p>",
       "<p class=\"muted\">Pick a design type and a format above. The example and the tips change to match.</p>"
      ]
@@ -8011,7 +8036,7 @@
     {
      "k": "format",
      "n": "Website or PDF",
-     "h": "Website or <i>PDF</i>",
+     "h": "Website or PDF",
      "secs": [
       "head"
      ],
@@ -8039,12 +8064,12 @@
     {
      "k": "curate",
      "n": "Choose your work",
-     "h": "Choose your <i>best</i> work",
+     "h": "Choose your best work",
      "secs": [
       "grid"
      ],
      "body": [
-      "<p>Show {count}. A few deep projects beat a long list of quick ones.</p>",
+      "<p>Show {count}. A few detailed projects tell a reviewer more than many short ones.</p>",
       "<p>Lead with your strongest project, ideally the one closest to the job you want, and reorder projects for each application.</p>",
       "<p>Show range, like {rangeTip}, but cut class exercises that don’t show your thinking.[pdf: In a PDF, this is your contents page.]</p>"
      ],
@@ -8070,7 +8095,7 @@
     {
      "k": "cover",
      "n": "Open the case study",
-     "h": "Lead with the <i>headline</i>",
+     "h": "Open each project with a summary",
      "secs": [
       "cover"
      ],
@@ -8127,7 +8152,7 @@
     {
      "k": "outcome",
      "n": "Outcome",
-     "h": "Land the <i>outcome</i>",
+     "h": "Show the outcome",
      "secs": [
       "outcome"
      ],
@@ -8158,7 +8183,7 @@
     {
      "k": "about",
      "n": "About & contact",
-     "h": "Tell them who’s <i>behind it</i>",
+     "h": "Introduce yourself",
      "secs": [
       "about",
       "end"
@@ -8190,7 +8215,7 @@
     {
      "k": "share",
      "n": "Share it",
-     "h": "Get it <i>ready</i> to send",
+     "h": "Get it ready to send",
      "secs": [
       "all"
      ],
@@ -8198,7 +8223,7 @@
      "body": [
       "<p>Before you send it:</p>",
       "<ul class=\"rg-check\">[web: <li>{webTip}</li><li>Check it on a phone and in a private browser window</li><li>Test every link, and add alt text to images</li><li>If it’s password-protected, include the password in your application</li>][pdf: <li>Export a compressed PDF under 10 MB for email, and keep a high-resolution version</li><li>Make sure links are clickable and fonts are embedded</li><li>Most student portfolios run 20 to 40 pages; make a shorter version with 2 or 3 projects for applications with a page limit</li><li>Name it <b>Firstname-Lastname-Portfolio.pdf</b></li>]</ul>",
-      "<p>Want feedback? Bring it to a Portfolio Review Night, or email {contactEmail} to set up a meeting.</p>"
+      "<p>Want feedback? Bring it to a portfolio review, or book a career advising appointment.</p>"
      ]
     }
    ],
@@ -8258,7 +8283,7 @@
   },
   {
    "k": "Open roles|Job details › Internship credit note",
-   "d": "Internships may count for course credit: up to 4 credit hours, graded S/U, with a faculty supervisor. Submit your proposal before you start."
+   "d": "This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See <a href=\"#credit\">Internships for Credit</a>."
   },
   {
    "k": "Open roles|Job details › Disclaimer",

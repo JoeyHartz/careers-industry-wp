@@ -294,14 +294,15 @@ function ci_conv_generators() {
 	return $g;
 }
 
-/** The page heading: breadcrumbs, eyebrow ("02 — For students"), the page title, the intro. */
-function ci_conv_head( $num, $aud, $lede ) {
+/** The page heading: breadcrumbs, eyebrow ("02 — For students"), the page title, the intro and, when $lede2 isn't empty, a second intro paragraph. */
+function ci_conv_head( $num, $aud, $lede, $lede2 = '' ) {
 	return ci_b_group(
 		[
 			'<!-- wp:ci/breadcrumbs /-->',
 			ci_b_p( ( $num !== '' ? ci_conv_e( $num ) . ' — ' : '' ) . $aud, 'eyebrow' ),
 			'<!-- wp:post-title {"level":1} /-->',
 			$lede !== '' ? ci_b_p( $lede, 'lede' ) : '',
+			$lede2 !== '' ? ci_b_p( $lede2, 'lede' ) : '',
 		],
 		'',
 		'wide',
