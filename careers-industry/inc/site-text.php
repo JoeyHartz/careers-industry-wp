@@ -121,10 +121,12 @@ function ci_text_allowed_html() {
 /**
  * Plain wording: text only. Entities are decoded before tags are stripped, again until nothing changes, so an encoded
  * tag (&lt;img …&gt;) can't come back as a real one; any angle bracket left is dropped. site.js draws wording as HTML,
- * so plain wording must never be able to form a tag.
+ * so plain wording must never be able to form a tag. A line break (<br>) becomes one space first, so the words on
+ * either side of it, saved while the field still took HTML, don't run together.
  */
 function ci_text_plain( $v ) {
-	$v = preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', (string) $v );
+	$v = preg_replace( '@[ \t]*<br\s*/?>[ \t]*@i', ' ', (string) $v );
+	$v = preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', $v );
 	for ( $i = 0; $i < 5; $i++ ) {
 		$was = $v;
 		$v   = strip_tags( html_entity_decode( $v, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );

@@ -3489,6 +3489,15 @@ foreach ( [ 'site.js' => $sj9, 'account.js' => $aj9 ] as $f9 => $src9 ) {
 		check( "S22: $f9 safeUrl( " . json_encode( (string) array_keys( $su9_cases )[ $k ] ) . ' ) is ' . json_encode( $want ), is_array( $su9_out ) && ( $su9_out[ $k ] ?? null ) === $want );
 	}
 }
+// plain(): a line break saved while a field took HTML becomes one space, as ci_text_plain() does; other tags stay visible text
+$pl9 = preg_match( "/^\s*var plain = function \(v\) \{.*?\};/m", $sj9, $pl9m ) ? trim( $pl9m[0] ) : '';
+$pl9_out = '' === $pl9 ? null : js_run( $pl9 . "\nprocess.stdout.write(JSON.stringify([plain('The path,<br>year by year.'), plain('a <br/> b'), plain('a<BR />b'), plain('<b>x</b>')]));\n" );
+check( 'plain(): a <br> in any form becomes one space, and other tags are escaped', $pl9_out === [ 'The path, year by year.', 'a b', 'a b', '&lt;b&gt;x&lt;/b&gt;' ] );
+// the hero search box's typed examples each lead to at least one Quick find suggestion (matchIntents: every word in label, page or audience)
+$ph9 = preg_match( "/var phrases = (\[[^\]]*\]);/", $sj9, $ph9m ) ? $ph9m[1] : '';
+$in9 = preg_match( "/var INTENTS = TD\('Quick find\|Suggestions on the home page', (\[[\s\S]*?\n  \]), \[/", $sj9, $in9m ) ? $in9m[1] : '';
+$ph9_out = ( '' === $ph9 || '' === $in9 ) ? null : js_run( "const P = $ph9, I = $in9;\nprocess.stdout.write(JSON.stringify(P.map((p) => { const w = p.replace(/^Try “|”$/g, '').toLowerCase().split(/\s+/); return [p, I.filter((it) => { const s = (it[0] + ' ' + it[1] + ' ' + it[2]).toLowerCase(); return w.every((x) => s.indexOf(x) > -1); }).length]; })));\n" );
+check( 'typewriter: every example phrase matches a Quick find suggestion', is_array( $ph9_out ) && count( $ph9_out ) === 5 && [] === array_filter( $ph9_out, function ( $r ) { return $r[1] < 1; } ) );
 // attr(): wording put in an attribute is escaped once, whether or not plain() has already turned < and > into entities
 $at9 = js_fn_src( $sj9, 'attr' );
 $es9 = js_fn_src( $sj9, 'esc' );
@@ -3655,6 +3664,7 @@ lift( "$theme/site-text.php", 'ci_text_plain' );
 lift( "$theme/site-text.php", 'ci_text_unitalic' );
 check( 'site text: a list cleaned against a default with names reads no [0] (no warning), and keeps its items', [ 1, 2 ] === ci_text_clean( [ 1, 2 ], false, [ 'a' => 1 ] ) );
 check( 'site text: italics are dropped from a plain heading value, keeping the words', 'Get feedback' === ci_text_clean( 'Get <i>feedback</i>', false, 'Get feedback' ) );
+check( 'site text: a <br> in a plain value becomes one space (any form), so the words don\'t run together', 'The path, year by year.' === ci_text_clean( 'The path,<br><i>year by year.</i>', false, 'Your path, year by year' ) && 'a b c' === ci_text_clean( 'a <br/> b<BR />c', false, 'x' ) );
 check( 'site text: italics are dropped from a heading that has tags, other tags stay', 'The path,<br>year by <b>year</b>.' === ci_text_unitalic( 'The path,<br><i>year by <b>year</b>.</i>' ) && [ 'a x', 'b' ] === ci_text_unitalic( [ 'a <em class="q">x</em>', 'b' ] ) );
 if ( ! defined( 'CI_THEME_DIR' ) ) {
 	define( 'CI_THEME_DIR', "$ROOT/careers-industry/" );

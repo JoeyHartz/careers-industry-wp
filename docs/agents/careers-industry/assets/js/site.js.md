@@ -3021,14 +3021,14 @@ Says whether a piece of wording may hold HTML: when its default has a tag, or it
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.plain`
 - Page: `/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-plain` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/site/site-text.mdx`)
 
-Makes edited wording plain text by turning `<` and `>` into `&lt;` and `&gt;`, so it can't add a tag.
+Makes edited wording plain text: a line break becomes a space, then `<` and `>` become `&lt;` and `&gt;`, so it can't add a tag.
 
 - Called by:
   - `careers-industry/assets/js/site.js#window.CI_SITE.T`
   - `careers-industry/assets/js/site.js#window.CI_SITE.TR`
   - `careers-industry/assets/js/site.js#window.CI_SITE.plainDeep`
 - Assumes:
-  - PURE. Turns only `<` and `>` into entities; anything not a string is handed back as it is.
+  - PURE. Turns each `<br>` (with the spaces around it) into one space, then turns `<` and `>` into entities; anything not a string is handed back as it is.
 
 ## `window.CI_SITE.plainDeep`
 

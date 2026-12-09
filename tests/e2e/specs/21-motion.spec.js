@@ -174,7 +174,7 @@ test('headings have no italic accent: a saved <i> in a heading is dropped, and a
     const errs = watchErrors(v);
     await v.goto(sec.link);
     const hd = v.locator('.path-aside h2').first();
-    await expect(hd).toContainText('year by year.');
+    await expect(hd).toHaveText('The path, year by year.'); // the saved <br> is a space now that the default is plain text
     await expect(hd).not.toContainText('<i>');
     expect(await hd.locator('i, em').count()).toBe(0);
     expect(await hd.evaluate((h) => getComputedStyle(h).fontStyle)).toBe('normal');

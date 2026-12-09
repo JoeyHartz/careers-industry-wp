@@ -77,7 +77,7 @@ window.CI_SITE = function (CI_IN) {
   // (the resume guide's wording takes bold, italic and links even where its original has none: inc/site-text.php)
   var RICH = /^(Resume guide\||Resume\|Section by section)/;
   var hasTag = function (d, k) { return (k && RICH.test(k)) || /<[a-z!\/]/i.test(typeof d === 'string' ? d : JSON.stringify(d)); };
-  var plain = function (v) { return typeof v === 'string' ? v.replace(/</g, '&lt;').replace(/>/g, '&gt;') : v; };
+  var plain = function (v) { return typeof v === 'string' ? v.replace(/[ \t]*<br\s*\/?>[ \t]*/gi, ' ').replace(/</g, '&lt;').replace(/>/g, '&gt;') : v; }; // a <br> saved while the field took HTML is a space, as in ci_text_plain()
   function plainDeep(v) {
     if (typeof v === 'string') return plain(v);
     if (Array.isArray(v)) return v.map(plainDeep);
@@ -983,7 +983,7 @@ window.CI_SITE = function (CI_IN) {
     if (typeIO) { typeIO.disconnect(); typeIO = null; }
     if (TR('Home|Hero › Finder placeholder', 'Try “internship credit” or “portfolio”') !== 'Try “internship credit” or “portfolio”') return; // staff's own wording (home.js) stays as it is
     if (RM) return; // with motion off, the default placeholder (home.js) stays as it is
-    var phrases = ['Try “internship credit”', 'Try “portfolio review”', 'Try “sponsor a studio”', 'Try “career fair”', 'Try “post a job”'];
+    var phrases = ['Try “internship credit”', 'Try “portfolio review”', 'Try “sponsor a studio”', 'Try “career fair”', 'Try “post a role”'];
     var pi = 0, ci = 0, del = false, seen = true;
     function step() {
       typeT = null;

@@ -142,12 +142,12 @@ Lists the HTML tags, and the attributes on each, that wording marked HTML may ke
 - Id: `careers-industry/inc/site-text.php#ci_text_plain`
 - Page: `/codebase/careers-industry/inc/site-text-php/#fn-ci_text_plain` (`docs/site/src/content/docs/codebase/careers-industry/inc/site-text-php.mdx`)
 
-Turns wording into plain text: it removes every tag, including tags hidden as HTML entities, and drops any `<` or `>` left.
+Turns wording into plain text: a line break becomes a space, then it removes every tag, including tags hidden as HTML entities, and drops any `<` or `>` left.
 
 - Called by:
   - `careers-industry/inc/site-text.php#ci_text_clean`
 - Assumes:
-  - PURE. Removes `script` and `style` elements with their contents, then decodes entities and strips tags up to five times, then deletes every `<` and `>`: plain wording can never hold an angle bracket, and its entities are stored decoded.
+  - PURE. Turns each `<br>` (with the spaces around it) into one space, removes `script` and `style` elements with their contents, then decodes entities and strips tags up to five times, then deletes every `<` and `>`: plain wording can never hold an angle bracket, and its entities are stored decoded.
 
 ## `ci_text_clean`
 

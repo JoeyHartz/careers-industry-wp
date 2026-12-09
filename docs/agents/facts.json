@@ -84139,7 +84139,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "aac0682106",
+   "pageHash": "f744965e43",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -88208,11 +88208,11 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.plain",
    "page": "/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-plain",
-   "pageHash": "ad7a9ed2c4",
-   "summary": "Makes edited wording plain text by turning `<` and `>` into `&lt;` and `&gt;`, so it can't add a tag.",
+   "pageHash": "d5a724ad5a",
+   "summary": "Makes edited wording plain text: a line break becomes a space, then `<` and `>` become `&lt;` and `&gt;`, so it can't add a tag.",
    "hasFacts": true,
    "assumes": [
-    "PURE. Turns only `<` and `>` into entities; anything not a string is handed back as it is."
+    "PURE. Turns each `<br>` (with the spaces around it) into one space, then turns `<` and `>` into entities; anything not a string is handed back as it is."
    ],
    "calledBy": [
     "careers-industry/assets/js/site.js#window.CI_SITE.T",
@@ -90302,7 +90302,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.typewriter",
    "page": "/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-typewriter",
-   "pageHash": "e5c8861c96",
+   "pageHash": "7606200bca",
    "summary": "Makes the home page's search box placeholder type and delete suggestions, pausing while the box is out of view or the tab is hidden.",
    "hasFacts": true,
    "calls": [
@@ -96137,11 +96137,11 @@
    "file": "careers-industry/inc/site-text.php",
    "name": "ci_text_plain",
    "page": "/codebase/careers-industry/inc/site-text-php/#fn-ci_text_plain",
-   "pageHash": "b4612f84c9",
-   "summary": "Turns wording into plain text: it removes every tag, including tags hidden as HTML entities, and drops any `<` or `>` left.",
+   "pageHash": "d7ff8d590f",
+   "summary": "Turns wording into plain text: a line break becomes a space, then it removes every tag, including tags hidden as HTML entities, and drops any `<` or `>` left.",
    "hasFacts": true,
    "assumes": [
-    "PURE. Removes `script` and `style` elements with their contents, then decodes entities and strips tags up to five times, then deletes every `<` and `>`: plain wording can never hold an angle bracket, and its entities are stored decoded."
+    "PURE. Turns each `<br>` (with the spaces around it) into one space, removes `script` and `style` elements with their contents, then decodes entities and strips tags up to five times, then deletes every `<` and `>`: plain wording can never hold an angle bracket, and its entities are stored decoded."
    ],
    "calledBy": [
     "careers-industry/inc/site-text.php#ci_text_clean"
@@ -118911,7 +118911,7 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "aac0682106",
+   "hash": "f744965e43",
    "kind": "dead-code",
    "status": "open",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -119001,7 +119001,7 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "aac0682106",
+   "hash": "f744965e43",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",

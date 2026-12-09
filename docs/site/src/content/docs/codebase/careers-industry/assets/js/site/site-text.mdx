@@ -151,15 +151,15 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 **Related.** Called by [`T`](#fn-window-CI_SITE-T), [`TR`](#fn-window-CI_SITE-TR) and [`TD`](#fn-window-CI_SITE-TD).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.plain" hash="ad7a9ed2c4">
-<Summary>Makes edited wording plain text by turning `<` and `>` into `&lt;` and `&gt;`, so it can't add a tag.</Summary>
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.plain" hash="d5a724ad5a">
+<Summary>Makes edited wording plain text: a line break becomes a space, then `<` and `>` become `&lt;` and `&gt;`, so it can't add a tag.</Summary>
 
 **When it runs.** From [`T`](#fn-window-CI_SITE-T), [`TR`](#fn-window-CI_SITE-TR) and [`plainDeep`](#fn-window-CI_SITE-plainDeep), for wording whose default has no tag.
 
-**What goes in / what comes out.** A value. A string comes back with the two characters replaced; anything else comes back as it is.
+**What goes in / what comes out.** A value. A string comes back with each `<br>` (any form) turned into one space and the two characters replaced; anything else comes back as it is.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.plain">
-  <Step lines="1">Only strings are changed. `&` and quotes are left alone, because the wording is drawn as page text, where only `<` starts a tag.</Step>
+  <Step lines="1">Only strings are changed. First a line break, `<br>`, `<br/>` or `<br />`, becomes one space, with any spaces around it, as [`ci_text_plain`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_plain) does on the server: a heading saved with `<br>` while its default took HTML reads "The path, year by year." instead of showing the tag. Then `<` and `>` are escaped. `&` and quotes are left alone, because the wording is drawn as page text, where only `<` starts a tag.</Step>
 </Walkthrough>
 
 **If you changed this.** [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr) undoes exactly these two replacements before escaping wording for an attribute. Change one and change the other.
