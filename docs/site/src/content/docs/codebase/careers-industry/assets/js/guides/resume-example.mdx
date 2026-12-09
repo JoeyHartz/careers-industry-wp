@@ -45,7 +45,7 @@ Read [About guides.js](/codebase/careers-industry/assets/js/guides/) first. [Sit
 <Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.contactEmail" hash="96be6546a2">
 <Summary>The careers office's email address as a link, or a link to the contact part of the page when the site has no usable address.</Summary>
 
-**When it runs.** When [`tpl`](#fn-window-CI_GUIDES-tpl) meets `{contactEmail}` in a step's wording. The last step of both guides says "email `{contactEmail}` to set up a meeting".
+**When it runs.** When [`tpl`](#fn-window-CI_GUIDES-tpl) meets `{contactEmail}` in a step's wording. The portfolio guide's last step says "email `{contactEmail}` to set up a meeting". The resume guide's last step no longer uses it: it sends students to a portfolio review or a career advising appointment instead.
 
 **What goes in / what comes out.** Nothing goes in. It reads `CI.site.email`, the public address the page carries. It hands back an HTML link: `mailto:` and the address, or `#contact` with the words "Industry Relations", which staff can change.
 
@@ -56,7 +56,7 @@ Read [About guides.js](/codebase/careers-industry/assets/js/guides/) first. [Sit
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The last step of both guides would say something else. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that every `CI.site` value this file reads is one the Resume and Portfolio pages are given.
+**If you changed this.** The portfolio guide's last step would say something else, and so would any guide step whose wording staff gave `{contactEmail}`. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that every `CI.site` value this file reads is one the Resume and Portfolio pages are given.
 
 **Related.** Called by [`tpl`](#fn-window-CI_GUIDES-tpl). Uses `esc` and `T` from `site.js`.
 </Function>
@@ -310,7 +310,7 @@ A pin's code takes one of three forms:
 **Related.** Part of [`rgPins`](#fn-window-CI_GUIDES-rgPins).
 </Function>
 
-<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgDoc" hash="f8986bdd20">
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgDoc" hash="d219d71d01">
 <Summary>Draws an example resume as HTML: the header, then each section in the saved order, in one column or two.</Summary>
 
 **When it runs.** When the resume guide is drawn ([`rgSection`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgSection)) and when the reader switches program ([`rgSetProg`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgSetProg)). In the editor, through `editorApi.guideDoc` in `site.js`.

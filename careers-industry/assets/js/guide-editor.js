@@ -702,7 +702,7 @@
     };
     var addShared = function () {
       var key = 's' + uid('').slice(0, 5), at = it && it.kind === 'shared' ? it.i + 1 : SH.current.length;
-      commit(function () { SH.current.splice(at, 0, { k: key, n: 'New step', h: 'A new <i>step</i>', body: ['<p>What this step is about.</p>'], secs: [], ann: [] }); });
+      commit(function () { SH.current.splice(at, 0, { k: key, n: 'New step', h: 'A new step', body: ['<p>What this step is about.</p>'], secs: [], ann: [] }); });
       setTimeout(function () { stepList().forEach(function (x, n) { if (x.s.k === key) sts[1](n); }); }, 0);
     };
     var newPageForStep = function () { // a blank page after the step's last page, shown by this step

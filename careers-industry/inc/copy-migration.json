@@ -1056,6 +1056,1362 @@
         ]
       ]
     },
+    "Resume guide|Example resume › Phone": {
+      "new": "123-456-7890",
+      "old": "(123) 456-7890"
+    },
+    "Resume guide|Graphic Design example": {
+      "new": {
+        "awards": [
+          [
+            "Type Directors Club,",
+            "Certificate of Typographic Excellence (Student),",
+            "2024"
+          ],
+          [
+            "AIGA Student Show,",
+            "Selected Work,",
+            "2025"
+          ]
+        ],
+        "awardsTip": "Type Directors Club student awards, AIGA student shows, and juried exhibitions",
+        "cert": "Certification: Adobe Certified Professional in Print &amp; Digital Media Publication (InDesign), 2024",
+        "certTip": "Adobe Certified Professional",
+        "courseTip": "typography, branding, interaction and print production courses",
+        "edu": [
+          {
+            "courses": "Relevant Courses: Typography I–II, Visual Communication, Branding Systems, Interaction Design, Print Production, Motion Design",
+            "dates": "August 2021 - May 2025",
+            "deg": "Bachelor of Fine Arts in Graphic Design",
+            "gpa": "GPA: 3.78/4.0 · Minor in Marketing",
+            "uni": "University of Illinois Urbana-Champaign"
+          }
+        ],
+        "ex": [
+          [
+            "OK",
+            [
+              [
+                "x",
+                "Designed packaging for a local bakery"
+              ],
+              [
+                "",
+                "."
+              ]
+            ],
+            "Says what you did, but not why it mattered."
+          ],
+          [
+            "Better",
+            [
+              [
+                "x",
+                "Designed the identity and packaging for a local bakery"
+              ],
+              [
+                "",
+                ", "
+              ],
+              [
+                "y",
+                "helping lift weekend sales of packaged loaves 25%"
+              ],
+              [
+                "",
+                "."
+              ]
+            ],
+            "Adds the result, so the reader knows it mattered."
+          ],
+          [
+            "Best",
+            [
+              [
+                "x",
+                "Designed the identity and packaging for a local bakery"
+              ],
+              [
+                "",
+                ", "
+              ],
+              [
+                "y",
+                "helping lift weekend sales of packaged loaves 25%"
+              ],
+              [
+                "",
+                ", "
+              ],
+              [
+                "z",
+                "by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the client uses in-house"
+              ],
+              [
+                "",
+                "."
+              ]
+            ],
+            "Adds how you did it, so the reader sees your process and skills."
+          ]
+        ],
+        "freelance": "Freelance Designer, Self-employed",
+        "guide": 0,
+        "invTip": "an AIGA student group, a student publication, or pro bono design for nonprofits",
+        "invs": [
+          {
+            "b": [
+              "Led a team of 6 to plan talks, studio visits and a zine that reached 200+ students",
+              "Coordinated pro bono design for 2 campus nonprofits"
+            ],
+            "dates": "September 2023 - May 2025",
+            "org": "AIGA Student Group, University of Illinois",
+            "role": "President,"
+          }
+        ],
+        "jobs": [
+          {
+            "b": [
+              "Designed 40+ social posts and 2 email campaigns for a regional coffee roaster, working within its brand guidelines",
+              "Built print-ready files for 3 seasonal coffee bags and checked press proofs with the printer",
+              "Pitched concepts in weekly creative reviews and revised layouts based on art director feedback"
+            ],
+            "co": "Kettle &amp; Pine Creative",
+            "dates": "May 2024 - August 2024",
+            "role": "Graphic Design Intern,"
+          },
+          {
+            "b": [
+              "Design posters, digital signage and Instagram graphics for 15+ fitness and intramural programs each semester"
+            ],
+            "co": "Campus Recreation",
+            "dates": "August 2023 - Present",
+            "role": "Student Graphic Designer,"
+          }
+        ],
+        "label": "Graphic Design",
+        "projs": [
+          {
+            "b": [
+              "Designed a bilingual system of 40+ signs and tested it with 12 library visitors; case study at yourname.com/wayfinding"
+            ],
+            "date": "December 2024",
+            "name": "Wayfinding for a Public Library,",
+            "sponsor": "Senior studio"
+          }
+        ],
+        "pubT": "Exhibitions",
+        "pubs": [
+          "BFA Senior Exhibition, Krannert Art Museum, Champaign, IL, 2025 · Juried Student Show, [Gallery], 2024"
+        ],
+        "ress": [
+          {
+            "b": [
+              "Compared 6 typefaces at distance and speed with 20 riders, and summarized findings in a printed specimen"
+            ],
+            "link": "yourname.com/type-study,",
+            "name": "Independent Study: Type and Readability on Transit Signs,",
+            "year": "2024"
+          }
+        ],
+        "short": "GD",
+        "skills": [
+          [
+            "Design",
+            "Typography, Branding &amp; Identity, Layout, Illustration, Packaging, Motion Graphics, Print Production"
+          ],
+          [
+            "Technical",
+            "Adobe InDesign, Adobe Illustrator, Adobe Photoshop, Adobe After Effects, Figma"
+          ],
+          [
+            "Leadership",
+            "Art Direction, Client Communication, Collaboration, Public Presentation"
+          ]
+        ],
+        "skillsTip": "InDesign, Illustrator and Figma next to typography, branding and print production",
+        "verbs": "designed, art-directed, typeset, illustrated, produced, presented"
+      },
+      "old": {
+        "awards": [
+          [
+            "Type Directors Club,",
+            "Certificate of Typographic Excellence (Student),",
+            "2024"
+          ],
+          [
+            "AIGA Student Show,",
+            "Selected Work,",
+            "2025"
+          ]
+        ],
+        "awardsTip": "Type Directors Club student awards, AIGA student shows, and juried exhibitions",
+        "cert": "Certification: Adobe Certified Professional in Print &amp; Digital Media Publication (InDesign), 2024",
+        "certTip": "Adobe Certified Professional",
+        "courseTip": "typography, branding, interaction and print production courses",
+        "edu": [
+          {
+            "courses": "Relevant Courses: Typography I–II, Visual Communication, Branding Systems, Interaction Design, Print Production, Motion Design",
+            "dates": "August 2021 - May 2025",
+            "deg": "Bachelor of Fine Arts in Graphic Design",
+            "gpa": "GPA: 3.78/4.0 · Minor in Marketing",
+            "uni": "University of Illinois Urbana-Champaign"
+          }
+        ],
+        "ex": [
+          [
+            "OK",
+            [
+              [
+                "x",
+                "Designed packaging for a local bakery"
+              ],
+              [
+                "",
+                "."
+              ]
+            ],
+            "Says what you did, but not why it mattered."
+          ],
+          [
+            "Better",
+            [
+              [
+                "x",
+                "Designed the identity and packaging for a local bakery"
+              ],
+              [
+                "",
+                ", "
+              ],
+              [
+                "y",
+                "helping lift weekend sales of packaged loaves 25%"
+              ],
+              [
+                "",
+                "."
+              ]
+            ],
+            "Adds the result, so the reader knows it mattered."
+          ],
+          [
+            "Best",
+            [
+              [
+                "x",
+                "Designed the identity and packaging for a local bakery"
+              ],
+              [
+                "",
+                ", "
+              ],
+              [
+                "y",
+                "helping lift weekend sales of packaged loaves 25%"
+              ],
+              [
+                "",
+                ", "
+              ],
+              [
+                "z",
+                "by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the staff use in-house"
+              ],
+              [
+                "",
+                "."
+              ]
+            ],
+            "Adds how you did it, so the reader sees your process and skills."
+          ]
+        ],
+        "freelance": "Freelance Designer, Self-employed",
+        "guide": 0,
+        "invTip": "an AIGA student group, a student publication, or pro bono design for nonprofits",
+        "invs": [
+          {
+            "b": [
+              "Led a team of 6 to plan talks, studio visits and a zine that reached 200+ students",
+              "Coordinated pro bono design for 2 campus nonprofits"
+            ],
+            "dates": "September 2023 - May 2025",
+            "org": "AIGA Student Group, University of Illinois",
+            "role": "President,"
+          }
+        ],
+        "jobs": [
+          {
+            "b": [
+              "Designed 40+ social posts and 2 email campaigns for a regional coffee roaster, working within its brand guidelines",
+              "Built print-ready files for 3 seasonal coffee bags and checked press proofs with the printer",
+              "Pitched concepts in weekly creative reviews and revised layouts based on art director feedback"
+            ],
+            "co": "Kettle &amp; Pine Creative",
+            "dates": "May 2024 - August 2024",
+            "role": "Graphic Design Intern,"
+          },
+          {
+            "b": [
+              "Design posters, digital signage and Instagram graphics for 15+ fitness and intramural programs each semester"
+            ],
+            "co": "Campus Recreation",
+            "dates": "August 2023 - Present",
+            "role": "Student Graphic Designer,"
+          }
+        ],
+        "label": "Graphic Design",
+        "projs": [
+          {
+            "b": [
+              "Designed a bilingual system of 40+ signs and tested it with 12 library visitors; case study at yourname.com/wayfinding"
+            ],
+            "date": "December 2024",
+            "name": "Wayfinding for a Public Library,",
+            "sponsor": "Senior studio"
+          }
+        ],
+        "pubT": "Exhibitions",
+        "pubs": [
+          "BFA Senior Exhibition, Krannert Art Museum, Champaign, IL, 2025 · Juried Student Show, [Gallery], 2024"
+        ],
+        "ress": [
+          {
+            "b": [
+              "Compared 6 typefaces at distance and speed with 20 riders, and summarized findings in a printed specimen"
+            ],
+            "link": "yourname.com/type-study,",
+            "name": "Independent Study: Type and Readability on Transit Signs,",
+            "year": "2024"
+          }
+        ],
+        "short": "GD",
+        "skills": [
+          [
+            "Design",
+            "Typography, Branding &amp; Identity, Layout, Illustration, Packaging, Motion Graphics, Print Production"
+          ],
+          [
+            "Technical",
+            "Adobe InDesign, Adobe Illustrator, Adobe Photoshop, Adobe After Effects, Figma"
+          ],
+          [
+            "Leadership",
+            "Art Direction, Client Communication, Collaboration, Public Presentation"
+          ]
+        ],
+        "skillsTip": "InDesign, Illustrator and Figma next to typography, branding and print production",
+        "verbs": "designed, art-directed, typeset, illustrated, produced, presented"
+      },
+      "text": [
+        [
+          "by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the staff use in-house",
+          "by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the client uses in-house"
+        ]
+      ]
+    },
+    "Resume guide|Industrial Design example": {
+      "new": {
+        "awards": [
+          [
+            "Industrial Designers Society of America,",
+            "Student Merit Award,",
+            "2025"
+          ],
+          [
+            "Core77 Design Awards,",
+            "Student Notable,",
+            "2024"
+          ]
+        ],
+        "awardsTip": "IDSA Student Merit Awards, Core77 Design Awards, and school or sponsor competitions",
+        "cert": "Certification: Certified SolidWorks Associate (CSWA), 2024",
+        "certTip": "Certified SolidWorks Associate (CSWA)",
+        "courseTip": "industrial design studios, design drawing, CAD and manufacturing courses",
+        "edu": [
+          {
+            "courses": "Relevant Courses: Industrial Design I–VI, Design Drawing, Sustainability &amp; Manufacturing, Human-Centered Product Design, Design Thinking/Need-Finding, CAD, Product Innovation",
+            "dates": "August 2021 - May 2025",
+            "deg": "Bachelor of Fine Arts in Industrial Design",
+            "gpa": "GPA: 3.91/4.0 · Minor in Business",
+            "uni": "University of Illinois Urbana-Champaign"
+          }
+        ],
+        "ex": [
+          [
+            "OK",
+            [
+              [
+                "x",
+                "Designed a desk organizer for students"
+              ],
+              [
+                "",
+                "."
+              ]
+            ],
+            "Says what you did, but not why it mattered."
+          ],
+          [
+            "Better",
+            [
+              [
+                "x",
+                "Designed and manufactured a modular desk caddy for residence hall rooms"
+              ],
+              [
+                "",
+                ", "
+              ],
+              [
+                "y",
+                "selling 38 of 40 units at a studio sale day"
+              ],
+              [
+                "",
+                "."
+              ]
+            ],
+            "Adds the result, so the reader knows it mattered."
+          ],
+          [
+            "Best",
+            [
+              [
+                "x",
+                "Designed and manufactured a modular desk caddy for residence hall rooms"
+              ],
+              [
+                "",
+                ", "
+              ],
+              [
+                "y",
+                "selling 38 of 40 units at a studio sale day"
+              ],
+              [
+                "",
+                ", "
+              ],
+              [
+                "z",
+                "by surveying 30 students, prototyping 3 versions and thermoforming trays for CNC-milled birch bases"
+              ],
+              [
+                "",
+                "."
+              ]
+            ],
+            "Adds how you did it, so the reader sees your process and skills."
+          ]
+        ],
+        "freelance": "Freelance Industrial Designer, Self-employed",
+        "guide": 1,
+        "invTip": "an IDSA student chapter, a design or engineering team, or a studio monitor or TA role",
+        "invs": [
+          {
+            "b": [
+              "Organized 4 portfolio nights that connected 60+ students with visiting designers",
+              "Ran weekly sketch sessions for first-year students"
+            ],
+            "dates": "September 2023 - May 2025",
+            "org": "IDSA Student Chapter, University of Illinois",
+            "role": "Vice President,"
+          }
+        ],
+        "jobs": [
+          {
+            "b": [
+              "Sketched 60+ thumbnails and refined 3 concepts for a countertop blender refresh, presented at two client reviews",
+              "Built SolidWorks models and KeyShot renderings to explore 8 color and finish options",
+              "Made foam and 3D-printed appearance models with the model shop to test grip and button placement"
+            ],
+            "co": "Fathom Product Studio",
+            "dates": "June 2024 - August 2024",
+            "role": "Industrial Design Intern,"
+          },
+          {
+            "b": [
+              "Train 100+ students a semester on band saws, lathes and laser cutters, and keep the shop running safely during open hours"
+            ],
+            "co": "School of Art &amp; Design Wood &amp; Metal Shop",
+            "dates": "August 2023 - Present",
+            "role": "Shop Assistant,"
+          }
+        ],
+        "label": "Industrial Design",
+        "pdf": true,
+        "projs": [
+          {
+            "b": [
+              "Led research with 8 firefighters and developed a heat-alert armband through 4 rounds of foam and 3D-printed prototypes; case study at yourname.com/wearables"
+            ],
+            "date": "December 2024",
+            "name": "Wearables for First Responders,",
+            "sponsor": "sponsored by [Company]"
+          }
+        ],
+        "pubT": "Publications",
+        "pubs": [
+          "Flood Heaton, R., &amp; McDonagh, D. (2017). Can Timelessness through Prototypicality support sustainability? A strategy for product designers. The Design Journal, 20(sup1), S110–S121."
+        ],
+        "ress": [
+          {
+            "b": [
+              "Tested 5 recycled resins for strength and finish, and documented a material guide for future studio projects"
+            ],
+            "link": "yourname.com/materials,",
+            "name": "Independent Study: Recycled Plastics for Small Appliances,",
+            "year": "2025"
+          }
+        ],
+        "short": "ID",
+        "skills": [
+          [
+            "Design",
+            "Sketching, Ideation, Human-Centered Design, Prototyping, Model Making, CMF, User Research, Storyboards"
+          ],
+          [
+            "Technical",
+            "SolidWorks, Rhino, KeyShot, Adobe Illustrator, Adobe Photoshop, Woodworking, Metalworking"
+          ],
+          [
+            "Leadership",
+            "Communication, Collaboration, Public Presentation, Project Management"
+          ]
+        ],
+        "skillsTip": "SolidWorks, Rhino and KeyShot next to sketching, model making and CMF",
+        "verbs": "concepted, sketched, modeled, prototyped, iterated, presented"
+      },
+      "old": {
+        "awards": [
+          [
+            "Industrial Designers Society of America,",
+            "Student Merit Award,",
+            "2025"
+          ],
+          [
+            "Core77 Design Awards,",
+            "Student Notable,",
+            "2024"
+          ]
+        ],
+        "awardsTip": "IDSA Student Merit Awards, Core77 Design Awards, and school or sponsor competitions",
+        "cert": "Certification: Certified SolidWorks Associate (CSWA), 2024",
+        "certTip": "Certified SolidWorks Associate (CSWA)",
+        "courseTip": "industrial design studios, design drawing, CAD and manufacturing courses",
+        "edu": [
+          {
+            "courses": "Relevant Courses: Industrial Design I–VI, Design Drawing, Sustainability &amp; Manufacturing, Human-Centered Product Design, Design Thinking/Need-Finding, CAD, Product Innovation",
+            "dates": "August 2021 - May 2025",
+            "deg": "Bachelor of Fine Arts in Industrial Design",
+            "gpa": "GPA: 3.91/4.0 · Minor in Business",
+            "uni": "University of Illinois Urbana-Champaign"
+          }
+        ],
+        "ex": [
+          [
+            "OK",
+            [
+              [
+                "x",
+                "Designed a desk organizer for students"
+              ],
+              [
+                "",
+                "."
+              ]
+            ],
+            "Says what you did, but not why it mattered."
+          ],
+          [
+            "Better",
+            [
+              [
+                "x",
+                "Designed and manufactured a modular desk caddy for dorm rooms"
+              ],
+              [
+                "",
+                ", "
+              ],
+              [
+                "y",
+                "selling 38 of 40 units at a studio sale day"
+              ],
+              [
+                "",
+                "."
+              ]
+            ],
+            "Adds the result, so the reader knows it mattered."
+          ],
+          [
+            "Best",
+            [
+              [
+                "x",
+                "Designed and manufactured a modular desk caddy for dorm rooms"
+              ],
+              [
+                "",
+                ", "
+              ],
+              [
+                "y",
+                "selling 38 of 40 units at a studio sale day"
+              ],
+              [
+                "",
+                ", "
+              ],
+              [
+                "z",
+                "by surveying 30 students, prototyping 3 versions and thermoforming trays for CNC-milled birch bases"
+              ],
+              [
+                "",
+                "."
+              ]
+            ],
+            "Adds how you did it, so the reader sees your process and skills."
+          ]
+        ],
+        "freelance": "Freelance Industrial Designer, Self-employed",
+        "guide": 1,
+        "invTip": "an IDSA student chapter, a design or engineering team, or a studio monitor or TA role",
+        "invs": [
+          {
+            "b": [
+              "Organized 4 portfolio nights that connected 60+ students with visiting designers",
+              "Ran weekly sketch sessions for first-year students"
+            ],
+            "dates": "September 2023 - May 2025",
+            "org": "IDSA Student Chapter, University of Illinois",
+            "role": "Vice President,"
+          }
+        ],
+        "jobs": [
+          {
+            "b": [
+              "Sketched 60+ thumbnails and refined 3 concepts for a countertop blender refresh, presented at two client reviews",
+              "Built SolidWorks models and KeyShot renderings to explore 8 color and finish options",
+              "Made foam and 3D-printed appearance models with the model shop to test grip and button placement"
+            ],
+            "co": "Fathom Product Studio",
+            "dates": "June 2024 - August 2024",
+            "role": "Industrial Design Intern,"
+          },
+          {
+            "b": [
+              "Train 100+ students a semester on band saws, lathes and laser cutters, and keep the shop running safely during open hours"
+            ],
+            "co": "School of Art &amp; Design Wood &amp; Metal Shop",
+            "dates": "August 2023 - Present",
+            "role": "Shop Assistant,"
+          }
+        ],
+        "label": "Industrial Design",
+        "pdf": true,
+        "projs": [
+          {
+            "b": [
+              "Led research with 8 firefighters and developed a heat-alert armband through 4 rounds of foam and 3D-printed prototypes; case study at yourname.com/wearables"
+            ],
+            "date": "December 2024",
+            "name": "Wearables for First Responders,",
+            "sponsor": "sponsored by [Company]"
+          }
+        ],
+        "pubT": "Publications",
+        "pubs": [
+          "Flood Heaton, R., &amp; McDonagh, D. (2017). Can Timelessness through Prototypicality support sustainability? A strategy for product designers. The Design Journal, 20(sup1), S110–S121."
+        ],
+        "ress": [
+          {
+            "b": [
+              "Tested 5 recycled resins for strength and finish, and documented a material guide for future studio projects"
+            ],
+            "link": "yourname.com/materials,",
+            "name": "Independent Study: Recycled Plastics for Small Appliances,",
+            "year": "2025"
+          }
+        ],
+        "short": "ID",
+        "skills": [
+          [
+            "Design",
+            "Sketching, Ideation, Human-Centered Design, Prototyping, Model Making, CMF, User Research, Storyboards"
+          ],
+          [
+            "Technical",
+            "SolidWorks, Rhino, KeyShot, Adobe Illustrator, Adobe Photoshop, Woodworking, Metalworking"
+          ],
+          [
+            "Leadership",
+            "Communication, Collaboration, Public Presentation, Project Management"
+          ]
+        ],
+        "skillsTip": "SolidWorks, Rhino and KeyShot next to sketching, model making and CMF",
+        "verbs": "concepted, sketched, modeled, prototyped, iterated, presented"
+      }
+    },
+    "Resume guide|Steps": {
+      "new": [
+        {
+          "body": [
+            "<p>A design resume works alongside your portfolio. Its main job is to get a reader to open your portfolio. Entry-level design roles are competitive, so tailor a version to each posting.</p>",
+            "<p>Keep the layout clean and single-column, so applicant tracking systems and busy reviewers can read it. Show your craft through typography and spacing instead of graphics.</p>",
+            "<p class=\"muted\">Pick your program above. The example and the tips change to match.</p>"
+          ],
+          "h": "Writing your resume",
+          "lead": "A one-page summary of your experience that leads a reader to your portfolio.",
+          "n": "Start",
+          "secs": []
+        },
+        {
+          "ann": [
+            [
+              "site",
+              "Portfolio link"
+            ],
+            [
+              "name",
+              "First & last name"
+            ],
+            [
+              "phone",
+              "Phone number"
+            ],
+            [
+              "email",
+              "Professional email"
+            ],
+            [
+              "linkedin",
+              "LinkedIn"
+            ]
+          ],
+          "body": [
+            "<p>Start with your name and contact information: portfolio, phone number, email and LinkedIn.</p>",
+            "<p>Your portfolio is the most important link on the page. Put it first or set it apart. Behance, Cargo or Squarespace all work; make sure it opens and isn’t password-protected, or include the password.</p>",
+            "<p>Use a professional email, like your illinois.edu address. Leave out personal details (home address, age, gender, race, ethnicity, photo) and a personal statement.</p>"
+          ],
+          "h": "Your name and contact information",
+          "n": "Introduce yourself",
+          "secs": [
+            "header"
+          ]
+        },
+        {
+          "ann": [
+            [
+              "start",
+              "Section start"
+            ],
+            [
+              "uni",
+              "University"
+            ],
+            [
+              "degree",
+              "Degree"
+            ],
+            [
+              "grad",
+              "Graduation date"
+            ],
+            [
+              "gpa",
+              "GPA & minor"
+            ],
+            [
+              "courses",
+              "Relevant courses"
+            ],
+            [
+              "cert",
+              "Certification"
+            ]
+          ],
+          "body": [
+            "<p>Make the university, degree and graduation date the easiest things to find.[degrees: List your current degree first, then earlier ones.]</p>",
+            "<p>Only include your GPA if it is 3.5 or higher. Tailor your relevant courses to the job, for example {courseTip}.</p>",
+            "<p>Add certifications you’ve earned, like {certTip}, plus minors and study abroad.</p>"
+          ],
+          "h": "Education &amp; certifications",
+          "n": "Education",
+          "secs": [
+            "education"
+          ]
+        },
+        {
+          "ann": [
+            [
+              "start",
+              "Section start"
+            ],
+            [
+              "role",
+              "Your role"
+            ],
+            [
+              "company",
+              "Company name"
+            ],
+            [
+              "dates",
+              "Dates"
+            ],
+            [
+              "resp",
+              "Responsibilities"
+            ],
+            [
+              "other",
+              "Non-design or freelance work"
+            ]
+          ],
+          "body": [
+            "<p>Make your role, the company, the dates and what you did easy to tell apart. <b>Tailor this section</b> to each role you apply for.</p>",
+            "<p>Start bullets with verbs designers use: {verbs}.</p>",
+            "<p>Non-design jobs count: frame them around insight into people, deadlines and teamwork. List freelance work as “{freelance}”, naming clients in the bullets.</p>"
+          ],
+          "h": "Professional experience",
+          "n": "Experience",
+          "secs": [
+            "experience"
+          ]
+        },
+        {
+          "body": [
+            "<p class=\"rg-lead2\">A strong bullet says what you did, what changed because of it, and how you did it.</p>",
+            "<dl class=\"xyz\"><div><dt><span class=\"xk kx\">X</span>What you did</dt><dd>Lead with a strong verb: designed, led, prototyped, launched.</dd></div><div><dt><span class=\"xk ky\">Y</span>The result</dt><dd>A number or outcome: percent saved, people tested, concepts produced. No sales figures? Count interviews, prototypes or rounds of testing.</dd></div><div><dt><span class=\"xk kz\">Z</span>How you did it</dt><dd>Name your process and tools: research, sketching, CAD, prototyping, testing.</dd></div></dl>"
+          ],
+          "focus": "b1",
+          "h": "Show your impact",
+          "n": "Quantify impact",
+          "obb": true,
+          "secs": [
+            "experience"
+          ]
+        },
+        {
+          "ann": [
+            [
+              "pname",
+              "Project name"
+            ],
+            [
+              "sponsor",
+              "Sponsor or course"
+            ],
+            [
+              "pdate",
+              "Date"
+            ],
+            [
+              "pdesc",
+              "Role, result & case study link"
+            ],
+            [
+              "cite",
+              "Citation or exhibition"
+            ],
+            [
+              "rname",
+              "Research title"
+            ]
+          ],
+          "body": [
+            "<p>Studio work is often your strongest material. If you have more projects than jobs, put Projects above Experience.</p>",
+            "<p>Give the name, date and your role. Name the sponsor if there was one, and link to the case study in your portfolio.</p>",
+            "<p>Research can mean user research, design research or an independent study, not only published papers.[exhibitions: Graphic designers can swap Publications for Exhibitions.]</p>",
+            "<button type=\"button\" class=\"link see-all\" data-action=\"rg-pf\">See the {label} portfolio guide {arrow}</button>"
+          ],
+          "h": "Projects &amp; research",
+          "n": "Projects & research",
+          "secs": [
+            "projects",
+            "publications",
+            "research"
+          ]
+        },
+        {
+          "ann": [
+            [
+              "start",
+              "Section start"
+            ],
+            [
+              "awarder",
+              "Awarder"
+            ],
+            [
+              "award",
+              "Award or level"
+            ],
+            [
+              "year",
+              "Year received"
+            ]
+          ],
+          "body": [
+            "<p>List design awards and college academic awards. For {label}, that could be {awardsTip}.</p>",
+            "<p>Shortlisted, finalist and “selected for” all count. Leave out awards from before college. A short list is fine.</p>"
+          ],
+          "h": "Awards",
+          "n": "Awards",
+          "secs": [
+            "awards"
+          ]
+        },
+        {
+          "ann": [
+            [
+              "start",
+              "Section start"
+            ],
+            [
+              "cats",
+              "Skills organized by category"
+            ]
+          ],
+          "body": [
+            "<p>Your skills are the keywords that applicant tracking systems (ATS) search for, and they show a reader what you can do. Group them by category, with both hard and soft skills: {skillsTip}.</p>",
+            "<p>Use the exact tool names from the job posting, like “Adobe Illustrator,” not “Adobe.”</p>",
+            "<p><b>Don’t rate your skills.</b> Skill bars and star ratings take up space and don’t tell the reader what you can do.</p>"
+          ],
+          "h": "Skills",
+          "n": "Skills",
+          "secs": [
+            "skills"
+          ]
+        },
+        {
+          "ann": [
+            [
+              "start",
+              "Section start"
+            ],
+            [
+              "role",
+              "Role"
+            ],
+            [
+              "org",
+              "Organization"
+            ],
+            [
+              "dates",
+              "Dates"
+            ],
+            [
+              "resp",
+              "Responsibilities and knowledge gained"
+            ]
+          ],
+          "body": [
+            "<p>Leadership and volunteer roles show how you work with others and what you’ve learned outside class.</p>",
+            "<p>For {label} students, that might be {invTip}.</p>"
+          ],
+          "h": "Leadership and volunteer work",
+          "n": "Leadership & volunteer",
+          "secs": [
+            "involvement"
+          ]
+        },
+        {
+          "body": [
+            "<p>Before you send it:</p>",
+            "<ul class=\"rg-check\"><li>Save it as a PDF named <b>Firstname-Lastname-Resume.pdf</b></li><li>Keep it to one page</li><li>Tailor a version to each posting</li></ul>",
+            "<p>Want feedback? Bring it to a portfolio review, or book a career advising appointment.</p>"
+          ],
+          "done": true,
+          "h": "Get feedback",
+          "n": "Get feedback",
+          "secs": [
+            "all"
+          ]
+        }
+      ],
+      "old": [
+        {
+          "body": [
+            "<p>A design resume works alongside your portfolio. Its job is to get someone to open it.</p>",
+            "<p>Keep the layout clean and single-column, so applicant tracking systems and busy reviewers can read it. Show your craft through typography and spacing, not graphics.</p>",
+            "<p class=\"muted\">Pick your program above. The example and the tips change to match.</p>"
+          ],
+          "h": "Crafting an <i>effective</i> resume",
+          "lead": "A clear and concise story about you and your experiences.",
+          "n": "Start",
+          "secs": []
+        },
+        {
+          "ann": [
+            [
+              "site",
+              "Portfolio link"
+            ],
+            [
+              "name",
+              "First & last name"
+            ],
+            [
+              "phone",
+              "Phone number"
+            ],
+            [
+              "email",
+              "Professional email"
+            ],
+            [
+              "linkedin",
+              "LinkedIn"
+            ]
+          ],
+          "body": [
+            "<p>Introduce yourself and your basic contact information: portfolio, phone number, email, LinkedIn.</p>",
+            "<p>Your portfolio is the most important link on the page. Put it first or set it apart. Behance, Cargo or Squarespace all work; make sure it opens and isn’t password-protected, or include the password.</p>",
+            "<p>Use a professional email, like your illinois.edu address. Don’t include personal sensitive information (address, age, gender, race, ethnicity, photo) or a personal statement.</p>"
+          ],
+          "h": "Introducing <i>yourself</i>",
+          "n": "Introduce yourself",
+          "secs": [
+            "header"
+          ]
+        },
+        {
+          "ann": [
+            [
+              "start",
+              "Section start"
+            ],
+            [
+              "uni",
+              "University"
+            ],
+            [
+              "degree",
+              "Degree"
+            ],
+            [
+              "grad",
+              "Graduation date"
+            ],
+            [
+              "gpa",
+              "GPA & minor"
+            ],
+            [
+              "courses",
+              "Relevant courses"
+            ],
+            [
+              "cert",
+              "Certification"
+            ]
+          ],
+          "body": [
+            "<p>Use a clear, hierarchical layout that gives clear distinction to key information: the university, degree, and graduation date.[degrees: List your current degree first, then earlier ones.]</p>",
+            "<p>Only include your GPA if it is 3.5 or higher. Tailor your relevant courses to the job, for example {courseTip}.</p>",
+            "<p>Add certifications you’ve earned, like {certTip}, plus minors and study abroad.</p>"
+          ],
+          "h": "Education &amp; <i>certifications</i>",
+          "n": "Education",
+          "secs": [
+            "education"
+          ]
+        },
+        {
+          "ann": [
+            [
+              "start",
+              "Section start"
+            ],
+            [
+              "role",
+              "Your role"
+            ],
+            [
+              "company",
+              "Company name"
+            ],
+            [
+              "dates",
+              "Dates"
+            ],
+            [
+              "resp",
+              "Responsibilities"
+            ],
+            [
+              "other",
+              "Non-design or freelance work"
+            ]
+          ],
+          "body": [
+            "<p>Give clear distinction to your role, company name, dates, and responsibilities. Always <b>tailor your experiences</b> to the role you’re applying for.</p>",
+            "<p>Start bullets with verbs designers use: {verbs}.</p>",
+            "<p>Non-design jobs count: frame them around insight into people, deadlines and teamwork. List freelance work as “{freelance}”, naming clients in the bullets.</p>"
+          ],
+          "h": "Professional <i>experience</i>",
+          "n": "Experience",
+          "secs": [
+            "experience"
+          ]
+        },
+        {
+          "body": [
+            "<p class=\"rg-lead2\">A strong bullet says what you did, what changed because of it, and how you did it.</p>",
+            "<dl class=\"xyz\"><div><dt><span class=\"xk kx\">X</span>What you did</dt><dd>Lead with a strong verb: designed, led, prototyped, launched.</dd></div><div><dt><span class=\"xk ky\">Y</span>The result</dt><dd>A number or outcome: percent saved, people tested, concepts produced. No sales figures? Count interviews, prototypes or rounds of testing.</dd></div><div><dt><span class=\"xk kz\">Z</span>How you did it</dt><dd>Name your process and tools: research, sketching, CAD, prototyping, testing.</dd></div></dl>"
+          ],
+          "focus": "b1",
+          "h": "Show your <i>impact</i>",
+          "n": "Quantify impact",
+          "obb": true,
+          "secs": [
+            "experience"
+          ]
+        },
+        {
+          "ann": [
+            [
+              "pname",
+              "Project name"
+            ],
+            [
+              "sponsor",
+              "Sponsor or course"
+            ],
+            [
+              "pdate",
+              "Date"
+            ],
+            [
+              "pdesc",
+              "Role, result & case study link"
+            ],
+            [
+              "cite",
+              "Citation or exhibition"
+            ],
+            [
+              "rname",
+              "Research title"
+            ]
+          ],
+          "body": [
+            "<p>Studio work is often your strongest material. If you have more projects than jobs, put Projects above Experience.</p>",
+            "<p>Give the name, date and your role. Name the sponsor if there was one, and link to the case study in your portfolio.</p>",
+            "<p>Research can mean user research, design research or an independent study, not only published papers.[exhibitions: Graphic designers can swap Publications for Exhibitions.]</p>",
+            "<button type=\"button\" class=\"link see-all\" data-action=\"rg-pf\">See the {label} portfolio guide {arrow}</button>"
+          ],
+          "h": "Projects &amp; <i>research</i>",
+          "n": "Projects & research",
+          "secs": [
+            "projects",
+            "publications",
+            "research"
+          ]
+        },
+        {
+          "ann": [
+            [
+              "start",
+              "Section start"
+            ],
+            [
+              "awarder",
+              "Awarder"
+            ],
+            [
+              "award",
+              "Award or level"
+            ],
+            [
+              "year",
+              "Year received"
+            ]
+          ],
+          "body": [
+            "<p>Awards, whether design or collegiate-level academic, distinguish you and showcase accomplishments. For {label}, think {awardsTip}.</p>",
+            "<p>Shortlisted, finalist and “selected for” all count. Don’t include awards from before college to fill space. Less can be more.</p>"
+          ],
+          "h": "<i>Awards</i>",
+          "n": "Awards",
+          "secs": [
+            "awards"
+          ]
+        },
+        {
+          "ann": [
+            [
+              "start",
+              "Section start"
+            ],
+            [
+              "cats",
+              "Skills organized by category"
+            ]
+          ],
+          "body": [
+            "<p>Your skills are the keywords that make the applicant tracking system (ATS) happy, and show at a glance what you can do. Group them by category, with both hard and soft skills: {skillsTip}.</p>",
+            "<p>Use the exact tool names from the job posting, like “Adobe Illustrator,” not “Adobe.”</p>",
+            "<p><b>Never rank or assess your skills.</b> Skill bars and star ratings are common on designer resumes, take up space, and tell the reader nothing.</p>"
+          ],
+          "h": "<i>Skills</i>",
+          "n": "Skills",
+          "secs": [
+            "skills"
+          ]
+        },
+        {
+          "ann": [
+            [
+              "start",
+              "Section start"
+            ],
+            [
+              "role",
+              "Role"
+            ],
+            [
+              "org",
+              "Organization"
+            ],
+            [
+              "dates",
+              "Dates"
+            ],
+            [
+              "resp",
+              "Responsibilities and knowledge gained"
+            ]
+          ],
+          "body": [
+            "<p>Leadership and volunteering show you care about more than yourself, and that you’ve sought out opportunities to broaden your knowledge and transferable skills.</p>",
+            "<p>For {label} students, that might be {invTip}.</p>"
+          ],
+          "h": "Leadership &amp; <i>volunteer</i>",
+          "n": "Leadership & volunteer",
+          "secs": [
+            "involvement"
+          ]
+        },
+        {
+          "body": [
+            "<p>Before you send it:</p>",
+            "<ul class=\"rg-check\"><li>Save it as a PDF named <b>Firstname-Lastname-Resume.pdf</b></li><li>Keep it to one page</li><li>Tailor a version to each posting</li></ul>",
+            "<p>Want help? Bring it to a Portfolio Review Night, or email {contactEmail} to set up a meeting.</p>"
+          ],
+          "done": true,
+          "h": "Get a <i>second look</i>",
+          "n": "Get feedback",
+          "secs": [
+            "all"
+          ]
+        }
+      ],
+      "steps": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "text": [
+        [
+          "<p><b>Never rank or assess your skills.</b> Skill bars and star ratings are common on designer resumes, take up space, and tell the reader nothing.</p>",
+          "<p><b>Don’t rate your skills.</b> Skill bars and star ratings take up space and don’t tell the reader what you can do.</p>"
+        ],
+        [
+          "<p>A design resume works alongside your portfolio. Its job is to get someone to open it.</p>",
+          "<p>A design resume works alongside your portfolio. Its main job is to get a reader to open your portfolio. Entry-level design roles are competitive, so tailor a version to each posting.</p>"
+        ],
+        [
+          "<p>Awards, whether design or collegiate-level academic, distinguish you and showcase accomplishments. For {label}, think {awardsTip}.</p>",
+          "<p>List design awards and college academic awards. For {label}, that could be {awardsTip}.</p>"
+        ],
+        [
+          "<p>Give clear distinction to your role, company name, dates, and responsibilities. Always <b>tailor your experiences</b> to the role you’re applying for.</p>",
+          "<p>Make your role, the company, the dates and what you did easy to tell apart. <b>Tailor this section</b> to each role you apply for.</p>"
+        ],
+        [
+          "<p>Introduce yourself and your basic contact information: portfolio, phone number, email, LinkedIn.</p>",
+          "<p>Start with your name and contact information: portfolio, phone number, email and LinkedIn.</p>"
+        ],
+        [
+          "<p>Keep the layout clean and single-column, so applicant tracking systems and busy reviewers can read it. Show your craft through typography and spacing, not graphics.</p>",
+          "<p>Keep the layout clean and single-column, so applicant tracking systems and busy reviewers can read it. Show your craft through typography and spacing instead of graphics.</p>"
+        ],
+        [
+          "<p>Leadership and volunteering show you care about more than yourself, and that you’ve sought out opportunities to broaden your knowledge and transferable skills.</p>",
+          "<p>Leadership and volunteer roles show how you work with others and what you’ve learned outside class.</p>"
+        ],
+        [
+          "<p>Shortlisted, finalist and “selected for” all count. Don’t include awards from before college to fill space. Less can be more.</p>",
+          "<p>Shortlisted, finalist and “selected for” all count. Leave out awards from before college. A short list is fine.</p>"
+        ],
+        [
+          "<p>Use a clear, hierarchical layout that gives clear distinction to key information: the university, degree, and graduation date.[degrees: List your current degree first, then earlier ones.]</p>",
+          "<p>Make the university, degree and graduation date the easiest things to find.[degrees: List your current degree first, then earlier ones.]</p>"
+        ],
+        [
+          "<p>Use a professional email, like your illinois.edu address. Don’t include personal sensitive information (address, age, gender, race, ethnicity, photo) or a personal statement.</p>",
+          "<p>Use a professional email, like your illinois.edu address. Leave out personal details (home address, age, gender, race, ethnicity, photo) and a personal statement.</p>"
+        ],
+        [
+          "<p>Want help? Bring it to a Portfolio Review Night, or email {contactEmail} to set up a meeting.</p>",
+          "<p>Want feedback? Bring it to a portfolio review, or book a career advising appointment.</p>"
+        ],
+        [
+          "<p>Your skills are the keywords that make the applicant tracking system (ATS) happy, and show at a glance what you can do. Group them by category, with both hard and soft skills: {skillsTip}.</p>",
+          "<p>Your skills are the keywords that applicant tracking systems (ATS) search for, and they show a reader what you can do. Group them by category, with both hard and soft skills: {skillsTip}.</p>"
+        ],
+        [
+          "A clear and concise story about you and your experiences.",
+          "A one-page summary of your experience that leads a reader to your portfolio."
+        ],
+        [
+          "Crafting an <i>effective</i> resume",
+          "Writing your resume"
+        ],
+        [
+          "Education &amp; <i>certifications</i>",
+          "Education &amp; certifications"
+        ],
+        [
+          "Get a <i>second look</i>",
+          "Get feedback"
+        ],
+        [
+          "Introducing <i>yourself</i>",
+          "Your name and contact information"
+        ],
+        [
+          "Leadership &amp; <i>volunteer</i>",
+          "Leadership and volunteer work"
+        ],
+        [
+          "Professional <i>experience</i>",
+          "Professional experience"
+        ],
+        [
+          "Projects &amp; <i>research</i>",
+          "Projects &amp; research"
+        ],
+        [
+          "Show your <i>impact</i>",
+          "Show your impact"
+        ]
+      ]
+    },
     "Resume|Get feedback › Heading": {
       "new": "Get feedback",
       "old": "Get <i>feedback</i>"

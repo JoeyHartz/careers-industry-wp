@@ -4636,7 +4636,7 @@
       [
        [
         "x",
-        "Designed and manufactured a modular desk caddy for dorm rooms"
+        "Designed and manufactured a modular desk caddy for residence hall rooms"
        ],
        [
         "",
@@ -4658,7 +4658,7 @@
       [
        [
         "x",
-        "Designed and manufactured a modular desk caddy for dorm rooms"
+        "Designed and manufactured a modular desk caddy for residence hall rooms"
        ],
        [
         "",
@@ -4849,7 +4849,7 @@
        ],
        [
         "z",
-        "by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the staff use in-house"
+        "by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the client uses in-house"
        ],
        [
         "",
@@ -4875,7 +4875,7 @@
   },
   {
    "k": "Resume guide|Example resume › Phone",
-   "d": "(123) 456-7890"
+   "d": "123-456-7890"
   },
   {
    "k": "Resume guide|Example resume › Email",
@@ -4918,25 +4918,25 @@
    "d": [
     {
      "n": "Start",
-     "h": "Crafting an <i>effective</i> resume",
+     "h": "Writing your resume",
      "secs": [],
-     "lead": "A clear and concise story about you and your experiences.",
+     "lead": "A one-page summary of your experience that leads a reader to your portfolio.",
      "body": [
-      "<p>A design resume works alongside your portfolio. Its job is to get someone to open it.</p>",
-      "<p>Keep the layout clean and single-column, so applicant tracking systems and busy reviewers can read it. Show your craft through typography and spacing, not graphics.</p>",
+      "<p>A design resume works alongside your portfolio. Its main job is to get a reader to open your portfolio. Entry-level design roles are competitive, so tailor a version to each posting.</p>",
+      "<p>Keep the layout clean and single-column, so applicant tracking systems and busy reviewers can read it. Show your craft through typography and spacing instead of graphics.</p>",
       "<p class=\"muted\">Pick your program above. The example and the tips change to match.</p>"
      ]
     },
     {
      "n": "Introduce yourself",
-     "h": "Introducing <i>yourself</i>",
+     "h": "Your name and contact information",
      "secs": [
       "header"
      ],
      "body": [
-      "<p>Introduce yourself and your basic contact information: portfolio, phone number, email, LinkedIn.</p>",
+      "<p>Start with your name and contact information: portfolio, phone number, email and LinkedIn.</p>",
       "<p>Your portfolio is the most important link on the page. Put it first or set it apart. Behance, Cargo or Squarespace all work; make sure it opens and isn’t password-protected, or include the password.</p>",
-      "<p>Use a professional email, like your illinois.edu address. Don’t include personal sensitive information (address, age, gender, race, ethnicity, photo) or a personal statement.</p>"
+      "<p>Use a professional email, like your illinois.edu address. Leave out personal details (home address, age, gender, race, ethnicity, photo) and a personal statement.</p>"
      ],
      "ann": [
       [
@@ -4963,12 +4963,12 @@
     },
     {
      "n": "Education",
-     "h": "Education &amp; <i>certifications</i>",
+     "h": "Education &amp; certifications",
      "secs": [
       "education"
      ],
      "body": [
-      "<p>Use a clear, hierarchical layout that gives clear distinction to key information: the university, degree, and graduation date.[degrees: List your current degree first, then earlier ones.]</p>",
+      "<p>Make the university, degree and graduation date the easiest things to find.[degrees: List your current degree first, then earlier ones.]</p>",
       "<p>Only include your GPA if it is 3.5 or higher. Tailor your relevant courses to the job, for example {courseTip}.</p>",
       "<p>Add certifications you’ve earned, like {certTip}, plus minors and study abroad.</p>"
      ],
@@ -5005,12 +5005,12 @@
     },
     {
      "n": "Experience",
-     "h": "Professional <i>experience</i>",
+     "h": "Professional experience",
      "secs": [
       "experience"
      ],
      "body": [
-      "<p>Give clear distinction to your role, company name, dates, and responsibilities. Always <b>tailor your experiences</b> to the role you’re applying for.</p>",
+      "<p>Make your role, the company, the dates and what you did easy to tell apart. <b>Tailor this section</b> to each role you apply for.</p>",
       "<p>Start bullets with verbs designers use: {verbs}.</p>",
       "<p>Non-design jobs count: frame them around insight into people, deadlines and teamwork. List freelance work as “{freelance}”, naming clients in the bullets.</p>"
      ],
@@ -5043,7 +5043,7 @@
     },
     {
      "n": "Quantify impact",
-     "h": "Show your <i>impact</i>",
+     "h": "Show your impact",
      "secs": [
       "experience"
      ],
@@ -5056,7 +5056,7 @@
     },
     {
      "n": "Projects & research",
-     "h": "Projects &amp; <i>research</i>",
+     "h": "Projects &amp; research",
      "secs": [
       "projects",
       "publications",
@@ -5097,13 +5097,13 @@
     },
     {
      "n": "Awards",
-     "h": "<i>Awards</i>",
+     "h": "Awards",
      "secs": [
       "awards"
      ],
      "body": [
-      "<p>Awards, whether design or collegiate-level academic, distinguish you and showcase accomplishments. For {label}, think {awardsTip}.</p>",
-      "<p>Shortlisted, finalist and “selected for” all count. Don’t include awards from before college to fill space. Less can be more.</p>"
+      "<p>List design awards and college academic awards. For {label}, that could be {awardsTip}.</p>",
+      "<p>Shortlisted, finalist and “selected for” all count. Leave out awards from before college. A short list is fine.</p>"
      ],
      "ann": [
       [
@@ -5126,14 +5126,14 @@
     },
     {
      "n": "Skills",
-     "h": "<i>Skills</i>",
+     "h": "Skills",
      "secs": [
       "skills"
      ],
      "body": [
-      "<p>Your skills are the keywords that make the applicant tracking system (ATS) happy, and show at a glance what you can do. Group them by category, with both hard and soft skills: {skillsTip}.</p>",
+      "<p>Your skills are the keywords that applicant tracking systems (ATS) search for, and they show a reader what you can do. Group them by category, with both hard and soft skills: {skillsTip}.</p>",
       "<p>Use the exact tool names from the job posting, like “Adobe Illustrator,” not “Adobe.”</p>",
-      "<p><b>Never rank or assess your skills.</b> Skill bars and star ratings are common on designer resumes, take up space, and tell the reader nothing.</p>"
+      "<p><b>Don’t rate your skills.</b> Skill bars and star ratings take up space and don’t tell the reader what you can do.</p>"
      ],
      "ann": [
       [
@@ -5148,12 +5148,12 @@
     },
     {
      "n": "Leadership & volunteer",
-     "h": "Leadership &amp; <i>volunteer</i>",
+     "h": "Leadership and volunteer work",
      "secs": [
       "involvement"
      ],
      "body": [
-      "<p>Leadership and volunteering show you care about more than yourself, and that you’ve sought out opportunities to broaden your knowledge and transferable skills.</p>",
+      "<p>Leadership and volunteer roles show how you work with others and what you’ve learned outside class.</p>",
       "<p>For {label} students, that might be {invTip}.</p>"
      ],
      "ann": [
@@ -5181,7 +5181,7 @@
     },
     {
      "n": "Get feedback",
-     "h": "Get a <i>second look</i>",
+     "h": "Get feedback",
      "secs": [
       "all"
      ],
@@ -5189,7 +5189,7 @@
      "body": [
       "<p>Before you send it:</p>",
       "<ul class=\"rg-check\"><li>Save it as a PDF named <b>Firstname-Lastname-Resume.pdf</b></li><li>Keep it to one page</li><li>Tailor a version to each posting</li></ul>",
-      "<p>Want help? Bring it to a Portfolio Review Night, or email {contactEmail} to set up a meeting.</p>"
+      "<p>Want feedback? Bring it to a portfolio review, or book a career advising appointment.</p>"
      ]
     }
    ],

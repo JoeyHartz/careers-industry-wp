@@ -70207,7 +70207,7 @@
    "file": "careers-industry/assets/js/guide-editor.js",
    "name": "GuideLayoutEditor",
    "page": "/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor",
-   "pageHash": "7135c43d4a",
+   "pageHash": "978af6305a",
    "summary": "The layout editor's whole window: its draft and settings, the canvas and the strip of small pages, everything that answers the mouse and keys, and the side panel, with Done and Cancel.",
    "hasFacts": true,
    "calls": [
@@ -70404,7 +70404,7 @@
    "file": "careers-industry/assets/js/guide-editor.js",
    "name": "GuideLayoutEditor.addShared",
    "page": "/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-addShared",
-   "pageHash": "0fe8f27ce3",
+   "pageHash": "1367a7e2a4",
    "summary": "Adds a new shared step, shown by every design type, after the chosen shared step, and chooses it.",
    "hasFacts": true,
    "calls": [
@@ -73504,7 +73504,7 @@
    "file": "careers-industry/assets/js/guides.js",
    "name": "window.CI_GUIDES",
    "page": "/codebase/careers-industry/assets/js/guides/what-it-hands-back/#fn-window-CI_GUIDES",
-   "pageHash": "9c8ef5dbf4",
+   "pageHash": "c2a776ddcd",
    "summary": "The whole file: sets up both guides with the tools `site.js` passes in, adds the scroll, resize and pointing listeners, and hands back the guides' functions and lists.",
    "hasFacts": true,
    "triggers": [
@@ -75735,7 +75735,7 @@
    "file": "careers-industry/assets/js/guides.js",
    "name": "window.CI_GUIDES.rgDoc",
    "page": "/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgDoc",
-   "pageHash": "f8986bdd20",
+   "pageHash": "d219d71d01",
    "summary": "Draws an example resume as HTML: the header, then each section in the saved order, in one column or two.",
    "hasFacts": true,
    "calls": [
@@ -84139,7 +84139,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "a5f67b0087",
+   "pageHash": "179c4a63b9",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -116663,7 +116663,7 @@
   {
    "id": "guide-editor-perf-comment-names-tests",
    "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor",
-   "hash": "7135c43d4a",
+   "hash": "978af6305a",
    "kind": "comment-mismatch",
    "status": "open",
    "summary": "The comment on `PERF` says the tests read it, but no test in the repository reads `PERF` or `window.CIGuideEditor.perf`.",
@@ -116693,7 +116693,7 @@
   {
    "id": "guide-editor-types-now-and-props-unused",
    "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor",
-   "hash": "7135c43d4a",
+   "hash": "978af6305a",
    "kind": "dead-code",
    "status": "open",
    "summary": "`TYPES_NOW` is set to null at the top of the file and never read. `editor.js` also passes the props `fields` and `types`, which the window never reads.",
@@ -118943,7 +118943,7 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "a5f67b0087",
+   "hash": "179c4a63b9",
    "kind": "dead-code",
    "status": "open",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -119033,7 +119033,7 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "a5f67b0087",
+   "hash": "179c4a63b9",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",

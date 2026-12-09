@@ -857,8 +857,8 @@ window.CI_SITE = function (CI_IN) {
       skillsTip: 'SolidWorks, Rhino and KeyShot next to sketching, model making and CMF',
       ex: [
         ['OK', [['x', 'Designed a desk organizer for students'], ['', '.']], 'Says what you did, but not why it mattered.'],
-        ['Better', [['x', 'Designed and manufactured a modular desk caddy for dorm rooms'], ['', ', '], ['y', 'selling 38 of 40 units at a studio sale day'], ['', '.']], 'Adds the result, so the reader knows it mattered.'],
-        ['Best', [['x', 'Designed and manufactured a modular desk caddy for dorm rooms'], ['', ', '], ['y', 'selling 38 of 40 units at a studio sale day'], ['', ', '], ['z', 'by surveying 30 students, prototyping 3 versions and thermoforming trays for CNC-milled birch bases'], ['', '.']], 'Adds how you did it, so the reader sees your process and skills.']
+        ['Better', [['x', 'Designed and manufactured a modular desk caddy for residence hall rooms'], ['', ', '], ['y', 'selling 38 of 40 units at a studio sale day'], ['', '.']], 'Adds the result, so the reader knows it mattered.'],
+        ['Best', [['x', 'Designed and manufactured a modular desk caddy for residence hall rooms'], ['', ', '], ['y', 'selling 38 of 40 units at a studio sale day'], ['', ', '], ['z', 'by surveying 30 students, prototyping 3 versions and thermoforming trays for CNC-milled birch bases'], ['', '.']], 'Adds how you did it, so the reader sees your process and skills.']
       ],
       pdf: true
     })),
@@ -885,7 +885,7 @@ window.CI_SITE = function (CI_IN) {
       ex: [
         ['OK', [['x', 'Designed packaging for a local bakery'], ['', '.']], 'Says what you did, but not why it mattered.'],
         ['Better', [['x', 'Designed the identity and packaging for a local bakery'], ['', ', '], ['y', 'helping lift weekend sales of packaged loaves 25%'], ['', '.']], 'Adds the result, so the reader knows it mattered.'],
-        ['Best', [['x', 'Designed the identity and packaging for a local bakery'], ['', ', '], ['y', 'helping lift weekend sales of packaged loaves 25%'], ['', ', '], ['z', 'by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the staff use in-house'], ['', '.']], 'Adds how you did it, so the reader sees your process and skills.']
+        ['Best', [['x', 'Designed the identity and packaging for a local bakery'], ['', ', '], ['y', 'helping lift weekend sales of packaged loaves 25%'], ['', ', '], ['z', 'by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the client uses in-house'], ['', '.']], 'Adds how you did it, so the reader sees your process and skills.']
       ]
     }))
   };

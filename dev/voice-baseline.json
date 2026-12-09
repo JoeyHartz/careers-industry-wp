@@ -56,7 +56,6 @@
         "Portfolio guide|Product Design example",
         "Portfolio guide|Service Design example",
         "Portfolio guide|UI/UX example",
-        "Resume guide|Steps",
         "Review event|About heading",
         "Review event|How it works heading",
         "Review event|Inactive heading",
@@ -74,12 +73,10 @@
         "Illinois Design Expo|Date › Seconds"
     ],
     "dorm": [
-        "Portfolio guide|Product Design example",
-        "Resume guide|Industrial Design example"
+        "Portfolio guide|Product Design example"
     ],
     "phone": [
-        "Portfolio guide|Example pages › Closing contact",
-        "Resume guide|Example resume › Phone"
+        "Portfolio guide|Example pages › Closing contact"
     ],
     "staff": [
         "Illinois Design Expo|Expo Survey › Bad link",
@@ -93,7 +90,6 @@
         "Portfolio guide|Branding example",
         "Portfolio guide|Service Design example",
         "Portfolio guide|UI/UX example",
-        "Resume guide|Graphic Design example",
         "Review event|Inactive, message",
         "Review event|Reviewer, thanks",
         "Review event|Reviewer, waiting",

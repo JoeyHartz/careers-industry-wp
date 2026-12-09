@@ -5377,7 +5377,7 @@ check( 'rel plans: no property is joined into a string without relEsc() (' . imp
 $cmFile = "$theme/copy-migration.php";
 foreach ( [ 'ci_copy_same', 'ci_copy_attrs', 'ci_copy_pairs', 'ci_copy_html', 'ci_copy_step', 'ci_copy_migrate_blocks', 'ci_copy_migrate_option', 'ci_copy_should_run' ] as $cmFn ) lift( $cmFile, $cmFn );
 $cmOld = [ [ 'n' => 'Start', 'h' => 'Crafting an <i>effective</i> resume', 'secs' => [], 'body' => [ '<p>Old start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Introducing <i>yourself</i>', 'secs' => [ 'header' ], 'body' => [ '<p>Old intro advice.</p>' ] ] ];
-$cmNew = [ [ 'n' => 'Start', 'h' => 'Crafting an effective resume', 'secs' => [], 'body' => [ '<p>New start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Introducing yourself', 'secs' => [ 'header' ], 'body' => [ '<p>New intro advice.</p>' ] ] ];
+$cmNew = [ [ 'n' => 'Start', 'h' => 'Writing your resume', 'secs' => [], 'body' => [ '<p>New start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Your name and contact information', 'secs' => [ 'header' ], 'body' => [ '<p>New intro advice.</p>' ] ] ];
 $cmMap = [
 	'version' => 'test',
 	'fields'  => [
@@ -5401,7 +5401,7 @@ $cmEdited = array_merge( $cmOld[1], [ 'h' => 'My own <i>intro</i>' ] );
 check( 'copy migration: a guide step equal to the old step gets the new one', false !== strpos( $cm4, $cmStep( $cmNew[0] ) ) && false === strpos( $cm4, $cmStep( $cmOld[0] ) ) );
 check( 'copy migration: in a guide step Joey edited, the fields still equal to the old step move and his own field stays', false !== strpos( $cm4, $cmStep( array_merge( $cmNew[1], [ 'h' => 'My own <i>intro</i>' ] ) ) ) && 2 === $cmN4 );
 // a list whose length changes (2 steps become 3): steps without k are matched by their name, or by the tool's pairing
-$cmNew3 = [ [ 'n' => 'Start', 'h' => 'Crafting an effective resume', 'secs' => [], 'body' => [ '<p>New start advice.</p>' ] ], [ 'n' => 'Contact', 'h' => 'Your contact details', 'secs' => [], 'body' => [ '<p>Added step.</p>' ] ], $cmNew[1] ];
+$cmNew3 = [ [ 'n' => 'Start', 'h' => 'Writing your resume', 'secs' => [], 'body' => [ '<p>New start advice.</p>' ] ], [ 'n' => 'Contact', 'h' => 'Your contact details', 'secs' => [], 'body' => [ '<p>Added step.</p>' ] ], $cmNew[1] ];
 $cmMap3 = [ 'version' => 'test', 'fields' => [ 'Resume guide|Steps' => [ 'old' => $cmOld, 'new' => $cmNew3 ] ] ];
 [ $cm3a, $cmN3a ] = ci_copy_migrate_blocks( $cmStep( $cmOld[0] ) . "\n" . $cmStep( $cmOld[1] ), $cmMap3 );
 check( 'copy migration: when a step is added (2 steps become 3), each untouched step still moves, matched by its name', $cmStep( $cmNew3[0] ) . "\n" . $cmStep( $cmNew[1] ) === $cm3a && 2 === $cmN3a );
@@ -5598,6 +5598,48 @@ $ci_copy_expect( 'pathways', [
 	[ 'Pathways|Considering Illinois design? › Button', [], 'Visit School of Art &amp; Design admissions' ],
 	[ 'Pathways|Considering Illinois design? › Button link', [], 'https://art.illinois.edu/' ],
 ] );
+$ci_copy_expect( 'resume-guide', [
+	[ 'Resume guide|Steps', [ 0, 'h' ], 'Writing your resume' ],
+	[ 'Resume guide|Steps', [ 0, 'lead' ], 'A one-page summary of your experience that leads a reader to your portfolio.' ],
+	[ 'Resume guide|Steps', [ 0, 'body', 0 ], '<p>A design resume works alongside your portfolio. Its main job is to get a reader to open your portfolio. Entry-level design roles are competitive, so tailor a version to each posting.</p>' ],
+	[ 'Resume guide|Steps', [ 0, 'body', 1 ], '<p>Keep the layout clean and single-column, so applicant tracking systems and busy reviewers can read it. Show your craft through typography and spacing instead of graphics.</p>' ],
+	[ 'Resume guide|Steps', [ 1, 'h' ], 'Your name and contact information' ],
+	[ 'Resume guide|Steps', [ 1, 'body', 0 ], '<p>Start with your name and contact information: portfolio, phone number, email and LinkedIn.</p>' ],
+	[ 'Resume guide|Steps', [ 1, 'body', 2 ], '<p>Use a professional email, like your illinois.edu address. Leave out personal details (home address, age, gender, race, ethnicity, photo) and a personal statement.</p>' ],
+	[ 'Resume guide|Steps', [ 2, 'h' ], 'Education &amp; certifications' ],
+	[ 'Resume guide|Steps', [ 2, 'body', 0 ], '<p>Make the university, degree and graduation date the easiest things to find.[degrees: List your current degree first, then earlier ones.]</p>' ],
+	[ 'Resume guide|Steps', [ 3, 'h' ], 'Professional experience' ],
+	[ 'Resume guide|Steps', [ 3, 'body', 0 ], '<p>Make your role, the company, the dates and what you did easy to tell apart. <b>Tailor this section</b> to each role you apply for.</p>' ],
+	[ 'Resume guide|Steps', [ 4, 'h' ], 'Show your impact' ],
+	[ 'Resume guide|Steps', [ 5, 'h' ], 'Projects &amp; research' ],
+	[ 'Resume guide|Steps', [ 6, 'h' ], 'Awards' ],
+	[ 'Resume guide|Steps', [ 6, 'body', 0 ], '<p>List design awards and college academic awards. For {label}, that could be {awardsTip}.</p>' ],
+	[ 'Resume guide|Steps', [ 6, 'body', 1 ], '<p>Shortlisted, finalist and “selected for” all count. Leave out awards from before college. A short list is fine.</p>' ],
+	[ 'Resume guide|Steps', [ 7, 'h' ], 'Skills' ],
+	[ 'Resume guide|Steps', [ 7, 'body', 0 ], '<p>Your skills are the keywords that applicant tracking systems (ATS) search for, and they show a reader what you can do. Group them by category, with both hard and soft skills: {skillsTip}.</p>' ],
+	[ 'Resume guide|Steps', [ 7, 'body', 2 ], '<p><b>Don’t rate your skills.</b> Skill bars and star ratings take up space and don’t tell the reader what you can do.</p>' ],
+	[ 'Resume guide|Steps', [ 8, 'n' ], 'Leadership & volunteer' ],
+	[ 'Resume guide|Steps', [ 8, 'h' ], 'Leadership and volunteer work' ],
+	[ 'Resume guide|Steps', [ 8, 'body', 0 ], '<p>Leadership and volunteer roles show how you work with others and what you’ve learned outside class.</p>' ],
+	[ 'Resume guide|Steps', [ 9, 'h' ], 'Get feedback' ],
+	[ 'Resume guide|Steps', [ 9, 'body', 2 ], '<p>Want feedback? Bring it to a portfolio review, or book a career advising appointment.</p>' ],
+	[ 'Resume guide|Example resume › Phone', [], '123-456-7890' ],
+	[ 'Resume guide|Industrial Design example', [ 'ex', 1, 1, 0, 1 ], 'Designed and manufactured a modular desk caddy for residence hall rooms' ],
+	[ 'Resume guide|Industrial Design example', [ 'ex', 2, 1, 0, 1 ], 'Designed and manufactured a modular desk caddy for residence hall rooms' ],
+	[ 'Resume guide|Graphic Design example', [ 'ex', 2, 1, 4, 1 ], 'by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the client uses in-house' ],
+] );
+// the rewrite keeps every {token} and [pdf: …]-style block of the old steps, apart from {contactEmail} (Ruling 3); no step is renamed and the migration pairs them in order
+$rgTok    = function ( $steps ) {
+	preg_match_all( '/\{[A-Za-z]+\}|\[(?:pdf|web|degrees|exhibitions): [^\]]*\]/', (string) json_encode( $steps, JSON_UNESCAPED_UNICODE ), $m );
+	$t = array_values( array_unique( array_diff( $m[0], [ '{contactEmail}' ] ) ) );
+	sort( $t );
+	return $t;
+};
+$rgOld    = array_column( json_decode( (string) file_get_contents( "$ROOT/tools/data/site-text-before-copy-2026-12.json" ), true )['fields'], 'd', 'k' )['Resume guide|Steps'] ?? [];
+$rgNew    = $ci_copy_def['Resume guide|Steps'] ?? [];
+check( 'copy resume-guide: the new steps keep the old steps\' {tokens} and bracket blocks, apart from {contactEmail}', $rgOld && $rgTok( $rgOld ) === $rgTok( $rgNew ) );
+check( 'copy resume-guide: no step is renamed, and copy-migration.json pairs the steps in order', array_column( $rgOld, 'n' ) === array_column( $rgNew, 'n' ) && range( 0, count( $rgOld ) - 1 ) === ( $cmJson['fields']['Resume guide|Steps']['steps'] ?? null ) );
+check( 'copy resume-guide: a new guide step\'s default heading is "A new step", with no italics', 1 === preg_match( "/const CI_STEP_DEFAULT = \\[\\s*'n'    => 'New step',\\s*'h'    => 'A new step',/", (string) file_get_contents( "$theme/sections.php" ) ) );
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

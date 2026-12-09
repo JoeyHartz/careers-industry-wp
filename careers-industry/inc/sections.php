@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 const CI_STEP_DEFAULT = [
 	'n'    => 'New step',
-	'h'    => 'A new <i>step</i>',
+	'h'    => 'A new step',
 	'body' => [ '<p>Write this step’s advice here.</p>' ],
 	'secs' => [],
 ];
