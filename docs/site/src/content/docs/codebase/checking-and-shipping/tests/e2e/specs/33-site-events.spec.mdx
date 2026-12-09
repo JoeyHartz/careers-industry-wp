@@ -86,7 +86,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the he
 
 ### Get involved
 
-1. **"Offer a talk" on Guest Speakers opens Contact with the topic "Other" selected.** The test opens `/events/guest-speakers/`, presses the "Offer a talk" button (the page's `hostH`, with `host[2]` as the topic), and the address must become `/contact/`. The topic button "Other" must have `aria-pressed` true. No script error.
+1. **"Offer a talk" on Guest Speakers opens Contact with the topic "Other" selected.** The test opens `/events/guest-speakers/`, presses the "Offer a talk" button (the label `host[1]`, with `host[2]` as the topic; `hostH`, "Give a talk", is the heading above it), and the address must become `/contact/`. The topic button "Other" must have `aria-pressed` true. No script error.
 2. **"Host a visit" on Field Trips does the same.** The test opens `/events/field-trips/`, presses "Host a visit", and checks the same two things. Both topics are "Other".
 
 The two tests are made from one list of `[path, button, topic]`, so adding a page to the list adds a test. They make no Events and need no login.
