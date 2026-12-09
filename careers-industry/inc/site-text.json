@@ -729,42 +729,42 @@
    "d": [
     [
      "First year",
-     "Look around.",
-     "Meet FAA Career Services or your program’s career liaison. Learn what designers actually do, and what you want to try first.",
+     "Explore.",
+     "Book a career advising appointment to talk through your interests. See what designers do day to day on Pathways, and go to a guest speaker talk.",
      "Book advising",
      "advising",
      "Yr 1"
     ],
     [
      "Second year",
-     "Build the book.",
-     "Discipline-specific portfolio and resume guidance, then a Portfolio Review Night with faculty and working designers.",
+     "Build your portfolio.",
+     "Use the portfolio and resume guides for your program, then get feedback at a portfolio review with faculty and working designers.",
      "Portfolio guidance",
      "portfolio",
      "Yr 2"
     ],
     [
      "Third year",
-     "Go work somewhere.",
-     "Land an internship and turn it into course credit: up to 4 credit hours, graded S/U, with a faculty supervisor.",
+     "Get an internship.",
+     "Find one on the job board, and earn up to 4 credit hours for it with a faculty supervisor.",
      "Credit steps",
      "credit",
      "Yr 3"
     ],
     [
      "Fourth year",
-     "Meet everyone.",
-     "The FAA Spring Career & Internship Fair, the Illinois Design Expo in Chicago, and a job board refreshed every weekday.",
+     "Meet employers.",
+     "Go to the FAA Spring Career & Internship Fair and the Illinois Design Expo in Chicago, and check the job board, updated every weekday.",
      "Open roles",
      "jobs",
      "Yr 4"
     ],
     [
      "After Illinois",
-     "Come back.",
-     "Mentor students, sit on a panel, review portfolios, and hire the next class.",
-     "Stay connected",
-     "contact",
+     "Stay involved.",
+     "Send us an update, review portfolios, speak on a panel, mentor students or hire new graduates.",
+     "Ways to help",
+     "alumni",
      "Alum"
     ]
    ],
@@ -796,12 +796,12 @@
      "Student"
     ],
     [
-     "Prepare for the career fair",
+     "Prepare for a career fair",
      "events",
      "Student"
     ],
     [
-     "Book a portfolio review",
+     "Book a one-on-one portfolio review",
      "advising",
      "Student"
     ],
@@ -811,7 +811,7 @@
      "Student"
     ],
     [
-     "Resume guide",
+     "Improve my resume",
      "resume",
      "Student"
     ],
@@ -826,7 +826,7 @@
      "Anyone"
     ],
     [
-     "Post a job or internship",
+     "Post a role",
      "contact",
      "Partner",
      "Recruiting"
@@ -854,7 +854,7 @@
      "Mentoring (alumni)"
     ],
     [
-     "Illinois Design Expo in Chicago",
+     "Learn about the Illinois Design Expo",
      "expo",
      "Anyone"
     ],
@@ -874,7 +874,7 @@
      "Student"
     ],
     [
-     "Get my portfolio reviewed",
+     "Find a portfolio review night",
      "reviews",
      "Student"
     ],
@@ -884,17 +884,17 @@
      "Partner"
     ],
     [
-     "Partner as a nonprofit",
+     "Host an intern at a nonprofit",
      "community",
      "Partner"
     ],
     [
-     "Give back as an alum",
+     "Send an alumni update",
      "alumni",
      "Alumni"
     ],
     [
-     "Talk to Industry Relations",
+     "Contact Industry Relations",
      "contact",
      "Anyone"
     ]
@@ -972,7 +972,7 @@
   },
   {
    "k": "Home|Hero › Finder placeholder",
-   "d": "Try “credit”"
+   "d": "Try “internship credit” or “portfolio”"
   },
   {
    "k": "Home|Hero › Eyebrow",
@@ -980,19 +980,19 @@
   },
   {
    "k": "Home|Hero › Headline, line 1",
-   "d": "Getting hired"
+   "d": "Your design"
   },
   {
    "k": "Home|Hero › Headline, line 2",
-   "d": "in design,"
+   "d": "career,"
   },
   {
    "k": "Home|Hero › Headline, line 3",
-   "d": "demystified."
+   "d": "step by step."
   },
   {
    "k": "Home|Hero › Intro",
-   "d": "Portfolios, resumes, internships and interviews, explained step by step. Know what employers look for, what to do next, and be ready when the right opportunity opens."
+   "d": "Guides, advising and events to help Industrial Design and Graphic Design students find internships and jobs. Employers, community partners and alumni can work with students here too."
   },
   {
    "k": "Home|This week › Jobs tile link",
@@ -1008,11 +1008,11 @@
   },
   {
    "k": "Home|This week › Calendar tile when empty",
-   "d": "New dates coming soon."
+   "d": "No events scheduled yet."
   },
   {
    "k": "Home|This week › Calendar tile when empty, detail",
-   "d": "Workshops, reviews and fairs are added through the year."
+   "d": "Workshops, portfolio reviews and fairs are added through the year."
   },
   {
    "k": "Home|This week › Expo tile label",
@@ -1024,11 +1024,11 @@
   },
   {
    "k": "Home|This week › Expo tile text",
-   "d": "Employer fair by day, reception by evening. Date [TBA]."
+   "d": "A daytime employer fair and an evening reception. Date to be announced."
   },
   {
    "k": "Home|This week › Expo tile link",
-   "d": "Get involved"
+   "d": "About the Expo"
   },
   {
    "k": "Home|Partner names strip label",
@@ -1040,7 +1040,7 @@
   },
   {
    "k": "Home|The path, year by year › Heading",
-   "d": "The path,<br><i>year by year.</i>"
+   "d": "Your path, year by year"
   },
   {
    "k": "Home|For partners › Eyebrow",
@@ -1048,7 +1048,7 @@
   },
   {
    "k": "Home|For partners › Heading",
-   "d": "Start small.<br><b>Stay for years.</b>"
+   "d": "Ways to work with our students"
   },
   {
    "k": "Home|Dates › Eyebrow",
@@ -1056,11 +1056,11 @@
   },
   {
    "k": "Home|Dates › Heading",
-   "d": "Mark the <i>dates.</i>"
+   "d": "Upcoming dates"
   },
   {
    "k": "Home|Dates › When there are no dates",
-   "d": "New dates are added through the year."
+   "d": "No dates scheduled yet. New ones are added through the year."
   },
   {
    "k": "Home|Dates › Calendar link",
@@ -1068,7 +1068,7 @@
   },
   {
    "k": "Home|Start here › Heading",
-   "d": "Start <i>here.</i>"
+   "d": "Where to start"
   },
   {
    "k": "Home|Start here › Button 1",
@@ -1080,7 +1080,7 @@
   },
   {
    "k": "Home|Start here › Button 3",
-   "d": "Ask a question"
+   "d": "Contact Industry Relations"
   },
   {
    "k": "Open roles|Page label",

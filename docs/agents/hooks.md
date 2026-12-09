@@ -247,6 +247,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `dev/checks.php#before` (the text checks that compare two positions)
 - `dev/checks.php`: `dev/checks.php#block` (the text checks that look inside one block, call or array)
 - `dev/checks.php`: `dev/checks.php#check` (once for every check, from the file's top level)
+- `dev/checks.php`: `dev/checks.php#ci_copy_expect_at` (`$ci_copy_expect`, once per row of a page's copy expectations, and the helper's own self-test)
 - `dev/checks.php`: `dev/checks.php#cic_acct_tables` (stand-in for `careers-industry-core/inc/accounts/core.php#cic_acct_tables`, called by the lifted `cic_signup_get`, `cic_signup_live` and `cic_signup_move_locked`)
 - `dev/checks.php`: `dev/checks.php#cic_adv_opts` (stand-in for `careers-industry-core/inc/advising.php#cic_adv_opts`, called by the lifted `cic_adv_blocked_dates` in the Q2 checks)
 - `dev/checks.php`: `dev/checks.php#cic_adv_tz` (stand-in for `careers-industry-core/inc/advising.php#cic_adv_tz`, called by the lifted `cic_adv_blocked_dates` in the Q2 checks)

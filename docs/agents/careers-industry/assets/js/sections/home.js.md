@@ -2,7 +2,7 @@
 
 The Home page's seven sections, drawn in the browser, and the search box under the hero's heading.
 
-The Home page is drawn in the browser by the theme's JavaScript. This file holds its seven sections: the hero with its big heading, "This week", the strip of names, the path through the degree year by year, the ways in for partners, the dates to mark, and "Start here".
+The Home page is drawn in the browser by the theme's JavaScript. This file holds its seven sections: the hero with its big heading, "This week", the strip of names, the path through the degree year by year, the ways to work with students for partners, the upcoming dates, and "Where to start".
 
 Page: `/codebase/careers-industry/assets/js/sections/home/` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/sections/home.mdx`)
 

@@ -191,11 +191,11 @@ window.CI_SITE = function (CI_IN) {
   var PROJ_STEPS = TD('Partner with us|Sponsored studios › Timeline', [['Months before', 'Brief', 'Shape a brief with faculty.'], ['Week 1', 'Kickoff', 'Present the challenge to students.'], ['Weeks 2–6', 'Research', 'Field research and concept directions.'], ['Week 8', 'Midterm review', 'Give feedback on concepts.'], ['Week 15', 'Final presentation', 'Prototypes and process books.']], ['When', 'Step', 'Detail']);
   var PROJECTS = TD('Partner with us|Sponsored studios › Example projects', [['Wearables for first responders', 'Industrial Design · Junior studio', 0], ['Wayfinding for a public library', 'Graphic Design · Senior studio', 1], ['Community garden signage', 'Graphic Design · Community partner studio', 2]], ['Project', 'Program and studio', 'Picture style (0, 1 or 2)']);
   var PATH = TD('Home|The path, year by year › Years', [
-    ['First year', 'Look around.', 'Meet FAA Career Services or your program’s career liaison. Learn what designers actually do, and what you want to try first.', 'Book advising', 'advising', 'Yr 1'],
-    ['Second year', 'Build the book.', 'Discipline-specific portfolio and resume guidance, then a Portfolio Review Night with faculty and working designers.', 'Portfolio guidance', 'portfolio', 'Yr 2'],
-    ['Third year', 'Go work somewhere.', 'Land an internship and turn it into course credit: up to 4 credit hours, graded S/U, with a faculty supervisor.', 'Credit steps', 'credit', 'Yr 3'],
-    ['Fourth year', 'Meet everyone.', 'The FAA Spring Career & Internship Fair, the Illinois Design Expo in Chicago, and a job board refreshed every weekday.', 'Open roles', 'jobs', 'Yr 4'],
-    ['After Illinois', 'Come back.', 'Mentor students, sit on a panel, review portfolios, and hire the next class.', 'Stay connected', 'contact', 'Alum']
+    ['First year', 'Explore.', 'Book a career advising appointment to talk through your interests. See what designers do day to day on Pathways, and go to a guest speaker talk.', 'Book advising', 'advising', 'Yr 1'],
+    ['Second year', 'Build your portfolio.', 'Use the portfolio and resume guides for your program, then get feedback at a portfolio review with faculty and working designers.', 'Portfolio guidance', 'portfolio', 'Yr 2'],
+    ['Third year', 'Get an internship.', 'Find one on the job board, and earn up to 4 credit hours for it with a faculty supervisor.', 'Credit steps', 'credit', 'Yr 3'],
+    ['Fourth year', 'Meet employers.', 'Go to the FAA Spring Career & Internship Fair and the Illinois Design Expo in Chicago, and check the job board, updated every weekday.', 'Open roles', 'jobs', 'Yr 4'],
+    ['After Illinois', 'Stay involved.', 'Send us an update, review portfolios, speak on a panel, mentor students or hire new graduates.', 'Ways to help', 'alumni', 'Alum']
   ], ['When', 'Headline', 'Text', 'Button label', 'Button goes to (page)', 'Short label on the year meter']);
   var INTERESTS = (SITE && SITE.interests && SITE.interests.length) ? SITE.interests : ['Recruiting', 'Sponsored studio project', 'Career fair', 'Sponsorship / giving', 'Mentoring (alumni)', 'Other'];
   var HINTS = { 'Recruiting': 'Role title, location, start date, and which programs you’d like to reach.', 'Sponsored studio project': 'A sentence or two about the challenge and your preferred semester.', 'Career fair': 'Which fair, and how many representatives you plan to bring.', 'Sponsorship / giving': 'The level you’re considering, or what you’d like to support.', 'Mentoring (alumni)': 'Your program, graduation year, and how you’d like to help.', 'Other': 'Tell us anything. We’ll route it to the right person.' };
@@ -203,10 +203,10 @@ window.CI_SITE = function (CI_IN) {
   var FOLLOWUP = (SITE && SITE.followup) || 'within three business days';
   var INTENTS = TD('Quick find|Suggestions on the home page', [
     ['Find an internship or job', 'jobs', 'Student'], ['Get credit for an internship', 'credit', 'Student'], ['Check if I can earn credit', 'credit', 'Student'],
-    ['Prepare for the career fair', 'events', 'Student'], ['Book a portfolio review', 'advising', 'Student'], ['Improve my portfolio', 'portfolio', 'Student'],
-    ['Resume guide', 'resume', 'Student'], ['Book career advising', 'advising', 'Student'], ['See where graduates work', 'pathways', 'Anyone'],
-    ['Post a job or internship', 'contact', 'Partner', 'Recruiting'], ['Sponsor a studio project', 'partners', 'Partner'], ['Reserve a career fair table', 'contact', 'Partner', 'Career fair'],
-    ['Become an annual partner', 'partners', 'Partner'], ['Mentor a student', 'contact', 'Alumni', 'Mentoring (alumni)'], ['Illinois Design Expo in Chicago', 'expo', 'Anyone'], ['Find a workshop', 'workshops', 'Student'], ['Hear a guest speaker', 'speakers', 'Student'], ['Visit a design studio', 'field-trips', 'Student'], ['Get my portfolio reviewed', 'reviews', 'Student'], ['Recruit Illinois designers', 'employers', 'Partner'], ['Partner as a nonprofit', 'community', 'Partner'], ['Give back as an alum', 'alumni', 'Alumni'], ['Talk to Industry Relations', 'contact', 'Anyone']
+    ['Prepare for a career fair', 'events', 'Student'], ['Book a one-on-one portfolio review', 'advising', 'Student'], ['Improve my portfolio', 'portfolio', 'Student'],
+    ['Improve my resume', 'resume', 'Student'], ['Book career advising', 'advising', 'Student'], ['See where graduates work', 'pathways', 'Anyone'],
+    ['Post a role', 'contact', 'Partner', 'Recruiting'], ['Sponsor a studio project', 'partners', 'Partner'], ['Reserve a career fair table', 'contact', 'Partner', 'Career fair'],
+    ['Become an annual partner', 'partners', 'Partner'], ['Mentor a student', 'contact', 'Alumni', 'Mentoring (alumni)'], ['Learn about the Illinois Design Expo', 'expo', 'Anyone'], ['Find a workshop', 'workshops', 'Student'], ['Hear a guest speaker', 'speakers', 'Student'], ['Visit a design studio', 'field-trips', 'Student'], ['Find a portfolio review night', 'reviews', 'Student'], ['Recruit Illinois designers', 'employers', 'Partner'], ['Host an intern at a nonprofit', 'community', 'Partner'], ['Send an alumni update', 'alumni', 'Alumni'], ['Contact Industry Relations', 'contact', 'Anyone']
   ], ['Suggestion', 'Goes to (page)', 'Who it’s for', 'Contact form topic (optional)']);
   /* Central time 'YYYY-MM-DD HH:MM' to a timestamp (US daylight time: second Sunday of March to first Sunday of November). */
   function centralTs(v) {
@@ -981,8 +981,8 @@ window.CI_SITE = function (CI_IN) {
     var input = $('#home-find'); if (!input) return;
     clearTimeout(typeT); typeT = null; typeGo = null;
     if (typeIO) { typeIO.disconnect(); typeIO = null; }
-    if (TR('Home|Hero › Finder placeholder', 'Try “credit”') !== 'Try “credit”') return; // staff's own wording (home.js) stays as it is
-    if (RM) { input.placeholder = 'Try “credit”, “portfolio” or “sponsor”'; return; }
+    if (TR('Home|Hero › Finder placeholder', 'Try “internship credit” or “portfolio”') !== 'Try “internship credit” or “portfolio”') return; // staff's own wording (home.js) stays as it is
+    if (RM) return; // with motion off, the default placeholder (home.js) stays as it is
     var phrases = ['Try “internship credit”', 'Try “portfolio review”', 'Try “sponsor a studio”', 'Try “career fair”', 'Try “post a job”'];
     var pi = 0, ci = 0, del = false, seen = true;
     function step() {

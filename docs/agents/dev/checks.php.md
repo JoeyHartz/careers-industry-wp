@@ -4,7 +4,7 @@ The seventh part of checks.php. The checks added by the audit of accounts, Event
 
 Page: `/codebase/checking-and-shipping/dev/checks/audit/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
 
-Documented: 36. With facts: 32.
+Documented: 37. With facts: 33.
 
 ## `fn_body`
 
@@ -487,6 +487,19 @@ Known quirks:
   When a check fails, the reason (a syntax error in the cut-out function, say) is lost. Printing the error output when decoding fails would make the failure clear. Reading stdout to the end before stderr could also stall if Node.js ever wrote more to stderr than the pipe holds, though the current scripts print little.
 
   Evidence: dev/checks.php:3154 opens three pipes. :3158 reads only $pipes[1]. :3159 closes $pipes[2] unread. The inline copy at :843-850 for ciShowMatch() does the same.
+
+## `ci_copy_expect_at`
+
+- Id: `dev/checks.php#ci_copy_expect_at`
+- Page: `/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-ci_copy_expect_at` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx`)
+
+Reads one value out of a wording default by following a path of list places and object names, or hands back `null` when a step isn't there.
+
+- Runs when:
+  - call `dev/checks.php`: `$ci_copy_expect`, once per row of a page's copy expectations, and the helper's own self-test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - A row's wanted value is never `null`, so a path that leads nowhere always fails its check.
 
 ## `inline_script_calls`
 

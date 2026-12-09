@@ -1,6 +1,6 @@
 ---
 title: Theme scripts and Pathways
-description: The last part of checks.php. The theme's JavaScript helpers, cut out of their scripts and run with Node.js, then Pathways, Career Interests and their pages, and the summary line that ends the run.
+description: The last part of checks.php. The theme's JavaScript helpers, cut out of their scripts and run with Node.js, then Pathways, Career Interests and their pages, the copy expectations, and the summary line that ends the run.
 source: dev/checks.php
 sidebar:
   label: Theme scripts and Pathways
@@ -58,6 +58,12 @@ Most of these cut a small function out of `site.js`, `account.js` or a section s
 
 Near the end, before the voice check, the "copy migration" checks lift the functions of the theme's [`copy-migration.php`](/codebase/careers-industry/inc/copy-migration-php/) and run them with a small map of their own. A section field saved as the old default loses it, and one with Joey's own text keeps it; a guide step equal to the old step becomes the new one, and in an edited step only the untouched fields move; when a list of steps grows from 2 to 3, both untouched steps still move (matched by name), a `steps` pairing with `null` leaves that step alone, and a renamed step paired by `steps` moves; a step saved without `kind` is matched only against the resume guide; a paragraph's 25-character old string is replaced, and "Remove" (6 characters) is not; the escaped form a converted page saves is found; text in another block's attributes is left alone; a second run changes nothing. The `ci_site_text` option loses only the matching wording. `ci_copy_should_run` runs only a final map with fields and a version the site hasn't run: a map that isn't final, an empty one, one without a version and one already run don't. The checks also read the file to see that the `init` run tests `CI_COPY_FINAL` before reading the map, returns before it when `ci_copy_v` equals `CI_COPY_VERSION`, that the tool reads `CI_COPY_FINAL` instead of a flag of its own, asks `ci_copy_should_run`, and sets `ci_copy_v` before the run; that pages are saved with the kses filters off and logged; that `functions.php` loads the file; that the tool has `STEP_MATCH` and stops on a step it can't pair, writes `final` from `CI_COPY_FINAL` and compares `CI_COPY_VERSION` with the map's version; and that `copy-migration.json` exists with the version `2026-12`, the same as `CI_COPY_VERSION`, and a `final` that is `true` or `false`.
 
+### Copy expectations
+
+Right after the voice check, the copy revision pins the wording each page's defaults must have. [`ci_copy_expect_at`](#fn-ci_copy_expect_at) reads one value out of a default: a list of steps, each a place in a list or a name in an object, leads to it. `$ci_copy_def` holds every default in `site-text.json`, by its key. `$ci_copy_expect` takes a page's name and a list of rows, each a key, a path and the wording wanted (an empty path means the whole default), and runs one check per row, named like `copy home: Home|Hero › Intro[]`. A row passes only when the key exists and the value at its path is exactly the wording wanted, `===`, so a missing step or a changed character fails. One self-test comes first: a path reads into lists and objects, and a step that isn't there gives `null`.
+
+Each page of the copy revision adds one call. The Home page's, `$ci_copy_expect( 'home', … )`, pins the hero's three headline lines and intro, the search box's placeholder "Try “internship credit” or “portfolio”", the This week tiles, the section headings without italics ("Your path, year by year", "Ways to work with our students", "Upcoming dates", "Where to start"), the headline and text of each year on the path, with the last year's button "Ways to help" going to `alumni`, and the nine Quick find suggestions the revision changed, each with its label, page and audience.
+
 ### The summary line
 
 The file's last three lines end the run. Setting `$summary` to `true` tells the guard set up at the top that the run reached its end. Then the file prints `All N checks passed`, or `F of N checks failed` after a blank line, and exits with 0 or 1. Any code added below them would never run.
@@ -107,4 +113,23 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. T
 **If you changed this.** Every check that runs JavaScript would change with it. Because errors are thrown away, a script that fails in Node.js only shows up as a `null`, and the "node ran …" check fails without saying why. To see the error, run the same code with `node` yourself.
 
 **Related.** The "Show to" checks on [The Expo and Organizations](/codebase/checking-and-shipping/dev/checks/expo-and-partners/#show-to) start Node.js the same way, in their own lines.
+</Function>
+
+<Function file="dev/checks.php" name="ci_copy_expect_at" hash="d2b9f1e118">
+<Summary>Reads one value out of a wording default by following a path of list places and object names, or hands back `null` when a step isn't there.</Summary>
+
+**When it runs.** From `$ci_copy_expect`, once for each row of a page's copy expectations, and once in its own self-test.
+
+**What goes in / what comes out.** `$d` is a default as `site-text.json` holds it: a string, or a list or object of them. `$path` is the steps to follow, like `[ 4, 3 ]` for the fifth item's fourth part; an empty path stands for the whole default. It hands back the value at the end of the path, or `null` when a step leads nowhere.
+
+<Walkthrough file="dev/checks.php" name="ci_copy_expect_at">
+  <Step lines="1-2">It takes the steps in order.</Step>
+  <Step lines="3">When the value so far isn't a list or object, or has no such place or name, it hands back `null`. `array_key_exists` finds a place that holds `null` too, where `isset` wouldn't.</Step>
+  <Step lines="4-5">Otherwise it steps into that place.</Step>
+  <Step lines="6-7">After the last step, it hands back what it reached.</Step>
+</Walkthrough>
+
+**If you changed this.** Every copy expectation reads through it. If a missing step gave anything but `null`, a row could pass against wording that isn't there; a row's wanted value is never `null`, so `null` always fails.
+
+**Related.** Read by `$ci_copy_expect`, which reports each row with [`check`](/codebase/checking-and-shipping/dev/checks/harness/#fn-check).
 </Function>

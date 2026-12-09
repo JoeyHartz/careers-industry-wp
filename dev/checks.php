@@ -3668,7 +3668,7 @@ foreach ( [ 'ci_text_fields', 'ci_text_is_html', 'ci_text_plain', 'ci_text_saved
 	lift( "$theme/site-text.php", $fnG );
 }
 check( 'site text: heading, headline and eyebrow fields are marked, others are not', ! empty( ci_text_fields()['Home|The path, year by year › Heading']['h'] ) && ! empty( ci_text_fields()['Home|Hero › Headline, line 1']['h'] ) && empty( ci_text_fields()['Home|Hero › Intro']['h'] ) );
-$hG = 'Home|The path, year by year › Heading';
+$hG = 'Partner with us|Partnership levels › Heading'; // a heading whose default still has italics; the copy revision's Phase 5 drops them, and then these checks need another fixture
 $GLOBALS['__opt']['ci_site_text'] = [];
 $nH = ci_text_save( [ $hG => ci_text_fields()[ $hG ]['d'] ] );
 check( 'site text: a heading whose original has italics, saved unchanged, is not stored as an edit', '' !== ci_text_unitalic( ci_text_fields()[ $hG ]['d'] ) && ci_text_unitalic( ci_text_fields()[ $hG ]['d'] ) !== ci_text_fields()[ $hG ]['d'] && 0 === $nH && [] === $GLOBALS['__opt']['ci_site_text'] );
@@ -3687,7 +3687,7 @@ if ( ! function_exists( 'parse_blocks' ) ) {
 	eval( 'function parse_blocks( $c ) { return []; }' );
 }
 $wG = ci_conv_wording( 0 );
-check( 'converting: a heading\'s original wording comes out without italics (other tags stay)', 'The path,<br>year by year.' === $wG( $hG, 'html' ) && 'The path,<br>year by year.' === $wG( $hG ) );
+check( 'converting: a heading\'s original wording comes out without italics', 'Partnership levels' === $wG( $hG, 'html' ) && 'Partnership levels' === $wG( $hG ) );
 check( 'converting: wording that isn\'t a heading is unchanged', ci_conv_kses( ci_text_fields()['Home|Hero › Intro']['d'] ) === $wG( 'Home|Hero › Intro', 'html' ) );
 $kG = '';
 foreach ( ci_text_fields() as $k => $f ) {
@@ -5451,6 +5451,60 @@ $vb = json_decode( (string) file_get_contents( __DIR__ . '/voice-baseline.json' 
 $vp = ci_voice_problems( $vf );
 foreach ( $vp as $vk => $vrs ) foreach ( $vrs as $vr ) check( "new voice problem: $vk $vr", in_array( $vk, $vb[ $vr ] ?? [], true ) );
 foreach ( $vb as $vr => $vks ) foreach ( $vks as $vk ) check( "fixed, remove from dev/voice-baseline.json: $vk $vr", in_array( $vr, $vp[ $vk ] ?? [], true ) );
+
+/* Copy expectations: each page's copy revision pins the defaults it applies, read from site-text.json by key and path. */
+function ci_copy_expect_at( $d, array $path ) {
+	foreach ( $path as $step ) {
+		if ( ! is_array( $d ) || ! array_key_exists( $step, $d ) ) return null;
+		$d = $d[ $step ];
+	}
+	return $d;
+}
+check( 'copy expect: a path reads into lists and objects', 'b' === ci_copy_expect_at( [ [ 'x' => 'a' ], [ 'x' => 'b' ] ], [ 1, 'x' ] ) && null === ci_copy_expect_at( [ 'a' ], [ 3 ] ) );
+$ci_copy_def    = array_column( $vf, 'd', 'k' );
+$ci_copy_expect = function ( string $page, array $rows ) use ( $ci_copy_def ) {
+	foreach ( $rows as [ $key, $path, $want ] ) {
+		check( "copy $page: {$key}[" . implode( ',', $path ) . ']', array_key_exists( $key, $ci_copy_def ) && $want === ci_copy_expect_at( $ci_copy_def[ $key ], $path ) );
+	}
+};
+$ci_copy_expect( 'home', [
+	[ 'Home|Hero › Headline, line 1', [], 'Your design' ],
+	[ 'Home|Hero › Headline, line 2', [], 'career,' ],
+	[ 'Home|Hero › Headline, line 3', [], 'step by step.' ],
+	[ 'Home|Hero › Intro', [], 'Guides, advising and events to help Industrial Design and Graphic Design students find internships and jobs. Employers, community partners and alumni can work with students here too.' ],
+	[ 'Home|Hero › Finder placeholder', [], 'Try “internship credit” or “portfolio”' ],
+	[ 'Home|This week › Calendar tile when empty', [], 'No events scheduled yet.' ],
+	[ 'Home|This week › Calendar tile when empty, detail', [], 'Workshops, portfolio reviews and fairs are added through the year.' ],
+	[ 'Home|This week › Expo tile text', [], 'A daytime employer fair and an evening reception. Date to be announced.' ],
+	[ 'Home|This week › Expo tile link', [], 'About the Expo' ],
+	[ 'Home|The path, year by year › Heading', [], 'Your path, year by year' ],
+	[ 'Home|The path, year by year › Years', [ 0, 1 ], 'Explore.' ],
+	[ 'Home|The path, year by year › Years', [ 0, 2 ], 'Book a career advising appointment to talk through your interests. See what designers do day to day on Pathways, and go to a guest speaker talk.' ],
+	[ 'Home|The path, year by year › Years', [ 1, 1 ], 'Build your portfolio.' ],
+	[ 'Home|The path, year by year › Years', [ 1, 2 ], 'Use the portfolio and resume guides for your program, then get feedback at a portfolio review with faculty and working designers.' ],
+	[ 'Home|The path, year by year › Years', [ 2, 1 ], 'Get an internship.' ],
+	[ 'Home|The path, year by year › Years', [ 2, 2 ], 'Find one on the job board, and earn up to 4 credit hours for it with a faculty supervisor.' ],
+	[ 'Home|The path, year by year › Years', [ 3, 1 ], 'Meet employers.' ],
+	[ 'Home|The path, year by year › Years', [ 3, 2 ], 'Go to the FAA Spring Career & Internship Fair and the Illinois Design Expo in Chicago, and check the job board, updated every weekday.' ],
+	[ 'Home|The path, year by year › Years', [ 4, 1 ], 'Stay involved.' ],
+	[ 'Home|The path, year by year › Years', [ 4, 2 ], 'Send us an update, review portfolios, speak on a panel, mentor students or hire new graduates.' ],
+	[ 'Home|The path, year by year › Years', [ 4, 3 ], 'Ways to help' ],
+	[ 'Home|The path, year by year › Years', [ 4, 4 ], 'alumni' ],
+	[ 'Home|For partners › Heading', [], 'Ways to work with our students' ],
+	[ 'Home|Dates › Heading', [], 'Upcoming dates' ],
+	[ 'Home|Dates › When there are no dates', [], 'No dates scheduled yet. New ones are added through the year.' ],
+	[ 'Home|Start here › Heading', [], 'Where to start' ],
+	[ 'Home|Start here › Button 3', [], 'Contact Industry Relations' ],
+	[ 'Quick find|Suggestions on the home page', [ 4 ], [ 'Book a one-on-one portfolio review', 'advising', 'Student' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 18 ], [ 'Find a portfolio review night', 'reviews', 'Student' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 6 ], [ 'Improve my resume', 'resume', 'Student' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 3 ], [ 'Prepare for a career fair', 'events', 'Student' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 14 ], [ 'Learn about the Illinois Design Expo', 'expo', 'Anyone' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 9 ], [ 'Post a role', 'contact', 'Partner', 'Recruiting' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 20 ], [ 'Host an intern at a nonprofit', 'community', 'Partner' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 21 ], [ 'Send an alumni update', 'alumni', 'Alumni' ] ],
+	[ 'Quick find|Suggestions on the home page', [ 22 ], [ 'Contact Industry Relations', 'contact', 'Anyone' ] ],
+] );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
