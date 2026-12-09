@@ -472,7 +472,6 @@ window.CI_SITE = function (CI_IN) {
     tsMount: tsMount,
     tsReset: tsReset,
     tsToken: tsToken,
-    signinHref: signinHref,
     toast: toast,
     revLabel: revLabel,
     get upcoming() { return upcoming; },

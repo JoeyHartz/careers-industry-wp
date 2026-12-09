@@ -1330,9 +1330,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry/assets/js/site.js
 
-- `window.CI_SITE`, **dead-code, open** (`site-sec-api-signin-href-twice`, found batch 6 (theme JavaScript)): SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.
-
-  Evidence: site.js:424 `signinHref: signinHref,` and site.js:475 `signinHref: signinHref,`
 - `window.CI_SITE`, **dead-code, open** (`site-xyz-and-remind-never-written`, found batch 6 (theme JavaScript)): `S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.
 
   Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:607, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
@@ -2808,6 +2805,9 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry/assets/js/site.js
 
+- `window.CI_SITE`, **dead-code, fixed** (`site-sec-api-signin-href-twice`, found batch 6 (theme JavaScript)): SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.
+
+  Evidence: site.js:424 `signinHref: signinHref,` and site.js:475 `signinHref: signinHref,`
 - `window.CI_SITE.PROJECTS`, **bug, fixed** (`community-example-throws-on-empty-projects`, found batch 6 (theme JavaScript)): The Community page's `community.example` section throws when the shared example projects list (`A.PROJECTS`) is empty, because it reads `ex[2]` from `undefined`. The PHP converter for the same section guards against this; the JavaScript doesn't.
 
   `community.js` has no units in the source index (its sections are anonymous), so this note sits on `PROJECTS`, the list it reads. `var ex = A.PROJECTS.filter(...)[0] || A.PROJECTS[0];` is `undefined` when the list is empty, and `art(ex[2])` then throws a TypeError. Staff can empty the list: it is the shared wording 'Partner with us|Sponsored studios › Example projects' (inc/shared-text.php), the field editor's Remove button has no minimum, and `ci_text_clean` keeps an empty list, which `TD` then uses because it is still an array. `renderSection` has a `try`/`finally` but no `catch`, so on a page made only of sections `render()` stops and the page is not drawn. On a page built from blocks `mountSection` catches the error, logs it and leaves the section as it was. `convert-drawn.php` falls back to `[ '', '', 0 ]` for the same case. `partners.js` and `event-pages.js` map over the list, so an empty list does not break them.

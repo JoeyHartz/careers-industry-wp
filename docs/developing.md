@@ -313,7 +313,7 @@ The source `.ttf` files live in `tools/fonts/src`, outside the theme, so they ar
 
 ## Speed
 
-- **Minified files:** the release workflow runs `tools/build-assets.sh`, which writes `*.min.js` and `*.min.css` next to each script and stylesheet. The theme loads the `.min` file when it exists, and the original when `SCRIPT_DEBUG` is on. The `.min` files aren't kept in Git.
+- **Minified files:** the release workflow runs `tools/build-assets.sh`, which writes `*.min.js` and `*.min.css` next to each script and stylesheet. The theme loads the `.min` file when it exists, and the original when `SCRIPT_DEBUG` is on. The `.min` files aren't kept in Git. The script fails when esbuild warns (a duplicate key, say), so the `site` check catches it.
 - **Logo:** the lockup's drawing is printed once per page and reused (`<use href="#ci-lockup">`) by the header, footer and menu.
 - **Leaner head:** the emoji script, feed links, shortlink, oEmbed and API discovery links and the generator tag are removed.
 - **Compression and caching** are written into `.htaccess` by the Core plugin (see its README).

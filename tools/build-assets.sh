@@ -13,6 +13,9 @@ for f in careers-industry/assets/js/*.js careers-industry/assets/js/sections/*.j
   case "$f" in *.min.js|*.min.css) continue ;; esac
   out="${f%.*}.min.${f##*.}"
   # keep license comments (/*! … */); target browsers from the last few years
-  $ES "$f" --minify --legal-comments=inline --target=es2018,chrome90,firefox88,safari14 --log-level=warning --outfile="$out"
+  # a warning (a duplicate key, say) is a bug in the original: print it and fail, so the site job catches it
+  log=$($ES "$f" --minify --legal-comments=inline --target=es2018,chrome90,firefox88,safari14 --log-level=warning --outfile="$out" 2>&1) || { printf '%s\n' "$log" >&2; exit 1; }
+  if printf '%s' "$log" | grep -q '\[WARNING\]'; then printf '%s\n' "$log" >&2; warned=1; fi
 done
+if [ "${warned:-0}" = 1 ]; then echo "esbuild warned (above); fix the source" >&2; exit 1; fi
 echo "Minified: $(ls careers-industry/assets/js/*.min.js careers-industry/assets/js/sections/*.min.js careers-industry/assets/css/*.min.css | wc -l) files"
