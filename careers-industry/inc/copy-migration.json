@@ -212,6 +212,296 @@
         ]
       ]
     },
+    "Internship credit|At a glance › Facts": {
+      "new": [
+        {
+          "c": 30,
+          "d": "Start after 30 credits toward your degree; finish before your final semester.",
+          "suf": "+",
+          "t": "Credits earned",
+          "v": "30+"
+        },
+        {
+          "c": 3.3,
+          "d": "Maintained for the previous semester.",
+          "dec": 1,
+          "t": "GPA",
+          "v": "3.3"
+        },
+        {
+          "c": 45,
+          "d": "Per university guidelines.",
+          "suf": " hrs",
+          "t": "= 1 credit hour",
+          "v": "45 hrs"
+        },
+        {
+          "c": 4,
+          "d": "Total internship credit you can receive.",
+          "t": "Credit hours max",
+          "v": "4"
+        },
+        {
+          "d": "Graded Satisfactory or Unsatisfactory (S/U) only, not a letter grade.",
+          "t": "Grade mode",
+          "v": "S/U"
+        },
+        {
+          "c": 10,
+          "d": "Submit before you start, and no later than 10 business days after.",
+          "suf": " days",
+          "t": "Proposal deadline",
+          "v": "10 days"
+        }
+      ],
+      "old": [
+        {
+          "c": 30,
+          "d": "Start after 30 credits toward your degree; finish before your final semester.",
+          "suf": "+",
+          "t": "Credits earned",
+          "v": "30+"
+        },
+        {
+          "c": 3.3,
+          "d": "Maintained for the previous semester.",
+          "dec": 1,
+          "t": "GPA",
+          "v": "3.3"
+        },
+        {
+          "c": 45,
+          "d": "Per university guidelines.",
+          "suf": " hrs",
+          "t": "= 1 credit hour",
+          "v": "45 hrs"
+        },
+        {
+          "c": 4,
+          "d": "Total internship credit you can receive.",
+          "t": "Credit hours max",
+          "v": "4"
+        },
+        {
+          "d": "Satisfactory / Unsatisfactory only.",
+          "t": "Grade mode",
+          "v": "S/U"
+        },
+        {
+          "c": 10,
+          "d": "Submit before you start, and no later than 10 business days after.",
+          "suf": " days",
+          "t": "Proposal deadline",
+          "v": "10 days"
+        }
+      ],
+      "text": [
+        [
+          "Satisfactory / Unsatisfactory only.",
+          "Graded Satisfactory or Unsatisfactory (S/U) only, not a letter grade."
+        ]
+      ]
+    },
+    "Internship credit|At a glance › Heading": {
+      "new": "Requirements at a glance",
+      "old": "At a <i>glance</i>"
+    },
+    "Internship credit|Can I apply? › Heading": {
+      "new": "Can I apply?",
+      "old": "Can I <i>apply?</i>"
+    },
+    "Internship credit|Can I apply? › Result: not yet, help": {
+      "new": "Not sure? Your academic advisor can check your record with you.",
+      "old": "Not sure? An advisor can check your record with you.",
+      "text": [
+        [
+          "Not sure? An advisor can check your record with you.",
+          "Not sure? Your academic advisor can check your record with you."
+        ]
+      ]
+    },
+    "Internship credit|Can I apply? › Result: yes, button": {
+      "new": "Book career advising",
+      "old": "Talk it through"
+    },
+    "Internship credit|How to apply › Heading": {
+      "new": "How to apply",
+      "old": "How to <i>apply</i>"
+    },
+    "Internship credit|How to apply › Steps": {
+      "new": [
+        [
+          "Draft a proposal",
+          "Location, sponsor, on-site supervisor, timeline, learning outcomes, and credit hours."
+        ],
+        [
+          "Find a faculty supervisor",
+          "Share your draft with an instructor to confirm they can supervise."
+        ],
+        [
+          "Meet your academic advisor",
+          "Required if your advisor is someone other than your Program Chair."
+        ],
+        [
+          "Get Chair approval",
+          "The Chair(s) of your supervisor’s program and your degree program approve the final proposal. Graduate students also notify their Graduate Coordinator."
+        ],
+        [
+          "Submit the form",
+          "Use the Undergraduate or Graduate Internship Study Form."
+        ],
+        [
+          "Finish and report",
+          "Before the next semester starts, your faculty supervisor files a short report based on your partner’s evaluation."
+        ]
+      ],
+      "old": [
+        [
+          "Draft a proposal",
+          "Location, sponsor, on-site supervisor, timeline, learning outcomes, and credit hours."
+        ],
+        [
+          "Find a faculty supervisor",
+          "Share your draft with an instructor to confirm they can supervise."
+        ],
+        [
+          "Meet your academic advisor",
+          "Required if your advisor is someone other than your Program Chair."
+        ],
+        [
+          "Get Chair approval",
+          "The Chair(s) of your supervisor’s program and your degree program approve the final proposal. Graduate students also notify their Graduate Coordinator."
+        ],
+        [
+          "Submit the form",
+          "Use the Undergraduate or Graduate Internship Study Form."
+        ],
+        [
+          "Complete & report",
+          "Before the next semester starts, your supervisor files a brief report based on the partner’s evaluation."
+        ]
+      ],
+      "text": [
+        [
+          "Before the next semester starts, your supervisor files a brief report based on the partner’s evaluation.",
+          "Before the next semester starts, your faculty supervisor files a short report based on your partner’s evaluation."
+        ]
+      ]
+    },
+    "Internship credit|Intro": {
+      "new": "Earn course credit for work with an outside partner or sponsor, such as an internship, commission, fellowship or exhibition. Faculty in your program decide whether an activity qualifies.",
+      "old": "Earn academic credit for learning outside the curriculum through an external partner or sponsor, such as an internship, commission, fellowship or exhibition. Your program’s faculty decide whether an activity qualifies.",
+      "text": [
+        [
+          "Earn academic credit for learning outside the curriculum through an external partner or sponsor, such as an internship, commission, fellowship or exhibition. Your program’s faculty decide whether an activity qualifies.",
+          "Earn course credit for work with an outside partner or sponsor, such as an internship, commission, fellowship or exhibition. Faculty in your program decide whether an activity qualifies."
+        ]
+      ]
+    },
+    "Internship credit|Questions": {
+      "new": [
+        [
+          "How many credit hours can I earn?",
+          "Every 45 hours of work equals 1 credit hour, per university guidelines. You can earn up to 4 internship credit hours in total."
+        ],
+        [
+          "When is my proposal due?",
+          "Submit it before your internship begins whenever possible. It must be submitted no later than ten business days after the start date."
+        ],
+        [
+          "How is internship credit graded?",
+          "Internship credit is approved only for the S/U (Satisfactory/Unsatisfactory) grade mode."
+        ],
+        [
+          "Who can supervise my internship?",
+          "Usually a full-time, tenure-line faculty member, though Specialized Faculty are also eligible. Supervising is voluntary. No faculty member is required to take one on."
+        ],
+        [
+          "I’m a graduate student. What’s different?",
+          "Notify your Graduate Coordinator or Academic Advisor and use the Graduate Internship Study Form. If your instructor isn’t a member of the Graduate College, you’ll also need a faculty member who can submit your final grade."
+        ],
+        [
+          "Does my program have its own requirements?",
+          "It may. Programs can add internal procedures and use their own rubrics alongside these school-wide steps."
+        ],
+        [
+          "I’m an international student. What do I need to know?",
+          "Check your work authorization (CPT or OPT) with Illinois International before you accept a position."
+        ]
+      ],
+      "old": [
+        [
+          "How many credit hours can I earn?",
+          "Every 45 hours of work equals 1 credit hour, per university guidelines. You can earn up to 4 internship credit hours in total."
+        ],
+        [
+          "When is my proposal due?",
+          "Submit it before your internship begins whenever possible. It must be submitted no later than ten business days after the start date."
+        ],
+        [
+          "How is internship credit graded?",
+          "Internship credit is approved only for the S/U (Satisfactory/Unsatisfactory) grade mode."
+        ],
+        [
+          "Who can supervise my internship?",
+          "Usually a full-time, tenure-line faculty member, though Specialized Faculty are also eligible. Supervising is voluntary. No faculty member is required to take one on."
+        ],
+        [
+          "I’m a graduate student. What’s different?",
+          "Notify your Graduate Coordinator or Academic Advisor and use the Graduate Internship Study Form. If your instructor isn’t a member of the Graduate College, you’ll also need a faculty member who can submit your final grade."
+        ],
+        [
+          "Does my program have its own requirements?",
+          "It may. Programs can add internal procedures and use their own rubrics alongside these school-wide steps."
+        ]
+      ]
+    },
+    "Internship credit|What can count": {
+      "new": [
+        "Internships",
+        "Commissions",
+        "Community collaborations",
+        "Corporate partnerships",
+        "Exchange programs",
+        "Exhibitions and expositions",
+        "Fellowships",
+        "Lab or studio work",
+        "Student organizations",
+        "Summer jobs",
+        "Travel",
+        "Workshops"
+      ],
+      "old": [
+        "Internships",
+        "Commissions",
+        "Community collaborations",
+        "Corporate partnerships",
+        "Exchange programs",
+        "Exhibitions & expositions",
+        "Fellowships",
+        "Lab or studio work",
+        "Student organizations",
+        "Summer jobs",
+        "Travel",
+        "Workshops"
+      ],
+      "text": [
+        [
+          "Exhibitions & expositions",
+          "Exhibitions and expositions"
+        ]
+      ]
+    },
+    "Internship credit|What can count › Heading": {
+      "new": "What can count",
+      "old": "What can <i>count</i>",
+      "text": [
+        [
+          "What can <i>count</i>",
+          "What can count"
+        ]
+      ]
+    },
     "Open roles|Disclaimer": {
       "new": "Listings come from an automated search and can close without notice. Check dates, pay and eligibility on the employer’s site. International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position. For roles outside the US, also check visa requirements with the employer.",
       "old": "Listings are gathered by an automated search and can close without notice. Confirm dates, pay and eligibility on the employer’s site. For roles outside the US, check visa and work-authorization requirements with the employer and with Illinois International before applying.",

@@ -5532,6 +5532,19 @@ $ci_copy_expect( 'jobs', [
 	[ 'Open roles|Job details › Internship credit note', [], 'This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See Internships for Credit.' ],
 ] );
 
+$ci_copy_expect( 'credit', [
+	[ 'Internship credit|Intro', [], 'Earn course credit for work with an outside partner or sponsor, such as an internship, commission, fellowship or exhibition. Faculty in your program decide whether an activity qualifies.' ],
+	[ 'Internship credit|At a glance › Heading', [], 'Requirements at a glance' ],
+	[ 'Internship credit|At a glance › Facts', [ 4, 'd' ], 'Graded Satisfactory or Unsatisfactory (S/U) only, not a letter grade.' ],
+	[ 'Internship credit|What can count', [ 5 ], 'Exhibitions and expositions' ],
+	[ 'Internship credit|How to apply › Steps', [ 5 ], [ 'Finish and report', 'Before the next semester starts, your faculty supervisor files a short report based on your partner’s evaluation.' ] ],
+	[ 'Internship credit|Questions', [ 6 ], [ 'I’m an international student. What do I need to know?', 'Check your work authorization (CPT or OPT) with Illinois International before you accept a position.' ] ],
+	[ 'Internship credit|Can I apply? › Result: yes, button', [], 'Book career advising' ],
+	[ 'Internship credit|Can I apply? › Result: not yet, help', [], 'Not sure? Your academic advisor can check your record with you.' ],
+	[ 'Internship credit|Can I apply? › Heading', [], 'Can I apply?' ],
+	[ 'Internship credit|How to apply › Heading', [], 'How to apply' ],
+	[ 'Internship credit|What can count › Heading', [], 'What can count' ],
+] );
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

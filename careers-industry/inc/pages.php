@@ -13,7 +13,7 @@ function ci_page_defs() {
 	return [
 		'home'            => [ 'Home', '', 'home', '' ],
 		'jobs'            => [ 'Jobs & Internships', 'Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. The list is updated every weekday morning. Each listing links to the employer’s posting or the job board it came from.', 'jobs', '' ],
-		'credit'          => [ 'Internships for Credit', 'Earn academic credit for learning outside the curriculum through an external partner or sponsor, such as an internship, commission, fellowship or exhibition. Your program’s faculty decide whether an activity qualifies.', 'internship-credit', '' ],
+		'credit'          => [ 'Internships for Credit', 'Earn course credit for work with an outside partner or sponsor, such as an internship, commission, fellowship or exhibition. Faculty in your program decide whether an activity qualifies.', 'internship-credit', '' ],
 		'portfolio'       => [ 'Portfolio', 'Build a portfolio project by project, with guidance for your program, then bring it in for review.', 'portfolio', '' ],
 		'resume'          => [ 'Resume', 'Build a design resume section by section with the workshop template, then bring it in for feedback.', 'resume', '' ],
 		'advising'        => [ 'Career Advising', 'Book a one-on-one with Industry Relations & Careers: resumes, portfolios, internship credit, job searches and offers.', 'advising', '' ],

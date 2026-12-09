@@ -601,7 +601,7 @@
     "Community collaborations",
     "Corporate partnerships",
     "Exchange programs",
-    "Exhibitions & expositions",
+    "Exhibitions and expositions",
     "Fellowships",
     "Lab or studio work",
     "Student organizations",
@@ -1148,6 +1148,10 @@
     [
      "Does my program have its own requirements?",
      "It may. Programs can add internal procedures and use their own rubrics alongside these school-wide steps."
+    ],
+    [
+     "I’m an international student. What do I need to know?",
+     "Check your work authorization (CPT or OPT) with Illinois International before you accept a position."
     ]
    ],
    "m": [
@@ -1188,7 +1192,7 @@
     {
      "v": "S/U",
      "t": "Grade mode",
-     "d": "Satisfactory / Unsatisfactory only."
+     "d": "Graded Satisfactory or Unsatisfactory (S/U) only, not a letter grade."
     },
     {
      "v": "10 days",
@@ -1233,8 +1237,8 @@
      "Use the Undergraduate or Graduate Internship Study Form."
     ],
     [
-     "Complete & report",
-     "Before the next semester starts, your supervisor files a brief report based on the partner’s evaluation."
+     "Finish and report",
+     "Before the next semester starts, your faculty supervisor files a short report based on your partner’s evaluation."
     ]
    ],
    "m": [
@@ -1248,11 +1252,11 @@
   },
   {
    "k": "Internship credit|Intro",
-   "d": "Earn academic credit for learning outside the curriculum through an external partner or sponsor, such as an internship, commission, fellowship or exhibition. Your program’s faculty decide whether an activity qualifies."
+   "d": "Earn course credit for work with an outside partner or sponsor, such as an internship, commission, fellowship or exhibition. Faculty in your program decide whether an activity qualifies."
   },
   {
    "k": "Internship credit|At a glance › Heading",
-   "d": "At a <i>glance</i>"
+   "d": "Requirements at a glance"
   },
   {
    "k": "Internship credit|Can I apply? › Checkbox 1",
@@ -1268,11 +1272,11 @@
   },
   {
    "k": "Internship credit|Can I apply? › Heading",
-   "d": "Can I <i>apply?</i>"
+   "d": "Can I apply?"
   },
   {
    "k": "Internship credit|How to apply › Heading",
-   "d": "How to <i>apply</i>"
+   "d": "How to apply"
   },
   {
    "k": "Internship credit|How to apply › Forms text",
@@ -1296,7 +1300,7 @@
   },
   {
    "k": "Internship credit|What can count › Heading",
-   "d": "What can <i>count</i>"
+   "d": "What can count"
   },
   {
    "k": "Internship credit|Questions › Heading",
@@ -4331,7 +4335,7 @@
   },
   {
    "k": "Internship credit|Can I apply? › Result: yes, button",
-   "d": "Talk it through"
+   "d": "Book career advising"
   },
   {
    "k": "Internship credit|Can I apply? › Result: not yet, label",
@@ -4343,7 +4347,7 @@
   },
   {
    "k": "Internship credit|Can I apply? › Result: not yet, help",
-   "d": "Not sure? An advisor can check your record with you."
+   "d": "Not sure? Your academic advisor can check your record with you."
   },
   {
    "k": "Fairs & events|The spring fair › Student checklist",

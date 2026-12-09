@@ -66,6 +66,8 @@ Each page of the copy revision adds one call. The Home page's, `$ci_copy_expect(
 
 The Jobs & Internships page's, `$ci_copy_expect( 'jobs', … )`, pins the intro and its new second paragraph (`Open roles|Intro, second paragraph`), the four filter labels in sentence case ("Program", "Type", "Location", "Search"), the disclaimer with its line for international students, the empty saved-roles text, the no-matches heading and the internship credit note in the job details. With it, the four filter labels left the voice baseline's `caps` list. Earlier in the file, among the converting checks, one check lifts [`ci_conv_head`](/codebase/careers-industry/inc/convert/#fn-ci_conv_head) and the block helpers it uses from `convert.php`: with no second paragraph it writes one `lede` paragraph, and with one it writes two, the intro first.
 
+The Internships for Credit page's, `$ci_copy_expect( 'credit', … )`, pins the intro, the heading "Requirements at a glance", the S/U fact's detail, "Exhibitions and expositions" in what can count, the last step "Finish and report" with its text, the new last question for international students, the eligibility check's "Book career advising" button and its "Not sure?" line, and the headings "Can I apply?", "How to apply" and "What can count" without italics. With it, the page's four headings left the voice baseline's `accent` list.
+
 ### The summary line
 
 The file's last three lines end the run. Setting `$summary` to `true` tells the guard set up at the top that the run reached its end. Then the file prints `All N checks passed`, or `F of N checks failed` after a blank line, and exits with 0 or 1. Any code added below them would never run.

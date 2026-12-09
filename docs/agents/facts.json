@@ -84139,7 +84139,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "1aad8f08c5",
+   "pageHash": "e9f878ee21",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -88400,7 +88400,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderElig",
    "page": "/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderElig",
-   "pageHash": "db492cc12b",
+   "pageHash": "5980e62f5d",
    "summary": "Shows the internship credit check's answer: \"Looks good\", or \"Not yet\" with what's still needed.",
    "hasFacts": true,
    "triggers": [
@@ -94108,7 +94108,7 @@
    "file": "careers-industry/inc/pages.php",
    "name": "ci_page_defs",
    "page": "/codebase/careers-industry/inc/pages/#fn-ci_page_defs",
-   "pageHash": "8015d926ea",
+   "pageHash": "6bd8846f91",
    "summary": "The list of every page the site needs, by view: its title, a short summary, the last part of its address, the page it sits under, and whether it starts as ordinary blocks.",
    "hasFacts": true,
    "triggers": [
@@ -118911,7 +118911,7 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "1aad8f08c5",
+   "hash": "e9f878ee21",
    "kind": "dead-code",
    "status": "open",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -119001,7 +119001,7 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "1aad8f08c5",
+   "hash": "e9f878ee21",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",
