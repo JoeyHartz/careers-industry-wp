@@ -791,6 +791,210 @@
         ]
       ]
     },
+    "Illinois Design Expo|At a glance": {
+      "new": [
+        [
+          "When",
+          "Spring 2027",
+          "Date to be announced"
+        ],
+        [
+          "Where",
+          "Chicago",
+          "Venue to be announced"
+        ],
+        [
+          "Employers",
+          "20–35",
+          "Studios, brands and companies"
+        ],
+        [
+          "Students",
+          "ID + GD",
+          "Industrial Design and Graphic Design"
+        ]
+      ],
+      "old": [
+        [
+          "When",
+          "Spring 2027",
+          "Date [TBA]"
+        ],
+        [
+          "Where",
+          "Chicago",
+          "Venue [TBA]"
+        ],
+        [
+          "Employers",
+          "20–35",
+          "Studios, brands and companies"
+        ],
+        [
+          "Students",
+          "ID + GD",
+          "Industrial Design and Graphic Design"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Banner › Headline": {
+      "new": "Meet design employers in Chicago",
+      "old": "One day in Chicago. <i>Every door.</i>",
+      "text": [
+        [
+          "One day in Chicago. <i>Every door.</i>",
+          "Meet design employers in Chicago"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Employers › Details": {
+      "new": [
+        [
+          "Recruit",
+          "Meet Industrial Design and Graphic Design students and recent graduates in one day, through one contact."
+        ],
+        [
+          "Review",
+          "Join the portfolio reviews and see work first-hand."
+        ],
+        [
+          "Connect",
+          "Stay for the evening reception with students and alumni."
+        ]
+      ],
+      "old": [
+        [
+          "Recruit",
+          "Meet Industrial Design and Graphic Design students in one place."
+        ],
+        [
+          "Review",
+          "Join the portfolio reviews and see work first-hand."
+        ],
+        [
+          "Connect",
+          "Stay for the evening reception with students and alumni."
+        ]
+      ],
+      "text": [
+        [
+          "Meet Industrial Design and Graphic Design students in one place.",
+          "Meet Industrial Design and Graphic Design students and recent graduates in one day, through one contact."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Employers › Heading": {
+      "new": "Meet Illinois design students",
+      "old": "Meet Illinois <i>designers</i>",
+      "text": [
+        [
+          "Meet Illinois <i>designers</i>",
+          "Meet Illinois design students"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Employers › Text": {
+      "new": "Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited to 20 to 35 employers. Sponsorship Packages and registration open on this page.",
+      "old": "Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited to 20–35 employers. Pricing and registration [TBA].",
+      "text": [
+        [
+          "Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited to 20–35 employers. Pricing and registration [TBA].",
+          "Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited to 20 to 35 employers. Sponsorship Packages and registration open on this page."
+        ]
+      ]
+    },
+    "Illinois Design Expo|How it runs › Heading": {
+      "new": "The day",
+      "old": "How it <i>runs</i>"
+    },
+    "Illinois Design Expo|How it runs › Times note": {
+      "new": " · Times to be announced",
+      "old": " · Times [TBA]"
+    },
+    "Illinois Design Expo|Intro": {
+      "new": "A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening.",
+      "old": "Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.",
+      "text": [
+        [
+          "Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.",
+          "A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Stay posted › Heading": {
+      "new": "Get updates",
+      "old": "Save the <i>season</i>",
+      "text": [
+        [
+          "Save the <i>season</i>",
+          "Get updates"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Stay posted › Text": {
+      "new": "The date and venue will be announced on this page first. For questions, contact Industry Relations. We reply within three business days.",
+      "old": "The date and venue will be announced here first. Questions in the meantime? Industry Relations replies within three business days.",
+      "text": [
+        [
+          "The date and venue will be announced here first. Questions in the meantime? Industry Relations replies within three business days.",
+          "The date and venue will be announced on this page first. For questions, contact Industry Relations. We reply within three business days."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Students › Details": {
+      "new": [
+        [
+          "Portfolio",
+          "Tighten it with the guide for your program. <a class=\"link\" href=\"#portfolio\">Portfolio</a>"
+        ],
+        [
+          "Feedback first",
+          "Get a review before the Expo. <a class=\"link\" href=\"#reviews\">Portfolio Reviews</a>"
+        ],
+        [
+          "Getting there",
+          "Travel details will be posted here."
+        ],
+        [
+          "Work authorization",
+          "International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position."
+        ]
+      ],
+      "old": [
+        [
+          "Portfolio",
+          "Tighten it with the guide for your program. <a class=\"link\" href=\"#portfolio\">Portfolio</a>"
+        ],
+        [
+          "Feedback first",
+          "Get a review before the Expo. <a class=\"link\" href=\"#reviews\">Portfolio Reviews</a>"
+        ],
+        [
+          "Getting there",
+          "Travel details [TBA]."
+        ]
+      ],
+      "text": [
+        [
+          "Travel details [TBA].",
+          "Travel details will be posted here."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Students › Heading": {
+      "new": "Prepare for the Expo",
+      "old": "Come <i>ready</i>"
+    },
+    "Illinois Design Expo|Students › Text": {
+      "new": "Bring your portfolio and a one-page resume. Student sign-up opens on this page once the date is set.",
+      "old": "Bring a portfolio you’re proud of and a resume that fits on one page. Registration details for students are [TBA].",
+      "text": [
+        [
+          "Bring a portfolio you’re proud of and a resume that fits on one page. Registration details for students are [TBA].",
+          "Bring your portfolio and a one-page resume. Student sign-up opens on this page once the date is set."
+        ]
+      ]
+    },
     "Internship credit|At a glance › Facts": {
       "new": [
         {

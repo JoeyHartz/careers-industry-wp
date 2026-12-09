@@ -1194,7 +1194,7 @@
   "unit": "careers-industry/inc/expo-pages.php#ci_conv_expo_landing",
   "hash": "f9b3517f77",
   "kind": "question",
-  "status": "open",
+  "status": "fixed",
   "summary": "The landing page's default wording still says student registration and partner pricing are \"[TBA]\", while the converted landing puts the live sign-up right after the students section and the Sponsorship Packages and Table Registration right after the employers section.",
   "detail": "The defaults in `site-text.json` (and the same defaults in `expo.js`, which the converter's `expo.students` and `expo.employers` generators read through the wording keys) are \"Registration details for students are [TBA].\" and \"Pricing and registration [TBA].\", with a Request a table button that opens the contact form. `ci_conv_expo_landing` places the students section followed by the sign-up feature, and the employers section in one \"Show to\" group with the Packages feature, followed by Table Registration. Unless staff edit the wording, the page says pricing is to be announced next to the priced packages. Question for the owner: should the defaults change now that these features exist?\n\nEvidence: careers-industry/inc/site-text.json:2852, 2893; careers-industry/assets/js/sections/expo.js:29, 34, 36; careers-industry/inc/convert-sections.php:158-175; careers-industry/inc/expo-pages.php:112-113, 125-132.",
   "found": "batch 2 (Expo)"
@@ -4216,7 +4216,7 @@
   "kind": "text-mismatch",
   "status": "open",
   "summary": "The Photo hero pattern's stand-in date line puts the Expo at \"Illini Union\", but CONTEXT.md says the Expo is in Chicago and that the fair at the Illini Union is the spring fair, a different thing.",
-  "detail": "The stand-in is \"Saturday, April 18, 2026 · Illini Union\" under the eyebrow \"Illinois Design Expo\". The Expo page's lede in `inc/pages.php` is \"Our Chicago employer fair…\", and the Expo page pattern's own hero says \"One day in Chicago\". Staff type over the stand-in, but a hero added and published unchanged would give the wrong venue (and a past date). The text sits in the module-level `HERO` definition; `cover` is the helper that builds it.\n\nEvidence: careers-industry/patterns/photo-hero.php:14,18; tools/patterns.py:167 (HERO), :184 (EXPO_HERO 'Spring · Chicago', 'One day in Chicago'); careers-industry/inc/pages.php:35; CONTEXT.md:229 (Distinctions: the spring fair is at the Illini Union; the Expo is in Chicago).",
+  "detail": "The stand-in is \"Saturday, April 18, 2026 · Illini Union\" under the eyebrow \"Illinois Design Expo\". The Expo page's lede in `inc/pages.php` is \"A one-day employer fair and networking event in Chicago…\", and the Expo page pattern's own hero says \"Meet design employers in Chicago\". Staff type over the stand-in, but a hero added and published unchanged would give the wrong venue (and a past date). The text sits in the module-level `HERO` definition; `cover` is the helper that builds it.\n\nEvidence: careers-industry/patterns/photo-hero.php:14,18; tools/patterns.py:167 (HERO), :184 (EXPO_HERO 'Spring · Chicago', 'Meet design employers in Chicago'); careers-industry/inc/pages.php:35; CONTEXT.md:229 (Distinctions: the spring fair is at the Illini Union; the Expo is in Chicago).",
   "found": "batch 7 (theme styles, data, templates and patterns)"
  },
  {

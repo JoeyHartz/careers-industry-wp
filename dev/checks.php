@@ -5746,6 +5746,29 @@ check( 'review events: the survey answers "Answer the questions marked required,
 $ciRevReviewers = (string) file_get_contents( "$ROOT/careers-industry-core/inc/reviews/reviewers.php" );
 check( 'review events: the starting survey questions name Industry Relations, not Careers staff', false !== strpos( $ciRevSurvey, 'Anything you’d like Industry Relations to know?' ) && false !== strpos( $ciRevSurvey, 'Notes for the student (they’ll see these; Industry Relations won’t)' ) && false === strpos( $ciRevSurvey, 'Careers staff' ) && false === strpos( $ciRevSurvey, 'staff won’t' ) );
 check( 'review events: the duplicate sign-up message says "contact Industry Relations"', false !== strpos( $ciRevReviewers, 'use the link in your email, or contact Industry Relations.' ) && false === strpos( $ciRevReviewers, 'Careers staff' ) );
+$ci_copy_expect( 'expo', [
+	[ 'Illinois Design Expo|Intro', [], 'A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening.' ],
+	[ 'Illinois Design Expo|At a glance', [ 0, 2 ], 'Date to be announced' ],
+	[ 'Illinois Design Expo|At a glance', [ 1, 2 ], 'Venue to be announced' ],
+	[ 'Illinois Design Expo|Banner › Headline', [], 'Meet design employers in Chicago' ],
+	[ 'Illinois Design Expo|How it runs › Times note', [], ' · Times to be announced' ],
+	[ 'Illinois Design Expo|How it runs › Heading', [], 'The day' ],
+	[ 'Illinois Design Expo|Students › Heading', [], 'Prepare for the Expo' ],
+	[ 'Illinois Design Expo|Students › Text', [], 'Bring your portfolio and a one-page resume. Student sign-up opens on this page once the date is set.' ],
+	[ 'Illinois Design Expo|Students › Details', [ 0, 0 ], 'Portfolio' ],
+	[ 'Illinois Design Expo|Students › Details', [ 2, 1 ], 'Travel details will be posted here.' ],
+	[ 'Illinois Design Expo|Students › Details', [ 3, 0 ], 'Work authorization' ],
+	[ 'Illinois Design Expo|Students › Details', [ 3, 1 ], 'International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position.' ],
+	[ 'Illinois Design Expo|Employers › Heading', [], 'Meet Illinois design students' ],
+	[ 'Illinois Design Expo|Employers › Text', [], 'Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited to 20 to 35 employers. Sponsorship Packages and registration open on this page.' ],
+	[ 'Illinois Design Expo|Employers › Details', [ 0, 1 ], 'Meet Industrial Design and Graphic Design students and recent graduates in one day, through one contact.' ],
+	[ 'Illinois Design Expo|Stay posted › Heading', [], 'Get updates' ],
+	[ 'Illinois Design Expo|Stay posted › Text', [], 'The date and venue will be announced on this page first. For questions, contact Industry Relations. We reply within three business days.' ],
+] );
+$ciExpoPagesSrc = (string) file_get_contents( "$ROOT/careers-industry/inc/expo-pages.php" );
+$ciPagesSrc     = (string) file_get_contents( "$ROOT/careers-industry/inc/pages.php" );
+check( 'expo: the block pages hold no <em> in a heading', false === strpos( $ciExpoPagesSrc, '<em>' ) );
+check( 'expo: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening.' ) && false === strpos( $ciPagesSrc, 'Our Chicago employer fair and networking event' ) );
 // the opening and closing steps keep the old steps' {tokens} and bracket blocks (apart from {contactEmail}, Ruling 3), their names and keys in order; steps with a k pair by it, so copy-migration.json carries both lists and no "steps" pairing
 $pgOldDef = array_column( json_decode( (string) file_get_contents( "$ROOT/tools/data/site-text-before-copy-2026-12.json" ), true )['fields'], 'd', 'k' );
 foreach ( [ 'Opening steps', 'Closing steps' ] as $pgPart ) {

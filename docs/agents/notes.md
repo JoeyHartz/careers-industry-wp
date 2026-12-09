@@ -1469,11 +1469,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry/inc/expo-pages.php
 
-- `ci_conv_expo_landing`, **question, open** (`expo-landing-defaults-say-tba`, found batch 2 (Expo)): The landing page's default wording still says student registration and partner pricing are "[TBA]", while the converted landing puts the live sign-up right after the students section and the Sponsorship Packages and Table Registration right after the employers section.
-
-  The defaults in `site-text.json` (and the same defaults in `expo.js`, which the converter's `expo.students` and `expo.employers` generators read through the wording keys) are "Registration details for students are [TBA]." and "Pricing and registration [TBA].", with a Request a table button that opens the contact form. `ci_conv_expo_landing` places the students section followed by the sign-up feature, and the employers section in one "Show to" group with the Packages feature, followed by Table Registration. Unless staff edit the wording, the page says pricing is to be announced next to the priced packages. Question for the owner: should the defaults change now that these features exist?
-
-  Evidence: careers-industry/inc/site-text.json:2852, 2893; careers-industry/assets/js/sections/expo.js:29, 34, 36; careers-industry/inc/convert-sections.php:158-175; careers-industry/inc/expo-pages.php:112-113, 125-132.
 - `ci_conv_expo_landing`, **comment-mismatch, open** (`expo-landing-second-copy-dropped`, found batch 2 (Expo)): The docblock says blocks the landing doesn't place stay after it, but a second copy of one of the ten landing features is neither placed nor kept: it is dropped from the converted page.
 
   In the sorting loop, `$feat[ $f ] = $feat[ $f ] ?? $html;` keeps only the first copy of a landing feature; later copies don't reach `$rest`. A second copy of a landing section, by contrast, falls through to `$rest` and is kept at the end. An editor who placed a feature twice (for example `expo.signup` in two places) loses one on conversion.
@@ -2128,9 +2123,9 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Evidence: tools/patterns.py:31 (`a={'url':url} if False else {}`), :106 (PH separator `... if False else ...`).
 - `cover`, **text-mismatch, open** (`photo-hero-expo-venue-illini-union`, found batch 7 (theme styles, data, templates and patterns)): The Photo hero pattern's stand-in date line puts the Expo at "Illini Union", but CONTEXT.md says the Expo is in Chicago and that the fair at the Illini Union is the spring fair, a different thing.
 
-  The stand-in is "Saturday, April 18, 2026 · Illini Union" under the eyebrow "Illinois Design Expo". The Expo page's lede in `inc/pages.php` is "Our Chicago employer fair…", and the Expo page pattern's own hero says "One day in Chicago". Staff type over the stand-in, but a hero added and published unchanged would give the wrong venue (and a past date). The text sits in the module-level `HERO` definition; `cover` is the helper that builds it.
+  The stand-in is "Saturday, April 18, 2026 · Illini Union" under the eyebrow "Illinois Design Expo". The Expo page's lede in `inc/pages.php` is "A one-day employer fair and networking event in Chicago…", and the Expo page pattern's own hero says "Meet design employers in Chicago". Staff type over the stand-in, but a hero added and published unchanged would give the wrong venue (and a past date). The text sits in the module-level `HERO` definition; `cover` is the helper that builds it.
 
-  Evidence: careers-industry/patterns/photo-hero.php:14,18; tools/patterns.py:167 (HERO), :184 (EXPO_HERO 'Spring · Chicago', 'One day in Chicago'); careers-industry/inc/pages.php:35; CONTEXT.md:229 (Distinctions: the spring fair is at the Illini Union; the Expo is in Chicago).
+  Evidence: careers-industry/patterns/photo-hero.php:14,18; tools/patterns.py:167 (HERO), :184 (EXPO_HERO 'Spring · Chicago', 'Meet design employers in Chicago'); careers-industry/inc/pages.php:35; CONTEXT.md:229 (Distinctions: the spring fair is at the Illini Union; the Expo is in Chicago).
 - `feature`, **comment-mismatch, open** (`patterns-expo-differs-from-convert`, found batch 7 (theme styles, data, templates and patterns)): The comment says the Illinois Design Expo pattern is the landing page "as Appearance › Convert pages writes it". Convert pages writes different blocks in several places.
 
   The differences come from `ci_conv_expo_landing` in `careers-industry/inc/expo-pages.php`. Its recap, `ci_expo_recap`, has the figures 20–35, ID + GD and 1 day; the pattern's recap has 42, 87 and 600. Its FAQ has a fourth question, "Can I get feedback on my portfolio?", and opens the first answer; the pattern has three questions, all closed. Its menu group has className `ci-expo-menu-wrap`, and the pattern's has none. Its feature headings come from wording (`ci_expo_feature_split`), and the pattern types them in. The two are written separately (`patterns.py` and `expo-pages.php`), so nothing keeps them in step.
@@ -2848,6 +2843,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   `$sec_n` increases only for a top-level `ci/section` block without `c` whose `s` is in `CI_CONV_SN`; ordinary blocks, features and sections nested in groups are not counted, and the `num` a kept section already carries is overwritten. `ci_conv_can` offers a page built from blocks for conversion again when a whole section on it now has a generator (the 1.29.0 case the screen describes: pages converted before live parts became features). Example: if a credit page was converted when `credit.glance` became blocks with eyebrow `2.1` and `credit.apply` was kept with `num` `2.2`, converting again makes `credit.apply` the first counted section, so its generator gets `$num` `2.1`, the same as the glance above it. By contrast `ci_add_meeting_section` in sections.php also counts numbered sections inside other blocks (by searching their markup for `"s":"…"`). Using the block's own `num` when it has one would keep the numbers. The e2e test only converts fresh section pages, so it doesn't catch this.
 
   Evidence: careers-industry/inc/convert.php:215, 222-241, 256-258; careers-industry/inc/convert-admin.php:106-115; careers-industry/inc/sections.php:767-775.
+
+### careers-industry/inc/expo-pages.php
+
+- `ci_conv_expo_landing`, **question, fixed** (`expo-landing-defaults-say-tba`, found batch 2 (Expo)): The landing page's default wording still says student registration and partner pricing are "[TBA]", while the converted landing puts the live sign-up right after the students section and the Sponsorship Packages and Table Registration right after the employers section.
+
+  The defaults in `site-text.json` (and the same defaults in `expo.js`, which the converter's `expo.students` and `expo.employers` generators read through the wording keys) are "Registration details for students are [TBA]." and "Pricing and registration [TBA].", with a Request a table button that opens the contact form. `ci_conv_expo_landing` places the students section followed by the sign-up feature, and the employers section in one "Show to" group with the Packages feature, followed by Table Registration. Unless staff edit the wording, the page says pricing is to be announced next to the priced packages. Question for the owner: should the defaults change now that these features exist?
+
+  Evidence: careers-industry/inc/site-text.json:2852, 2893; careers-industry/assets/js/sections/expo.js:29, 34, 36; careers-industry/inc/convert-sections.php:158-175; careers-industry/inc/expo-pages.php:112-113, 125-132.
 
 ### careers-industry/inc/guide-layout.php
 

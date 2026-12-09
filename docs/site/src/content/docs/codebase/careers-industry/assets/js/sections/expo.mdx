@@ -35,18 +35,18 @@ The whole file is one <Term k="anonymous-function">anonymous function</Term>, ad
 Then it registers six sections with `SECTION`. Each function inside is anonymous, so none of them has a name of its own to explain here:
 
 - **`expo.head`, Page heading.** The breadcrumbs, the eyebrow "Events — Students & employers", the title "Illinois Design Expo" and the intro. `pageHead` uses the page's own title instead of the default when the page has one, and its own lede (the page's excerpt) when the page isn't built from blocks.
-- **`expo.banner`, Banner.** A navy card with the eyebrow "Spring 2027 · Chicago", the headline `One day in Chicago. <i>Every door.</i>`, and four facts at a glance: When, Where, Employers and Students. Each fact is a label, a big text and a detail, from the table `Illinois Design Expo|At a glance`. The two decorative shapes have `aria-hidden="true"`, so a <Term k="screen-reader">screen reader</Term> skips them.
-- **`expo.day`, How it runs.** A numbered list of the three parts of the day: the employer fair, portfolio reviews, and the reception. Each number is written with two digits (`01`, `02`) by `padStart`, and each part gets the note " · Times [TBA]".
-- **`expo.students`, Students.** "Come ready": a paragraph, three rows of advice with links to the Portfolio and Portfolio Reviews pages, and two buttons to the same pages.
-- **`expo.employers`, Employers.** "Meet Illinois designers": a paragraph, three rows of reasons to come, a Request a table button and a link to the partnership levels.
-- **`expo.posted`, Stay posted.** "Save the season": a paragraph and an Ask about the Expo button.
+- **`expo.banner`, Banner.** A navy card with the eyebrow "Spring 2027 · Chicago", the headline "Meet design employers in Chicago", and four facts at a glance: When, Where, Employers and Students. Each fact is a label, a big text and a detail, from the table `Illinois Design Expo|At a glance`. The two decorative shapes have `aria-hidden="true"`, so a <Term k="screen-reader">screen reader</Term> skips them.
+- **`expo.day`, The day.** A numbered list of the three parts of the day: the employer fair, portfolio reviews, and the reception. Each number is written with two digits (`01`, `02`) by `padStart`, and each part gets the note " · Times to be announced".
+- **`expo.students`, Students.** "Prepare for the Expo": a paragraph, four rows of advice (the first two link to the Portfolio and Portfolio Reviews pages, the last is about work authorization for international students), and two buttons to the same pages.
+- **`expo.employers`, Employers.** "Meet Illinois design students": a paragraph, three rows of reasons to come, a Request a table button and a link to the partnership levels.
+- **`expo.posted`, Stay posted.** "Get updates": a paragraph and an Ask about the Expo button.
 
 A few things to notice in the HTML these sections write:
 
 - Links like `href="#portfolio"` are short names for the site's pages. `site.js` swaps each one for the page's real address once the page is drawn (`rewriteLinks`), so the default wording doesn't need to know the site's addresses.
 - Request a table and Ask about the Expo are buttons with `data-action="inquire"` and `data-interest="Career fair"`. `site.js` answers a click on any such button by opening the Contact page's <Term k="form">form</Term> with Career fair already chosen as the interest.
 - `data-reveal` and the class `magnetic` ask `site.js` for its motion: the section rises into view as the reader scrolls, and the button leans toward the pointer (with a mouse, and not for people who ask their device for less motion).
-- Several defaults still say `[TBA]`, "to be announced", like "Date [TBA]" and "Pricing and registration [TBA]". Staff replace them once the Expo's details are set.
+- Several defaults say "to be announced", like "Date to be announced" and "Venue to be announced". Staff replace them once the Expo's details are set.
 
 ## If you changed this
 

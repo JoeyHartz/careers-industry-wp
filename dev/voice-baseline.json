@@ -16,13 +16,10 @@
         "Employers|Ways to hire › Heading",
         "Employers|Who you’ll meet › Heading",
         "Illinois Design Expo|Attending students › Heading",
-        "Illinois Design Expo|Banner › Headline",
         "Illinois Design Expo|Date › Heading",
-        "Illinois Design Expo|Employers › Heading",
         "Illinois Design Expo|Exhibitors › Heading",
         "Illinois Design Expo|Expo Survey › Heading",
         "Illinois Design Expo|Expo invitations › Heading",
-        "Illinois Design Expo|How it runs › Heading",
         "Illinois Design Expo|My Expo › Heading",
         "Illinois Design Expo|Packages › Heading",
         "Illinois Design Expo|Panel invitations › Heading",
@@ -30,8 +27,6 @@
         "Illinois Design Expo|Program › Heading",
         "Illinois Design Expo|Sign-up › Heading",
         "Illinois Design Expo|Status › Heading",
-        "Illinois Design Expo|Stay posted › Heading",
-        "Illinois Design Expo|Students › Heading",
         "Illinois Design Expo|Table registration › Heading",
         "Partner with us|Every way in, by time › Heading",
         "Partner with us|Partnership levels › Heading",
@@ -56,12 +51,7 @@
     ],
     "tba": [
         "Alumni|Stay in touch › Text",
-        "Employers|Ways to hire › Tiles",
-        "Illinois Design Expo|At a glance",
-        "Illinois Design Expo|Employers › Text",
-        "Illinois Design Expo|How it runs › Times note",
-        "Illinois Design Expo|Students › Details",
-        "Illinois Design Expo|Students › Text"
+        "Employers|Ways to hire › Tiles"
     ],
     "thanks": [
         "Illinois Design Expo|Program Pitch › Received",

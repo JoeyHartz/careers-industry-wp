@@ -2783,7 +2783,7 @@
   },
   {
    "k": "Illinois Design Expo|Intro",
-   "d": "Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening."
+   "d": "A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening."
   },
   {
    "k": "Illinois Design Expo|At a glance",
@@ -2791,12 +2791,12 @@
     [
      "When",
      "Spring 2027",
-     "Date [TBA]"
+     "Date to be announced"
     ],
     [
      "Where",
      "Chicago",
-     "Venue [TBA]"
+     "Venue to be announced"
     ],
     [
      "Employers",
@@ -2821,7 +2821,7 @@
   },
   {
    "k": "Illinois Design Expo|Banner › Headline",
-   "d": "One day in Chicago. <i>Every door.</i>"
+   "d": "Meet design employers in Chicago"
   },
   {
    "k": "Illinois Design Expo|How it runs › Parts of the day",
@@ -2850,7 +2850,7 @@
   },
   {
    "k": "Illinois Design Expo|How it runs › Times note",
-   "d": " · Times [TBA]"
+   "d": " · Times to be announced"
   },
   {
    "k": "Illinois Design Expo|How it runs › Eyebrow",
@@ -2858,7 +2858,7 @@
   },
   {
    "k": "Illinois Design Expo|How it runs › Heading",
-   "d": "How it <i>runs</i>"
+   "d": "The day"
   },
   {
    "k": "Illinois Design Expo|Students › Eyebrow",
@@ -2866,11 +2866,11 @@
   },
   {
    "k": "Illinois Design Expo|Students › Heading",
-   "d": "Come <i>ready</i>"
+   "d": "Prepare for the Expo"
   },
   {
    "k": "Illinois Design Expo|Students › Text",
-   "d": "Bring a portfolio you’re proud of and a resume that fits on one page. Registration details for students are [TBA]."
+   "d": "Bring your portfolio and a one-page resume. Student sign-up opens on this page once the date is set."
   },
   {
    "k": "Illinois Design Expo|Students › Details",
@@ -2885,7 +2885,11 @@
     ],
     [
      "Getting there",
-     "Travel details [TBA]."
+     "Travel details will be posted here."
+    ],
+    [
+     "Work authorization",
+     "International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position."
     ]
    ],
    "m": [
@@ -2907,18 +2911,18 @@
   },
   {
    "k": "Illinois Design Expo|Employers › Heading",
-   "d": "Meet Illinois <i>designers</i>"
+   "d": "Meet Illinois design students"
   },
   {
    "k": "Illinois Design Expo|Employers › Text",
-   "d": "Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited to 20–35 employers. Pricing and registration [TBA]."
+   "d": "Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited to 20 to 35 employers. Sponsorship Packages and registration open on this page."
   },
   {
    "k": "Illinois Design Expo|Employers › Details",
    "d": [
     [
      "Recruit",
-     "Meet Industrial Design and Graphic Design students in one place."
+     "Meet Industrial Design and Graphic Design students and recent graduates in one day, through one contact."
     ],
     [
      "Review",
@@ -2948,11 +2952,11 @@
   },
   {
    "k": "Illinois Design Expo|Stay posted › Heading",
-   "d": "Save the <i>season</i>"
+   "d": "Get updates"
   },
   {
    "k": "Illinois Design Expo|Stay posted › Text",
-   "d": "The date and venue will be announced here first. Questions in the meantime? Industry Relations replies within three business days."
+   "d": "The date and venue will be announced on this page first. For questions, contact Industry Relations. We reply within three business days."
   },
   {
    "k": "Illinois Design Expo|Stay posted › Button",
