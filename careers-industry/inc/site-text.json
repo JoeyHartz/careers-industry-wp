@@ -1088,23 +1088,27 @@
   },
   {
    "k": "Open roles|Intro",
-   "d": "Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. Checked every weekday morning; each listing links straight to the employer or the board it came from."
+   "d": "Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. The list is updated every weekday morning. Each listing links to the employer’s posting or the job board it came from."
+  },
+  {
+   "k": "Open roles|Intro, second paragraph",
+   "d": "Entry-level design roles are competitive. Apply widely, and search for every version of the title you want."
   },
   {
    "k": "Open roles|Filters › Program",
-   "d": "PROGRAM"
+   "d": "Program"
   },
   {
    "k": "Open roles|Filters › Type",
-   "d": "TYPE"
+   "d": "Type"
   },
   {
    "k": "Open roles|Filters › Where",
-   "d": "WHERE"
+   "d": "Location"
   },
   {
    "k": "Open roles|Filters › Search",
-   "d": "SEARCH"
+   "d": "Search"
   },
   {
    "k": "Open roles|Filters › Search placeholder",
@@ -1116,7 +1120,7 @@
   },
   {
    "k": "Open roles|Disclaimer",
-   "d": "Listings are gathered by an automated search and can close without notice. Confirm dates, pay and eligibility on the employer’s site. For roles outside the US, check visa and work-authorization requirements with the employer and with Illinois International before applying."
+   "d": "Listings come from an automated search and can close without notice. Check dates, pay and eligibility on the employer’s site. International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position. For roles outside the US, also check visa requirements with the employer."
   },
   {
    "k": "Internship credit|Questions",
@@ -4291,11 +4295,11 @@
   },
   {
    "k": "Open roles|No saved roles › Text",
-   "d": "Tap the bookmark on any role to keep it here."
+   "d": "Select the bookmark on any role to save it here."
   },
   {
    "k": "Open roles|No matches › Heading",
-   "d": "No positions match these filters right now."
+   "d": "No roles match these filters."
   },
   {
    "k": "Open roles|No matches › Text",
@@ -8258,7 +8262,7 @@
   },
   {
    "k": "Open roles|Job details › Internship credit note",
-   "d": "Internships may count for course credit: up to 4 credit hours, graded S/U, with a faculty supervisor. Submit your proposal before you start."
+   "d": "This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See Internships for Credit."
   },
   {
    "k": "Open roles|Job details › Disclaimer",

@@ -2972,7 +2972,7 @@
  {
   "id": "conv-expect-null-branch-overridden",
   "unit": "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
-  "hash": "735a03b4e0",
+  "hash": "5865ca77eb",
   "kind": "dead-code",
   "status": "open",
   "summary": "The `….expect` generator's `null` branch for Exhibitions and Portfolio reviews never runs: `convert-drawn.php` defines `exhibitions.expect` and `reviews.expect` too, and `array_merge` lets those replace these.",
@@ -3302,7 +3302,7 @@
  {
   "id": "site-sec-api-signin-href-twice",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "f744965e43",
+  "hash": "1aad8f08c5",
   "kind": "dead-code",
   "status": "open",
   "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -3312,7 +3312,7 @@
  {
   "id": "site-xyz-and-remind-never-written",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "f744965e43",
+  "hash": "1aad8f08c5",
   "kind": "dead-code",
   "status": "open",
   "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",
@@ -4012,7 +4012,7 @@
  {
   "id": "site-css-unused-selectors",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderJobs",
-  "hash": "226a8492c7",
+  "hash": "f713518ff6",
   "kind": "dead-code",
   "status": "open",
   "summary": "`site.css` keeps rules for classes that no theme or plugin file prints: `.badge`, `.job.closed`, `.note-box`, `.ptabs`, `.guide` (`.gl`, `ol`, `li`), `.checklist`/`.check`/`.bx`, `.ring`, `.adv-cards`/`.adv`, the outcomes `.prog` block (`.pl`, `.roles`), `.xyz-f`, and `.school .btn.light:hover`.",

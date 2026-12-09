@@ -3689,6 +3689,10 @@ unset( $GLOBALS['__opt']['ci_site_text'], $GLOBALS['__opt']['ci_site_text_hist']
 foreach ( [ 'ci_conv_kses', 'ci_conv_wording' ] as $fnG ) {
 	lift( "$theme/convert.php", $fnG );
 }
+foreach ( [ 'ci_b_attrs', 'ci_b_cls', 'ci_b_p', 'ci_b_group', 'ci_conv_head' ] as $fnG ) {
+	lift( "$theme/convert.php", $fnG );
+}
+check( 'converting: a page head with no second paragraph draws one lede, with one draws two in order', 1 === substr_count( ci_conv_head( '', 'For students', 'First.' ), '<p class="is-style-lede">' ) && 2 === substr_count( ci_conv_head( '', 'For students', 'First.', 'Second.' ), '<p class="is-style-lede">' ) && before( ci_conv_head( '', 'For students', 'First.', 'Second.' ), '>First.</p>', '>Second.</p>' ) );
 lift( "$theme/sections.php", 'ci_section_blocks' );
 if ( ! function_exists( 'get_post_field' ) ) {
 	eval( 'function get_post_field( $f, $p ) { return ""; }' ); // stand-ins (eval: WordPress's, not a unit of the theme)
@@ -5514,6 +5518,18 @@ $ci_copy_expect( 'home', [
 	[ 'Quick find|Suggestions on the home page', [ 20 ], [ 'Host an intern at a nonprofit', 'community', 'Partner' ] ],
 	[ 'Quick find|Suggestions on the home page', [ 21 ], [ 'Send an alumni update', 'alumni', 'Alumni' ] ],
 	[ 'Quick find|Suggestions on the home page', [ 22 ], [ 'Contact Industry Relations', 'contact', 'Anyone' ] ],
+] );
+$ci_copy_expect( 'jobs', [
+	[ 'Open roles|Intro', [], 'Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. The list is updated every weekday morning. Each listing links to the employer’s posting or the job board it came from.' ],
+	[ 'Open roles|Intro, second paragraph', [], 'Entry-level design roles are competitive. Apply widely, and search for every version of the title you want.' ],
+	[ 'Open roles|Filters › Program', [], 'Program' ],
+	[ 'Open roles|Filters › Type', [], 'Type' ],
+	[ 'Open roles|Filters › Where', [], 'Location' ],
+	[ 'Open roles|Filters › Search', [], 'Search' ],
+	[ 'Open roles|Disclaimer', [], 'Listings come from an automated search and can close without notice. Check dates, pay and eligibility on the employer’s site. International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position. For roles outside the US, also check visa requirements with the employer.' ],
+	[ 'Open roles|No saved roles › Text', [], 'Select the bookmark on any role to save it here.' ],
+	[ 'Open roles|No matches › Heading', [], 'No roles match these filters.' ],
+	[ 'Open roles|Job details › Internship credit note', [], 'This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See Internships for Credit.' ],
 ] );
 
 $summary = true;

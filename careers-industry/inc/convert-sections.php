@@ -80,7 +80,7 @@ function ci_conv_generators_list() {
 	foreach ( $heads as $view => [ $num, $grp ] ) {
 		$g[ $view . '.head' ] = function ( $w ) use ( $num, $grp ) {
 			$n = null === $num ? $w( $grp . '|Page label › Group' ) : $num;
-			return ci_conv_head( (string) $n, $w( $grp . '|Page label', 'text' ), $w( $grp . '|Intro', 'text' ) );
+			return ci_conv_head( (string) $n, $w( $grp . '|Page label', 'text' ), $w( $grp . '|Intro', 'text' ), 'Open roles' === $grp ? $w( 'Open roles|Intro, second paragraph', 'text' ) : '' );
 		};
 	}
 	$event_pages = [

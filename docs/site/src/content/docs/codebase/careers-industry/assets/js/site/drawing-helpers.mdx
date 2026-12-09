@@ -76,18 +76,18 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) for [`esc
 **Related.** Called by [`renderJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.pageHead" hash="f070f940f8">
-<Summary>Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title and the lede.</Summary>
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.pageHead" hash="663aa97107">
+<Summary>Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title, the lede and, when there is one, a second lede paragraph.</Summary>
 
 **When it runs.** From the first section of most of the site's own pages, in the section files (`A.pageHead`).
 
-**What goes in / what comes out.** The page's number (like `03`), its audience, its title and its lede. It hands back the HTML. When the page has its own title or lede in `CI.page`, those win: the title always, the lede only on a page not built from blocks. A number made only of digits also starts the page's section numbering.
+**What goes in / what comes out.** The page's number (like `03`), its audience, its title, its lede and an optional second paragraph (only Jobs & Internships passes one: `Open roles|Intro, second paragraph`). It hands back the HTML; an empty or missing second paragraph draws nothing. When the page has its own title or lede in `CI.page`, those win: the title always, the lede only on a page not built from blocks. A number made only of digits also starts the page's section numbering.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.pageHead">
-  <Step lines="1">The name and its four <Term k="argument">arguments</Term>.</Step>
+  <Step lines="1">The name and its five <Term k="argument">arguments</Term>. The fifth, `lede2`, is optional.</Step>
   <Step lines="2">A number like `03` becomes `PAGE_NUM`, and the section count goes back to 0, so the next section is numbered 3.1.</Step>
   <Step lines="3">The page's own title and lede, from WordPress, replace the section's defaults. A page built from blocks keeps the section's lede, which its editors can change in the block.</Step>
-  <Step lines="4-5">The heading. The breadcrumb links Home. The title and audience are escaped with [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc). The number isn't: it comes from the section file's code.</Step>
+  <Step lines="4-5">The heading. The breadcrumb links Home. The title, audience and ledes are escaped with [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc). The number isn't: it comes from the section file's code. A second `<p class="lede">` follows the first only when `lede2` isn't empty. The page's own lede from `CI.page` replaces only the first.</Step>
   <Step lines="6">The end of the function.</Step>
 </Walkthrough>
 

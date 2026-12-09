@@ -466,21 +466,22 @@ Everything else is a function, run when other code calls it.
 **Related.** Uses [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list). Called by [`ci_conv_page`](#fn-ci_conv_page), `ci_section_patterns` and [`ci_add_meeting_section`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_add_meeting_section).
 </Function>
 
-<Function file="careers-industry/inc/convert.php" name="ci_conv_head" hash="dcc3edab25">
-<Summary>Writes a page's heading: the breadcrumbs, an eyebrow like "02 — For students", the page's title, and its intro.</Summary>
+<Function file="careers-industry/inc/convert.php" name="ci_conv_head" hash="adc0a33b8d">
+<Summary>Writes a page's heading: the breadcrumbs, an eyebrow like "02 — For students", the page's title, its intro and, when there is one, a second intro paragraph.</Summary>
 
 **When it runs.** In each page's `….head` generator in [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list), and for the Expo's pages in [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for).
 
-**What goes in / what comes out.** `$num` is the page's number or label, like `02` or `Events`, or `''`. `$aud` is the audience line, as HTML. `$lede` is the intro, as HTML, or `''`. It hands back a wide group's markup.
+**What goes in / what comes out.** `$num` is the page's number or label, like `02` or `Events`, or `''`. `$aud` is the audience line, as HTML. `$lede` is the intro, as HTML, or `''`. `$lede2` is a second intro paragraph, as HTML; it is optional and `''` by default, and only Jobs & Internships passes one (`Open roles|Intro, second paragraph`). It hands back a wide group's markup.
 
 <Walkthrough file="careers-industry/inc/convert.php" name="ci_conv_head">
-  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="1">The name and its four arguments; the fourth, `$lede2`, is `''` when left out.</Step>
   <Step lines="2-3">A group, holding:</Step>
   <Step lines="4">The theme's breadcrumbs block, the trail of links to the page.</Step>
   <Step lines="5">The eyebrow: the number, escaped, and a dash, when there is a number; then the audience.</Step>
   <Step lines="6">WordPress's post-title block at level 1, which shows the page's own title. So renaming the page renames its heading.</Step>
   <Step lines="7">The intro in style `lede`, when there is one.</Step>
-  <Step lines="8-15">The group is wide, with the class `ci-phead`. Then the end of the function.</Step>
+  <Step lines="8">The second intro paragraph, also in style `lede`, when there is one. Empty, it draws nothing.</Step>
+  <Step lines="9-16">The group is wide, with the class `ci-phead`. Then the end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The top of every converted page and of the Expo's pages would change.

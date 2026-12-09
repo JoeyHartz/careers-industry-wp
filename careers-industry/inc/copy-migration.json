@@ -212,6 +212,72 @@
         ]
       ]
     },
+    "Open roles|Disclaimer": {
+      "new": "Listings come from an automated search and can close without notice. Check dates, pay and eligibility on the employer’s site. International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position. For roles outside the US, also check visa requirements with the employer.",
+      "old": "Listings are gathered by an automated search and can close without notice. Confirm dates, pay and eligibility on the employer’s site. For roles outside the US, check visa and work-authorization requirements with the employer and with Illinois International before applying.",
+      "text": [
+        [
+          "Listings are gathered by an automated search and can close without notice. Confirm dates, pay and eligibility on the employer’s site. For roles outside the US, check visa and work-authorization requirements with the employer and with Illinois International before applying.",
+          "Listings come from an automated search and can close without notice. Check dates, pay and eligibility on the employer’s site. International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position. For roles outside the US, also check visa requirements with the employer."
+        ]
+      ]
+    },
+    "Open roles|Filters › Program": {
+      "new": "Program",
+      "old": "PROGRAM"
+    },
+    "Open roles|Filters › Search": {
+      "new": "Search",
+      "old": "SEARCH"
+    },
+    "Open roles|Filters › Type": {
+      "new": "Type",
+      "old": "TYPE"
+    },
+    "Open roles|Filters › Where": {
+      "new": "Location",
+      "old": "WHERE"
+    },
+    "Open roles|Intro": {
+      "new": "Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. The list is updated every weekday morning. Each listing links to the employer’s posting or the job board it came from.",
+      "old": "Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. Checked every weekday morning; each listing links straight to the employer or the board it came from.",
+      "text": [
+        [
+          "Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. Checked every weekday morning; each listing links straight to the employer or the board it came from.",
+          "Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. The list is updated every weekday morning. Each listing links to the employer’s posting or the job board it came from."
+        ]
+      ]
+    },
+    "Open roles|Job details › Internship credit note": {
+      "new": "This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See Internships for Credit.",
+      "old": "Internships may count for course credit: up to 4 credit hours, graded S/U, with a faculty supervisor. Submit your proposal before you start.",
+      "text": [
+        [
+          "Internships may count for course credit: up to 4 credit hours, graded S/U, with a faculty supervisor. Submit your proposal before you start.",
+          "This internship may count for course credit, up to 4 credit hours. Submit your proposal before you start. See Internships for Credit."
+        ]
+      ]
+    },
+    "Open roles|No matches › Heading": {
+      "new": "No roles match these filters.",
+      "old": "No positions match these filters right now.",
+      "text": [
+        [
+          "No positions match these filters right now.",
+          "No roles match these filters."
+        ]
+      ]
+    },
+    "Open roles|No saved roles › Text": {
+      "new": "Select the bookmark on any role to save it here.",
+      "old": "Tap the bookmark on any role to keep it here.",
+      "text": [
+        [
+          "Tap the bookmark on any role to keep it here.",
+          "Select the bookmark on any role to save it here."
+        ]
+      ]
+    },
     "Quick find|Suggestions on the home page": {
       "new": [
         [

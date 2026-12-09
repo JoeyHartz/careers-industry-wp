@@ -84139,7 +84139,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "f744965e43",
+   "pageHash": "1aad8f08c5",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -87865,7 +87865,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.openDrawer",
    "page": "/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openDrawer",
-   "pageHash": "8f429e20a2",
+   "pageHash": "99cd0fdf42",
    "summary": "Opens the job details drawer for a role: its details, a note, the internship credit note, and its buttons.",
    "hasFacts": true,
    "triggers": [
@@ -88012,8 +88012,8 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.pageHead",
    "page": "/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-pageHead",
-   "pageHash": "f070f940f8",
-   "summary": "Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title and the lede.",
+   "pageHash": "663aa97107",
+   "summary": "Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title, the lede and, when there is one, a second lede paragraph.",
    "hasFacts": true,
    "calls": [
     "careers-industry/assets/js/site.js#window.CI_SITE.esc"
@@ -88585,7 +88585,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderJobs",
    "page": "/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs",
-   "pageHash": "226a8492c7",
+   "pageHash": "f713518ff6",
    "summary": "Draws the job board: the status line, the count, this page of roles that pass the filters, and the pager.",
    "hasFacts": true,
    "triggers": [
@@ -91723,7 +91723,7 @@
    "file": "careers-industry/inc/convert-sections.php",
    "name": "ci_conv_generators_list",
    "page": "/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list",
-   "pageHash": "735a03b4e0",
+   "pageHash": "5865ca77eb",
    "summary": "Builds the full list of generators: this file's own, then the ones for sections with a live part and for drawn sections.",
    "hasFacts": true,
    "calls": [
@@ -92174,8 +92174,8 @@
    "file": "careers-industry/inc/convert.php",
    "name": "ci_conv_head",
    "page": "/codebase/careers-industry/inc/convert/#fn-ci_conv_head",
-   "pageHash": "dcc3edab25",
-   "summary": "Writes a page's heading: the breadcrumbs, an eyebrow like \"02 — For students\", the page's title, and its intro.",
+   "pageHash": "adc0a33b8d",
+   "summary": "Writes a page's heading: the breadcrumbs, an eyebrow like \"02 — For students\", the page's title, its intro and, when there is one, a second intro paragraph.",
    "hasFacts": true,
    "calls": [
     "careers-industry/inc/convert.php#ci_b_group",
@@ -94108,7 +94108,7 @@
    "file": "careers-industry/inc/pages.php",
    "name": "ci_page_defs",
    "page": "/codebase/careers-industry/inc/pages/#fn-ci_page_defs",
-   "pageHash": "1517a04bc2",
+   "pageHash": "8015d926ea",
    "summary": "The list of every page the site needs, by view: its title, a short summary, the last part of its address, the page it sits under, and whether it starts as ordinary blocks.",
    "hasFacts": true,
    "triggers": [
@@ -115231,7 +115231,7 @@
   {
    "id": "conv-expect-null-branch-overridden",
    "unit": "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
-   "hash": "735a03b4e0",
+   "hash": "5865ca77eb",
    "kind": "dead-code",
    "status": "open",
    "summary": "The `….expect` generator's `null` branch for Exhibitions and Portfolio reviews never runs: `convert-drawn.php` defines `exhibitions.expect` and `reviews.expect` too, and `array_merge` lets those replace these.",
@@ -118801,7 +118801,7 @@
   {
    "id": "site-css-unused-selectors",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderJobs",
-   "hash": "226a8492c7",
+   "hash": "f713518ff6",
    "kind": "dead-code",
    "status": "open",
    "summary": "`site.css` keeps rules for classes that no theme or plugin file prints: `.badge`, `.job.closed`, `.note-box`, `.ptabs`, `.guide` (`.gl`, `ol`, `li`), `.checklist`/`.check`/`.bx`, `.ring`, `.adv-cards`/`.adv`, the outcomes `.prog` block (`.pl`, `.roles`), `.xyz-f`, and `.school .btn.light:hover`.",
@@ -118911,7 +118911,7 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "f744965e43",
+   "hash": "1aad8f08c5",
    "kind": "dead-code",
    "status": "open",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -119001,7 +119001,7 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "f744965e43",
+   "hash": "1aad8f08c5",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",

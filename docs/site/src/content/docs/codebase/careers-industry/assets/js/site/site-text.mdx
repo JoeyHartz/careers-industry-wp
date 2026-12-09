@@ -15,7 +15,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this part is for
 
-This part of [`site.js`](/codebase/careers-industry/assets/js/site/) decides what each piece of wording on a section says. Every heading, button label and message the sections draw is written in the code like this: `T('Open roles|No matches › Heading', 'No positions match these filters right now.')`. The first <Term k="string">string</Term> is the wording's key; the second is its default, the wording until someone edits it.
+This part of [`site.js`](/codebase/careers-industry/assets/js/site/) decides what each piece of wording on a section says. Every heading, button label and message the sections draw is written in the code like this: `T('Open roles|No matches › Heading', 'No roles match these filters.')`. The first <Term k="string">string</Term> is the wording's key; the second is its default, the wording until someone edits it.
 
 Editors change wording in the <Term k="block-editor">block editor</Term>, and each section <Term k="block">block</Term> keeps its own edits. Messages like "Saved." are edited on the theme's Site Content screen. All of these reach the page in its facts, and this part looks them up.
 

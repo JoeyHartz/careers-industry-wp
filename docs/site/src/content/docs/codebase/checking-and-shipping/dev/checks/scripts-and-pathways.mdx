@@ -64,6 +64,8 @@ Right after the voice check, the copy revision pins the wording each page's defa
 
 Each page of the copy revision adds one call. The Home page's, `$ci_copy_expect( 'home', … )`, pins the hero's three headline lines and intro, the search box's placeholder "Try “internship credit” or “portfolio”", the This week tiles, the section headings without italics ("Your path, year by year", "Ways to work with our students", "Upcoming dates", "Where to start"), the headline and text of each year on the path, with the last year's button "Ways to help" going to `alumni`, and the nine Quick find suggestions the revision changed, each with its label, page and audience.
 
+The Jobs & Internships page's, `$ci_copy_expect( 'jobs', … )`, pins the intro and its new second paragraph (`Open roles|Intro, second paragraph`), the four filter labels in sentence case ("Program", "Type", "Location", "Search"), the disclaimer with its line for international students, the empty saved-roles text, the no-matches heading and the internship credit note in the job details. With it, the four filter labels left the voice baseline's `caps` list. Earlier in the file, among the converting checks, one check lifts [`ci_conv_head`](/codebase/careers-industry/inc/convert/#fn-ci_conv_head) and the block helpers it uses from `convert.php`: with no second paragraph it writes one `lede` paragraph, and with one it writes two, the intro first.
+
 ### The summary line
 
 The file's last three lines end the run. Setting `$summary` to `true` tells the guard set up at the top that the run reached its end. Then the file prints `All N checks passed`, or `F of N checks failed` after a blank line, and exits with 0 or 1. Any code added below them would never run.
