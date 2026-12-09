@@ -1,5 +1,7 @@
 # Copy Revision Implementation Plan
 
+> **Superseded for phases 2 to 6.** Phase 1 ran on this plan (#64). The program now runs on dev-skills from the brief `docs/superpowers/specs/2026-12-06-copy-revision-design.md` and its progress log; each phase's `plan` session uses this file's tasks for that phase as a starting point only. Where this file and the brief disagree (releases, sessions, prompts), the brief wins.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Put the approved wording from the spec on every visitor-facing page, guide and message of the Careers & Industry site, carry it into pages that already hold saved wording, and make `docs/voice.md` part of the site's documentation.
