@@ -332,7 +332,7 @@ Everything else is a function, run when other code calls it.
   <Step lines="17-19">Otherwise the value as it is. Then the end of the reader and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every converted page would take its words from somewhere else. `dev/checks.php` checks a heading's original comes out without italics and other wording is unchanged; [`15-convert`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) checks no converted heading has them. A page's own edits win over the original, so a converted page says what the page said before. [`ci_conv_page`](#fn-ci_conv_page) puts each section's own edits ahead of this reader.
+**If you changed this.** Every converted page would take its words from somewhere else. `dev/checks.php` checks, on a copy of this function fed a fixture field list, that a heading's original comes out without italics and other wording keeps them; [`15-convert`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) checks no converted heading has them. A page's own edits win over the original, so a converted page says what the page said before. [`ci_conv_page`](#fn-ci_conv_page) puts each section's own edits ahead of this reader.
 
 **Related.** Uses [`ci_section_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_blocks), [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t), `ci_text_fields`, `ci_text_unitalic`, `ci_shared_text_for` and [`ci_conv_kses`](#fn-ci_conv_kses). Called by [`ci_conv_page`](#fn-ci_conv_page).
 </Function>

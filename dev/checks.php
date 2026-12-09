@@ -3678,12 +3678,29 @@ foreach ( [ 'ci_text_fields', 'ci_text_is_html', 'ci_text_plain', 'ci_text_saved
 	lift( "$theme/site-text.php", $fnG );
 }
 check( 'site text: heading, headline and eyebrow fields are marked, others are not', ! empty( ci_text_fields()['Home|The path, year by year › Heading']['h'] ) && ! empty( ci_text_fields()['Home|Hero › Headline, line 1']['h'] ) && empty( ci_text_fields()['Home|Hero › Intro']['h'] ) );
-$hG = 'Partner with us|Partnership levels › Heading'; // a heading whose default still has italics; the copy revision's Phase 5 drops them, and then these checks need another fixture
+// The italic-heading checks run on check-local copies (named *_fx) of ci_text_fields(), ci_text_saved(), ci_text_save() and, below,
+// ci_conv_wording(): the same code, with ci_sections_json() pointed at a fixture field list, so no real default has to keep italics for them.
+$cpG = function ( $file, $fn, array $swap ) {
+	$src = fn_body( $file, $fn );
+	foreach ( [ $fn => "{$fn}_fx" ] + $swap as $from => $to ) {
+		$src = preg_replace( '/\b' . preg_quote( $from, '/' ) . '(?=\s*\()/', $to, $src );
+	}
+	if ( '' === $src || function_exists( "{$fn}_fx" ) ) throw new RuntimeException( "copy of $fn: not found, or already made" );
+	eval( $src );
+};
+$hG  = 'Fixture|Our section › Heading';
+$tG  = 'Fixture|Our section › Text';
+$GLOBALS['__fxG'] = [ 'fields' => [ [ 'k' => $hG, 'd' => 'Our <i>own</i> section' ], [ 'k' => $tG, 'd' => 'Words with <i>emphasis</i>.' ] ] ];
+eval( 'function ci_sections_json_fx() { return $GLOBALS["__fxG"]; }' ); // the fixture (eval: not a unit of the theme)
+$cpG( "$theme/site-text.php", 'ci_text_fields', [ 'ci_sections_json' => 'ci_sections_json_fx' ] );
+$cpG( "$theme/site-text.php", 'ci_text_saved', [ 'ci_text_fields' => 'ci_text_fields_fx' ] );
+$cpG( "$theme/site-text.php", 'ci_text_save', [ 'ci_text_fields' => 'ci_text_fields_fx', 'ci_text_saved' => 'ci_text_saved_fx' ] );
+check( 'site text: the fixture heading is marked a heading with HTML, its text is not a heading, and no real default backs either', ! empty( ci_text_fields_fx()[ $hG ]['h'] ) && ! empty( ci_text_fields_fx()[ $hG ]['html'] ) && empty( ci_text_fields_fx()[ $tG ]['h'] ) && ! isset( ci_text_fields()[ $hG ] ) && ! isset( ci_text_fields()[ $tG ] ) );
 $GLOBALS['__opt']['ci_site_text'] = [];
-$nH = ci_text_save( [ $hG => ci_text_fields()[ $hG ]['d'] ] );
-check( 'site text: a heading whose original has italics, saved unchanged, is not stored as an edit', '' !== ci_text_unitalic( ci_text_fields()[ $hG ]['d'] ) && ci_text_unitalic( ci_text_fields()[ $hG ]['d'] ) !== ci_text_fields()[ $hG ]['d'] && 0 === $nH && [] === $GLOBALS['__opt']['ci_site_text'] );
+$nH = ci_text_save_fx( [ $hG => ci_text_fields_fx()[ $hG ]['d'] ] );
+check( 'site text: a heading whose original has italics, saved unchanged, is not stored as an edit', 'Our own section' === ci_text_unitalic( ci_text_fields_fx()[ $hG ]['d'] ) && 0 === $nH && [] === $GLOBALS['__opt']['ci_site_text'] );
 $GLOBALS['__opt']['ci_site_text'] = [ $hG => 'My own heading' ];
-$nH = ci_text_save( [ $hG => ci_text_fields()[ $hG ]['d'] ] );
+$nH = ci_text_save_fx( [ $hG => ci_text_fields_fx()[ $hG ]['d'] ] );
 check( 'site text: saving such a heading\'s original over an edit goes back to the original', 1 === $nH && [] === $GLOBALS['__opt']['ci_site_text'] );
 unset( $GLOBALS['__opt']['ci_site_text'], $GLOBALS['__opt']['ci_site_text_hist'] );
 foreach ( [ 'ci_conv_kses', 'ci_conv_wording' ] as $fnG ) {
@@ -3710,7 +3727,9 @@ if ( ! function_exists( 'parse_blocks' ) ) {
 	eval( 'function parse_blocks( $c ) { return []; }' );
 }
 $wG = ci_conv_wording( 0 );
-check( 'converting: a heading\'s original wording comes out without italics', 'Partnership levels' === $wG( $hG, 'html' ) && 'Partnership levels' === $wG( $hG ) );
+$cpG( "$theme/convert.php", 'ci_conv_wording', [ 'ci_text_fields' => 'ci_text_fields_fx' ] );
+$wfG = ci_conv_wording_fx( 0 );
+check( 'converting: a heading\'s original wording comes out without italics, wording that isn\'t a heading keeps them', 'Our own section' === $wfG( $hG, 'html' ) && 'Our own section' === $wfG( $hG ) && 'Words with <i>emphasis</i>.' === $wfG( $tG ) );
 check( 'converting: wording that isn\'t a heading is unchanged', ci_conv_kses( ci_text_fields()['Home|Hero › Intro']['d'] ) === $wG( 'Home|Hero › Intro', 'html' ) );
 $kG = '';
 foreach ( ci_text_fields() as $k => $f ) {
@@ -5829,6 +5848,36 @@ function ci_pattern_stale_headings( string $html, array $defaults, string $group
 check( 'expo pattern: a heading that is no longer a default is found', [ 'How it <em>runs</em>' ] === ci_pattern_stale_headings( '<h2 class="x">The day</h2><h2>How it <em>runs</em></h2><h2>Good to know</h2>', [ 'Illinois Design Expo|How it runs › Heading' => 'The day', 'Other|Heading' => 'How it <em>runs</em>' ], 'Illinois Design Expo', [ 'Good to know' ] ) );
 check( 'expo pattern: list defaults count, entities match either way, and a clean pattern has nothing stale', [] === ci_pattern_stale_headings( '<h2>Who’s coming</h2><h2>Tables &amp; packages</h2><h2>Q & A</h2>', [ 'Illinois Design Expo|List' => [ [ 'a', 'Who’s coming' ] ], 'Illinois Design Expo|H' => 'Tables & packages', 'Illinois Design Expo|Q' => 'Q &amp; A' ], 'Illinois Design Expo', [] ) );
 check( 'expo pattern: every <h2> in page-expo.php is a current Illinois Design Expo default (or the pattern\'s own Last year in photos and Good to know)', [] === ci_pattern_stale_headings( (string) file_get_contents( "$ROOT/careers-industry/patterns/page-expo.php" ), $ci_copy_def, 'Illinois Design Expo', [ 'Last year in photos', 'Good to know' ] ) );
+$ci_copy_expect( 'partners', [
+	[ 'Partner with us|Intro', [], 'Work with Industrial Design and Graphic Design students in the way that fits your time, from posting one role to a multi-year partnership.' ],
+	[ 'Partner with us|Every way in, by time › Heading', [], 'Ways to work with us' ],
+	[ 'Partner with us|Every way in, by time › Help', [], 'Options are listed from the smallest time commitment to the largest.' ],
+	[ 'Partner with us|Every way in, by time', [ 0, 1 ], 'A few minutes' ],
+	[ 'Partner with us|Every way in, by time', [ 0, 2 ], 'Post a role.' ],
+	[ 'Partner with us|Every way in, by time', [ 1, 2 ], 'Host a table at a fair.' ],
+	[ 'Partner with us|Every way in, by time', [ 1, 3 ], 'The College of Fine & Applied Arts (FAA) Spring Career & Internship Fair on campus, or the Illinois Design Expo in Chicago.' ],
+	[ 'Partner with us|Every way in, by time', [ 2, 2 ], 'Sponsor a studio project.' ],
+	[ 'Partner with us|Every way in, by time', [ 2, 3 ], 'Bring a brief to a semester-long studio course. Receive 10 to 16 researched concepts, a final presentation and a process book.' ],
+	[ 'Partner with us|Every way in, by time', [ 3, 2 ], 'Become a Studio Partner.' ],
+	[ 'Partner with us|Every way in, by time', [ 3, 3 ], 'One sponsored studio project a year, first choice of fair tables, and invitations to critique student work.' ],
+	[ 'Partner with us|Every way in, by time', [ 4, 1 ], 'Several years' ],
+	[ 'Partner with us|Every way in, by time', [ 4, 2 ], 'Become a Program Partner.' ],
+	[ 'Partner with us|Every way in, by time', [ 4, 3 ], 'Fund a named scholarship or lab, collaborate on research over several years, and work with one contact in Industry Relations.' ],
+	[ 'Partner with us|Every way in, by time', [ 4, 5 ], 'Sponsorship / giving' ],
+	[ 'Partner with us|Sponsored studios › Heading', [], 'Sponsored studio projects' ],
+	[ 'Partner with us|Sponsored studios › Partners receive', [ 2 ], 'Time with students before they go on the job market' ],
+	[ 'Partner with us|Sponsored studios › Eyebrow (dates)', [], 'Proposals due Apr. 1 / Nov. 1' ],
+	[ 'Partner with us|Partnership levels › Heading', [], 'Partnership levels' ],
+	[ 'Partner with us|Partnership levels', [ 0, 1 ], 'Annual gift' ],
+	[ 'Partner with us|Partnership levels', [ 0, 2 ], 'Pays for student travel, materials and exhibition costs.' ],
+	[ 'Partner with us|Partnership levels', [ 1, 1 ], 'Annual' ],
+	[ 'Partner with us|Partnership levels', [ 1, 2 ], 'A sponsored studio project every year.' ],
+	[ 'Partner with us|Partnership levels', [ 1, 3, 2 ], 'First choice of career fair tables' ],
+	[ 'Partner with us|Partnership levels', [ 2, 2 ], 'A multi-year collaboration with Industrial Design or Graphic Design.' ],
+] );
+$ciPatternsPy = (string) file_get_contents( "$ROOT/tools/patterns.py" );
+check( 'partners: the navy band pattern\'s heading is "Ways to work with our students", not "Start small."', false === strpos( $ciPatternsPy, 'Start small.' ) && false !== strpos( $ciPatternsPy, 'Ways to work with our students' ) );
+check( 'partners: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Work with Industrial Design and Graphic Design students in the way that fits your time, from posting one role to a multi-year partnership.' ) && false === strpos( $ciPagesSrc, 'there’s a way to engage at every scale' ) );
 // each page's copy expectations are described on the checks page (docs/review-standards.md: a new check gets its paragraph), named there as `$ci_copy_expect( '<page>', … )`
 $ciCopyDoc = (string) file_get_contents( "$ROOT/docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx" );
 preg_match_all( "/^\\\$ci_copy_expect\\( '([a-z-]+)'/m", (string) file_get_contents( __FILE__ ), $ciCopyCalls );

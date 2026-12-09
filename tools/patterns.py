@@ -124,7 +124,7 @@ def tile(k, title, text, style='tile'):
 TILES=grid([tile('01','Recruit','Post roles and meet candidates.'), tile('02','Teach','Bring a brief to a studio course.'), tile('03','Mentor','Review portfolios and resumes.'), tile('04','Host','Welcome a class on a field trip.')], extra_class='ci-tiles')
 pattern('tiles','Tiles','A ruled grid of tiles: number, title and a line each.','careers-industry',TILES,'tiles, grid, ways')
 
-BAND=group([group([p('For industry partners','eyebrow'), h('Start small.<br>Stay for years.',2,'section'), p('Every way to work with our students, smallest commitment first.','lede'), btns(btn('Partner with us','/partners/','hot'), btn('Talk to us','/contact/'))], align='wide')], align='full', style='band-navy', layout={'type':'constrained'})
+BAND=group([group([p('For industry partners','eyebrow'), h('Ways to work with our students',2,'section'), p('Every way to work with our students, smallest commitment first.','lede'), btns(btn('Partner with us','/partners/','hot'), btn('Talk to us','/contact/'))], align='wide')], align='full', style='band-navy', layout={'type':'constrained'})
 pattern('navy-band','Navy band','A full-width navy band with a label, big heading, text and buttons.','careers-industry',BAND,'band, banner, navy, dark, cta')
 
 FAQ=split('2.6','Questions',[details('Who can apply?','Any School of Art & Design student who has finished their first year.'), details('Does it cost anything?','No. Ask your adviser how credit hours count toward your degree.'), details('How long does it take?','Most students hear back within two weeks.')])

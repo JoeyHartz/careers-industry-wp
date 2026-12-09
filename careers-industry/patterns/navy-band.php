@@ -13,7 +13,7 @@
 <div class="wp-block-group alignwide"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">For industry partners</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-section"} -->
-<h2 class="wp-block-heading is-style-section">Start small.<br>Stay for years.</h2>
+<h2 class="wp-block-heading is-style-section">Ways to work with our students</h2>
 <!-- /wp:heading --><!-- wp:paragraph {"className":"is-style-lede"} -->
 <p class="is-style-lede">Every way to work with our students, smallest commitment first.</p>
 <!-- /wp:paragraph --><!-- wp:buttons -->

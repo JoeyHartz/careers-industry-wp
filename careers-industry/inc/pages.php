@@ -18,7 +18,7 @@ function ci_page_defs() {
 		'resume'          => [ 'Resume', 'Build your design resume one section at a time with the workshop template, then get feedback on it.', 'resume', '' ],
 		'advising'        => [ 'Career Advising', 'Book a one-on-one appointment with Joey Hartz in Industry Relations & Careers to talk about your resume, portfolio, internship credit, job search or an offer.', 'advising', '' ],
 		'pathways'        => [ 'Pathways', 'Roles and industries that Graphic Design and Industrial Design graduates work in. Entry-level design roles are competitive. Apply widely, and search for every version of the title you want.', 'pathways', '' ],
-		'partners'        => [ 'Partner With Us', 'From a single job posting to a multi-year program partnership, there’s a way to engage at every scale.', 'partners', '' ],
+		'partners'        => [ 'Partner With Us', 'Work with Industrial Design and Graphic Design students in the way that fits your time, from posting one role to a multi-year partnership.', 'partners', '' ],
 		'employers'       => [ 'Employers', 'Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs.', 'employers', '' ],
 		'community'       => [ 'Community', 'Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.', 'community', '' ],
 		'alumni'          => [ 'Alumni', 'Stay connected to the School of Art & Design, and help the next class of designers find their way in.', 'alumni', '' ],

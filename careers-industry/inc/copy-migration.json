@@ -1591,6 +1591,276 @@
         ]
       ]
     },
+    "Partner with us|Every way in, by time": {
+      "new": [
+        [
+          1,
+          "A few minutes",
+          "Post a role.",
+          "Share internships and full-time roles with ID and GD students and recent graduates.",
+          "Post a position",
+          "Recruiting"
+        ],
+        [
+          2,
+          "A day",
+          "Host a table at a fair.",
+          "The College of Fine & Applied Arts (FAA) Spring Career & Internship Fair on campus, or the Illinois Design Expo in Chicago.",
+          "Request a table",
+          "Career fair"
+        ],
+        [
+          3,
+          "A semester",
+          "Sponsor a studio project.",
+          "Bring a brief to a semester-long studio course. Receive 10 to 16 researched concepts, a final presentation and a process book.",
+          "Propose a project",
+          "Sponsored studio project"
+        ],
+        [
+          4,
+          "A year",
+          "Become a Studio Partner.",
+          "One sponsored studio project a year, first choice of fair tables, and invitations to critique student work.",
+          "Discuss this level",
+          "Sponsorship / giving"
+        ],
+        [
+          5,
+          "Several years",
+          "Become a Program Partner.",
+          "Fund a named scholarship or lab, collaborate on research over several years, and work with one contact in Industry Relations.",
+          "Discuss this level",
+          "Sponsorship / giving"
+        ]
+      ],
+      "old": [
+        [
+          1,
+          "Minutes",
+          "Post a role.",
+          "Share internships and full-time roles with ID and GD students and recent graduates.",
+          "Post a position",
+          "Recruiting"
+        ],
+        [
+          2,
+          "A day",
+          "Table at a fair.",
+          "The FAA Spring Career & Internship Fair, or the Illinois Design Expo in Chicago.",
+          "Request a table",
+          "Career fair"
+        ],
+        [
+          3,
+          "A semester",
+          "Sponsor a studio.",
+          "Bring a real brief. Receive 10–16 researched concepts, a final presentation and a process book.",
+          "Propose a project",
+          "Sponsored studio project"
+        ],
+        [
+          4,
+          "A year",
+          "Studio Partner.",
+          "One sponsored project a year, priority fair placement and guest critique invitations.",
+          "Discuss this level",
+          "Sponsorship / giving"
+        ],
+        [
+          5,
+          "Years",
+          "Program Partner.",
+          "Named scholarship or lab support, multi-year research collaboration and a dedicated industry liaison.",
+          "Discuss this level",
+          "Sponsorship / giving"
+        ]
+      ],
+      "text": [
+        [
+          "Bring a real brief. Receive 10–16 researched concepts, a final presentation and a process book.",
+          "Bring a brief to a semester-long studio course. Receive 10 to 16 researched concepts, a final presentation and a process book."
+        ],
+        [
+          "Named scholarship or lab support, multi-year research collaboration and a dedicated industry liaison.",
+          "Fund a named scholarship or lab, collaborate on research over several years, and work with one contact in Industry Relations."
+        ],
+        [
+          "One sponsored project a year, priority fair placement and guest critique invitations.",
+          "One sponsored studio project a year, first choice of fair tables, and invitations to critique student work."
+        ],
+        [
+          "The FAA Spring Career & Internship Fair, or the Illinois Design Expo in Chicago.",
+          "The College of Fine & Applied Arts (FAA) Spring Career & Internship Fair on campus, or the Illinois Design Expo in Chicago."
+        ]
+      ]
+    },
+    "Partner with us|Every way in, by time › Heading": {
+      "new": "Ways to work with us",
+      "old": "Every way in, <i>by time</i>",
+      "text": [
+        [
+          "Every way in, <i>by time</i>",
+          "Ways to work with us"
+        ]
+      ]
+    },
+    "Partner with us|Every way in, by time › Help": {
+      "new": "Options are listed from the smallest time commitment to the largest.",
+      "old": "Scroll: each option stacks on the last, smallest commitment first.",
+      "text": [
+        [
+          "Scroll: each option stacks on the last, smallest commitment first.",
+          "Options are listed from the smallest time commitment to the largest."
+        ]
+      ]
+    },
+    "Partner with us|Intro": {
+      "new": "Work with Industrial Design and Graphic Design students in the way that fits your time, from posting one role to a multi-year partnership.",
+      "old": "From a single job posting to a multi-year program partnership, there’s a way to engage at every scale.",
+      "text": [
+        [
+          "From a single job posting to a multi-year program partnership, there’s a way to engage at every scale.",
+          "Work with Industrial Design and Graphic Design students in the way that fits your time, from posting one role to a multi-year partnership."
+        ]
+      ]
+    },
+    "Partner with us|Partnership levels": {
+      "new": [
+        [
+          "Supporter",
+          "Annual gift",
+          "Pays for student travel, materials and exhibition costs.",
+          [
+            "Recognition on this site",
+            "Invitation to senior exhibitions",
+            "Early access to portfolio reviews"
+          ],
+          "lt"
+        ],
+        [
+          "Studio Partner",
+          "Annual",
+          "A sponsored studio project every year.",
+          [
+            "Everything in Supporter",
+            "One sponsored studio project per year",
+            "First choice of career fair tables",
+            "Guest critique invitations"
+          ],
+          "or"
+        ],
+        [
+          "Program Partner",
+          "Multi-year",
+          "A multi-year collaboration with Industrial Design or Graphic Design.",
+          [
+            "Everything in Studio Partner",
+            "Named scholarship or lab support",
+            "Multi-year research collaboration",
+            "Dedicated industry liaison"
+          ],
+          "dk"
+        ]
+      ],
+      "old": [
+        [
+          "Supporter",
+          "Annual gift",
+          "Supports student travel, materials, and exhibition costs.",
+          [
+            "Recognition on this site",
+            "Invitation to senior exhibitions",
+            "Early access to portfolio reviews"
+          ],
+          "lt"
+        ],
+        [
+          "Studio Partner",
+          "Most common",
+          "An ongoing relationship with a studio course each year.",
+          [
+            "Everything in Supporter",
+            "One sponsored studio project per year",
+            "Priority career fair placement",
+            "Guest critique invitations"
+          ],
+          "or"
+        ],
+        [
+          "Program Partner",
+          "Multi-year",
+          "Deep, multi-year collaboration with a program.",
+          [
+            "Everything in Studio Partner",
+            "Named scholarship or lab support",
+            "Multi-year research collaboration",
+            "Dedicated industry liaison"
+          ],
+          "dk"
+        ]
+      ],
+      "text": [
+        [
+          "An ongoing relationship with a studio course each year.",
+          "A sponsored studio project every year."
+        ],
+        [
+          "Deep, multi-year collaboration with a program.",
+          "A multi-year collaboration with Industrial Design or Graphic Design."
+        ],
+        [
+          "Priority career fair placement",
+          "First choice of career fair tables"
+        ],
+        [
+          "Supports student travel, materials, and exhibition costs.",
+          "Pays for student travel, materials and exhibition costs."
+        ]
+      ]
+    },
+    "Partner with us|Partnership levels › Heading": {
+      "new": "Partnership levels",
+      "old": "Partnership <i>levels</i>",
+      "text": [
+        [
+          "Partnership <i>levels</i>",
+          "Partnership levels"
+        ]
+      ]
+    },
+    "Partner with us|Sponsored studios › Eyebrow (dates)": {
+      "new": "Proposals due Apr. 1 / Nov. 1",
+      "old": "Proposals due Apr 1 / Nov 1"
+    },
+    "Partner with us|Sponsored studios › Heading": {
+      "new": "Sponsored studio projects",
+      "old": "Sponsored <i>studios</i>",
+      "text": [
+        [
+          "Sponsored <i>studios</i>",
+          "Sponsored studio projects"
+        ]
+      ]
+    },
+    "Partner with us|Sponsored studios › Partners receive": {
+      "new": [
+        "10–16 student concepts with research documentation",
+        "Final presentation and process book",
+        "Time with students before they go on the job market"
+      ],
+      "old": [
+        "10–16 student concepts with research documentation",
+        "Final presentation and process book",
+        "Early access to students for recruiting"
+      ],
+      "text": [
+        [
+          "Early access to students for recruiting",
+          "Time with students before they go on the job market"
+        ]
+      ]
+    },
     "Pathways|Buttons › Advising": {
       "new": "Book career advising",
       "old": "Talk through your options",

@@ -617,7 +617,7 @@
    "d": [
     [
      1,
-     "Minutes",
+     "A few minutes",
      "Post a role.",
      "Share internships and full-time roles with ID and GD students and recent graduates.",
      "Post a position",
@@ -626,32 +626,32 @@
     [
      2,
      "A day",
-     "Table at a fair.",
-     "The FAA Spring Career & Internship Fair, or the Illinois Design Expo in Chicago.",
+     "Host a table at a fair.",
+     "The College of Fine & Applied Arts (FAA) Spring Career & Internship Fair on campus, or the Illinois Design Expo in Chicago.",
      "Request a table",
      "Career fair"
     ],
     [
      3,
      "A semester",
-     "Sponsor a studio.",
-     "Bring a real brief. Receive 10–16 researched concepts, a final presentation and a process book.",
+     "Sponsor a studio project.",
+     "Bring a brief to a semester-long studio course. Receive 10 to 16 researched concepts, a final presentation and a process book.",
      "Propose a project",
      "Sponsored studio project"
     ],
     [
      4,
      "A year",
-     "Studio Partner.",
-     "One sponsored project a year, priority fair placement and guest critique invitations.",
+     "Become a Studio Partner.",
+     "One sponsored studio project a year, first choice of fair tables, and invitations to critique student work.",
      "Discuss this level",
      "Sponsorship / giving"
     ],
     [
      5,
-     "Years",
-     "Program Partner.",
-     "Named scholarship or lab support, multi-year research collaboration and a dedicated industry liaison.",
+     "Several years",
+     "Become a Program Partner.",
+     "Fund a named scholarship or lab, collaborate on research over several years, and work with one contact in Industry Relations.",
      "Discuss this level",
      "Sponsorship / giving"
     ]
@@ -1665,7 +1665,7 @@
     [
      "Supporter",
      "Annual gift",
-     "Supports student travel, materials, and exhibition costs.",
+     "Pays for student travel, materials and exhibition costs.",
      [
       "Recognition on this site",
       "Invitation to senior exhibitions",
@@ -1675,12 +1675,12 @@
     ],
     [
      "Studio Partner",
-     "Most common",
-     "An ongoing relationship with a studio course each year.",
+     "Annual",
+     "A sponsored studio project every year.",
      [
       "Everything in Supporter",
       "One sponsored studio project per year",
-      "Priority career fair placement",
+      "First choice of career fair tables",
       "Guest critique invitations"
      ],
      "or"
@@ -1688,7 +1688,7 @@
     [
      "Program Partner",
      "Multi-year",
-     "Deep, multi-year collaboration with a program.",
+     "A multi-year collaboration with Industrial Design or Graphic Design.",
      [
       "Everything in Studio Partner",
       "Named scholarship or lab support",
@@ -1712,15 +1712,15 @@
   },
   {
    "k": "Partner with us|Intro",
-   "d": "From a single job posting to a multi-year program partnership, there’s a way to engage at every scale."
+   "d": "Work with Industrial Design and Graphic Design students in the way that fits your time, from posting one role to a multi-year partnership."
   },
   {
    "k": "Partner with us|Every way in, by time › Heading",
-   "d": "Every way in, <i>by time</i>"
+   "d": "Ways to work with us"
   },
   {
    "k": "Partner with us|Every way in, by time › Help",
-   "d": "Scroll: each option stacks on the last, smallest commitment first."
+   "d": "Options are listed from the smallest time commitment to the largest."
   },
   {
    "k": "Partner with us|Sponsored studios › Partners provide, heading",
@@ -1744,17 +1744,17 @@
    "d": [
     "10–16 student concepts with research documentation",
     "Final presentation and process book",
-    "Early access to students for recruiting"
+    "Time with students before they go on the job market"
    ],
    "m": "One per line"
   },
   {
    "k": "Partner with us|Sponsored studios › Eyebrow (dates)",
-   "d": "Proposals due Apr 1 / Nov 1"
+   "d": "Proposals due Apr. 1 / Nov. 1"
   },
   {
    "k": "Partner with us|Sponsored studios › Heading",
-   "d": "Sponsored <i>studios</i>"
+   "d": "Sponsored studio projects"
   },
   {
    "k": "Partner with us|Partnership levels › Button",
@@ -1762,7 +1762,7 @@
   },
   {
    "k": "Partner with us|Partnership levels › Heading",
-   "d": "Partnership <i>levels</i>"
+   "d": "Partnership levels"
   },
   {
    "k": "Contact|Page label",

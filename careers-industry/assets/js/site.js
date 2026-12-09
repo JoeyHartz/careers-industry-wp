@@ -182,11 +182,11 @@ window.CI_SITE = function (CI_IN) {
   var PARTNERS = SITE ? (SITE.strip || []) : ['MillerKnoll', 'TricorBraun', 'Fortune Brands Innovations', 'Wilson Sporting Goods', 'Innovative Marketing Solutions'];
   var EMPLOYERS = SITE ? (SITE.employers || []) : [], COMMUNITY = SITE ? (SITE.community || []) : [], ALUMNI = SITE ? (SITE.alumni || []) : [];
   var WAYS = TD('Partner with us|Every way in, by time', [
-    [1, 'Minutes', 'Post a role.', 'Share internships and full-time roles with ID and GD students and recent graduates.', 'Post a position', 'Recruiting'],
-    [2, 'A day', 'Table at a fair.', 'The FAA Spring Career & Internship Fair, or the Illinois Design Expo in Chicago.', 'Request a table', 'Career fair'],
-    [3, 'A semester', 'Sponsor a studio.', 'Bring a real brief. Receive 10–16 researched concepts, a final presentation and a process book.', 'Propose a project', 'Sponsored studio project'],
-    [4, 'A year', 'Studio Partner.', 'One sponsored project a year, priority fair placement and guest critique invitations.', 'Discuss this level', 'Sponsorship / giving'],
-    [5, 'Years', 'Program Partner.', 'Named scholarship or lab support, multi-year research collaboration and a dedicated industry liaison.', 'Discuss this level', 'Sponsorship / giving']
+    [1, 'A few minutes', 'Post a role.', 'Share internships and full-time roles with ID and GD students and recent graduates.', 'Post a position', 'Recruiting'],
+    [2, 'A day', 'Host a table at a fair.', 'The College of Fine & Applied Arts (FAA) Spring Career & Internship Fair on campus, or the Illinois Design Expo in Chicago.', 'Request a table', 'Career fair'],
+    [3, 'A semester', 'Sponsor a studio project.', 'Bring a brief to a semester-long studio course. Receive 10 to 16 researched concepts, a final presentation and a process book.', 'Propose a project', 'Sponsored studio project'],
+    [4, 'A year', 'Become a Studio Partner.', 'One sponsored studio project a year, first choice of fair tables, and invitations to critique student work.', 'Discuss this level', 'Sponsorship / giving'],
+    [5, 'Several years', 'Become a Program Partner.', 'Fund a named scholarship or lab, collaborate on research over several years, and work with one contact in Industry Relations.', 'Discuss this level', 'Sponsorship / giving']
   ], ['Commitment (1–5)', 'Time', 'Headline', 'Text', 'Button label', 'Contact form topic']);
   var PROJ_STEPS = TD('Partner with us|Sponsored studios › Timeline', [['Months before', 'Brief', 'Shape a brief with faculty.'], ['Week 1', 'Kickoff', 'Present the challenge to students.'], ['Weeks 2–6', 'Research', 'Field research and concept directions.'], ['Week 8', 'Midterm review', 'Give feedback on concepts.'], ['Week 15', 'Final presentation', 'Prototypes and process books.']], ['When', 'Step', 'Detail']);
   var PROJECTS = TD('Partner with us|Sponsored studios › Example projects', [['Wearables for first responders', 'Industrial Design · Junior studio', 0], ['Wayfinding for a public library', 'Graphic Design · Senior studio', 1], ['Community garden signage', 'Graphic Design · Community partner studio', 2]], ['Project', 'Program and studio', 'Picture style (0, 1 or 2)']);
