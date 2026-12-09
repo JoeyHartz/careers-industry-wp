@@ -3,7 +3,7 @@
 // calendar and Subscribe (S6–S10, S12). Each test makes its own Events through the test helper (the Details box's own
 // save) unless it says otherwise, and duplicates through the real buttons or /event-duplicate (cic_event_duplicate).
 const { test, expect } = require('@playwright/test');
-const { login, ourPhpErrors, watchErrors, restNonce, day, uniq } = require('../helpers');
+const { NOTICE, ERROR_NOTICE, login, ourPhpErrors, watchErrors, restNonce, day, uniq } = require('../helpers');
 
 const E2E = '/wp-json/ci-e2e/v1/';
 const ALL = '/wp-admin/admin.php?page=cic-events&tab=events';
@@ -111,7 +111,7 @@ test.describe('Duplicate and Series', () => {
     await expect(page.locator('#cic-ev-link-label')).toHaveValue('Read more');
     // nothing is wrong with it: no refusal in the box or the editor
     await expect(box.locator('.notice-error')).toHaveCount(0);
-    await expect(page.locator('.components-notice.is-error')).toHaveCount(0);
+    await expect(page.locator(ERROR_NOTICE)).toHaveCount(0);
     // it is in the original's Series, and lists it
     await expect(box.locator('tr', { hasText: 'Series' }).locator('li')).toHaveText([/· Published$/]);
     // nobody signed up; the original keeps its person
@@ -120,7 +120,7 @@ test.describe('Duplicate and Series', () => {
 
     // publishing without a date is refused, and it stays a Draft with its times
     await publish(page);
-    await expect(page.locator('.components-notice').filter({ hasText: 'This Event was not published: Give the event a date.' })).toBeVisible();
+    await expect(page.locator(NOTICE).filter({ hasText: 'This Event was not published: Give the event a date.' })).toBeVisible();
     expect(await page.evaluate(() => wp.data.select('core/editor').getEditedPostAttribute('status'))).toBe('draft');
     await page.reload();
     await editor(page);

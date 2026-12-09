@@ -680,7 +680,8 @@ function cic_imp_plan_org( array $in, bool $overwrite, array $look ): array {
  * email. Cleaned by cic_contact_clean(), leaving out the refusals of fields the account owns; those fields are never
  * changed, only kept. cic_contact_validate() judges the email and Organization only when they would be written. An
  * organization or past Organization the matched Contact already has keeps it by name (cic_imp_own()), even when another
- * Organization shares the name; the name and tags are compared decoded and written as sanitize_text_field() leaves them.
+ * Organization shares the name; the name is compared decoded and written as sanitize_text_field() leaves it, and each tag
+ * as WordPress stores a term name (sanitize_term_field()).
  */
 function cic_imp_plan_contact( array $in, bool $overwrite, array $look ): array {
 	$problems   = [];
@@ -757,7 +758,9 @@ function cic_imp_plan_contact( array $in, bool $overwrite, array $look ): array 
 		}
 		$past = array_values( array_unique( array_merge( $past, $own ) ) );
 	}
-	$tags = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', cic_imp_list( $in['tags'] ?? '', true ) ), 'strlen' ) ) );
+	// each tag as WordPress stores a term name (its pre_term_name filters, which since 7.2 also complete a bare &amp into
+	// &amp;), so a tag is compared with what was saved and an unchanged file changes nothing
+	$tags = array_values( array_unique( array_filter( array_map( fn( $t ) => wp_unslash( sanitize_term_field( 'name', sanitize_text_field( $t ), 0, 'ci_contact_tag', 'db' ) ), cic_imp_list( $in['tags'] ?? '', true ) ), 'strlen' ) ) );
 
 	$address = (array) ( $fields['address'] ?? [] );
 	$write   = [

@@ -31,13 +31,14 @@ Almost every helper here is an <Term k="async-function">async function</Term>: i
 
 ## What runs when the file loads
 
-Three things, before any helper is called:
+Four things, before any helper is called:
 
 1. It loads Node's `fs` (files) and `path` (file <Term k="path">paths</Term>), and Playwright's `expect`.
 2. `USERS` lists the test people, each with a username and a password. They are the accounts that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) creates, with the same passwords. Spec 08 reads a password from it directly.
 3. `AUTH_DIR` is the folder `.auth` inside the results folder (`e2e-results/.auth` for the usual site). [`.gitignore`](/codebase/checking-and-shipping/gitignore/) keeps the results folder out of <Term k="git">Git</Term>.
+4. `NOTICE` and `ERROR_NOTICE` find the block editor's inline notices, and those that are errors. WordPress up to 7.1 marks them `.components-notice`, and 7.2 marks them `.notices-inline-notices__notice`, so each looks for both. Snackbars are still `.components-snackbar`. Specs 33, 34 and 36 use them.
 
-The last line hands out the helpers and `USERS` to whoever loads the file.
+The last line hands out the helpers, `USERS`, `NOTICE` and `ERROR_NOTICE` to whoever loads the file.
 
 ## Functions
 

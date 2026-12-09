@@ -879,6 +879,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/relationships/import.php
 
+- `cic_imp_plan_contact`, **question, open** (`import-tag-typed-amp-split-at-semicolon`, found WordPress 7.2 end-to-end failures): A tags cell that holds a typed `&amp;` is split at its semicolon, so `R &amp; D` becomes two tags, `R &` and `D`.
+
+  Tags are separated by semicolons or commas, and the split doesn't know about entities. A tag typed as `R & D` is one tag, as expected; only the literal text `&amp;` is split. Re-importing the same file or its export still changes nothing. Recognising `&amp;` (or decoding entities before splitting) would keep it one tag.
+
+  Evidence: careers-industry-core/inc/relationships/import.php, `cic_imp_plan_contact` (`cic_imp_list( $in['tags'] ?? '', true )`); careers-industry-core/inc/relationships/csv.php, `cic_imp_list` (`preg_split( '/[;,]/', … )`). Spec 44 imports `E2E Imp x<y; E2E Imp R &amp; D` and gets three tags.
 - `cic_imp_values`, **question, open** (`imp-list-cell-separator-in-a-name`, found relationships phase 5, task 2 (export)): An export joins a Contact's past Organizations and tags with "; ", and nothing stops an Organization name holding a semicolon, or a tag holding a semicolon or a comma (an import splits tags on both), so such a record would not come back the same from its own export. The same holds for a plan template step's checklist items and link labels, joined with "; " too.
 
   The plan's ruling 9 chose semicolons because Organization names can hold commas. A name like "Smith; Jones" is still allowed by `cic_org_create` and the edit screen, and a tag like "Board, alumni" by the Tags screen. Rare at this site's size; the import reports the pieces of such a past Organization as Organizations it can't find (a problem on the row), and adds such a tag as two tags. Escaping the separator, or refusing it in names and tags, would close it.

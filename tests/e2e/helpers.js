@@ -210,4 +210,11 @@ async function leaveDashboard(browser) {
   }
 }
 
-module.exports = { USERS, login, formLogin, saveLogins, mail, clearMail, waitForMail, linkIn, runCron, ourPhpErrors, watchErrors, watchQuiet, leaveDashboard, restNonce, day, uniq };
+/**
+ * The block editor's inline notices: `.components-notice` up to WordPress 7.1, `.notices-inline-notices__notice` from 7.2.
+ * Both keep `.is-error` on an error. Snackbars are still `.components-snackbar`.
+ */
+const NOTICE = '.components-notice, .notices-inline-notices__notice';
+const ERROR_NOTICE = '.components-notice.is-error, .notices-inline-notices__notice.is-error';
+
+module.exports = { NOTICE, ERROR_NOTICE, USERS, login, formLogin, saveLogins, mail, clearMail, waitForMail, linkIn, runCron, ourPhpErrors, watchErrors, watchQuiet, leaveDashboard, restNonce, day, uniq };

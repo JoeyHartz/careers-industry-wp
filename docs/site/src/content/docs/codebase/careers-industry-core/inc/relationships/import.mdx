@@ -486,7 +486,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** [`cic_imp_plan`](#fn-cic_imp_plan), [`cic_imp_write`](#fn-cic_imp_write).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan_contact" hash="7e24d2a439">
+<Function file="careers-industry-core/inc/relationships/import.php" name="cic_imp_plan_contact" hash="7cf41cf387">
 <Summary>Works out what one row of a Contacts file would do, keeping the values a connected account owns.</Summary>
 
 **When it runs.** [`cic_imp_plan`](#fn-cic_imp_plan) calls it for each row of a Contacts file.
@@ -505,18 +505,18 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
   <Step lines="43-48">`alumni`: something other than yes or no is a problem, and yes needs a class year, in the row or already on the Contact. The column itself is never stored.</Step>
   <Step lines="49-62">The current Organization. On a matched row, a name that is the Contact's own Organization ([`cic_imp_own`](#fn-cic_imp_own)) is that one without a lookup, even when another Organization has the same name; any other name goes through [`cic_imp_find`](#fn-cic_imp_find) and must be one Organization's.</Step>
   <Step lines="63-75">Each past Organization, split on semicolons only, because a name can hold a comma: one of the Contact's own past Organizations by name, or else looked up the same way.</Step>
-  <Step lines="76">The tags, split on semicolons or commas and cleaned.</Step>
-  <Step lines="77-93">The values to write, the name and tags as cleaned.</Step>
-  <Step lines="94-98">The same in the form [`cic_imp_values`](#fn-cic_imp_values) writes them: the name and tags decoded, Organizations by name, lists joined with `; `.</Step>
-  <Step lines="99-100">[`cic_imp_merge`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_merge) compares them, past Organizations and tags as sets.</Step>
-  <Step lines="101-106">A change to a field the account owns (the name, email, phone, job title, Organization, class year or degree, as far as the account has them) is moved to kept: it is never written.</Step>
-  <Step lines="107-110">A changed Organization: saving it moves the old Organization into the past ones ([`cic_contact_past`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_past)), so the plan works out that list from the Contact's past Organizations, its Organization and the new one.</Step>
-  <Step lines="111-117">Two helpers: the names of a list of IDs as a cell (gone or binned ones left out), and a cell as a set of lowercase names, split on semicolons.</Step>
-  <Step lines="118-121">The usual comparison of the row's past Organizations is set aside, and the row's list is merged with the save's list instead, by the same rule: an empty cell keeps the save's list, and a different one replaces it only when that list is empty or with Overwrite (otherwise `past_organizations` is kept).</Step>
-  <Step lines="122-124">What will be stored: the row's list when it won, the save's otherwise, as names to show and as IDs to write.</Step>
-  <Step lines="125-131">When that differs from the Contact's past Organizations now, the preview shows it as a `past_organizations` change, from the list now to the list after. So the preview shows everything the import will do, and the same file again changes nothing.</Step>
-  <Step lines="132-141">An email or Organization that would be written goes through [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate): a student account's email, another Contact's (the Trash included), an Organization that isn't one. Values that stay the same aren't checked again.</Step>
-  <Step lines="142-144">What a new Contact claims, and the eight. The end of the function.</Step>
+  <Step lines="76-78">The tags, split on semicolons or commas, each cleaned as WordPress cleans a tag's name when it saves it (`sanitize_term_field()`, after `sanitize_text_field()`, as the save does). So a tag compares equal to the one already stored, even where WordPress changes it: since WordPress 7.2 a bare `&amp` (no semicolon) is stored as `&amp;`, which reads back as `&`. A typed `&amp;` is still split at its semicolon, as before.</Step>
+  <Step lines="79-95">The values to write, the name and tags as cleaned.</Step>
+  <Step lines="96-100">The same in the form [`cic_imp_values`](#fn-cic_imp_values) writes them: the name and tags decoded, Organizations by name, lists joined with `; `.</Step>
+  <Step lines="101-102">[`cic_imp_merge`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_merge) compares them, past Organizations and tags as sets.</Step>
+  <Step lines="103-108">A change to a field the account owns (the name, email, phone, job title, Organization, class year or degree, as far as the account has them) is moved to kept: it is never written.</Step>
+  <Step lines="109-112">A changed Organization: saving it moves the old Organization into the past ones ([`cic_contact_past`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_past)), so the plan works out that list from the Contact's past Organizations, its Organization and the new one.</Step>
+  <Step lines="113-119">Two helpers: the names of a list of IDs as a cell (gone or binned ones left out), and a cell as a set of lowercase names, split on semicolons.</Step>
+  <Step lines="120-123">The usual comparison of the row's past Organizations is set aside, and the row's list is merged with the save's list instead, by the same rule: an empty cell keeps the save's list, and a different one replaces it only when that list is empty or with Overwrite (otherwise `past_organizations` is kept).</Step>
+  <Step lines="124-126">What will be stored: the row's list when it won, the save's otherwise, as names to show and as IDs to write.</Step>
+  <Step lines="127-133">When that differs from the Contact's past Organizations now, the preview shows it as a `past_organizations` change, from the list now to the list after. So the preview shows everything the import will do, and the same file again changes nothing.</Step>
+  <Step lines="134-143">An email or Organization that would be written goes through [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate): a student account's email, another Contact's (the Trash included), an Organization that isn't one. Values that stay the same aren't checked again.</Step>
+  <Step lines="144-146">What a new Contact claims, and the eight. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** A connected Contact's name or email could be overwritten from a spreadsheet, which the person's account owns. Spec `44-relationships-import` imports a connected Contact's row with a new name and phone and expects both kept, and checks email in capitals, a name with no email, alumni without a class year, a class year next year, two rows with one email, and empty cells with Overwrite. It also moves three Contacts to a new Organization: with Overwrite and the past list given, with Overwrite and none, and without Overwrite, checking the preview, the stored list and that the same file again is skipped. It exports and re-imports a Contact at one of two Organizations named "E2E Imp Dup", with the other as a past Organization, and expects nothing changed; a name or tag with `<` or a typed `&amp;` the same on every import; and a student account's email refused for a new Contact and for one with no email.

@@ -166,7 +166,7 @@ Last comes a group of its own, "plan template steps", which runs spec 46's `plan
 
 **A name or tag with < or a typed &amp; is the same on every import.**
 
-1. With Overwrite, an Organizations file adds "E2E Imp Less A < B" and "E2E Imp Lit Smith &amp; Sons" (shown as `A < B` and `Smith & Sons`), and a Contacts file adds "E2E Imp Less Jo < Al" with the tags `E2E Imp x<y` and `E2E Imp R &amp; D`.
+1. With Overwrite, an Organizations file adds "E2E Imp Less A < B" and "E2E Imp Lit Smith &amp; Sons" (shown as `A < B` and `Smith & Sons`), and a Contacts file adds "E2E Imp Less Jo < Al" with the tags cell `E2E Imp x<y; E2E Imp R &amp; D`. The semicolon inside `&amp;` separates tags too, so that is three tags: `E2E Imp x<y`, `E2E Imp R &amp` (stored as `E2E Imp R &` since WordPress 7.2) and `D`.
 2. Each file and each export of it previews again, with and without Overwrite, with nothing to add or update and no problems; the export holds the name and the tag with `<`, and the counts don't move.
 
 **A student's email is a problem, and no Contact is made or given it.**
