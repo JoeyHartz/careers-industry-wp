@@ -4,7 +4,7 @@ The seventh part of checks.php. The checks added by the audit of accounts, Event
 
 Page: `/codebase/checking-and-shipping/dev/checks/audit/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
 
-Documented: 37. With facts: 33.
+Documented: 38. With facts: 34.
 
 ## `fn_body`
 
@@ -500,6 +500,23 @@ Reads one value out of a wording default by following a path of list places and 
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
   - A row's wanted value is never `null`, so a path that leads nowhere always fails its check.
+
+## `ci_pattern_stale_headings`
+
+- Id: `dev/checks.php#ci_pattern_stale_headings`
+- Page: `/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-ci_pattern_stale_headings` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx`)
+
+Lists the headings in a page pattern that are no longer any of a page's wording defaults, so a pattern can't keep a heading the page has changed.
+
+- Runs when:
+  - call `dev/checks.php`: the copy expectations, once on `patterns/page-expo.php`, and twice in its own self-tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - other `$html`: the pattern's text
+  - global `$ci_copy_def`: every default by its key, passed in as `$defaults`
+- Assumes:
+  - A heading matches a default only when its text, with entities decoded and spaces trimmed, is exactly a string in that page's defaults.
+  - Only `<h2>` headings are compared; eyebrows and paragraphs aren't.
 
 ## `inline_script_calls`
 

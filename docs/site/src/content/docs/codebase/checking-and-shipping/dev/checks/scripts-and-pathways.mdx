@@ -82,6 +82,10 @@ The Review Events' call, `$ci_copy_expect( 'review-events', … )`, pins the Rev
 
 Four source checks follow it. They read the plugin's `reviews/rest.php`, `reviews/survey.php` and `reviews/reviewers.php` as text: the agree route must answer "Check the box to agree." and no longer "Tick the box to agree.", and the survey's save must answer "Answer the questions marked required, then send again." and no longer "Please answer the questions marked required." The survey's starting questions must ask what the person would like Industry Relations to know, and the notes question must say Industry Relations won't see them, with "Careers staff" nowhere in the file. The duplicate sign-up message must end "or contact Industry Relations." They keep the server's words in step with the defaults above, which the page's own script shows.
 
+The Illinois Design Expo has two calls. `$ci_copy_expect( 'expo', … )` pins the public sections: the intro, "Date to be announced" and "Venue to be announced" in the At a glance list, the banner headline "Meet design employers in Chicago", the Times note " · Times to be announced" with its leading space, the headings "The day", "Prepare for the Expo", "Meet Illinois design students" and "Get updates", the students' and employers' texts, and the students' details, with the new "Work authorization" row about CPT and OPT. `$ci_copy_expect( 'expo-live', … )` pins the live sections: "Save the date" and the countdown's labels in sentence case ("Days", "Hours", "Minutes", "Seconds"), every section heading without italics ("Sponsorship Packages", "Register a table", "Who’s coming", "Your day" and the rest), the closed sign-up and locked package messages, the account and organization messages that name Industry Relations, the "Thanks." lines for a table registration and a Program Pitch, the survey's bad-link message, and three lines the copy deck doesn't list ("Who will be at your table, up to 6.", "You’re viewing as Industry Relations.", "Waiting for review").
+
+Checks follow them. One reads `expo-live.js` as text and wants no `T('Illinois Design Expo|…')` default whose label ends in Heading, Headline or Eyebrow to hold `<i>`, with more than ten found. Two read the plugin's `expo/registrations.php` and `expo/pitches.php`: the no-organization message must match the page's, and the two pitch refusals must name Industry Relations instead of staff. One wants no `<em>` in `inc/expo-pages.php`, the Expo's own block pages, and one wants the Expo excerpt in `inc/pages.php` to be the new intro. Then [`ci_pattern_stale_headings`](#fn-ci_pattern_stale_headings) reads the Expo page pattern, `patterns/page-expo.php`: every `<h2>` in it must be a current `Illinois Design Expo|…` default, apart from the pattern's own "Last year in photos" and "Good to know", so a changed heading can't leave the pattern on its old words. Two self-tests come first: one finds a heading no Expo default has, and one finds a heading inside a list default and matches `&` and `&amp;` either way round.
+
 ### The summary line
 
 The file's last three lines end the run. Setting `$summary` to `true` tells the guard set up at the top that the run reached its end. Then the file prints `All N checks passed`, or `F of N checks failed` after a blank line, and exits with 0 or 1. Any code added below them would never run.
@@ -150,4 +154,24 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. T
 **If you changed this.** Every copy expectation reads through it. If a missing step gave anything but `null`, a row could pass against wording that isn't there; a row's wanted value is never `null`, so `null` always fails.
 
 **Related.** Read by `$ci_copy_expect`, which reports each row with [`check`](/codebase/checking-and-shipping/dev/checks/harness/#fn-check).
+</Function>
+
+<Function file="dev/checks.php" name="ci_pattern_stale_headings" hash="be76507320">
+<Summary>Lists the headings in a page pattern that are no longer any of a page's wording defaults, so a pattern can't keep a heading the page has changed.</Summary>
+
+**When it runs.** Once in the copy expectations, on the Expo page pattern `patterns/page-expo.php`, and twice in its own self-tests.
+
+**What goes in / what comes out.** `$html` is the pattern's text. `$defaults` is every default by its key, `$ci_copy_def`. `$group` is the page's group in those keys, `Illinois Design Expo`. `$own` lists headings the pattern holds that no default has, its own sections. It hands back each heading found in neither, once each, in the order they appear; an empty list means the pattern is in step.
+
+<Walkthrough file="dev/checks.php" name="ci_pattern_stale_headings">
+  <Step lines="1-5">`$add` keeps one piece of wording, with its entities decoded (so `&amp;` reads as `&`) and its spaces trimmed. Anything that isn't a string is skipped.</Step>
+  <Step lines="6-9">It goes through the defaults whose key starts with the group's name and a `|`. A string default is added as it is, and `array_walk_recursive` adds every string inside a list or object default, like the At a glance rows.</Step>
+  <Step lines="10">A <Term k="regular-expression">regular expression</Term> finds the text inside every `<h2>` in the pattern.</Step>
+  <Step lines="11-15">It decodes and trims each heading the same way. A heading that is neither a piece of wording nor one of the pattern's own goes on the list.</Step>
+  <Step lines="16-17">It hands back the list, each heading once.</Step>
+</Walkthrough>
+
+**If you changed this.** A heading must match a default exactly, so a heading the pattern rewords on purpose must go in `$own`. It reads `<h2>` only: eyebrows and paragraphs, like the ledes the pattern keeps its own second sentences in, aren't compared.
+
+**Related.** The page's defaults it compares with are pinned by `$ci_copy_expect( 'expo', … )` and `$ci_copy_expect( 'expo-live', … )`; [`ci_copy_expect_at`](#fn-ci_copy_expect_at) reads them.
 </Function>

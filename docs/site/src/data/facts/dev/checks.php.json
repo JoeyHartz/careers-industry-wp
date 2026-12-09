@@ -305,6 +305,19 @@
    { "kind": "test", "name": "dev/checks.php", "note": "the touchpoints checks, through the lifted `cic_tp_text`" }
   ]
  },
+ "ci_pattern_stale_headings": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "the copy expectations, once on `patterns/page-expo.php`, and twice in its own self-tests" }
+  ],
+  "reads": [
+   { "kind": "other", "name": "$html", "note": "the pattern's text" },
+   { "kind": "global", "name": "$ci_copy_def", "note": "every default by its key, passed in as `$defaults`" }
+  ],
+  "assumes": [
+   "A heading matches a default only when its text, with entities decoded and spaces trimmed, is exactly a string in that page's defaults.",
+   "Only `<h2>` headings are compared; eyebrows and paragraphs aren't."
+  ]
+ },
  "ci_copy_expect_at": {
   "triggers": [
    { "kind": "call", "name": "dev/checks.php", "note": "`$ci_copy_expect`, once per row of a page's copy expectations, and the helper's own self-test" }
