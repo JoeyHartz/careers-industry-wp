@@ -133,8 +133,8 @@ test('Portfolio review sessions are exported and erased for the student; erasing
   expect((await (await request.post('/wp-json/ci-e2e/v1/rev-wait?event=' + ev.id + '&student=' + p.uid)).json()).id).toBeGreaterThan(0);
   // Session Survey answers for the session that happened: one from each side (the Reviewer's notes are for the student)
   const ans = async (who, q, label, value) => expect((await (await request.post('/wp-json/ci-e2e/v1/rev-answer?session=' + past.id + '&who=' + who + '&q=' + q + '&label=' + encodeURIComponent(label) + '&value=' + encodeURIComponent(value))).json()).id).toBeGreaterThan(0);
-  await ans('student', 'staff_s', 'Anything you’d like Careers staff to know?', 'The student survey answer');
-  await ans('reviewer', 'staff_r', 'Anything you’d like Careers staff to know?', 'The Reviewer survey answer');
+  await ans('student', 'staff_s', 'Anything you’d like Industry Relations to know?', 'The student survey answer');
+  await ans('reviewer', 'staff_r', 'Anything you’d like Industry Relations to know?', 'The Reviewer survey answer');
   await ans('reviewer', 'notes', 'Notes for the student', 'Notes written for the student');
   expect((await run(request, 'state', p.email)).revAnswers).toBe(3);
   const exS = await run(request, 'export', p.email);

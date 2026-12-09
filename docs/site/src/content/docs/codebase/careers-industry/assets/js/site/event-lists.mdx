@@ -120,7 +120,7 @@ Read [The job feed and accounts](/codebase/careers-industry/assets/js/site/jobs-
 **Related.** Calls [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl) and [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.nextUp" hash="4cbae0faa1">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.nextUp" hash="21ca2b6dde">
 <Summary>Draws the next Event from a list as a large card, or a "no next date" card with a link to the full calendar.</Summary>
 
 **When it runs.** From `event-pages.js` (`A.nextUp`), at the top of each kind of Event's page.
@@ -130,7 +130,7 @@ Read [The job feed and accounts](/codebase/careers-industry/assets/js/site/jobs-
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.nextUp">
   <Step lines="1">The name.</Step>
   <Step lines="2">The first Event from today on. The list is in date order.</Step>
-  <Step lines="3">None: the empty words, "New dates are added through the year…", and a Full calendar button. Its wording is editable.</Step>
+  <Step lines="3">None: the page's own empty words (`emptyText`, such as "No workshop on the calendar yet") in bold, then the detail line "No date is scheduled yet. New dates are added through the year.", and a Full calendar button. The detail line and the button's wording are editable.</Step>
   <Step lines="4">`on` reads the old reminders list, and is never used.</Step>
   <Step lines="5">The date block: month, day and weekday.</Step>
   <Step lines="6">How soon ([`countdownDays`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-countdownDays)), title, time, place and description, escaped.</Step>

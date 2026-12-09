@@ -589,3 +589,16 @@ test.describe('Staff', () => {
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 });
+
+test.describe('Get involved on an Event Type page', () => {
+  for (const [path, button, topic] of [['/events/guest-speakers/', 'Offer a talk', 'Other'], ['/events/field-trips/', 'Host a visit', 'Other']]) {
+    test(path + ': "' + button + '" opens Contact with the topic "' + topic + '" selected', async ({ page }) => {
+      const errs = watchErrors(page);
+      await page.goto(path);
+      await page.getByRole('button', { name: button }).click();
+      await expect(page).toHaveURL(/\/contact\//);
+      await expect(page.getByRole('button', { name: topic, exact: true })).toHaveAttribute('aria-pressed', 'true');
+      expect(errs).toEqual([]);
+    });
+  }
+});

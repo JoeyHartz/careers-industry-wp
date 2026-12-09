@@ -32,7 +32,7 @@ Read [About site.css](/codebase/careers-industry/assets/css/site/) for `var()`, 
 ### Events
 
 - **`.fair`** is the orange panel for the spring fair, with its title (`h3`, up to 52 pixels).
-- **`.cd`** is the countdown: a row of navy boxes, one each for days, hours, minutes and seconds. Each box has a big number (`b`, with digits of equal width so it doesn't jiggle as it counts) and a small label (`span`) in mist.
+- **`.cd`** is the countdown: a row of navy boxes, one each for days, hours, minutes and seconds. Each box has a big number (`b`, with digits of equal width so it doesn't jiggle as it counts) and a small label (`span`) in mist. The labels are written in sentence case ("Days", "Hours"); the CSS draws them in capitals with `text-transform: uppercase`.
 - **`.tabs`** is the row of tabs in the panel, "For students" and "For partners", with a thin line under it in the text's color (`currentColor`). Each tab is a button in small capitals. **`.tabs .ind`** is a 3-pixel bar under the chosen tab; [`moveInd`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-moveInd) sets its `left` and `width`, and the bar slides there. **`.tab-panel`** is the chosen tab's grid of short lines.
 - **`.expo`** is a navy box with rounded corners that hides what spills out of it. The Fairs & events page uses it for the Chicago Expo, and the [Expo](/domain-words/#expo) page for its top.
 - **`.ci-shapes`** gives the same shapes to a Group <Term k="block">block</Term> whose "shapes" option is on: [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) adds the <Term k="css-class">class</Term>, and `setupMotion` adds the shapes. The block's own content is lifted above them (`z-index: 1`).

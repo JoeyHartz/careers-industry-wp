@@ -43,7 +43,7 @@ Signed in as `admin`, with [`watchErrors`](/codebase/checking-and-shipping/tests
 
 1. There are seven questions. The built-in ones, the notes for the student and "Did your reviewer attend?", have no Delete button; "How useful was your review?" has one.
 2. It adds a question, words it "What should we change?", makes it a short answer asked of both people, and presses Move up seven times. Move up is then turned off: it is first. The test finds the new row by its field names (`q[n1]`), which stay the same as it moves.
-3. It rewords "How useful was your review?" to "How helpful was it?", and deletes the question that asks what to tell Careers staff (accepting the confirm box).
+3. It rewords "How useful was your review?" to "How helpful was it?", and deletes the question that asks what to tell Industry Relations (accepting the confirm box).
 4. Save survey: "Saved". After a reload there are seven questions, the new one first and asked of both, the reworded one present and the old wording gone. The notes row still has no Delete button, and no script error happened.
 
 These changes stay on the test site for the rest of the file.

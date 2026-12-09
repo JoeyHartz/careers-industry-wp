@@ -60,7 +60,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
 
 ## Functions
 
-<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_defaults" hash="78066f0042">
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_defaults" hash="18f658f999">
 <Summary>The starting questions of the Session Survey, in order, used until staff save a change of their own.</Summary>
 
 **When it runs.** When [`cic_rev_survey_questions`](#fn-cic_rev_survey_questions) finds no saved list, and when [`cic_rev_do_survey`](#fn-cic_rev_do_survey) checks whether staff's list is the starting one again.
@@ -78,7 +78,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
 <Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_defaults">
   <Step lines="1">The function's name, and `: array`.</Step>
   <Step lines="2-12">`$q` is a small helper, an anonymous function, that builds one question from its parts. The last two parts may be left out: not required, and not built in. `static` means the helper is never tied to an object; outside a class, as here, it changes nothing.</Step>
-  <Step lines="13-22">The questions. The student is asked whether their Reviewer attended (built in, required), how useful the review was (required), and anything for staff. The Reviewer is asked whether the student attended (built in, required), how prepared the student was (required), notes for the student (built in, the Review Notes), and anything for staff.</Step>
+  <Step lines="13-22">The questions. The student is asked whether their Reviewer attended (built in, required), how useful the review was (required), and anything for Industry Relations. The Reviewer is asked whether the student attended (built in, required), how prepared the student was (required), notes for the student (built in, the Review Notes), and anything for Industry Relations.</Step>
 </Walkthrough>
 
 **If you changed this.** Sites that never saved their own questions would ask the new ones from the next survey on. Sites that saved a list keep theirs. Answers already given keep the wording they were given under. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks there are seven, with the built-in ones in their places, so it needs updating with any change.
@@ -363,7 +363,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
 **Related.** Uses [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx), [`cic_rev_survey_other`](#fn-cic_rev_survey_other), [`cic_rev_survey_done`](#fn-cic_rev_survey_done) and [`cic_rev_survey_for`](#fn-cic_rev_survey_for). Called by the survey address.
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_save" hash="077145347f">
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_save" hash="663b7a2419">
 <Summary>Saves one side's answers: one row per question answered, with the question's wording and kind as they are now. Review Notes send the student an email.</Summary>
 
 **When it runs.** When someone sends their answers: a POST to the survey address, after the permission check.
@@ -373,7 +373,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
 - 403, "This link doesn't work.", when the session's facts can't be gathered.
 - 503, "Please try again.", when another save for the same side holds the <Term k="lock">lock</Term>. It isn't 409, because the survey page reads a 409 as "already answered".
 - 409, "You've already sent your answers. Thank you.", when this side has answered.
-- 400, "Please answer the questions marked required.", with each missing question's ID and "Please answer this one.".
+- 400, "Answer the questions marked required, then send again.", with each missing question's ID and "Please answer this one.".
 
 <Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_save">
   <Step lines="1-6">It gathers the session's facts. Without them, the link doesn't work.</Step>

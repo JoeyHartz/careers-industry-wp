@@ -28,11 +28,11 @@ function cic_rev_survey_defaults(): array {
 	return [
 		$q( 'attend_student', 'student', 'yesno', 'Did your reviewer attend?', true, 'attend_student' ),
 		$q( 'useful', 'student', 'rating', 'How useful was your review?', true ),
-		$q( 'staff_s', 'student', 'long', 'Anything you’d like Careers staff to know?' ),
+		$q( 'staff_s', 'student', 'long', 'Anything you’d like Industry Relations to know?' ),
 		$q( 'attend_reviewer', 'reviewer', 'yesno', 'Did the student attend?', true, 'attend_reviewer' ),
 		$q( 'prepared', 'reviewer', 'rating', 'How prepared was the student?', true ),
-		$q( 'notes', 'reviewer', 'long', 'Notes for the student (they’ll see these; staff won’t)', false, 'notes' ),
-		$q( 'staff_r', 'reviewer', 'long', 'Anything you’d like Careers staff to know?' ),
+		$q( 'notes', 'reviewer', 'long', 'Notes for the student (they’ll see these; Industry Relations won’t)', false, 'notes' ),
+		$q( 'staff_r', 'reviewer', 'long', 'Anything you’d like Industry Relations to know?' ),
 	];
 }
 
@@ -382,7 +382,7 @@ function cic_rev_survey_save( int $sid, string $who, array $in ) {
 			$rows[] = [ $q, $v ];
 		}
 		if ( $fields ) {
-			return cic_bad( 'Please answer the questions marked required.', $fields );
+			return cic_bad( 'Answer the questions marked required, then send again.', $fields );
 		}
 		$now   = current_time( 'mysql', true );
 		$notes = '';

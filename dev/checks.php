@@ -2311,7 +2311,7 @@ $ha8 = ci_event_html( $va8, '' );
 check( 'event page: Add to calendar after the outside link, its address escaped (as esc_url() does: & as &#038;, the quote dropped)', false !== strpos( $ha8, '<a class="btn ghost" href="https://x.test/events/clinic/?ics=1&#038;x=">Add to calendar</a>' ) && before( $ha8, 'example.org/r', 'Add to calendar' ) );
 check( 'event page: no Add to calendar without the address', false === strpos( ci_event_html( [ 'ics' => '' ] + $va8, '' ), 'Add to calendar' ) && false === strpos( ci_event_html( $v, '' ), 'Add to calendar' ) );
 $evj8 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/events.js" );
-check( 'Fairs & Events: Subscribe (webcal) and Copy the address end the list, in both forms of the section', 2 === substr_count( $evj8, "' + evSubscribe() + '" ) && false !== strpos( $evj8, "replace(/^https?:\\/\\//i, 'webcal://')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Subscribe', 'Subscribe')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Copy the address', 'Copy the address')" ) );
+check( 'Fairs & Events: Subscribe (webcal) and Copy the address end the list, in both forms of the section', 2 === substr_count( $evj8, "' + evSubscribe() + '" ) && false !== strpos( $evj8, "replace(/^https?:\\/\\//i, 'webcal://')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Subscribe', 'Subscribe in your calendar app')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Copy the address', 'Copy the address')" ) );
 check( 'Fairs & Events: the page data carries the Site calendar\'s address', false !== strpos( (string) file_get_contents( "$theme/setup.php" ), "\$data['calendar'] = function_exists( 'cic_event_cal_url' ) ? cic_event_cal_url() : '';" ) );
 
 /* A page or redirect carrying a personal link is never stored, on every supported WordPress: cic_no_store() sends WordPress's
@@ -5674,6 +5674,78 @@ $ci_copy_expect( 'portfolio-guide', [
 	[ 'Portfolio guide|Service Design example', [ 'stages', 2, 4, 'blocks', 0, 'items', 2, 1 ], 'Interviews with facilities workers' ],
 	[ 'Portfolio guide|Service Design example', [ 'stages', 2, 4, 'blocks', 1, 'list', 0 ], 'Interviewed 18 riders and 6 facilities workers' ],
 ] );
+$ci_copy_expect( 'events', [
+	[ 'Fairs & events|Intro', [], 'Career fairs, the Illinois Design Expo in Chicago, workshops, guest speakers, exhibitions, portfolio reviews and field trips.' ],
+	[ 'Fairs & events|The spring fair › Heading', [], 'Spring career fair' ],
+	[ 'Fairs & events|The spring fair › Time and place', [], '10 a.m. to 3 p.m. · Illini Union, Rooms A–C · Open to all College of Fine & Applied Arts students' ],
+	[ 'Fairs & events|The spring fair › Student checklist', [ 0, 0 ], 'Before' ],
+	[ 'Fairs & events|The spring fair › Student checklist', [ 0, 1, 2 ], 'Get feedback at a portfolio review' ],
+	[ 'Fairs & events|The spring fair › Student checklist', [ 1, 0 ], 'At the fair' ],
+	[ 'Fairs & events|The spring fair › Student checklist', [ 1, 1, 1 ], 'Prepare a 30-second introduction about yourself and your work' ],
+	[ 'Fairs & events|The spring fair › Student checklist', [ 1, 1, 2 ], 'Ask whether the internship could count for course credit' ],
+	[ 'Fairs & events|The spring fair › Student checklist', [ 1, 1, 3 ], 'International students: ask whether the employer can hire with CPT or OPT' ],
+	[ 'Fairs & events|Chicago Expo › Heading', [], 'Illinois Design Expo' ],
+	[ 'Fairs & events|Chicago Expo › Text', [], 'A daytime employer fair and evening reception in Chicago for Industrial Design and Graphic Design students, with portfolio reviews from visiting designers. Date to be announced.' ],
+	[ 'Fairs & events|The season › Heading', [], 'Event calendar' ],
+	[ 'Fairs & events|The season › Subscribe', [], 'Subscribe in your calendar app' ],
+	[ 'Fairs & events|The season › No events', [], 'No events for this audience yet. New ones are added through the year.' ],
+] );
+$ci_copy_expect( 'event-pages', [
+	[ 'Event pages|Workshops', [ 'lede' ], 'Short, hands-on workshops on resumes, LinkedIn, internship credit and job offers. Bring a draft to work on.' ],
+	[ 'Event pages|Workshops', [ 'expect', 3, 1 ], 'Sign up on each workshop’s page. Spots can be limited.' ],
+	[ 'Event pages|Workshops', [ 'host', 0 ], 'Employers and alumni can teach a workshop on a skill students need, such as interviewing, pricing freelance work or presenting a portfolio.' ],
+	[ 'Event pages|Workshops', [ 'hostH' ], 'Teach a workshop' ],
+	[ 'Event pages|Guest speakers', [ 'expect', 3 ], null ],
+	[ 'Event pages|Guest speakers', [ 'expect', 2, 0 ], 'Open to' ],
+	[ 'Event pages|Guest speakers', [ 'host', 0 ], 'Alumni and partners can talk to students about their work and career path, in person or online.' ],
+	[ 'Event pages|Guest speakers', [ 'host', 2 ], 'Other' ],
+	[ 'Event pages|Guest speakers', [ 'hostH' ], 'Give a talk' ],
+	[ 'Event pages|Exhibitions', [ 'host', 0 ], 'Sponsor a show, display student work in your space, or bring your team to an opening.' ],
+	[ 'Event pages|Exhibitions', [ 'hostH' ], 'Support an exhibition' ],
+	[ 'Event pages|Portfolio reviews', [ 'host', 0 ], 'Alumni and industry designers can join a review night and give students specific feedback before they meet employers.' ],
+	[ 'Event pages|Portfolio reviews', [ 'hostH' ], 'Volunteer as a reviewer' ],
+	[ 'Event pages|Field trips', [ 'expect', 1 ], [ 'Where', 'Design studios and companies, mostly in Chicago.' ] ],
+	[ 'Event pages|Field trips', [ 'expect', 2 ], [ 'Cost', 'Each listing gives the cost, if there is one.' ] ],
+	[ 'Event pages|Field trips', [ 'host', 0 ], 'Host students at your studio or office for an afternoon. Give a short tour, show some current work, and leave time for questions.' ],
+	[ 'Event pages|Field trips', [ 'host', 2 ], 'Other' ],
+	[ 'Event pages|Field trips', [ 'hostH' ], 'Host a visit' ],
+	[ 'Event pages|Shared › Next up heading', [], 'Next date' ],
+	[ 'Event pages|Shared › What to expect heading', [], 'What to expect' ],
+	[ 'Event pages|Shared › This season heading', [], 'All dates' ],
+	[ 'Event pages|Shared › No next date, detail', [], 'No date is scheduled yet. New dates are added through the year.' ],
+	[ 'Event pages|Portfolio reviews › One-on-one box, text', [], 'Book a 30-minute one-on-one review on the Career Advising page.' ],
+] );
+$ci_copy_expect( 'review-events', [
+	[ 'Review event|Availability hint', [], 'Select the times you can meet students. Each time is one short review.' ],
+	[ 'Review event|How it works › Reviewer 1', [], 'Volunteer for this event and select the times you can meet students.' ],
+	[ 'Review event|Terms tick', [], 'Check the box to agree.' ],
+	[ 'Review event|Student link', [], 'Portfolio link' ],
+	[ 'Review event|Reviewer, thanks', [], 'Thanks for signing up. Industry Relations will review it and email you.' ],
+	[ 'Review event|Reviewer, waiting', [], 'Thanks for signing up. Industry Relations will review it and email you.' ],
+	[ 'Review event|Inactive, message', [], 'Your account can’t book or give portfolio reviews right now. Contact Industry Relations to fix this.' ],
+	[ 'Review event|Reviewer, not active', [], 'Your sign-up for this event isn’t active. If you think this is a mistake, contact Industry Relations.' ],
+	[ 'Review event|Not available, detail', [], 'It may have been canceled. If you think this is a mistake, contact Industry Relations.' ],
+	[ 'Review event|Entry, reviewers text', [], 'Give students feedback on their portfolios at times that work for you.' ],
+	[ 'Review event|Reviewers intro', [], 'Faculty, designers, partners and alumni give students one-on-one feedback on their portfolios.' ],
+	[ 'Review event|Student heading', [], 'Book your review' ],
+	[ 'Review event|Pending heading', [], 'Waiting for approval' ],
+	[ 'Review event|Inactive heading', [], 'Account not active' ],
+	[ 'Review event|Visitor heading', [], 'Book a review or volunteer' ],
+	[ 'Review event|Reviewers heading, big', [], 'Review portfolios' ],
+	[ 'Review event|How it works heading', [], 'How it works' ],
+	[ 'Review event|About heading', [], 'About this review' ],
+	[ 'Survey|Bad link', [], 'This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations.' ],
+	[ 'Survey|Eyebrow', [], 'Review survey' ],
+	[ 'Survey|Heading', [], 'How did your review go?' ],
+	[ 'Survey|Fix', [], 'Answer the questions marked required, then send again.' ],
+] );
+$ciRevRest = (string) file_get_contents( "$ROOT/careers-industry-core/inc/reviews/rest.php" );
+$ciRevSurvey = (string) file_get_contents( "$ROOT/careers-industry-core/inc/reviews/survey.php" );
+check( 'review events: the agree route answers "Check the box to agree."', false !== strpos( $ciRevRest, "'Check the box to agree.'" ) && false === strpos( $ciRevRest, "'Tick the box to agree.'" ) );
+check( 'review events: the survey answers "Answer the questions marked required, then send again."', false !== strpos( $ciRevSurvey, "'Answer the questions marked required, then send again.'" ) && false === strpos( $ciRevSurvey, "'Please answer the questions marked required.'" ) );
+$ciRevReviewers = (string) file_get_contents( "$ROOT/careers-industry-core/inc/reviews/reviewers.php" );
+check( 'review events: the starting survey questions name Industry Relations, not Careers staff', false !== strpos( $ciRevSurvey, 'Anything you’d like Industry Relations to know?' ) && false !== strpos( $ciRevSurvey, 'Notes for the student (they’ll see these; Industry Relations won’t)' ) && false === strpos( $ciRevSurvey, 'Careers staff' ) && false === strpos( $ciRevSurvey, 'staff won’t' ) );
+check( 'review events: the duplicate sign-up message says "contact Industry Relations"', false !== strpos( $ciRevReviewers, 'use the link in your email, or contact Industry Relations.' ) && false === strpos( $ciRevReviewers, 'Careers staff' ) );
 // the opening and closing steps keep the old steps' {tokens} and bracket blocks (apart from {contactEmail}, Ruling 3), their names and keys in order; steps with a k pair by it, so copy-migration.json carries both lists and no "steps" pairing
 $pgOldDef = array_column( json_decode( (string) file_get_contents( "$ROOT/tools/data/site-text-before-copy-2026-12.json" ), true )['fields'], 'd', 'k' );
 foreach ( [ 'Opening steps', 'Closing steps' ] as $pgPart ) {

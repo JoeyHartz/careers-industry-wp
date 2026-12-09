@@ -78,3 +78,41 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - `bash tools/build-assets.sh` writes `.min` files the theme serves when present; delete them before end-to-end runs on a local site.
 - Docker can be started in a cloud session (`dockerd &`, then `npm run e2e:start`), so end-to-end specs can run locally.
 - Portfolio guide steps have a `k` and pair by `k` in the migration (no `steps` array); Resume guide steps pair by place and were checked in order.
+
+## Phase 3: Events
+
+- Date: 2026-12-09
+- Pull request: #70
+- Status: DONE
+
+### Shipped
+
+- Fairs & Events, the five Event Type pages (Workshops, Guest Speakers, Exhibitions, Portfolio Reviews, Field Trips), the portfolio review event screens and the review survey show the copy deck's wording; their headings have no italic accent, and no "[TBA]", "tick" or "Careers staff" is left on them.
+- "Give a talk" (Guest Speakers) and "Host a visit" (Field Trips) open the Contact form on "Other" (Decision 5); the Guest Speakers "Recordings" row is gone.
+- The spring fair checklist gains "International students: ask whether the employer can hire with CPT or OPT"; the fair countdown's labels are sentence case, with capitals from CSS (`.cd span`).
+- The review screens' server messages (`reviews/rest.php` agree, `reviews/survey.php` required answers), the survey's starting questions and the duplicate sign-up message (`CIC_REV_DUPE`) say the same as the page and name Industry Relations.
+- `dev/checks.php` pins the defaults with `$ci_copy_expect( 'events' | 'event-pages' | 'review-events', … )` and source checks for the plugin strings; `dev/voice-baseline.json` holds no key from `Fairs & events`, `Event pages`, `Review event` or `Survey`.
+- Plan: `docs/superpowers/plans/2026-12-09-copy-revision-phase-3-events.md`.
+
+### Rulings
+
+- Ruling: the plan's Rulings 1–7 (the new checklist item last in "At the fair", the fair countdown's sentence-case labels with CSS capitals, the deck's repeated "Next date"/"All dates" and button-matching headings kept, the review screens' server messages updated with their defaults, "Session Survey" kept as the domain word, the excerpts in `pages.php` updated, `revRows()`'s `toUpperCase()` left for Phase 6) — see the plan — as written there.
+- Ruling: docs that call the box and sections "Next up", "This season" or "the Chicago Expo" stay — they name the editor's section titles (`SECTION(key + '.next', 'Next up')`, "This season (dates)", "Chicago Expo"), which this phase doesn't change, not visitor headings — cost if wrong: a doc reader looks for the old heading on the page.
+- Ruling: converted pages (core blocks) keep this phase's short changed strings after the migration (headings under 20 characters, `hostH`, the "[TBA]" rows, the Recordings row, the Get involved buttons' `?interest=` topic), because the copy migration pairs only long unique strings in converted pages (phase 1's design, `MIN` 20 in `tools/copy-migration.js`) — handed to Phase 6, which proves the migration on converted pages and reports skipped pairs — cost if wrong: a site that converted these pages before the release shows "Chicago Expo", "Next up" and "[TBA]" rows until Joey edits them.
+- Ruling: the review survey's starting questions and `CIC_REV_DUPE` drop "Careers staff"/"staff" ("Anything you’d like Industry Relations to know?", "Notes for the student (they’ll see these; Industry Relations won’t)", "…use the link in your email, or contact Industry Relations."), though the deck doesn't list them — Global constraint 3 and the deck's "make every screen say Industry Relations"; question ids stay, and a site's saved question list keeps its saved labels (the copy migration doesn't read it) — cost if wrong: three plugin strings Joey can edit in Settings › Session Survey.
+- Ruling: Docker ran in the cloud container; the end-to-end specs ran locally, on a freshly restarted environment when leftover state from earlier runs failed a test (`22-portfolio-reviews` once expected 2 series links and got 1, then passed alone) — cost if wrong: none seen.
+
+### Parked or left over
+
+- `careers-industry-core/inc/reviews/notify.php` line 232: the cancellation email says "Careers staff cancelled the portfolio review" (an email: Anti-goal 1, for the later program).
+- The Expo's own copies of these sentences ("Open the whole link … Careers staff", "once staff have looked", "Date [TBA]", the countdown's `DAYS` keys) in `expo-live.js`, `expo.js`, `inc/expo/*.php` and their docs: Phase 4.
+- `account.js`'s "Their link" and "Tick the box to agree." and `accounts/directory.php`'s "Tick the box to agree.": the account-screen program.
+- Code-drawn capitals in `event-pages.js` `revRows()` (month, weekday, time `toUpperCase()`): Phase 6, with phase 2's.
+- Converted pages' short strings (Rulings above): Phase 6.
+
+### For the next phase
+
+- The `.cd span` rule in `site.css` now draws capitals (`text-transform: uppercase`), and it reaches the Expo countdown too: Phase 4 can write the Expo's `Illinois Design Expo|Date › Days` (and Hours, Minutes, Seconds) defaults in sentence case without a CSS change.
+- `Survey|Required`, `Yes`, `No` and `Rating hint` are shared with the Expo survey (`SEC_KEYS['expo.survey']`); this phase changed only `Survey|Bad link`, `Eyebrow`, `Heading` and `Fix`, which only the review survey draws.
+- An old-default pin in `dev/checks.php` (Task 1 found one on the Subscribe label in the `evSubscribe` source check) is a copy to update; the voice-rule fixtures near the voice check (`'Contact Careers staff.'`, `'Date [TBA].'`) are not.
+- The full end-to-end suite takes well over an hour on one machine here; restart the environment (`npm run e2e:stop && npm run e2e:start`) before a full run, since leftover Review Events fail `22-portfolio-reviews`.

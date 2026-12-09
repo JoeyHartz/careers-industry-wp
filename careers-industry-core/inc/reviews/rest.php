@@ -345,7 +345,7 @@ add_action(
 						return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => 403 ] );
 					}
 					if ( ! $q->get_param( 'agree' ) ) {
-						return cic_bad( 'Tick the box to agree.', [ 'agree' => 'Tick the box to agree.' ] );
+						return cic_bad( 'Check the box to agree.', [ 'agree' => 'Check the box to agree.' ] );
 					}
 					cic_rev_agree_terms( (int) $r['id'] );
 					return cic_rev_private( [ 'mine' => cic_rev_manage_view( cic_rev_reviewer( (int) $r['id'] ) ) ] );

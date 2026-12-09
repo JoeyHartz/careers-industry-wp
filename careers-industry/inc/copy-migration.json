@@ -96,6 +96,491 @@
         ]
       ]
     },
+    "Event pages|Exhibitions": {
+      "new": {
+        "aud": "Students & partners",
+        "expect": [
+          [
+            "For students",
+            "Show finished and in-progress work to faculty, classmates and industry guests."
+          ],
+          [
+            "For partners",
+            "See student work first-hand and meet the people who made it."
+          ],
+          [
+            "Where",
+            "On campus: studios, the Art & Design Building and Krannert Art Museum."
+          ]
+        ],
+        "gallery": true,
+        "host": [
+          "Sponsor a show, display student work in your space, or bring your team to an opening.",
+          "Support an exhibition",
+          "Sponsorship / giving"
+        ],
+        "hostH": "Support an exhibition",
+        "kind": "exhibition",
+        "lede": "Showcases, open studios and senior shows where students present their work, and where partners meet them before they graduate.",
+        "none": "No exhibition on the calendar yet",
+        "title": "Exhibitions"
+      },
+      "old": {
+        "aud": "Students & partners",
+        "expect": [
+          [
+            "For students",
+            "Show finished and in-progress work to faculty, classmates and industry guests."
+          ],
+          [
+            "For partners",
+            "See student work first-hand and meet the people who made it."
+          ],
+          [
+            "Where",
+            "On campus: studios, the Art & Design Building and Krannert Art Museum."
+          ]
+        ],
+        "gallery": true,
+        "host": [
+          "Sponsor a show, host work in your space, or bring your team to an opening.",
+          "Support an exhibition",
+          "Sponsorship / giving"
+        ],
+        "hostH": "Show <i>with us</i>",
+        "kind": "exhibition",
+        "lede": "Showcases, open studios and senior shows where students present their work, and where partners meet them before they graduate.",
+        "none": "No exhibition on the calendar yet",
+        "title": "Exhibitions"
+      },
+      "text": [
+        [
+          "Sponsor a show, host work in your space, or bring your team to an opening.",
+          "Sponsor a show, display student work in your space, or bring your team to an opening."
+        ]
+      ]
+    },
+    "Event pages|Field trips": {
+      "new": {
+        "aud": "For students",
+        "expect": [
+          [
+            "How",
+            "Travel together with faculty. Each listing gives the departure time and place."
+          ],
+          [
+            "Where",
+            "Design studios and companies, mostly in Chicago."
+          ],
+          [
+            "Cost",
+            "Each listing gives the cost, if there is one."
+          ]
+        ],
+        "host": [
+          "Host students at your studio or office for an afternoon. Give a short tour, show some current work, and leave time for questions.",
+          "Host a visit",
+          "Other"
+        ],
+        "hostH": "Host a visit",
+        "kind": "trip",
+        "lede": "Visits to design studios and companies, to see how design work happens day to day and who does it.",
+        "none": "No trip on the calendar yet",
+        "title": "Field Trips"
+      },
+      "old": {
+        "aud": "For students",
+        "expect": [
+          [
+            "How",
+            "Travel together with faculty. Each listing gives the departure time and place."
+          ],
+          [
+            "Where",
+            "Design studios and companies, starting with Chicago. More destinations [TBA]."
+          ],
+          [
+            "Cost",
+            "[TBA]"
+          ]
+        ],
+        "host": [
+          "Open your studio or office for an afternoon: a short tour, a look at real projects, and time for students to ask questions.",
+          "Host a visit",
+          "Recruiting"
+        ],
+        "hostH": "Host a <i>visit</i>",
+        "kind": "trip",
+        "lede": "Visits to design studios and companies, to see how design work happens day to day and who does it.",
+        "none": "No trip on the calendar yet",
+        "title": "Field Trips"
+      },
+      "text": [
+        [
+          "Design studios and companies, starting with Chicago. More destinations [TBA].",
+          "Design studios and companies, mostly in Chicago."
+        ],
+        [
+          "Open your studio or office for an afternoon: a short tour, a look at real projects, and time for students to ask questions.",
+          "Host students at your studio or office for an afternoon. Give a short tour, show some current work, and leave time for questions."
+        ]
+      ]
+    },
+    "Event pages|Guest speakers": {
+      "new": {
+        "aud": "For students",
+        "expect": [
+          [
+            "Format",
+            "A talk or panel, with time for questions."
+          ],
+          [
+            "Speakers",
+            "Alumni, industry partners and visiting designers."
+          ],
+          [
+            "Open to",
+            "Graphic Design and Industrial Design students."
+          ]
+        ],
+        "host": [
+          "Alumni and partners can talk to students about their work and career path, in person or online.",
+          "Offer a talk",
+          "Other"
+        ],
+        "hostH": "Give a talk",
+        "kind": "speaker",
+        "lede": "Designers, alumni and industry leaders talk about their work, their paths, and what they look for in new designers.",
+        "none": "No talk on the calendar yet",
+        "title": "Guest Speakers"
+      },
+      "old": {
+        "aud": "For students",
+        "expect": [
+          [
+            "Format",
+            "A talk or panel, with time for questions."
+          ],
+          [
+            "Speakers",
+            "Alumni, industry partners and visiting designers."
+          ],
+          [
+            "Open to",
+            "Graphic Design and Industrial Design students."
+          ],
+          [
+            "Recordings",
+            "[TBA]"
+          ]
+        ],
+        "host": [
+          "Alumni and partners: tell students what your work is really like. In person or online.",
+          "Offer a talk",
+          "Mentoring (alumni)"
+        ],
+        "hostH": "Give a <i>talk</i>",
+        "kind": "speaker",
+        "lede": "Designers, alumni and industry leaders talk about their work, their paths, and what they look for in new designers.",
+        "none": "No talk on the calendar yet",
+        "title": "Guest Speakers"
+      },
+      "text": [
+        [
+          "Alumni and partners: tell students what your work is really like. In person or online.",
+          "Alumni and partners can talk to students about their work and career path, in person or online."
+        ]
+      ]
+    },
+    "Event pages|Portfolio reviews": {
+      "new": {
+        "aud": "For students",
+        "expect": [
+          [
+            "Format",
+            "Short one-on-one slots with a reviewer. Sign up for a time."
+          ],
+          [
+            "Bring",
+            "Your portfolio on a laptop or tablet, or printed, plus your resume."
+          ],
+          [
+            "Before",
+            "Work through the guide for your program and the resume guide."
+          ]
+        ],
+        "host": [
+          "Alumni and industry designers can join a review night and give students specific feedback before they meet employers.",
+          "Volunteer as a reviewer",
+          "Mentoring (alumni)"
+        ],
+        "hostH": "Volunteer as a reviewer",
+        "kind": "review",
+        "lede": "Get feedback on your portfolio from faculty and visiting designers, at review nights and in one-on-one appointments.",
+        "none": "No review night on the calendar yet",
+        "oneOnOne": true,
+        "title": "Portfolio Reviews"
+      },
+      "old": {
+        "aud": "For students",
+        "expect": [
+          [
+            "Format",
+            "Short one-on-one slots with a reviewer. Sign up for a time."
+          ],
+          [
+            "Bring",
+            "Your portfolio on a laptop or tablet, or printed, plus your resume."
+          ],
+          [
+            "Before",
+            "Work through the guide for your program and the resume guide."
+          ]
+        ],
+        "host": [
+          "Alumni and industry designers: join a review night and give students honest, specific feedback before they meet employers.",
+          "Volunteer as a reviewer",
+          "Mentoring (alumni)"
+        ],
+        "hostH": "Be a <i>reviewer</i>",
+        "kind": "review",
+        "lede": "Get feedback on your portfolio from faculty and visiting designers, at review nights and in one-on-one appointments.",
+        "none": "No review night on the calendar yet",
+        "oneOnOne": true,
+        "title": "Portfolio Reviews"
+      },
+      "text": [
+        [
+          "Alumni and industry designers: join a review night and give students honest, specific feedback before they meet employers.",
+          "Alumni and industry designers can join a review night and give students specific feedback before they meet employers."
+        ],
+        [
+          "Be a <i>reviewer</i>",
+          "Volunteer as a reviewer"
+        ]
+      ]
+    },
+    "Event pages|Portfolio reviews › One-on-one box, text": {
+      "new": "Book a 30-minute one-on-one review on the Career Advising page.",
+      "old": "Pick a reviewer type and a time on Career Advising.",
+      "text": [
+        [
+          "Pick a reviewer type and a time on Career Advising.",
+          "Book a 30-minute one-on-one review on the Career Advising page."
+        ]
+      ]
+    },
+    "Event pages|Shared › Next up heading": {
+      "new": "Next date",
+      "old": "Next <i>up</i>"
+    },
+    "Event pages|Shared › No next date, detail": {
+      "new": "No date is scheduled yet. New dates are added through the year.",
+      "old": "New dates are added through the year. See the full calendar, or check back soon.",
+      "text": [
+        [
+          "New dates are added through the year. See the full calendar, or check back soon.",
+          "No date is scheduled yet. New dates are added through the year."
+        ]
+      ]
+    },
+    "Event pages|Shared › This season heading": {
+      "new": "All dates",
+      "old": "This <i>season</i>"
+    },
+    "Event pages|Shared › What to expect heading": {
+      "new": "What to expect",
+      "old": "What to <i>expect</i>",
+      "text": [
+        [
+          "What to <i>expect</i>",
+          "What to expect"
+        ]
+      ]
+    },
+    "Event pages|Workshops": {
+      "new": {
+        "aud": "For students",
+        "expect": [
+          [
+            "Format",
+            "Hands-on and practical. Bring your resume, portfolio or questions."
+          ],
+          [
+            "Where",
+            "In person or online. Each listing says which."
+          ],
+          [
+            "Topics",
+            "Resumes and LinkedIn, internship credit, negotiating your first offer."
+          ],
+          [
+            "Sign-up",
+            "Sign up on each workshop’s page. Spots can be limited."
+          ]
+        ],
+        "host": [
+          "Employers and alumni can teach a workshop on a skill students need, such as interviewing, pricing freelance work or presenting a portfolio.",
+          "Offer a workshop",
+          "Other"
+        ],
+        "hostH": "Teach a workshop",
+        "kind": "workshop",
+        "lede": "Short, hands-on workshops on resumes, LinkedIn, internship credit and job offers. Bring a draft to work on.",
+        "none": "No workshop on the calendar yet",
+        "title": "Workshops"
+      },
+      "old": {
+        "aud": "For students",
+        "expect": [
+          [
+            "Format",
+            "Hands-on and practical. Bring your resume, portfolio or questions."
+          ],
+          [
+            "Where",
+            "In person or online. Each listing says which."
+          ],
+          [
+            "Topics",
+            "Resumes and LinkedIn, internship credit, negotiating your first offer."
+          ],
+          [
+            "Sign-up",
+            "[TBA]"
+          ]
+        ],
+        "host": [
+          "Industry partners and alumni can teach a session on a skill students need: interviewing, pricing freelance work, presenting a portfolio.",
+          "Offer a workshop",
+          "Other"
+        ],
+        "hostH": "Teach a <i>workshop</i>",
+        "kind": "workshop",
+        "lede": "Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.",
+        "none": "No workshop on the calendar yet",
+        "title": "Workshops"
+      },
+      "text": [
+        [
+          "Industry partners and alumni can teach a session on a skill students need: interviewing, pricing freelance work, presenting a portfolio.",
+          "Employers and alumni can teach a workshop on a skill students need, such as interviewing, pricing freelance work or presenting a portfolio."
+        ],
+        [
+          "Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.",
+          "Short, hands-on workshops on resumes, LinkedIn, internship credit and job offers. Bring a draft to work on."
+        ],
+        [
+          "Teach a <i>workshop</i>",
+          "Teach a workshop"
+        ]
+      ]
+    },
+    "Fairs & events|Chicago Expo › Heading": {
+      "new": "Illinois Design Expo",
+      "old": "Chicago <i>Expo</i>"
+    },
+    "Fairs & events|Chicago Expo › Text": {
+      "new": "A daytime employer fair and evening reception in Chicago for Industrial Design and Graphic Design students, with portfolio reviews from visiting designers. Date to be announced.",
+      "old": "A daytime employer fair and evening reception for Industrial Design and Graphic Design students, with portfolio reviews from visiting designers. Date [TBA].",
+      "text": [
+        [
+          "A daytime employer fair and evening reception for Industrial Design and Graphic Design students, with portfolio reviews from visiting designers. Date [TBA].",
+          "A daytime employer fair and evening reception in Chicago for Industrial Design and Graphic Design students, with portfolio reviews from visiting designers. Date to be announced."
+        ]
+      ]
+    },
+    "Fairs & events|Intro": {
+      "new": "Career fairs, the Illinois Design Expo in Chicago, workshops, guest speakers, exhibitions, portfolio reviews and field trips.",
+      "old": "Career fairs, industry days, portfolio nights and the Illinois Design Expo in Chicago.",
+      "text": [
+        [
+          "Career fairs, industry days, portfolio nights and the Illinois Design Expo in Chicago.",
+          "Career fairs, the Illinois Design Expo in Chicago, workshops, guest speakers, exhibitions, portfolio reviews and field trips."
+        ]
+      ]
+    },
+    "Fairs & events|The season › Heading": {
+      "new": "Event calendar",
+      "old": "The <i>season</i>"
+    },
+    "Fairs & events|The season › No events": {
+      "new": "No events for this audience yet. New ones are added through the year.",
+      "old": "No events for this audience yet."
+    },
+    "Fairs & events|The season › Subscribe": {
+      "new": "Subscribe in your calendar app",
+      "old": "Subscribe"
+    },
+    "Fairs & events|The spring fair › Heading": {
+      "new": "Spring career fair",
+      "old": "The spring <i>fair</i>",
+      "text": [
+        [
+          "The spring <i>fair</i>",
+          "Spring career fair"
+        ]
+      ]
+    },
+    "Fairs & events|The spring fair › Student checklist": {
+      "new": [
+        [
+          "Before",
+          [
+            "RSVP in Handshake to see the employer list",
+            "Update your resume and a one-page portfolio PDF",
+            "Get feedback at a portfolio review"
+          ]
+        ],
+        [
+          "At the fair",
+          [
+            "Bring a tablet or printed work samples",
+            "Prepare a 30-second introduction about yourself and your work",
+            "Ask whether the internship could count for course credit",
+            "International students: ask whether the employer can hire with CPT or OPT"
+          ]
+        ]
+      ],
+      "old": [
+        [
+          "Before",
+          [
+            "RSVP in Handshake to see the employer list",
+            "Update your resume and a one-page portfolio PDF",
+            "Attend a Portfolio Review Night"
+          ]
+        ],
+        [
+          "At the fair",
+          [
+            "Bring a tablet or printed work samples",
+            "Prepare a 30-second introduction",
+            "Ask about credit-eligible internships"
+          ]
+        ]
+      ],
+      "text": [
+        [
+          "Ask about credit-eligible internships",
+          "Ask whether the internship could count for course credit"
+        ],
+        [
+          "Attend a Portfolio Review Night",
+          "Get feedback at a portfolio review"
+        ]
+      ]
+    },
+    "Fairs & events|The spring fair › Time and place": {
+      "new": "10 a.m. to 3 p.m. · Illini Union, Rooms A–C · Open to all College of Fine & Applied Arts students",
+      "old": "10 am – 3 pm · Illini Union, Rooms A–C · Open to all FAA students",
+      "text": [
+        [
+          "10 am – 3 pm · Illini Union, Rooms A–C · Open to all FAA students",
+          "10 a.m. to 3 p.m. · Illini Union, Rooms A–C · Open to all College of Fine & Applied Arts students"
+        ]
+      ]
+    },
     "Home|Dates › Heading": {
       "new": "Upcoming dates",
       "old": "Mark the <i>dates.</i>",
@@ -8457,6 +8942,196 @@
         [
           "Get a start on your resume before you bring it in for feedback. Pick your program, then scroll through each section of the workshop template and watch the example fill in.",
           "Pick your program, then scroll through each section of the workshop template. The example fills in as you go."
+        ]
+      ]
+    },
+    "Review event|About heading": {
+      "new": "About this review",
+      "old": "About this <i>review</i>",
+      "text": [
+        [
+          "About this <i>review</i>",
+          "About this review"
+        ]
+      ]
+    },
+    "Review event|Availability hint": {
+      "new": "Select the times you can meet students. Each time is one short review.",
+      "old": "Tick the times you can meet students. Each time is one short session.",
+      "text": [
+        [
+          "Tick the times you can meet students. Each time is one short session.",
+          "Select the times you can meet students. Each time is one short review."
+        ]
+      ]
+    },
+    "Review event|Entry, reviewers text": {
+      "new": "Give students feedback on their portfolios at times that work for you.",
+      "old": "Give students feedback on their portfolios. Choose the times that suit you.",
+      "text": [
+        [
+          "Give students feedback on their portfolios. Choose the times that suit you.",
+          "Give students feedback on their portfolios at times that work for you."
+        ]
+      ]
+    },
+    "Review event|How it works heading": {
+      "new": "How it works",
+      "old": "How it <i>works</i>"
+    },
+    "Review event|How it works › Reviewer 1": {
+      "new": "Volunteer for this event and select the times you can meet students.",
+      "old": "Volunteer for this event and tick the times you can meet students.",
+      "text": [
+        [
+          "Volunteer for this event and tick the times you can meet students.",
+          "Volunteer for this event and select the times you can meet students."
+        ]
+      ]
+    },
+    "Review event|Inactive heading": {
+      "new": "Account not active",
+      "old": "Not <i>active</i>"
+    },
+    "Review event|Inactive, message": {
+      "new": "Your account can’t book or give portfolio reviews right now. Contact Industry Relations to fix this.",
+      "old": "Your account isn’t active for portfolio reviews. Contact Careers staff.",
+      "text": [
+        [
+          "Your account isn’t active for portfolio reviews. Contact Careers staff.",
+          "Your account can’t book or give portfolio reviews right now. Contact Industry Relations to fix this."
+        ]
+      ]
+    },
+    "Review event|Not available, detail": {
+      "new": "It may have been canceled. If you think this is a mistake, contact Industry Relations.",
+      "old": "It may have been cancelled. Write to Industry Relations if that’s a surprise.",
+      "text": [
+        [
+          "It may have been cancelled. Write to Industry Relations if that’s a surprise.",
+          "It may have been canceled. If you think this is a mistake, contact Industry Relations."
+        ]
+      ]
+    },
+    "Review event|Pending heading": {
+      "new": "Waiting for approval",
+      "old": "Waiting for <i>approval</i>",
+      "text": [
+        [
+          "Waiting for <i>approval</i>",
+          "Waiting for approval"
+        ]
+      ]
+    },
+    "Review event|Reviewer, not active": {
+      "new": "Your sign-up for this event isn’t active. If you think this is a mistake, contact Industry Relations.",
+      "old": "Your sign-up for this event isn’t active. Write to Industry Relations if that’s a surprise.",
+      "text": [
+        [
+          "Your sign-up for this event isn’t active. Write to Industry Relations if that’s a surprise.",
+          "Your sign-up for this event isn’t active. If you think this is a mistake, contact Industry Relations."
+        ]
+      ]
+    },
+    "Review event|Reviewer, thanks": {
+      "new": "Thanks for signing up. Industry Relations will review it and email you.",
+      "old": "Thanks: we'll email you once staff have looked at your sign-up.",
+      "text": [
+        [
+          "Thanks: we'll email you once staff have looked at your sign-up.",
+          "Thanks for signing up. Industry Relations will review it and email you."
+        ]
+      ]
+    },
+    "Review event|Reviewer, waiting": {
+      "new": "Thanks for signing up. Industry Relations will review it and email you.",
+      "old": "Thanks for signing up. Staff will look at it and email you.",
+      "text": [
+        [
+          "Thanks for signing up. Staff will look at it and email you.",
+          "Thanks for signing up. Industry Relations will review it and email you."
+        ]
+      ]
+    },
+    "Review event|Reviewers heading, big": {
+      "new": "Review portfolios",
+      "old": "Review <i>portfolios</i>",
+      "text": [
+        [
+          "Review <i>portfolios</i>",
+          "Review portfolios"
+        ]
+      ]
+    },
+    "Review event|Reviewers intro": {
+      "new": "Faculty, designers, partners and alumni give students one-on-one feedback on their portfolios.",
+      "old": "Designers, partners and alumni give students feedback on their portfolios.",
+      "text": [
+        [
+          "Designers, partners and alumni give students feedback on their portfolios.",
+          "Faculty, designers, partners and alumni give students one-on-one feedback on their portfolios."
+        ]
+      ]
+    },
+    "Review event|Student heading": {
+      "new": "Book your review",
+      "old": "Book your <i>review</i>",
+      "text": [
+        [
+          "Book your <i>review</i>",
+          "Book your review"
+        ]
+      ]
+    },
+    "Review event|Student link": {
+      "new": "Portfolio link",
+      "old": "Their link"
+    },
+    "Review event|Terms tick": {
+      "new": "Check the box to agree.",
+      "old": "Tick the box to agree.",
+      "text": [
+        [
+          "Tick the box to agree.",
+          "Check the box to agree."
+        ]
+      ]
+    },
+    "Review event|Visitor heading": {
+      "new": "Book a review or volunteer",
+      "old": "Book or <i>volunteer</i>",
+      "text": [
+        [
+          "Book or <i>volunteer</i>",
+          "Book a review or volunteer"
+        ]
+      ]
+    },
+    "Survey|Bad link": {
+      "new": "This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations.",
+      "old": "This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help."
+    },
+    "Survey|Eyebrow": {
+      "new": "Review survey",
+      "old": "Session Survey"
+    },
+    "Survey|Fix": {
+      "new": "Answer the questions marked required, then send again.",
+      "old": "Please answer the questions marked required.",
+      "text": [
+        [
+          "Please answer the questions marked required.",
+          "Answer the questions marked required, then send again."
+        ]
+      ]
+    },
+    "Survey|Heading": {
+      "new": "How did your review go?",
+      "old": "How did it <i>go?</i>",
+      "text": [
+        [
+          "How did it <i>go?</i>",
+          "How did your review go?"
         ]
       ]
     }

@@ -1313,11 +1313,11 @@
   },
   {
    "k": "Fairs & events|Intro",
-   "d": "Career fairs, industry days, portfolio nights and the Illinois Design Expo in Chicago."
+   "d": "Career fairs, the Illinois Design Expo in Chicago, workshops, guest speakers, exhibitions, portfolio reviews and field trips."
   },
   {
    "k": "Fairs & events|The spring fair › Heading",
-   "d": "The spring <i>fair</i>"
+   "d": "Spring career fair"
   },
   {
    "k": "Fairs & events|The spring fair › Name",
@@ -1325,7 +1325,7 @@
   },
   {
    "k": "Fairs & events|The spring fair › Time and place",
-   "d": "10 am – 3 pm · Illini Union, Rooms A–C · Open to all FAA students"
+   "d": "10 a.m. to 3 p.m. · Illini Union, Rooms A–C · Open to all College of Fine & Applied Arts students"
   },
   {
    "k": "Fairs & events|The spring fair › Students tab",
@@ -1341,7 +1341,7 @@
   },
   {
    "k": "Fairs & events|Chicago Expo › Heading",
-   "d": "Chicago <i>Expo</i>"
+   "d": "Illinois Design Expo"
   },
   {
    "k": "Fairs & events|Chicago Expo › Name",
@@ -1349,7 +1349,7 @@
   },
   {
    "k": "Fairs & events|Chicago Expo › Text",
-   "d": "A daytime employer fair and evening reception for Industrial Design and Graphic Design students, with portfolio reviews from visiting designers. Date [TBA]."
+   "d": "A daytime employer fair and evening reception in Chicago for Industrial Design and Graphic Design students, with portfolio reviews from visiting designers. Date to be announced."
   },
   {
    "k": "Fairs & events|Chicago Expo › Button",
@@ -1357,7 +1357,7 @@
   },
   {
    "k": "Fairs & events|The season › Subscribe",
-   "d": "Subscribe"
+   "d": "Subscribe in your calendar app"
   },
   {
    "k": "Fairs & events|The season › Copy the address",
@@ -1369,7 +1369,7 @@
   },
   {
    "k": "Fairs & events|The season › Heading",
-   "d": "The <i>season</i>"
+   "d": "Event calendar"
   },
   {
    "k": "Fairs & events|The season › Help",
@@ -1898,7 +1898,7 @@
     "kind": "workshop",
     "title": "Workshops",
     "aud": "For students",
-    "lede": "Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.",
+    "lede": "Short, hands-on workshops on resumes, LinkedIn, internship credit and job offers. Bring a draft to work on.",
     "none": "No workshop on the calendar yet",
     "expect": [
      [
@@ -1915,15 +1915,15 @@
      ],
      [
       "Sign-up",
-      "[TBA]"
+      "Sign up on each workshop’s page. Spots can be limited."
      ]
     ],
     "host": [
-     "Industry partners and alumni can teach a session on a skill students need: interviewing, pricing freelance work, presenting a portfolio.",
+     "Employers and alumni can teach a workshop on a skill students need, such as interviewing, pricing freelance work or presenting a portfolio.",
      "Offer a workshop",
      "Other"
     ],
-    "hostH": "Teach a <i>workshop</i>"
+    "hostH": "Teach a workshop"
    },
    "m": {
     "hide": [
@@ -1965,18 +1965,14 @@
      [
       "Open to",
       "Graphic Design and Industrial Design students."
-     ],
-     [
-      "Recordings",
-      "[TBA]"
      ]
     ],
     "host": [
-     "Alumni and partners: tell students what your work is really like. In person or online.",
+     "Alumni and partners can talk to students about their work and career path, in person or online.",
      "Offer a talk",
-     "Mentoring (alumni)"
+     "Other"
     ],
-    "hostH": "Give a <i>talk</i>"
+    "hostH": "Give a talk"
    },
    "m": {
     "hide": [
@@ -2022,11 +2018,11 @@
     ],
     "gallery": true,
     "host": [
-     "Sponsor a show, host work in your space, or bring your team to an opening.",
+     "Sponsor a show, display student work in your space, or bring your team to an opening.",
      "Support an exhibition",
      "Sponsorship / giving"
     ],
-    "hostH": "Show <i>with us</i>"
+    "hostH": "Support an exhibition"
    },
    "m": {
     "hide": [
@@ -2073,11 +2069,11 @@
     ],
     "oneOnOne": true,
     "host": [
-     "Alumni and industry designers: join a review night and give students honest, specific feedback before they meet employers.",
+     "Alumni and industry designers can join a review night and give students specific feedback before they meet employers.",
      "Volunteer as a reviewer",
      "Mentoring (alumni)"
     ],
-    "hostH": "Be a <i>reviewer</i>"
+    "hostH": "Volunteer as a reviewer"
    },
    "m": {
     "hide": [
@@ -2115,19 +2111,19 @@
      ],
      [
       "Where",
-      "Design studios and companies, starting with Chicago. More destinations [TBA]."
+      "Design studios and companies, mostly in Chicago."
      ],
      [
       "Cost",
-      "[TBA]"
+      "Each listing gives the cost, if there is one."
      ]
     ],
     "host": [
-     "Open your studio or office for an afternoon: a short tour, a look at real projects, and time for students to ask questions.",
+     "Host students at your studio or office for an afternoon. Give a short tour, show some current work, and leave time for questions.",
      "Host a visit",
-     "Recruiting"
+     "Other"
     ],
-    "hostH": "Host a <i>visit</i>"
+    "hostH": "Host a visit"
    },
    "m": {
     "hide": [
@@ -2155,7 +2151,7 @@
   },
   {
    "k": "Event pages|Shared › Next up heading",
-   "d": "Next <i>up</i>"
+   "d": "Next date"
   },
   {
    "k": "Event pages|Portfolio reviews › One-on-one box, eyebrow",
@@ -2167,7 +2163,7 @@
   },
   {
    "k": "Event pages|Portfolio reviews › One-on-one box, text",
-   "d": "Pick a reviewer type and a time on Career Advising."
+   "d": "Book a 30-minute one-on-one review on the Career Advising page."
   },
   {
    "k": "Event pages|Portfolio reviews › One-on-one box, button",
@@ -2179,7 +2175,7 @@
   },
   {
    "k": "Event pages|Shared › What to expect heading",
-   "d": "What to <i>expect</i>"
+   "d": "What to expect"
   },
   {
    "k": "Event pages|Shared › This season eyebrow",
@@ -2187,7 +2183,7 @@
   },
   {
    "k": "Event pages|Shared › This season heading",
-   "d": "This <i>season</i>"
+   "d": "All dates"
   },
   {
    "k": "Event pages|Shared › See every event link",
@@ -2211,7 +2207,7 @@
   },
   {
    "k": "Review event|Availability hint",
-   "d": "Tick the times you can meet students. Each time is one short session."
+   "d": "Select the times you can meet students. Each time is one short review."
   },
   {
    "k": "Review event|Offered, one",
@@ -2259,7 +2255,7 @@
   },
   {
    "k": "Review event|Student link",
-   "d": "Their link"
+   "d": "Portfolio link"
   },
   {
    "k": "Review event|Open portfolio",
@@ -2415,7 +2411,7 @@
   },
   {
    "k": "Review event|Reviewer, waiting",
-   "d": "Thanks for signing up. Staff will look at it and email you."
+   "d": "Thanks for signing up. Industry Relations will review it and email you."
   },
   {
    "k": "Review event|Withdraw",
@@ -2427,11 +2423,11 @@
   },
   {
    "k": "Review event|Reviewer, not active",
-   "d": "Your sign-up for this event isn’t active. Write to Industry Relations if that’s a surprise."
+   "d": "Your sign-up for this event isn’t active. If you think this is a mistake, contact Industry Relations."
   },
   {
    "k": "Review event|Reviewer, thanks",
-   "d": "Thanks: we'll email you once staff have looked at your sign-up."
+   "d": "Thanks for signing up. Industry Relations will review it and email you."
   },
   {
    "k": "Review event|Reviewer, create account",
@@ -2467,7 +2463,7 @@
   },
   {
    "k": "Review event|Entry, reviewers text",
-   "d": "Give students feedback on their portfolios. Choose the times that suit you."
+   "d": "Give students feedback on their portfolios at times that work for you."
   },
   {
    "k": "Review event|Pending, message",
@@ -2479,7 +2475,7 @@
   },
   {
    "k": "Review event|Inactive, message",
-   "d": "Your account isn’t active for portfolio reviews. Contact Careers staff."
+   "d": "Your account can’t book or give portfolio reviews right now. Contact Industry Relations to fix this."
   },
   {
    "k": "Review event|Form, mode",
@@ -2563,7 +2559,7 @@
   },
   {
    "k": "Review event|Terms tick",
-   "d": "Tick the box to agree."
+   "d": "Check the box to agree."
   },
   {
    "k": "Review event|Withdraw confirm",
@@ -2591,7 +2587,7 @@
   },
   {
    "k": "Survey|Bad link",
-   "d": "This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help."
+   "d": "This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations."
   },
   {
    "k": "Survey|Loading",
@@ -2619,15 +2615,15 @@
   },
   {
    "k": "Survey|Fix",
-   "d": "Please answer the questions marked required."
+   "d": "Answer the questions marked required, then send again."
   },
   {
    "k": "Survey|Eyebrow",
-   "d": "Session Survey"
+   "d": "Review survey"
   },
   {
    "k": "Survey|Heading",
-   "d": "How did it <i>go?</i>"
+   "d": "How did your review go?"
   },
   {
    "k": "Review event|How it works › Student 1",
@@ -2655,7 +2651,7 @@
   },
   {
    "k": "Review event|How it works › Reviewer 1",
-   "d": "Volunteer for this event and tick the times you can meet students."
+   "d": "Volunteer for this event and select the times you can meet students."
   },
   {
    "k": "Review event|How it works › Reviewer 2",
@@ -2695,7 +2691,7 @@
   },
   {
    "k": "Review event|Student heading",
-   "d": "Book your <i>review</i>"
+   "d": "Book your review"
   },
   {
    "k": "Review event|Student intro",
@@ -2707,11 +2703,11 @@
   },
   {
    "k": "Review event|Pending heading",
-   "d": "Waiting for <i>approval</i>"
+   "d": "Waiting for approval"
   },
   {
    "k": "Review event|Inactive heading",
-   "d": "Not <i>active</i>"
+   "d": "Account not active"
   },
   {
    "k": "Review event|Visitor eyebrow",
@@ -2719,7 +2715,7 @@
   },
   {
    "k": "Review event|Visitor heading",
-   "d": "Book or <i>volunteer</i>"
+   "d": "Book a review or volunteer"
   },
   {
    "k": "Review event|Reviewers eyebrow",
@@ -2727,11 +2723,11 @@
   },
   {
    "k": "Review event|Reviewers heading, big",
-   "d": "Review <i>portfolios</i>"
+   "d": "Review portfolios"
   },
   {
    "k": "Review event|Reviewers intro",
-   "d": "Designers, partners and alumni give students feedback on their portfolios."
+   "d": "Faculty, designers, partners and alumni give students one-on-one feedback on their portfolios."
   },
   {
    "k": "Review event|How it works eyebrow",
@@ -2739,7 +2735,7 @@
   },
   {
    "k": "Review event|How it works heading",
-   "d": "How it <i>works</i>"
+   "d": "How it works"
   },
   {
    "k": "Review event|Not available",
@@ -2747,7 +2743,7 @@
   },
   {
    "k": "Review event|Not available, detail",
-   "d": "It may have been cancelled. Write to Industry Relations if that’s a surprise."
+   "d": "It may have been canceled. If you think this is a mistake, contact Industry Relations."
   },
   {
    "k": "Review event|Format, virtual",
@@ -2779,7 +2775,7 @@
   },
   {
    "k": "Review event|About heading",
-   "d": "About this <i>review</i>"
+   "d": "About this review"
   },
   {
    "k": "Illinois Design Expo|Page label",
@@ -4374,15 +4370,16 @@
      [
       "RSVP in Handshake to see the employer list",
       "Update your resume and a one-page portfolio PDF",
-      "Attend a Portfolio Review Night"
+      "Get feedback at a portfolio review"
      ]
     ],
     [
      "At the fair",
      [
       "Bring a tablet or printed work samples",
-      "Prepare a 30-second introduction",
-      "Ask about credit-eligible internships"
+      "Prepare a 30-second introduction about yourself and your work",
+      "Ask whether the internship could count for course credit",
+      "International students: ask whether the employer can hire with CPT or OPT"
      ]
     ]
    ],
@@ -4434,7 +4431,7 @@
   },
   {
    "k": "Fairs & events|The season › No events",
-   "d": "No events for this audience yet."
+   "d": "No events for this audience yet. New ones are added through the year."
   },
   {
    "k": "Portfolio|Student portfolios › None yet",
@@ -4494,7 +4491,7 @@
   },
   {
    "k": "Event pages|Shared › No next date, detail",
-   "d": "New dates are added through the year. See the full calendar, or check back soon."
+   "d": "No date is scheduled yet. New dates are added through the year."
   },
   {
    "k": "Event pages|Shared › Full calendar button",
