@@ -97652,6 +97652,37 @@
     "A row's wanted value is never `null`, so a path that leads nowhere always fails its check."
    ]
   },
+  "dev/checks.php#ci_pattern_stale_headings": {
+   "file": "dev/checks.php",
+   "name": "ci_pattern_stale_headings",
+   "page": "/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#fn-ci_pattern_stale_headings",
+   "pageHash": "be76507320",
+   "summary": "Lists the headings in a page pattern that are no longer any of a page's wording defaults, so a pattern can't keep a heading the page has changed.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "dev/checks.php",
+     "note": "the copy expectations, once on `patterns/page-expo.php`, and twice in its own self-tests"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "$html",
+     "note": "the pattern's text"
+    },
+    {
+     "kind": "global",
+     "name": "$ci_copy_def",
+     "note": "every default by its key, passed in as `$defaults`"
+    }
+   ],
+   "assumes": [
+    "A heading matches a default only when its text, with entities decoded and spaces trimmed, is exactly a string in that page's defaults.",
+    "Only `<h2>` headings are compared; eyebrows and paragraphs aren't."
+   ]
+  },
   "dev/checks.php#cic_acct_tables": {
    "file": "dev/checks.php",
    "name": "cic_acct_tables",

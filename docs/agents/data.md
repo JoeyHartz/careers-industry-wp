@@ -2023,6 +2023,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry/inc/pages.php#ci_page_url`
 - Written by: `careers-industry/inc/pages.php#ci_page_url`
 
+### `$ci_copy_def`
+
+- Read by: `dev/checks.php#ci_pattern_stale_headings`
+
 ### `$css`
 
 - Read by: `careers-industry/inc/setup.php#ci_tokens_css`
@@ -4756,6 +4760,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `#cic-rel-pl-status`
 
 - Written by: `careers-industry-core/assets/relationships-plans.js#say`
+
+### `$html`
+
+- Read by: `dev/checks.php#ci_pattern_stale_headings`
 
 ### `$look`
 

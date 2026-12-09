@@ -5808,6 +5808,34 @@ $ciExpoPagesSrc = (string) file_get_contents( "$ROOT/careers-industry/inc/expo-p
 $ciPagesSrc     = (string) file_get_contents( "$ROOT/careers-industry/inc/pages.php" );
 check( 'expo: the block pages hold no <em> in a heading', false === strpos( $ciExpoPagesSrc, '<em>' ) );
 check( 'expo: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening.' ) && false === strpos( $ciPagesSrc, 'Our Chicago employer fair and networking event' ) );
+// the Expo pattern copies the page's headings: each <h2> in it is a current Illinois Design Expo default, apart from the pattern's own sections, so a changed default can't leave the pattern on the old words
+function ci_pattern_stale_headings( string $html, array $defaults, string $group, array $own ): array {
+	$words = [];
+	$add   = function ( $v ) use ( &$words ) {
+		if ( is_string( $v ) ) $words[ trim( html_entity_decode( $v, ENT_QUOTES, 'UTF-8' ) ) ] = true;
+	};
+	foreach ( $defaults as $k => $d ) {
+		if ( 0 !== strpos( $k, "$group|" ) ) continue;
+		is_array( $d ) ? array_walk_recursive( $d, $add ) : $add( $d );
+	}
+	preg_match_all( '#<h2\b[^>]*>(.*?)</h2>#s', $html, $m );
+	$stale = [];
+	foreach ( $m[1] as $h ) {
+		$h = trim( html_entity_decode( $h, ENT_QUOTES, 'UTF-8' ) );
+		if ( ! isset( $words[ $h ] ) && ! in_array( $h, $own, true ) ) $stale[] = $h;
+	}
+	return array_values( array_unique( $stale ) );
+}
+check( 'expo pattern: a heading that is no longer a default is found', [ 'How it <em>runs</em>' ] === ci_pattern_stale_headings( '<h2 class="x">The day</h2><h2>How it <em>runs</em></h2><h2>Good to know</h2>', [ 'Illinois Design Expo|How it runs › Heading' => 'The day', 'Other|Heading' => 'How it <em>runs</em>' ], 'Illinois Design Expo', [ 'Good to know' ] ) );
+check( 'expo pattern: list defaults count, entities match either way, and a clean pattern has nothing stale', [] === ci_pattern_stale_headings( '<h2>Who’s coming</h2><h2>Tables &amp; packages</h2><h2>Q & A</h2>', [ 'Illinois Design Expo|List' => [ [ 'a', 'Who’s coming' ] ], 'Illinois Design Expo|H' => 'Tables & packages', 'Illinois Design Expo|Q' => 'Q &amp; A' ], 'Illinois Design Expo', [] ) );
+check( 'expo pattern: every <h2> in page-expo.php is a current Illinois Design Expo default (or the pattern\'s own Last year in photos and Good to know)', [] === ci_pattern_stale_headings( (string) file_get_contents( "$ROOT/careers-industry/patterns/page-expo.php" ), $ci_copy_def, 'Illinois Design Expo', [ 'Last year in photos', 'Good to know' ] ) );
+// each page's copy expectations are described on the checks page (docs/review-standards.md: a new check gets its paragraph), named there as `$ci_copy_expect( '<page>', … )`
+$ciCopyDoc = (string) file_get_contents( "$ROOT/docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx" );
+preg_match_all( "/^\\\$ci_copy_expect\\( '([a-z-]+)'/m", (string) file_get_contents( __FILE__ ), $ciCopyCalls );
+check( 'copy expect: the run makes the copy calls it is meant to', count( $ciCopyCalls[1] ) >= 10 );
+foreach ( $ciCopyCalls[1] as $ciCopyPage ) {
+	check( "copy expect: the checks page describes \$ci_copy_expect( '$ciCopyPage', … )", false !== strpos( $ciCopyDoc, "`\$ci_copy_expect( '$ciCopyPage', … )`" ) );
+}
 // the opening and closing steps keep the old steps' {tokens} and bracket blocks (apart from {contactEmail}, Ruling 3), their names and keys in order; steps with a k pair by it, so copy-migration.json carries both lists and no "steps" pairing
 $pgOldDef = array_column( json_decode( (string) file_get_contents( "$ROOT/tools/data/site-text-before-copy-2026-12.json" ), true )['fields'], 'd', 'k' );
 foreach ( [ 'Opening steps', 'Closing steps' ] as $pgPart ) {
