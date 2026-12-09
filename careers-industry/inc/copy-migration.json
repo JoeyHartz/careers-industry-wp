@@ -96,6 +96,146 @@
         ]
       ]
     },
+    "Employers|Go further › Heading": {
+      "new": "Annual partnership",
+      "old": "Go <i>further</i>"
+    },
+    "Employers|Go further › Text": {
+      "new": "An annual partnership lets you sponsor a studio project every year and choose your fair table first, and it supports the programs.",
+      "old": "Recruit every year, reserve fair tables first, and support the programs with an annual partnership.",
+      "text": [
+        [
+          "Recruit every year, reserve fair tables first, and support the programs with an annual partnership.",
+          "An annual partnership lets you sponsor a studio project every year and choose your fair table first, and it supports the programs."
+        ]
+      ]
+    },
+    "Employers|Intro": {
+      "new": "Recruit Industrial Design and Graphic Design students and recent graduates, sponsor a studio project, and meet students at career fairs. Start by posting a role. It takes a few minutes.",
+      "old": "Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs.",
+      "text": [
+        [
+          "Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs.",
+          "Recruit Industrial Design and Graphic Design students and recent graduates, sponsor a studio project, and meet students at career fairs. Start by posting a role. It takes a few minutes."
+        ]
+      ]
+    },
+    "Employers|Partners › Heading": {
+      "new": "Organizations we work with",
+      "old": "Who we <i>work with</i>"
+    },
+    "Employers|Ways to hire › Heading": {
+      "new": "Ways to hire Illinois design students",
+      "old": "Ways to <i>hire</i>"
+    },
+    "Employers|Ways to hire › Tiles": {
+      "new": [
+        {
+          "action": "Recruiting",
+          "d": "Send us a job or internship, and we’ll share it with Industrial Design and Graphic Design students. We encourage paid internships.",
+          "go": "Share a role",
+          "k": "Any time",
+          "t": "Share a role"
+        },
+        {
+          "d": "Host a table at the College of Fine & Applied Arts Spring Career & Internship Fair.",
+          "go": "Fair details",
+          "href": "#events",
+          "k": "Each spring · Campus",
+          "t": "Spring career fair"
+        },
+        {
+          "d": "A one-day fair and evening reception in Chicago for 20 to 35 employers. Date to be announced.",
+          "go": "About the Expo",
+          "href": "#expo",
+          "k": "Spring 2027 · Chicago",
+          "t": "Illinois Design Expo",
+          "tone": "hot"
+        },
+        {
+          "d": "Bring a brief to a semester-long studio course and give feedback at kickoff, midterm and final reviews.",
+          "go": "How studios work",
+          "href": "#partners/studios",
+          "k": "Proposals due Apr. 1 / Nov. 1",
+          "t": "Sponsor a studio",
+          "tone": "dark"
+        }
+      ],
+      "old": [
+        {
+          "action": "Recruiting",
+          "d": "Send a job or internship and we’ll get it in front of Graphic Design and Industrial Design students.",
+          "go": "Share a role",
+          "k": "Any time",
+          "t": "Share a role"
+        },
+        {
+          "d": "Table at the FAA Spring Career & Internship Fair. Nonprofit and public-sector rates available.",
+          "go": "Fair details",
+          "href": "#events",
+          "k": "Feb 10, 2027 · Campus",
+          "t": "Spring career fair"
+        },
+        {
+          "d": "An employer fair by day and a reception by evening, for 20–35 employers. Date [TBA].",
+          "go": "About the Expo",
+          "href": "#expo",
+          "k": "Spring 2027 · Chicago",
+          "t": "Illinois Design Expo",
+          "tone": "hot"
+        },
+        {
+          "d": "Bring a real brief to a semester-long studio and work alongside students start to finish.",
+          "go": "How studios work",
+          "href": "#partners/studios",
+          "k": "Proposals due Apr 1 / Nov 1",
+          "t": "Sponsor a studio",
+          "tone": "dark"
+        }
+      ],
+      "text": [
+        [
+          "An employer fair by day and a reception by evening, for 20–35 employers. Date [TBA].",
+          "A one-day fair and evening reception in Chicago for 20 to 35 employers. Date to be announced."
+        ],
+        [
+          "Bring a real brief to a semester-long studio and work alongside students start to finish.",
+          "Bring a brief to a semester-long studio course and give feedback at kickoff, midterm and final reviews."
+        ],
+        [
+          "Feb 10, 2027 · Campus",
+          "Each spring · Campus"
+        ],
+        [
+          "Send a job or internship and we’ll get it in front of Graphic Design and Industrial Design students.",
+          "Send us a job or internship, and we’ll share it with Industrial Design and Graphic Design students. We encourage paid internships."
+        ],
+        [
+          "Table at the FAA Spring Career & Internship Fair. Nonprofit and public-sector rates available.",
+          "Host a table at the College of Fine & Applied Arts Spring Career & Internship Fair."
+        ]
+      ]
+    },
+    "Employers|Who you’ll meet › Heading": {
+      "new": "Who you’ll meet",
+      "old": "Who you’ll <i>meet</i>",
+      "text": [
+        [
+          "Who you’ll <i>meet</i>",
+          "Who you’ll meet"
+        ]
+      ]
+    },
+    "Employers|Who you’ll meet › Note": {
+      "new": "Typical first roles for our graduates. See <a href=\"#pathways\">Pathways</a> for more.",
+      "old": "Typical roles graduates move into. See <a href=\"#pathways\">Pathways</a> for more.",
+      "text": [
+        [
+          "Typical roles graduates move into. See <a href=\"#pathways\">Pathways</a> for more.",
+          "Typical first roles for our graduates. See <a href=\"#pathways\">Pathways</a> for more."
+        ]
+      ]
+    },
     "Event pages|Exhibitions": {
       "new": {
         "aud": "Students & partners",

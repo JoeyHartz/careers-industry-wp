@@ -94140,7 +94140,7 @@
    "file": "careers-industry/inc/pages.php",
    "name": "ci_page_defs",
    "page": "/codebase/careers-industry/inc/pages/#fn-ci_page_defs",
-   "pageHash": "9f792c1207",
+   "pageHash": "e9ff39c3be",
    "summary": "The list of every page the site needs, by view: its title, a short summary, the last part of its address, the page it sits under, and whether it starts as ordinary blocks.",
    "hasFacts": true,
    "triggers": [

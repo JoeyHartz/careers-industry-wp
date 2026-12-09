@@ -19,7 +19,7 @@ function ci_page_defs() {
 		'advising'        => [ 'Career Advising', 'Book a one-on-one appointment with Joey Hartz in Industry Relations & Careers to talk about your resume, portfolio, internship credit, job search or an offer.', 'advising', '' ],
 		'pathways'        => [ 'Pathways', 'Roles and industries that Graphic Design and Industrial Design graduates work in. Entry-level design roles are competitive. Apply widely, and search for every version of the title you want.', 'pathways', '' ],
 		'partners'        => [ 'Partner With Us', 'Work with Industrial Design and Graphic Design students in the way that fits your time, from posting one role to a multi-year partnership.', 'partners', '' ],
-		'employers'       => [ 'Employers', 'Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs.', 'employers', '' ],
+		'employers'       => [ 'Employers', 'Recruit Industrial Design and Graphic Design students and recent graduates, sponsor a studio project, and meet students at career fairs. Start by posting a role. It takes a few minutes.', 'employers', '' ],
 		'community'       => [ 'Community', 'Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.', 'community', '' ],
 		'alumni'          => [ 'Alumni', 'Stay connected to the School of Art & Design, and help the next class of designers find their way in.', 'alumni', '' ],
 		'contact'         => [ 'Start an Inquiry', 'Tell us what you’re looking for. Industry Relations follows up within three business days.', 'contact', '' ],

@@ -3960,7 +3960,7 @@
   },
   {
    "k": "Employers|Intro",
-   "d": "Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs."
+   "d": "Recruit Industrial Design and Graphic Design students and recent graduates, sponsor a studio project, and meet students at career fairs. Start by posting a role. It takes a few minutes."
   },
   {
    "k": "Employers|Ways to hire › Eyebrow",
@@ -3968,7 +3968,7 @@
   },
   {
    "k": "Employers|Ways to hire › Heading",
-   "d": "Ways to <i>hire</i>"
+   "d": "Ways to hire Illinois design students"
   },
   {
    "k": "Employers|Ways to hire › Tiles",
@@ -3976,29 +3976,29 @@
     {
      "k": "Any time",
      "t": "Share a role",
-     "d": "Send a job or internship and we’ll get it in front of Graphic Design and Industrial Design students.",
+     "d": "Send us a job or internship, and we’ll share it with Industrial Design and Graphic Design students. We encourage paid internships.",
      "go": "Share a role",
      "action": "Recruiting"
     },
     {
-     "k": "Feb 10, 2027 · Campus",
+     "k": "Each spring · Campus",
      "t": "Spring career fair",
-     "d": "Table at the FAA Spring Career & Internship Fair. Nonprofit and public-sector rates available.",
+     "d": "Host a table at the College of Fine & Applied Arts Spring Career & Internship Fair.",
      "go": "Fair details",
      "href": "#events"
     },
     {
      "k": "Spring 2027 · Chicago",
      "t": "Illinois Design Expo",
-     "d": "An employer fair by day and a reception by evening, for 20–35 employers. Date [TBA].",
+     "d": "A one-day fair and evening reception in Chicago for 20 to 35 employers. Date to be announced.",
      "go": "About the Expo",
      "href": "#expo",
      "tone": "hot"
     },
     {
-     "k": "Proposals due Apr 1 / Nov 1",
+     "k": "Proposals due Apr. 1 / Nov. 1",
      "t": "Sponsor a studio",
-     "d": "Bring a real brief to a semester-long studio and work alongside students start to finish.",
+     "d": "Bring a brief to a semester-long studio course and give feedback at kickoff, midterm and final reviews.",
      "go": "How studios work",
      "href": "#partners/studios",
      "tone": "dark"
@@ -4022,11 +4022,11 @@
   },
   {
    "k": "Employers|Who you’ll meet › Heading",
-   "d": "Who you’ll <i>meet</i>"
+   "d": "Who you’ll meet"
   },
   {
    "k": "Employers|Who you’ll meet › Note",
-   "d": "Typical roles graduates move into. See <a href=\"#pathways\">Pathways</a> for more."
+   "d": "Typical first roles for our graduates. See <a href=\"#pathways\">Pathways</a> for more."
   },
   {
    "k": "Employers|Partners › Eyebrow",
@@ -4034,7 +4034,7 @@
   },
   {
    "k": "Employers|Partners › Heading",
-   "d": "Who we <i>work with</i>"
+   "d": "Organizations we work with"
   },
   {
    "k": "Employers|Go further › Eyebrow",
@@ -4042,11 +4042,11 @@
   },
   {
    "k": "Employers|Go further › Heading",
-   "d": "Go <i>further</i>"
+   "d": "Annual partnership"
   },
   {
    "k": "Employers|Go further › Text",
-   "d": "Recruit every year, reserve fair tables first, and support the programs with an annual partnership."
+   "d": "An annual partnership lets you sponsor a studio project every year and choose your fair table first, and it supports the programs."
   },
   {
    "k": "Employers|Go further › Button 1",

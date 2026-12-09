@@ -5878,6 +5878,23 @@ $ci_copy_expect( 'partners', [
 $ciPatternsPy = (string) file_get_contents( "$ROOT/tools/patterns.py" );
 check( 'partners: the navy band pattern\'s heading is "Ways to work with our students", not "Start small."', false === strpos( $ciPatternsPy, 'Start small.' ) && false !== strpos( $ciPatternsPy, 'Ways to work with our students' ) );
 check( 'partners: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Work with Industrial Design and Graphic Design students in the way that fits your time, from posting one role to a multi-year partnership.' ) && false === strpos( $ciPagesSrc, 'there’s a way to engage at every scale' ) );
+$ci_copy_expect( 'employers', [
+	[ 'Employers|Intro', [], 'Recruit Industrial Design and Graphic Design students and recent graduates, sponsor a studio project, and meet students at career fairs. Start by posting a role. It takes a few minutes.' ],
+	[ 'Employers|Ways to hire › Heading', [], 'Ways to hire Illinois design students' ],
+	[ 'Employers|Ways to hire › Tiles', [ 0, 'd' ], 'Send us a job or internship, and we’ll share it with Industrial Design and Graphic Design students. We encourage paid internships.' ],
+	[ 'Employers|Ways to hire › Tiles', [ 0, 'action' ], 'Recruiting' ],
+	[ 'Employers|Ways to hire › Tiles', [ 1, 'k' ], 'Each spring · Campus' ],
+	[ 'Employers|Ways to hire › Tiles', [ 1, 'd' ], 'Host a table at the College of Fine & Applied Arts Spring Career & Internship Fair.' ],
+	[ 'Employers|Ways to hire › Tiles', [ 2, 'd' ], 'A one-day fair and evening reception in Chicago for 20 to 35 employers. Date to be announced.' ],
+	[ 'Employers|Ways to hire › Tiles', [ 3, 'k' ], 'Proposals due Apr. 1 / Nov. 1' ],
+	[ 'Employers|Ways to hire › Tiles', [ 3, 'd' ], 'Bring a brief to a semester-long studio course and give feedback at kickoff, midterm and final reviews.' ],
+	[ 'Employers|Who you’ll meet › Heading', [], 'Who you’ll meet' ],
+	[ 'Employers|Who you’ll meet › Note', [], 'Typical first roles for our graduates. See <a href="#pathways">Pathways</a> for more.' ],
+	[ 'Employers|Partners › Heading', [], 'Organizations we work with' ],
+	[ 'Employers|Go further › Heading', [], 'Annual partnership' ],
+	[ 'Employers|Go further › Text', [], 'An annual partnership lets you sponsor a studio project every year and choose your fair table first, and it supports the programs.' ],
+] );
+check( 'employers: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Recruit Industrial Design and Graphic Design students and recent graduates, sponsor a studio project, and meet students at career fairs. Start by posting a role. It takes a few minutes.' ) && false === strpos( $ciPagesSrc, 'Recruit Illinois designers' ) );
 // each page's copy expectations are described on the checks page (docs/review-standards.md: a new check gets its paragraph), named there as `$ci_copy_expect( '<page>', … )`
 $ciCopyDoc = (string) file_get_contents( "$ROOT/docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx" );
 preg_match_all( "/^\\\$ci_copy_expect\\( '([a-z-]+)'/m", (string) file_get_contents( __FILE__ ), $ciCopyCalls );
