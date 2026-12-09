@@ -5743,6 +5743,9 @@ $ciRevRest = (string) file_get_contents( "$ROOT/careers-industry-core/inc/review
 $ciRevSurvey = (string) file_get_contents( "$ROOT/careers-industry-core/inc/reviews/survey.php" );
 check( 'review events: the agree route answers "Check the box to agree."', false !== strpos( $ciRevRest, "'Check the box to agree.'" ) && false === strpos( $ciRevRest, "'Tick the box to agree.'" ) );
 check( 'review events: the survey answers "Answer the questions marked required, then send again."', false !== strpos( $ciRevSurvey, "'Answer the questions marked required, then send again.'" ) && false === strpos( $ciRevSurvey, "'Please answer the questions marked required.'" ) );
+$ciRevReviewers = (string) file_get_contents( "$ROOT/careers-industry-core/inc/reviews/reviewers.php" );
+check( 'review events: the starting survey questions name Industry Relations, not Careers staff', false !== strpos( $ciRevSurvey, 'Anything you’d like Industry Relations to know?' ) && false !== strpos( $ciRevSurvey, 'Notes for the student (they’ll see these; Industry Relations won’t)' ) && false === strpos( $ciRevSurvey, 'Careers staff' ) && false === strpos( $ciRevSurvey, 'staff won’t' ) );
+check( 'review events: the duplicate sign-up message says "contact Industry Relations"', false !== strpos( $ciRevReviewers, 'use the link in your email, or contact Industry Relations.' ) && false === strpos( $ciRevReviewers, 'Careers staff' ) );
 // the opening and closing steps keep the old steps' {tokens} and bracket blocks (apart from {contactEmail}, Ruling 3), their names and keys in order; steps with a k pair by it, so copy-migration.json carries both lists and no "steps" pairing
 $pgOldDef = array_column( json_decode( (string) file_get_contents( "$ROOT/tools/data/site-text-before-copy-2026-12.json" ), true )['fields'], 'd', 'k' );
 foreach ( [ 'Opening steps', 'Closing steps' ] as $pgPart ) {

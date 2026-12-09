@@ -60617,7 +60617,7 @@
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_defaults",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_defaults",
-   "pageHash": "78066f0042",
+   "pageHash": "18f658f999",
    "summary": "The starting questions of the Session Survey, in order, used until staff save a change of their own.",
    "hasFacts": true,
    "triggers": [

@@ -1514,7 +1514,7 @@ test.describe('Staff', () => {
     expect((await request.delete(REST + 'reviews/reviewer/' + rid + '?token=' + token)).status()).toBe(200);
     const again = await request.post(ev.route, { data: { name: 'Again', email, areas: ['Branding'] } });
     expect(again.status()).toBe(400);
-    expect((await again.json()).message).toBe('That email address can’t sign up again for this event. If you signed up before, use the link in your email, or ask Careers staff.');
+    expect((await again.json()).message).toBe('That email address can’t sign up again for this event. If you signed up before, use the link in your email, or contact Industry Relations.');
     // staff reinstate them
     await page.goto(screen(ev));
     await expect(row()).toContainText('Withdrew');
@@ -1594,7 +1594,7 @@ test.describe('Session Survey', () => {
     await page.goto(SURVEY);
     // the starting questions, with no delete button on the built-in ones
     expect(await labels(page)).toHaveLength(7);
-    await expect(rowOf(page, 'Notes for the student (they’ll see these; staff won’t)').getByRole('button', { name: 'Delete' })).toHaveCount(0);
+    await expect(rowOf(page, 'Notes for the student (they’ll see these; Industry Relations won’t)').getByRole('button', { name: 'Delete' })).toHaveCount(0);
     await expect(rowOf(page, 'Did your reviewer attend?').getByRole('button', { name: 'Delete' })).toHaveCount(0);
     await expect(rowOf(page, 'How useful was your review?').getByRole('button', { name: 'Delete' })).toHaveCount(1);
     // add a short question for both, and move it to the top
@@ -1608,7 +1608,7 @@ test.describe('Session Survey', () => {
     // reword one, delete another
     await rowOf(page, 'How useful was your review?').getByLabel('Question wording').fill('How helpful was it?');
     page.once('dialog', (d) => d.accept());
-    await rowOf(page, 'Anything you’d like Careers staff to know?').first().getByRole('button', { name: 'Delete' }).click();
+    await rowOf(page, 'Anything you’d like Industry Relations to know?').first().getByRole('button', { name: 'Delete' }).click();
     await page.getByRole('button', { name: 'Save survey' }).click();
     await expect(page.locator('.notice-success')).toContainText('Saved');
     await page.reload();
@@ -1619,7 +1619,7 @@ test.describe('Session Survey', () => {
     expect(after).not.toContain('How useful was your review?');
     expect(await page.locator('[data-cic-sv-row]').first().getByLabel('Asked of').inputValue()).toBe('both');
     // the built-in notes row still has no delete button
-    await expect(rowOf(page, 'Notes for the student (they’ll see these; staff won’t)').getByRole('button', { name: 'Delete' })).toHaveCount(0);
+    await expect(rowOf(page, 'Notes for the student (they’ll see these; Industry Relations won’t)').getByRole('button', { name: 'Delete' })).toHaveCount(0);
     expect(errs).toEqual([]);
   });
 

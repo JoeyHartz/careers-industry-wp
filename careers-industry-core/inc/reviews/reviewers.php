@@ -151,7 +151,7 @@ function cic_rev_agree_terms( int $rid ): void {
 }
 
 /** What a sign-up with an address already signed up for the Review Event is told, whatever that sign-up's status (S17). */
-const CIC_REV_DUPE = 'That email address can’t sign up again for this event. If you signed up before, use the link in your email, or ask Careers staff.';
+const CIC_REV_DUPE = 'That email address can’t sign up again for this event. If you signed up before, use the link in your email, or contact Industry Relations.';
 
 /** The next free Reviewer Room number among the Reviewers on Zoom at an event. */
 function cic_rev_next_room( $event_id ) {
