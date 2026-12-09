@@ -26,7 +26,7 @@ Cheapest first. Each row says what the check proves and which changes it is enou
 
 - Set up the test environment: `npm ci`, `composer install` (as root, set `COMPOSER_ALLOW_SUPERUSER=1` or the WordPress standards are not registered and PHPCS fails with "Referenced sniff does not exist"), `cd docs/site && npm ci`; for end-to-end, `npm run e2e:start` (needs Docker)
 - Tear it down: `npm run e2e:stop`
-- Required checks on pull requests: `php (8.0)`, `php (8.3)`, `phpcs`, `site`, `audit` and `docs` (jobs in `ci.yml`, workflow "Checks"), and `e2e (passed)` (`e2e.yml`, workflow "End-to-end"). `e2e.yml` has `paths-ignore` for changes that are only words for people, so a pull request like that gets no `e2e (passed)` at all: wait for it only when the pull request touches anything else. For that reason branch protection on `main` requires the six `ci.yml` checks and not `e2e (passed)`.
+- Required checks on pull requests: `php (8.0)`, `php (8.3)`, `phpcs`, `site`, `audit` and `docs` (jobs in `ci.yml`, workflow "Checks"), and `e2e (passed)` (`e2e.yml`, workflow "End-to-end"). `e2e.yml` has `paths-ignore` for changes that are only words for people, so a pull request like that gets no `e2e (passed)` at all: wait for it only when the pull request touches anything else. For that reason branch protection on `main` should require the six `ci.yml` checks and not `e2e (passed)`. The owner agreed to that on 2026-12-09, but `main` has no protection yet: it has to be set in GitHub's web settings, because cloud sessions can't change it.
 
 ## Domain and docs
 
