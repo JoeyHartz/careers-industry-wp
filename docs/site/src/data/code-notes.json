@@ -792,7 +792,7 @@
  {
   "id": "expo-rep-email-not-capped",
   "unit": "careers-industry-core/inc/expo/rules.php#cic_expo_reg_clean",
-  "hash": "1dcc770f21",
+  "hash": "679138b04b",
   "kind": "bug",
   "status": "fixed",
   "summary": "A Representative's email is not capped at 190 characters, but the reps table's email column is varchar(190).",
@@ -842,7 +842,7 @@
  {
   "id": "expo-pitch-update-write-unchecked",
   "unit": "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update",
-  "hash": "25f1d98779",
+  "hash": "a64354b829",
   "kind": "bug",
   "status": "fixed",
   "summary": "The `$wpdb->update` result is unchecked: a failed write returns the unchanged pitch as success, logs `expo_pitch_resubmit` and alerts staff.",
@@ -862,7 +862,7 @@
  {
   "id": "expo-pitch-resubmit-cancelled-expo",
   "unit": "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update",
-  "hash": "25f1d98779",
+  "hash": "a64354b829",
   "kind": "question",
   "status": "open",
   "summary": "Resubmitting accepts `pitch_can`'s 'closed', which also covers an Expo that isn't Published (e.g. cancelled); the lock checks only `end_ts`, so a pitcher can resubmit to a cancelled Expo, alerting staff, who can no longer act on it.",
@@ -1082,7 +1082,7 @@
  {
   "id": "expo-live-attend-why-not-same-words",
   "unit": "careers-industry/assets/js/sections/expo-live.js#attendWhy",
-  "hash": "ea78a8a46e",
+  "hash": "b4323b6ccd",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The comment says `attendWhy` uses the same words as the server's `cic_expo_attend_message`. It doesn't: `over` has no full stop, only three codes are covered, and no caller asks for `over`.",
@@ -1182,7 +1182,7 @@
  {
   "id": "expo-landing-second-copy-dropped",
   "unit": "careers-industry/inc/expo-pages.php#ci_conv_expo_landing",
-  "hash": "f9b3517f77",
+  "hash": "9ded3781b0",
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The docblock says blocks the landing doesn't place stay after it, but a second copy of one of the ten landing features is neither placed nor kept: it is dropped from the converted page.",
@@ -1192,7 +1192,7 @@
  {
   "id": "expo-landing-defaults-say-tba",
   "unit": "careers-industry/inc/expo-pages.php#ci_conv_expo_landing",
-  "hash": "f9b3517f77",
+  "hash": "9ded3781b0",
   "kind": "question",
   "status": "fixed",
   "summary": "The landing page's default wording still says student registration and partner pricing are \"[TBA]\", while the converted landing puts the live sign-up right after the students section and the Sponsorship Packages and Table Registration right after the employers section.",

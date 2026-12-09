@@ -150,7 +150,7 @@ An account has a kind (`student`, `faculty`, `alumni`, `employer`, `community` o
 **Related.** Uses the answer of [`cic_expo_attend_kind`](#fn-cic_expo_attend_kind). Called by the `GET /ci/v1/expo/me` route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_attend_message" hash="205c4dfca4">
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_attend_message" hash="90e5297edc">
 <Summary>Turns a refusal code about signing up or cancelling into the sentence a person reads, like "Sign-up has closed. Contact Industry Relations to be added."</Summary>
 
 **When it runs.** Whenever a sign-up or cancel is refused: in [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend) and [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel), and in `cic_expo_choose` in `myexpo.php` when someone chooses a [Program Item](/domain-words/#program-item) after the Expo is over.

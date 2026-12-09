@@ -145,7 +145,7 @@ Everything else is a function, run when other code calls it.
 **Related.** Called by [`cic_expo_pitch_full`](#fn-cic_expo_pitch_full).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_full" hash="c9d3b997b5">
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_full" hash="bd9ac979b5">
 <Summary>Reads a person's pitches at an Expo and hands back the refusal when they already have 5 waiting, or nothing.</Summary>
 
 **When it runs.** In [`cic_expo_pitch_create`](#fn-cic_expo_pitch_create), twice: before an alum is signed up to attend, and again under the lock, so two pitches sent at once can't both be the fifth.
@@ -275,7 +275,7 @@ Everything else is a function, run when other code calls it.
 **Related.** Uses the functions named in the walkthrough. [`cic_expo_pitch_update`](#fn-cic_expo_pitch_update) sends a pitch again.
 </Function>
 
-<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_update" hash="25f1d98779">
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_update" hash="a64354b829">
 <Summary>Sends a pitch again after staff asked for changes: only its owner, only in status `changes`, and only until the Expo is over, even after the Pitches close date.</Summary>
 
 **When it runs.** When the browser sends `PATCH /ci/v1/expo/pitches/(?P<id>\d+)`, from the route in `rest.php`, after the route's rate limit and its check that the pitch is the caller's.

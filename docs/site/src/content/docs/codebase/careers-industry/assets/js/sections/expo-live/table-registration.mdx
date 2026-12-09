@@ -20,7 +20,7 @@ This part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo
 - signed out: a sign-in button.
 - a partner who may register: the <Term k="form">form</Term>, with the package, what they are looking for, the programs they recruit from, their website, a logo, and up to six [Representatives](/domain-words/#representative).
 - a partner whose organization has registered: a summary, with its status (Pending, Confirmed, Withdrawal requested, Declined or Withdrawn), and Edit, Withdraw or Register again where they apply.
-- a partner who can't register: why, in one line, like "Your account isn't linked to an organization yet", with a way to contact staff.
+- a partner who can't register: why, in one line, like "Your account isn't linked to an organization yet. Contact Industry Relations to link it.", with a button to the contact form.
 
 Students and faculty see nothing.
 
@@ -177,7 +177,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
 **Related.** Called by [`formHtml`](#fn-formHtml). The pitch form has its own, [`pbad`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-pbad).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/expo-live.js" name="formHtml" hash="9931792722">
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="formHtml" hash="ae26f8699c">
 <Summary>Draws the registration form from the draft: the packages, what they are looking for, the Disciplines, the website, the logo, the Representatives and the buttons.</Summary>
 
 **When it runs.** In [`regInner`](#fn-regInner), when the form is open.
@@ -238,7 +238,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
 **Related.** Uses [`STATUS`](#fn-STATUS), [`PAY`](#fn-PAY), [`canAgain`](#fn-canAgain) and the shared helpers named in the steps. Called by [`regInner`](#fn-regInner).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/expo-live.js" name="regInner" hash="0b7f910840">
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="regInner" hash="d24b701590">
 <Summary>Decides what the Table registration feature shows this person, and draws it: nothing, a sign-in button, a reason they can't register, the summary, or the form.</Summary>
 
 **When it runs.** When the feature is drawn ([`regBox`](#fn-regBox)) and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-reg-box`.
