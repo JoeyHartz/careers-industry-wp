@@ -54,7 +54,7 @@ Every change a person makes follows the same path. Choose Next to follow one: a 
   <Stage label="Ask" who="plugin">`GET /expo/me` answers with what this partner may do (`can` is `''`, so they may register now) and their organization's details. [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills every feature again, and the form appears.</Stage>
   <Stage label="Send" who="browser">The partner picks a package, fills in the form and presses Register our table. This file's `submit` listener checks the logo, then sends the form with [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest) as `POST /expo/registration`.</Stage>
   <Stage label="Save" who="database">The plugin saves the registration as pending, in its own <Term k="table">table</Term> in the <Term k="database">database</Term>, and <Term k="email">emails</Term> the partner a copy. If a logo was chosen, a second request, `POST /expo/registration/logo`, stores it on the organization.</Stage>
-  <Stage label="Show" who="browser">[`refresh`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-refresh) asks for the Expo's public details again, for the places left, and for `/expo/me` again. The form gives way to the summary, Pending, with "Thanks: we got your registration and emailed you a copy."</Stage>
+  <Stage label="Show" who="browser">[`refresh`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-refresh) asks for the Expo's public details again, for the places left, and for `/expo/me` again. The form gives way to the summary, Pending, with "Thanks. We received your registration and emailed you a copy."</Stage>
 </Flow>
 
 ## Before reading this

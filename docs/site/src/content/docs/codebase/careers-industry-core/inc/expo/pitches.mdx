@@ -145,7 +145,7 @@ Everything else is a function, run when other code calls it.
 **Related.** Called by [`cic_expo_pitch_full`](#fn-cic_expo_pitch_full).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_full" hash="c9d3b997b5">
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_full" hash="bd9ac979b5">
 <Summary>Reads a person's pitches at an Expo and hands back the refusal when they already have 5 waiting, or nothing.</Summary>
 
 **When it runs.** In [`cic_expo_pitch_create`](#fn-cic_expo_pitch_create), twice: before an alum is signed up to attend, and again under the lock, so two pitches sent at once can't both be the fifth.
@@ -155,7 +155,7 @@ Everything else is a function, run when other code calls it.
 <Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_full">
   <Step lines="1-3">The name and arguments, the <Term k="database">database</Term> connection and the table.</Step>
   <Step lines="4-6">It reads the statuses of this person's pitches at this Expo and asks [`cic_expo_pitch_room`](#fn-cic_expo_pitch_room). Room: `null`.</Step>
-  <Step lines="7-8">Otherwise: "You already have 5 pitches waiting for a decision. Withdraw one, or wait for staff to answer, before you pitch another."</Step>
+  <Step lines="7-8">Otherwise: "You already have 5 pitches waiting for a decision. Withdraw one, or wait for Industry Relations to answer, before you pitch another."</Step>
 </Walkthrough>
 
 **If you changed this.** `dev/checks.php` checks that the limit is asked before the sign-up and again under the lock before the pitch is written.
@@ -275,12 +275,12 @@ Everything else is a function, run when other code calls it.
 **Related.** Uses the functions named in the walkthrough. [`cic_expo_pitch_update`](#fn-cic_expo_pitch_update) sends a pitch again.
 </Function>
 
-<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_update" hash="25f1d98779">
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_update" hash="a64354b829">
 <Summary>Sends a pitch again after staff asked for changes: only its owner, only in status `changes`, and only until the Expo is over, even after the Pitches close date.</Summary>
 
 **When it runs.** When the browser sends `PATCH /ci/v1/expo/pitches/(?P<id>\d+)`, from the route in `rest.php`, after the route's rate limit and its check that the pitch is the caller's.
 
-**What goes in / what comes out.** The pitch's ID, the owner's account ID and the changed fields; fields not sent keep what is stored. It hands back the pitch, or a `WP_Error`: `cic_expo_none` (404), a refusal, `cic_expo_invalid` (400), `cic_expo_over` (409, "This Expo is over."), `cic_expo_bad_move` (409, "This pitch can only be changed when staff have asked for changes."), `cic_expo_db` (500, "Your pitch couldn’t be saved. Please try again.") or `cic_expo_busy`.
+**What goes in / what comes out.** The pitch's ID, the owner's account ID and the changed fields; fields not sent keep what is stored. It hands back the pitch, or a `WP_Error`: `cic_expo_none` (404), a refusal, `cic_expo_invalid` (400), `cic_expo_over` (409, "This Expo is over."), `cic_expo_bad_move` (409, "This pitch can only be changed when Industry Relations has asked for changes."), `cic_expo_db` (500, "Your pitch couldn’t be saved. Please try again.") or `cic_expo_busy`.
 
 <Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_update">
   <Step lines="1-5">The name and arguments. A pitch that isn't there, or isn't theirs, is "No such pitch."</Step>

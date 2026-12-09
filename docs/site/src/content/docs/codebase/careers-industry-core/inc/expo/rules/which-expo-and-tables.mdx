@@ -148,7 +148,7 @@ An Expo's status is one of four words, stored as text: `draft`, `published`, `ca
 **Related.** Called by [`cic_expo_taken`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_taken) and `cic_expo_reg_act` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_reg_clean" hash="1dcc770f21">
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_reg_clean" hash="679138b04b">
 <Summary>Checks and cleans a Table Registration form: the package, what the organization is looking for, its disciplines, its website and its [Representatives](/domain-words/#representative).</Summary>
 
 **When it runs.** Under the Expo's lock, when a partner registers (`cic_expo_reg_create`) and when they change their registration (`cic_expo_reg_update`), both in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/).
@@ -159,7 +159,7 @@ An Expo's status is one of four words, stored as text: `draft`, `published`, `ca
   <Step lines="1-4">The name, the four arguments, and two empty arrays for the answer.</Step>
   <Step lines="5-9">The package's ID. `$locked` is true for a saved registration that isn't `pending` any more. If such a one sends no package, it keeps the one it has, which may since have been switched off.</Step>
   <Step lines="10-12">It finds the package and notes whether it is the one the registration already has (`$same`).</Step>
-  <Step lines="13-15">Once staff have confirmed a registration, only staff may change its package: a partner who tries is told to contact the office.</Step>
+  <Step lines="13-15">Once staff have confirmed a registration, only staff may change its package: a partner who tries is told to contact Industry Relations.</Step>
   <Step lines="16-17">No such package, or a package switched off (`active` empty) that isn't already theirs: "Choose a Sponsorship Package."</Step>
   <Step lines="18-24">A new choice of package with a limit must have a place left. If every place is taken: "That package is sold out." Keeping the same package never counts, so a registration never blocks itself.</Step>
   <Step lines="25-31">"What you are looking for": tags removed by WordPress's `wp_strip_all_tags`, spaces trimmed, and between 1 and 400 characters long. `mb_strlen` counts characters, not bytes, so an accented letter counts once.</Step>

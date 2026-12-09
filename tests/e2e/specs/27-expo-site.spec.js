@@ -367,7 +367,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
   test('staff see a staff line with the Expo screen, and the attending students', async ({ browser }) => {
     const page = await signedIn(browser, 'admin');
     const errs = await open(page);
-    await expect(sec(page, 'status').locator('.expo-line')).toHaveText('You’re viewing as staff.');
+    await expect(sec(page, 'status').locator('.expo-line')).toHaveText('You’re viewing as Industry Relations.');
     expect(await sec(page, 'status').locator('a.expo-admin').getAttribute('href')).toContain('page=cic-events&tab=expo');
     await expect(page.locator('[data-action="expo-attend"]')).toHaveCount(0);
     await expect(sec(page, 'attendees').locator('.expo-att')).toHaveText([/Ada Student/]);
@@ -404,10 +404,10 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     expect(r.converted).toEqual(expect.arrayContaining(['expo.head', 'expo.banner', 'expo.day', 'expo.students', 'expo.employers', 'expo.posted']));
     const c = r.content;
     const f = (id) => '<!-- wp:ci/section {"s":"expo.' + id + '","c":true} /-->';
-    const order = ['wp:ci/breadcrumbs', 'is-style-photo-hero', f('when'), f('status'), f('my'), f('rep'), f('menu'), 'How it runs', f('exhibitors'),
-      '"ciShowTo":"students"', 'Come ready', '"ciShowTo":"signed-out"', 'Come ready', f('signup'),
-      '"ciShowTo":"partners"', 'Meet Illinois designers', f('packages'), '"ciShowTo":"signed-out"', f('packages'), f('register'),
-      f('attendees'), 'is-style-mosaic', 'is-style-faq', 'Save the season'];
+    const order = ['wp:ci/breadcrumbs', 'is-style-photo-hero', f('when'), f('status'), f('my'), f('rep'), f('menu'), 'The day', f('exhibitors'),
+      '"ciShowTo":"students"', 'Prepare for the Expo', '"ciShowTo":"signed-out"', 'Prepare for the Expo', f('signup'),
+      '"ciShowTo":"partners"', 'Meet Illinois design students', f('packages'), '"ciShowTo":"signed-out"', f('packages'), f('register'),
+      f('attendees'), 'is-style-mosaic', 'is-style-faq', 'Get updates'];
     let at = -1;
     for (const m of order) { const n = c.indexOf(m, at + 1); expect(n, m + ' after ' + at).toBeGreaterThan(at); at = n; }
     expect(c.split('"ciShowTo":"signed-out"').length - 1).toBe(2);
@@ -586,8 +586,8 @@ test.describe('the Expo pages', () => {
       const after = await my();
       expect(after).toMatchObject({ survey: true, optout: true, v2: true, revisions: before.revisions + 1 });
       // each in its section with its heading, the same markup a new My Expo page has
-      expect(after.blocks.survey).toContain('How did the <em>Expo</em> go?');
-      expect(after.blocks.optout).toContain('Future <em>Expos</em>');
+      expect(after.blocks.survey).toContain('How did the Expo go?');
+      expect(after.blocks.optout).toContain('Future Expos');
       expect(after.content.endsWith('\n\n' + after.blocks.survey + '\n\n' + after.blocks.optout)).toBe(true);
       // an editor removes the Expo Survey: it doesn't come back
       expect(await my('do=remove&s=expo.survey')).toMatchObject({ survey: false, optout: true });

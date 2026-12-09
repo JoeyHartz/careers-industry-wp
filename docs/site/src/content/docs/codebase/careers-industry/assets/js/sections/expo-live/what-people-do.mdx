@@ -53,7 +53,7 @@ Each button says what it does in a `data-action` <Term k="attribute">attribute</
   2. sends the registration, `POST /expo/registration` for a new one or `PATCH` to change one, with the Representative rows that have anything in them;
   3. then, with a logo, sends it to `POST /expo/registration/logo`. The logo is stored only once the registration is saved;
   4. when the logo fails, keeps the form open on the saved registration with the logo's error, and loads `/expo` again into `CI.expo` before drawing;
-  5. otherwise closes the form, says "Saved." or "Thanks: we got your registration…", and loads everything again with [`refresh`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-refresh);
+  5. otherwise closes the form, says "Saved." or "Thanks. We received your registration…", and loads everything again with [`refresh`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-refresh);
   6. on an error, shows the field errors with [`showErrors`](#fn-showErrors) and moves focus to the first refused field.
 
 ## Before reading this
@@ -79,7 +79,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
 **Related.** Called by the `submit` listener, for `#expo-reg-form`.
 </Function>
 
-<Function file="careers-industry/assets/js/sections/expo-live.js" name="sendPitch" hash="3fa334760f">
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="sendPitch" hash="ec2cf24acb">
 <Summary>Sends a new pitch, or a changed one again, then shows thanks and loads the list again, or shows the server's errors.</Summary>
 
 **When it runs.** On `submit` of `#expo-pitch-form`.
@@ -93,7 +93,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
   <Step lines="7">It clears the messages and draws the button disabled.</Step>
   <Step lines="8">It sends them.</Step>
   <Step lines="9">Sent: the form closes and the list is emptied.</Step>
-  <Step lines="10">"Thanks: your changed pitch is with staff again.", or for a new one "Thanks: we got your pitch and emailed you a copy. …".</Step>
+  <Step lines="10">"Thanks. Your updated pitch has been sent for review.", or for a new one "Thanks. We received your pitch and emailed you a copy. …".</Step>
   <Step lines="11">It loads the list again.</Step>
   <Step lines="12">And `/expo/me`, since an alum who pitched is signed up to attend now.</Step>
   <Step lines="13">It draws everything again.</Step>

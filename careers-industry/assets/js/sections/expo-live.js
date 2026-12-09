@@ -149,11 +149,11 @@
       '<p class="expo-hours">' + esc(t(s)) + ' – ' + esc(t(en)) + '</p>' +
       (e.venue || e.address ? '<p class="expo-venue">' + (e.venue ? '<b>' + esc(e.venue) + '</b>' : '') + (e.venue && e.address ? '<br>' : '') + (e.address ? esc(e.address) : '') + '</p>' : '') +
       '<div class="cd expo-cd" role="timer" aria-label="' + attr(T('Illinois Design Expo|Date › Countdown label', 'Time until the Expo')) + '" data-at="' + (e.start * 1000) + '">' +
-      '<div><b data-u="d">0</b><span>' + T('Illinois Design Expo|Date › Days', 'DAYS') + '</span></div><div><b data-u="h">00</b><span>' + T('Illinois Design Expo|Date › Hours', 'HOURS') + '</span></div>' +
-      '<div><b data-u="m">00</b><span>' + T('Illinois Design Expo|Date › Minutes', 'MINUTES') + '</span></div><div><b data-u="s">00</b><span>' + T('Illinois Design Expo|Date › Seconds', 'SECONDS') + '</span></div></div></div>';
+      '<div><b data-u="d">0</b><span>' + T('Illinois Design Expo|Date › Days', 'Days') + '</span></div><div><b data-u="h">00</b><span>' + T('Illinois Design Expo|Date › Hours', 'Hours') + '</span></div>' +
+      '<div><b data-u="m">00</b><span>' + T('Illinois Design Expo|Date › Minutes', 'Minutes') + '</span></div><div><b data-u="s">00</b><span>' + T('Illinois Design Expo|Date › Seconds', 'Seconds') + '</span></div></div></div>';
   }
   SECTION('expo.when', 'Expo date and countdown', function () {
-    return split(T('Illinois Design Expo|Date › Eyebrow', 'When'), T('Illinois Design Expo|Date › Heading', 'Save the <i>date</i>'), whenHtml());
+    return split(T('Illinois Design Expo|Date › Eyebrow', 'When'), T('Illinois Design Expo|Date › Heading', 'Save the date'), whenHtml());
   }, { extra: true, core: function () { return whenHtml(); } });
 
   /* ---------- Sponsorship Packages ---------- */
@@ -179,7 +179,7 @@
   SECTION('expo.packages', 'Sponsorship packages', function () {
     loadMe();
     var h = pkgsInner();
-    return h ? split(T('Illinois Design Expo|Packages › Eyebrow', 'Packages'), T('Illinois Design Expo|Packages › Heading', 'Sponsorship <i>packages</i>'), '<div class="expo-pk-box">' + h + '</div>') : '';
+    return h ? split(T('Illinois Design Expo|Packages › Eyebrow', 'Packages'), T('Illinois Design Expo|Packages › Heading', 'Sponsorship Packages'), '<div class="expo-pk-box">' + h + '</div>') : '';
   }, { extra: true, core: function () { loadMe(); var h = pkgsInner(); return h ? '<div class="expo-pk-box">' + h + '</div>' : ''; } });
 
   /* ---------- Table registration ---------- */
@@ -236,7 +236,7 @@
     }).join('');
     return '<form id="expo-reg-form" class="expo-form" novalidate>' +
       '<fieldset class="field expo-set' + (X.fields.package_id ? ' bad' : '') + '" id="expo-f-package_id"><legend>' + T('Illinois Design Expo|Table registration › Package', 'Sponsorship Package *') + '</legend>' + pk +
-        (locked ? '<p class="small muted expo-pkg-locked">' + T('Illinois Design Expo|Table registration › Package locked', 'To change your package, contact us.') + '</p>' : '') + bad('package_id') + '</fieldset>' +
+        (locked ? '<p class="small muted expo-pkg-locked">' + T('Illinois Design Expo|Table registration › Package locked', 'To change your Sponsorship Package, contact Industry Relations.') + '</p>' : '') + bad('package_id') + '</fieldset>' +
       invoiceNote(e.packages) +
       '<div class="field' + (X.fields.looking ? ' bad' : '') + '" id="expo-f-looking"><label for="expo-looking">' + T('Illinois Design Expo|Table registration › Looking for', 'We’re looking for *') + ' <span class="hint">' + T('Illinois Design Expo|Table registration › Looking for hint', 'Roles, skills or projects. Students read this.') + '</span></label>' +
       '<textarea id="expo-looking" name="looking" rows="4" maxlength="' + MAX_LOOKING + '">' + esc(d.looking) + '</textarea><span class="small muted expo-count" aria-live="polite">' + d.looking.length + '/' + MAX_LOOKING + '</span>' + bad('looking') + '</div>' +
@@ -245,7 +245,7 @@
       '<div class="field' + (X.fields.logo ? ' bad' : '') + '" id="expo-f-logo"><label for="expo-logo">' + T('Illinois Design Expo|Table registration › Logo', 'Logo') + ' <span class="hint">' + T('Illinois Design Expo|Table registration › Logo hint', 'PNG, JPEG or WebP, 2 MB at most. Kept for next time.') + '</span></label>' +
       (webUrl(logo) ? '<span class="pt-logo expo-logo-now"><img src="' + esc(webUrl(logo)) + '" alt=""></span>' : '') + '<input id="expo-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp">' +
       (X.logo ? '<p class="small expo-logo-chosen">' + T('Illinois Design Expo|Table registration › Logo chosen', 'Logo chosen:') + ' <b>' + esc(X.logo.name) + '</b> <button class="link" type="button" data-action="expo-logo-clear">' + T('Illinois Design Expo|Table registration › Logo clear', 'Remove') + '</button></p>' : '') + bad('logo') + '</div>' +
-      '<fieldset class="field expo-set' + (X.fields.reps ? ' bad' : '') + '" id="expo-f-reps"><legend>' + T('Illinois Design Expo|Table registration › Representatives', 'Representatives *') + ' <span class="hint">' + T('Illinois Design Expo|Table registration › Representatives hint', 'Who will staff your table, up to 6.') + '</span></legend><ul class="expo-reps">' + reps + '</ul>' +
+      '<fieldset class="field expo-set' + (X.fields.reps ? ' bad' : '') + '" id="expo-f-reps"><legend>' + T('Illinois Design Expo|Table registration › Representatives', 'Representatives *') + ' <span class="hint">' + T('Illinois Design Expo|Table registration › Representatives hint', 'Who will be at your table, up to 6.') + '</span></legend><ul class="expo-reps">' + reps + '</ul>' +
       (d.reps.length < MAX_REPS ? '<button class="btn expo-rep-add" type="button" data-action="expo-rep-add">' + T('Illinois Design Expo|Table registration › Add representative', 'Add a Representative') + '</button>' : '') + bad('reps') + '</fieldset>' +
       '<p class="err expo-err" role="alert">' + esc(X.err) + '</p>' +
       '<div class="expo-acts"><button class="btn hot" type="submit"' + (X.busy ? ' disabled' : '') + '>' + (reg ? T('Illinois Design Expo|Table registration › Save button', 'Save changes') : T('Illinois Design Expo|Table registration › Submit button', 'Register our table')) + ' ' + A.ARR + '</button>' +
@@ -286,8 +286,8 @@
     if (!r && isPast(e)) return ''; // the Expo is over: nothing to register for
     if (m.can === 'not_partner') return '';
     if (m.can === 'signin') return '<div class="expo-reg">' + signinLink(T('Illinois Design Expo|Table registration › Sign in button', 'Sign in to register')) + '</div>';
-    if (m.can === 'inactive') return '<div class="expo-reg"><p><b>' + (A.ME.status === 'pending' ? T('Illinois Design Expo|Table registration › Pending account', 'Your account is waiting for approval. Once Industry Relations approves it, you can register a table here.') : T('Illinois Design Expo|Table registration › Inactive account', 'Your account isn’t active. Contact Careers staff if that’s a surprise.')) + '</b></p></div>';
-    if (m.can === 'no_org') return '<div class="expo-reg"><p>' + T('Illinois Design Expo|Table registration › No organization', 'Your account isn’t linked to an organization yet. Ask us and we’ll set it up.') + '</p>' + contactLink() + '</div>';
+    if (m.can === 'inactive') return '<div class="expo-reg"><p><b>' + (A.ME.status === 'pending' ? T('Illinois Design Expo|Table registration › Pending account', 'Your account is waiting for approval. Once Industry Relations approves it, you can register a table here.') : T('Illinois Design Expo|Table registration › Inactive account', 'Your account isn’t active. If you think this is a mistake, contact Industry Relations.')) + '</b></p></div>';
+    if (m.can === 'no_org') return '<div class="expo-reg"><p>' + T('Illinois Design Expo|Table registration › No organization', 'Your account isn’t linked to an organization yet. Contact Industry Relations to link it.') + '</p>' + contactLink() + '</div>';
     if (!r && m.can === 'early') return '<div class="expo-reg"><p><b>' + earlyText(m.early_to) + '</b></p>' + contactUs() + '</div>'; // the early window: not invited, so not yet
     var org = m.org && m.org.name ? '<p class="small muted expo-org">' + T('Illinois Design Expo|Table registration › For organization', 'For') + ' <b>' + esc(m.org.name) + '</b></p>' : '';
     if (r && !(X.edit && (r.can_edit || canAgain(r)) && !isPast(e))) return '<div class="expo-reg">' + org + summaryHtml(r) + '</div>';
@@ -303,7 +303,7 @@
   function regBox() { loadMe(); return regInner(); }
   SECTION('expo.register', 'Table registration', function () {
     var h = regBox();
-    return h ? split(T('Illinois Design Expo|Table registration › Eyebrow', 'Partners'), T('Illinois Design Expo|Table registration › Heading', 'Register a <i>table</i>'), '<div class="expo-reg-box" aria-live="polite">' + h + '</div>') : '';
+    return h ? split(T('Illinois Design Expo|Table registration › Eyebrow', 'Partners'), T('Illinois Design Expo|Table registration › Heading', 'Register a table'), '<div class="expo-reg-box" aria-live="polite">' + h + '</div>') : '';
   }, { extra: true, core: function () { var h = regBox(); return h ? '<div class="expo-reg-box" aria-live="polite">' + h + '</div>' : ''; } });
 
   /* ---------- Exhibitors ---------- */
@@ -330,7 +330,7 @@
   SECTION('expo.exhibitors', 'Exhibitors', function () {
     loadMe();
     var h = exInner();
-    return h ? split(T('Illinois Design Expo|Exhibitors › Eyebrow', 'Exhibitors'), T('Illinois Design Expo|Exhibitors › Heading', 'Who’s <i>coming</i>'), '<div class="expo-ex-box">' + h + '</div>') : '';
+    return h ? split(T('Illinois Design Expo|Exhibitors › Eyebrow', 'Exhibitors'), T('Illinois Design Expo|Exhibitors › Heading', 'Who’s coming'), '<div class="expo-ex-box">' + h + '</div>') : '';
   }, { extra: true, core: function () { loadMe(); var h = exInner(); return h ? '<div class="expo-ex-box">' + h + '</div>' : ''; } });
 
   /* ---------- Shared by the phase 2 features ---------- */
@@ -348,7 +348,7 @@
   function attendWhy(code) {
     return {
       inactive: T('Illinois Design Expo|Sign-up › Pending account', 'Your account is waiting for approval.'),
-      closed: T('Illinois Design Expo|Sign-up › Closed', 'Sign-up has closed. Contact us and we’ll add you.'),
+      closed: T('Illinois Design Expo|Sign-up › Closed', 'Sign-up has closed. Contact Industry Relations to be added.'),
       over: T('Illinois Design Expo|Status › Over', 'This Expo is over')
     }[code] || '';
   }
@@ -368,7 +368,7 @@
     if (A.CI.editor || !A.ME) return line(T('Illinois Design Expo|Status › Signed out', 'Sign in to sign up or register a table')) + acts(signinLink(T('Illinois Design Expo|Status › Sign in button', 'Sign in')));
     if (kind() === 'admin') {
       var adm = X.me && X.me.admin;
-      return line(T('Illinois Design Expo|Status › Staff', 'You’re viewing as staff.')) + acts(adm ? '<a class="btn expo-admin" href="' + esc(adm) + '">' + T('Illinois Design Expo|Status › Staff button', 'Manage the Expo') + ' ' + A.ARR + '</a>' : '');
+      return line(T('Illinois Design Expo|Status › Staff', 'You’re viewing as Industry Relations.')) + acts(adm ? '<a class="btn expo-admin" href="' + esc(adm) + '">' + T('Illinois Design Expo|Status › Staff button', 'Manage the Expo') + ' ' + A.ARR + '</a>' : '');
     }
     if (!X.me) return X.failed ? '<p class="err" role="alert">' + T('Illinois Design Expo|Status › Load failed', 'Your Expo status couldn’t be loaded. Reload to try again.') + '</p>' : '';
     var m = X.me, r = m.reg && m.reg.status !== 'withdrawn' && m.reg.status !== 'declined' ? m.reg : null;
@@ -384,12 +384,12 @@
     if (m.can === 'closed' && !m.reg) return line(T('Illinois Design Expo|Table registration › Closed', 'Registration has closed.')) + acts('<a class="btn expo-contact" href="' + esc(contactHref()) + '">' + T('Illinois Design Expo|Table registration › Closed contact button', 'Ask about a table') + ' ' + A.ARR + '</a>');
     if (m.attend === 'closed') return line(attendWhy('closed')) + acts(contactUs());
     if (m.attend === 'inactive' || m.can === 'inactive') return line(attendWhy('inactive'));
-    if (m.can === 'no_org') return line(T('Illinois Design Expo|Table registration › No organization', 'Your account isn’t linked to an organization yet. Ask us and we’ll set it up.')) + acts(contactLink());
+    if (m.can === 'no_org') return line(T('Illinois Design Expo|Table registration › No organization', 'Your account isn’t linked to an organization yet. Contact Industry Relations to link it.')) + acts(contactLink());
     return '';
   }
   function statusBox() { loadMe(); return box('expo-st-box', statusInner()); }
   SECTION('expo.status', 'Expo status', function () {
-    return split(T('Illinois Design Expo|Status › Eyebrow', 'Your Expo'), T('Illinois Design Expo|Status › Heading', 'Where you <i>stand</i>'), statusBox());
+    return split(T('Illinois Design Expo|Status › Eyebrow', 'Your Expo'), T('Illinois Design Expo|Status › Heading', 'Your status'), statusBox());
   }, { extra: true, core: function () { return statusBox(); } });
 
   /* ---------- Expo sign-up: students, faculty and alumni sign up to attend, or cancel ---------- */
@@ -414,7 +414,7 @@
   function signupBox() { if (A.ME && !A.CI.editor && !isAttendeeKind() && kind() !== 'pending') return ''; loadMe(); return box('expo-su-box', signupInner()); } // partners and staff: nothing
   SECTION('expo.signup', 'Expo sign-up', function () {
     var h = signupBox();
-    return split(T('Illinois Design Expo|Sign-up › Eyebrow', 'Come along'), T('Illinois Design Expo|Sign-up › Heading', 'Sign up to <i>attend</i>'), h);
+    return split(T('Illinois Design Expo|Sign-up › Eyebrow', 'Attend'), T('Illinois Design Expo|Sign-up › Heading', 'Sign up to attend'), h);
   }, { extra: true, core: function () { return signupBox(); } });
 
   /* ---------- Attending students: shown to confirmed Exhibitors, attending faculty and alumni, and staff ---------- */
@@ -458,7 +458,7 @@
   function attBox() { if (A.CI.editor || !A.ME || kind() === 'student' || !expo()) return ''; loadMe(); return box('expo-at-box', attInner()); }
   SECTION('expo.attendees', 'Attending students', function () {
     var h = attBox();
-    return h ? split(T('Illinois Design Expo|Attending students › Eyebrow', 'Students'), T('Illinois Design Expo|Attending students › Heading', 'Who’s <i>attending</i>'), h) : '';
+    return h ? split(T('Illinois Design Expo|Attending students › Eyebrow', 'Students'), T('Illinois Design Expo|Attending students › Heading', 'Who’s attending'), h) : '';
   }, { extra: true, core: function () { return attBox(); } });
 
   /* ---------- Expo menu: the Expo's pages as chips (CI.expoMenu), the current one marked. Its My Expo link (a page at
@@ -629,7 +629,7 @@
   function progBox() { var h = progInner(); return h ? box('expo-pg-box', h) : ''; }
   SECTION('expo.program', 'Program', function () {
     var h = progBox();
-    return h ? split(T('Illinois Design Expo|Program › Eyebrow', 'Program'), T('Illinois Design Expo|Program › Heading', 'Workshops, talks and <i>panels</i>'), h) : '';
+    return h ? split(T('Illinois Design Expo|Program › Eyebrow', 'Program'), T('Illinois Design Expo|Program › Heading', 'Workshops, talks and panels'), h) : '';
   }, { extra: true, core: function () { return progBox(); } });
 
   /* ---------- My Expo: one person's day in time order, or a Representative's read-only day from their link ---------- */
@@ -700,7 +700,7 @@
   function myBox() { return A.CI.editor ? '' : box('expo-my-box', myInner()); }
   SECTION('expo.my', 'My Expo', function () {
     var h = myBox();
-    return h ? split(T('Illinois Design Expo|My Expo › Eyebrow', 'My Expo'), T('Illinois Design Expo|My Expo › Heading', 'Your <i>day</i>'), h) : '';
+    return h ? split(T('Illinois Design Expo|My Expo › Eyebrow', 'My Expo'), T('Illinois Design Expo|My Expo › Heading', 'Your day'), h) : '';
   }, { extra: true, core: function () { return myBox(); } });
 
   /* ---------- Program Pitch: for people who may pitch now (GET /expo/me's pitch is ''), the form and their pitches ---------- */
@@ -753,7 +753,7 @@
   }
   function pitchStatus(p) {
     if (p.withdrawn) return T('Illinois Design Expo|Program Pitch › Status, withdrawn', 'Withdrawn by you');
-    return { submitted: T('Illinois Design Expo|Program Pitch › Status, submitted', 'Waiting for staff'), changes: T('Illinois Design Expo|Program Pitch › Status, changes', 'Changes asked for'), approved: T('Illinois Design Expo|Program Pitch › Status, approved', 'Approved'), declined: T('Illinois Design Expo|Program Pitch › Status, declined', 'Declined') }[p.status] || esc(p.status);
+    return { submitted: T('Illinois Design Expo|Program Pitch › Status, submitted', 'Waiting for review'), changes: T('Illinois Design Expo|Program Pitch › Status, changes', 'Changes asked for'), approved: T('Illinois Design Expo|Program Pitch › Status, approved', 'Approved'), declined: T('Illinois Design Expo|Program Pitch › Status, declined', 'Declined') }[p.status] || esc(p.status);
   }
   function pitchList() {
     if (!PI.list || !PI.list.length) return '';
@@ -786,7 +786,7 @@
   function pitchBox() { return A.ME && !A.CI.editor ? box('expo-pi-box', pitchInner()) : ''; }
   SECTION('expo.pitch', 'Program Pitch', function () {
     var h = pitchBox();
-    return h ? split(T('Illinois Design Expo|Program Pitch › Eyebrow', 'Pitch'), T('Illinois Design Expo|Program Pitch › Heading', 'Pitch a <i>workshop or talk</i>'), h) : '';
+    return h ? split(T('Illinois Design Expo|Program Pitch › Eyebrow', 'Pitch'), T('Illinois Design Expo|Program Pitch › Heading', 'Pitch a workshop or talk'), h) : '';
   }, { extra: true, core: function () { return pitchBox(); } });
 
   /* ---------- Panel invitations: an invitation's signed link (?panel=&do=&sig=), or a signed-in invitee's open invitations.
@@ -869,7 +869,7 @@
   function panelBox() { return A.CI.editor ? '' : box('expo-pn-box', panelInner()); }
   SECTION('expo.panel', 'Panel invitations', function () {
     var h = panelBox();
-    return h ? split(T('Illinois Design Expo|Panel invitations › Eyebrow', 'Panels'), T('Illinois Design Expo|Panel invitations › Heading', 'Your <i>invitation</i>'), h) : '';
+    return h ? split(T('Illinois Design Expo|Panel invitations › Eyebrow', 'Panels'), T('Illinois Design Expo|Panel invitations › Heading', 'Your invitation'), h) : '';
   }, { extra: true, core: function () { return panelBox(); } });
 
   /* ---------- The Expo Survey and the opt-out, on My Expo (R15): each by its email's signed link (?survey=<id>&sig=,
@@ -970,7 +970,7 @@
     if (A.CI.editor || !A.CI.rest) return '';
     if (!svQ()) return AFTER_Q ? '' : ratingsHtml();
     loadSurvey();
-    if (SV.bad) return '<p class="err" role="alert">' + T('Illinois Design Expo|Expo Survey › Bad link', 'This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help.') + '</p>';
+    if (SV.bad) return '<p class="err" role="alert">' + T('Illinois Design Expo|Expo Survey › Bad link', 'This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations.') + '</p>';
     if (SV.err) return '<p class="err" role="alert">' + esc(SV.err) + '</p>';
     var d = SV.data;
     if (!d) return '<p class="muted">' + T('Illinois Design Expo|Expo Survey › Loading', 'Loading…') + '</p>';
@@ -1003,7 +1003,7 @@
   function surveyBox() { return A.CI.editor ? '' : box('expo-sv-box', surveyInner()); }
   SECTION('expo.survey', 'Expo Survey', function () {
     var h = surveyBox();
-    return h ? split(T('Illinois Design Expo|Expo Survey › Eyebrow', 'Expo Survey'), T('Illinois Design Expo|Expo Survey › Heading', 'How did the <i>Expo</i> go?'), h) : '';
+    return h ? split(T('Illinois Design Expo|Expo Survey › Eyebrow', 'Expo Survey'), T('Illinois Design Expo|Expo Survey › Heading', 'How did the Expo go?'), h) : '';
   }, { extra: true, core: function () { return surveyBox(); } });
 
   /* Expo invitations: a Return Invitation's opt-out link (R14). Stop, and Undo; signed in, the account has the checkbox. */
@@ -1036,7 +1036,7 @@
   function optoutBox() { return A.CI.editor ? '' : box('expo-oo-box', optoutInner()); }
   SECTION('expo.optout', 'Expo invitations', function () {
     var h = optoutBox();
-    return h ? split(T('Illinois Design Expo|Expo invitations › Eyebrow', 'Invitations'), T('Illinois Design Expo|Expo invitations › Heading', 'Future <i>Expos</i>'), h) : '';
+    return h ? split(T('Illinois Design Expo|Expo invitations › Eyebrow', 'Invitations'), T('Illinois Design Expo|Expo invitations › Heading', 'Future Expos'), h) : '';
   }, { extra: true, core: function () { return optoutBox(); } });
 
   /* ---------- The For students page's portfolio review band: its button goes to the Expo's Review Event, once it has
@@ -1085,7 +1085,7 @@
       X.attBusy = true; X.attErr = ''; X.attNote = ''; drawAll();
       rest('expo/attend', { method: off ? 'DELETE' : 'POST' }).then(function (d) {
         X.attBusy = false;
-        X.attNote = off ? (d.review_kept && d.review_kept.when ? T('Illinois Design Expo|Sign-up › Review kept', 'Your sign-up is cancelled, but your portfolio review at') + ' ' + esc(d.review_kept.when) + ' ' + T('Illinois Design Expo|Sign-up › Review kept, end', 'is still booked. Please write to Industry Relations to cancel it.') : T('Illinois Design Expo|Sign-up › Cancelled', 'Your sign-up is cancelled.'))
+        X.attNote = off ? (d.review_kept && d.review_kept.when ? T('Illinois Design Expo|Sign-up › Review kept', 'Your sign-up is cancelled, but your portfolio review at') + ' ' + esc(d.review_kept.when) + ' ' + T('Illinois Design Expo|Sign-up › Review kept, end', 'is still booked. Contact Industry Relations to cancel it.') : T('Illinois Design Expo|Sign-up › Cancelled', 'Your sign-up is cancelled.'))
           : T('Illinois Design Expo|Sign-up › Done', 'You’re signed up. We emailed you the details.');
         X.me = null; X.failed = false; X.again = true; loadMe(); drawAll();
       }).catch(function (er) { X.attBusy = false; X.attErr = er.message || 'Please try again.'; drawAll(); });
@@ -1209,7 +1209,7 @@
           return;
         }
         X.edit = false; X.draft = null; X.logo = null;
-        X.saved = reg ? T('Illinois Design Expo|Table registration › Saved', 'Saved.') : T('Illinois Design Expo|Table registration › Received', 'Thanks: we got your registration and emailed you a copy. We’ll be in touch once staff have looked at it.');
+        X.saved = reg ? T('Illinois Design Expo|Table registration › Saved', 'Saved.') : T('Illinois Design Expo|Table registration › Received', 'Thanks. We received your registration and emailed you a copy. Industry Relations will contact you once it’s reviewed.');
         refresh();
       })
       .catch(function (er) {
@@ -1229,7 +1229,7 @@
     PI.busy = true; PI.err = ''; PI.fields = {}; PI.saved = ''; PI.closed = false; drawAll('pitch');
     rest(id ? 'expo/pitches/' + id : 'expo/pitches', { method: id ? 'PATCH' : 'POST', body: body }).then(function () {
       PI.busy = false; PI.edit = 0; PI.draft = null; PI.list = null; PI.loadErr = '';
-      PI.saved = id ? T('Illinois Design Expo|Program Pitch › Resent', 'Thanks: your changed pitch is with staff again.') : T('Illinois Design Expo|Program Pitch › Received', 'Thanks: we got your pitch and emailed you a copy. We’ll be in touch once staff have looked at it.');
+      PI.saved = id ? T('Illinois Design Expo|Program Pitch › Resent', 'Thanks. Your updated pitch has been sent for review.') : T('Illinois Design Expo|Program Pitch › Received', 'Thanks. We received your pitch and emailed you a copy. Industry Relations will contact you once it’s reviewed.');
       loadPitches();
       reMe(); // an alum who pitched is signed up now
       drawAll('pitch');

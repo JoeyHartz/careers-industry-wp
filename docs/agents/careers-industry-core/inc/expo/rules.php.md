@@ -308,7 +308,7 @@ Says what the Expo page should tell a person about signing up: nothing when they
 - Id: `careers-industry-core/inc/expo/rules.php#cic_expo_attend_message`
 - Page: `/codebase/careers-industry-core/inc/expo/rules/attending/#fn-cic_expo_attend_message` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/expo/rules/attending.mdx`)
 
-Turns a refusal code about signing up or cancelling into the sentence a person reads, like "Sign-up has closed. Contact us and we’ll add you."
+Turns a refusal code about signing up or cancelling into the sentence a person reads, like "Sign-up has closed. Contact Industry Relations to be added."
 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the checks

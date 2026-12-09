@@ -303,7 +303,7 @@ function cic_expo_can_message( string $code, int $until = 0 ): string {
 		'signin'      => 'Sign in to register a table.',
 		'inactive'    => 'Your account isn’t active.',
 		'not_partner' => 'Table registration is for employers and community organizations.',
-		'no_org'      => 'Your account isn’t linked to an organization yet. Contact us and we’ll set it up.',
+		'no_org'      => 'Your account isn’t linked to an organization yet. Contact Industry Relations to link it.',
 		'closed'      => 'Table registration is closed.',
 	];
 	return $m[ $code ] ?? 'You can’t register a table.';

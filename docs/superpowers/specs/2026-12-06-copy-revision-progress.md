@@ -116,3 +116,43 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - `Survey|Required`, `Yes`, `No` and `Rating hint` are shared with the Expo survey (`SEC_KEYS['expo.survey']`); this phase changed only `Survey|Bad link`, `Eyebrow`, `Heading` and `Fix`, which only the review survey draws.
 - An old-default pin in `dev/checks.php` (Task 1 found one on the Subscribe label in the `evSubscribe` source check) is a copy to update; the voice-rule fixtures near the voice check (`'Contact Careers staff.'`, `'Date [TBA].'`) are not.
 - The full end-to-end suite takes well over an hour on one machine here; restart the environment (`npm run e2e:stop && npm run e2e:start`) before a full run, since leftover Review Events fail `22-portfolio-reviews`.
+
+## Phase 4: Illinois Design Expo
+
+- Date: 2026-12-09
+- Pull request: #72
+- Status: DONE
+
+### Shipped
+
+- The Expo page's public sections (intro, banner, the day, students, employers, stay posted) show the copy deck's wording; no "[TBA]" is left ("Date to be announced", "Venue to be announced", "Times to be announced"), and students get a "Work authorization" row about CPT and OPT.
+- The countdown's labels are sentence case ("Days", "Hours", "Minutes", "Seconds"), drawn in capitals by phase 3's `.cd span` rule.
+- The live sections and messages (status, sign-up, table registration, Sponsorship Packages, Program Pitch, Expo Survey) say "Industry Relations", start "Thanks." instead of "Thanks:", and their headings have no italic accent. The plugin's matching server messages (`expo/rules.php` closed sign-up and locked package, `expo/registrations.php` no organization, `expo/pitches.php` pitch limit and change refusal) say the same.
+- The Expo page pattern (`tools/patterns.py`, `patterns/page-expo.php`) carries the copies of the changed defaults; the Expo's own block pages (`inc/expo-pages.php`) have no `<em>` headings; the built-in Expo excerpt in `inc/pages.php` is the new intro.
+- `dev/checks.php` pins the defaults with `$ci_copy_expect( 'expo' | 'expo-live', … )` and source checks for the plugin strings and `<i>`-free headings; `dev/voice-baseline.json` holds no `Illinois Design Expo|…` key.
+- Plan: `docs/superpowers/plans/2026-12-09-copy-revision-phase-4-expo.md`.
+
+### Rulings
+
+- Ruling: the plan's Rulings 1–8 (the Times note's leading space, the three non-deck strings "Who will be at your table, up to 6.", "You’re viewing as Industry Relations." and "Waiting for review", `cic_expo_pitch_status_label()` kept for admin, the `rules.php` server copies, every `<em>` heading in `expo-pages.php`, the pattern's own sentences kept and the Work authorization row added, "How it runs" becoming "The day", and the leftovers listed there) — see the plan — as written there.
+- Ruling: the editor's section title "Sponsorship packages" (`SECTION('expo.packages', …)` in `expo-live.js`, `convert-features.php`'s list) stays — it names the section in the editor, not a visitor heading (phase 3's ruling on section titles) — cost if wrong: the editor's list says "packages" in lower case.
+- Ruling: `cic_expo_can_message( 'no_org' )` in `expo/registrations.php` takes the new "No organization" words, and the two pitch errors in `expo/pitches.php` that said "staff" name Industry Relations — server messages shown on the same screen as this phase's changed defaults (Global constraints 3 and 6; phase 3's Ruling 4) — cost if wrong: three plugin strings change ahead of a later pass.
+- Ruling: the whole-branch review ran three lens reviewers (Spec; Correctness with Security and Reliability; Standards and lean) instead of five — the change is wording only, with no new data, route or permission — cost if wrong: a security or load problem in a copy change goes unseen.
+- Ruling: the end-to-end suite ran in full locally (744 of 744, on a freshly restarted site) because the diff touches shared paths (theme assets, `tools/`, patterns); the `.min` files from `tools/build-assets.sh` were deleted after it ran — cost if wrong: none.
+
+### Parked or left over
+
+- `cic_expo_pitch_status_label( 'submitted' )` ("Waiting for staff", read by the Expo admin screen, the day report and the privacy export), `account.js`'s `REV_STATUS`, and admin comments and docs that say "staff": the admin and account-screen program.
+- The Employers page's Expo tile "Date [TBA]" and "20–35 employers" in `employers.js`: Phase 5.
+- `Illinois Design Expo|Expo invitations › Bad link` ("Open the whole link from your email…") and `Table registration › Contact button` ("Ask us to link your organization"): the deck doesn't list them; a later wording pass.
+- "Your sign-up is cancelled" in `Sign-up › Cancelled`, `Cancel confirm` and `Review kept`: constraint 5 wants "canceled" in prose, but the deck doesn't list them; for Phase 6's sweep.
+- The pattern eyebrow "Events — Illinois Design Expo" em-dash: Phase 6, with phase 2's page-head em-dash.
+- For Joey: the Expo pattern's Students and Employers ledes keep their own second sentences ("Sign up below so we know you’re coming.", "Space is limited, so register early."), so a page built from the pattern and a drawn page read differently there; `Panel invitations › Heading` says "Your invitation" while the block page says "Your invitations" (older wording).
+- Small test gaps: no check pins `tools/patterns.py`'s Expo wording (only `--check` and `27-expo-site`'s order test, which finds short headings like "The day" by first occurrence).
+
+### For the next phase
+
+- Phase 5's Employers page holds an Expo tile (`employers.js` line 15) that still says "Date [TBA]"; the Expo page now says "Date to be announced".
+- Server messages the page shows in place of its own default are copies to update with it (Global constraint 6): grep `careers-industry-core/inc/` for the old sentence too, not only the theme and tests.
+- `pages.php` also has an `expo-partners` excerpt ("Meet Illinois designers in Chicago…"); it is its own page's text, left as is.
+- The full end-to-end suite ran in 32 minutes here on a freshly restarted site (`npm run e2e:stop && npm run e2e:start`).

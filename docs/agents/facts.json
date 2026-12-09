@@ -33444,7 +33444,7 @@
    "file": "careers-industry-core/inc/expo/pitches.php",
    "name": "cic_expo_pitch_full",
    "page": "/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_full",
-   "pageHash": "c9d3b997b5",
+   "pageHash": "bd9ac979b5",
    "summary": "Reads a person's pitches at an Expo and hands back the refusal when they already have 5 waiting, or nothing.",
    "hasFacts": true,
    "calls": [
@@ -33671,7 +33671,7 @@
    "file": "careers-industry-core/inc/expo/pitches.php",
    "name": "cic_expo_pitch_update",
    "page": "/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_update",
-   "pageHash": "25f1d98779",
+   "pageHash": "a64354b829",
    "summary": "Sends a pitch again after staff asked for changes: only its owner, only in status `changes`, and only until the Expo is over, even after the Pitches close date.",
    "hasFacts": true,
    "triggers": [
@@ -35667,7 +35667,7 @@
    "file": "careers-industry-core/inc/expo/registrations.php",
    "name": "cic_expo_can_message",
    "page": "/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can_message",
-   "pageHash": "0372ef8907",
+   "pageHash": "54873d0fc1",
    "summary": "Turns a refusal code into the sentence a person sees.",
    "hasFacts": true,
    "triggers": [
@@ -38668,8 +38668,8 @@
    "file": "careers-industry-core/inc/expo/rules.php",
    "name": "cic_expo_attend_message",
    "page": "/codebase/careers-industry-core/inc/expo/rules/attending/#fn-cic_expo_attend_message",
-   "pageHash": "205c4dfca4",
-   "summary": "Turns a refusal code about signing up or cancelling into the sentence a person reads, like \"Sign-up has closed. Contact us and we’ll add you.\"",
+   "pageHash": "90e5297edc",
+   "summary": "Turns a refusal code about signing up or cancelling into the sentence a person reads, like \"Sign-up has closed. Contact Industry Relations to be added.\"",
    "hasFacts": true,
    "triggers": [
     {
@@ -39275,7 +39275,7 @@
    "file": "careers-industry-core/inc/expo/rules.php",
    "name": "cic_expo_reg_clean",
    "page": "/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_reg_clean",
-   "pageHash": "1dcc770f21",
+   "pageHash": "679138b04b",
    "summary": "Checks and cleans a Table Registration form: the package, what the organization is looking for, its disciplines, its website and its Representatives.",
    "hasFacts": true,
    "triggers": [
@@ -78256,7 +78256,7 @@
    "file": "careers-industry/assets/js/sections/expo-live.js",
    "name": "attendWhy",
    "page": "/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-attendWhy",
-   "pageHash": "ea78a8a46e",
+   "pageHash": "b4323b6ccd",
    "summary": "Gives the words for why a person can't sign up to attend: the account isn't approved, sign-up has closed, or the Expo is over.",
    "hasFacts": true,
    "calls": [
@@ -78984,7 +78984,7 @@
    "file": "careers-industry/assets/js/sections/expo-live.js",
    "name": "formHtml",
    "page": "/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-formHtml",
-   "pageHash": "9931792722",
+   "pageHash": "ae26f8699c",
    "summary": "Draws the registration form from the draft: the packages, what they are looking for, the Disciplines, the website, the logo, the Representatives and the buttons.",
    "hasFacts": true,
    "calls": [
@@ -80831,8 +80831,8 @@
    "file": "careers-industry/assets/js/sections/expo-live.js",
    "name": "pitchStatus",
    "page": "/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-pitchStatus",
-   "pageHash": "f6803c7480",
-   "summary": "Gives the words for a pitch's status: Withdrawn by you, Waiting for staff, Changes asked for, Approved or Declined.",
+   "pageHash": "25f86cf5bb",
+   "summary": "Gives the words for a pitch's status: Withdrawn by you, Waiting for review, Changes asked for, Approved or Declined.",
    "hasFacts": true,
    "calls": [
     "careers-industry/assets/js/site.js#window.CI_SITE.T",
@@ -81184,7 +81184,7 @@
    "file": "careers-industry/assets/js/sections/expo-live.js",
    "name": "regInner",
    "page": "/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-regInner",
-   "pageHash": "0b7f910840",
+   "pageHash": "d24b701590",
    "summary": "Decides what the Table registration feature shows this person, and draws it: nothing, a sign-in button, a reason they can't register, the summary, or the form.",
    "hasFacts": true,
    "calls": [
@@ -81564,7 +81564,7 @@
    "file": "careers-industry/assets/js/sections/expo-live.js",
    "name": "sendPitch",
    "page": "/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/#fn-sendPitch",
-   "pageHash": "3fa334760f",
+   "pageHash": "ec2cf24acb",
    "summary": "Sends a new pitch, or a changed one again, then shows thanks and loads the list again, or shows the server's errors.",
    "hasFacts": true,
    "triggers": [
@@ -81916,7 +81916,7 @@
    "file": "careers-industry/assets/js/sections/expo-live.js",
    "name": "statusInner",
    "page": "/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-statusInner",
-   "pageHash": "77356edcae",
+   "pageHash": "fbc570f79f",
    "summary": "Decides the one line that says where this person stands at the Expo, and the buttons for their next step.",
    "hasFacts": true,
    "calls": [
@@ -82111,7 +82111,7 @@
    "file": "careers-industry/assets/js/sections/expo-live.js",
    "name": "surveyInner",
    "page": "/codebase/careers-industry/assets/js/sections/expo-live/expo-survey/#fn-surveyInner",
-   "pageHash": "c495376cfb",
+   "pageHash": "a69ab1077e",
    "summary": "Decides what the Expo Survey feature shows: a presenter's averages, the link's error, Loading, thanks, already answered, closed, or the form.",
    "hasFacts": true,
    "calls": [
@@ -82385,7 +82385,7 @@
    "file": "careers-industry/assets/js/sections/expo-live.js",
    "name": "whenHtml",
    "page": "/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-whenHtml",
-   "pageHash": "40f21d662c",
+   "pageHash": "53ad2ca829",
    "summary": "Draws the Expo's date: its day, hours and place with a countdown, \"Date to be announced\" when there is none ahead, or the cancelled notice.",
    "hasFacts": true,
    "triggers": [
@@ -92784,7 +92784,7 @@
    "file": "careers-industry/inc/expo-pages.php",
    "name": "ci_conv_expo_landing",
    "page": "/codebase/careers-industry/inc/expo-pages/#fn-ci_conv_expo_landing",
-   "pageHash": "f9b3517f77",
+   "pageHash": "9ded3781b0",
    "summary": "Puts the Expo landing page's blocks in their order once it is converted, adds the parts it doesn't have yet, and keeps any other blocks at the end.",
    "hasFacts": true,
    "triggers": [
@@ -92993,7 +92993,7 @@
    "file": "careers-industry/inc/expo-pages.php",
    "name": "ci_expo_recap",
    "page": "/codebase/careers-industry/inc/expo-pages/#fn-ci_expo_recap",
-   "pageHash": "495ce35f5d",
+   "pageHash": "020cb481a4",
    "summary": "Writes the Recap section: last year's photos and three figures, which editors replace with their own.",
    "hasFacts": true,
    "calls": [
@@ -93016,7 +93016,7 @@
    "file": "careers-industry/inc/expo-pages.php",
    "name": "ci_page_blocks_for",
    "page": "/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for",
-   "pageHash": "bb64a1bccf",
+   "pageHash": "33b1224b50",
    "summary": "Writes the starting content of one of the Expo's five pages made from blocks: Exhibitors, Program, My Expo, For partners or For students.",
    "hasFacts": true,
    "triggers": [
@@ -94140,7 +94140,7 @@
    "file": "careers-industry/inc/pages.php",
    "name": "ci_page_defs",
    "page": "/codebase/careers-industry/inc/pages/#fn-ci_page_defs",
-   "pageHash": "d19583babf",
+   "pageHash": "7c0ff87116",
    "summary": "The list of every page the site needs, by view: its title, a short summary, the last part of its address, the page it sits under, and whether it starts as ordinary blocks.",
    "hasFacts": true,
    "triggers": [
@@ -116053,9 +116053,9 @@
   {
    "id": "expo-landing-defaults-say-tba",
    "unit": "careers-industry/inc/expo-pages.php#ci_conv_expo_landing",
-   "hash": "f9b3517f77",
+   "hash": "9ded3781b0",
    "kind": "question",
-   "status": "open",
+   "status": "fixed",
    "summary": "The landing page's default wording still says student registration and partner pricing are \"[TBA]\", while the converted landing puts the live sign-up right after the students section and the Sponsorship Packages and Table Registration right after the employers section.",
    "detail": "The defaults in `site-text.json` (and the same defaults in `expo.js`, which the converter's `expo.students` and `expo.employers` generators read through the wording keys) are \"Registration details for students are [TBA].\" and \"Pricing and registration [TBA].\", with a Request a table button that opens the contact form. `ci_conv_expo_landing` places the students section followed by the sign-up feature, and the employers section in one \"Show to\" group with the Packages feature, followed by Table Registration. Unless staff edit the wording, the page says pricing is to be announced next to the priced packages. Question for the owner: should the defaults change now that these features exist?\n\nEvidence: careers-industry/inc/site-text.json:2852, 2893; careers-industry/assets/js/sections/expo.js:29, 34, 36; careers-industry/inc/convert-sections.php:158-175; careers-industry/inc/expo-pages.php:112-113, 125-132.",
    "found": "batch 2 (Expo)"
@@ -116063,7 +116063,7 @@
   {
    "id": "expo-landing-second-copy-dropped",
    "unit": "careers-industry/inc/expo-pages.php#ci_conv_expo_landing",
-   "hash": "f9b3517f77",
+   "hash": "9ded3781b0",
    "kind": "comment-mismatch",
    "status": "open",
    "summary": "The docblock says blocks the landing doesn't place stay after it, but a second copy of one of the ten landing features is neither placed nor kept: it is dropped from the converted page.",
@@ -116073,7 +116073,7 @@
   {
    "id": "expo-live-attend-why-not-same-words",
    "unit": "careers-industry/assets/js/sections/expo-live.js#attendWhy",
-   "hash": "ea78a8a46e",
+   "hash": "b4323b6ccd",
    "kind": "comment-mismatch",
    "status": "open",
    "summary": "The comment says `attendWhy` uses the same words as the server's `cic_expo_attend_message`. It doesn't: `over` has no full stop, only three codes are covered, and no caller asks for `over`.",
@@ -116253,7 +116253,7 @@
   {
    "id": "expo-pitch-resubmit-cancelled-expo",
    "unit": "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update",
-   "hash": "25f1d98779",
+   "hash": "a64354b829",
    "kind": "question",
    "status": "open",
    "summary": "Resubmitting accepts `pitch_can`'s 'closed', which also covers an Expo that isn't Published (e.g. cancelled); the lock checks only `end_ts`, so a pitcher can resubmit to a cancelled Expo, alerting staff, who can no longer act on it.",
@@ -116273,7 +116273,7 @@
   {
    "id": "expo-pitch-update-write-unchecked",
    "unit": "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update",
-   "hash": "25f1d98779",
+   "hash": "a64354b829",
    "kind": "bug",
    "status": "fixed",
    "summary": "The `$wpdb->update` result is unchecked: a failed write returns the unchanged pitch as success, logs `expo_pitch_resubmit` and alerts staff.",
@@ -116343,7 +116343,7 @@
   {
    "id": "expo-rep-email-not-capped",
    "unit": "careers-industry-core/inc/expo/rules.php#cic_expo_reg_clean",
-   "hash": "1dcc770f21",
+   "hash": "679138b04b",
    "kind": "bug",
    "status": "fixed",
    "summary": "A Representative's email is not capped at 190 characters, but the reps table's email column is varchar(190).",
@@ -117587,7 +117587,7 @@
    "kind": "text-mismatch",
    "status": "open",
    "summary": "The Photo hero pattern's stand-in date line puts the Expo at \"Illini Union\", but CONTEXT.md says the Expo is in Chicago and that the fair at the Illini Union is the spring fair, a different thing.",
-   "detail": "The stand-in is \"Saturday, April 18, 2026 · Illini Union\" under the eyebrow \"Illinois Design Expo\". The Expo page's lede in `inc/pages.php` is \"Our Chicago employer fair…\", and the Expo page pattern's own hero says \"One day in Chicago\". Staff type over the stand-in, but a hero added and published unchanged would give the wrong venue (and a past date). The text sits in the module-level `HERO` definition; `cover` is the helper that builds it.\n\nEvidence: careers-industry/patterns/photo-hero.php:14,18; tools/patterns.py:167 (HERO), :184 (EXPO_HERO 'Spring · Chicago', 'One day in Chicago'); careers-industry/inc/pages.php:35; CONTEXT.md:229 (Distinctions: the spring fair is at the Illini Union; the Expo is in Chicago).",
+   "detail": "The stand-in is \"Saturday, April 18, 2026 · Illini Union\" under the eyebrow \"Illinois Design Expo\". The Expo page's lede in `inc/pages.php` is \"A one-day employer fair and networking event in Chicago…\", and the Expo page pattern's own hero says \"Meet design employers in Chicago\". Staff type over the stand-in, but a hero added and published unchanged would give the wrong venue (and a past date). The text sits in the module-level `HERO` definition; `cover` is the helper that builds it.\n\nEvidence: careers-industry/patterns/photo-hero.php:14,18; tools/patterns.py:167 (HERO), :184 (EXPO_HERO 'Spring · Chicago', 'Meet design employers in Chicago'); careers-industry/inc/pages.php:35; CONTEXT.md:229 (Distinctions: the spring fair is at the Illini Union; the Expo is in Chicago).",
    "found": "batch 7 (theme styles, data, templates and patterns)"
   },
   {

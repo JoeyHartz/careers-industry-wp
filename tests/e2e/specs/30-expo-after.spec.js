@@ -958,7 +958,7 @@ test('on My Expo, the student’s link shows the Expo Survey and not My Expo; an
   await expect(sv.locator('form')).toHaveCount(0);
   // a changed signature: the bad-link line
   await p.goto(withQuery(LINK, { survey: String(st.id), sig: st.sig.replace(/^./, (c) => (c === 'a' ? 'b' : 'a')) }));
-  await expect(sv.locator('.err')).toHaveText('This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help.');
+  await expect(sv.locator('.err')).toHaveText('This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations.');
   await expect(p.locator('.expo-my-box')).toBeHidden();
   expect(errs).toEqual([]);
 });

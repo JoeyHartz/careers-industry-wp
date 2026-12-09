@@ -289,7 +289,7 @@ It is read only this once. Once the link has been loaded, [`dropAfterFromUrl`](#
 **Related.** Uses [`loadRates`](#fn-loadRates), [`sub`](#fn-sub), [`fmtLabel`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-fmtLabel) and shared helpers. Called by [`surveyInner`](#fn-surveyInner).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/expo-live.js" name="surveyInner" hash="c495376cfb">
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="surveyInner" hash="a69ab1077e">
 <Summary>Decides what the Expo Survey feature shows: a presenter's averages, the link's error, Loading, thanks, already answered, closed, or the form.</Summary>
 
 **When it runs.** When the feature is drawn ([`surveyBox`](#fn-surveyBox)) and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-sv-box`.
@@ -300,7 +300,7 @@ It is read only this once. Once the link has been loaded, [`dropAfterFromUrl`](#
   <Step lines="1-2">Nothing in the editor or with no address for the REST API.</Step>
   <Step lines="3">No survey link: nothing on an opt-out link, otherwise the averages.</Step>
   <Step lines="4">It starts loading the survey.</Step>
-  <Step lines="5">A bad link: "This survey link doesn't work. Open the whole link from your email, or ask Careers staff for help."</Step>
+  <Step lines="5">A bad link: "This survey link doesn't work. Open the full link from your email again. If it still doesn't work, contact Industry Relations."</Step>
   <Step lines="6">Any other error: the server's message.</Step>
   <Step lines="7-8">Until the server answers: "Loading…".</Step>
   <Step lines="9">Right after sending: "Thank you. Your answers are in."</Step>

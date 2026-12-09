@@ -1268,7 +1268,7 @@ Draws the pitch form from the draft: format, title, description, audience, lengt
 - Id: `careers-industry/assets/js/sections/expo-live.js#pitchStatus`
 - Page: `/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-pitchStatus` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/sections/expo-live/program-pitch.mdx`)
 
-Gives the words for a pitch's status: Withdrawn by you, Waiting for staff, Changes asked for, Approved or Declined.
+Gives the words for a pitch's status: Withdrawn by you, Waiting for review, Changes asked for, Approved or Declined.
 
 - Calls:
   - `careers-industry/assets/js/site.js#window.CI_SITE.T`

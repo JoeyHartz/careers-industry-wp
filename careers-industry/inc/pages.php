@@ -32,7 +32,7 @@ function ci_page_defs() {
 		'account'         => [ 'Your Account', 'Your saved jobs, applications, events and profile, in one place.', 'account', '' ],
 		'signin'          => [ 'Sign In', 'Students and faculty sign in with their Illinois NetID.', 'sign-in', '' ],
 		'join'            => [ 'Create an Account', 'Accounts for employer partners, community partners and School of Art & Design alumni.', 'join', '' ],
-		'expo'            => [ 'Illinois Design Expo', 'Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.', 'illinois-design-expo', 'events' ],
+		'expo'            => [ 'Illinois Design Expo', 'A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening.', 'illinois-design-expo', 'events' ],
 		// the Expo's own pages (1.43.0): block pages from the start, kept from year to year
 		'expo-exhibitors' => [ 'Exhibitors', 'The studios, companies and organizations with a table at this year’s Illinois Design Expo, and what each is looking for.', 'exhibitors', 'expo', 'blocks' ],
 		// the Program (1.44.0)

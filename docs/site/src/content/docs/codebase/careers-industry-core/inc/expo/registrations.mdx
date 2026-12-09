@@ -354,7 +354,7 @@ Everything else is a function, run when other code calls it. One of them fires a
 **Related.** Uses [`cic_expo_locked`](#fn-cic_expo_locked), [`cic_expo_can`](#fn-cic_expo_can), [`cic_expo_reg_for_org`](#fn-cic_expo_reg_for_org), [`cic_expo_reps_save`](#fn-cic_expo_reps_save), [`cic_expo_reg_get`](#fn-cic_expo_reg_get), and `cic_expo_mail` and `cic_expo_alert` in [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_mail).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_can_message" hash="0372ef8907">
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_can_message" hash="54873d0fc1">
 <Summary>Turns a refusal code into the sentence a person sees.</Summary>
 
 **When it runs.** In [`cic_expo_reg_create`](#fn-cic_expo_reg_create) when registering is refused, in `cic_expo_rest_my_reg` in `rest.php` before the partner changes or withdraws, and in the logo upload route `POST /ci/v1/expo/registration/logo`.
@@ -363,7 +363,7 @@ Everything else is a function, run when other code calls it. One of them fires a
 
 <Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_can_message">
   <Step lines="1-6">`early`: with a date, "Until April 1, only organizations we invited can register. Everyone can register from then." `wp_date( 'F j', … )` writes the month and day, in Chicago's <Term k="time-zone">time zone</Term> from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Without one, a shorter sentence.</Step>
-  <Step lines="7-13">A sentence for each code from [`cic_expo_can`](#fn-cic_expo_can), like "Your account isn’t linked to an organization yet. Contact us and we’ll set it up." for `no_org`.</Step>
+  <Step lines="7-13">A sentence for each code from [`cic_expo_can`](#fn-cic_expo_can), like "Your account isn’t linked to an organization yet. Contact Industry Relations to link it." for `no_org`.</Step>
   <Step lines="14-15">An unknown code gets "You can’t register a table."</Step>
 </Walkthrough>
 
@@ -386,7 +386,7 @@ Everything else is a function, run when other code calls it. One of them fires a
   <Step lines="11-18">Under the lock, the registration is read again.</Step>
   <Step lines="19-22">Its status must be one in `CIC_EXPO_EDITABLE`, and [`cic_expo_open_for_changes`](#fn-cic_expo_open_for_changes) must say yes, or 409, "This registration can’t be changed now."</Step>
   <Step lines="23-33">`array_merge` lays the fields sent over what is stored, so a field not sent keeps its value.</Step>
-  <Step lines="34-37">The form is checked like a new one, with the registration as it was: a confirmed one may not change its package ("To change your package, contact us.").</Step>
+  <Step lines="34-37">The form is checked like a new one, with the registration as it was: a confirmed one may not change its package ("To change your Sponsorship Package, contact Industry Relations.").</Step>
   <Step lines="38-40">The row is written, and a failed write is an error.</Step>
   <Step lines="41-45">The Representatives, and the organization's website, are saved as in [`cic_expo_reg_create`](#fn-cic_expo_reg_create).</Step>
   <Step lines="46-48">The saved registration goes back, and the lock is let go.</Step>

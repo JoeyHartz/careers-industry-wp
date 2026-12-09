@@ -86,7 +86,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
 
 <Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_expo_feature_split">
   <Step lines="1">The name and its three arguments.</Step>
-  <Step lines="2">It asks `$w` for two pieces of wording, like `Illinois Design Expo|Exhibitors › Eyebrow` and `… › Heading`, in their `'html'` form (with the few tags the site allows, like `<em>`). `ci_b_split` puts them on the left and the feature on the right.</Step>
+  <Step lines="2">It asks `$w` for two pieces of wording, like `Illinois Design Expo|Exhibitors › Eyebrow` and `… › Heading`, in their `'html'` form (with the few tags the site allows). `ci_b_split` puts them on the left and the feature on the right.</Step>
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
@@ -151,7 +151,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
 **Related.** Called by [`ci_expo_recap`](#fn-ci_expo_recap) and [`ci_page_blocks_for`](#fn-ci_page_blocks_for).
 </Function>
 
-<Function file="careers-industry/inc/expo-pages.php" name="ci_expo_recap" hash="495ce35f5d">
+<Function file="careers-industry/inc/expo-pages.php" name="ci_expo_recap" hash="020cb481a4">
 <Summary>Writes the Recap section: last year's photos and three figures, which editors replace with their own.</Summary>
 
 **When it runs.** Once in [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing), near the end of the landing page.
@@ -160,7 +160,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
 
 <Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_expo_recap">
   <Step lines="1-3">The name, and the start of a group of blocks.</Step>
-  <Step lines="4-5">An eyebrow, "Recap", and a heading, "Last year in <em>photos</em>".</Step>
+  <Step lines="4-5">An eyebrow, "Recap", and a heading, "Last year in photos".</Step>
   <Step lines="6">A gallery of six placeholder photos in the style `mosaic`, each with a description from [`ci_expo_alts`](#fn-ci_expo_alts).</Step>
   <Step lines="7">Three columns, each holding one figure from [`ci_expo_fact`](#fn-ci_expo_fact): 20–35 Exhibitors, ID + GD students, and 1 day in Chicago.</Step>
   <Step lines="8-12">The group is a `section`, as wide as the page's sections (`wide`).</Step>
@@ -171,7 +171,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
 **Related.** Uses [`ci_expo_alts`](#fn-ci_expo_alts), [`ci_expo_fact`](#fn-ci_expo_fact), `ci_b_gallery` in [`inc/convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/), and `ci_b_group`, `ci_b_p`, `ci_b_h` and `ci_b_cols` in `inc/convert.php`.
 </Function>
 
-<Function file="careers-industry/inc/expo-pages.php" name="ci_conv_expo_landing" hash="f9b3517f77">
+<Function file="careers-industry/inc/expo-pages.php" name="ci_conv_expo_landing" hash="9ded3781b0">
 <Summary>Puts the Expo landing page's blocks in their order once it is converted, adds the parts it doesn't have yet, and keeps any other blocks at the end.</Summary>
 
 **When it runs.** In `ci_conv_page` in `inc/convert.php`, for the page whose view is `expo`, once at least one of its sections has turned into blocks. That happens when staff open Appearance › Convert pages (its list works out what each page would become), preview a page there, or convert it.
@@ -208,7 +208,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
 **Related.** Uses [`ci_b_show_to`](#fn-ci_b_show_to), [`ci_expo_menu_block`](#fn-ci_expo_menu_block), [`ci_expo_feature_split`](#fn-ci_expo_feature_split), [`ci_expo_recap`](#fn-ci_expo_recap), [`ci_expo_faq`](#fn-ci_expo_faq) and `ci_b_feature` in `inc/convert-features.php`. Called by `ci_conv_page` in `inc/convert.php`. The six sections it places are drawn by [`expo.js`](/codebase/careers-industry/assets/js/sections/expo/) before conversion.
 </Function>
 
-<Function file="careers-industry/inc/expo-pages.php" name="ci_page_blocks_for" hash="bb64a1bccf">
+<Function file="careers-industry/inc/expo-pages.php" name="ci_page_blocks_for" hash="33b1224b50">
 <Summary>Writes the starting content of one of the Expo's five pages made from blocks: Exhibitors, Program, My Expo, For partners or For students.</Summary>
 
 **When it runs.** In `ci_create_pages` in `inc/pages.php`, for each page it makes whose entry in `ci_page_defs` ends in `'blocks'`. `ci_create_pages` runs at the action `after_switch_theme`, when the theme is switched on, and at `init` after a theme update when a page is missing. It never writes over a page that exists.

@@ -13,7 +13,7 @@
 <div class="wp-block-group alignwide"><!-- wp:ci/breadcrumbs /--><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Events — Illinois Design Expo</p>
 <!-- /wp:paragraph --><!-- wp:post-title {"level":1} /--><!-- wp:paragraph {"className":"is-style-lede"} -->
-<p class="is-style-lede">Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.</p>
+<p class="is-style-lede">A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening.</p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->
 
@@ -21,7 +21,7 @@
 <div class="wp-block-cover alignfull is-style-photo-hero"><span aria-hidden="true" class="wp-block-cover__background has-background-dim-70 has-background-dim"></span><img class="wp-block-cover__image-background" alt="" src="<?php echo esc_url( get_theme_file_uri( 'assets/patterns/placeholder.svg' ) ); ?>" data-object-fit="cover"/><div class="wp-block-cover__inner-container"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Spring · Chicago</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-display"} -->
-<h2 class="wp-block-heading is-style-display">One day in Chicago. Every door.</h2>
+<h2 class="wp-block-heading is-style-display">Meet design employers in Chicago</h2>
 <!-- /wp:heading --><!-- wp:columns -->
 <div class="wp-block-columns"><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:ci/section {"s":"expo.when","c":true} /--></div>
@@ -83,7 +83,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">The day</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">How it runs</h2>
+<h2 class="wp-block-heading is-style-aside">The day</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:list {"ordered":true,"className":"is-style-steps"} -->
@@ -120,16 +120,18 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Students</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Come ready</h2>
+<h2 class="wp-block-heading is-style-aside">Prepare for the Expo</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-lede"} -->
-<p class="is-style-lede">Bring a portfolio you’re proud of and a resume that fits on one page. Sign up below so we know you’re coming.</p>
+<p class="is-style-lede">Bring your portfolio and a one-page resume. Sign up below so we know you’re coming.</p>
 <!-- /wp:paragraph --><!-- wp:list {"className":"is-style-rows"} -->
 <ul class="wp-block-list is-style-rows"><!-- wp:list-item -->
 <li><strong>Portfolio</strong> Tighten it with the guide for your program.</li>
 <!-- /wp:list-item --><!-- wp:list-item -->
 <li><strong>Feedback first</strong> Get a review before the Expo.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li><strong>Work authorization</strong> International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position.</li>
 <!-- /wp:list-item --></ul>
 <!-- /wp:list --><!-- wp:buttons -->
 <div class="wp-block-buttons"><!-- wp:button {"className":"is-style-hot"} -->
@@ -150,16 +152,18 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Students</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Come ready</h2>
+<h2 class="wp-block-heading is-style-aside">Prepare for the Expo</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-lede"} -->
-<p class="is-style-lede">Bring a portfolio you’re proud of and a resume that fits on one page. Sign up below so we know you’re coming.</p>
+<p class="is-style-lede">Bring your portfolio and a one-page resume. Sign up below so we know you’re coming.</p>
 <!-- /wp:paragraph --><!-- wp:list {"className":"is-style-rows"} -->
 <ul class="wp-block-list is-style-rows"><!-- wp:list-item -->
 <li><strong>Portfolio</strong> Tighten it with the guide for your program.</li>
 <!-- /wp:list-item --><!-- wp:list-item -->
 <li><strong>Feedback first</strong> Get a review before the Expo.</li>
+<!-- /wp:list-item --><!-- wp:list-item -->
+<li><strong>Work authorization</strong> International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position.</li>
 <!-- /wp:list-item --></ul>
 <!-- /wp:list --><!-- wp:buttons -->
 <div class="wp-block-buttons"><!-- wp:button {"className":"is-style-hot"} -->
@@ -177,7 +181,7 @@
 <div class="wp-block-group alignwide is-style-section"><!-- wp:columns {"align":"wide","className":"is-style-split"} -->
 <div class="wp-block-columns alignwide is-style-split"><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
-<p class="is-style-eyebrow">Come along</p>
+<p class="is-style-eyebrow">Attend</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
 <h2 class="wp-block-heading is-style-aside">Sign up to attend</h2>
 <!-- /wp:heading --></div>
@@ -194,14 +198,14 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Employers</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Meet Illinois designers</h2>
+<h2 class="wp-block-heading is-style-aside">Meet Illinois design students</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-lede"} -->
 <p class="is-style-lede">Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited, so register early.</p>
 <!-- /wp:paragraph --><!-- wp:list {"className":"is-style-rows"} -->
 <ul class="wp-block-list is-style-rows"><!-- wp:list-item -->
-<li><strong>Recruit</strong> Meet Industrial Design and Graphic Design students in one place.</li>
+<li><strong>Recruit</strong> Meet Industrial Design and Graphic Design students and recent graduates in one day, through one contact.</li>
 <!-- /wp:list-item --><!-- wp:list-item -->
 <li><strong>Review</strong> Join the portfolio reviews and see work first-hand.</li>
 <!-- /wp:list-item --><!-- wp:list-item -->
@@ -216,7 +220,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Packages</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Sponsorship packages</h2>
+<h2 class="wp-block-heading is-style-aside">Sponsorship Packages</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:ci/section {"s":"expo.packages","c":true} /--></div>
@@ -232,14 +236,14 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Employers</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Meet Illinois designers</h2>
+<h2 class="wp-block-heading is-style-aside">Meet Illinois design students</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-lede"} -->
 <p class="is-style-lede">Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited, so register early.</p>
 <!-- /wp:paragraph --><!-- wp:list {"className":"is-style-rows"} -->
 <ul class="wp-block-list is-style-rows"><!-- wp:list-item -->
-<li><strong>Recruit</strong> Meet Industrial Design and Graphic Design students in one place.</li>
+<li><strong>Recruit</strong> Meet Industrial Design and Graphic Design students and recent graduates in one day, through one contact.</li>
 <!-- /wp:list-item --><!-- wp:list-item -->
 <li><strong>Review</strong> Join the portfolio reviews and see work first-hand.</li>
 <!-- /wp:list-item --><!-- wp:list-item -->
@@ -254,7 +258,7 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Packages</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Sponsorship packages</h2>
+<h2 class="wp-block-heading is-style-aside">Sponsorship Packages</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:ci/section {"s":"expo.packages","c":true} /--></div>
@@ -377,11 +381,11 @@
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
 <p class="is-style-eyebrow">Stay posted</p>
 <!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Save the season</h2>
+<h2 class="wp-block-heading is-style-aside">Get updates</h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column --><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-lede"} -->
-<p class="is-style-lede">The date and venue are announced here first. Questions in the meantime? Industry Relations replies within three business days.</p>
+<p class="is-style-lede">The date and venue will be announced on this page first. For questions, contact Industry Relations. We reply within three business days.</p>
 <!-- /wp:paragraph --><!-- wp:buttons -->
 <div class="wp-block-buttons"><!-- wp:button {"className":"is-style-solid"} -->
 <div class="wp-block-button is-style-solid"><a class="wp-block-button__link wp-element-button" href="/contact/?interest=Career%20fair">Ask about the Expo</a></div>

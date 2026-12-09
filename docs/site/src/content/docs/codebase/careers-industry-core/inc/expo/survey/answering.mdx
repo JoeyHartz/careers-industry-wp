@@ -117,7 +117,7 @@ Read [Sending](/codebase/careers-industry-core/inc/expo/survey/sending/) first: 
   <Step lines="5-6">Otherwise `cic_expo_survey_bad`, 403.</Step>
 </Walkthrough>
 
-**If you changed this.** The words of the 429 reach the person: `expo-live.js` shows the message it is given. The 403's words don't. For `cic_expo_survey_bad`, the survey page shows its own sentence, "This survey link doesn't work. Open the whole link from your email, or ask Careers staff for help.", so a new 403 sentence would be read only by someone calling the address directly. Changing the code `cic_expo_survey_bad` would break that check.
+**If you changed this.** The words of the 429 reach the person: `expo-live.js` shows the message it is given. The 403's words don't. For `cic_expo_survey_bad`, the survey page shows its own sentence, "This survey link doesn't work. Open the full link from your email again. If it still doesn't work, contact Industry Relations.", so a new 403 sentence would be read only by someone calling the address directly. Changing the code `cic_expo_survey_bad` would break that check.
 
 **Related.** Called by [`cic_expo_survey_find`](#fn-cic_expo_survey_find) and [`cic_expo_survey_save`](#fn-cic_expo_survey_save).
 </Function>

@@ -130,7 +130,7 @@ test('a partner withdraws a pending registration on the page and registers again
   await expect(box.locator('[type=submit]')).toHaveText(/Register our table/);
   await box.locator('[type=submit]').click();
   await expect(box.locator('.expo-sum .expo-chip').first()).toHaveText('Pending');
-  await expect(box.locator('.expo-saved')).toContainText('we got your registration');
+  await expect(box.locator('.expo-saved')).toContainText('We received your registration');
   await expect(box.locator('[data-action="expo-withdraw"]')).toHaveCount(1);
   expect(errs).toEqual([]);
 });
@@ -157,7 +157,7 @@ test('a confirmed registration whose package is no longer offered still saves, k
     const held = box.locator('input[name="package_id"][value="' + PK.table + '"]');
     await expect(held).toBeChecked();
     await expect(held).toBeDisabled();
-    await expect(box.locator('.expo-pkg-locked')).toContainText('To change your package, contact us.');
+    await expect(box.locator('.expo-pkg-locked')).toContainText('To change your Sponsorship Package, contact Industry Relations.');
     await box.locator('#expo-looking').fill('Industrial design interns, and a co-op');
     await box.locator('[type=submit]').click();
     await expect(box.locator('.expo-saved')).toHaveText('Saved.');

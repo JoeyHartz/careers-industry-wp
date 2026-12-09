@@ -159,7 +159,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
 **Related.** Called by [`signupInner`](#fn-signupInner) and [`signupBox`](#fn-signupBox).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/expo-live.js" name="attendWhy" hash="ea78a8a46e">
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="attendWhy" hash="b4323b6ccd">
 <Summary>Gives the words for why a person can't sign up to attend: the account isn't approved, sign-up has closed, or the Expo is over.</Summary>
 
 **When it runs.** In the status and sign-up features, for the codes `closed` and `inactive`.
@@ -226,7 +226,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
 **Related.** Called by [`statusInner`](#fn-statusInner). [`reviewLinks`](/codebase/careers-industry/assets/js/sections/expo-live/opt-out-and-review-band/#fn-reviewLinks) points another button at the same address.
 </Function>
 
-<Function file="careers-industry/assets/js/sections/expo-live.js" name="statusInner" hash="77356edcae">
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="statusInner" hash="fbc570f79f">
 <Summary>Decides the one line that says where this person stands at the Expo, and the buttons for their next step.</Summary>
 
 **When it runs.** When the feature is drawn ([`statusBox`](#fn-statusBox)) and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-st-box`.
@@ -237,7 +237,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
   <Step lines="1-3">No Expo: nothing.</Step>
   <Step lines="4-5">[Cancelled](/domain-words/#cancelled): the cancelled notice. Past: "This Expo is over".</Step>
   <Step lines="6">Signed out, or in the editor: "Sign in to sign up or register a table" and a Sign in button.</Step>
-  <Step lines="7-10">Staff: "You're viewing as staff." and, when `/expo/me` sent its address (`admin`), Manage the Expo.</Step>
+  <Step lines="7-10">Staff: "You're viewing as Industry Relations." and, when `/expo/me` sent its address (`admin`), Manage the Expo.</Step>
   <Step lines="11">Still waiting for `/expo/me`: nothing yet, or a message when it failed.</Step>
   <Step lines="12">`r`: the organization's registration, unless it was withdrawn or declined.</Step>
   <Step lines="13">Signed up to attend: "You're signed up" and [`reviewButton`](#fn-reviewButton).</Step>

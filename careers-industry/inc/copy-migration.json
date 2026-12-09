@@ -791,6 +791,450 @@
         ]
       ]
     },
+    "Illinois Design Expo|At a glance": {
+      "new": [
+        [
+          "When",
+          "Spring 2027",
+          "Date to be announced"
+        ],
+        [
+          "Where",
+          "Chicago",
+          "Venue to be announced"
+        ],
+        [
+          "Employers",
+          "20–35",
+          "Studios, brands and companies"
+        ],
+        [
+          "Students",
+          "ID + GD",
+          "Industrial Design and Graphic Design"
+        ]
+      ],
+      "old": [
+        [
+          "When",
+          "Spring 2027",
+          "Date [TBA]"
+        ],
+        [
+          "Where",
+          "Chicago",
+          "Venue [TBA]"
+        ],
+        [
+          "Employers",
+          "20–35",
+          "Studios, brands and companies"
+        ],
+        [
+          "Students",
+          "ID + GD",
+          "Industrial Design and Graphic Design"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Attending students › Heading": {
+      "new": "Who’s attending",
+      "old": "Who’s <i>attending</i>",
+      "text": [
+        [
+          "Who’s <i>attending</i>",
+          "Who’s attending"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Banner › Headline": {
+      "new": "Meet design employers in Chicago",
+      "old": "One day in Chicago. <i>Every door.</i>",
+      "text": [
+        [
+          "One day in Chicago. <i>Every door.</i>",
+          "Meet design employers in Chicago"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Date › Days": {
+      "new": "Days",
+      "old": "DAYS"
+    },
+    "Illinois Design Expo|Date › Heading": {
+      "new": "Save the date",
+      "old": "Save the <i>date</i>",
+      "text": [
+        [
+          "Save the <i>date</i>",
+          "Save the date"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Date › Hours": {
+      "new": "Hours",
+      "old": "HOURS"
+    },
+    "Illinois Design Expo|Date › Minutes": {
+      "new": "Minutes",
+      "old": "MINUTES"
+    },
+    "Illinois Design Expo|Date › Seconds": {
+      "new": "Seconds",
+      "old": "SECONDS"
+    },
+    "Illinois Design Expo|Employers › Details": {
+      "new": [
+        [
+          "Recruit",
+          "Meet Industrial Design and Graphic Design students and recent graduates in one day, through one contact."
+        ],
+        [
+          "Review",
+          "Join the portfolio reviews and see work first-hand."
+        ],
+        [
+          "Connect",
+          "Stay for the evening reception with students and alumni."
+        ]
+      ],
+      "old": [
+        [
+          "Recruit",
+          "Meet Industrial Design and Graphic Design students in one place."
+        ],
+        [
+          "Review",
+          "Join the portfolio reviews and see work first-hand."
+        ],
+        [
+          "Connect",
+          "Stay for the evening reception with students and alumni."
+        ]
+      ],
+      "text": [
+        [
+          "Meet Industrial Design and Graphic Design students in one place.",
+          "Meet Industrial Design and Graphic Design students and recent graduates in one day, through one contact."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Employers › Heading": {
+      "new": "Meet Illinois design students",
+      "old": "Meet Illinois <i>designers</i>",
+      "text": [
+        [
+          "Meet Illinois <i>designers</i>",
+          "Meet Illinois design students"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Employers › Text": {
+      "new": "Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited to 20 to 35 employers. Sponsorship Packages and registration open on this page.",
+      "old": "Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited to 20–35 employers. Pricing and registration [TBA].",
+      "text": [
+        [
+          "Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited to 20–35 employers. Pricing and registration [TBA].",
+          "Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited to 20 to 35 employers. Sponsorship Packages and registration open on this page."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Exhibitors › Heading": {
+      "new": "Who’s coming",
+      "old": "Who’s <i>coming</i>"
+    },
+    "Illinois Design Expo|Expo Survey › Bad link": {
+      "new": "This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations.",
+      "old": "This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help."
+    },
+    "Illinois Design Expo|Expo Survey › Heading": {
+      "new": "How did the Expo go?",
+      "old": "How did the <i>Expo</i> go?",
+      "text": [
+        [
+          "How did the <i>Expo</i> go?",
+          "How did the Expo go?"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Expo invitations › Heading": {
+      "new": "Future Expos",
+      "old": "Future <i>Expos</i>"
+    },
+    "Illinois Design Expo|How it runs › Heading": {
+      "new": "The day",
+      "old": "How it <i>runs</i>"
+    },
+    "Illinois Design Expo|How it runs › Times note": {
+      "new": " · Times to be announced",
+      "old": " · Times [TBA]"
+    },
+    "Illinois Design Expo|Intro": {
+      "new": "A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening.",
+      "old": "Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.",
+      "text": [
+        [
+          "Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.",
+          "A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening."
+        ]
+      ]
+    },
+    "Illinois Design Expo|My Expo › Heading": {
+      "new": "Your day",
+      "old": "Your <i>day</i>"
+    },
+    "Illinois Design Expo|Packages › Heading": {
+      "new": "Sponsorship Packages",
+      "old": "Sponsorship <i>packages</i>",
+      "text": [
+        [
+          "Sponsorship <i>packages</i>",
+          "Sponsorship Packages"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Panel invitations › Heading": {
+      "new": "Your invitation",
+      "old": "Your <i>invitation</i>",
+      "text": [
+        [
+          "Your <i>invitation</i>",
+          "Your invitation"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Program Pitch › Heading": {
+      "new": "Pitch a workshop or talk",
+      "old": "Pitch a <i>workshop or talk</i>",
+      "text": [
+        [
+          "Pitch a <i>workshop or talk</i>",
+          "Pitch a workshop or talk"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Program Pitch › Received": {
+      "new": "Thanks. We received your pitch and emailed you a copy. Industry Relations will contact you once it’s reviewed.",
+      "old": "Thanks: we got your pitch and emailed you a copy. We’ll be in touch once staff have looked at it.",
+      "text": [
+        [
+          "Thanks: we got your pitch and emailed you a copy. We’ll be in touch once staff have looked at it.",
+          "Thanks. We received your pitch and emailed you a copy. Industry Relations will contact you once it’s reviewed."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Program Pitch › Resent": {
+      "new": "Thanks. Your updated pitch has been sent for review.",
+      "old": "Thanks: your changed pitch is with staff again.",
+      "text": [
+        [
+          "Thanks: your changed pitch is with staff again.",
+          "Thanks. Your updated pitch has been sent for review."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Program Pitch › Status, submitted": {
+      "new": "Waiting for review",
+      "old": "Waiting for staff"
+    },
+    "Illinois Design Expo|Program › Heading": {
+      "new": "Workshops, talks and panels",
+      "old": "Workshops, talks and <i>panels</i>",
+      "text": [
+        [
+          "Workshops, talks and <i>panels</i>",
+          "Workshops, talks and panels"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Sign-up › Closed": {
+      "new": "Sign-up has closed. Contact Industry Relations to be added.",
+      "old": "Sign-up has closed. Contact us and we’ll add you.",
+      "text": [
+        [
+          "Sign-up has closed. Contact us and we’ll add you.",
+          "Sign-up has closed. Contact Industry Relations to be added."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Sign-up › Eyebrow": {
+      "new": "Attend",
+      "old": "Come along"
+    },
+    "Illinois Design Expo|Sign-up › Heading": {
+      "new": "Sign up to attend",
+      "old": "Sign up to <i>attend</i>",
+      "text": [
+        [
+          "Sign up to <i>attend</i>",
+          "Sign up to attend"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Sign-up › Review kept, end": {
+      "new": "is still booked. Contact Industry Relations to cancel it.",
+      "old": "is still booked. Please write to Industry Relations to cancel it.",
+      "text": [
+        [
+          "is still booked. Please write to Industry Relations to cancel it.",
+          "is still booked. Contact Industry Relations to cancel it."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Status › Heading": {
+      "new": "Your status",
+      "old": "Where you <i>stand</i>",
+      "text": [
+        [
+          "Where you <i>stand</i>",
+          "Your status"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Status › Staff": {
+      "new": "You’re viewing as Industry Relations.",
+      "old": "You’re viewing as staff.",
+      "text": [
+        [
+          "You’re viewing as staff.",
+          "You’re viewing as Industry Relations."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Stay posted › Heading": {
+      "new": "Get updates",
+      "old": "Save the <i>season</i>",
+      "text": [
+        [
+          "Save the <i>season</i>",
+          "Get updates"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Stay posted › Text": {
+      "new": "The date and venue will be announced on this page first. For questions, contact Industry Relations. We reply within three business days.",
+      "old": "The date and venue will be announced here first. Questions in the meantime? Industry Relations replies within three business days.",
+      "text": [
+        [
+          "The date and venue will be announced here first. Questions in the meantime? Industry Relations replies within three business days.",
+          "The date and venue will be announced on this page first. For questions, contact Industry Relations. We reply within three business days."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Students › Details": {
+      "new": [
+        [
+          "Portfolio",
+          "Tighten it with the guide for your program. <a class=\"link\" href=\"#portfolio\">Portfolio</a>"
+        ],
+        [
+          "Feedback first",
+          "Get a review before the Expo. <a class=\"link\" href=\"#reviews\">Portfolio Reviews</a>"
+        ],
+        [
+          "Getting there",
+          "Travel details will be posted here."
+        ],
+        [
+          "Work authorization",
+          "International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position."
+        ]
+      ],
+      "old": [
+        [
+          "Portfolio",
+          "Tighten it with the guide for your program. <a class=\"link\" href=\"#portfolio\">Portfolio</a>"
+        ],
+        [
+          "Feedback first",
+          "Get a review before the Expo. <a class=\"link\" href=\"#reviews\">Portfolio Reviews</a>"
+        ],
+        [
+          "Getting there",
+          "Travel details [TBA]."
+        ]
+      ],
+      "text": [
+        [
+          "Travel details [TBA].",
+          "Travel details will be posted here."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Students › Heading": {
+      "new": "Prepare for the Expo",
+      "old": "Come <i>ready</i>"
+    },
+    "Illinois Design Expo|Students › Text": {
+      "new": "Bring your portfolio and a one-page resume. Student sign-up opens on this page once the date is set.",
+      "old": "Bring a portfolio you’re proud of and a resume that fits on one page. Registration details for students are [TBA].",
+      "text": [
+        [
+          "Bring a portfolio you’re proud of and a resume that fits on one page. Registration details for students are [TBA].",
+          "Bring your portfolio and a one-page resume. Student sign-up opens on this page once the date is set."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Table registration › Heading": {
+      "new": "Register a table",
+      "old": "Register a <i>table</i>",
+      "text": [
+        [
+          "Register a <i>table</i>",
+          "Register a table"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Table registration › Inactive account": {
+      "new": "Your account isn’t active. If you think this is a mistake, contact Industry Relations.",
+      "old": "Your account isn’t active. Contact Careers staff if that’s a surprise.",
+      "text": [
+        [
+          "Your account isn’t active. Contact Careers staff if that’s a surprise.",
+          "Your account isn’t active. If you think this is a mistake, contact Industry Relations."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Table registration › No organization": {
+      "new": "Your account isn’t linked to an organization yet. Contact Industry Relations to link it.",
+      "old": "Your account isn’t linked to an organization yet. Ask us and we’ll set it up.",
+      "text": [
+        [
+          "Your account isn’t linked to an organization yet. Ask us and we’ll set it up.",
+          "Your account isn’t linked to an organization yet. Contact Industry Relations to link it."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Table registration › Package locked": {
+      "new": "To change your Sponsorship Package, contact Industry Relations.",
+      "old": "To change your package, contact us.",
+      "text": [
+        [
+          "To change your package, contact us.",
+          "To change your Sponsorship Package, contact Industry Relations."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Table registration › Received": {
+      "new": "Thanks. We received your registration and emailed you a copy. Industry Relations will contact you once it’s reviewed.",
+      "old": "Thanks: we got your registration and emailed you a copy. We’ll be in touch once staff have looked at it.",
+      "text": [
+        [
+          "Thanks: we got your registration and emailed you a copy. We’ll be in touch once staff have looked at it.",
+          "Thanks. We received your registration and emailed you a copy. Industry Relations will contact you once it’s reviewed."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Table registration › Representatives hint": {
+      "new": "Who will be at your table, up to 6.",
+      "old": "Who will staff your table, up to 6.",
+      "text": [
+        [
+          "Who will staff your table, up to 6.",
+          "Who will be at your table, up to 6."
+        ]
+      ]
+    },
     "Internship credit|At a glance › Facts": {
       "new": [
         {

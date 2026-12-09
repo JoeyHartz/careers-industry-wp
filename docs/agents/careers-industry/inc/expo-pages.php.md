@@ -162,11 +162,6 @@ Known quirks:
   In the sorting loop, `$feat[ $f ] = $feat[ $f ] ?? $html;` keeps only the first copy of a landing feature; later copies don't reach `$rest`. A second copy of a landing section, by contrast, falls through to `$rest` and is kept at the end. An editor who placed a feature twice (for example `expo.signup` in two places) loses one on conversion.
 
   Evidence: careers-industry/inc/expo-pages.php:76-79, 87-93.
-- **question, open** (`expo-landing-defaults-say-tba`, found batch 2 (Expo)): The landing page's default wording still says student registration and partner pricing are "[TBA]", while the converted landing puts the live sign-up right after the students section and the Sponsorship Packages and Table Registration right after the employers section.
-
-  The defaults in `site-text.json` (and the same defaults in `expo.js`, which the converter's `expo.students` and `expo.employers` generators read through the wording keys) are "Registration details for students are [TBA]." and "Pricing and registration [TBA].", with a Request a table button that opens the contact form. `ci_conv_expo_landing` places the students section followed by the sign-up feature, and the employers section in one "Show to" group with the Packages feature, followed by Table Registration. Unless staff edit the wording, the page says pricing is to be announced next to the priced packages. Question for the owner: should the defaults change now that these features exist?
-
-  Evidence: careers-industry/inc/site-text.json:2852, 2893; careers-industry/assets/js/sections/expo.js:29, 34, 36; careers-industry/inc/convert-sections.php:158-175; careers-industry/inc/expo-pages.php:112-113, 125-132.
 
 ## `ci_page_blocks_for`
 

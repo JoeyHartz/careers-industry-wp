@@ -795,7 +795,7 @@ check( 'attend why: closed after the deadline', cic_expo_attend_why( '', false, 
 foreach ( [ 'signin', 'inactive', 'not_attendee', 'closed', 'over', 'already', 'not_attending' ] as $code ) {
 	check( "attend message: $code has its own", cic_expo_attend_message( $code ) !== cic_expo_attend_message( 'zzz' ) );
 }
-check( 'attend message: closed says staff can add', cic_expo_attend_message( 'closed' ) === 'Sign-up has closed. Contact us and we’ll add you.' );
+check( 'attend message: closed says to contact Industry Relations', cic_expo_attend_message( 'closed' ) === 'Sign-up has closed. Contact Industry Relations to be added.' );
 [ $c, $e ] = cic_expo_reg_clean( [ 'website' => 'https://x.org/a' ] + $ok, $pk, [], null );
 check( 'clean keeps https website', $c['website'] === 'https://x.org/a' );
 [ $c, $e ] = cic_expo_reg_clean( [ 'looking' => '<b>UX</b> <script>x</script>interns' ] + $ok, $pk, [], null );
@@ -908,7 +908,7 @@ $pk2 = $pk + [ 9 => [ 'id' => 9, 'qty' => 0, 'active' => 1 ] ];
 check( 'clean: a pending registration may change its package', ! isset( $e['package_id'] ) );
 foreach ( [ 'confirmed', 'withdraw_req' ] as $st ) {
 	[ , $e ] = cic_expo_reg_clean( [ 'package_id' => 9 ] + $ok, $pk2, [], [ 'package_id' => 7, 'status' => $st ] );
-	check( "clean: a $st registration can't change its package", ( $e['package_id'] ?? '' ) === 'To change your package, contact us.' );
+	check( "clean: a $st registration can't change its package", ( $e['package_id'] ?? '' ) === 'To change your Sponsorship Package, contact Industry Relations.' );
 }
 [ , $e ] = cic_expo_reg_clean( $ok, $pk2, [], [ 'package_id' => 7, 'status' => 'confirmed' ] );
 check( 'clean: a confirmed registration keeps its own package', ! isset( $e['package_id'] ) );
@@ -5746,6 +5746,68 @@ check( 'review events: the survey answers "Answer the questions marked required,
 $ciRevReviewers = (string) file_get_contents( "$ROOT/careers-industry-core/inc/reviews/reviewers.php" );
 check( 'review events: the starting survey questions name Industry Relations, not Careers staff', false !== strpos( $ciRevSurvey, 'Anything you’d like Industry Relations to know?' ) && false !== strpos( $ciRevSurvey, 'Notes for the student (they’ll see these; Industry Relations won’t)' ) && false === strpos( $ciRevSurvey, 'Careers staff' ) && false === strpos( $ciRevSurvey, 'staff won’t' ) );
 check( 'review events: the duplicate sign-up message says "contact Industry Relations"', false !== strpos( $ciRevReviewers, 'use the link in your email, or contact Industry Relations.' ) && false === strpos( $ciRevReviewers, 'Careers staff' ) );
+$ci_copy_expect( 'expo', [
+	[ 'Illinois Design Expo|Intro', [], 'A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening.' ],
+	[ 'Illinois Design Expo|At a glance', [ 0, 2 ], 'Date to be announced' ],
+	[ 'Illinois Design Expo|At a glance', [ 1, 2 ], 'Venue to be announced' ],
+	[ 'Illinois Design Expo|Banner › Headline', [], 'Meet design employers in Chicago' ],
+	[ 'Illinois Design Expo|How it runs › Times note', [], ' · Times to be announced' ],
+	[ 'Illinois Design Expo|How it runs › Heading', [], 'The day' ],
+	[ 'Illinois Design Expo|Students › Heading', [], 'Prepare for the Expo' ],
+	[ 'Illinois Design Expo|Students › Text', [], 'Bring your portfolio and a one-page resume. Student sign-up opens on this page once the date is set.' ],
+	[ 'Illinois Design Expo|Students › Details', [ 0, 0 ], 'Portfolio' ],
+	[ 'Illinois Design Expo|Students › Details', [ 2, 1 ], 'Travel details will be posted here.' ],
+	[ 'Illinois Design Expo|Students › Details', [ 3, 0 ], 'Work authorization' ],
+	[ 'Illinois Design Expo|Students › Details', [ 3, 1 ], 'International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position.' ],
+	[ 'Illinois Design Expo|Employers › Heading', [], 'Meet Illinois design students' ],
+	[ 'Illinois Design Expo|Employers › Text', [], 'Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited to 20 to 35 employers. Sponsorship Packages and registration open on this page.' ],
+	[ 'Illinois Design Expo|Employers › Details', [ 0, 1 ], 'Meet Industrial Design and Graphic Design students and recent graduates in one day, through one contact.' ],
+	[ 'Illinois Design Expo|Stay posted › Heading', [], 'Get updates' ],
+	[ 'Illinois Design Expo|Stay posted › Text', [], 'The date and venue will be announced on this page first. For questions, contact Industry Relations. We reply within three business days.' ],
+] );
+$ci_copy_expect( 'expo-live', [
+	[ 'Illinois Design Expo|Date › Heading', [], 'Save the date' ],
+	[ 'Illinois Design Expo|Date › Days', [], 'Days' ],
+	[ 'Illinois Design Expo|Date › Hours', [], 'Hours' ],
+	[ 'Illinois Design Expo|Date › Minutes', [], 'Minutes' ],
+	[ 'Illinois Design Expo|Date › Seconds', [], 'Seconds' ],
+	[ 'Illinois Design Expo|Packages › Heading', [], 'Sponsorship Packages' ],
+	[ 'Illinois Design Expo|Table registration › Heading', [], 'Register a table' ],
+	[ 'Illinois Design Expo|Exhibitors › Heading', [], 'Who’s coming' ],
+	[ 'Illinois Design Expo|Attending students › Heading', [], 'Who’s attending' ],
+	[ 'Illinois Design Expo|Program › Heading', [], 'Workshops, talks and panels' ],
+	[ 'Illinois Design Expo|Status › Heading', [], 'Your status' ],
+	[ 'Illinois Design Expo|Sign-up › Eyebrow', [], 'Attend' ],
+	[ 'Illinois Design Expo|Sign-up › Heading', [], 'Sign up to attend' ],
+	[ 'Illinois Design Expo|Sign-up › Closed', [], 'Sign-up has closed. Contact Industry Relations to be added.' ],
+	[ 'Illinois Design Expo|Table registration › Inactive account', [], 'Your account isn’t active. If you think this is a mistake, contact Industry Relations.' ],
+	[ 'Illinois Design Expo|Table registration › No organization', [], 'Your account isn’t linked to an organization yet. Contact Industry Relations to link it.' ],
+	[ 'Illinois Design Expo|Table registration › Package locked', [], 'To change your Sponsorship Package, contact Industry Relations.' ],
+	[ 'Illinois Design Expo|Table registration › Received', [], 'Thanks. We received your registration and emailed you a copy. Industry Relations will contact you once it’s reviewed.' ],
+	[ 'Illinois Design Expo|Program Pitch › Received', [], 'Thanks. We received your pitch and emailed you a copy. Industry Relations will contact you once it’s reviewed.' ],
+	[ 'Illinois Design Expo|Program Pitch › Resent', [], 'Thanks. Your updated pitch has been sent for review.' ],
+	[ 'Illinois Design Expo|Sign-up › Review kept, end', [], 'is still booked. Contact Industry Relations to cancel it.' ],
+	[ 'Illinois Design Expo|Expo Survey › Bad link', [], 'This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations.' ],
+	[ 'Illinois Design Expo|Table registration › Representatives hint', [], 'Who will be at your table, up to 6.' ],
+	[ 'Illinois Design Expo|Status › Staff', [], 'You’re viewing as Industry Relations.' ],
+	[ 'Illinois Design Expo|Program Pitch › Status, submitted', [], 'Waiting for review' ],
+	[ 'Illinois Design Expo|My Expo › Heading', [], 'Your day' ],
+	[ 'Illinois Design Expo|Program Pitch › Heading', [], 'Pitch a workshop or talk' ],
+	[ 'Illinois Design Expo|Panel invitations › Heading', [], 'Your invitation' ],
+	[ 'Illinois Design Expo|Expo Survey › Heading', [], 'How did the Expo go?' ],
+	[ 'Illinois Design Expo|Expo invitations › Heading', [], 'Future Expos' ],
+] );
+$ciExpoLiveSrc = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/expo-live.js" );
+preg_match_all( "/T\\('(Illinois Design Expo\\|[^']*(?:Heading|Headline|Eyebrow))', '((?:[^'\\\\]|\\\\.)*)'/u", $ciExpoLiveSrc, $ciExpoLiveHeads, PREG_SET_ORDER );
+check( 'expo-live: no heading, headline or eyebrow default holds <i>', count( $ciExpoLiveHeads ) > 10 && ! array_filter( $ciExpoLiveHeads, function ( $m ) { return false !== strpos( $m[2], '<i>' ); } ) );
+$ciExpoRegSrc     = (string) file_get_contents( "$ROOT/careers-industry-core/inc/expo/registrations.php" );
+$ciExpoPitchSrc   = (string) file_get_contents( "$ROOT/careers-industry-core/inc/expo/pitches.php" );
+check( 'expo-live: the no_org server message matches the page and says "Contact Industry Relations to link it."', false !== strpos( $ciExpoRegSrc, "'Your account isn’t linked to an organization yet. Contact Industry Relations to link it.'" ) && false === strpos( $ciExpoRegSrc, 'Contact us and we’ll set it up' ) );
+check( 'expo-live: the pitch errors name Industry Relations, not staff', false !== strpos( $ciExpoPitchSrc, 'or wait for Industry Relations to answer, before you pitch another.' ) && false !== strpos( $ciExpoPitchSrc, 'only be changed when Industry Relations has asked for changes.' ) && false === strpos( $ciExpoPitchSrc, 'wait for staff' ) && false === strpos( $ciExpoPitchSrc, 'when staff have asked' ) );
+$ciExpoPagesSrc = (string) file_get_contents( "$ROOT/careers-industry/inc/expo-pages.php" );
+$ciPagesSrc     = (string) file_get_contents( "$ROOT/careers-industry/inc/pages.php" );
+check( 'expo: the block pages hold no <em> in a heading', false === strpos( $ciExpoPagesSrc, '<em>' ) );
+check( 'expo: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening.' ) && false === strpos( $ciPagesSrc, 'Our Chicago employer fair and networking event' ) );
 // the opening and closing steps keep the old steps' {tokens} and bracket blocks (apart from {contactEmail}, Ruling 3), their names and keys in order; steps with a k pair by it, so copy-migration.json carries both lists and no "steps" pairing
 $pgOldDef = array_column( json_decode( (string) file_get_contents( "$ROOT/tools/data/site-text-before-copy-2026-12.json" ), true )['fields'], 'd', 'k' );
 foreach ( [ 'Opening steps', 'Closing steps' ] as $pgPart ) {

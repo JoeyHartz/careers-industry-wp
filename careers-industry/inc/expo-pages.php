@@ -64,7 +64,7 @@ function ci_expo_recap() {
 	return ci_b_group(
 		[
 			ci_b_p( 'Recap', 'eyebrow' ),
-			ci_b_h( 'Last year in <em>photos</em>', 2, 'section' ),
+			ci_b_h( 'Last year in photos', 2, 'section' ),
 			ci_b_gallery( ci_expo_alts( 6 ), 'mosaic' ),
 			ci_b_cols( [ [ ci_expo_fact( '20–35', 'Exhibitors', 'Studios, brands and companies at their tables.' ) ], [ ci_expo_fact( 'ID + GD', 'Students', 'Industrial Design and Graphic Design, with their portfolios.' ) ], [ ci_expo_fact( '1 day', 'In Chicago', 'A fair by day and a reception by evening.' ) ] ], '', 'wide' ),
 		],
@@ -135,7 +135,7 @@ function ci_conv_expo_landing( $w, $from, $out ) {
 			ci_expo_recap(),
 			ci_expo_faq(
 				'Questions',
-				'Good to <em>know</em>',
+				'Good to know',
 				[
 					[ 'Who can come?', 'Industrial Design and Graphic Design students, faculty and alumni of the School of Art & Design sign up to attend. Employer and community partners register a table.' ],
 					[ 'Does it cost anything to attend?', 'No. Attending is free for students, faculty and alumni. Partners choose a Sponsorship Package, and we invoice them after we confirm their table.' ],
@@ -163,7 +163,7 @@ function ci_page_blocks_for( $view ) {
 			$b = [
 				ci_b_split(
 					'This year',
-					'Who’s <em>coming</em>',
+					'Who’s coming',
 					[
 						ci_b_p( 'Studios, consultancies, in-house design teams and community organizations come to Chicago to meet Illinois designers. Here are the ones with a confirmed table so far.', 'lede' ),
 						ci_b_p( 'The list grows as tables are confirmed, so check back before the day. Students: pick the tables you most want to visit, and bring work that speaks to what they do.' ),
@@ -175,7 +175,7 @@ function ci_page_blocks_for( $view ) {
 					[
 						ci_b_split(
 							'Partners',
-							'Reserve your <em>table</em>',
+							'Reserve your table',
 							[
 								ci_b_p( 'Want your studio or company on this list? Pick a Sponsorship Package and register your table. We’ll confirm it and be in touch.', 'lede' ),
 								ci_conv_btns( [ 'Register a table', ci_page_url( 'expo-partners' ), 'solid' ] ),
@@ -189,7 +189,7 @@ function ci_page_blocks_for( $view ) {
 			$b = [
 				ci_b_split(
 					'The Program',
-					'Learn something <em>new</em>',
+					'Learn something new',
 					[
 						ci_b_p( 'Alongside the tables, designers, alumni and faculty lead Workshops, give Talks and sit on Panels about their work and how they got there.', 'lede' ),
 						ci_b_list(
@@ -208,7 +208,7 @@ function ci_page_blocks_for( $view ) {
 				// staff sent back), and its heading hides with it. Not in "Show to" groups: two copies of the form would be drawn.
 				ci_b_split(
 					'Pitch',
-					'Pitch a <em>workshop or talk</em>',
+					'Pitch a workshop or talk',
 					[
 						ci_b_p( 'Have something to teach or a story to tell? Pitch a Workshop or a Talk for the Program, and Industry Relations will be in touch.', 'lede' ),
 						ci_b_feature( 'expo.pitch' ),
@@ -220,14 +220,14 @@ function ci_page_blocks_for( $view ) {
 			$b = [
 				ci_b_group( [ ci_b_feature( 'expo.my' ) ], '', 'wide' ),
 				// Panel invitations: drawn only for someone with one to answer (its heading hides with it)
-				ci_b_split( 'Panels', 'Your <em>invitations</em>', [ ci_b_feature( 'expo.panel' ) ] ),
+				ci_b_split( 'Panels', 'Your invitations', [ ci_b_feature( 'expo.panel' ) ] ),
 				// the Expo Survey and the opt-out (1.45.0): drawn from their emails' links (and a presenter's averages, signed
 				// in), and nothing otherwise, so their headings hide with them
 				ci_expo_my_v2_block( 'expo.survey' ),
 				ci_expo_my_v2_block( 'expo.optout' ),
 				ci_b_split(
 					'How it works',
-					'What’s on <em>My Expo</em>',
+					'What’s on My Expo',
 					[
 						ci_b_p( 'My Expo is your own day at the Illinois Design Expo, in time order, for everyone taking part: students, faculty and alumni who signed up, Exhibitors and their Representatives, presenters, Panelists and Reviewers.', 'lede' ),
 						ci_b_list(
@@ -247,7 +247,7 @@ function ci_page_blocks_for( $view ) {
 			$b = [
 				ci_b_split(
 					'Why come',
-					'Meet the next <em>class</em> of designers',
+					'Meet the next class of designers',
 					[
 						ci_b_p( 'One day in Chicago with Industrial Design and Graphic Design students from Illinois: portfolios on the table, conversations that turn into internships, and a reception to finish.', 'lede' ),
 						ci_b_list(
@@ -282,7 +282,7 @@ function ci_page_blocks_for( $view ) {
 					[
 						ci_expo_faq(
 							'Details',
-							'Before you <em>register</em>',
+							'Before you register',
 							[
 								[ 'What does a package include?', 'Each Sponsorship Package above lists its tables and benefits, and how many are left. Pick the one that fits; you can change your registration until we confirm it.' ],
 								[ 'Who comes to our table?', 'Add each Representative when you register. Each one gets an email with the Expo’s details and a link to your table.' ],
@@ -297,7 +297,7 @@ function ci_page_blocks_for( $view ) {
 					[
 						ci_expo_faq(
 							'Details',
-							'Before you <em>register</em>',
+							'Before you register',
 							[
 								[ 'Do we need an account?', 'Yes. Create a partner account; once it’s approved, sign in here to register a table and add your Representatives.' ],
 								[ 'Who can have a table?', 'Studios, companies and community organizations that hire or work with designers. Space is limited, and Industry Relations confirms each table.' ],
@@ -312,13 +312,13 @@ function ci_page_blocks_for( $view ) {
 			$b = [
 				ci_b_split(
 					'Students',
-					'A day in <em>Chicago</em>',
+					'A day in Chicago',
 					[ ci_b_p( 'Meet the studios and companies hiring Illinois designers, show your work and get feedback on it, all in one day. Students, faculty and alumni of the School of Art & Design are welcome.', 'lede' ) ]
 				),
 				ci_expo_feature_split( $w, 'Sign-up', ci_b_feature( 'expo.signup' ) ),
 				ci_b_split(
 					'Get ready',
-					'How to <em>prepare</em>',
+					'How to prepare',
 					[
 						ci_b_list(
 							[
@@ -337,7 +337,7 @@ function ci_page_blocks_for( $view ) {
 						ci_b_group(
 							[
 								ci_b_p( 'Portfolio reviews', 'eyebrow' ),
-								ci_b_h( 'Get a <em>second look</em>', 2, 'section' ),
+								ci_b_h( 'Get a second look', 2, 'section' ),
 								ci_b_p( 'Visiting designers and faculty review portfolios throughout the day. Sign up for the Expo, then book a time.', 'lede' ),
 								ci_conv_btns( [ 'Book a portfolio review', ci_page_url( 'reviews' ), 'hot' ] ),
 							],
@@ -352,7 +352,7 @@ function ci_page_blocks_for( $view ) {
 					'ci-expo-review'
 				),
 				// the Photo strip pattern
-				ci_b_group( [ ci_b_h( 'Around the <em>Expo</em>', 2, 'section' ), ci_b_gallery( ci_expo_alts( 5 ), 'strip' ) ], 'section', 'wide' ),
+				ci_b_group( [ ci_b_h( 'Around the Expo', 2, 'section' ), ci_b_gallery( ci_expo_alts( 5 ), 'strip' ) ], 'section', 'wide' ),
 			];
 			break;
 		default:
@@ -363,8 +363,8 @@ function ci_page_blocks_for( $view ) {
 
 /** The features a My Expo page made before 1.45.0 lacks (ci_expo_my_v2()): feature => [ eyebrow, heading ]. */
 const CI_EXPO_MY_V2 = [
-	'expo.survey' => [ 'Expo Survey', 'How did the <em>Expo</em> go?' ],
-	'expo.optout' => [ 'Invitations', 'Future <em>Expos</em>' ],
+	'expo.survey' => [ 'Expo Survey', 'How did the Expo go?' ],
+	'expo.optout' => [ 'Invitations', 'Future Expos' ],
 ];
 
 /** One of those features in its section, with its heading: the same markup on a new My Expo page and a migrated one. */
