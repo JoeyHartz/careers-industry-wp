@@ -529,7 +529,7 @@ test.describe('The Event\'s page and the lists', () => {
     const res = await page.goto(e.url);
     expect(res.status()).toBe(200);
     await expect(page.locator('.ev-booking .rev-on-event')).toBeVisible();
-    await expect(page.locator('.ev-booking h2').first()).toHaveText('Book or volunteer');
+    await expect(page.locator('.ev-booking h2').first()).toHaveText('Book a review or volunteer');
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.locator('.rev-format, .rev-open')).toHaveCount(0); // the Event's page shows its own facts
     await expect(page.locator('[data-ev-signup], [data-action=ev-signup]')).toHaveCount(0);

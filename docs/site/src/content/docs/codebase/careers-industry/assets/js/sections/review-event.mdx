@@ -79,7 +79,7 @@ The whole file is one <Term k="anonymous-function">anonymous function</Term>, ad
 
   A fourth listener, for the survey form, is added further down (see below).
 
-**It adds the survey's functions and its own `submit` listener.** For a form with the class `rev-sv`, and only when `SV` is set, it reads each answer, keeps it in `SS.draft`, and marks each required question left empty. If any is, it draws the form again with "Please answer the questions marked required." Otherwise it sends `POST …/reviews/survey/<sid>` with the answers. A refusal with the code `cic_rev_survey_done` means the answers were sent before: the form gives way to "You've already sent your answers." A busy save answers with the <Term k="status-code">status code</Term> 503, not 409, so it is not mistaken for that. Any other refusal shows its message and the fields the plugin names.
+**It adds the survey's functions and its own `submit` listener.** For a form with the class `rev-sv`, and only when `SV` is set, it reads each answer, keeps it in `SS.draft`, and marks each required question left empty. If any is, it draws the form again with "Answer the questions marked required, then send again." Otherwise it sends `POST …/reviews/survey/<sid>` with the answers. A refusal with the code `cic_rev_survey_done` means the answers were sent before: the form gives way to "You've already sent your answers." A busy save answers with the <Term k="status-code">status code</Term> 503, not 409, so it is not mistaken for that. Any other refusal shows its message and the fields the plugin names.
 
 **It registers one section, `reviews.event`, with `SECTION`.** It is `extra`, so it is in no page's own list of sections: `site.js` draws it only when asked. Its drawing function is anonymous:
 
@@ -429,7 +429,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **What goes in / what comes out.** Nothing goes in. It hands back HTML.
 
 <Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="thanksHtml">
-  <Step lines="1-3">"Thanks: we'll email you once staff have looked at your sign-up.", the email address they gave, escaped, and, when the site has a page to join, a Create an account link.</Step>
+  <Step lines="1-3">"Thanks for signing up. Industry Relations will review it and email you.", the email address they gave, escaped, and, when the site has a page to join, a Create an account link.</Step>
 </Walkthrough>
 
 **If you changed this.** The message after signing up would change. The email address shown is the one typed, so a typo shows here.
@@ -866,14 +866,14 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 <Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="bookingParts">
   <Step lines="1">The name.</Step>
   <Step lines="2">[`part`](#fn-bookingParts-part), how each piece is laid out.</Step>
-  <Step lines="3-6">With a survey link: the survey, with "Session Survey" and "How did it go?" above it, and nothing else. `setTimeout( svLoad, 0 )` asks for the questions once the page has drawn.</Step>
+  <Step lines="3-6">With a survey link: the survey, with "Review survey" and "How did your review go?" above it, and nothing else. `setTimeout( svLoad, 0 )` asks for the questions once the page has drawn.</Step>
   <Step lines="7">The role, from [`roleOf`](#fn-roleOf).</Step>
   <Step lines="8-14">"How it works" for a student: six steps, from signing in to the survey afterward.</Step>
   <Step lines="15-20">For a Reviewer: five steps, from volunteering to adding notes for the student.</Step>
   <Step lines="21-26">For anyone else: four steps that describe both sides.</Step>
   <Step lines="27">Once the page has drawn, [`draw`](#fn-draw) and then [`load`](#fn-load), because the people come from the API.</Step>
   <Step lines="28">The box `#rev-box`, holding [`peopleHtml`](#fn-peopleHtml) for now. `aria-live` makes a screen reader read what changes in it. The empty `#sec-book` before it is used by nothing in the theme.</Step>
-  <Step lines="29-33">The booking area's eyebrow and heading for each role: "Book your review" for a student, "Waiting for approval", "Not active", "Book or volunteer" for a visitor, and "Review portfolios" for Reviewers.</Step>
+  <Step lines="29-33">The booking area's eyebrow and heading for each role: "Book your review" for a student, "Waiting for approval", "Account not active", "Book a review or volunteer" for a visitor, and "Review portfolios" for Reviewers.</Step>
   <Step lines="34-35">It hands back both pieces. Each step is wording staff can change, and goes in as it is.</Step>
 </Walkthrough>
 
@@ -906,7 +906,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **What goes in / what comes out.** Nothing goes in. It hands back HTML.
 
 <Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="goneHtml">
-  <Step lines="1-3">A message with `role="status"`, and "It may have been cancelled. Write to Industry Relations if that's a surprise."</Step>
+  <Step lines="1-3">A message with `role="status"`, and "It may have been canceled. If you think this is a mistake, contact Industry Relations."</Step>
 </Walkthrough>
 
 **If you changed this.** People following an old link would see your message. The end-to-end test `35-review-events-on-events` cancels an Event and checks that a personal link to its page says it isn't available.

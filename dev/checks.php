@@ -5715,6 +5715,34 @@ $ci_copy_expect( 'event-pages', [
 	[ 'Event pages|Shared › No next date, detail', [], 'No date is scheduled yet. New dates are added through the year.' ],
 	[ 'Event pages|Portfolio reviews › One-on-one box, text', [], 'Book a 30-minute one-on-one review on the Career Advising page.' ],
 ] );
+$ci_copy_expect( 'review-events', [
+	[ 'Review event|Availability hint', [], 'Select the times you can meet students. Each time is one short review.' ],
+	[ 'Review event|How it works › Reviewer 1', [], 'Volunteer for this event and select the times you can meet students.' ],
+	[ 'Review event|Terms tick', [], 'Check the box to agree.' ],
+	[ 'Review event|Student link', [], 'Portfolio link' ],
+	[ 'Review event|Reviewer, thanks', [], 'Thanks for signing up. Industry Relations will review it and email you.' ],
+	[ 'Review event|Reviewer, waiting', [], 'Thanks for signing up. Industry Relations will review it and email you.' ],
+	[ 'Review event|Inactive, message', [], 'Your account can’t book or give portfolio reviews right now. Contact Industry Relations to fix this.' ],
+	[ 'Review event|Reviewer, not active', [], 'Your sign-up for this event isn’t active. If you think this is a mistake, contact Industry Relations.' ],
+	[ 'Review event|Not available, detail', [], 'It may have been canceled. If you think this is a mistake, contact Industry Relations.' ],
+	[ 'Review event|Entry, reviewers text', [], 'Give students feedback on their portfolios at times that work for you.' ],
+	[ 'Review event|Reviewers intro', [], 'Faculty, designers, partners and alumni give students one-on-one feedback on their portfolios.' ],
+	[ 'Review event|Student heading', [], 'Book your review' ],
+	[ 'Review event|Pending heading', [], 'Waiting for approval' ],
+	[ 'Review event|Inactive heading', [], 'Account not active' ],
+	[ 'Review event|Visitor heading', [], 'Book a review or volunteer' ],
+	[ 'Review event|Reviewers heading, big', [], 'Review portfolios' ],
+	[ 'Review event|How it works heading', [], 'How it works' ],
+	[ 'Review event|About heading', [], 'About this review' ],
+	[ 'Survey|Bad link', [], 'This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations.' ],
+	[ 'Survey|Eyebrow', [], 'Review survey' ],
+	[ 'Survey|Heading', [], 'How did your review go?' ],
+	[ 'Survey|Fix', [], 'Answer the questions marked required, then send again.' ],
+] );
+$ciRevRest = (string) file_get_contents( "$ROOT/careers-industry-core/inc/reviews/rest.php" );
+$ciRevSurvey = (string) file_get_contents( "$ROOT/careers-industry-core/inc/reviews/survey.php" );
+check( 'review events: the agree route answers "Check the box to agree."', false !== strpos( $ciRevRest, "'Check the box to agree.'" ) && false === strpos( $ciRevRest, "'Tick the box to agree.'" ) );
+check( 'review events: the survey answers "Answer the questions marked required, then send again."', false !== strpos( $ciRevSurvey, "'Answer the questions marked required, then send again.'" ) && false === strpos( $ciRevSurvey, "'Please answer the questions marked required.'" ) );
 // the opening and closing steps keep the old steps' {tokens} and bracket blocks (apart from {contactEmail}, Ruling 3), their names and keys in order; steps with a k pair by it, so copy-migration.json carries both lists and no "steps" pairing
 $pgOldDef = array_column( json_decode( (string) file_get_contents( "$ROOT/tools/data/site-text-before-copy-2026-12.json" ), true )['fields'], 'd', 'k' );
 foreach ( [ 'Opening steps', 'Closing steps' ] as $pgPart ) {

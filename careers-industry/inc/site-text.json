@@ -2207,7 +2207,7 @@
   },
   {
    "k": "Review event|Availability hint",
-   "d": "Tick the times you can meet students. Each time is one short session."
+   "d": "Select the times you can meet students. Each time is one short review."
   },
   {
    "k": "Review event|Offered, one",
@@ -2255,7 +2255,7 @@
   },
   {
    "k": "Review event|Student link",
-   "d": "Their link"
+   "d": "Portfolio link"
   },
   {
    "k": "Review event|Open portfolio",
@@ -2411,7 +2411,7 @@
   },
   {
    "k": "Review event|Reviewer, waiting",
-   "d": "Thanks for signing up. Staff will look at it and email you."
+   "d": "Thanks for signing up. Industry Relations will review it and email you."
   },
   {
    "k": "Review event|Withdraw",
@@ -2423,11 +2423,11 @@
   },
   {
    "k": "Review event|Reviewer, not active",
-   "d": "Your sign-up for this event isn’t active. Write to Industry Relations if that’s a surprise."
+   "d": "Your sign-up for this event isn’t active. If you think this is a mistake, contact Industry Relations."
   },
   {
    "k": "Review event|Reviewer, thanks",
-   "d": "Thanks: we'll email you once staff have looked at your sign-up."
+   "d": "Thanks for signing up. Industry Relations will review it and email you."
   },
   {
    "k": "Review event|Reviewer, create account",
@@ -2463,7 +2463,7 @@
   },
   {
    "k": "Review event|Entry, reviewers text",
-   "d": "Give students feedback on their portfolios. Choose the times that suit you."
+   "d": "Give students feedback on their portfolios at times that work for you."
   },
   {
    "k": "Review event|Pending, message",
@@ -2475,7 +2475,7 @@
   },
   {
    "k": "Review event|Inactive, message",
-   "d": "Your account isn’t active for portfolio reviews. Contact Careers staff."
+   "d": "Your account can’t book or give portfolio reviews right now. Contact Industry Relations to fix this."
   },
   {
    "k": "Review event|Form, mode",
@@ -2559,7 +2559,7 @@
   },
   {
    "k": "Review event|Terms tick",
-   "d": "Tick the box to agree."
+   "d": "Check the box to agree."
   },
   {
    "k": "Review event|Withdraw confirm",
@@ -2587,7 +2587,7 @@
   },
   {
    "k": "Survey|Bad link",
-   "d": "This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help."
+   "d": "This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations."
   },
   {
    "k": "Survey|Loading",
@@ -2615,15 +2615,15 @@
   },
   {
    "k": "Survey|Fix",
-   "d": "Please answer the questions marked required."
+   "d": "Answer the questions marked required, then send again."
   },
   {
    "k": "Survey|Eyebrow",
-   "d": "Session Survey"
+   "d": "Review survey"
   },
   {
    "k": "Survey|Heading",
-   "d": "How did it <i>go?</i>"
+   "d": "How did your review go?"
   },
   {
    "k": "Review event|How it works › Student 1",
@@ -2651,7 +2651,7 @@
   },
   {
    "k": "Review event|How it works › Reviewer 1",
-   "d": "Volunteer for this event and tick the times you can meet students."
+   "d": "Volunteer for this event and select the times you can meet students."
   },
   {
    "k": "Review event|How it works › Reviewer 2",
@@ -2691,7 +2691,7 @@
   },
   {
    "k": "Review event|Student heading",
-   "d": "Book your <i>review</i>"
+   "d": "Book your review"
   },
   {
    "k": "Review event|Student intro",
@@ -2703,11 +2703,11 @@
   },
   {
    "k": "Review event|Pending heading",
-   "d": "Waiting for <i>approval</i>"
+   "d": "Waiting for approval"
   },
   {
    "k": "Review event|Inactive heading",
-   "d": "Not <i>active</i>"
+   "d": "Account not active"
   },
   {
    "k": "Review event|Visitor eyebrow",
@@ -2715,7 +2715,7 @@
   },
   {
    "k": "Review event|Visitor heading",
-   "d": "Book or <i>volunteer</i>"
+   "d": "Book a review or volunteer"
   },
   {
    "k": "Review event|Reviewers eyebrow",
@@ -2723,11 +2723,11 @@
   },
   {
    "k": "Review event|Reviewers heading, big",
-   "d": "Review <i>portfolios</i>"
+   "d": "Review portfolios"
   },
   {
    "k": "Review event|Reviewers intro",
-   "d": "Designers, partners and alumni give students feedback on their portfolios."
+   "d": "Faculty, designers, partners and alumni give students one-on-one feedback on their portfolios."
   },
   {
    "k": "Review event|How it works eyebrow",
@@ -2735,7 +2735,7 @@
   },
   {
    "k": "Review event|How it works heading",
-   "d": "How it <i>works</i>"
+   "d": "How it works"
   },
   {
    "k": "Review event|Not available",
@@ -2743,7 +2743,7 @@
   },
   {
    "k": "Review event|Not available, detail",
-   "d": "It may have been cancelled. Write to Industry Relations if that’s a surprise."
+   "d": "It may have been canceled. If you think this is a mistake, contact Industry Relations."
   },
   {
    "k": "Review event|Format, virtual",
@@ -2775,7 +2775,7 @@
   },
   {
    "k": "Review event|About heading",
-   "d": "About this <i>review</i>"
+   "d": "About this review"
   },
   {
    "k": "Illinois Design Expo|Page label",

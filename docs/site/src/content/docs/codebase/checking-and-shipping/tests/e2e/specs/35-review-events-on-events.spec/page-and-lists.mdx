@@ -20,7 +20,7 @@ This is the fourth part of [`35-review-events-on-events.spec.js`](/codebase/chec
 ## Where it fits
 
 - The Event's page is drawn by the <Term k="theme">theme</Term>'s [`event-page.php`](/codebase/careers-industry/inc/event-page/). For an Event whose Review Event is open, it holds an `.ev-booking` area marked `data-ev-booking` with the Review Event's ID. For an Event with booking whose Review Event is closed, the area is empty and hidden; `fillEvBooking` in the theme's `site.js` shows it only when it has something to say, such as the not-available box.
-- [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) fills that area. [`bookingParts`](/codebase/careers-industry/assets/js/sections/review-event/#fn-bookingParts) gives the heading for each visitor ("Book or volunteer", "Book your review"), and [`goneHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-goneHtml) the "This portfolio review isn't available." box.
+- [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) fills that area. [`bookingParts`](/codebase/careers-industry/assets/js/sections/review-event/#fn-bookingParts) gives the heading for each visitor ("Book a review or volunteer", "Book your review"), and [`goneHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-goneHtml) the "This portfolio review isn't available." box.
 - Old addresses are answered in [`routes.php`](/codebase/careers-industry-core/inc/events/routes/): an Event that moved sends its old address on with a 301, keeping the query, and [`cic_query_key_name`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_query_key_name) reads a query name the way <Term k="php">PHP</Term> does, except that a name with a NUL character in it is dropped rather than read. A page or <Term k="redirect">redirect</Term> that carries a personal link is sent with [`cic_no_store`](/codebase/careers-industry-core/inc/helpers/#fn-cic_no_store), so no <Term k="cache">cache</Term> keeps it.
 - The lists read [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists), built on [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site), where an Event's Review Event is listed as its Event, once.
 - The Expo's Review Event is in [`expo/review.php`](/codebase/careers-industry-core/inc/expo/review/).
@@ -41,7 +41,7 @@ The Events here are mostly three days away, so their booking is open. The seed's
 
 The Event is made with `booking: '1'` and `signup: '1'`, and seeded.
 
-- **Signed out**, the page answers 200. The booking area shows, headed "Book or volunteer". The page has one `h1`, the Event's title, and none of the boxes a Review Event's own page would add (`.rev-format`, `.rev-open`), because the Event's page shows its own facts. It has no Sign up button.
+- **Signed out**, the page answers 200. The booking area shows, headed "Book a review or volunteer". The page has one `h1`, the Event's title, and none of the boxes a Review Event's own page would add (`.rev-format`, `.rev-open`), because the Event's page shows its own facts. It has no Sign up button.
 - **As `student2`**, in a window of its own, the heading is "Book your review". "Rory Reviewer" is listed with two times: three offered, one booked by `student`. Still no Sign up button.
 
 ### A student books and cancels a Slot from the Event's page

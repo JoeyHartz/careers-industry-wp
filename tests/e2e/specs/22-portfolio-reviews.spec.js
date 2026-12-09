@@ -246,7 +246,7 @@ test.describe('A Review Event page is laid out for who is looking', () => {
         await route.fulfill({ response: res, body: (await res.text()).replace('"kind":"student","status":"approved"', '"kind":"student","status":"suspended"') });
       });
       await p.goto(ev.url);
-      await expect(p.locator('#rev-box')).toContainText('isn’t active for portfolio reviews');
+      await expect(p.locator('#rev-box')).toContainText('can’t book or give portfolio reviews right now');
       await expect(p.locator('#rev-box')).not.toContainText('waiting for approval');
     } finally {
       await ctx.close();
@@ -343,7 +343,7 @@ test.describe('Reviewers', () => {
     await page.fill('#rev-form [name=email]', email);
     await page.locator('#rev-form .chip', { hasText: 'Branding' }).click();
     await page.locator('#rev-form [type=submit]').click();
-    await expect(page.locator('.rev-thanks')).toContainText("Thanks: we'll email you");
+    await expect(page.locator('.rev-thanks')).toContainText("Thanks for signing up. Industry Relations will review it and email you");
     await expect(page.locator('.rev-thanks img')).toHaveCount(0);
     await expect(page.locator('.rev-thanks a', { hasText: 'Create an account' })).toHaveAttribute('href', /join|create/);
     expect(await page.evaluate(() => window.__x)).toBeUndefined();

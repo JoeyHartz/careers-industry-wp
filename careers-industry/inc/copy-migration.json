@@ -8944,6 +8944,196 @@
           "Pick your program, then scroll through each section of the workshop template. The example fills in as you go."
         ]
       ]
+    },
+    "Review event|About heading": {
+      "new": "About this review",
+      "old": "About this <i>review</i>",
+      "text": [
+        [
+          "About this <i>review</i>",
+          "About this review"
+        ]
+      ]
+    },
+    "Review event|Availability hint": {
+      "new": "Select the times you can meet students. Each time is one short review.",
+      "old": "Tick the times you can meet students. Each time is one short session.",
+      "text": [
+        [
+          "Tick the times you can meet students. Each time is one short session.",
+          "Select the times you can meet students. Each time is one short review."
+        ]
+      ]
+    },
+    "Review event|Entry, reviewers text": {
+      "new": "Give students feedback on their portfolios at times that work for you.",
+      "old": "Give students feedback on their portfolios. Choose the times that suit you.",
+      "text": [
+        [
+          "Give students feedback on their portfolios. Choose the times that suit you.",
+          "Give students feedback on their portfolios at times that work for you."
+        ]
+      ]
+    },
+    "Review event|How it works heading": {
+      "new": "How it works",
+      "old": "How it <i>works</i>"
+    },
+    "Review event|How it works › Reviewer 1": {
+      "new": "Volunteer for this event and select the times you can meet students.",
+      "old": "Volunteer for this event and tick the times you can meet students.",
+      "text": [
+        [
+          "Volunteer for this event and tick the times you can meet students.",
+          "Volunteer for this event and select the times you can meet students."
+        ]
+      ]
+    },
+    "Review event|Inactive heading": {
+      "new": "Account not active",
+      "old": "Not <i>active</i>"
+    },
+    "Review event|Inactive, message": {
+      "new": "Your account can’t book or give portfolio reviews right now. Contact Industry Relations to fix this.",
+      "old": "Your account isn’t active for portfolio reviews. Contact Careers staff.",
+      "text": [
+        [
+          "Your account isn’t active for portfolio reviews. Contact Careers staff.",
+          "Your account can’t book or give portfolio reviews right now. Contact Industry Relations to fix this."
+        ]
+      ]
+    },
+    "Review event|Not available, detail": {
+      "new": "It may have been canceled. If you think this is a mistake, contact Industry Relations.",
+      "old": "It may have been cancelled. Write to Industry Relations if that’s a surprise.",
+      "text": [
+        [
+          "It may have been cancelled. Write to Industry Relations if that’s a surprise.",
+          "It may have been canceled. If you think this is a mistake, contact Industry Relations."
+        ]
+      ]
+    },
+    "Review event|Pending heading": {
+      "new": "Waiting for approval",
+      "old": "Waiting for <i>approval</i>",
+      "text": [
+        [
+          "Waiting for <i>approval</i>",
+          "Waiting for approval"
+        ]
+      ]
+    },
+    "Review event|Reviewer, not active": {
+      "new": "Your sign-up for this event isn’t active. If you think this is a mistake, contact Industry Relations.",
+      "old": "Your sign-up for this event isn’t active. Write to Industry Relations if that’s a surprise.",
+      "text": [
+        [
+          "Your sign-up for this event isn’t active. Write to Industry Relations if that’s a surprise.",
+          "Your sign-up for this event isn’t active. If you think this is a mistake, contact Industry Relations."
+        ]
+      ]
+    },
+    "Review event|Reviewer, thanks": {
+      "new": "Thanks for signing up. Industry Relations will review it and email you.",
+      "old": "Thanks: we'll email you once staff have looked at your sign-up.",
+      "text": [
+        [
+          "Thanks: we'll email you once staff have looked at your sign-up.",
+          "Thanks for signing up. Industry Relations will review it and email you."
+        ]
+      ]
+    },
+    "Review event|Reviewer, waiting": {
+      "new": "Thanks for signing up. Industry Relations will review it and email you.",
+      "old": "Thanks for signing up. Staff will look at it and email you.",
+      "text": [
+        [
+          "Thanks for signing up. Staff will look at it and email you.",
+          "Thanks for signing up. Industry Relations will review it and email you."
+        ]
+      ]
+    },
+    "Review event|Reviewers heading, big": {
+      "new": "Review portfolios",
+      "old": "Review <i>portfolios</i>",
+      "text": [
+        [
+          "Review <i>portfolios</i>",
+          "Review portfolios"
+        ]
+      ]
+    },
+    "Review event|Reviewers intro": {
+      "new": "Faculty, designers, partners and alumni give students one-on-one feedback on their portfolios.",
+      "old": "Designers, partners and alumni give students feedback on their portfolios.",
+      "text": [
+        [
+          "Designers, partners and alumni give students feedback on their portfolios.",
+          "Faculty, designers, partners and alumni give students one-on-one feedback on their portfolios."
+        ]
+      ]
+    },
+    "Review event|Student heading": {
+      "new": "Book your review",
+      "old": "Book your <i>review</i>",
+      "text": [
+        [
+          "Book your <i>review</i>",
+          "Book your review"
+        ]
+      ]
+    },
+    "Review event|Student link": {
+      "new": "Portfolio link",
+      "old": "Their link"
+    },
+    "Review event|Terms tick": {
+      "new": "Check the box to agree.",
+      "old": "Tick the box to agree.",
+      "text": [
+        [
+          "Tick the box to agree.",
+          "Check the box to agree."
+        ]
+      ]
+    },
+    "Review event|Visitor heading": {
+      "new": "Book a review or volunteer",
+      "old": "Book or <i>volunteer</i>",
+      "text": [
+        [
+          "Book or <i>volunteer</i>",
+          "Book a review or volunteer"
+        ]
+      ]
+    },
+    "Survey|Bad link": {
+      "new": "This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations.",
+      "old": "This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help."
+    },
+    "Survey|Eyebrow": {
+      "new": "Review survey",
+      "old": "Session Survey"
+    },
+    "Survey|Fix": {
+      "new": "Answer the questions marked required, then send again.",
+      "old": "Please answer the questions marked required.",
+      "text": [
+        [
+          "Please answer the questions marked required.",
+          "Answer the questions marked required, then send again."
+        ]
+      ]
+    },
+    "Survey|Heading": {
+      "new": "How did your review go?",
+      "old": "How did it <i>go?</i>",
+      "text": [
+        [
+          "How did it <i>go?</i>",
+          "How did your review go?"
+        ]
+      ]
     }
   }
 }

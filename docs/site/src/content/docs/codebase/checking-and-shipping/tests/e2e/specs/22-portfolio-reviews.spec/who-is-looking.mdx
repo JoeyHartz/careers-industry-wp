@@ -52,7 +52,7 @@ Signed out, the page shows two boxes. The students' box says "Students" and link
 
 ### An account that is waiting for approval is told so
 
-This test changes the page on its way to the browser. Signed in as `student`, it tells Playwright to catch the page's address (`p.route`), fetch the real page, and swap the text `"kind":"student","status":"approved"` in the page's data for `"status":"pending"`. The box must then say the account is waiting for approval and show none of the booking or volunteer parts. It does the same with `"status":"suspended"`: the box must say the account isn't active for portfolio reviews, and not mention waiting.
+This test changes the page on its way to the browser. Signed in as `student`, it tells Playwright to catch the page's address (`p.route`), fetch the real page, and swap the text `"kind":"student","status":"approved"` in the page's data for `"status":"pending"`. The box must then say the account is waiting for approval and show none of the booking or volunteer parts. It does the same with `"status":"suspended"`: the box must say the account can’t book or give portfolio reviews right now, and not mention waiting.
 
 The <Term k="server">server</Term> still treats the account as approved, so this test proves only the browser's side: that `roleOf` reads the status from the page's data and the box draws the matching message. If the page's data ever wrote those two fields in another order, the swap would change nothing and the test would fail.
 

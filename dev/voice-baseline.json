@@ -36,14 +36,6 @@
         "Partner with us|Every way in, by time › Heading",
         "Partner with us|Partnership levels › Heading",
         "Partner with us|Sponsored studios › Heading",
-        "Review event|About heading",
-        "Review event|How it works heading",
-        "Review event|Inactive heading",
-        "Review event|Pending heading",
-        "Review event|Reviewers heading, big",
-        "Review event|Student heading",
-        "Review event|Visitor heading",
-        "Survey|Heading",
         "Text section|Heading"
     ],
     "caps": [
@@ -60,11 +52,7 @@
         "Illinois Design Expo|Status › Staff",
         "Illinois Design Expo|Table registration › Inactive account",
         "Illinois Design Expo|Table registration › Received",
-        "Illinois Design Expo|Table registration › Representatives hint",
-        "Review event|Inactive, message",
-        "Review event|Reviewer, thanks",
-        "Review event|Reviewer, waiting",
-        "Survey|Bad link"
+        "Illinois Design Expo|Table registration › Representatives hint"
     ],
     "tba": [
         "Alumni|Stay in touch › Text",
@@ -78,12 +66,8 @@
     "thanks": [
         "Illinois Design Expo|Program Pitch › Received",
         "Illinois Design Expo|Program Pitch › Resent",
-        "Illinois Design Expo|Table registration › Received",
-        "Review event|Reviewer, thanks"
+        "Illinois Design Expo|Table registration › Received"
     ],
     "tick": [
-        "Review event|Availability hint",
-        "Review event|How it works › Reviewer 1",
-        "Review event|Terms tick"
     ]
 }

@@ -382,7 +382,7 @@ function cic_rev_survey_save( int $sid, string $who, array $in ) {
 			$rows[] = [ $q, $v ];
 		}
 		if ( $fields ) {
-			return cic_bad( 'Please answer the questions marked required.', $fields );
+			return cic_bad( 'Answer the questions marked required, then send again.', $fields );
 		}
 		$now   = current_time( 'mysql', true );
 		$notes = '';
