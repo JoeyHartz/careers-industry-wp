@@ -13,7 +13,7 @@ Documented: 1. With facts: 1.
 - Id: `careers-industry/assets/js/sections/events.js#evSubscribe`
 - Page: `/codebase/careers-industry/assets/js/sections/events/#fn-evSubscribe` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/sections/events.mdx`)
 
-Writes the Subscribe and Copy the address links for the Site calendar, or nothing when the page has no calendar address.
+Writes the Subscribe in your calendar app and Copy the address links for the Site calendar, or nothing when the page has no calendar address.
 
 - Runs when:
   - page-load `the events.season section`: each time `site.js` draws it, in its full and its `core` (feature) version

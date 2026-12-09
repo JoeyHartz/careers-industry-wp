@@ -1313,11 +1313,11 @@
   },
   {
    "k": "Fairs & events|Intro",
-   "d": "Career fairs, industry days, portfolio nights and the Illinois Design Expo in Chicago."
+   "d": "Career fairs, the Illinois Design Expo in Chicago, workshops, guest speakers, exhibitions, portfolio reviews and field trips."
   },
   {
    "k": "Fairs & events|The spring fair › Heading",
-   "d": "The spring <i>fair</i>"
+   "d": "Spring career fair"
   },
   {
    "k": "Fairs & events|The spring fair › Name",
@@ -1325,7 +1325,7 @@
   },
   {
    "k": "Fairs & events|The spring fair › Time and place",
-   "d": "10 am – 3 pm · Illini Union, Rooms A–C · Open to all FAA students"
+   "d": "10 a.m. to 3 p.m. · Illini Union, Rooms A–C · Open to all College of Fine & Applied Arts students"
   },
   {
    "k": "Fairs & events|The spring fair › Students tab",
@@ -1341,7 +1341,7 @@
   },
   {
    "k": "Fairs & events|Chicago Expo › Heading",
-   "d": "Chicago <i>Expo</i>"
+   "d": "Illinois Design Expo"
   },
   {
    "k": "Fairs & events|Chicago Expo › Name",
@@ -1349,7 +1349,7 @@
   },
   {
    "k": "Fairs & events|Chicago Expo › Text",
-   "d": "A daytime employer fair and evening reception for Industrial Design and Graphic Design students, with portfolio reviews from visiting designers. Date [TBA]."
+   "d": "A daytime employer fair and evening reception in Chicago for Industrial Design and Graphic Design students, with portfolio reviews from visiting designers. Date to be announced."
   },
   {
    "k": "Fairs & events|Chicago Expo › Button",
@@ -1357,7 +1357,7 @@
   },
   {
    "k": "Fairs & events|The season › Subscribe",
-   "d": "Subscribe"
+   "d": "Subscribe in your calendar app"
   },
   {
    "k": "Fairs & events|The season › Copy the address",
@@ -1369,7 +1369,7 @@
   },
   {
    "k": "Fairs & events|The season › Heading",
-   "d": "The <i>season</i>"
+   "d": "Event calendar"
   },
   {
    "k": "Fairs & events|The season › Help",
@@ -4374,15 +4374,16 @@
      [
       "RSVP in Handshake to see the employer list",
       "Update your resume and a one-page portfolio PDF",
-      "Attend a Portfolio Review Night"
+      "Get feedback at a portfolio review"
      ]
     ],
     [
      "At the fair",
      [
       "Bring a tablet or printed work samples",
-      "Prepare a 30-second introduction",
-      "Ask about credit-eligible internships"
+      "Prepare a 30-second introduction about yourself and your work",
+      "Ask whether the internship could count for course credit",
+      "International students: ask whether the employer can hire with CPT or OPT"
      ]
     ]
    ],
@@ -4434,7 +4435,7 @@
   },
   {
    "k": "Fairs & events|The season › No events",
-   "d": "No events for this audience yet."
+   "d": "No events for this audience yet. New ones are added through the year."
   },
   {
    "k": "Portfolio|Student portfolios › None yet",

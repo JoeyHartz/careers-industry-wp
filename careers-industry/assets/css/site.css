@@ -582,7 +582,7 @@ i, em { font-style: italic; }
 .cd { display: flex; flex-wrap: wrap; gap: 10px; }
 .cd div { background: var(--navy); color: var(--on-navy); border-radius: var(--radius-md); padding: 12px 16px; min-width: 92px; display: flex; flex-direction: column; }
 .cd b { font: 800 46px/1 var(--serif); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.cd span { font: 700 11px/1 var(--sans); letter-spacing: .14em; margin-top: 6px; color: var(--mist); }
+.cd span { font: 700 11px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; margin-top: 6px; color: var(--mist); }
 .tabs { display: flex; gap: 0; border-bottom: var(--rule-hair) solid currentColor; position: relative; }
 .tabs button { background: none; border: 0; min-height: var(--touch); padding: 0 16px; cursor: pointer; font: 700 14px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: inherit; transition: opacity .2s; }
 .tabs button[aria-selected="true"] { color: inherit; }

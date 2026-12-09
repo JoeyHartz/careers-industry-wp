@@ -77959,7 +77959,7 @@
    "name": "evSubscribe",
    "page": "/codebase/careers-industry/assets/js/sections/events/#fn-evSubscribe",
    "pageHash": "5802c55c0f",
-   "summary": "Writes the Subscribe and Copy the address links for the Site calendar, or nothing when the page has no calendar address.",
+   "summary": "Writes the Subscribe in your calendar app and Copy the address links for the Site calendar, or nothing when the page has no calendar address.",
    "hasFacts": true,
    "triggers": [
     {

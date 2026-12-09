@@ -23,7 +23,7 @@ function ci_page_defs() {
 		'community'       => [ 'Community', 'Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.', 'community', '' ],
 		'alumni'          => [ 'Alumni', 'Stay connected to the School of Art & Design, and help the next class of designers find their way in.', 'alumni', '' ],
 		'contact'         => [ 'Start an Inquiry', 'Tell us what you’re looking for. Industry Relations follows up within three business days.', 'contact', '' ],
-		'events'          => [ 'Fairs & Events', 'Career fairs, industry days, portfolio nights and the Illinois Design Expo in Chicago.', 'events', '' ],
+		'events'          => [ 'Fairs & Events', 'Career fairs, the Illinois Design Expo in Chicago, workshops, guest speakers, exhibitions, portfolio reviews and field trips.', 'events', '' ],
 		'workshops'       => [ 'Workshops', 'Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.', 'workshops', 'events' ],
 		'speakers'        => [ 'Guest Speakers', 'Designers, alumni and industry leaders talk about their work, their paths, and what they look for in new designers.', 'guest-speakers', 'events' ],
 		'exhibitions'     => [ 'Exhibitions', 'Showcases, open studios and senior shows where students present their work, and where partners meet them before they graduate.', 'exhibitions', 'events' ],

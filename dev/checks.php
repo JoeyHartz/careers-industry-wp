@@ -2311,7 +2311,7 @@ $ha8 = ci_event_html( $va8, '' );
 check( 'event page: Add to calendar after the outside link, its address escaped (as esc_url() does: & as &#038;, the quote dropped)', false !== strpos( $ha8, '<a class="btn ghost" href="https://x.test/events/clinic/?ics=1&#038;x=">Add to calendar</a>' ) && before( $ha8, 'example.org/r', 'Add to calendar' ) );
 check( 'event page: no Add to calendar without the address', false === strpos( ci_event_html( [ 'ics' => '' ] + $va8, '' ), 'Add to calendar' ) && false === strpos( ci_event_html( $v, '' ), 'Add to calendar' ) );
 $evj8 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/events.js" );
-check( 'Fairs & Events: Subscribe (webcal) and Copy the address end the list, in both forms of the section', 2 === substr_count( $evj8, "' + evSubscribe() + '" ) && false !== strpos( $evj8, "replace(/^https?:\\/\\//i, 'webcal://')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Subscribe', 'Subscribe')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Copy the address', 'Copy the address')" ) );
+check( 'Fairs & Events: Subscribe (webcal) and Copy the address end the list, in both forms of the section', 2 === substr_count( $evj8, "' + evSubscribe() + '" ) && false !== strpos( $evj8, "replace(/^https?:\\/\\//i, 'webcal://')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Subscribe', 'Subscribe in your calendar app')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Copy the address', 'Copy the address')" ) );
 check( 'Fairs & Events: the page data carries the Site calendar\'s address', false !== strpos( (string) file_get_contents( "$theme/setup.php" ), "\$data['calendar'] = function_exists( 'cic_event_cal_url' ) ? cic_event_cal_url() : '';" ) );
 
 /* A page or redirect carrying a personal link is never stored, on every supported WordPress: cic_no_store() sends WordPress's
@@ -5673,6 +5673,22 @@ $ci_copy_expect( 'portfolio-guide', [
 	[ 'Portfolio guide|Service Design example', [ 'stages', 1, 4, 'blocks', 0, 'list', 0 ], 'Riders, facilities workers, disability services and delivery drivers' ],
 	[ 'Portfolio guide|Service Design example', [ 'stages', 2, 4, 'blocks', 0, 'items', 2, 1 ], 'Interviews with facilities workers' ],
 	[ 'Portfolio guide|Service Design example', [ 'stages', 2, 4, 'blocks', 1, 'list', 0 ], 'Interviewed 18 riders and 6 facilities workers' ],
+] );
+$ci_copy_expect( 'events', [
+	[ 'Fairs & events|Intro', [], 'Career fairs, the Illinois Design Expo in Chicago, workshops, guest speakers, exhibitions, portfolio reviews and field trips.' ],
+	[ 'Fairs & events|The spring fair › Heading', [], 'Spring career fair' ],
+	[ 'Fairs & events|The spring fair › Time and place', [], '10 a.m. to 3 p.m. · Illini Union, Rooms A–C · Open to all College of Fine & Applied Arts students' ],
+	[ 'Fairs & events|The spring fair › Student checklist', [ 0, 0 ], 'Before' ],
+	[ 'Fairs & events|The spring fair › Student checklist', [ 0, 1, 2 ], 'Get feedback at a portfolio review' ],
+	[ 'Fairs & events|The spring fair › Student checklist', [ 1, 0 ], 'At the fair' ],
+	[ 'Fairs & events|The spring fair › Student checklist', [ 1, 1, 1 ], 'Prepare a 30-second introduction about yourself and your work' ],
+	[ 'Fairs & events|The spring fair › Student checklist', [ 1, 1, 2 ], 'Ask whether the internship could count for course credit' ],
+	[ 'Fairs & events|The spring fair › Student checklist', [ 1, 1, 3 ], 'International students: ask whether the employer can hire with CPT or OPT' ],
+	[ 'Fairs & events|Chicago Expo › Heading', [], 'Illinois Design Expo' ],
+	[ 'Fairs & events|Chicago Expo › Text', [], 'A daytime employer fair and evening reception in Chicago for Industrial Design and Graphic Design students, with portfolio reviews from visiting designers. Date to be announced.' ],
+	[ 'Fairs & events|The season › Heading', [], 'Event calendar' ],
+	[ 'Fairs & events|The season › Subscribe', [], 'Subscribe in your calendar app' ],
+	[ 'Fairs & events|The season › No events', [], 'No events for this audience yet. New ones are added through the year.' ],
 ] );
 // the opening and closing steps keep the old steps' {tokens} and bracket blocks (apart from {contactEmail}, Ruling 3), their names and keys in order; steps with a k pair by it, so copy-migration.json carries both lists and no "steps" pairing
 $pgOldDef = array_column( json_decode( (string) file_get_contents( "$ROOT/tools/data/site-text-before-copy-2026-12.json" ), true )['fields'], 'd', 'k' );

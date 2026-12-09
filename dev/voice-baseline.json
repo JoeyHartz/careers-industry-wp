@@ -23,9 +23,6 @@
         "Event pages|Shared › This season heading",
         "Event pages|Shared › What to expect heading",
         "Event pages|Workshops",
-        "Fairs & events|Chicago Expo › Heading",
-        "Fairs & events|The season › Heading",
-        "Fairs & events|The spring fair › Heading",
         "Illinois Design Expo|Attending students › Heading",
         "Illinois Design Expo|Banner › Headline",
         "Illinois Design Expo|Date › Heading",
@@ -83,7 +80,6 @@
         "Event pages|Field trips",
         "Event pages|Guest speakers",
         "Event pages|Workshops",
-        "Fairs & events|Chicago Expo › Text",
         "Illinois Design Expo|At a glance",
         "Illinois Design Expo|Employers › Text",
         "Illinois Design Expo|How it runs › Times note",
@@ -100,8 +96,5 @@
         "Review event|Availability hint",
         "Review event|How it works › Reviewer 1",
         "Review event|Terms tick"
-    ],
-    "time": [
-        "Fairs & events|The spring fair › Time and place"
     ]
 }

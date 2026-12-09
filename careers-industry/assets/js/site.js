@@ -589,7 +589,7 @@ window.CI_SITE = function (CI_IN) {
 
   function renderFairPanel() {
     var p = $('#fair-panel'); if (!p) return;
-    var stu = TD('Fairs & events|The spring fair › Student checklist', [['Before', ['RSVP in Handshake to see the employer list', 'Update your resume and a one-page portfolio PDF', 'Attend a Portfolio Review Night']], ['At the fair', ['Bring a tablet or printed work samples', 'Prepare a 30-second introduction', 'Ask about credit-eligible internships']]], {_: ['Group heading', 'Items']});
+    var stu = TD('Fairs & events|The spring fair › Student checklist', [['Before', ['RSVP in Handshake to see the employer list', 'Update your resume and a one-page portfolio PDF', 'Get feedback at a portfolio review']], ['At the fair', ['Bring a tablet or printed work samples', 'Prepare a 30-second introduction about yourself and your work', 'Ask whether the internship could count for course credit', 'International students: ask whether the employer can hire with CPT or OPT']]], {_: ['Group heading', 'Items']});
     var par = TD('Fairs & events|The spring fair › Partner details', [['What’s included', ['Table, power, and two representatives', 'Listing in the student fair guide', 'Optional interview room in the afternoon']], ['Registration', ['Registration opens December 1', 'Nonprofit and public-sector rates available', 'Studio and Program Partners reserve tables first']]], {_: ['Group heading', 'Items']});
     var set = S.fairTab === 'students' ? stu : par;
     p.innerHTML = '<div class="tab-panel" role="tabpanel">' + set.map(function (g) { return '<div style="border:0;padding:0"><b class="eyebrow" style="color:var(--on-bright);display:block;padding:12px 0 6px">' + g[0] + '</b>' + g[1].map(function (x) { return '<div>' + esc(x) + '</div>'; }).join('') + '</div>'; }).join('') + '</div>' +
@@ -607,7 +607,7 @@ window.CI_SITE = function (CI_IN) {
       html += '<article class="ev" style="--i:' + i + (past ? ';opacity:.5' : '') + '"><span class="day' + (e.aud !== 'S' ? ' p' : '') + '">' + e.day + '</span><div><span class="eyebrow">' + esc(e.dow.toUpperCase()) + ' · ' + esc(e.time.toUpperCase()) + '</span><h3>' + esc(e.t) + '</h3>' + evDates(e) + '<span>' + esc(e.loc) + ' · ' + AUDL[e.aud] + '</span><p class="muted" style="margin:6px 0 0">' + esc(e.desc) + '</p></div>' +
         (past ? '<span class="small muted">' + T('Event pages|Shared › Past label', 'Past') + '</span>' : evLink(e, 'remind')) + '</article>';
     });
-    box.innerHTML = html || '<p class="empty">' + T('Fairs & events|The season › No events', 'No events for this audience yet.') + '</p>';
+    box.innerHTML = html || '<p class="empty">' + T('Fairs & events|The season › No events', 'No events for this audience yet. New ones are added through the year.') + '</p>';
   }
   var cdTimer = null;
   function tickCountdown() {
