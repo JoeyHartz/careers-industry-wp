@@ -5800,6 +5800,10 @@ $ci_copy_expect( 'expo-live', [
 $ciExpoLiveSrc = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/expo-live.js" );
 preg_match_all( "/T\\('(Illinois Design Expo\\|[^']*(?:Heading|Headline|Eyebrow))', '((?:[^'\\\\]|\\\\.)*)'/u", $ciExpoLiveSrc, $ciExpoLiveHeads, PREG_SET_ORDER );
 check( 'expo-live: no heading, headline or eyebrow default holds <i>', count( $ciExpoLiveHeads ) > 10 && ! array_filter( $ciExpoLiveHeads, function ( $m ) { return false !== strpos( $m[2], '<i>' ); } ) );
+$ciExpoRegSrc     = (string) file_get_contents( "$ROOT/careers-industry-core/inc/expo/registrations.php" );
+$ciExpoPitchSrc   = (string) file_get_contents( "$ROOT/careers-industry-core/inc/expo/pitches.php" );
+check( 'expo-live: the no_org server message matches the page and says "Contact Industry Relations to link it."', false !== strpos( $ciExpoRegSrc, "'Your account isn’t linked to an organization yet. Contact Industry Relations to link it.'" ) && false === strpos( $ciExpoRegSrc, 'Contact us and we’ll set it up' ) );
+check( 'expo-live: the pitch errors name Industry Relations, not staff', false !== strpos( $ciExpoPitchSrc, 'or wait for Industry Relations to answer, before you pitch another.' ) && false !== strpos( $ciExpoPitchSrc, 'only be changed when Industry Relations has asked for changes.' ) && false === strpos( $ciExpoPitchSrc, 'wait for staff' ) && false === strpos( $ciExpoPitchSrc, 'when staff have asked' ) );
 $ciExpoPagesSrc = (string) file_get_contents( "$ROOT/careers-industry/inc/expo-pages.php" );
 $ciPagesSrc     = (string) file_get_contents( "$ROOT/careers-industry/inc/pages.php" );
 check( 'expo: the block pages hold no <em> in a heading', false === strpos( $ciExpoPagesSrc, '<em>' ) );

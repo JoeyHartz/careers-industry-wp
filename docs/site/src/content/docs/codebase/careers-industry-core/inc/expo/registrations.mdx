@@ -363,7 +363,7 @@ Everything else is a function, run when other code calls it. One of them fires a
 
 <Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_can_message">
   <Step lines="1-6">`early`: with a date, "Until April 1, only organizations we invited can register. Everyone can register from then." `wp_date( 'F j', … )` writes the month and day, in Chicago's <Term k="time-zone">time zone</Term> from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Without one, a shorter sentence.</Step>
-  <Step lines="7-13">A sentence for each code from [`cic_expo_can`](#fn-cic_expo_can), like "Your account isn’t linked to an organization yet. Contact us and we’ll set it up." for `no_org`.</Step>
+  <Step lines="7-13">A sentence for each code from [`cic_expo_can`](#fn-cic_expo_can), like "Your account isn’t linked to an organization yet. Contact Industry Relations to link it." for `no_org`.</Step>
   <Step lines="14-15">An unknown code gets "You can’t register a table."</Step>
 </Walkthrough>
 

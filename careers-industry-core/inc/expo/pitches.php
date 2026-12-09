@@ -86,7 +86,7 @@ function cic_expo_pitch_full( int $uid, int $expo_id ): ?WP_Error {
 	if ( cic_expo_pitch_room( (array) $wpdb->get_col( $wpdb->prepare( "SELECT status FROM $t WHERE expo_id = %d AND user_id = %d", $expo_id, $uid ) ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
 		return null;
 	}
-	return new WP_Error( 'cic_expo_pitch_limit', 'You already have 5 pitches waiting for a decision. Withdraw one, or wait for staff to answer, before you pitch another.', [ 'status' => 409 ] );
+	return new WP_Error( 'cic_expo_pitch_limit', 'You already have 5 pitches waiting for a decision. Withdraw one, or wait for Industry Relations to answer, before you pitch another.', [ 'status' => 409 ] );
 }
 
 /** The error for a cic_expo_pitch_can code. */
@@ -266,7 +266,7 @@ function cic_expo_pitch_update( int $pid, int $uid, array $in ) {
 				return new WP_Error( 'cic_expo_over', 'This Expo is over.', [ 'status' => 409 ] );
 			}
 			if ( null === cic_expo_pitch_next( $was['status'], 'resubmit', false ) ) {
-				return new WP_Error( 'cic_expo_bad_move', 'This pitch can only be changed when staff have asked for changes.', [ 'status' => 409 ] );
+				return new WP_Error( 'cic_expo_bad_move', 'This pitch can only be changed when Industry Relations has asked for changes.', [ 'status' => 409 ] );
 			}
 			$set = [
 				'format'       => $clean['format'],
