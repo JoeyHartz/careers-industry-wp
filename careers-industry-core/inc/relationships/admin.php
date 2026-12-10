@@ -399,7 +399,7 @@ function cic_people_run_post() {
 		if ( is_wp_error( $n ) ) {
 			cic_flash( false, $n->get_error_message() );
 		} else {
-			cic_flash( true, 'Logged who took part: ' . $n['linked'] . ' linked, ' . $n['created'] . ' new Contacts, ' . $n['held'] . ' to link.' );
+			cic_flash( true, 'Logged who took part: ' . cic_people_counts( $n ) . '.' );
 		}
 	}
 	wp_safe_redirect( $back . '#people-h' );

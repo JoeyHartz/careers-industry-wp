@@ -82,6 +82,12 @@ function cic_people_org_summary( bool $exhibitor, string $title ): string {
 	return ( $exhibitor ? 'Exhibitor at ' : 'Took part in ' ) . trim( $title ) . '.';
 }
 
+/** PURE. A run's counts as staff read them: "{linked} linked, {created} new Contacts, {held} to link", "1 new Contact" for one. */
+function cic_people_counts( array $n ): string {
+	$made = (int) ( $n['created'] ?? 0 );
+	return (int) ( $n['linked'] ?? 0 ) . ' linked, ' . $made . ( 1 === $made ? ' new Contact, ' : ' new Contacts, ' ) . (int) ( $n['held'] ?? 0 ) . ' to link';
+}
+
 /** PURE. Whether an event that ended at $end_ts is one the daily run looks at: over, and within CIC_PEOPLE_DAYS of $now. */
 function cic_people_in_window( int $end_ts, int $now ): bool {
 	return $end_ts < $now && $now - $end_ts <= CIC_PEOPLE_DAYS * DAY_IN_SECONDS;
@@ -624,7 +630,7 @@ function cic_people_run( string $kind, string $id, int $now = 0 ) {
 	}
 	cic_unlock( 'people' );
 	if ( $n['linked'] || $n['created'] || $new ) {
-		cic_log( 'people_logged', 0, $title . ': ' . $n['linked'] . ' linked, ' . $n['created'] . ' new Contacts, ' . $n['held'] . ' to link', get_current_user_id() );
+		cic_log( 'people_logged', 0, $title . ': ' . cic_people_counts( $n ), get_current_user_id() );
 	}
 	return $n;
 }

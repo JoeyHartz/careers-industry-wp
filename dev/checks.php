@@ -5425,7 +5425,7 @@ foreach ( [ 'CIC_PEOPLE_DAYS', 'CIC_PEOPLE_ROLES' ] as $plC ) {
 }
 check( 'people: CIC_PEOPLE_DAYS is 30 and CIC_PEOPLE_ROLES names Reviewer, Panelist, Moderator and Representative', defined( 'CIC_PEOPLE_DAYS' ) && 30 === CIC_PEOPLE_DAYS && defined( 'CIC_PEOPLE_ROLES' ) && [ 'reviewer' => 'Reviewer', 'panelist' => 'Panelist', 'moderator' => 'Moderator', 'rep' => 'Representative' ] === CIC_PEOPLE_ROLES );
 if ( $plSrc ) {
-	foreach ( [ 'cic_people_event_key', 'cic_people_key', 'cic_people_why', 'cic_people_summary', 'cic_people_org_summary', 'cic_people_in_window' ] as $plFn ) {
+	foreach ( [ 'cic_people_event_key', 'cic_people_key', 'cic_people_why', 'cic_people_summary', 'cic_people_org_summary', 'cic_people_in_window', 'cic_people_counts' ] as $plFn ) {
 		lift( $plFile, $plFn );
 	}
 }
@@ -5452,6 +5452,8 @@ $plNoWhy = array_filter( $plNearPairs, fn( $q ) => ! cic_contact_is_near( [ 'nam
 check( 'people: every near pair (cic_contact_is_near) has a reason from cic_people_why (' . implode( '; ', array_map( fn( $q ) => $q[1] . ' / ' . $q[3], $plNoWhy ) ) . ')', $plHas && ! $plNoWhy );
 check( 'people: why is "Same name" for equal names (case and spaces aside) with unrelated emails', 'Same name' === $plWhy( 'Ana  Ruiz', 'ana@one.example', 'ana ruiz', 'aruiz@two.example' ) );
 check( 'people: why prefers the email reasons to the name, and is \'\' for an equal email or no reason', 'Same email apart from dots or a +tag' === $plWhy( 'Dana', 'd.ana@x.com', 'Dana', 'dana@x.com' ) && '' === $plWhy( 'Dana', 'dana@x.com', 'Dana', 'Dana@X.com' ) && '' === $plWhy( 'Dana', 'dana@x.com', 'Rob', 'rob@elsewhere.example' ) );
+check( 'people: the counts say "1 new Contact" for one and "{n} new Contacts" otherwise', function_exists( 'cic_people_counts' ) && '2 linked, 1 new Contact, 0 to link' === cic_people_counts( [ 'linked' => 2, 'created' => 1, 'held' => 0 ] ) && '0 linked, 0 new Contacts, 3 to link' === cic_people_counts( [ 'linked' => 0, 'created' => 0, 'held' => 3 ] ) && '1 linked, 4 new Contacts, 1 to link' === cic_people_counts( [ 'linked' => 1, 'created' => 4, 'held' => 1 ] ) );
+check( 'people: the people_logged row and the Log who took part now flash both say the counts through cic_people_counts()', false !== strpos( fn_body( $plFile, 'cic_people_run' ), "\$title . ': ' . cic_people_counts( \$n )" ) && false !== strpos( fn_body( "$core/relationships/admin.php", 'cic_people_run_post' ), "'Logged who took part: ' . cic_people_counts( \$n ) . '.'" ) );
 check( 'people: the touchpoint summary joins the role labels with " and "', $plHas && 'Representative and Reviewer at Expo 2027.' === cic_people_summary( [ 'rep', 'reviewer' ], 'Expo 2027' ) && 'Reviewer at Spring Reviews.' === cic_people_summary( [ 'reviewer' ], 'Spring Reviews' ) );
 check( 'people: the Organization summary is Exhibitor at {title}. or Took part in {title}.', $plHas && 'Exhibitor at X.' === cic_people_org_summary( true, 'X' ) && 'Took part in Spring Reviews.' === cic_people_org_summary( false, 'Spring Reviews' ) );
 $plNow = 1800000000;
