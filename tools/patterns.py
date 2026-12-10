@@ -100,7 +100,7 @@ def pattern(slug, title, desc, cats, content, keywords='', block_types='', inser
 
 PH=group([
  '<!-- wp:ci/breadcrumbs /-->',
- p('01 — For everyone','eyebrow'),
+ p('01 · For everyone','eyebrow'),
  '<!-- wp:post-title {"level":1} /-->',
  p('One or two sentences about what this page is for and who it helps.','lede'),
  '<!-- wp:separator {"className":"is-style-default"} -->\n<hr class="wp-block-separator has-alpha-channel-opacity is-style-default"/>\n<!-- /wp:separator -->' if False else '<!-- wp:separator -->\n<hr class="wp-block-separator has-alpha-channel-opacity"/>\n<!-- /wp:separator -->',

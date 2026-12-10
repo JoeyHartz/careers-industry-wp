@@ -11,7 +11,7 @@
 ?>
 <!-- wp:group {"align":"wide"} -->
 <div class="wp-block-group alignwide"><!-- wp:ci/breadcrumbs /--><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
-<p class="is-style-eyebrow">01 — For everyone</p>
+<p class="is-style-eyebrow">01 · For everyone</p>
 <!-- /wp:paragraph --><!-- wp:post-title {"level":1} /--><!-- wp:paragraph {"className":"is-style-lede"} -->
 <p class="is-style-lede">One or two sentences about what this page is for and who it helps.</p>
 <!-- /wp:paragraph --><!-- wp:separator -->

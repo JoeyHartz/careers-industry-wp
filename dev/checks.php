@@ -6015,7 +6015,7 @@ $ci_copy_expect( 'text-section', [
 $ciEyeSrc = [ 'careers-industry/assets/js/site.js', 'careers-industry/assets/js/sections/home.js', 'careers-industry/inc/convert.php', 'careers-industry/inc/convert-drawn.php', 'careers-industry/inc/convert-features.php', 'tools/patterns.py' ];
 $ciEyeBad = [];
 foreach ( $ciEyeSrc as $ciEyeF ) {
-	if ( preg_match( "/(?:num|HN\(\)|\\\$num|ci_conv_e\( \\\$num \)) \. ?\+? ?' \u{2014} '|(?:num|HN\(\)) \+ ' \u{2014} '|\\\$num \. ' \u{2014} '|ci_conv_e\( \\\$num \) \. ' \u{2014} '|Events \u{2014} Illinois Design Expo/u", (string) file_get_contents( "$ROOT/$ciEyeF" ) ) ) $ciEyeBad[] = $ciEyeF;
+	if ( preg_match( "/(?:num|HN\(\)|\\\$num|ci_conv_e\( \\\$num \)) \. ?\+? ?' \u{2014} '|(?:num|HN\(\)) \+ ' \u{2014} '|\\\$num \. ' \u{2014} '|ci_conv_e\( \\\$num \) \. ' \u{2014} '|Events \u{2014} Illinois Design Expo|\d\d \u{2014} For everyone/u", (string) file_get_contents( "$ROOT/$ciEyeF" ) ) ) $ciEyeBad[] = $ciEyeF;
 }
 check( 'eyebrows: no section-number eyebrow or the Expo pattern eyebrow uses an em-dash' . ( $ciEyeBad ? ': ' . implode( ', ', $ciEyeBad ) : '' ), [] === $ciEyeBad );
 // visitor wording is capitalised by CSS (text-transform), not by toUpperCase() in the code (initials, a major's short code and editor labels stay)
