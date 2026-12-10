@@ -5435,6 +5435,21 @@ check( 'people: a person key ignores the email\'s case and is the event key plus
 $plWhy = fn( $pn, $pe, $cn, $ce ) => $plHas ? cic_people_why( [ 'name' => $pn, 'email' => $pe ], [ 'name' => $cn, 'email' => $ce ] ) : null;
 check( 'people: why is "Same email apart from dots or a +tag" for dana.okafor+expo@x.com and danaokafor@x.com', 'Same email apart from dots or a +tag' === $plWhy( 'Dana Okafor', 'dana.okafor+expo@x.com', 'D. Okafor', 'danaokafor@x.com' ) );
 check( 'people: why is "Email a letter or two apart" for marcus@lumenstudo.com and marcus@lumenstudio.com', 'Email a letter or two apart' === $plWhy( 'Marcus Lee', 'marcus@lumenstudo.com', 'Marcus J. Lee', 'marcus@lumenstudio.com' ) );
+check( 'people: why is "Same email before the @" for jane.doe@gmail.com and janedoe@acme.com (the same local part at another domain)', 'Same email before the @' === $plWhy( 'Jane Doe', 'janedoe@acme.com', 'J. Doe', 'jane.doe@gmail.com' ) && 'Same email before the @' === $plWhy( 'Ada', 'a.da+cic@gmail.com', 'Bob', 'ada@illinois.edu' ) );
+// every Contact the near-match rule accepts gets a reason, or cic_people_sugg() drops it and the run makes a second Contact
+lift( "$core/relationships/connect.php", 'cic_contact_is_near' );
+$plNearPairs = [
+	[ 'Jane Doe', 'janedoe@acme.com', 'J. Doe', 'jane.doe@gmail.com' ],
+	[ 'Ada', 'a.da+cic@gmail.com', 'Bob', 'ada@illinois.edu' ],
+	[ 'Dana', 'dana.okafor+expo@x.com', 'D. Okafor', 'danaokafor@x.com' ],
+	[ 'Marcus Lee', 'marcus@lumenstudo.com', 'Marcus J. Lee', 'marcus@lumenstudio.com' ],
+	[ 'Ana  Ruiz', 'ana@one.example', 'ana ruiz', 'aruiz@two.example' ],
+	[ 'Ana Ruiz', '', 'ana ruiz', 'aruiz@two.example' ],
+	[ 'Kim', 'kim@a.example', 'Lee', 'kim@b.example' ],
+	[ 'Kim', 'k.i.m@a.example', 'Lee', 'kim+x@b.example' ],
+];
+$plNoWhy = array_filter( $plNearPairs, fn( $q ) => ! cic_contact_is_near( [ 'name' => $q[2], 'email' => $q[3] ], [ 'name' => $q[0], 'email' => $q[1] ] ) || '' === $plWhy( ...$q ) );
+check( 'people: every near pair (cic_contact_is_near) has a reason from cic_people_why (' . implode( '; ', array_map( fn( $q ) => $q[1] . ' / ' . $q[3], $plNoWhy ) ) . ')', $plHas && ! $plNoWhy );
 check( 'people: why is "Same name" for equal names (case and spaces aside) with unrelated emails', 'Same name' === $plWhy( 'Ana  Ruiz', 'ana@one.example', 'ana ruiz', 'aruiz@two.example' ) );
 check( 'people: why prefers the email reasons to the name, and is \'\' for an equal email or no reason', 'Same email apart from dots or a +tag' === $plWhy( 'Dana', 'd.ana@x.com', 'Dana', 'dana@x.com' ) && '' === $plWhy( 'Dana', 'dana@x.com', 'Dana', 'Dana@X.com' ) && '' === $plWhy( 'Dana', 'dana@x.com', 'Rob', 'rob@elsewhere.example' ) );
 check( 'people: the touchpoint summary joins the role labels with " and "', $plHas && 'Representative and Reviewer at Expo 2027.' === cic_people_summary( [ 'rep', 'reviewer' ], 'Expo 2027' ) && 'Reviewer at Spring Reviews.' === cic_people_summary( [ 'reviewer' ], 'Spring Reviews' ) );

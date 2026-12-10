@@ -34,8 +34,9 @@ function cic_people_key( string $event_key, string $email ): string {
 
 /**
  * PURE. Why a Contact might be this person, best reason first: the same email apart from dots or a +tag (same domain),
- * then emails a letter or two apart (cic_contact_is_near()'s two edits), then the same name (case and extra spaces
- * aside). '' when the emails are equal or none of the three holds. Suggestions are ordered by this.
+ * then emails a letter or two apart (cic_contact_is_near()'s two edits), then the same email before the @ at another
+ * domain, then the same name (case and extra spaces aside). '' when the emails are equal or none of the four holds, so
+ * every Contact cic_contact_is_near() accepts has a reason. Suggestions are ordered by this.
  */
 function cic_people_why( array $person, array $contact ): string {
 	$pe = strtolower( trim( (string) ( $person['email'] ?? '' ) ) );
@@ -55,6 +56,9 @@ function cic_people_why( array $person, array $contact ): string {
 		}
 		if ( levenshtein( $pe, $ce ) <= 2 ) {
 			return 'Email a letter or two apart';
+		}
+		if ( '' !== $pl && $pl === $cl ) {
+			return 'Same email before the @';
 		}
 	}
 	$name = fn( $n ) => preg_replace( '/\s+/u', ' ', mb_strtolower( trim( (string) $n ) ) );
@@ -274,15 +278,16 @@ function cic_people_contacts(): array {
 }
 
 /**
- * The Contacts this person might be, best first: up to 5 [ id, why ], each near (cic_contact_is_near()) with a reason
- * (cic_people_why(); a near Contact with no reason, such as the same local part at another domain, isn't one), ordered by
- * the reason (email apart from dots or a +tag, then a letter or two apart, then the same name), then oldest Contact first.
+ * The Contacts this person might be, best first: up to 5 [ id, why ], each near (cic_contact_is_near()) with its reason
+ * (cic_people_why(), which gives one for every near Contact), ordered by the reason (email apart from dots or a +tag,
+ * then a letter or two apart, then the same email before the @, then the same name), then oldest Contact first.
  */
 function cic_people_sugg( array $person ): array {
 	$rank = [
 		'Same email apart from dots or a +tag' => 0,
 		'Email a letter or two apart'          => 1,
-		'Same name'                            => 2,
+		'Same email before the @'              => 2,
+		'Same name'                            => 3,
 	];
 	$me   = [
 		'name'  => (string) $person['name'],
