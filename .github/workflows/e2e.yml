@@ -9,13 +9,12 @@ name: End-to-end
 #
 # The suite runs on the newest WordPress only: the one site this theme and plugin run on is kept on it. (e2e-suite.yml
 # can still run the oldest they say they support, "Requires at least" in style.css; nothing calls it for that now.)
-# The suite is e2e-suite.yml: four shards, a job and a test site each. The "e2e" job after them records the result
-# only when every shard passed.
+# The suite is e2e-suite.yml: four shards, a job and a test site each. The "e2e (passed)" job after them always
+# reports, because the ruleset on main requires it: it passes when every shard passed, fails when any didn't, and
+# passes without testing when a pull request changes only words for people (docs/** and *.md), which nothing the
+# tests could catch. It records the result only when every shard passed.
 on:
   pull_request:
-    paths-ignore: # only words for people: nothing the tests could catch
-      - 'docs/**'
-      - '**/*.md'
   workflow_call:
   workflow_dispatch:
 permissions:
@@ -25,28 +24,70 @@ concurrency:
   group: e2e-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  # whether there's anything to test: a pull request that changes only docs/** and *.md files has nothing the suite
+  # could catch; every other run (Release, Run workflow) always tests
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      test: ${{ steps.c.outputs.test }}
+    steps:
+      # a pull request's checkout is its merge commit: its first parent is the base, so the diff between them is the
+      # pull request's own change (no extra token permission, which a workflow the Release one calls couldn't have)
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+      - name: Find what changed
+        id: c
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ]; then echo "test=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          files="$(git diff --name-only HEAD^1 HEAD)"
+          code="$(printf '%s\n' "$files" | grep -v -e '^docs/' -e '\.md$' -e '^$' || true)"
+          if [ -n "$code" ] || [ -z "$files" ]; then echo "test=true" >> "$GITHUB_OUTPUT"
+          else echo "test=false" >> "$GITHUB_OUTPUT"; echo "Only docs/** and *.md files changed: nothing for the end-to-end tests to catch." | tee -a "$GITHUB_STEP_SUMMARY"; fi
+
   newest:
+    needs: changes
+    if: needs.changes.outputs.test == 'true'
     uses: ./.github/workflows/e2e-suite.yml
     with:
       wp: newest
 
-  # the whole suite passed: record the code and the WordPress version it passed on (the release stamps it as "Tested
-  # up to" and looks for it to skip testing the same code again)
+  # the check the ruleset requires, so it reports on every run that isn't cancelled: a pass with nothing to test, a
+  # failure when any shard didn't pass (or was skipped by a failed "changes"), and otherwise, the whole suite having
+  # passed, it records the code and the WordPress version it passed on (the release stamps it as "Tested up to" and
+  # looks for it to skip testing the same code again)
   e2e:
     name: e2e (passed)
-    needs: newest
+    needs: [changes, newest]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Check the suite passed
+        id: r
+        run: |
+          if [ "${{ needs.changes.result }}" = success ] && [ "${{ needs.changes.outputs.test }}" = false ]; then
+            echo "Nothing to test: only docs/** and *.md files changed." | tee -a "$GITHUB_STEP_SUMMARY"; echo "record=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "${{ needs.newest.result }}" != success ]; then
+            echo "::error::The end-to-end tests didn't pass (changes: ${{ needs.changes.result }}, suite: ${{ needs.newest.result }})"; exit 1
+          fi
+          echo "record=true" >> "$GITHUB_OUTPUT"
+      - if: steps.r.outputs.record == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           sparse-checkout: VERSION
       - name: Note the code that was tested
+        if: steps.r.outputs.record == 'true'
         run: echo "TREE=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_ENV"
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - if: steps.r.outputs.record == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: wp-shard-${{ env.TREE }}-newest-*
       - name: Check all four shards passed, on the same WordPress
+        if: steps.r.outputs.record == 'true'
         run: |
           for j in 1 2 3 4; do f="wp-shard-$TREE-newest-$j/wp-version.txt"; [ -f "$f" ] || { echo "::error::Shard $j has no result"; exit 1; }; done
           vs="$(cat wp-shard-"$TREE"-newest-*/wp-version.txt | tr -d ' \r' | sort -u)"
@@ -54,6 +95,7 @@ jobs:
           echo "$vs" > wp-version.txt
           echo "Every shard passed on WordPress $vs" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Record the code and the WordPress version the tests passed on
+        if: steps.r.outputs.record == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: wp-tested-${{ env.TREE }}-newest
