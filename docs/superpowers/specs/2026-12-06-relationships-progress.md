@@ -1082,3 +1082,25 @@ Plan: [`2026-12-10-relationships-phase-8-people-known.md`](../plans/2026-12-10-r
 - Partner and alumni presenters (Program presenters) are not logged as people. Decide whether they should be.
 - `cic_people_done` grows by one key per person and Organization per event (marked `shortcut:`). Prune keys of events past `CIC_PEOPLE_DAYS` once the option passes a few hundred KB.
 - Later code that reads or writes `cic_people_held` or `cic_people_done` takes the lock through `cic_people_lock()`, never `cic_lock( 'people' )` directly.
+
+## Phase 9: Saved jobs report and Add as prospect
+
+- Date: 2026-12-10
+- Pull request: none
+- Status: NEEDS_OWNER
+
+### Shipped
+
+- Nothing: plan stopped before writing a plan.
+
+### Rulings
+
+- none
+
+### Parked or left over
+
+- Phase 9: Saved jobs report and Add as prospect has no prototype answer. Files people see that the phase changes: the Relationships page's Organization side panel (`careers-industry-core/assets/relationships-panel.js`, `relationships.css`), which would gain the saved jobs report (totals per posting, and which students saved which jobs); a new staff report screen with CSV export (on the Relationships page, `careers-industry-core/inc/relationships/page.php` and `careers-industry-core/assets/relationships.js`, or a new admin screen); and a new admin list of employers in the job feed that match no Organization, each with Add as prospect. The brief's `## Design` section is phase 8's only.
+
+### For the next phase
+
+- Run shape's design part for Phase 9: Saved jobs report and Add as prospect of docs/superpowers/specs/2026-12-06-relationships-design.md (Set up when needed, Explore, prototype, Critique): it writes the Design section into that brief's ## Design and commits it. Then plan again.
