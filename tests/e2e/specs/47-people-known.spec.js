@@ -583,17 +583,48 @@ test('an over Expo screen counts who is left to link, links to To link, and Log 
   await expect(page.locator('#people').getByRole('link', { name: 'Link them on the Relationships page' })).toHaveAttribute('href', /page=cic-relationships&tab=contacts&seg=tolink$/);
 });
 
-test('without Manage relationships neither screen has the section or the handler', async ({ page, request }) => {
-  const { expo } = await (await request.post(R + 'people-seed', { data: { reps: [], panelists: [], reviewers: [], contacts: [], over: true } })).json();
+test('without Manage relationships neither screen has the section, and a valid form post is refused with nothing changed', async ({ page, request }) => {
+  await request.post(R + 'people-reset');
+  const { expo } = await (await request.post(R + 'people-seed', { data: { reps: [], panelists: [], reviewers: [{ name: 'E2E People Nearby', email: NEAR, org: '', title: '' }], contacts: [{ name: 'E2E People Near Contact', email: NEAR_CONTACT }], over: true } })).json();
   const rev = (await (await request.post(R + 'people-rev')).json()).id;
   await login(page, 'admin');
+  await givePermission(page);
+  await page.goto(EXPO_SCREEN + expo);
+  const nonce = await page.locator('#people input[name="_wpnonce"]').inputValue(); // a real nonce, taken while the permission is held
   await request.post(R + 'task-reset'); // takes Manage relationships from the admin
   for (const url of [EXPO_SCREEN + expo, REV_SCREEN + rev]) {
     await page.goto(url);
     await expect(page.getByRole('heading', { name: 'People who took part' })).toHaveCount(0);
   }
-  const res = await page.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_people_run', cic_people_kind: 'expo', cic_people_id: String(expo), _wpnonce: 'bad' }, failOnStatusCode: false });
+  const before = await state(request);
+  const res = await page.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_people_run', cic_people_kind: 'expo', cic_people_id: String(expo), _wpnonce: nonce }, failOnStatusCode: false });
   expect(res.status()).toBe(403);
+  expect(await res.text()).toContain('You need Manage relationships for this.');
+  expect(await state(request)).toEqual(before);
+});
+
+test('a valid form post for an event that is not over, is the Expo’s own Review Event, or is unknown is refused and runs nothing', async ({ page, request }) => {
+  await request.post(R + 'people-reset');
+  const notOver = await (await request.post(R + 'people-seed', { data: { reps: [], panelists: [], reviewers: [{ name: 'E2E People Nearby', email: NEAR, org: '', title: '' }], contacts: [{ name: 'E2E People Near Contact', email: NEAR_CONTACT }], over: false } })).json();
+  const over = await (await request.post(R + 'people-seed', { data: { reps: [], panelists: [], reviewers: [], contacts: [], over: true } })).json();
+  await login(page, 'admin');
+  await givePermission(page);
+  await page.goto(EXPO_SCREEN + over.expo);
+  const nonce = await page.locator('#people input[name="_wpnonce"]').inputValue();
+  const before = await state(request);
+  const refusal = 'This event isn’t over yet, so there is nobody to log.';
+  const post = async (kind, id) => {
+    const res = await page.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_people_run', cic_people_kind: kind, cic_people_id: String(id), _wpnonce: nonce } });
+    const html = await res.text();
+    expect(html, kind + ' ' + id).not.toContain('Logged who took part');
+    expect(html, kind + ' ' + id).toContain(refusal);
+  };
+  await post('expo', notOver.expo);
+  await post('rev', notOver.review); // the Expo's own Review Event: its Expo's screen has the section
+  await post('rev', 'deadbeef');
+  await post('expo', 999999999);
+  expect(await state(request)).toEqual(before);
+  expect((await state(request)).held).toEqual({});
 });
 
 test('a past Review Event screen has the same section and button, and a Review Event not over has the waiting sentence', async ({ page, request }) => {
