@@ -251,3 +251,539 @@ function cic_people_events( int $now ): array {
 	usort( $out, fn( $a, $b ) => $b['endTs'] <=> $a['endTs'] );
 	return $out;
 }
+
+/* ---------- The run: link, create, hold and log ---------- */
+
+/**
+ * Every Contact not in the Trash, for the near-match rule: [ id, name, email ], read once a request in one query (a
+ * Contact made by the run is added by cic_people_create_contact()).
+ */
+function cic_people_contacts(): array {
+	global $wpdb;
+	if ( ! isset( $GLOBALS['cic_people_memo']['contacts'] ) ) {
+		$GLOBALS['cic_people_memo']['contacts'] = array_map(
+			fn( $r ) => [
+				'id'    => (int) $r['ID'],
+				'name'  => (string) $r['post_title'],
+				'email' => (string) $r['email'],
+			],
+			(array) $wpdb->get_results( "SELECT p.ID, p.post_title, COALESCE( m.meta_value, '' ) AS email FROM {$wpdb->posts} p LEFT JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = 'cic_contact_email' WHERE p.post_type = 'ci_contact' AND p.post_status NOT IN ( 'trash', 'auto-draft' ) ORDER BY p.ID", ARRAY_A ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one read of every Contact's name and email, nothing to prepare
+		);
+	}
+	return $GLOBALS['cic_people_memo']['contacts'];
+}
+
+/**
+ * The Contacts this person might be, best first: up to 5 [ id, why ], each near (cic_contact_is_near()) with a reason
+ * (cic_people_why(); a near Contact with no reason, such as the same local part at another domain, isn't one), ordered by
+ * the reason (email apart from dots or a +tag, then a letter or two apart, then the same name), then oldest Contact first.
+ */
+function cic_people_sugg( array $person ): array {
+	$rank = [
+		'Same email apart from dots or a +tag' => 0,
+		'Email a letter or two apart'          => 1,
+		'Same name'                            => 2,
+	];
+	$me   = [
+		'name'  => (string) $person['name'],
+		'email' => (string) $person['email'],
+	];
+	$out  = [];
+	foreach ( cic_people_contacts() as $c ) {
+		if ( ! cic_contact_is_near( $c, $me ) ) {
+			continue;
+		}
+		$why = cic_people_why( $me, $c );
+		if ( isset( $rank[ $why ] ) ) {
+			$out[] = [
+				'id'  => $c['id'],
+				'why' => $why,
+			];
+		}
+	}
+	usort( $out, fn( $a, $b ) => [ $rank[ $a['why'] ], $a['id'] ] <=> [ $rank[ $b['why'] ], $b['id'] ] );
+	return array_slice( $out, 0, 5 );
+}
+
+/**
+ * What a person's Contact is given: [ title, org ]. org is the Table Registration's Organization for a Representative,
+ * else the one Organization whose name equals the typed organization (cic_imp_name_key()), else 0; with no Organization,
+ * a typed organization goes into the job title as "{title}, {organization}" (or alone). Never makes an Organization.
+ */
+function cic_people_values( array $person ): array {
+	$org   = (int) $person['orgId'];
+	$org   = in_array( 'rep', (array) $person['roles'], true ) && cic_rel_is( $org, 'ci_org' ) ? $org : 0;
+	$typed = trim( (string) $person['orgText'] );
+	if ( ! $org && '' !== $typed ) {
+		if ( ! isset( $GLOBALS['cic_people_memo']['orgs'] ) ) {
+			$GLOBALS['cic_people_memo']['orgs'] = cic_orgs_all();
+		}
+		$k    = cic_imp_name_key( $typed );
+		$same = array_values( array_filter( $GLOBALS['cic_people_memo']['orgs'], fn( $o ) => cic_imp_name_key( (string) $o['name'] ) === $k ) );
+		$org  = 1 === count( $same ) ? (int) $same[0]['id'] : 0;
+	}
+	$title = trim( (string) $person['title'] );
+	if ( ! $org && '' !== $typed ) {
+		$title = '' !== $title ? $title . ', ' . $typed : $typed;
+	}
+	return [
+		'title' => $title,
+		'org'   => $org,
+	];
+}
+
+/**
+ * Fills an existing Contact's empty job title and Organization from what the person gave (cic_people_values()), through
+ * cic_rel_contact_save( $cid, $in, false ) with just those keys. A field the Contact's account locks is never sent, and
+ * nothing is overwritten.
+ */
+function cic_people_fill( int $cid, array $person ): void {
+	$c = cic_contact_get( $cid );
+	if ( ! $c ) {
+		return;
+	}
+	$locked = cic_contact_locked( $cid );
+	$v      = cic_people_values( $person );
+	$in     = [];
+	if ( '' === $c['title'] && '' !== $v['title'] && ! in_array( 'title', $locked, true ) ) {
+		$in['title'] = $v['title'];
+	}
+	if ( ! $c['org'] && $v['org'] && ! in_array( 'org', $locked, true ) ) {
+		$in['org'] = (string) $v['org'];
+	}
+	if ( $in ) {
+		cic_rel_contact_save( $cid, $in, false );
+	}
+}
+
+/**
+ * Makes a Contact for a person: name, email, and cic_people_values()'s title and Organization, through
+ * cic_rel_contact_save( 0, $in, true ). Its ID, or the refusal (an email another Contact has, in the Trash too).
+ *
+ * @return int|WP_Error
+ */
+function cic_people_create_contact( array $person ) {
+	$v   = cic_people_values( $person );
+	$cid = cic_rel_contact_save(
+		0,
+		[
+			'name'  => (string) $person['name'],
+			'email' => (string) $person['email'],
+			'title' => $v['title'],
+			'org'   => $v['org'] ? (string) $v['org'] : '',
+		],
+		true
+	);
+	if ( ! is_wp_error( $cid ) && isset( $GLOBALS['cic_people_memo']['contacts'] ) ) {
+		$GLOBALS['cic_people_memo']['contacts'][] = [
+			'id'    => (int) $cid,
+			'name'  => (string) $person['name'],
+			'email' => strtolower( (string) $person['email'] ),
+		];
+	}
+	return $cid;
+}
+
+/**
+ * Logs one touchpoint from a source (cic_tp_source: p:{person key}, or o:{event key}-{Organization ID}), unless a
+ * touchpoint (in any status, the Trash too, so one staff threw away isn't written again) already carries it. $fields are
+ * cic_tp_add()'s (date, kind, summary) plus by, its author (0, the site, for the run); $about is [ org, contact ].
+ *
+ * @return int The touchpoint's ID (the one already there, or the new one); 0 when it couldn't be written.
+ */
+function cic_people_log_tp( string $source, array $fields, array $about ): int {
+	$had = get_posts(
+		[
+			'post_type'     => 'ci_touchpoint',
+			'post_status'   => array_values( array_diff( array_keys( get_post_stati() ), [ 'auto-draft' ] ) ),
+			'numberposts'   => 1,
+			'fields'        => 'ids',
+			'no_found_rows' => true,
+			'meta_key'      => 'cic_tp_source', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'meta_value'    => $source, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+		]
+	);
+	if ( $had ) {
+		return (int) $had[0];
+	}
+	$id = cic_tp_add( $fields, $about, (int) ( $fields['by'] ?? 0 ) );
+	if ( is_wp_error( $id ) || ! $id ) {
+		return 0;
+	}
+	update_post_meta( $id, 'cic_tp_source', $source );
+	return (int) $id;
+}
+
+/**
+ * A person's touchpoint about their Contact, then their key marked done (→ the Contact) and taken off the held rows.
+ * The kind is Portfolio review for a Reviewer alone, Career fair for a Representative, else Event. False, with nothing
+ * marked, when the touchpoint couldn't be written.
+ */
+function cic_people_finish( array $person, int $cid, int $by = 0 ): bool {
+	$roles = array_values( array_unique( (array) $person['roles'] ) );
+	$kind  = in_array( 'rep', $roles, true ) ? 'career_fair' : ( [ 'reviewer' ] === $roles ? 'portfolio_review' : 'event' );
+	$tp    = cic_people_log_tp(
+		'p:' . $person['key'],
+		[
+			'date'    => (string) $person['day'],
+			'kind'    => $kind,
+			'summary' => cic_people_summary( $roles, (string) $person['eventTitle'] ),
+			'by'      => $by,
+		],
+		[
+			'contact' => $cid,
+			'org'     => 0,
+		]
+	);
+	if ( ! $tp ) {
+		return false;
+	}
+	$done                   = (array) get_option( 'cic_people_done', [] );
+	$done[ $person['key'] ] = $cid;
+	update_option( 'cic_people_done', $done, false );
+	$held = (array) get_option( 'cic_people_held', [] );
+	if ( isset( $held[ $person['key'] ] ) ) {
+		unset( $held[ $person['key'] ] );
+		update_option( 'cic_people_held', $held, false );
+	}
+	return true;
+}
+
+/** The Organizations of an Expo's confirmed Table Registrations: its Exhibitors. */
+function cic_people_exhibitors( int $expo_id ): array {
+	global $wpdb;
+	$t = cic_expo_tables()['regs'];
+	return array_values( array_filter( array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT org_id FROM $t WHERE expo_id = %d AND status = 'confirmed'", $expo_id ) ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+}
+
+/**
+ * One Organization's touchpoint for an event, about the Organization alone: Career fair and "Exhibitor at {title}." for
+ * an Exhibitor, else Event and "Took part in {title}.". Prospects too (ruling 9); nothing for one that isn't an
+ * Organization or is in the Trash. Its ID, or 0.
+ */
+function cic_people_org_tp( string $event_key, string $title, string $day, int $org, bool $exhibitor, int $by = 0 ): int {
+	if ( ! cic_rel_is( $org, 'ci_org' ) ) {
+		return 0;
+	}
+	return cic_people_log_tp(
+		'o:' . $event_key . '-' . $org,
+		[
+			'date'    => $day,
+			'kind'    => $exhibitor ? 'career_fair' : 'event',
+			'summary' => cic_people_org_summary( $exhibitor, $title ),
+			'by'      => $by,
+		],
+		[
+			'org'     => $org,
+			'contact' => 0,
+		]
+	);
+}
+
+/**
+ * One person who took part, resolved: skipped (no valid email, a key already done, a student's or an Administrator's
+ * account), linked (their account's Contact, else the Contact with their email: empty fields filled, touchpoint logged),
+ * held (near Contacts with a reason: the row is saved with its suggestions, replacing the one there), or created (a new
+ * Contact and its touchpoint). A Contact that can't be made (cic_rel_contact_save() refused it) is skipped.
+ *
+ * @return array [ result (skipped | linked | held | created), contact (0 unless linked or created) ]
+ */
+function cic_people_resolve( array $person, int $now ): array {
+	$out   = fn( string $result, int $cid = 0 ) => [
+		'result'  => $result,
+		'contact' => $cid,
+	];
+	$email = strtolower( trim( (string) ( $person['email'] ?? '' ) ) );
+	$key   = (string) ( $person['key'] ?? '' );
+	$done  = (array) get_option( 'cic_people_done', [] );
+	if ( '' === $email || ! is_email( $email ) || '' === $key || isset( $done[ $key ] ) ) {
+		return $out( 'skipped' );
+	}
+	$u = ! empty( $person['userId'] ) ? get_userdata( (int) $person['userId'] ) : false;
+	$u = $u ? $u : get_user_by( 'email', $email );
+	if ( $u && ( cic_contact_is_student_user( $u ) || user_can( $u, 'manage_options' ) ) ) {
+		return $out( 'skipped' );
+	}
+	$cid = $u ? cic_contact_for_user( (int) $u->ID ) : 0;
+	$cid = $cid ? $cid : cic_contact_by_email( $email );
+	if ( $cid ) {
+		cic_people_fill( $cid, $person );
+		return cic_people_finish( $person, $cid ) ? $out( 'linked', $cid ) : $out( 'skipped' );
+	}
+	$sugg = cic_people_sugg( $person );
+	if ( $sugg ) {
+		$held         = (array) get_option( 'cic_people_held', [] );
+		$row          = array_intersect_key( $person, array_flip( [ 'key', 'event', 'eventTitle', 'day', 'email', 'name', 'roles', 'title', 'orgId', 'orgText', 'userId' ] ) );
+		$held[ $key ] = $row + [
+			'sugg' => $sugg,
+			'held' => (string) ( $held[ $key ]['held'] ?? wp_date( 'Y-m-d', $now, cic_ev_tz() ) ),
+		];
+		update_option( 'cic_people_held', $held, false );
+		return $out( 'held' );
+	}
+	$cid = cic_people_create_contact( $person );
+	if ( is_wp_error( $cid ) ) {
+		return $out( 'skipped' );
+	}
+	return cic_people_finish( $person, (int) $cid ) ? $out( 'created', (int) $cid ) : $out( 'skipped' );
+}
+
+/**
+ * Runs one event (rev: a Portfolio Reviews Event's Review Event by ID; expo: an Expo by ID), only when it is over at
+ * $now (default now) and not cancelled, at any age: everyone who took part is resolved (cic_people_resolve()), then each
+ * Exhibitor's Organization and each linked or created person's Contact's current Organization gets the event's
+ * Organization touchpoint. A run that linked, created or newly held anyone writes one people_logged row (subject 0, by
+ * whoever is signed in: 0 from the daily run). orgs counts the Organizations with the event's touchpoint after the run.
+ *
+ * @return array { linked, created, held, skipped, orgs }
+ */
+function cic_people_run( string $kind, string $id, int $now = 0 ): array {
+	$now   = $now ? $now : time();
+	$n     = [
+		'linked'  => 0,
+		'created' => 0,
+		'held'    => 0,
+		'skipped' => 0,
+		'orgs'    => 0,
+	];
+	$exhib = [];
+	if ( 'expo' === $kind ) {
+		$e = cic_expo_get( (int) $id );
+		if ( ! $e || 'cancelled' === $e['status'] || ! ( 'past' === $e['status'] || (int) $e['end_ts'] < $now ) ) {
+			return $n;
+		}
+		$people = cic_people_of_expo( $e );
+		$title  = (string) $e['title'];
+		$start  = (int) $e['start_ts'];
+		$exhib  = cic_people_exhibitors( (int) $e['id'] );
+		$id     = (string) $e['id'];
+	} else {
+		$rev = cic_rev_event( $id );
+		if ( ! $rev || (string) $rev['id'] !== $id || cic_rev_is_expo_uid( (string) $rev['uid'] ) || cic_rev_is_cancelled( $rev ) || ! cic_rev_timing( $rev, $now )['past'] ) {
+			return $n;
+		}
+		$people = cic_people_of_review( $rev );
+		$title  = (string) $rev['title'];
+		$start  = (int) $rev['start_ts'];
+	}
+	$key = cic_people_event_key( $kind, $id );
+	$day = wp_date( 'Y-m-d', $start, cic_ev_tz() );
+	if ( ! cic_lock( 'people', 10 ) ) {
+		return $n;
+	}
+	$was  = (array) get_option( 'cic_people_held', [] );
+	$orgs = array_fill_keys( $exhib, true );
+	$new  = 0;
+	foreach ( $people as $p ) {
+		$r = cic_people_resolve( $p, $now );
+		++$n[ $r['result'] ];
+		if ( 'held' === $r['result'] && ! isset( $was[ $p['key'] ] ) ) {
+			++$new;
+		}
+		if ( $r['contact'] ) {
+			$o = (int) ( cic_contact_get( $r['contact'] )['org'] ?? 0 );
+			if ( $o && ! isset( $orgs[ $o ] ) ) {
+				$orgs[ $o ] = false;
+			}
+		}
+	}
+	foreach ( $orgs as $o => $exhibitor ) {
+		if ( cic_people_org_tp( $key, $title, $day, (int) $o, $exhibitor ) ) {
+			++$n['orgs'];
+		}
+	}
+	cic_unlock( 'people' );
+	if ( $n['linked'] || $n['created'] || $new ) {
+		cic_log( 'people_logged', 0, $title . ': ' . $n['linked'] . ' linked, ' . $n['created'] . ' new Contacts, ' . $n['held'] . ' to link', get_current_user_id() );
+	}
+	return $n;
+}
+
+/**
+ * The daily run: every event over at $now whose end is within CIC_PEOPLE_DAYS (cic_people_in_window()), each through
+ * cic_people_run(). Nothing while the module is off.
+ *
+ * @return array { events, linked, created, held }
+ */
+function cic_people_tick( int $now ): array {
+	$out = [
+		'events'  => 0,
+		'linked'  => 0,
+		'created' => 0,
+		'held'    => 0,
+	];
+	if ( ! cic_rel_on() ) {
+		return $out;
+	}
+	foreach ( cic_people_events( $now ) as $ev ) {
+		if ( ! cic_people_in_window( (int) $ev['endTs'], $now ) ) {
+			continue;
+		}
+		$r = cic_people_run( $ev['kind'], $ev['id'], $now );
+		++$out['events'];
+		foreach ( [ 'linked', 'created', 'held' ] as $k ) {
+			$out[ $k ] += $r[ $k ];
+		}
+	}
+	return $out;
+}
+
+/** What a staff action on a held row answers: { done, contact, name (the Contact's), toLink }. */
+function cic_people_answer( string $done, int $cid ): array {
+	return [
+		'done'    => $done,
+		'contact' => $cid,
+		'name'    => $cid ? (string) ( cic_contact_get( $cid )['name'] ?? '' ) : '',
+		'toLink'  => cic_people_held_count(),
+	];
+}
+
+/** The refusal when another run or staff action holds the rows. */
+function cic_people_busy(): WP_Error {
+	return new WP_Error( 'cic_rel_busy', 'Someone else is linking people right now. Try again in a moment.', [ 'status' => 409 ] );
+}
+
+/**
+ * Staff link a held person to one of the row's suggestions: the Contact's empty fields are filled, the person's
+ * touchpoint is logged (by $by), their key is done and the row goes, and the Contact's Organization gets the event's
+ * touchpoint. cic_rel_missing (404) for a key not held; 400 under fields.contact for a Contact that isn't a suggestion.
+ *
+ * @return array|WP_Error cic_people_answer( 'linked', … )
+ */
+function cic_people_link( string $key, int $contact_id, int $by ) {
+	if ( ! cic_lock( 'people', 10 ) ) {
+		return cic_people_busy();
+	}
+	$row = ( (array) get_option( 'cic_people_held', [] ) )[ $key ] ?? null;
+	if ( ! is_array( $row ) ) {
+		cic_unlock( 'people' );
+		return cic_rel_missing();
+	}
+	if ( ! in_array( $contact_id, array_map( 'intval', array_column( (array) $row['sugg'], 'id' ) ), true ) || ! cic_rel_is( $contact_id, 'ci_contact' ) ) {
+		cic_unlock( 'people' );
+		return cic_bad( 'Not linked. Check the fields marked below.', [ 'contact' => 'Contact: choose one from the list.' ] );
+	}
+	cic_people_fill( $contact_id, $row );
+	$ok = cic_people_finish( $row, $contact_id, $by );
+	if ( $ok ) {
+		cic_people_after( $row, $contact_id, $by );
+	}
+	cic_unlock( 'people' );
+	return $ok ? cic_people_answer( 'linked', $contact_id ) : cic_people_unlogged();
+}
+
+/**
+ * Staff make a new Contact for a held person (cic_people_create_contact(), whatever the suggestions), log their
+ * touchpoint (by $by), mark the key done and take the row away; the Contact's Organization gets the event's touchpoint.
+ * cic_rel_missing (404) for a key not held; cic_rel_contact_save()'s refusal as it is.
+ *
+ * @return array|WP_Error cic_people_answer( 'created', … )
+ */
+function cic_people_create( string $key, int $by ) {
+	if ( ! cic_lock( 'people', 10 ) ) {
+		return cic_people_busy();
+	}
+	$row = ( (array) get_option( 'cic_people_held', [] ) )[ $key ] ?? null;
+	if ( ! is_array( $row ) ) {
+		cic_unlock( 'people' );
+		return cic_rel_missing();
+	}
+	$cid = cic_people_create_contact( $row );
+	if ( is_wp_error( $cid ) ) {
+		cic_unlock( 'people' );
+		return $cid;
+	}
+	$ok = cic_people_finish( $row, (int) $cid, $by );
+	if ( $ok ) {
+		cic_people_after( $row, (int) $cid, $by );
+	}
+	cic_unlock( 'people' );
+	return $ok ? cic_people_answer( 'created', (int) $cid ) : cic_people_unlogged();
+}
+
+/** After staff link or create: the Contact's current Organization gets the event's Organization touchpoint. */
+function cic_people_after( array $row, int $cid, int $by ): void {
+	$org = (int) ( cic_contact_get( $cid )['org'] ?? 0 );
+	if ( ! $org ) {
+		return;
+	}
+	$ev = (string) $row['event'];
+	$ex = 0 === strpos( $ev, 'expo-' ) && in_array( $org, cic_people_exhibitors( (int) substr( $ev, 5 ) ), true );
+	cic_people_org_tp( $ev, (string) $row['eventTitle'], (string) $row['day'], $org, $ex, $by );
+}
+
+/** The refusal when a person's touchpoint couldn't be written: nothing is marked, the row stays. */
+function cic_people_unlogged(): WP_Error {
+	return new WP_Error( 'cic_rel_people', 'The touchpoint couldn’t be logged. Try again.', [ 'status' => 500 ] );
+}
+
+/**
+ * Not now: the row comes off the held rows, and nothing else changes; the next run that covers the event holds it again.
+ *
+ * @return true|WP_Error cic_rel_missing (404) for a key not held.
+ */
+function cic_people_later( string $key ) {
+	if ( ! cic_lock( 'people', 10 ) ) {
+		return cic_people_busy();
+	}
+	$held = (array) get_option( 'cic_people_held', [] );
+	if ( ! isset( $held[ $key ] ) ) {
+		cic_unlock( 'people' );
+		return cic_rel_missing();
+	}
+	unset( $held[ $key ] );
+	update_option( 'cic_people_held', $held, false );
+	cic_unlock( 'people' );
+	return true;
+}
+
+/**
+ * The held rows, person key => row (a person, sugg and held), each row's suggestions without Contacts that are gone or
+ * in the Trash.
+ */
+function cic_people_held_rows(): array {
+	$out = [];
+	foreach ( (array) get_option( 'cic_people_held', [] ) as $key => $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$row['sugg']          = array_values( array_filter( (array) ( $row['sugg'] ?? [] ), fn( $s ) => cic_rel_is( (int) ( $s['id'] ?? 0 ), 'ci_contact' ) ) );
+		$out[ (string) $key ] = $row;
+	}
+	return $out;
+}
+
+/** How many people are held to link: all of them, or one event's ($event_key). */
+function cic_people_held_count( string $event_key = '' ): int {
+	return count( array_filter( (array) get_option( 'cic_people_held', [] ), fn( $row ) => is_array( $row ) && ( '' === $event_key || ( $row['event'] ?? '' ) === $event_key ) ) );
+}
+
+/**
+ * Privacy: removes an email's held rows and its done keys (a done key ends in that email's hash). Runs inside the
+ * cic-contacts eraser; neither is ever exported. The number of rows and keys removed.
+ */
+function cic_people_erase( string $email ): int {
+	$email = strtolower( trim( $email ) );
+	if ( '' === $email ) {
+		return 0;
+	}
+	$hash = '-' . substr( md5( $email ), 0, 12 );
+	$lock = cic_lock( 'people', 10 ); // an Erasure goes ahead even when the lock is busy
+	$n    = 0;
+	$held = (array) get_option( 'cic_people_held', [] );
+	$keep = array_filter( $held, fn( $row, $key ) => ! ( str_ends_with( (string) $key, $hash ) || strtolower( (string) ( $row['email'] ?? '' ) ) === $email ), ARRAY_FILTER_USE_BOTH );
+	if ( count( $keep ) !== count( $held ) ) {
+		$n += count( $held ) - count( $keep );
+		update_option( 'cic_people_held', $keep, false );
+	}
+	$done = (array) get_option( 'cic_people_done', [] );
+	$left = array_filter( $done, fn( $key ) => ! str_ends_with( (string) $key, $hash ), ARRAY_FILTER_USE_KEY );
+	if ( count( $left ) !== count( $done ) ) {
+		$n += count( $done ) - count( $left );
+		update_option( 'cic_people_done', $left, false );
+	}
+	if ( $lock ) {
+		cic_unlock( 'people' );
+	}
+	return $n;
+}

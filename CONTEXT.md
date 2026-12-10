@@ -29,7 +29,7 @@ A person the program has a relationship with, who may or may not have an account
 _Avoid_: lead, person record
 
 **Touchpoint**:
-One logged interaction with an Organization or Contact: date, kind, summary. Staff-only. One touchpoint can be about an Organization and a Contact at once, and shows on both. Beside touchpoints, staff keep notes: free text they write on either, also staff-only.
+One logged interaction with an Organization or Contact: date, kind, summary. Staff-only. One touchpoint can be about an Organization and a Contact at once, and shows on both. Beside touchpoints, staff keep notes: free text they write on either, also staff-only. The site logs one when a Reviewer, Panelist or Representative took part in a Review Event or Expo.
 _Avoid_: interaction, activity
 
 **Partnership level**:

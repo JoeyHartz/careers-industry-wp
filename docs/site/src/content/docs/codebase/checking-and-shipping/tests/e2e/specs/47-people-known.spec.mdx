@@ -1,0 +1,100 @@
+---
+title: 47-people-known.spec.js
+description: The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; and an Erasure by a held person's email removes their held row.
+source: tests/e2e/specs/47-people-known.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of the run that links the people who took part in an [Expo](/domain-words/#expo) to [Contacts](/domain-words/#contact) and logs their [Touchpoints](/domain-words/#touchpoint). For now it has three tests: one run of a seeded Expo, a second run that must change nothing, and an Erasure. It calls the run through a helper route rather than a screen: the screens come in a later part of the program. The file is serial, with a clean-up before and after.
+
+## Where it fits
+
+- The run is in [`relationships/people.php`](/codebase/careers-industry-core/inc/relationships/people/): [`cic_people_run`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_run), [`cic_people_resolve`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_resolve) and the functions they call. The Erasure reaches [`cic_people_erase`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_erase) through the `cic-contacts` eraser in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/).
+- It uses the test site's helper routes `people-reset`, `people-seed`, `people-run` and `people-state`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#people-the-site-already-knows)), and spec 43's `relp-erase`, which runs the `cic-contacts` eraser.
+- `student3@illinois.edu` is a student account that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built.
+
+## What runs when the file loads
+
+It loads Node's `crypto` and <Term k="playwright">Playwright</Term>'s `test` and `expect`, sets the file to run in order, and keeps `R` (the helper routes), the two Organization names (`E2E People Acme` and `E2E People Beta`) and the emails it uses. It defines [`personKey`](#fn-personKey), [`state`](#fn-state) and [`run`](#fn-run), and keeps `seed` (what `people-seed` made) and `ev` (the Expo's event key) for the later tests.
+
+- **Before the tests**, `people-reset` deletes the Expos, Organizations, Contacts and touchpoints named "E2E People …" or made for them, and their rows in `cic_people_held` and `cic_people_done`.
+- **After them**, `people-reset` again.
+
+## The tests
+
+**After an Expo is over, everyone who took part is linked, created or held, and logged once.**
+
+1. `people-seed` makes an Expo that ended yesterday with: three Representatives (Rep One at Acme, Rep Two and the student `student3@illinois.edu` at Beta, so Acme and Beta are Exhibitors), a Panelist, two Reviewers (one who typed "E2E People Acme" as their organization, and "E2E People Nearby", `e2e.people.near+expo@example.com`), and two Contacts: "E2E People Known", with Rep One's email, and "E2E People Near Contact", `e2epeoplenear@example.com`.
+2. `people-run` runs the Expo. The counts are 1 linked (Rep One), 3 created (Rep Two, the Panelist and the first Reviewer), 1 held (the near one), 1 skipped (the student), and 2 Organizations.
+3. Acme and Beta each have exactly one touchpoint whose source starts `o:`: about the Organization only, `career_fair`, "Exhibitor at E2E People Expo …".
+4. The Reviewer's new Contact has exactly one touchpoint: source `p:` and their person key, about the Contact only, `portfolio_review`, "Reviewer at E2E People Expo …".
+5. Rep One's email still belongs to "E2E People Known" (no second Contact), which has one `career_fair` touchpoint, "Representative at E2E People Expo …", and the done key points at it.
+6. The near Reviewer is held: their row has their key, the event, their email and name, the role `reviewer` and one suggestion, the Near Contact, "Same email apart from dots or a +tag". No touchpoint carries their source, no Contact has their email, and their key isn't done.
+7. The student has no Contact, no held row, no done key and no touchpoint, and no summary has "student3" or "Sam" in it.
+
+**A second run of the same Expo changes nothing.** The state before, a second `people-run` (0 linked, 0 created, 1 held), and the state after are the same.
+
+**An Erasure by a held person's email removes their held row.** The near Reviewer is held; `relp-erase` with their email runs the `cic-contacts` eraser; their row is gone, and Rep One's done key is still there.
+
+## Functions
+
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="personKey" hash="0000000000">
+<Summary>Works out a person's key at an event, as the plugin's `cic_people_key` does.</Summary>
+
+**When it runs.** The tests call it to find a person's row, done key or touchpoint source.
+
+**What goes in / what comes out.** `eventKey`, such as `expo-12`, and `email`. It hands back the key: the event key, a dash and the first 12 characters of the md5 <Term k="hash">hash</Term> of the lowercased email.
+
+<Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="personKey">
+  <Step lines="1">The whole function: Node's `crypto` makes the hash.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests would look for keys the plugin never writes, and fail.
+
+**Related.** Mirrors [`cic_people_key`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_key).
+</Function>
+
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="state" hash="0000000000">
+<Summary>Reads what the run left for the test's Expos: held rows, done keys, touchpoints, and which Contact has each test email.</Summary>
+
+**When it runs.** Each test calls it after a run or an Erasure.
+
+**What goes in / what comes out.** `request`, Playwright's request context. It hands back `people-state`'s answer.
+
+<Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="state">
+  <Step lines="1-2">The name. `GET people-state` with the six emails, encoded, since a `+` in an address would otherwise read as a space.</Step>
+  <Step lines="3-5">Expects a good answer, and hands back its JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** An email left off the list would read as having no Contact.
+
+**Related.** Uses the `people-state` helper route.
+</Function>
+
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="run" hash="0000000000">
+<Summary>Runs the people run through the helper route and hands back its counts.</Summary>
+
+**When it runs.** The first two tests call it.
+
+**What goes in / what comes out.** `request`, and `data`, `{ kind, id }` (or `{ tick: true }`). It hands back the counts.
+
+<Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="run">
+  <Step lines="1-2">The name. `POST people-run`.</Step>
+  <Step lines="3-5">Expects a good answer, and hands back its JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests would see no counts.
+
+**Related.** Uses the `people-run` helper route, which calls [`cic_people_run`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_run).
+</Function>

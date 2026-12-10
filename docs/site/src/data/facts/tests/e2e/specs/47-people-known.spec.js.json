@@ -1,0 +1,45 @@
+{
+ "personKey": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the tests"
+   }
+  ],
+  "assumes": [
+   "The plugin's `cic_people_key` uses the same 12 hex characters of the md5 of the lowercased email."
+  ]
+ },
+ "state": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "each test"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/people-state",
+    "note": "with the test emails"
+   }
+  ]
+ },
+ "run": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the first two tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/people-run"
+   }
+  ]
+ }
+}

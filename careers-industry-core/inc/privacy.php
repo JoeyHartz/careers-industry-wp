@@ -497,6 +497,11 @@ function cic_priv_groups() {
 				$n += wp_delete_post( $p->ID, true ) ? 1 : 0;
 			}
 			$GLOBALS['cic_contact_erasing'] = false;
+			// the people the site knows: their held rows (To link) and done keys, by this email and the account's
+			$n += cic_people_erase( $email );
+			if ( $u && strtolower( (string) $u->user_email ) !== strtolower( (string) $email ) ) {
+				$n += cic_people_erase( (string) $u->user_email );
+			}
 			return [ $n > 0, false, [] ];
 		},
 	];

@@ -333,7 +333,7 @@ function cic_profile( $uid ) {
 /** Activity log actions whose subject is a post ID: an Organization or a Contact. */
 const CIC_LOG_ORG_ACTIONS = [ 'org_list_asked', 'org_unlisted', 'org_list_approved', 'org_list_declined', 'org_details_saved', 'org_public_saved', 'org_move_cut', 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted' ];
 /** Relationships actions: their details are staff-only (shown only with Manage relationships) and none is in a privacy export. */
-const CIC_LOG_REL_ACTIONS = [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted', 'rel_import', 'rel_export', 'plan_template_deleted', 'plan_template_applied' ];
+const CIC_LOG_REL_ACTIONS = [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted', 'rel_import', 'rel_export', 'plan_template_deleted', 'plan_template_applied', 'people_logged' ];
 /** SQL that keeps only the activity log rows whose subject_id is an account (the names are constants, so they're safe inline). */
 function cic_log_acct_sql() {
 	return "action NOT IN ('" . implode( "','", CIC_LOG_ORG_ACTIONS ) . "')";
@@ -451,6 +451,7 @@ function cic_log_label( $action ) {
 		'rel_export'            => 'Relationships exported',
 		'plan_template_deleted' => 'Plan template deleted',
 		'plan_template_applied' => 'Plan template applied',
+		'people_logged'         => 'Who took part logged',
 		'acting_start'          => 'Administrator started acting for them',
 		'acting_end'            => 'Administrator stopped acting for them',
 		'converted'             => 'Became an Alumni account',
@@ -545,7 +546,7 @@ add_action(
 );
 add_action( 'cic_acct_mailq', 'cic_mailq_run' );
 
-/** Daily: event reminders, senior reminders, Review reminders, the plan steps that tick themselves (before the staff task emails, so a step just ticked isn't emailed), the staff task emails, and retention (declined requests, logs and sent mail after 90 days). */
+/** Daily: event reminders, senior reminders, Review reminders, the plan steps that tick themselves (before the staff task emails, so a step just ticked isn't emailed), the people who took part in events just over (linked to Contacts and logged), the staff task emails, and retention (declined requests, logs and sent mail after 90 days). */
 add_action(
 	'cic_acct_daily',
 	function () {
@@ -560,6 +561,9 @@ add_action(
 		}
 		if ( function_exists( 'cic_plan_tick' ) ) { // first, so a plan step it ticks isn't emailed as due or overdue this run
 			cic_plan_tick( time() );
+		}
+		if ( function_exists( 'cic_people_tick' ) ) { // the people who took part in events over in the last 30 days
+			cic_people_tick( time() );
 		}
 		if ( function_exists( 'cic_task_tick' ) ) {
 			cic_task_tick( time() );

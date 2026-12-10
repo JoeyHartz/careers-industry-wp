@@ -171,5 +171,409 @@
   "assumes": [
    "An Expo's Review Event is left out: its Expo covers it."
   ]
+ },
+ "cic_people_contacts": {
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_contact",
+    "note": "every one not in the Trash or an auto-draft"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_email"
+   },
+   {
+    "kind": "global",
+    "name": "cic_people_memo",
+    "note": "`contacts`, kept for the request"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "cic_people_memo",
+    "note": "`contacts`"
+   }
+  ]
+ },
+ "cic_people_sugg": {
+  "calls": [
+   "cic_people_contacts",
+   "cic_people_why",
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_is_near"
+  ],
+  "assumes": [
+   "A near Contact with no reason from `cic_people_why` (the same local part at another domain) is not a suggestion."
+  ]
+ },
+ "cic_people_values": {
+  "calls": [
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "cic_people_memo",
+    "note": "`orgs`, kept for the request"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "cic_people_memo",
+    "note": "`orgs`"
+   }
+  ],
+  "assumes": [
+   "Only a Representative's `orgId` counts; the readers give no one else one."
+  ]
+ },
+ "cic_people_fill": {
+  "calls": [
+   "cic_people_values",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+   "careers-industry-core/inc/relationships/connect.php#cic_contact_locked",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save"
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_title",
+    "note": "only when empty"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_contact_org",
+    "note": "only when empty"
+   }
+  ],
+  "assumes": [
+   "A refused save changes nothing and is not reported."
+  ]
+ },
+ "cic_people_create_contact": {
+  "calls": [
+   "cic_people_values",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_contact",
+    "note": "published, through `cic_rel_contact_save`"
+   },
+   {
+    "kind": "global",
+    "name": "cic_people_memo",
+    "note": "adds the new Contact to `contacts` when it is kept"
+   }
+  ]
+ },
+ "cic_people_log_tp": {
+  "calls": [
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_tp_source"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_touchpoint",
+    "note": "through `cic_tp_add`, author `$fields['by']` (0 for the run)"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_tp_source"
+   }
+  ],
+  "assumes": [
+   "One query per lookup; a touchpoint in the Trash still counts as there."
+  ]
+ },
+ "cic_people_finish": {
+  "calls": [
+   "cic_people_log_tp",
+   "cic_people_summary"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_people_done"
+   },
+   {
+    "kind": "option",
+    "name": "cic_people_held"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_people_done"
+   },
+   {
+    "kind": "option",
+    "name": "cic_people_held",
+    "note": "the person's row taken out"
+   }
+  ],
+  "assumes": [
+   "The day is in the past: the run only runs events that are over."
+  ]
+ },
+ "cic_people_exhibitors": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "cic_expo_regs",
+    "note": "`status = 'confirmed'`"
+   }
+  ]
+ },
+ "cic_people_org_tp": {
+  "calls": [
+   "cic_people_log_tp",
+   "cic_people_org_summary",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is"
+  ]
+ },
+ "cic_people_resolve": {
+  "calls": [
+   "cic_people_fill",
+   "cic_people_finish",
+   "cic_people_sugg",
+   "cic_people_create_contact",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_people_done"
+   },
+   {
+    "kind": "option",
+    "name": "cic_people_held"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_people_held",
+    "note": "the person's row, replaced in place, keeping its first `held` day"
+   }
+  ],
+  "assumes": [
+   "The caller holds the `people` lock."
+  ]
+ },
+ "cic_people_run": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `people-run` helper route"
+   }
+  ],
+  "calls": [
+   "cic_people_of_expo",
+   "cic_people_of_review",
+   "cic_people_exhibitors",
+   "cic_people_event_key",
+   "cic_people_resolve",
+   "cic_people_org_tp",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_timing",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_people_held"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "people_logged",
+    "note": "subject 0, by whoever is signed in; only when someone was linked, created or held for the first time"
+   }
+  ],
+  "assumes": [
+   "The readers judge \"over\" at `time()`; the run also judges at `$now`, so a `$now` later than now still logs nothing still to come."
+  ]
+ },
+ "cic_people_tick": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/accounts/core.php",
+    "note": "the `cic_acct_daily` closure, after `cic_plan_tick` and before `cic_task_tick`"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `people-run` helper route with `tick`"
+   }
+  ],
+  "calls": [
+   "cic_people_events",
+   "cic_people_in_window",
+   "cic_people_run",
+   "careers-industry-core/inc/relationships/core.php#cic_rel_on"
+  ]
+ },
+ "cic_people_answer": {
+  "calls": [
+   "cic_people_held_count",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ]
+ },
+ "cic_people_busy": {},
+ "cic_people_link": {
+  "calls": [
+   "cic_people_fill",
+   "cic_people_finish",
+   "cic_people_after",
+   "cic_people_answer",
+   "cic_people_busy",
+   "cic_people_unlogged",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_people_held"
+   }
+  ],
+  "assumes": [
+   "The caller has checked Manage relationships."
+  ]
+ },
+ "cic_people_create": {
+  "calls": [
+   "cic_people_create_contact",
+   "cic_people_finish",
+   "cic_people_after",
+   "cic_people_answer",
+   "cic_people_busy",
+   "cic_people_unlogged",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_people_held"
+   }
+  ],
+  "assumes": [
+   "The caller has checked Manage relationships."
+  ]
+ },
+ "cic_people_after": {
+  "calls": [
+   "cic_people_exhibitors",
+   "cic_people_org_tp",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ]
+ },
+ "cic_people_unlogged": {},
+ "cic_people_later": {
+  "calls": [
+   "cic_people_busy",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_people_held"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_people_held",
+    "note": "the row taken out"
+   }
+  ],
+  "assumes": [
+   "The caller has checked Manage relationships."
+  ]
+ },
+ "cic_people_held_rows": {
+  "calls": [
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_people_held"
+   }
+  ]
+ },
+ "cic_people_held_count": {
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_people_held"
+   }
+  ]
+ },
+ "cic_people_erase": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/privacy.php",
+    "note": "the `cic-contacts` eraser, with the request's email and the account's"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_people_held"
+   },
+   {
+    "kind": "option",
+    "name": "cic_people_done"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_people_held"
+   },
+   {
+    "kind": "option",
+    "name": "cic_people_done"
+   }
+  ]
  }
 }

@@ -1,6 +1,6 @@
 ---
 title: people.php
-description: People the site already knows. Who took part in a Portfolio Reviews Event's Review Event or an Expo once it is over, one person per email per event, and the rules for keys, touchpoint summaries and why a Contact might be the same person.
+description: People the site already knows. Who took part in a Portfolio Reviews Event's Review Event or an Expo once it is over, and the run that links each of them to a Contact (or makes one, or holds them for staff to link) and logs their touchpoints, daily and from a button.
 source: careers-industry-core/inc/relationships/people.php
 ---
 
@@ -14,7 +14,9 @@ import Step from '../../../../../../components/Step.astro';
 
 After a [Review Event](/domain-words/#review-event) or an [Expo](/domain-words/#expo) is over, the site already knows the people who took part in it: its approved [Reviewers](/domain-words/#reviewer), the [Representatives](/domain-words/#representative) of its confirmed [Table Registrations](/domain-words/#table-registration), and the [Panelists](/domain-words/#panelist) and moderators who accepted. This <Term k="file">file</Term> holds the rules and the readers for that: it lists who took part, one person per email per event, with all their roles together.
 
-Later parts of the program link each person to a [Contact](/domain-words/#contact) and log a [Touchpoint](/domain-words/#touchpoint). This file only reads. It writes nothing and prints nothing, so it shows nothing to anyone.
+The rest of the file is the run. For each person it finds their [Contact](/domain-words/#contact): the one connected to their account, else the one with their email. It fills that Contact's empty job title and Organization, and logs one [Touchpoint](/domain-words/#touchpoint) about it. When no Contact has their email but some are close (a near match), the person is held for staff to link on the Relationships page, with up to five suggestions. When none is close, the run makes a new Contact. Each [Organization](/domain-words/#organization) that took part (each [Exhibitor](/domain-words/#exhibitor), and each linked person's Organization) gets one touchpoint of its own for the event. Students, Administrators and people already linked get nothing.
+
+The run happens once a day for events that ended in the last 30 days, and when staff press a button on an Expo or Review Event screen (a later part of the program adds the button and the Relationships page's "To link" list). It writes Contacts, touchpoints and two <Term k="option">options</Term>, and prints nothing: everything it writes is staff-only.
 
 Presenters on the Expo's Program Items are never included. That is a ruling of the plan for this part of the program (ruling 8), not something the data decides: a presenter can be a partner or an alum.
 
@@ -24,6 +26,9 @@ Presenters on the Expo's Program Items are never included. That is a ruling of t
 - The Review Event readers use the Reviews code: [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) for the <Term k="table">table</Term> names, [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing) for whether a Review Event has ended, [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled) and [`cic_rev_is_expo_uid`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_is_expo_uid) to tell an Expo's Review Event (uid `expo-{id}`) from a Portfolio Reviews Event's (uid `event-{id}`).
 - The Expo reader uses the Expo code: [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over), [`cic_expo_all`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_all) and [`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review). [`cic_expo_people`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_people) in `expo/day.php` reads a wider list for the Expo's own emails; this file follows its rule for whose email counts.
 - An event's day is written in the Events' <Term k="time-zone">time zone</Term>, `cic_ev_tz()`.
+- The run uses the Contact code: [`cic_contact_for_user`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_for_user), [`cic_contact_by_email`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_by_email), [`cic_contact_is_student_user`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_is_student_user), [`cic_contact_is_near`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_is_near) and [`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked). It saves Contacts through [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save), the same save as a Contact's panel, so every check a panel makes applies. It logs touchpoints through [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add).
+- The daily run is called by the `cic_acct_daily` closure in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), after the plan steps tick and before the staff task emails. Each run writes the activity log action `people_logged` through `cic_log`.
+- Two runs at once can't both write: each run and each staff action holds a short database lock, `cic_lock( 'people' )` from [`helpers.php`](/codebase/careers-industry-core/inc/helpers/).
 
 ## Before reading this
 
@@ -38,7 +43,17 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 | `CIC_PEOPLE_DAYS` | `30` | How many days back the daily run looks for events that are over. |
 | `CIC_PEOPLE_ROLES` | `reviewer` Reviewer, `panelist` Panelist, `moderator` Moderator, `rep` Representative | The roles a person can have, by key, with the words staff read. |
 
-It adds no <Term k="hook">hooks</Term>.
+It adds no <Term k="hook">hooks</Term>: the daily run is called from the `cic_acct_daily` closure in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), and the privacy eraser in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/) calls [`cic_people_erase`](#fn-cic_people_erase).
+
+### What the run keeps
+
+| Where | What it holds |
+|---|---|
+| Option `cic_people_held` | The people held for staff to link (the "To link" rows), by person key: the person's fields, then `sugg`, up to five `{ id, why }` (the Contact's ID and the reason from [`cic_people_why`](#fn-cic_people_why), best first), and `held`, the day they were first held (`Y-m-d`). Saved with autoload off. |
+| Option `cic_people_done` | The person keys already linked, each to its Contact's ID. A key here is never held or logged again. Saved with autoload off. |
+| Touchpoint post meta `cic_tp_source` | Where a touchpoint came from: `p:` and the person key, or `o:`, the event key, a dash and the Organization's ID. The run writes nothing for a source a touchpoint already carries, so running an event twice changes nothing. |
+
+Neither option is ever in a privacy export. An Erasure removes the person's rows from both, and deleting the plugin with its data removes both (their names start with `cic_`).
 
 ### A person
 
@@ -75,7 +90,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 
 **If you changed this.** The keys stored for people already linked would no longer match, so the same people could be held or logged again. The people checks in `dev/checks.php` lift it and check `rev-…` and `expo-7`.
 
-**Related.** Called by [`cic_people_of_review`](#fn-cic_people_of_review) and [`cic_people_of_expo`](#fn-cic_people_of_expo).
+**Related.** Called by [`cic_people_of_review`](#fn-cic_people_of_review), [`cic_people_of_expo`](#fn-cic_people_of_expo) and [`cic_people_run`](#fn-cic_people_run).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_key" hash="0000000000">
@@ -99,7 +114,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 <Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_why" hash="0000000000">
 <Summary>Says why a Contact might be the same person, best reason first, or nothing when there is no reason.</Summary>
 
-**When it runs.** Nothing calls it yet: the next part of the program uses it to order and word the suggestions for a person staff are asked to link.
+**When it runs.** [`cic_people_sugg`](#fn-cic_people_sugg) calls it for each near Contact, to keep and order the suggestions for a person staff are asked to link.
 
 **What goes in / what comes out.** `$person` and `$contact`, each with `name` and `email`. It hands back one of `Same email apart from dots or a +tag`, `Email a letter or two apart` or `Same name`, or `''`. It is a pure function.
 
@@ -121,7 +136,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 <Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_summary" hash="0000000000">
 <Summary>Writes the summary of a person's touchpoint: their roles, then "at" and the event's title.</Summary>
 
-**When it runs.** Nothing calls it yet: the next part of the program writes it into each person's touchpoint.
+**When it runs.** [`cic_people_finish`](#fn-cic_people_finish) writes it into each person's touchpoint.
 
 **What goes in / what comes out.** `$roles`, keys of `CIC_PEOPLE_ROLES` in the order to name them, and `$title`, the event's title. It hands back a sentence such as `Representative and Reviewer at Expo 2027.` It is a pure function.
 
@@ -133,13 +148,13 @@ Each reader hands back people keyed by their person key. Each person has the sam
 
 **If you changed this.** New touchpoints would read differently; ones already saved keep their words. The people checks in `dev/checks.php` check `Representative and Reviewer at Expo 2027.` and `Reviewer at Spring Reviews.`
 
-**Related.** Reads `CIC_PEOPLE_ROLES`.
+**Related.** Reads `CIC_PEOPLE_ROLES`. Called by [`cic_people_finish`](#fn-cic_people_finish).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_org_summary" hash="0000000000">
 <Summary>Writes the summary of an Organization's touchpoint for an event: "Exhibitor at" the Expo, or "Took part in" the event.</Summary>
 
-**When it runs.** Nothing calls it yet: the next part of the program writes it into each Organization's touchpoint.
+**When it runs.** [`cic_people_org_tp`](#fn-cic_people_org_tp) writes it into each Organization's touchpoint.
 
 **What goes in / what comes out.** `$exhibitor`, true for an [Exhibitor](/domain-words/#exhibitor), and `$title`. It hands back `Exhibitor at X.` or `Took part in X.` It is a pure function.
 
@@ -151,13 +166,13 @@ Each reader hands back people keyed by their person key. Each person has the sam
 
 **If you changed this.** New Organization touchpoints would read differently. The people checks in `dev/checks.php` check both sentences.
 
-**Related.** None in this file.
+**Related.** Called by [`cic_people_org_tp`](#fn-cic_people_org_tp).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_in_window" hash="0000000000">
 <Summary>Says whether an event is one the daily run looks at: it has ended, no more than 30 days ago.</Summary>
 
-**When it runs.** Nothing calls it yet: the daily run, added by a later part of the program, uses it.
+**When it runs.** [`cic_people_tick`](#fn-cic_people_tick), the daily run, asks it about each event that is over.
 
 **What goes in / what comes out.** `$end_ts`, when the event ended, and `$now`, both as <Term k="timestamp">timestamps</Term>. It hands back true or false. It is a pure function.
 
@@ -169,7 +184,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 
 **If you changed this.** The daily run would look at more or fewer events. The people checks in `dev/checks.php` check 29 days after the end (true), 31 days (false) and an end still to come (false).
 
-**Related.** Reads `CIC_PEOPLE_DAYS`.
+**Related.** Reads `CIC_PEOPLE_DAYS`. Called by [`cic_people_tick`](#fn-cic_people_tick).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_put" hash="0000000000">
@@ -216,7 +231,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 <Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_of_review" hash="0000000000">
 <Summary>Lists who took part in a Portfolio Reviews Event's Review Event: its approved Reviewers, once it has ended.</Summary>
 
-**When it runs.** Nothing calls it yet: the next part of the program runs it for each event.
+**When it runs.** [`cic_people_run`](#fn-cic_people_run) calls it for a Review Event it has checked is over at its own moment.
 
 **What goes in / what comes out.** `$rev`, the Review Event's row with its settings read (as [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event) gives it). It hands back the people, keyed by person key, or `[]`.
 
@@ -234,7 +249,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 <Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_of_expo" hash="0000000000">
 <Summary>Lists who took part in an Expo once it is over: Representatives of confirmed Table Registrations, Panelists and moderators who accepted, and the approved Reviewers of its Review Event. Never presenters.</Summary>
 
-**When it runs.** Nothing calls it yet: the next part of the program runs it for each event.
+**When it runs.** [`cic_people_run`](#fn-cic_people_run) calls it for an Expo it has checked is over at its own moment.
 
 **What goes in / what comes out.** `$expo`, the Expo's row (as [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get) gives it). It hands back the people, keyed by person key, or `[]`.
 
@@ -257,7 +272,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 <Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_events" hash="0000000000">
 <Summary>Lists the events that are over at a given moment and not cancelled: Portfolio Reviews Events' Review Events and Expos, the latest end first.</Summary>
 
-**When it runs.** Nothing calls it yet: the daily run, added by a later part of the program, uses it.
+**When it runs.** [`cic_people_tick`](#fn-cic_people_tick), the daily run, calls it.
 
 **What goes in / what comes out.** `$now`, the moment to judge by, as a timestamp. It hands back a list of `kind` (`rev` or `expo`), `id`, `endTs` (its end, or its start when that is later) and `title`.
 
@@ -273,5 +288,426 @@ Each reader hands back people keyed by their person key. Each person has the sam
 
 **If you changed this.** The daily run would look at other events. An Expo's Review Event listed on its own would log its Reviewers twice.
 
-**Related.** Calls [`cic_expo_all`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_all).
+**Related.** Calls [`cic_expo_all`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_all). Called by [`cic_people_tick`](#fn-cic_people_tick).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_contacts" hash="0000000000">
+<Summary>Lists every Contact not in the Trash with its name and email, read once per request, for the near-match rule.</Summary>
+
+**When it runs.** [`cic_people_sugg`](#fn-cic_people_sugg) calls it for each person with no Contact of their own.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of `id`, `name` and `email`, oldest Contact first.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_contacts">
+  <Step lines="1-2">The name, and `$wpdb`, WordPress's connection to the <Term k="database">database</Term>.</Step>
+  <Step lines="3">Only the first time in this request: after that the list is kept in a <Term k="global">global</Term> `cic_people_memo`, so an Expo with two hundred people reads the Contacts once, not two hundred times.</Step>
+  <Step lines="4-11">One query for every Contact that isn't in the Trash or an unsaved draft, with the `cic_contact_email` post meta beside it (`''` when it has none). Each row becomes `id`, `name` and `email`.</Step>
+  <Step lines="12-14">Hands the kept list back.</Step>
+</Walkthrough>
+
+**If you changed this.** A Contact left out could never be suggested; one in the Trash would be. A Contact the run makes is added to the kept list by [`cic_people_create_contact`](#fn-cic_people_create_contact), so a second person at the same event can be suggested it.
+
+**Related.** Called by [`cic_people_sugg`](#fn-cic_people_sugg).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_sugg" hash="0000000000">
+<Summary>Finds the Contacts a person might be: up to five, each with its reason, best first.</Summary>
+
+**When it runs.** [`cic_people_resolve`](#fn-cic_people_resolve) calls it when no Contact has the person's account or email.
+
+**What goes in / what comes out.** `$person`, a person (only `name` and `email` are read). It hands back a list of up to five `{ id, why }`, or `[]` when no Contact is close.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_sugg">
+  <Step lines="1-6">The name. The three reasons, ranked: the same email apart from dots or a `+tag` first, then emails a letter or two apart, then the same name.</Step>
+  <Step lines="7-11">The person's name and email, and an empty list.</Step>
+  <Step lines="12-15">Each Contact from [`cic_people_contacts`](#fn-cic_people_contacts). One that [`cic_contact_is_near`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_is_near) doesn't call near is skipped.</Step>
+  <Step lines="16-23">The reason from [`cic_people_why`](#fn-cic_people_why). Only a Contact with one of the three reasons is kept: the near rule also counts the same first part of an email at another domain, which has no reason to show staff, so that Contact isn't suggested.</Step>
+  <Step lines="24">Sorted by the reason's rank, then by Contact ID, so the oldest Contact comes first among equals.</Step>
+  <Step lines="25-26">The first five.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see other suggestions under "Might be:", in another order. A person with a near Contact that has no reason is made a new Contact instead of held.
+
+**Related.** Calls [`cic_people_contacts`](#fn-cic_people_contacts), [`cic_people_why`](#fn-cic_people_why) and [`cic_contact_is_near`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_is_near).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_values" hash="0000000000">
+<Summary>Works out the job title and Organization a person's Contact is given. It never makes an Organization.</Summary>
+
+**When it runs.** [`cic_people_fill`](#fn-cic_people_fill) and [`cic_people_create_contact`](#fn-cic_people_create_contact) call it.
+
+**What goes in / what comes out.** `$person`, a person. It hands back `title` (a string, maybe `''`) and `org` (an Organization's ID, or 0).
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_values">
+  <Step lines="1-3">The name. A Representative's Organization is their Table Registration's, while it is an Organization not in the Trash ([`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is)). Anyone else starts with none.</Step>
+  <Step lines="4-8">The organization a Reviewer typed. With no Organization yet and something typed, every Organization is read once a request ([`cic_orgs_all`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all)).</Step>
+  <Step lines="9-12">The Organizations whose name matches what was typed, as the import matches names ([`cic_imp_name_key`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_name_key): case and extra spaces aside). Exactly one match sets it; none or two leave 0, since the run can't tell which.</Step>
+  <Step lines="13-16">The job title. When no Organization was found, what was typed is kept in the job title instead: `Art Director, Lumen Studio`, or `Lumen Studio` alone.</Step>
+  <Step lines="17-21">Hands back the two.</Step>
+</Walkthrough>
+
+**If you changed this.** Contacts made from Reviewers could get the wrong Organization, or lose the organization they typed. Ruling 6 of the plan says free text never makes an Organization.
+
+**Related.** Calls [`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is), [`cic_orgs_all`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all) and [`cic_imp_name_key`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_name_key).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_fill" hash="0000000000">
+<Summary>Fills an existing Contact's empty job title and Organization from what the person gave. Nothing is overwritten.</Summary>
+
+**When it runs.** [`cic_people_resolve`](#fn-cic_people_resolve) calls it for a person whose Contact was found, and [`cic_people_link`](#fn-cic_people_link) when staff link one.
+
+**What goes in / what comes out.** `$cid`, the Contact, and `$person`. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_fill">
+  <Step lines="1-5">The name. The Contact as [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get) reads it; nothing to do when it isn't one.</Step>
+  <Step lines="6-8">The fields its account locks ([`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked): a connected Contact's own profile), the person's values from [`cic_people_values`](#fn-cic_people_values), and an empty list of changes.</Step>
+  <Step lines="9-11">The job title, only when the Contact has none, the person has one, and the account doesn't lock it.</Step>
+  <Step lines="12-14">The Organization, on the same three conditions.</Step>
+  <Step lines="15-18">With anything to change, the Contact is saved through [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save) with just those keys, as an edit (`false`). A refusal (an Organization in the Trash, say) changes nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** A run could overwrite what staff typed, or a field the person owns on their connected account. The people checks in `dev/checks.php` read that it checks both the empty field and the lock.
+
+**Related.** Calls [`cic_people_values`](#fn-cic_people_values), [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get), [`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked) and [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_create_contact" hash="0000000000">
+<Summary>Makes a new Contact for a person: their name, email, job title and Organization.</Summary>
+
+**When it runs.** [`cic_people_resolve`](#fn-cic_people_resolve) calls it when no Contact is the person or close to them, and [`cic_people_create`](#fn-cic_people_create) when staff choose "Create a new Contact".
+
+**What goes in / what comes out.** `$person`. It hands back the new Contact's ID, or the refusal as a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_create_contact">
+  <Step lines="1-2">The name. The job title and Organization from [`cic_people_values`](#fn-cic_people_values).</Step>
+  <Step lines="3-12">A new Contact (`0` and `true`) through [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save). It runs every check a Contact's panel runs, so it refuses a student's email, an email another Contact has (one in the Trash too), or an empty name.</Step>
+  <Step lines="13-19">When it was made and the Contacts are already kept for this request, it joins that list, so the next person at the event can be suggested it.</Step>
+  <Step lines="20-21">Hands back the ID or the refusal.</Step>
+</Walkthrough>
+
+**If you changed this.** New Contacts would get other fields. A Contact made by the run is published, and saving it fires `cic_contact_saved`, which connects it to an account with the same email as any new Contact is.
+
+**Related.** Calls [`cic_people_values`](#fn-cic_people_values) and [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_log_tp" hash="0000000000">
+<Summary>Logs one touchpoint from a source, unless a touchpoint already carries that source.</Summary>
+
+**When it runs.** [`cic_people_finish`](#fn-cic_people_finish) calls it for a person, and [`cic_people_org_tp`](#fn-cic_people_org_tp) for an Organization.
+
+**What goes in / what comes out.** `$source`, the `cic_tp_source` value (`p:` and a person key, or `o:`, an event key and an Organization's ID); `$fields`, the touchpoint's `date`, `kind` and `summary`, and `by`, who logged it (0, the site, for the run); `$about`, its `org` and `contact`. It hands back the touchpoint's ID (the one already there, or the new one), or 0 when it couldn't be written.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_log_tp">
+  <Step lines="1-12">The name. Looks for one touchpoint whose `cic_tp_source` post meta is this source, in any status, the Trash included, so a touchpoint staff threw away isn't written again.</Step>
+  <Step lines="13-15">Found: its ID, and nothing is written.</Step>
+  <Step lines="16-19">Otherwise the touchpoint is logged through [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add), which cleans the fields again and refuses a date still to come. A refusal hands back 0.</Step>
+  <Step lines="20-22">The source is stored on the new touchpoint, and its ID handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** A second run of the same event could log everyone twice. The people checks in `dev/checks.php` read that the source is looked up before `cic_tp_add`, and stored after it.
+
+**Related.** Calls [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add). Called by [`cic_people_finish`](#fn-cic_people_finish) and [`cic_people_org_tp`](#fn-cic_people_org_tp).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_finish" hash="0000000000">
+<Summary>Logs a person's touchpoint about their Contact, then marks their key done and takes them off the "To link" rows.</Summary>
+
+**When it runs.** [`cic_people_resolve`](#fn-cic_people_resolve) calls it for a person it linked or made a Contact for; [`cic_people_link`](#fn-cic_people_link) and [`cic_people_create`](#fn-cic_people_create) for staff's choices.
+
+**What goes in / what comes out.** `$person`, `$cid`, their Contact, and `$by`, the staff member who chose (0 for the run). It hands back true, or false with nothing marked when the touchpoint couldn't be written.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_finish">
+  <Step lines="1-3">The name. The person's roles, each once. The touchpoint's kind: `career_fair` for a Representative, `portfolio_review` for someone who was only a Reviewer, `event` for anyone else.</Step>
+  <Step lines="4-16">The touchpoint through [`cic_people_log_tp`](#fn-cic_people_log_tp): source `p:` and the person key, the event's day, the summary from [`cic_people_summary`](#fn-cic_people_summary) (such as `Representative and Reviewer at Illinois Design Expo 2027.`), about the Contact only. The person's name is never in it.</Step>
+  <Step lines="17-19">Not written: false, and the key isn't marked, so the next run tries again.</Step>
+  <Step lines="20-22">The key is marked done, pointing at the Contact, in `cic_people_done`. Only now, after the touchpoint.</Step>
+  <Step lines="23-27">The person's "To link" row, if they had one, is taken out of `cic_people_held`.</Step>
+  <Step lines="28-29">True.</Step>
+</Walkthrough>
+
+**If you changed this.** Marking a key done before its touchpoint could leave a person linked with nothing logged, never to be tried again. The people checks in `dev/checks.php` read that order.
+
+**Related.** Calls [`cic_people_log_tp`](#fn-cic_people_log_tp) and [`cic_people_summary`](#fn-cic_people_summary).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_exhibitors" hash="0000000000">
+<Summary>Lists an Expo's Exhibitors: the Organizations of its confirmed Table Registrations.</Summary>
+
+**When it runs.** [`cic_people_run`](#fn-cic_people_run) calls it for an Expo, and [`cic_people_after`](#fn-cic_people_after) when staff link someone from one.
+
+**What goes in / what comes out.** `$expo_id`. It hands back the Organizations' IDs, each once.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_exhibitors">
+  <Step lines="1-3">The name, and the Table Registrations table.</Step>
+  <Step lines="4-5">A query for the Organization of each of the Expo's registrations whose status is `confirmed`, each once, with any 0 left out.</Step>
+</Walkthrough>
+
+**If you changed this.** Organizations whose registration is pending or declined could be logged as Exhibitors.
+
+**Related.** Calls [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_org_tp" hash="0000000000">
+<Summary>Logs an Organization's one touchpoint for an event, about the Organization alone.</Summary>
+
+**When it runs.** [`cic_people_run`](#fn-cic_people_run) calls it for each Organization that took part, and [`cic_people_after`](#fn-cic_people_after) after staff link someone.
+
+**What goes in / what comes out.** `$event_key`, `$title` and `$day`, the event's; `$org`; `$exhibitor`, whether it exhibited at the Expo; `$by`, who logged it. It hands back the touchpoint's ID, or 0.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_org_tp">
+  <Step lines="1-4">The name. Nothing for an ID that isn't an Organization, or one in the Trash. A Prospect gets one like any other (ruling 9): touchpoints are staff-only, so nothing public changes.</Step>
+  <Step lines="5-18">The touchpoint through [`cic_people_log_tp`](#fn-cic_people_log_tp): source `o:`, the event key, a dash and the Organization's ID; kind `career_fair` and `Exhibitor at {title}.` for an Exhibitor, else `event` and `Took part in {title}.` ([`cic_people_org_summary`](#fn-cic_people_org_summary)); about the Organization, no Contact.</Step>
+</Walkthrough>
+
+**If you changed this.** Organizations could get one touchpoint per person instead of one per event (ruling 3 of the plan), or none.
+
+**Related.** Calls [`cic_people_log_tp`](#fn-cic_people_log_tp), [`cic_people_org_summary`](#fn-cic_people_org_summary) and [`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_resolve" hash="0000000000">
+<Summary>Decides what happens to one person who took part, and does it: skipped, linked to their Contact, held for staff to link, or given a new Contact.</Summary>
+
+**When it runs.** [`cic_people_run`](#fn-cic_people_run) calls it for each person at the event.
+
+**What goes in / what comes out.** `$person`, from a reader, and `$now`, the run's moment (for the day a row is first held). It hands back `result` (`skipped`, `linked`, `held` or `created`) and `contact`, the Contact's ID (0 unless linked or created).
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_resolve">
+  <Step lines="1-5">The name, and a short way to write the answer.</Step>
+  <Step lines="6-11">Skipped when there is no valid email (the readers already leave those out), or when the person's key is in `cic_people_done`: they were linked before, so nothing is written again.</Step>
+  <Step lines="12-16">Their account: the one the reader found, else the one with this email. A student's account (a pending student too, by [`cic_contact_is_student_user`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_is_student_user)) or an Administrator's is skipped: no Contact, no row, no touchpoint.</Step>
+  <Step lines="17-22">The Contact connected to their account ([`cic_contact_for_user`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_for_user)), else the one with their email ([`cic_contact_by_email`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_by_email)). Found: its empty fields are filled ([`cic_people_fill`](#fn-cic_people_fill)) and the touchpoint logged ([`cic_people_finish`](#fn-cic_people_finish)): `linked`.</Step>
+  <Step lines="23-33">No Contact, but near ones ([`cic_people_sugg`](#fn-cic_people_sugg)): the person is held. Their row in `cic_people_held` is the person's eleven fields, the suggestions and the day first held. A row already there is replaced, keeping its first day, so a run never adds a second row: `held`.</Step>
+  <Step lines="34-37">Nobody close: a new Contact ([`cic_people_create_contact`](#fn-cic_people_create_contact)). A refusal (the email belongs to a Contact in the Trash, say) is `skipped`, with nothing logged.</Step>
+  <Step lines="38-39">The new Contact's touchpoint: `created`.</Step>
+</Walkthrough>
+
+**If you changed this.** Students or staff could become Contacts, people could be linked twice, or held people could get touchpoints before staff choose. The people checks in `dev/checks.php` read the order of the steps, and spec 47 runs a seeded Expo through them.
+
+**Related.** Calls [`cic_people_fill`](#fn-cic_people_fill), [`cic_people_finish`](#fn-cic_people_finish), [`cic_people_sugg`](#fn-cic_people_sugg), [`cic_people_create_contact`](#fn-cic_people_create_contact), [`cic_contact_is_student_user`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_is_student_user), [`cic_contact_for_user`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_for_user) and [`cic_contact_by_email`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_by_email).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_run" hash="0000000000">
+<Summary>Runs one event: everyone who took part is linked, given a Contact or held, and each Organization that took part gets its touchpoint.</Summary>
+
+**When it runs.** [`cic_people_tick`](#fn-cic_people_tick), the daily run, calls it for each event over in the last 30 days. A later part of the program adds the "Log who took part now" button on the Expo and Review Event screens, which calls it for one event of any age. The `people-run` test helper route calls it too.
+
+**What goes in / what comes out.** `$kind`, `expo` or `rev`; `$id`, the Expo's or Review Event's ID; `$now`, the moment to judge by (0 means now). It hands back the counts: `linked`, `created`, `held`, `skipped` (students, Administrators, people already linked, and Contacts that couldn't be made) and `orgs`, the Organizations with the event's touchpoint after the run.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_run">
+  <Step lines="1-10">The name. Now when no moment is given. The counts start at 0, and no Exhibitors.</Step>
+  <Step lines="11-15">An Expo: nothing when it doesn't exist, is cancelled, or isn't over at `$now` (marked Past, or its end before `$now`). Judging at the run's own moment means a run never logs an event still to come; [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add) would refuse its date anyway.</Step>
+  <Step lines="16-20">Who took part ([`cic_people_of_expo`](#fn-cic_people_of_expo)), its title, its start, its Exhibitors ([`cic_people_exhibitors`](#fn-cic_people_exhibitors)) and its ID as stored.</Step>
+  <Step lines="21-25">A Review Event: nothing when it doesn't exist, the ID was an address rather than its ID, it is an Expo's (its Expo covers it), it is cancelled, or it hasn't ended at `$now`.</Step>
+  <Step lines="26-29">Who took part ([`cic_people_of_review`](#fn-cic_people_of_review)), its title and its start.</Step>
+  <Step lines="30-31">The event key and the event's day in the Events' time zone.</Step>
+  <Step lines="32-34">A short database lock, so the daily run and a staff member's button can't write at the same time. When another run holds it for 10 seconds, nothing is done.</Step>
+  <Step lines="35-37">The rows held before this run, the Exhibitors (marked as Exhibitors), and a count of people held for the first time.</Step>
+  <Step lines="38-43">Each person through [`cic_people_resolve`](#fn-cic_people_resolve), counted by what happened. Someone held who wasn't held before counts as new.</Step>
+  <Step lines="44-50">For each person linked or given a Contact: the Contact's current Organization joins the list, as not an Exhibitor unless it already is one.</Step>
+  <Step lines="51-55">Each Organization on the list gets its touchpoint ([`cic_people_org_tp`](#fn-cic_people_org_tp)), and is counted when it has one.</Step>
+  <Step lines="56">The lock is let go.</Step>
+  <Step lines="57-59">When anyone was linked, given a Contact or held for the first time, one `people_logged` row goes in the activity log: subject 0, by whoever is signed in (0 from the daily run), detail such as `Illinois Design Expo 2027: 3 linked, 2 new Contacts, 1 to link`. A run that changed nothing writes no row.</Step>
+  <Step lines="60-61">The counts.</Step>
+</Walkthrough>
+
+**If you changed this.** Events still to come or cancelled could be logged, and the daily run could fill the activity log. Spec 47 checks a seeded Expo: each Exhibitor gets one Organization touchpoint, a second run changes nothing, a Representative with an existing Contact's email is linked, a near match is held with no touchpoint, and a student gets nothing.
+
+**Related.** Calls [`cic_people_of_expo`](#fn-cic_people_of_expo), [`cic_people_of_review`](#fn-cic_people_of_review), [`cic_people_exhibitors`](#fn-cic_people_exhibitors), [`cic_people_event_key`](#fn-cic_people_event_key), [`cic_people_resolve`](#fn-cic_people_resolve), [`cic_people_org_tp`](#fn-cic_people_org_tp), [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event), [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing), [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_people_tick`](#fn-cic_people_tick).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_tick" hash="0000000000">
+<Summary>The daily run: every event that ended in the last 30 days goes through the run.</Summary>
+
+**When it runs.** The `cic_acct_daily` closure in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/) calls it once a day, after the plan steps tick and before the staff task emails. The `people-run` test helper route calls it with `tick`.
+
+**What goes in / what comes out.** `$now`, the moment. It hands back `events`, how many it ran, and the totals of `linked`, `created` and `held`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_tick">
+  <Step lines="1-7">The name, and the totals at 0.</Step>
+  <Step lines="8-10">Nothing while the Relationships module is turned off ([`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on)).</Step>
+  <Step lines="11-14">Each event over at `$now` ([`cic_people_events`](#fn-cic_people_events)); one that ended more than `CIC_PEOPLE_DAYS` days ago is skipped ([`cic_people_in_window`](#fn-cic_people_in_window)), so years of old events aren't turned into Contacts without staff asking (ruling 4).</Step>
+  <Step lines="15-20">Each other one through [`cic_people_run`](#fn-cic_people_run) at the same moment, its counts added up.</Step>
+  <Step lines="21-22">The totals.</Step>
+</Walkthrough>
+
+**If you changed this.** The daily run would look at more or fewer events. Each event runs again every day for 30 days; that writes nothing new, since people already linked are done and touchpoints carry their source.
+
+**Related.** Calls [`cic_people_events`](#fn-cic_people_events), [`cic_people_in_window`](#fn-cic_people_in_window), [`cic_people_run`](#fn-cic_people_run) and [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_answer" hash="0000000000">
+<Summary>Writes the answer to a staff action on a "To link" row: what was done, the Contact, its name and how many are left to link.</Summary>
+
+**When it runs.** [`cic_people_link`](#fn-cic_people_link) and [`cic_people_create`](#fn-cic_people_create) call it once they are done.
+
+**What goes in / what comes out.** `$done` (`linked` or `created`) and `$cid`. It hands back `done`, `contact`, `name` (the Contact's) and `toLink`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_answer">
+  <Step lines="1-8">The name. The four values; `toLink` is [`cic_people_held_count`](#fn-cic_people_held_count) across every event.</Step>
+</Walkthrough>
+
+**If you changed this.** The Relationships page's row status and count, added by a later part of the program, read these names.
+
+**Related.** Calls [`cic_people_held_count`](#fn-cic_people_held_count) and [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_busy" hash="0000000000">
+<Summary>The refusal when another run or staff action is writing the "To link" rows.</Summary>
+
+**When it runs.** [`cic_people_link`](#fn-cic_people_link), [`cic_people_create`](#fn-cic_people_create) and [`cic_people_later`](#fn-cic_people_later) hand it back when the lock stays busy for 10 seconds.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a `WP_Error`, `cic_rel_busy`, status 409: "Someone else is linking people right now. Try again in a moment."
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_busy">
+  <Step lines="1-3">The name and the refusal.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read other words in the rare case two people link at once.
+
+**Related.** None.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_link" hash="0000000000">
+<Summary>Links a held person to the Contact staff chose from the row's suggestions, and logs their touchpoint.</Summary>
+
+**When it runs.** Nothing calls it yet: a later part of the program adds the Relationships page's "Link to" buttons and the route `POST rel/people/{key}` with `action` `link`, which call it.
+
+**What goes in / what comes out.** `$key`, the person key; `$contact_id`, the chosen Contact; `$by`, the staff member. It hands back [`cic_people_answer`](#fn-cic_people_answer)'s `linked` answer, or a `WP_Error`: `cic_rel_missing` (404) for a key that isn't held, 400 under `fields.contact` for a Contact that isn't one of the row's suggestions, the busy refusal, or `cic_rel_people` (500) when the touchpoint couldn't be written.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_link">
+  <Step lines="1-4">The name. The lock, or [`cic_people_busy`](#fn-cic_people_busy).</Step>
+  <Step lines="5-9">The person's row in `cic_people_held`. None: [`cic_rel_missing`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing), "That record isn’t there any more."</Step>
+  <Step lines="10-13">The Contact must be one of the row's suggestions and still a Contact not in the Trash, or the answer is `Not linked. Check the fields marked below.` with `Contact: choose one from the list.` under `contact`.</Step>
+  <Step lines="14-18">Its empty fields are filled ([`cic_people_fill`](#fn-cic_people_fill)), the touchpoint is logged by `$by` and the key marked done ([`cic_people_finish`](#fn-cic_people_finish)), and the Contact's Organization gets the event's touchpoint ([`cic_people_after`](#fn-cic_people_after)).</Step>
+  <Step lines="19-21">The lock is let go, and the answer handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could link a person to any Contact, not only the suggestions.
+
+**Related.** Calls [`cic_people_fill`](#fn-cic_people_fill), [`cic_people_finish`](#fn-cic_people_finish), [`cic_people_after`](#fn-cic_people_after), [`cic_people_answer`](#fn-cic_people_answer), [`cic_people_busy`](#fn-cic_people_busy), [`cic_people_unlogged`](#fn-cic_people_unlogged), [`cic_rel_missing`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing) and `cic_bad`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_create" hash="0000000000">
+<Summary>Makes a new Contact for a held person, whatever the suggestions, and logs their touchpoint.</Summary>
+
+**When it runs.** Nothing calls it yet: a later part of the program adds the "Create a new Contact" button and the route with `action` `create`.
+
+**What goes in / what comes out.** `$key` and `$by`. It hands back [`cic_people_answer`](#fn-cic_people_answer)'s `created` answer, or a `WP_Error`: `cic_rel_missing` (404), the save's own refusal (such as an email another Contact has), the busy refusal, or `cic_rel_people` (500).
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_create">
+  <Step lines="1-9">The name. The lock, and the person's row, as in [`cic_people_link`](#fn-cic_people_link).</Step>
+  <Step lines="10-14">A new Contact through [`cic_people_create_contact`](#fn-cic_people_create_contact). A refusal is handed back as it is, and the row stays.</Step>
+  <Step lines="15-18">The touchpoint by `$by`, the key done, the row gone, and the Organization's touchpoint.</Step>
+  <Step lines="19-21">The lock is let go, and the answer handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff who decide a near match is someone else would have no way to give them their own Contact.
+
+**Related.** Calls [`cic_people_create_contact`](#fn-cic_people_create_contact), [`cic_people_finish`](#fn-cic_people_finish), [`cic_people_after`](#fn-cic_people_after), [`cic_people_answer`](#fn-cic_people_answer), [`cic_people_busy`](#fn-cic_people_busy), [`cic_people_unlogged`](#fn-cic_people_unlogged) and [`cic_rel_missing`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_after" hash="0000000000">
+<Summary>After staff link or create, gives the Contact's current Organization the event's touchpoint.</Summary>
+
+**When it runs.** [`cic_people_link`](#fn-cic_people_link) and [`cic_people_create`](#fn-cic_people_create) call it once the person's touchpoint is written.
+
+**What goes in / what comes out.** `$row`, the held row; `$cid`, the Contact; `$by`, the staff member. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_after">
+  <Step lines="1-5">The name. The Contact's Organization; nothing to do without one.</Step>
+  <Step lines="6-7">Whether it exhibited: only for an Expo's key (`expo-` and its ID), when it is among that Expo's Exhibitors ([`cic_people_exhibitors`](#fn-cic_people_exhibitors)).</Step>
+  <Step lines="8-9">Its touchpoint for the event through [`cic_people_org_tp`](#fn-cic_people_org_tp); an Exhibitor already has one from the run, so nothing new is written for it.</Step>
+</Walkthrough>
+
+**If you changed this.** An Organization whose person staff linked by hand would get no touchpoint for the event.
+
+**Related.** Calls [`cic_people_exhibitors`](#fn-cic_people_exhibitors), [`cic_people_org_tp`](#fn-cic_people_org_tp) and [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_unlogged" hash="0000000000">
+<Summary>The refusal when a person's touchpoint couldn't be written: nothing is marked, and the row stays.</Summary>
+
+**When it runs.** [`cic_people_link`](#fn-cic_people_link) and [`cic_people_create`](#fn-cic_people_create) hand it back when [`cic_people_finish`](#fn-cic_people_finish) says false.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a `WP_Error`, `cic_rel_people`, status 500: "The touchpoint couldn’t be logged. Try again."
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_unlogged">
+  <Step lines="1-3">The name and the refusal.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read other words when a save fails.
+
+**Related.** None.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_later" hash="0000000000">
+<Summary>Not now: takes a person off the "To link" rows and changes nothing else. The next run that covers the event holds them again.</Summary>
+
+**When it runs.** Nothing calls it yet: a later part of the program adds the "Not now" button and the route with `action` `later`.
+
+**What goes in / what comes out.** `$key`. It hands back true, or `cic_rel_missing` (404) for a key that isn't held, or the busy refusal.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_later">
+  <Step lines="1-4">The name. The lock, or [`cic_people_busy`](#fn-cic_people_busy).</Step>
+  <Step lines="5-9">The held rows; a key that isn't among them is [`cic_rel_missing`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing).</Step>
+  <Step lines="10-11">The row is removed and the rows saved. The key isn't marked done, so the person comes back.</Step>
+  <Step lines="12-14">The lock is let go; true.</Step>
+</Walkthrough>
+
+**If you changed this.** Marking the key done here would mean "never", not "not now".
+
+**Related.** Calls [`cic_people_busy`](#fn-cic_people_busy) and [`cic_rel_missing`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_held_rows" hash="0000000000">
+<Summary>Lists the people held to link, each with the suggestions that are still Contacts.</Summary>
+
+**When it runs.** Nothing calls it yet: a later part of the program's route `GET rel/people` reads it for the Relationships page.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the rows by person key: the person's fields, `sugg` and `held`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_held_rows">
+  <Step lines="1-6">The name. Each row in `cic_people_held`; anything that isn't a row is skipped.</Step>
+  <Step lines="7-11">The row's suggestions without the Contacts that were deleted or moved to the Trash since it was held, then the rows handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could be offered a Contact that is gone.
+
+**Related.** Calls [`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_held_count" hash="0000000000">
+<Summary>Counts the people held to link: all of them, or one event's.</Summary>
+
+**When it runs.** [`cic_people_answer`](#fn-cic_people_answer) calls it; later parts of the program show it on the Relationships page and the event screens.
+
+**What goes in / what comes out.** `$event_key`, an event key, or `''` for every event. It hands back the count.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_held_count">
+  <Step lines="1-3">The name. The rows in `cic_people_held` that are rows and, with an event key, belong to that event.</Step>
+</Walkthrough>
+
+**If you changed this.** The "To link" counts would be wrong.
+
+**Related.** Called by [`cic_people_answer`](#fn-cic_people_answer).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_erase" hash="0000000000">
+<Summary>Privacy: removes an email's "To link" rows and its done keys.</Summary>
+
+**When it runs.** The `cic-contacts` eraser in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/) calls it for an Erasure, with the request's email and, when it differs, the account's.
+
+**What goes in / what comes out.** `$email`. It hands back how many rows and keys it removed.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_erase">
+  <Step lines="1-5">The name. The email, trimmed and lowercased; nothing to do without one.</Step>
+  <Step lines="6-8">The end every key of this email has: a dash and the first 12 characters of its hash, as [`cic_people_key`](#fn-cic_people_key) writes it. The lock, without waiting on it: an Erasure goes ahead even when the lock stays busy.</Step>
+  <Step lines="9-14">The held rows without this email's, by key or by the row's email; saved when any went.</Step>
+  <Step lines="15-20">The done keys without this email's; saved when any went.</Step>
+  <Step lines="21-25">The lock is let go if it was held, and the count handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** An Erasure could leave the person's name and email in the "To link" rows. Spec 47 erases a held person and checks their row is gone.
+
+**Related.** Called from [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/).
 </Function>
