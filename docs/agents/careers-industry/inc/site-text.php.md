@@ -148,6 +148,7 @@ Turns wording into plain text: a line break becomes a space, then it removes eve
   - `careers-industry/inc/site-text.php#ci_text_clean`
 - Assumes:
   - PURE. Turns each `<br>` (with the spaces around it) into one space, removes `script` and `style` elements with their contents, then decodes entities and strips tags up to five times, then deletes every `<` and `>`: plain wording can never hold an angle bracket, and its entities are stored decoded.
+  - Gives the same words as `plain()` in `site.js` for `<br>` and the inline tags `<b>`, `<strong>`, `<i>`, `<em>`: `<b>Live.</b> 5 open roles` becomes `Live. 5 open roles`.
 
 ## `ci_text_clean`
 

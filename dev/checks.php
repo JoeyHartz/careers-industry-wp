@@ -3489,10 +3489,21 @@ foreach ( [ 'site.js' => $sj9, 'account.js' => $aj9 ] as $f9 => $src9 ) {
 		check( "S22: $f9 safeUrl( " . json_encode( (string) array_keys( $su9_cases )[ $k ] ) . ' ) is ' . json_encode( $want ), is_array( $su9_out ) && ( $su9_out[ $k ] ?? null ) === $want );
 	}
 }
-// plain(): a line break saved while a field took HTML becomes one space, as ci_text_plain() does; other tags stay visible text
+// plain(): a line break saved while a field took HTML becomes one space, as ci_text_plain() does
 $pl9 = preg_match( "/^\s*var plain = function \(v\) \{.*?\};/m", $sj9, $pl9m ) ? trim( $pl9m[0] ) : '';
 $pl9_out = '' === $pl9 ? null : js_run( $pl9 . "\nprocess.stdout.write(JSON.stringify([plain('The path,<br>year by year.'), plain('a <br/> b'), plain('a<BR />b'), plain('<b>x</b>')]));\n" );
-check( 'plain(): a <br> in any form becomes one space, and other tags are escaped', $pl9_out === [ 'The path, year by year.', 'a b', 'a b', '&lt;b&gt;x&lt;/b&gt;' ] );
+check( 'plain(): a <br> in any form becomes one space, and <b> is unwrapped', $pl9_out === [ 'The path, year by year.', 'a b', 'a b', 'x' ] );
+// plain(): the inline tags <b>, <strong>, <i>, <em> (any case, no attributes) saved while a field took HTML are unwrapped, keeping the words, as ci_text_plain() strips them; anything else stays escaped
+$pl9b_cases = [
+	'<b>Live feed.</b> 5 open roles'              => 'Live feed. 5 open roles',
+	'<STRONG>a</STRONG> <Em>b</Em> <i>c</i>'      => 'a b c',
+	'a < b'                                       => 'a &lt; b',
+	'<script>x</script>'                          => '&lt;script&gt;x&lt;/script&gt;',
+	'<b class="q">x</b>'                          => '&lt;b class="q"&gt;x',
+	'<<b>script>alert(1)<</b>/script>'            => '&lt;script&gt;alert(1)&lt;/script&gt;',
+];
+$pl9b_out = '' === $pl9 ? null : js_run( $pl9 . "\nprocess.stdout.write(JSON.stringify(" . json_encode( array_keys( $pl9b_cases ) ) . ".map(plain)));\n" );
+check( 'plain(): <b>, <strong>, <i> and <em> are unwrapped (any case, keeping the words); a lone <, a script, a tag with attributes and a tag rebuilt from pieces stay escaped', $pl9b_out === array_values( $pl9b_cases ) );
 // the hero search box's typed examples each lead to at least one Quick find suggestion (matchIntents: every word in label, page or audience)
 $ph9 = preg_match( "/var phrases = (\[[^\]]*\]);/", $sj9, $ph9m ) ? $ph9m[1] : '';
 $in9 = preg_match( "/var INTENTS = TD\('Quick find\|Suggestions on the home page', (\[[\s\S]*?\n  \]), \[/", $sj9, $in9m ) ? $in9m[1] : '';
@@ -3664,6 +3675,8 @@ lift( "$theme/site-text.php", 'ci_text_plain' );
 lift( "$theme/site-text.php", 'ci_text_unitalic' );
 check( 'site text: a list cleaned against a default with names reads no [0] (no warning), and keeps its items', [ 1, 2 ] === ci_text_clean( [ 1, 2 ], false, [ 'a' => 1 ] ) );
 check( 'site text: italics are dropped from a plain heading value, keeping the words', 'Get feedback' === ci_text_clean( 'Get <i>feedback</i>', false, 'Get feedback' ) );
+check( 'site text: the inline tags <b>, <strong>, <i> and <em> in a plain value are dropped, keeping the words, as plain() in site.js unwraps them', 'Live feed. 5 open roles' === ci_text_plain( '<b>Live feed.</b> 5 open roles' ) && 'a b c' === ci_text_plain( '<STRONG>a</STRONG> <Em>b</Em> <i>c</i>' ) );
+check( 'site text: a plain value still loses a lone angle bracket, a script with its contents, and a tag rebuilt from pieces (unchanged by the inline-tag rule)', 'a  b' === ci_text_plain( 'a < b' ) && '' === ci_text_plain( '<script>x</script>' ) && false === strpbrk( ci_text_plain( '<<b>script>alert(1)<</b>/script>' ), '<>' ) );
 check( 'site text: a <br> in a plain value becomes one space (any form), so the words don\'t run together', 'The path, year by year.' === ci_text_clean( 'The path,<br><i>year by year.</i>', false, 'Your path, year by year' ) && 'a b c' === ci_text_clean( 'a <br/> b<BR />c', false, 'x' ) );
 check( 'site text: italics are dropped from a heading that has tags, other tags stay', 'The path,<br>year by <b>year</b>.' === ci_text_unitalic( 'The path,<br><i>year by <b>year</b>.</i>' ) && [ 'a x', 'b' ] === ci_text_unitalic( [ 'a <em class="q">x</em>', 'b' ] ) );
 if ( ! defined( 'CI_THEME_DIR' ) ) {

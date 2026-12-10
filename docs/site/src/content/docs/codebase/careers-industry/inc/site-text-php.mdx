@@ -187,7 +187,7 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
   <Step lines="11-12">Removes every `<` and `>` still there, then hands back the result.</Step>
 </Walkthrough>
 
-**If you changed this.** `site.js` draws wording as HTML, so this is what stops plain wording from adding a tag to the page. A plain field can never hold `<` or `>`: `x < 3` is saved as `x  3`. Entities are saved decoded, so `&amp;` typed into a plain field is saved as `&`. A line break is a space, the same as [`plain`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-plain) in `site.js` does, so a page and the block editor show the same words.
+**If you changed this.** `site.js` draws wording as HTML, so this is what stops plain wording from adding a tag to the page. A plain field can never hold `<` or `>`: `x < 3` is saved as `x  3`. Entities are saved decoded, so `&amp;` typed into a plain field is saved as `&`. A line break is a space, and `<b>`, `<strong>`, `<i>` and `<em>` leave their words behind, the same as [`plain`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-plain) in `site.js` does, so a page and the block editor show the same words: `<b>Live.</b> 5 open roles` reads "Live. 5 open roles" on both. The two differ on what's left: here a lone `<` is dropped (`a < b` is saved as `a  b`) and a `script` element goes with its contents, where `plain` escapes them and shows them as text.
 
 **Related.** Called by [`ci_text_clean`](#fn-ci_text_clean).
 </Function>

@@ -77,7 +77,7 @@ window.CI_SITE = function (CI_IN) {
   // (the resume guide's wording takes bold, italic and links even where its original has none: inc/site-text.php)
   var RICH = /^(Resume guide\||Resume\|Section by section)/;
   var hasTag = function (d, k) { return (k && RICH.test(k)) || /<[a-z!\/]/i.test(typeof d === 'string' ? d : JSON.stringify(d)); };
-  var plain = function (v) { return typeof v === 'string' ? v.replace(/[ \t]*<br\s*\/?>[ \t]*/gi, ' ').replace(/</g, '&lt;').replace(/>/g, '&gt;') : v; }; // a <br> saved while the field took HTML is a space, as in ci_text_plain()
+  var plain = function (v) { return typeof v === 'string' ? v.replace(/[ \t]*<br\s*\/?>[ \t]*/gi, ' ').replace(/<\/?(?:b|strong|i|em)>/gi, '').replace(/</g, '&lt;').replace(/>/g, '&gt;') : v; }; // a <br> saved while the field took HTML is a space, and <b>, <strong>, <i>, <em> (no attributes) keep only their words, as in ci_text_plain(); anything else is escaped
   function plainDeep(v) {
     if (typeof v === 'string') return plain(v);
     if (Array.isArray(v)) return v.map(plainDeep);

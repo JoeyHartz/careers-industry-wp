@@ -151,18 +151,18 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 **Related.** Called by [`T`](#fn-window-CI_SITE-T), [`TR`](#fn-window-CI_SITE-TR) and [`TD`](#fn-window-CI_SITE-TD).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.plain" hash="d5a724ad5a">
-<Summary>Makes edited wording plain text: a line break becomes a space, then `<` and `>` become `&lt;` and `&gt;`, so it can't add a tag.</Summary>
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.plain" hash="7844b4e86e">
+<Summary>Makes edited wording plain text: a line break becomes a space, bold and italic tags are taken off their words, then `<` and `>` become `&lt;` and `&gt;`, so it can't add a tag.</Summary>
 
 **When it runs.** From [`T`](#fn-window-CI_SITE-T), [`TR`](#fn-window-CI_SITE-TR) and [`plainDeep`](#fn-window-CI_SITE-plainDeep), for wording whose default has no tag.
 
-**What goes in / what comes out.** A value. A string comes back with each `<br>` (any form) turned into one space and the two characters replaced; anything else comes back as it is.
+**What goes in / what comes out.** A value. A string comes back with each `<br>` (any form) turned into one space, each `<b>`, `<strong>`, `<i>` and `<em>` (opening or closing, any capitals, no attributes) removed, and the two characters replaced; anything else comes back as it is.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.plain">
-  <Step lines="1">Only strings are changed. First a line break, `<br>`, `<br/>` or `<br />`, becomes one space, with any spaces around it, as [`ci_text_plain`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_plain) does on the server: a heading saved with `<br>` while its default took HTML reads "The path, year by year." instead of showing the tag. Then `<` and `>` are escaped. `&` and quotes are left alone, because the wording is drawn as page text, where only `<` starts a tag.</Step>
+  <Step lines="1">Only strings are changed. First a line break, `<br>`, `<br/>` or `<br />`, becomes one space, with any spaces around it, as [`ci_text_plain`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_plain) does on the server: a heading saved with `<br>` while its default took HTML reads "The path, year by year." instead of showing the tag. Next the inline tags `<b>`, `</b>`, `<strong>`, `</strong>`, `<i>`, `</i>`, `<em>` and `</em>` are removed, keeping their words, as `ci_text_plain` strips them: a message saved as `<b>Live feed.</b> 5 open roles` while its default had bold reads "Live feed. 5 open roles" now that the default has none, instead of showing "<b>". A tag with attributes, like `<b class="x">`, is not removed, and is escaped with the rest. Then `<` and `>` are escaped, so a tag pieced together from what's left, like `<<b>script>`, shows as text. `&` and quotes are left alone, because the wording is drawn as page text, where only `<` starts a tag.</Step>
 </Walkthrough>
 
-**If you changed this.** [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr) undoes exactly these two replacements before escaping wording for an attribute. Change one and change the other.
+**If you changed this.** [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr) undoes exactly these two replacements before escaping wording for an attribute. Change one and change the other. The list of inline tags removed matches what [`ci_text_plain`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_plain) leaves of them (their words): unwrapping happens before the escaping, so nothing it removes can let a tag through. `dev/checks.php` runs this function in Node with these cases.
 
 **Related.** Called by [`T`](#fn-window-CI_SITE-T), [`TR`](#fn-window-CI_SITE-TR) and [`plainDeep`](#fn-window-CI_SITE-plainDeep).
 </Function>

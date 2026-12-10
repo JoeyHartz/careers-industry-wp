@@ -346,7 +346,7 @@
  },
  "window.CI_SITE.plain": {
   "assumes": [
-   "PURE. Turns each `<br>` (with the spaces around it) into one space, then turns `<` and `>` into entities; anything not a string is handed back as it is."
+   "PURE. Turns each `<br>` (with the spaces around it) into one space, removes `<b>`, `<strong>`, `<i>` and `<em>` and their closing tags (any capitals, no attributes) keeping their words, then turns `<` and `>` into entities; anything not a string is handed back as it is."
   ]
  },
  "window.CI_SITE.plainDeep": {
