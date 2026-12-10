@@ -6,7 +6,7 @@ When a wording default changes, pages that saved the old default keep showing it
 
 Page: `/codebase/checking-and-shipping/tools/copy-migration/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tools/copy-migration.mdx`)
 
-Documented: 14. With facts: 14.
+Documented: 15. With facts: 15.
 
 ## `defaults`
 
@@ -182,6 +182,20 @@ Says whether an old string can only be one field's wording: it occurs once in th
 - Assumes:
   - PURE. Counts with `count`, so an occurrence inside a longer string counts too: a string that also appears inside another default is never unique.
 
+## `inTheme`
+
+- Id: `tools/copy-migration.js#inTheme`
+- Page: `/codebase/checking-and-shipping/tools/copy-migration/#fn-inTheme` (`docs/site/src/content/docs/codebase/checking-and-shipping/tools/copy-migration.mdx`)
+
+Says whether the theme writes a string into saved pages itself: whether it is in `THEME_TEXT`, the built-in pages' descriptions and the block patterns.
+
+- Called by:
+  - `tools/copy-migration.js#build`
+- Reads:
+  - file `careers-industry/inc/pages.php`: with `inc/expo-pages.php` and `patterns/*.php`, read once into `THEME_TEXT` when the file loads
+- Assumes:
+  - PURE over `THEME_TEXT`. A plain substring search over the whole PHP files, comments included.
+
 ## `build`
 
 - Id: `tools/copy-migration.js#build`
@@ -198,6 +212,7 @@ Works out the map: for each key whose default changed, its old and new default, 
   - `tools/copy-migration.js#flatten`
   - `tools/copy-migration.js#changed`
   - `tools/copy-migration.js#unique`
+  - `tools/copy-migration.js#inTheme`
   - `tools/copy-migration.js#count`
   - `tools/copy-migration.js#byOld`
   - `tools/copy-migration.js#pairSteps`
@@ -208,9 +223,9 @@ Works out the map: for each key whose default changed, its old and new default, 
   - output `the --report counts`: eight lines on stdout, printed by the top-level code with `--report`, which writes nothing
 - Assumes:
   - A key in only one of the two lists is left out: keys are never renamed.
-  - A `text` pair's old string is 20 characters or more, is unique in the old defaults (once, or every occurrence a changed string moving to the same new one: `unique`), isn't held in its new string, and appears nowhere in the new defaults. A skipped pair is counted under the first of those reasons it fails.
-  - A pair whose old string holds `<i>` or `<em>` also gives `[ unitalic(old), unitalic(new) ]` when unitalic(old) is 20 characters or more, differs from old and from unitalic(new), isn't held in unitalic(new), is unique in the unitalic old defaults and appears nowhere in the new defaults.
-  - A pair whose old string holds `<br>` also gives `[ flatten(old), flatten(new) ]` (each `<br>` a space, other tags removed, as a converted page saves a plain field) under the same rules among the flattened old defaults, unless it equals the italic-free pair.
+  - A `text` pair's old string is 20 characters or more, is unique in the old defaults (once, or every occurrence a changed string moving to the same new one: `unique`) and isn't wording the theme writes into pages itself (`inTheme`), isn't held in its new string, and appears nowhere in the new defaults. A skipped pair is counted under the first of those reasons it fails.
+  - A pair whose old string holds `<i>` or `<em>` also gives `[ unitalic(old), unitalic(new) ]` when unitalic(old) is 20 characters or more, differs from old and from unitalic(new), isn't held in unitalic(new), is unique in the unitalic old defaults and appears nowhere in the new defaults; one the theme writes itself (`inTheme`) is counted as not unique instead.
+  - A pair whose old string holds `<br>` also gives `[ flatten(old), flatten(new) ]` (each `<br>` a space, other tags removed, as a converted page saves a plain field) under the same rules among the flattened old defaults.
   - A field's `text` is sorted by old string (then new), each pair once.
   - A guide's list of steps without `k` gets `steps`, from `pairSteps`; when that throws, the tool prints the message and exits 1 without writing.
   - The map's `final` is read from `CI_COPY_FINAL` in `copy-migration.php` (true since Phase 6 of the copy revision); the site runs only a final map.

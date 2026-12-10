@@ -10,8 +10,8 @@
  * text that changed (a string, or a string inside a list or object, at the same place in both; the items of a list of
  * tiles, objects that each carry a unique t, pair by that t instead, see byHeadline), when the old string is
  * 20 characters or more, occurs once in all the old defaults (or, where it occurs more than once, every occurrence is a
- * changed string moving to the same new one: unique), isn't held in its new string and occurs nowhere in the new defaults
- * (so a second run finds nothing). A pair whose old string holds <i> or <em> also gives its italic-free pair, for a page
+ * changed string moving to the same new one: unique), isn't wording the theme writes into saved pages itself (inTheme),
+ * isn't held in its new string and occurs nowhere in the new defaults (so a second run finds nothing). A pair whose old string holds <i> or <em> also gives its italic-free pair, for a page
  * converted while headings drew without italics, and one whose old string holds <br> its flattened pair, for a plain
  * field a converted page saved with the line break as a space (see build).
  * Keys only in one of the two files are left out: a key is never renamed. A list of guide steps without k also gets
@@ -42,6 +42,20 @@ if (FINAL_FLAG === undefined) {
 }
 const FINAL = FINAL_FLAG === 'true';
 const MIN = 20;
+/*
+ * The wording the theme writes into saved pages itself, not as a default: the built-in pages' descriptions (inc/pages.php,
+ * inc/expo-pages.php) and the block patterns (patterns/*.php), read as text. An old string found there is skipped (counted
+ * as not unique): replacing it would also rewrite that wording, which isn't a default (the For partners page's intro
+ * "Meet Illinois designers in Chicago: …" holds the old Expo heading "Meet Illinois designers").
+ */
+const THEME_FILES = ['careers-industry/inc/pages.php', 'careers-industry/inc/expo-pages.php']
+  .concat(fs.readdirSync(path.join(ROOT, 'careers-industry/patterns')).filter((f) => f.endsWith('.php')).sort().map((f) => 'careers-industry/patterns/' + f));
+const THEME_TEXT = THEME_FILES.map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+/** Whether the theme writes this string into saved pages itself (THEME_TEXT), as typed or with its entities written out. */
+const inTheme = (s) => {
+  const plain = s.replace(/&amp;/g, '&').replace(/&#0?39;|&#x27;/g, "'").replace(/&quot;/g, '"');
+  return THEME_TEXT.includes(s) || THEME_TEXT.includes(plain);
+};
 /*
  * Guide steps without a k (the Resume guide's) are paired old to new by their name (n), or by place when the two lists are
  * as long. When a step was renamed in a list whose length changed, or removed, say here what became of it, by old name:
@@ -124,12 +138,13 @@ const unique = (texts, all, a) => {
 };
 /*
  * The map's fields, and the counts --report prints. A changed pair is skipped, for the first reason that applies, when its
- * old string is under 20 characters, isn't unique (above), is held in its new string (ci_copy_pairs() would add to it on
- * every run), or is still somewhere in the new defaults. A pair whose old string holds <i> or <em> also gives an
- * italic-free pair, [ unitalic(old), unitalic(new) ], for a page converted while headings drew without italics: when
- * unitalic(old) is 20 characters or more, differs from old and from unitalic(new), is unique in the unitalic old defaults
- * and occurs nowhere in the new defaults. A pair whose old string holds <br> also gives a flattened pair,
- * [ flatten(old), flatten(new) ], under the same rules among the flattened old defaults, unless it is the italic-free pair.
+ * old string is under 20 characters, isn't unique (above) or is wording the theme writes into pages itself (inTheme), is
+ * held in its new string (ci_copy_pairs() would add to it on every run), or is still somewhere in the new defaults. A pair
+ * whose old string holds <i> or <em> also gives an italic-free pair, [ unitalic(old), unitalic(new) ], for a page
+ * converted while headings drew without italics: when unitalic(old) is 20 characters or more, differs from old and from
+ * unitalic(new), is unique in the unitalic old defaults and occurs nowhere in the new defaults. A pair whose old string
+ * holds <br> also gives a flattened pair, [ flatten(old), flatten(new) ], under the same rules among the flattened old
+ * defaults. An italic-free or flattened string the theme writes itself (inTheme) is skipped and counted as not unique.
  */
 function build() {
   const before = defaults(BEFORE), now = defaults(NOW);
@@ -145,14 +160,18 @@ function build() {
     const o = before.get(k), n = now.get(k), text = [];
     for (const [a, b] of pairsOf.get(k)) {
       if (a.length < MIN) report.short++;
-      else if (!unique(oldTexts, all, a)) report.notUnique++;
+      else if (!unique(oldTexts, all, a) || inTheme(a)) report.notUnique++;
       else if (b.includes(a)) report.adds++;
       else if (count(newTexts, a) > 0) report.inNew++;
       else { text.push([a, b]); report.text++; }
       const pa = unitalic(a), pb = unitalic(b);
-      if (pa !== a && pa.length >= MIN && pa !== pb && !pb.includes(pa) && unique(plainOld, allPlain, pa) && count(newTexts, pa) === 0) { text.push([pa, pb]); report.italic++; }
+      if (pa !== a && pa.length >= MIN && pa !== pb && !pb.includes(pa) && unique(plainOld, allPlain, pa) && count(newTexts, pa) === 0) {
+        if (inTheme(pa)) report.notUnique++; else { text.push([pa, pb]); report.italic++; }
+      }
       const fa = flatten(a), fb = flatten(b);
-      if (/<br\s*\/?>/i.test(a) && fa !== pa && fa.length >= MIN && fa !== fb && !fb.includes(fa) && unique(flatOld, allFlat, fa) && count(newTexts, fa) === 0) { text.push([fa, fb]); report.flat++; }
+      if (/<br\s*\/?>/i.test(a) && fa.length >= MIN && fa !== fb && !fb.includes(fa) && unique(flatOld, allFlat, fa) && count(newTexts, fa) === 0) {
+        if (inTheme(fa)) report.notUnique++; else { text.push([fa, fb]); report.flat++; }
+      }
     }
     text.sort(byOld);
     const once = text.filter((p, i) => !i || byOld(p, text[i - 1]) !== 0); // a field holding the same pair twice lists it once

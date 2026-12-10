@@ -125,6 +125,11 @@ const KNOWN = [
   { old: 'The spring fair', why: SHORT + ' (Fairs & events|The spring fair › Heading)' },
   { old: 'Be a reviewer', why: SHORT + ' (Event pages|Portfolio reviews, its heading)' },
   { old: 'Save the season', why: SHORT + ' (Illinois Design Expo|Stay posted › Heading)' },
+  {
+    old: 'Meet Illinois designers',
+    why: 'the Expo heading "Meet Illinois <i>designers</i>" (Illinois Design Expo|Employers › Heading) is also the start of the For partners page\'s own intro, "Meet Illinois designers in Chicago: …" (inc/pages.php), which isn\'t a default; the tool skips an old string the theme writes into pages itself, so a converted Expo page keeps the old heading',
+    views: ['expo-partners'],
+  },
 ];
 /**
  * Views whose proof pages have nothing for the migration to move: the Expo's Exhibitors page reads one key the map

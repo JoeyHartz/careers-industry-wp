@@ -5515,6 +5515,13 @@ foreach ( $cmJson['fields'] ?? [] as $cmF ) {
 	$cmHasShared = $cmHasShared || in_array( [ 'Proposals due Apr 1 / Nov 1', 'Proposals due Apr. 1 / Nov. 1' ], (array) ( $cmF['text'] ?? [] ), true );
 }
 check( 'copy migration: an old string two fields share moves when both fields move it to the same new text', [ 'Proposals due Apr. 1 / Nov. 1', 'Proposals due Apr. 1 / Nov. 1' ] === $cmSharedNew && $cmHasShared );
+$cmMeet = false;
+foreach ( $cmJson['fields'] ?? [] as $cmF ) {
+	foreach ( (array) ( $cmF['text'] ?? [] ) as $cmP ) {
+		$cmMeet = $cmMeet || 'Meet Illinois designers' === ( $cmP[0] ?? null );
+	}
+}
+check( 'copy migration: the map holds no pair whose old string is "Meet Illinois designers" (the For partners page\'s own intro, inc/pages.php, starts with it), and the tool skips an old string the theme writes into pages itself', ! $cmMeet && false !== strpos( $cmTool, 'inTheme(a)' ) && false !== strpos( $cmTool, "'careers-industry/inc/pages.php'" ) );
 $cmPairs   = ci_copy_pairs( (array) $cmJson );
 $cmAllRun  = true;
 $cmPairN   = 0;
