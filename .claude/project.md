@@ -107,6 +107,7 @@ Draft map, confirmed by the owner as a draft on 2026-12-08; the audit skill chec
 ## Stack notes
 
 - The end-to-end suite needs Docker. When Docker is unavailable, say the suite did not run; never report it as passing. CI runs it on every pull request. Docker has run in a cloud session (2026-12-09), so check before assuming it is missing. Before a full local run, restart the site (`npm run e2e:stop && npm run e2e:start`): leftover Review Events from earlier runs fail `22-portfolio-reviews`, and leftover Events fail `07-accessibility` and `15-convert` on contrast. The full suite takes about half an hour on one machine (26.5 minutes in December 2026).
+- `e2e (passed)` reads `skipped`, not `failure`, when any shard of the suite failed (it `needs:` the shards), and GitHub counts a skipped check as passing. On a pull request that touches more than words for people, treat `e2e (passed)` as passing only when its conclusion is `success`; when it is `skipped`, read the shard jobs (`newest / e2e (WordPress newest, N/4)`) and fix or report the failure before merging. The suite fails on a test that only passes on retry (`failOnFlakyTests` in CI).
 - `dev/checks.php` runs without WordPress (it uses `dev/wp_shim.php`): put new rules in pure functions so it can test them.
 - `careers-industry/inc/updater.php` and `careers-industry-core/inc/updater.php` must stay identical; the `site` job diffs them.
 - Each code change updates the docs in the same pull request; see AGENTS.md, "Every code change updates the docs".
