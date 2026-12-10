@@ -33,7 +33,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the he
 
 1. **Features fill their places among blocks and work.** It first makes an Event three days ahead, because a new site has none to list. Then it publishes a page holding, in order: a paragraph, the job board (`jobs.board`), another paragraph, the Event calendar (`events.season`, with its heading turned off), the credit questions (`credit.faq`), the advising times and form (`advising.times`, `advising.form`), and the inquiry form (`contact.form`). A visitor's tab opens it, and every page error is collected.
    - The page area is `main.ci-native` and holds the first paragraph.
-   - The job board says "Live feed" within 15 seconds and lists more than three entries, from the made-up job feed the test site points at.
+   - The job board says "open roles" within 15 seconds and lists more than three entries, from the made-up job feed the test site points at.
    - The Event calendar lists an Event, and its left column (`.split > aside`, where its heading would be) is hidden. That is the block's `h` setting, "Show its heading" turned off in the editor, which `mountSection` reads.
    - Clicking the second question opens it (it gets the class `open`).
    - It empties the caught <Term k="email">email</Term>, picks the first open advising time, fills in a name and an address, chooses a topic and sends. A message saying "Request sent" appears.
