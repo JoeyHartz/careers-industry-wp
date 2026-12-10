@@ -922,6 +922,9 @@
     "name": "section.wrap.phead",
     "note": "returned HTML"
    }
+  ],
+  "assumes": [
+   "`after` is trusted HTML, drawn unescaped after the ledes: the section file builds it from its own code and wording (only community.js passes one, its \"Start a conversation\" button). Missing or empty, it draws nothing."
   ]
  },
  "window.CI_SITE.split": {

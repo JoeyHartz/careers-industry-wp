@@ -88044,6 +88044,9 @@
      "name": "section.wrap.phead",
      "note": "returned HTML"
     }
+   ],
+   "assumes": [
+    "`after` is trusted HTML, drawn unescaped after the ledes: the section file builds it from its own code and wording (only community.js passes one, its \"Start a conversation\" button). Missing or empty, it draws nothing."
    ]
   },
   "careers-industry/assets/js/site.js#window.CI_SITE.pageHtml": {
@@ -91715,16 +91718,40 @@
    ],
    "calledBy": [
     "careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators",
+    "careers-industry/inc/convert-sections.php#ci_conv_community_head_btn",
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
     "careers-industry/inc/convert-sections.php#ci_conv_pathways_admit",
     "careers-industry/inc/expo-pages.php#ci_page_blocks_for"
+   ]
+  },
+  "careers-industry/inc/convert-sections.php#ci_conv_community_head_btn": {
+   "file": "careers-industry/inc/convert-sections.php",
+   "name": "ci_conv_community_head_btn",
+   "page": "/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_community_head_btn",
+   "pageHash": "d16e27a570",
+   "summary": "Writes the Community page's \"Start a conversation\" button as blocks, for the bottom of its converted page heading: one main button to the Contact page on the topic \"Other\". With an empty label, nothing.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `converting: Community's head button` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry/inc/convert.php#ci_conv_inquire",
+    "careers-industry/inc/convert-sections.php#ci_conv_btns"
+   ],
+   "assumes": [
+    "`$w` is the converter's wording reader: `$w( key, 'html' )` gives safe HTML.",
+    "An empty `Community|Intro › Button` gives `''`, so no button, as community.js draws none."
    ]
   },
   "careers-industry/inc/convert-sections.php#ci_conv_generators_list": {
    "file": "careers-industry/inc/convert-sections.php",
    "name": "ci_conv_generators_list",
    "page": "/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list",
-   "pageHash": "68b574b7ce",
+   "pageHash": "fe4c117a6f",
    "summary": "Builds the full list of generators: this file's own, then the ones for sections with a live part and for drawn sections.",
    "hasFacts": true,
    "calls": [
@@ -92215,7 +92242,8 @@
     "careers-industry/inc/convert.php#ci_conv_e"
    ],
    "assumes": [
-    "PURE. `$aud` and `$lede` are safe HTML; `$num` is escaped. The title is WordPress's post-title block, so it shows the page's own title."
+    "PURE. `$aud` and `$lede` are safe HTML; `$num` is escaped. The title is WordPress's post-title block, so it shows the page's own title.",
+    "`$after` is trusted block markup, added unescaped after the ledes: the caller builds it (only Community's head, from `ci_conv_community_head_btn`). Empty, it adds nothing."
    ],
    "calledBy": [
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
@@ -92243,6 +92271,7 @@
     "The topic is URL-encoded with `rawurlencode` and added as `interest`; an empty topic gives the Contact page's plain address."
    ],
    "calledBy": [
+    "careers-industry/inc/convert-sections.php#ci_conv_community_head_btn",
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
     "careers-industry/inc/convert-sections.php#ci_conv_tiles"
    ]
@@ -98545,7 +98574,7 @@
    "file": "dev/wp_shim.php",
    "name": "add_query_arg",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-add_query_arg",
-   "pageHash": "05e14766b9",
+   "pageHash": "2f8b25f9e9",
    "summary": "Stands in for WordPress's `add_query_arg`: it adds `?name=value` settings to the end of an address.",
    "hasFacts": true
   },
@@ -115294,11 +115323,11 @@
   {
    "id": "conv-expect-null-branch-overridden",
    "unit": "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
-   "hash": "68b574b7ce",
+   "hash": "fe4c117a6f",
    "kind": "dead-code",
    "status": "open",
    "summary": "The `….expect` generator's `null` branch for Exhibitions and Portfolio reviews never runs: `convert-drawn.php` defines `exhibitions.expect` and `reviews.expect` too, and `array_merge` lets those replace these.",
-   "detail": "`ci_conv_generators_list` builds `$g[ $view . '.expect' ]` for all five Event Type pages, returning `null` (\"kept as a section\") for `exhibitions` and `reviews`. Its last line is `array_merge( $g, ci_conv_feature_generators(), ci_conv_drawn_generators() )`, and `ci_conv_drawn_generators` has its own `exhibitions.expect` and `reviews.expect` (1.30.0). With string keys the later array wins, so the two closures that return `null` are replaced, and the comment \"a projects gallery or the one-on-one box: kept as a section\" no longer describes what happens. The `if` can go.\n\nEvidence: careers-industry/inc/convert-sections.php:120-125, 329; careers-industry/inc/convert-drawn.php:209-240.",
+   "detail": "`ci_conv_generators_list` builds `$g[ $view . '.expect' ]` for all five Event Type pages, returning `null` (\"kept as a section\") for `exhibitions` and `reviews`. Its last line is `array_merge( $g, ci_conv_feature_generators(), ci_conv_drawn_generators() )`, and `ci_conv_drawn_generators` has its own `exhibitions.expect` and `reviews.expect` (1.30.0). With string keys the later array wins, so the two closures that return `null` are replaced, and the comment \"a projects gallery or the one-on-one box: kept as a section\" no longer describes what happens. The `if` can go.\n\nEvidence: careers-industry/inc/convert-sections.php:123-128, 332; careers-industry/inc/convert-drawn.php:209-240.",
    "found": "batch 5 (theme PHP)"
   },
   {

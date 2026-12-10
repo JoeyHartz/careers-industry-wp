@@ -77,7 +77,7 @@ function current_time( $t, $gmt = 0 ) { return time(); }
 function home_url( $p = '/' ) { return 'http://localhost:8099' . $p; }
 function admin_url( $p = '' ) { return 'http://localhost:8099/wp-admin/' . $p; }
 function rest_url( $p = '' ) { return 'http://localhost:8099/wp-json/' . $p; }
-function add_query_arg( $args, $url ) { return $url . ( strpos( $url, '?' ) === false ? '?' : '&' ) . http_build_query( $args ); }
+function add_query_arg( ...$a ) { [ $q, $url ] = is_array( $a[0] ) ? [ http_build_query( $a[0] ), $a[1] ] : [ $a[0] . '=' . $a[1], $a[2] ]; return $url . ( strpos( $url, '?' ) === false ? '?' : '&' ) . $q; } // ( [ key => value ], url ) or, as WordPress also takes, ( key, value, url ), the value as given
 function wp_salt() { return 'test-salt'; }
 function wp_create_nonce() { return 'nonce'; }
 function wp_remote_get( $url ) { return $GLOBALS['__http'][ $url ] ?? new WP_Error( 'http', 'No fixture for ' . $url ); }

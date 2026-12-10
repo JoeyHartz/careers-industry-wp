@@ -370,6 +370,7 @@ Gives the Contact page's address with an interest already chosen in its form, wh
 - Calls:
   - `careers-industry/inc/pages.php#ci_page_url`
 - Called by:
+  - `careers-industry/inc/convert-sections.php#ci_conv_community_head_btn`
   - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
   - `careers-industry/inc/convert-sections.php#ci_conv_tiles`
 - Reads:
@@ -458,3 +459,4 @@ Writes a page's heading: the breadcrumbs, an eyebrow like "02 — For students",
   - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
 - Assumes:
   - PURE. `$aud` and `$lede` are safe HTML; `$num` is escaped. The title is WordPress's post-title block, so it shows the page's own title.
+  - `$after` is trusted block markup, added unescaped after the ledes: the caller builds it (only Community's head, from `ci_conv_community_head_btn`). Empty, it adds nothing.

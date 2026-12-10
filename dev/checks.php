@@ -3721,6 +3721,14 @@ foreach ( [ 'ci_conv_btns', 'ci_conv_pathways_admit' ] as $fnG ) {
 $paG = fn( $link ) => ci_conv_pathways_admit( fn( $k, $as = '' ) => str_ends_with( $k, '› Button link' ) ? $link : ( str_ends_with( $k, '› Heading' ) ? 'Considering Illinois design?' : ( str_ends_with( $k, '› Button' ) ? 'Visit admissions' : 'A line.' ) ) );
 check( 'converting: Pathways\' "Considering Illinois design?" draws a heading, a line and its button to the link in a new tab', false !== strpos( $paG( 'https://art.illinois.edu/' ), '<h2 class="wp-block-heading">Considering Illinois design?</h2>' ) && false !== strpos( $paG( 'https://art.illinois.edu/' ), 'href="https://art.illinois.edu/" target="_blank" rel="noreferrer noopener">Visit admissions</a>' ) );
 check( 'converting: an empty "Considering Illinois design?" link (or one that isn\'t a web address) draws no button, the heading and line stay', ! preg_match( '/wp:buttons?\b/', $paG( '' ) ) && ! preg_match( '/wp:buttons?\b/', $paG( 'javascript:alert(1)' ) ) && false !== strpos( $paG( '' ), 'Considering Illinois design?</h2>' ) && false !== strpos( $paG( '' ), '>A line.</p>' ) );
+lift( "$theme/convert-sections.php", 'ci_conv_community_head_btn' );
+lift( "$theme/convert.php", 'ci_conv_inquire' );
+lift( "$theme/pages.php", 'ci_page_url' );
+$cbG = fn( $label ) => ci_conv_community_head_btn( fn( $k, $as = '' ) => 'Community|Intro › Button' === $k ? $label : 'unexpected key ' . $k );
+check( 'converting: Community\'s head button is a hot button to the Contact page on "Other"', 1 === substr_count( $cbG( 'Start a conversation' ), '<!-- wp:button ' ) && false !== strpos( $cbG( 'Start a conversation' ), '<div class="wp-block-button is-style-hot"><a class="wp-block-button__link wp-element-button" href="' . home_url( '/contact/' ) . '?interest=Other">Start a conversation</a></div>' ) );
+check( 'converting: an empty Community head button label draws no button', '' === $cbG( '' ) );
+check( 'community.js: the drawn head draws its button only when the label isn\'t empty, a hot button on "Other" passed as pageHead()\'s after', (bool) preg_match( "/var btn = T\\('Community\\|Intro › Button', 'Start a conversation'\\);.*?, '', btn \\? '<div class=\"phead-btns\"><button class=\"btn hot\" type=\"button\" data-action=\"inquire\" data-interest=\"Other\">' \\+ btn \\+ ' ' \\+ A\\.ARR \\+ '<\\/button><\\/div>' : ''\\);/su", (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/community.js" ) ) );
+check( 'converting: only the Community page head passes the button to ci_conv_head() (the helper is defined once and called once)', 2 === substr_count( (string) file_get_contents( "$theme/convert-sections.php" ), 'ci_conv_community_head_btn(' ) && false !== strpos( (string) file_get_contents( "$theme/convert-sections.php" ), "'Community' === \$grp ? ci_conv_community_head_btn( \$w ) : ''" ) );
 lift( "$theme/sections.php", 'ci_section_blocks' );
 if ( ! function_exists( 'get_post_field' ) ) {
 	eval( 'function get_post_field( $f, $p ) { return ""; }' ); // stand-ins (eval: WordPress's, not a unit of the theme)
@@ -5912,6 +5920,7 @@ $ci_copy_expect( 'community', [
 	[ 'Community|Work together › Tiles', [ 0, 'tone' ], 'hot' ],
 	[ 'Community|Work together › Tiles', [ 1, 'k' ], 'Studio course' ],
 	[ 'Community|Work together › Tiles', [ 1, 't' ], 'Bring a project' ],
+	[ 'Community|Work together › Tiles', [ 1, 'd' ], 'Propose a community challenge for a studio course. Fall proposals due April 1, spring proposals due Nov. 1.' ],
 	[ 'Community|Work together › Tiles', [ 1, 'href' ], '#partners/studios' ],
 	[ 'Community|Work together › Tiles', [ 2, 'k' ], 'Each spring' ],
 	[ 'Community|Work together › Tiles', [ 2, 't' ], 'Meet students' ],

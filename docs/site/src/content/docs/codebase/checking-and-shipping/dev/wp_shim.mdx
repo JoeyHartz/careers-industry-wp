@@ -718,15 +718,15 @@ To find which stand-ins the checks really use, every call was counted during a f
 **Related.** Same start as [`home_url`](#fn-home_url).
 </Function>
 
-<Function file="dev/wp_shim.php" name="add_query_arg" hash="05e14766b9">
+<Function file="dev/wp_shim.php" name="add_query_arg" hash="2f8b25f9e9">
 <Summary>Stands in for WordPress's `add_query_arg`: it adds `?name=value` settings to the end of an address.</Summary>
 
-**When it runs.** When code the checks run builds an address with settings in it. A full run of the checks never called it when this page was written.
+**When it runs.** When code the checks run builds an address with settings in it. The Community head button check calls it through `ci_conv_inquire` (the three-argument form).
 
-**What goes in / what comes out.** A list of names and values, and the address. It hands back the address with `?` (or `&` if it has a `?` already) and the settings. Unlike WordPress's, it doesn't replace a setting the address already has, it percent-encodes the values (WordPress leaves that to the caller), and it can't be called with one argument to change the current page's address.
+**What goes in / what comes out.** Either a list of names and values and the address, or, as WordPress also takes, one name, its value and the address. It hands back the address with `?` (or `&` if it has a `?` already) and the settings. Unlike WordPress's, it doesn't replace a setting the address already has, it percent-encodes the values of a list (WordPress leaves that to the caller; a single value goes in as given, as in WordPress), and it can't be called without an address to change the current page's address.
 
 <Walkthrough file="dev/wp_shim.php" name="add_query_arg">
-  <Step lines="1">`http_build_query` writes the list as `a=1&b=2`.</Step>
+  <Step lines="1">With a list first, `http_build_query` writes it as `a=1&b=2`; with a name first, it writes `name=value` as given. Then the address, `?` or `&`, and the settings.</Step>
 </Walkthrough>
 
 **If you changed this.** Only the checks would notice. Run `php dev/checks.php`.

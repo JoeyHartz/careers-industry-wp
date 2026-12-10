@@ -16,6 +16,20 @@ test('an inquiry reaches Industry Relations', async ({ page, request }) => {
   expect(errs).toEqual([]);
 });
 
+test('Community’s “Start a conversation” opens the Contact form with “Other” chosen', async ({ page }) => {
+  const errs = watchErrors(page);
+  await page.goto('/community/');
+  const btn = page.locator('#view .phead .phead-btns button.btn.hot[data-action=inquire]');
+  await expect(btn).toHaveCount(1);
+  await expect(btn).toHaveAttribute('data-interest', 'Other');
+  await expect(btn).toContainText('Start a conversation');
+  await btn.click();
+  await expect(page).toHaveURL(/\/contact\/\?interest=Other$/);
+  await expect(page.locator('#inq [data-action=interest][data-v="Other"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#inq [data-action=interest][aria-pressed=true]')).toHaveCount(1);
+  expect(errs).toEqual([]);
+});
+
 test('an advising request is held, then confirmed from the adviser’s email', async ({ page, request }) => {
   await clearMail(request);
   const email = 'ada.e2e.' + Date.now() + '@illinois.edu'; // one open request per email, so each run uses its own

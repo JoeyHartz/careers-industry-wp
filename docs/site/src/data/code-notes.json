@@ -2972,11 +2972,11 @@
  {
   "id": "conv-expect-null-branch-overridden",
   "unit": "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
-  "hash": "68b574b7ce",
+  "hash": "fe4c117a6f",
   "kind": "dead-code",
   "status": "open",
   "summary": "The `….expect` generator's `null` branch for Exhibitions and Portfolio reviews never runs: `convert-drawn.php` defines `exhibitions.expect` and `reviews.expect` too, and `array_merge` lets those replace these.",
-  "detail": "`ci_conv_generators_list` builds `$g[ $view . '.expect' ]` for all five Event Type pages, returning `null` (\"kept as a section\") for `exhibitions` and `reviews`. Its last line is `array_merge( $g, ci_conv_feature_generators(), ci_conv_drawn_generators() )`, and `ci_conv_drawn_generators` has its own `exhibitions.expect` and `reviews.expect` (1.30.0). With string keys the later array wins, so the two closures that return `null` are replaced, and the comment \"a projects gallery or the one-on-one box: kept as a section\" no longer describes what happens. The `if` can go.\n\nEvidence: careers-industry/inc/convert-sections.php:120-125, 329; careers-industry/inc/convert-drawn.php:209-240.",
+  "detail": "`ci_conv_generators_list` builds `$g[ $view . '.expect' ]` for all five Event Type pages, returning `null` (\"kept as a section\") for `exhibitions` and `reviews`. Its last line is `array_merge( $g, ci_conv_feature_generators(), ci_conv_drawn_generators() )`, and `ci_conv_drawn_generators` has its own `exhibitions.expect` and `reviews.expect` (1.30.0). With string keys the later array wins, so the two closures that return `null` are replaced, and the comment \"a projects gallery or the one-on-one box: kept as a section\" no longer describes what happens. The `if` can go.\n\nEvidence: careers-industry/inc/convert-sections.php:123-128, 332; careers-industry/inc/convert-drawn.php:209-240.",
   "found": "batch 5 (theme PHP)"
  },
  {

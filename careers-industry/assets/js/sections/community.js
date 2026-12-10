@@ -15,7 +15,7 @@
   SECTION('community.ways', 'Work together', function () {
     return split(T('Community|Work together › Eyebrow', 'Ways in'), T('Community|Work together › Heading', 'Ways to work together'), waysGrid(TD('Community|Work together › Tiles', [
         { k: 'Internships', t: 'Host an intern', d: 'A student works with your team for a semester or a summer. We encourage paid internships. Students can also earn course credit for an internship. Contact Industry Relations to talk through what fits.', go: 'Talk about hosting an intern', action: 'Other', tone: 'hot' },
-        { k: 'Studio course', t: 'Bring a project', d: 'Propose a community challenge for a studio course. Fall proposals due April 1, spring proposals due November 1.', go: 'How studios work', href: '#partners/studios' },
+        { k: 'Studio course', t: 'Bring a project', d: 'Propose a community challenge for a studio course. Fall proposals due April 1, spring proposals due Nov. 1.', go: 'How studios work', href: '#partners/studios' },
         { k: 'Each spring', t: 'Meet students', d: 'Host a table at the spring career fair. Nonprofit and public-sector rates are available.', go: 'Fair details', href: '#events' },
         { k: 'Any time', t: 'Start a conversation', d: 'Not sure what fits yet? Tell us about your organization and what you need.', go: 'Get in touch', action: 'Other', tone: 'dark' }
       ], {_: {k: 'Small label', t: 'Headline', d: 'Text', go: 'Link label', action: 'Opens the contact form with this topic (leave blank to use “Goes to”)', href: 'Goes to (#page)', tone: 'Color (blank, hot or dark)'}})));
