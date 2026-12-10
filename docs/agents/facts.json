@@ -113276,15 +113276,51 @@
     "The map's `final` is read from `CI_COPY_FINAL` in `copy-migration.php` (false until Phase 6 of the copy revision); the site runs only a final map."
    ]
   },
+  "tools/copy-migration.js#byHeadline": {
+   "file": "tools/copy-migration.js",
+   "name": "byHeadline",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-byHeadline",
+   "pageHash": "771b0a0e56",
+   "summary": "Pairs two lists of tiles by headline: for each old tile, the place of the new tile with the same `t`. Lists that aren't tiles, or that have one headline twice, get `null`, and `changed` pairs them by place.",
+   "hasFacts": true,
+   "calls": [
+    "tools/copy-migration.js#byHeadline.ts"
+   ],
+   "assumes": [
+    "PURE. Hands back `null` (pair by place) unless both lists are non-empty lists of objects with a text `t`, with no `t` twice on either side.",
+    "An old item whose `t` is not in the new list gets -1."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#changed"
+   ]
+  },
+  "tools/copy-migration.js#byHeadline.ts": {
+   "file": "tools/copy-migration.js",
+   "name": "byHeadline.ts",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-byHeadline-ts",
+   "pageHash": "9e2f46f348",
+   "summary": "A list's headlines, when every item is an object with a text `t`; otherwise `null`.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. An empty list, or one with any item that is not an object with a text `t`, gives `null`."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#byHeadline"
+   ]
+  },
   "tools/copy-migration.js#changed": {
    "file": "tools/copy-migration.js",
    "name": "changed",
    "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-changed",
-   "pageHash": "2966928960",
-   "summary": "Lists the pieces of text that differ between an old default and a new one, compared place by place.",
+   "pageHash": "ba74af7750",
+   "summary": "Lists the pieces of text that differ between an old default and a new one: compared place by place, except that two lists of tiles pair their tiles by headline.",
    "hasFacts": true,
+   "calls": [
+    "tools/copy-migration.js#byHeadline"
+   ],
    "assumes": [
-    "PURE. Compares lists by place and objects by key; values of different kinds make no pair."
+    "PURE. Compares lists by place and objects by key; values of different kinds make no pair.",
+    "Two lists whose items are all objects with a text `t`, each `t` once on both sides, pair by `t` (byHeadline); an old item whose `t` is gone pairs with nothing."
    ],
    "calledBy": [
     "tools/copy-migration.js#build"

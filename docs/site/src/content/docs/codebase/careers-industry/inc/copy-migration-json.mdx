@@ -36,6 +36,6 @@ Today, with no default changed yet:
   - `old`: the default before, as [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) held it: text, a list, or an object (a list of guide steps is a list of objects).
   - `new`: the default now.
   - `steps`, only for a guide's list of steps without `k` (the Resume guide's): for each old step, the place of its new step in `new`, or `null` for a step removed on purpose. The site uses it to find each saved step's new wording even when steps were added or removed.
-  - `text`, only when there is one: a list of `[ old, new ]` strings to replace in the <Term k="html">HTML</Term> of pages converted to core blocks. Each old string is 20 characters or more, occurs once in all the old defaults and nowhere in the new ones.
+  - `text`, only when there is one: a list of `[ old, new ]` strings to replace in the <Term k="html">HTML</Term> of pages converted to core blocks. Each old string is 20 characters or more, occurs once in all the old defaults and nowhere in the new ones. Each pair is the old and new string at the same place in the two defaults, except in a list of tiles (each with a `t`, the headline), where an old tile pairs with the new tile of the same headline, so a reordered list such as the Community tiles keeps each tile's wording with its tile.
 
 With `final` false or `fields` empty, the migration does nothing at all, and doesn't mark the site as migrated.

@@ -14478,6 +14478,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `tests/e2e/specs/46-event-plans.spec.js#planToMove`
 
+## `tools/copy-migration.js#byHeadline`
+
+- `tools/copy-migration.js#changed`
+
+## `tools/copy-migration.js#byHeadline.ts`
+
+- `tools/copy-migration.js#byHeadline`
+
 ## `tools/copy-migration.js#changed`
 
 - `tools/copy-migration.js#build`

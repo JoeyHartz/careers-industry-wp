@@ -7,7 +7,8 @@
  * revision changed any default. New defaults: inc/site-text.json as it is now. Every key whose default differs gets
  *   { "old": <old default>, "new": <new default> }
  * and, when there are any, "text": [ [ old, new ], … ], the strings to replace in pages converted to core blocks: each
- * text that changed (a string, or a string inside a list or object, at the same place in both), when the old string is
+ * text that changed (a string, or a string inside a list or object, at the same place in both; the items of a list of
+ * tiles, objects that each carry a unique t, pair by that t instead, see byHeadline), when the old string is
  * 20 characters or more, occurs once in all the old defaults and nowhere in the new ones (so a second run finds nothing).
  * Keys only in one of the two files are left out: a key is never renamed. A list of guide steps without k also gets
  * "steps": for each old step, the place of its new step (see STEP_MATCH); the tool stops when one can't be paired.
@@ -51,10 +52,25 @@ const strings = (v, out = []) => {
   else if (v && typeof v === 'object') Object.values(v).forEach((x) => strings(x, out));
   return out;
 };
-/** The [ old, new ] strings that differ at the same place in two defaults. */
+/*
+ * For two lists whose items are all objects carrying a string t (a tile's headline), with no t twice on either side: for
+ * each old item, the place of the new item with the same t (-1 when its t is gone). null otherwise, so the lists pair by
+ * place. A list of tiles can be reordered (Community|Work together › Tiles moved Host an intern first), and pairing by
+ * place would then cross one tile's wording into another's.
+ */
+const byHeadline = (a, b) => {
+  const ts = (l) => (l.length && l.every((x) => x && typeof x === 'object' && !Array.isArray(x) && typeof x.t === 'string') ? l.map((x) => x.t) : null);
+  const ta = ts(a), tb = ts(b);
+  if (!ta || !tb || new Set(ta).size !== ta.length || new Set(tb).size !== tb.length) return null;
+  return ta.map((t) => tb.indexOf(t));
+};
+/** The [ old, new ] strings that differ at the same place in two defaults (a list of tiles pairs its items by headline: byHeadline). */
 const changed = (a, b, out = []) => {
   if (typeof a === 'string' && typeof b === 'string') { if (a !== b) out.push([a, b]); }
-  else if (Array.isArray(a) && Array.isArray(b)) a.forEach((x, i) => { if (i < b.length) changed(x, b[i], out); });
+  else if (Array.isArray(a) && Array.isArray(b)) {
+    const pair = byHeadline(a, b);
+    a.forEach((x, i) => { const j = pair ? pair[i] : i; if (j >= 0 && j < b.length) changed(x, b[j], out); });
+  }
   else if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) Object.keys(a).forEach((k) => { if (k in b) changed(a[k], b[k], out); });
   return out;
 };
