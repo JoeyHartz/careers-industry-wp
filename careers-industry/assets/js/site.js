@@ -408,7 +408,7 @@ window.CI_SITE = function (CI_IN) {
   function blockSteps(id) { var b = BLOCKS && BLOCKS.filter(function (x) { return x.s === id; })[0]; return b && Array.isArray(b.steps) && b.steps.length ? b.steps : null; }
   SECTION('any.text', 'Text section', function () {
     var bl = T('Text section|Button label', ''), bh = TR('Text section|Button link', '');
-    return split(T('Text section|Eyebrow', 'Section'), T('Text section|Heading', 'A new <i>section</i>'),
+    return split(T('Text section|Eyebrow', 'Section'), T('Text section|Heading', 'A new section'),
       '<div class="lead-p">' + T('Text section|Text', '<p>Write the section’s text here.</p>') + '</div>' +
       (bl ? '<a class="btn solid magnetic" href="' + attr(safeUrl(bh) || '#contact') + '">' + bl + ' ' + ARR + '</a>' : ''));
   }, { multiple: true, extra: true });

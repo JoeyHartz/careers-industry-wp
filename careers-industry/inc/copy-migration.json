@@ -10498,6 +10498,16 @@
           "How did your review go?"
         ]
       ]
+    },
+    "Text section|Heading": {
+      "new": "A new section",
+      "old": "A new <i>section</i>",
+      "text": [
+        [
+          "A new <i>section</i>",
+          "A new section"
+        ]
+      ]
     }
   }
 }

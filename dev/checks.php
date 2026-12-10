@@ -5519,6 +5519,7 @@ $vb = json_decode( (string) file_get_contents( __DIR__ . '/voice-baseline.json' 
 $vp = ci_voice_problems( $vf );
 foreach ( $vp as $vk => $vrs ) foreach ( $vrs as $vr ) check( "new voice problem: $vk $vr", in_array( $vk, $vb[ $vr ] ?? [], true ) );
 foreach ( $vb as $vr => $vks ) foreach ( $vks as $vk ) check( "fixed, remove from dev/voice-baseline.json: $vk $vr", in_array( $vr, $vp[ $vk ] ?? [], true ) );
+check( 'voice baseline: dev/voice-baseline.json lists nothing (every rule\'s list is empty)', [] === array_merge( [], ...array_values( array_map( 'array_values', $vb ) ) ) );
 
 /* Copy expectations: each page's copy revision pins the defaults it applies, read from site-text.json by key and path. */
 function ci_copy_expect_at( $d, array $path ) {
@@ -6007,6 +6008,9 @@ $ci_copy_expect( 'messages', [
 ] );
 $ciAdvisingSrc = (string) file_get_contents( "$core/advising.php" );
 check( 'messages: the advising topic error is "Choose a topic to continue."', false !== strpos( $ciAdvisingSrc, "\$errs['topic'] = 'Choose a topic to continue.';" ) && false === strpos( $ciAdvisingSrc, "'Pick a topic.'" ) );
+$ci_copy_expect( 'text-section', [
+	[ 'Text section|Heading', [], 'A new section' ],
+] );
 // each page's copy expectations are described on the checks page (docs/review-standards.md: a new check gets its paragraph), named there as `$ci_copy_expect( '<page>', … )`
 $ciCopyDoc = (string) file_get_contents( "$ROOT/docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx" );
 preg_match_all( "/^\\\$ci_copy_expect\\( '([a-z-]+)'/m", (string) file_get_contents( __FILE__ ), $ciCopyCalls );

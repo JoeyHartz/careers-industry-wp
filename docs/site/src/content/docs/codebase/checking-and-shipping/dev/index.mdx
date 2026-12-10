@@ -18,7 +18,7 @@ The `dev/` <Term k="folder">folder</Term> holds the quick checks of the <Term k=
 |---|---|
 | [`checks.php`](/codebase/checking-and-shipping/dev/checks/) | The checks themselves: one long <Term k="php">PHP</Term> script that tries the theme's and plugin's rules with good and bad input, prints `FAIL` for each rule that broke, and ends with a summary line. |
 | [`wp_shim.php`](/codebase/checking-and-shipping/dev/wp_shim/) | A small <Term k="stand-in">stand-in</Term> for WordPress. It defines the few WordPress <Term k="function">functions</Term> the checked code calls, like options, transients, hooks, escaping and addresses, keeping what they store in plain <Term k="array">arrays</Term>. Most are a line or two long. |
-| [`voice.php`](/codebase/checking-and-shipping/dev/voice/) | The voice check: finds the wording defaults that break `docs/voice.md`. [`voice-baseline.json`](/codebase/checking-and-shipping/dev/voice-baseline/) lists the ones not yet fixed. |
+| [`voice.php`](/codebase/checking-and-shipping/dev/voice/) | The voice check: finds the wording defaults that break `docs/voice.md`. [`voice-baseline.json`](/codebase/checking-and-shipping/dev/voice-baseline/) lists the ones not yet fixed (none now). |
 
 ## How they work together
 
