@@ -2,7 +2,7 @@
 
 The site's wording on the server. The list of every piece of wording staff can change, reading saved wording, cleaning what staff type before it is saved, and the Site messages screen for the page-not-found page and the site's short messages.
 
-Almost every word on the site, from a page's heading to the line "Removed from saved", has a default written in the code, and staff can change it without touching the code. This file is the server's side of that wording.
+Almost every word on the site, from a page's heading to the line "Removed from saved roles.", has a default written in the code, and staff can change it without touching the code. This file is the server's side of that wording.
 
 Page: `/codebase/careers-industry/inc/site-text-php/` (`docs/site/src/content/docs/codebase/careers-industry/inc/site-text-php.mdx`)
 

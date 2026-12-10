@@ -95,7 +95,7 @@ Old inquiries don't stay forever. The plugin's advising <Term k="cron">cron</Ter
 Most postings on the Jobs & Internships page aren't written on this site at all. A separate project collects them every weekday into `postings.json`, a file in a public <Term k="repository">repository</Term> on GitHub, a website that stores repositories. Settings › Job board feed holds its address. Choose Next to follow one visit to the board.
 
 <Flow title="A student opens the job board">
-  <Stage label="Ask" who="browser">`site.js` asks the plugin for `ci/v1/jobs`. If the answer is an error, or no answer comes within 12 seconds, it shows "The job feed couldn't load right now."</Stage>
+  <Stage label="Ask" who="browser">`site.js` asks the plugin for `ci/v1/jobs`. If the answer is an error, or no answer comes within 12 seconds, it shows "The job list couldn’t load."</Stage>
   <Stage label="Partners' jobs" who="plugin">[`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public) gathers the jobs partners and faculty sent in that staff approved. It keeps them as a saved copy for an hour, cleared whenever a submitted job changes.</Stage>
   <Stage label="The feed" who="plugin">[`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) hands back the feed's postings, from its saved copy if it can (the walkthrough below).</Stage>
   <Stage label="Answer" who="plugin">The partners' jobs come first, then the feed's. If the feed failed and there are no partners' jobs, the answer is an error with status code 502. The answer tells the browser it may keep it for five minutes.</Stage>
@@ -166,7 +166,7 @@ If the page greets you as signed in, this copy has signed you in as its own Admi
 </Quiz>
 
 <Quiz question="GitHub is down for three hours. What happens to the Jobs & Internships board?">
-  <Choice>It shows "The job feed couldn't load" until GitHub is back<span slot="why">That only happens when there is nothing to show. cic_jobs_fetch hands back the last good copy for up to a day.</span></Choice>
+  <Choice>It shows "The job list couldn’t load" until GitHub is back<span slot="why">That only happens when there is nothing to show. cic_jobs_fetch hands back the last good copy for up to a day.</span></Choice>
   <Choice correct>It keeps showing the last good copy of the feed, with partners' approved jobs<span slot="why">Yes. The last good copy stands in for up to a day, and the feed is tried again every few minutes. Partners' jobs come from the site itself, so GitHub doesn't affect them.</span></Choice>
   <Choice>It shows only the partners' jobs<span slot="why">Partners' jobs would be all that's left if the last good copy were more than a day old. Three hours is well inside the day.</span></Choice>
 </Quiz>
