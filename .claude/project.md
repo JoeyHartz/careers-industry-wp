@@ -103,7 +103,7 @@ Draft map, confirmed by the owner as a draft on 2026-12-08; the audit skill chec
 
 ## Stack notes
 
-- The end-to-end suite needs Docker. When Docker is unavailable, say the suite did not run; never report it as passing. CI runs it on every pull request. Docker has run in a cloud session (2026-12-09), so check before assuming it is missing. Before a full local run, restart the site (`npm run e2e:stop && npm run e2e:start`): leftover Review Events from earlier runs fail `22-portfolio-reviews`. The full suite takes over half an hour on one machine.
+- The end-to-end suite needs Docker. When Docker is unavailable, say the suite did not run; never report it as passing. CI runs it on every pull request. Docker has run in a cloud session (2026-12-09), so check before assuming it is missing. Before a full local run, restart the site (`npm run e2e:stop && npm run e2e:start`): leftover Review Events from earlier runs fail `22-portfolio-reviews`, and leftover Events fail `07-accessibility` and `15-convert` on contrast. The full suite takes about half an hour on one machine (26.5 minutes in December 2026).
 - `dev/checks.php` runs without WordPress (it uses `dev/wp_shim.php`): put new rules in pure functions so it can test them.
 - `careers-industry/inc/updater.php` and `careers-industry-core/inc/updater.php` must stay identical; the `site` job diffs them.
 - Each code change updates the docs in the same pull request; see AGENTS.md, "Every code change updates the docs".
