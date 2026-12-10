@@ -385,32 +385,44 @@ function cic_people_create_contact( array $person ) {
 }
 
 /**
+ * The touchpoints already carrying a source of one event (p:{event key}-… and o:{event key}-…), source => ID, in any
+ * status but auto-draft (the Trash too, so one staff threw away isn't written again). One query per event per request,
+ * kept in $GLOBALS['cic_people_memo']['tp'], instead of one lookup per person and Organization; cic_people_log_tp()
+ * adds what it writes.
+ */
+function cic_people_sources( string $event_key ): array {
+	if ( ! isset( $GLOBALS['cic_people_memo']['tp'][ $event_key ] ) ) {
+		global $wpdb;
+		$like = [];
+		foreach ( [ 'p:', 'o:' ] as $pre ) {
+			$like[] = $wpdb->esc_like( $pre . $event_key . '-' ) . '%';
+		}
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT m.meta_value AS src, m.post_id AS id FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE m.meta_key = 'cic_tp_source' AND ( m.meta_value LIKE %s OR m.meta_value LIKE %s ) AND p.post_type = 'ci_touchpoint' AND p.post_status <> 'auto-draft'", $like[0], $like[1] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$GLOBALS['cic_people_memo']['tp'][ $event_key ] = array_column( array_map( fn( $r ) => [ (string) $r->src, (int) $r->id ], $rows ), 1, 0 );
+	}
+	return $GLOBALS['cic_people_memo']['tp'][ $event_key ];
+}
+
+/**
  * Logs one touchpoint from a source (cic_tp_source: p:{person key}, or o:{event key}-{Organization ID}), unless a
- * touchpoint (in any status, the Trash too, so one staff threw away isn't written again) already carries it. $fields are
- * cic_tp_add()'s (date, kind, summary) plus by, its author (0, the site, for the run); $about is [ org, contact ].
+ * touchpoint (in any status, the Trash too) already carries it (cic_people_sources(): the event's sources, read once).
+ * The site is its author (0), whoever started the run or the staff action. $fields are cic_tp_add()'s (date, kind,
+ * summary); $about is [ org, contact ].
  *
  * @return int The touchpoint's ID (the one already there, or the new one); 0 when it couldn't be written.
  */
 function cic_people_log_tp( string $source, array $fields, array $about ): int {
-	$had = get_posts(
-		[
-			'post_type'     => 'ci_touchpoint',
-			'post_status'   => array_values( array_diff( array_keys( get_post_stati() ), [ 'auto-draft' ] ) ),
-			'numberposts'   => 1,
-			'fields'        => 'ids',
-			'no_found_rows' => true,
-			'meta_key'      => 'cic_tp_source', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-			'meta_value'    => $source, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
-		]
-	);
-	if ( $had ) {
-		return (int) $had[0];
+	$ev   = substr( $source, 2, max( 0, (int) strrpos( $source, '-' ) - 2 ) );
+	$have = cic_people_sources( $ev );
+	if ( ! empty( $have[ $source ] ) ) {
+		return (int) $have[ $source ];
 	}
-	$id = cic_tp_add( $fields, $about, (int) ( $fields['by'] ?? 0 ) );
+	$id = cic_tp_add( $fields, $about, 0 );
 	if ( is_wp_error( $id ) || ! $id ) {
 		return 0;
 	}
 	update_post_meta( $id, 'cic_tp_source', $source );
+	$GLOBALS['cic_people_memo']['tp'][ $ev ][ $source ] = (int) $id;
 	return (int) $id;
 }
 
@@ -419,7 +431,7 @@ function cic_people_log_tp( string $source, array $fields, array $about ): int {
  * The kind is Portfolio review for a Reviewer alone, Career fair for a Representative, else Event. False, with nothing
  * marked, when the touchpoint couldn't be written.
  */
-function cic_people_finish( array $person, int $cid, int $by = 0 ): bool {
+function cic_people_finish( array $person, int $cid ): bool {
 	$roles = array_values( array_unique( (array) $person['roles'] ) );
 	$kind  = in_array( 'rep', $roles, true ) ? 'career_fair' : ( [ 'reviewer' ] === $roles ? 'portfolio_review' : 'event' );
 	$tp    = cic_people_log_tp(
@@ -428,7 +440,6 @@ function cic_people_finish( array $person, int $cid, int $by = 0 ): bool {
 			'date'    => (string) $person['day'],
 			'kind'    => $kind,
 			'summary' => cic_people_summary( $roles, (string) $person['eventTitle'] ),
-			'by'      => $by,
 		],
 		[
 			'contact' => $cid,
@@ -459,25 +470,37 @@ function cic_people_exhibitors( int $expo_id ): array {
 /**
  * One Organization's touchpoint for an event, about the Organization alone: Career fair and "Exhibitor at {title}." for
  * an Exhibitor, else Event and "Took part in {title}.". Prospects too (ruling 9); nothing for one that isn't an
- * Organization or is in the Trash. Its ID, or 0.
+ * Organization or is in the Trash. Once written, its source (o:{event key}-{Organization ID}) is a done key (→ the
+ * touchpoint's ID), so it is never written again, even after staff delete it.
+ *
+ * @return int The touchpoint's ID (now or from an earlier run, kept in the done key); 0 when none is logged.
  */
-function cic_people_org_tp( string $event_key, string $title, string $day, int $org, bool $exhibitor, int $by = 0 ): int {
+function cic_people_org_tp( string $event_key, string $title, string $day, int $org, bool $exhibitor ): int {
+	$src  = 'o:' . $event_key . '-' . $org;
+	$done = (array) get_option( 'cic_people_done', [] );
+	if ( ! empty( $done[ $src ] ) ) {
+		return (int) $done[ $src ];
+	}
 	if ( ! cic_rel_is( $org, 'ci_org' ) ) {
 		return 0;
 	}
-	return cic_people_log_tp(
-		'o:' . $event_key . '-' . $org,
+	$tp = cic_people_log_tp(
+		$src,
 		[
 			'date'    => $day,
 			'kind'    => $exhibitor ? 'career_fair' : 'event',
 			'summary' => cic_people_org_summary( $exhibitor, $title ),
-			'by'      => $by,
 		],
 		[
 			'org'     => $org,
 			'contact' => 0,
 		]
 	);
+	if ( $tp ) {
+		$done[ $src ] = $tp;
+		update_option( 'cic_people_done', $done, false );
+	}
+	return $tp;
 }
 
 /**
@@ -533,7 +556,8 @@ function cic_people_resolve( array $person, int $now ): array {
  * $now (default now) and not cancelled, at any age: everyone who took part is resolved (cic_people_resolve()), then each
  * Exhibitor's Organization and each linked or created person's Contact's current Organization gets the event's
  * Organization touchpoint. A run that linked, created or newly held anyone writes one people_logged row (subject 0, by
- * whoever is signed in: 0 from the daily run). orgs counts the Organizations with the event's touchpoint after the run.
+ * whoever is signed in: 0 from the daily run). orgs counts the Organizations whose touchpoint for the event this run
+ * wrote or found logged (by an earlier run too, even one staff deleted since).
  *
  * @return array { linked, created, held, skipped, orgs }
  */
@@ -645,8 +669,9 @@ function cic_people_busy(): WP_Error {
 
 /**
  * Staff link a held person to one of the row's suggestions: the Contact's empty fields are filled, the person's
- * touchpoint is logged (by $by), their key is done and the row goes, and the Contact's Organization gets the event's
- * touchpoint. cic_rel_missing (404) for a key not held; 400 under fields.contact for a Contact that isn't a suggestion.
+ * touchpoint is logged (by the site, 0, like every touchpoint here; $by, the staff member, is kept for the route), their
+ * key is done and the row goes, and the Contact's Organization gets the event's touchpoint. cic_rel_missing (404) for a
+ * key not held; 400 under fields.contact for a Contact that isn't a suggestion.
  *
  * @return array|WP_Error cic_people_answer( 'linked', … )
  */
@@ -664,9 +689,9 @@ function cic_people_link( string $key, int $contact_id, int $by ) {
 		return cic_bad( 'Not linked. Check the fields marked below.', [ 'contact' => 'Contact: choose one from the list.' ] );
 	}
 	cic_people_fill( $contact_id, $row );
-	$ok = cic_people_finish( $row, $contact_id, $by );
+	$ok = cic_people_finish( $row, $contact_id );
 	if ( $ok ) {
-		cic_people_after( $row, $contact_id, $by );
+		cic_people_after( $row, $contact_id );
 	}
 	cic_unlock( 'people' );
 	return $ok ? cic_people_answer( 'linked', $contact_id ) : cic_people_unlogged();
@@ -674,7 +699,8 @@ function cic_people_link( string $key, int $contact_id, int $by ) {
 
 /**
  * Staff make a new Contact for a held person (cic_people_create_contact(), whatever the suggestions), log their
- * touchpoint (by $by), mark the key done and take the row away; the Contact's Organization gets the event's touchpoint.
+ * touchpoint (by the site, 0; $by, the staff member, is kept for the route), mark the key done and take the row away;
+ * the Contact's Organization gets the event's touchpoint.
  * cic_rel_missing (404) for a key not held; cic_rel_contact_save()'s refusal as it is.
  *
  * @return array|WP_Error cic_people_answer( 'created', … )
@@ -693,23 +719,23 @@ function cic_people_create( string $key, int $by ) {
 		cic_unlock( 'people' );
 		return $cid;
 	}
-	$ok = cic_people_finish( $row, (int) $cid, $by );
+	$ok = cic_people_finish( $row, (int) $cid );
 	if ( $ok ) {
-		cic_people_after( $row, (int) $cid, $by );
+		cic_people_after( $row, (int) $cid );
 	}
 	cic_unlock( 'people' );
 	return $ok ? cic_people_answer( 'created', (int) $cid ) : cic_people_unlogged();
 }
 
 /** After staff link or create: the Contact's current Organization gets the event's Organization touchpoint. */
-function cic_people_after( array $row, int $cid, int $by ): void {
+function cic_people_after( array $row, int $cid ): void {
 	$org = (int) ( cic_contact_get( $cid )['org'] ?? 0 );
 	if ( ! $org ) {
 		return;
 	}
 	$ev = (string) $row['event'];
 	$ex = 0 === strpos( $ev, 'expo-' ) && in_array( $org, cic_people_exhibitors( (int) substr( $ev, 5 ) ), true );
-	cic_people_org_tp( $ev, (string) $row['eventTitle'], (string) $row['day'], $org, $ex, $by );
+	cic_people_org_tp( $ev, (string) $row['eventTitle'], (string) $row['day'], $org, $ex );
 }
 
 /** The refusal when a person's touchpoint couldn't be written: nothing is marked, the row stays. */

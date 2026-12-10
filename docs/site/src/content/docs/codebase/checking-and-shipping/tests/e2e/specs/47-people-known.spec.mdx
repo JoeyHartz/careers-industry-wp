@@ -1,6 +1,6 @@
 ---
 title: 47-people-known.spec.js
-description: The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; and an Erasure by a held person's email removes their held row.
+description: The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student even with a Contact of the same name, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; an Exhibitor touchpoint staff deleted isn't written again; and an Erasure by a held person's email removes their held row.
 source: tests/e2e/specs/47-people-known.spec.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of the run that links the people who took part in an [Expo](/domain-words/#expo) to [Contacts](/domain-words/#contact) and logs their [Touchpoints](/domain-words/#touchpoint). For now it has three tests: one run of a seeded Expo, a second run that must change nothing, and an Erasure. It calls the run through a helper route rather than a screen: the screens come in a later part of the program. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of the run that links the people who took part in an [Expo](/domain-words/#expo) to [Contacts](/domain-words/#contact) and logs their [Touchpoints](/domain-words/#touchpoint). For now it has four tests: one run of a seeded Expo, a second run that must change nothing, a run after staff delete an Exhibitor's touchpoint, and an Erasure. It calls the run through a helper route rather than a screen: the screens come in a later part of the program. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
@@ -35,15 +35,17 @@ It loads Node's `crypto` and <Term k="playwright">Playwright</Term>'s `test` and
 
 **After an Expo is over, everyone who took part is linked, created or held, and logged once.**
 
-1. `people-seed` makes an Expo that ended yesterday with: three Representatives (Rep One at Acme, Rep Two and the student `student3@illinois.edu` at Beta, so Acme and Beta are Exhibitors), a Panelist, two Reviewers (one who typed "E2E People Acme" as their organization, and "E2E People Nearby", `e2e.people.near+expo@example.com`), and two Contacts: "E2E People Known", with Rep One's email, and "E2E People Near Contact", `e2epeoplenear@example.com`.
+1. `people-seed` makes an Expo that ended yesterday with: three Representatives (Rep One at Acme, Rep Two and the student `student3@illinois.edu` at Beta, so Acme and Beta are Exhibitors), a Panelist, two Reviewers (one who typed "E2E People Acme" as their organization, and "E2E People Nearby", `e2e.people.near+expo@example.com`), and three Contacts: "E2E People Known", with Rep One's email, "E2E People Near Contact", `e2epeoplenear@example.com`, and "Sam student3", `e2e-people-namesake@example.org`, with the student's name.
 2. `people-run` runs the Expo. The counts are 1 linked (Rep One), 3 created (Rep Two, the Panelist and the first Reviewer), 1 held (the near one), 1 skipped (the student), and 2 Organizations.
-3. Acme and Beta each have exactly one touchpoint whose source starts `o:`: about the Organization only, `career_fair`, "Exhibitor at E2E People Expo …".
+3. Acme and Beta each have exactly one touchpoint whose source starts `o:`: about the Organization only, `career_fair`, "Exhibitor at E2E People Expo …". Its source is a done key.
 4. The Reviewer's new Contact has exactly one touchpoint: source `p:` and their person key, about the Contact only, `portfolio_review`, "Reviewer at E2E People Expo …".
 5. Rep One's email still belongs to "E2E People Known" (no second Contact), which has one `career_fair` touchpoint, "Representative at E2E People Expo …", and the done key points at it.
 6. The near Reviewer is held: their row has their key, the event, their email and name, the role `reviewer` and one suggestion, the Near Contact, "Same email apart from dots or a +tag". No touchpoint carries their source, no Contact has their email, and their key isn't done.
-7. The student has no Contact, no held row, no done key and no touchpoint, and no summary has "student3" or "Sam" in it.
+7. The student has no Contact, no held row, no done key and no touchpoint, and no summary has "student3" or "Sam" in it. The Contact "Sam student3" has the student's name, so without the run's own student skip they would be held with it as a suggestion: this is what proves the skip, since a student's email can't be a Contact anyway.
 
 **A second run of the same Expo changes nothing.** The state before, a second `people-run` (0 linked, 0 created, 1 held), and the state after are the same.
+
+**An Exhibitor touchpoint staff deleted is not written again.** `people-run` with `drop` deletes Acme's `o:` touchpoint for good, as staff do, then runs the Expo again. The counts are 0 linked, 0 created, 1 held, 5 skipped (the four people already done and the student) and 2 Organizations; Acme has no touchpoint for the Expo and its done key stays, and Beta still has its one.
 
 **An Erasure by a held person's email removes their held row.** The near Reviewer is held; `relp-erase` with their email runs the `cic-contacts` eraser; their row is gone, and Rep One's done key is still there.
 
@@ -85,9 +87,9 @@ It loads Node's `crypto` and <Term k="playwright">Playwright</Term>'s `test` and
 <Function file="tests/e2e/specs/47-people-known.spec.js" name="run" hash="0000000000">
 <Summary>Runs the people run through the helper route and hands back its counts.</Summary>
 
-**When it runs.** The first two tests call it.
+**When it runs.** The first three tests call it.
 
-**What goes in / what comes out.** `request`, and `data`, `{ kind, id }` (or `{ tick: true }`). It hands back the counts.
+**What goes in / what comes out.** `request`, and `data`, `{ kind, id }`, with `drop` to delete a touchpoint first (or `{ tick: true }`). It hands back the counts.
 
 <Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="run">
   <Step lines="1-2">The name. `POST people-run`.</Step>

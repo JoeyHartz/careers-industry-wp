@@ -272,29 +272,53 @@
    }
   ]
  },
- "cic_people_log_tp": {
-  "calls": [
-   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add"
-  ],
+ "cic_people_sources": {
   "reads": [
    {
     "kind": "post-meta",
-    "name": "cic_tp_source"
+    "name": "cic_tp_source",
+    "note": "one query for the event's `p:` and `o:` sources, any status but auto-draft"
+   },
+   {
+    "kind": "global",
+    "name": "cic_people_memo",
+    "note": "`tp`, kept for the request"
    }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "cic_people_memo",
+    "note": "`tp[ event key ]`"
+   }
+  ],
+  "assumes": [
+   "A touchpoint in the Trash still counts as there."
+  ]
+ },
+ "cic_people_log_tp": {
+  "calls": [
+   "cic_people_sources",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_add"
   ],
   "writes": [
    {
     "kind": "post",
     "name": "ci_touchpoint",
-    "note": "through `cic_tp_add`, author `$fields['by']` (0 for the run)"
+    "note": "through `cic_tp_add`, author 0 (the site), for the run and for staff's Link and Create"
    },
    {
     "kind": "post-meta",
     "name": "cic_tp_source"
+   },
+   {
+    "kind": "global",
+    "name": "cic_people_memo",
+    "note": "the new source added to `tp`"
    }
   ],
   "assumes": [
-   "One query per lookup; a touchpoint in the Trash still counts as there."
+   "The event's sources are read once a request; a touchpoint written in the same request by another path isn't seen, the done keys guard that."
   ]
  },
  "cic_people_finish": {
@@ -344,6 +368,23 @@
    "cic_people_log_tp",
    "cic_people_org_summary",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_is"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_people_done",
+    "note": "the `o:` source, checked first"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_people_done",
+    "note": "the `o:` source → the touchpoint's ID, after it is written"
+   }
+  ],
+  "assumes": [
+   "Once logged, never written again for that event, even after staff delete it."
   ]
  },
  "cic_people_resolve": {

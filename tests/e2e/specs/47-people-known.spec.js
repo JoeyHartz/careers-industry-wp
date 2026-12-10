@@ -17,6 +17,7 @@ const REVIEWER = 'e2e-people-rev@example.com';
 const NEAR = 'e2e.people.near+expo@example.com';
 const NEAR_CONTACT = 'e2epeoplenear@example.com';
 const STUDENT = 'student3@illinois.edu'; // a student account (tests/e2e/setup.sh)
+const SAM = 'e2e-people-namesake@example.org'; // a Contact with the student's name: near them, so only the student skip keeps them unheld
 
 /** A person's key at an event, as cic_people_key() makes it. */
 const personKey = (eventKey, email) => eventKey + '-' + crypto.createHash('md5').update(email.toLowerCase()).digest('hex').slice(0, 12);
@@ -59,6 +60,7 @@ test('after an Expo is over, everyone who took part is linked, created or held, 
       contacts: [
         { name: 'E2E People Known', email: REP1, org: ACME },
         { name: 'E2E People Near Contact', email: NEAR_CONTACT },
+        { name: 'Sam student3', email: SAM },
       ],
       over: true,
     },
@@ -80,6 +82,8 @@ test('after an Expo is over, everyone who took part is linked, created or held, 
     expect(mine, name).toHaveLength(1);
     expect(mine[0]).toMatchObject({ source: `o:${ev}-${seed.orgs[name]}`, contact: 0, kind: 'career_fair' });
     expect(mine[0].summary).toMatch(/^Exhibitor at E2E People Expo .+\.$/);
+    // and its source is a done key, so it is never written again
+    expect(s.done[`o:${ev}-${seed.orgs[name]}`]).toBeGreaterThan(0);
   }
 
   // the Reviewer's new Contact has one touchpoint, a portfolio review, about the Contact only
@@ -105,7 +109,8 @@ test('after an Expo is over, everyone who took part is linked, created or held, 
   expect(s.contacts[NEAR]).toBe(0);
   expect(s.done[nearKey]).toBeUndefined();
 
-  // the student gets nothing: no Contact, no row, no touchpoint, and their name is in no summary
+  // the student gets nothing: no Contact, no row (though a Contact has their name), no touchpoint, and their name is in
+  // no summary
   const stuKey = personKey(ev, STUDENT);
   expect(s.contacts[STUDENT]).toBe(0);
   expect(s.held[stuKey]).toBeUndefined();
@@ -119,6 +124,16 @@ test('a second run of the same Expo changes nothing', async ({ request }) => {
   const n = await run(request, { kind: 'expo', id: String(seed.expo) });
   expect(n).toMatchObject({ linked: 0, created: 0, held: 1 });
   expect(await state(request)).toEqual(before);
+});
+
+test('an Exhibitor touchpoint staff deleted is not written again', async ({ request }) => {
+  const src = `o:${ev}-${seed.orgs[ACME]}`;
+  const n = await run(request, { kind: 'expo', id: String(seed.expo), drop: src });
+  expect(n).toEqual({ linked: 0, created: 0, held: 1, skipped: 5, orgs: 2 }); // done keys count as skipped
+  const s = await state(request);
+  expect(s.touchpoints.filter((t) => t.source === src)).toHaveLength(0);
+  expect(s.done[src]).toBeGreaterThan(0);
+  expect(s.touchpoints.filter((t) => t.source === `o:${ev}-${seed.orgs[BETA]}`)).toHaveLength(1);
 });
 
 test('an Erasure by a held person’s email removes their held row', async ({ request }) => {

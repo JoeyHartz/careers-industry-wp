@@ -32,7 +32,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/47-people-known.spec.js",
-    "note": "the first two tests"
+    "note": "the first three tests"
    }
   ],
   "sends": [

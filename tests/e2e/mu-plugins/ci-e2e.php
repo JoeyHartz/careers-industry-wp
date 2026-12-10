@@ -5474,7 +5474,8 @@ add_action(
 		// Review Event (cic_expo_review_create() as the admin) with the Reviewers signed up through cic_rev_signup() and
 		// approved through cic_rev_set_status(), and Contacts through cic_rel_contact_save(), marked. With over, the Expo and
 		// its Review Event then move to yesterday, 10 am to 4 pm. { expo, review, orgs: { name: id }, contacts: [ ids ] }.
-		// people-run POST { kind, id }: cic_people_run( kind, id ), the counts; { tick: true }: cic_people_tick( time() ).
+		// people-run POST { kind, id, drop? }: cic_people_run( kind, id ), the counts; with drop (a cic_tp_source), the
+		// touchpoint carrying it is first deleted for good, as staff delete one; { tick: true }: cic_people_tick( time() ).
 		// people-state GET ?emails=a,b: { held, done, touchpoints: [ { source, contact, org, summary, kind, date } ], contacts:
 		// { email: Contact ID or 0 } } for the E2E People Expos, touchpoints by source.
 		$people_expos = function () {
@@ -5483,7 +5484,7 @@ add_action(
 			return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$et['expos']} WHERE title LIKE %s", $wpdb->esc_like( 'E2E People' ) . '%' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		};
 		$people_ofkeys = fn( array $expos ) => array_map( fn( $id ) => 'expo-' . $id . '-', $expos );
-		$people_mine   = fn( string $key, array $pre ) => (bool) array_filter( $pre, fn( $p ) => 0 === strpos( $key, $p ) );
+		$people_mine   = fn( string $key, array $pre ) => (bool) array_filter( $pre, fn( $p ) => 0 === strpos( preg_replace( '/^o:/', '', $key ), $p ) );
 		$people_tps    = function ( array $pre ) use ( $people_mine ) {
 			$out = [];
 			foreach ( get_posts(
@@ -5771,7 +5772,16 @@ add_action(
 			[
 				'methods'             => 'POST',
 				'permission_callback' => $open,
-				'callback'            => fn( WP_REST_Request $r ) => new WP_REST_Response( $r['tick'] ? cic_people_tick( time() ) : cic_people_run( (string) $r['kind'], (string) $r['id'] ) ),
+				'callback'            => function ( WP_REST_Request $r ) use ( $people_expos, $people_ofkeys, $people_tps ) {
+					if ( $r['drop'] ) {
+						foreach ( $people_tps( $people_ofkeys( $people_expos() ) ) as $t ) {
+							if ( (string) $r['drop'] === $t['source'] ) {
+								wp_delete_post( $t['id'], true );
+							}
+						}
+					}
+					return new WP_REST_Response( $r['tick'] ? cic_people_tick( time() ) : cic_people_run( (string) $r['kind'], (string) $r['id'] ) );
+				},
 			]
 		);
 		register_rest_route(
