@@ -1,6 +1,6 @@
 ---
 title: 47-people-known.spec.js
-description: The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student even with a Contact of the same name, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; an Exhibitor touchpoint staff deleted isn't written again; an Erasure by a held person's email removes their held row; the To link routes list the held person, refuse anyone without Manage relationships, link, set aside and refuse as they should; and the To link list on the Relationships page shows its rows by event with Might be:, Compare and the Link buttons, answers Link, Not now and Create in the row with the focus there, still offers Create and Not now with no suggestion, and fits a 320-pixel phone.
+description: The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student even with a Contact of the same name, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; an Exhibitor touchpoint staff deleted isn't written again; an Erasure by a held person's email removes their held row; the To link routes list the held person, refuse anyone without Manage relationships, link, set aside and refuse as they should; and the To link list on the Relationships page shows its rows by event with Might be:, Compare and the Link buttons, answers Link, Not now and Create in the row with the focus there, still offers Create and Not now with no suggestion, and fits a 320-pixel phone; with one person held at two Expos and five suggestions, no two buttons share a name, and on a phone Compare shows one block per suggestion with no word broken.
 source: tests/e2e/specs/47-people-known.spec.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of the run that links the people who took part in an [Expo](/domain-words/#expo) to [Contacts](/domain-words/#contact) and logs their [Touchpoints](/domain-words/#touchpoint). It has thirteen tests: one run of a seeded Expo, a second run that must change nothing, a run after staff delete an Exhibitor's touchpoint, an Erasure, five of the staff routes for the "To link" list, and four of that list on the Relationships page. It calls the run through a helper route rather than a screen, and the staff routes and the page as a signed-in Administrator given Manage relationships. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of the run that links the people who took part in an [Expo](/domain-words/#expo) to [Contacts](/domain-words/#contact) and logs their [Touchpoints](/domain-words/#touchpoint). It has fifteen tests: one run of a seeded Expo, a second run that must change nothing, a run after staff delete an Exhibitor's touchpoint, an Erasure, five of the staff routes for the "To link" list, and six of that list on the Relationships page. It calls the run through a helper route rather than a screen, and the staff routes and the page as a signed-in Administrator given Manage relationships. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
@@ -69,7 +69,7 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 3. There is one heading: the Expo's title and its date as `relDate` writes it ([`apDate`](#fn-apDate)).
 4. Dana's row: the line "Reviewer · E2E People Acme", "Might be:", and two suggestions, Dana Lee with her email and "Same email apart from dots or a +tag" first, then the namesake with "Same name".
 5. The first Link reads "Link to E2E People Dana Lee (e2epeopledana@example.com)" and is `button-primary`; the second names the namesake and its email and isn't. The buttons "Create a new Contact for E2E People Dana" and "Not now for E2E People Dana" are there, found by the names a screen reader hears.
-6. Compare opens a table: the column headings are the person's line and the two names; the row headings are Name, Email, Works at and Job title. The namesake's Name cell reads "E2E People Dana (same)", Dana Lee's Works at cell "E2E People Acme (same)", and her Email cell has no "(same)".
+6. Compare opens a table: the column headings are the person's line and the two names, each with its email on a line under it (`cic-rel-pl__mail`); the row headings are Name, Email, Works at and Job title. The namesake's Name cell reads "E2E People Dana (same)", Dana Lee's Works at cell "E2E People Acme (same)", and her Email cell has no "(same)".
 7. Dana Lee's name opens her panel; Escape closes it.
 8. Bold's name shows as the text `<b>E2E People Bold</b>`, and there is no `b` element in the list.
 9. Every button and Compare is at least 24 by 24 pixels ([`targetsOk`](#fn-targetsOk)), and axe finds nothing ([`axeOk`](#fn-axeOk)).
@@ -79,6 +79,10 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 **A person whose suggested Contacts are gone still has Create and Not now.** The test changes `GET rel/people`'s answer on its way to the page, emptying every person's suggestions, as when a suggested Contact was deleted after the run. Bold's row has no "Might be:" and no Compare, but has both buttons.
 
 **On a phone the list fits 320 px with no sideways scroll, and Create empties it.** At 390 pixels wide the count line reads "1 person to link"; with Compare open the targets and axe are checked. At 320 pixels the page is no wider than the screen and the targets still pass. Create answers "Created a Contact for … Touchpoint logged." with the focus there; the count line reads "Nobody to link.", the segment plain "To link", and the page is still no wider than 320 pixels. Opened again, the list says "Nobody to link." too.
+
+**One person held at two events with five same-name suggestions: no two buttons in the list share a name.** [`seedTwice`](#fn-seedTwice) holds Dana at two Expos, each with five suggestions: Dana Lee and four Contacts named "E2E People Dana". At 1280 by 900 pixels the count line reads "2 people to link", under two headings. Each row has five suggestions, and shows the same words: the second Link reads "Link to E2E People Dana (…@elsewhere.example)", and Create reads "Create a new Contact". The names a screen reader hears ([`buttonNames`](#fn-buttonNames)) number 26, 13 a row, and none repeats. Among them are "Link to E2E People Dana Lee (e2epeopledana@example.com): E2E People Dana at \{the first Expo\}", "Create a new Contact for E2E People Dana at …" and "E2E People Dana Lee (e2epeopledana@example.com), might be E2E People Dana at …". axe finds nothing.
+
+**On a phone Compare shows one block per suggestion: no sideways scroll at 320 px and no field label broken.** With the same two rows, at 320 by 800 pixels, Compare opens on the first row. The table is hidden, and there are six blocks: the person's, headed "Reviewer · E2E People Acme", then one per suggestion. Dana Lee's block lists Name, Email, Works at and Job title, with "E2E People Acme (same)". The page is no wider than 320 pixels. Each field label's text makes one box on screen, not fragments, and doesn't overflow its cell. The targets and axe are checked.
 
 ## Functions
 
@@ -205,6 +209,43 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 **If you changed this.** A wrong address would open the Organizations list, and the wait would fail.
 
 **Related.** Relies on the start of [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/), which reads `seg` from the address.
+</Function>
+
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="seedTwice" hash="0000000000">
+<Summary>Holds one Reviewer, Dana, at two Expos that ended yesterday, each time with five suggested Contacts, the most the run keeps.</Summary>
+
+**When it runs.** The test of the buttons' names, which the phone Compare test after it relies on.
+
+**What goes in / what comes out.** `request`, Playwright's request context. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="seedTwice">
+  <Step lines="1-2">The name. `people-reset` clears what earlier tests left.</Step>
+  <Step lines="3">Dana: "E2E People Dana" at "E2E People Acme", job title "Art Director", with the email `e2e.people.dana+rev@example.com`.</Step>
+  <Step lines="4-5">Five Contacts near her: "E2E People Dana Lee", her email without the dots and `+tag`, and four named "E2E People Dana" with other emails.</Step>
+  <Step lines="6-7">Seeds an Expo twice with Dana as its Reviewer: the first time with the five Contacts, the second with none, as they are there already.</Step>
+  <Step lines="8-9">Each seed must work, and each run must hold Dana once.</Step>
+  <Step lines="10-11">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** With fewer than five Contacts, or one Expo, the test of names couldn't catch the repeats it looks for.
+
+**Related.** Uses [`run`](#fn-run); cic_people_sugg() in [`people.php`](/codebase/careers-industry-core/inc/relationships/people/) keeps at most five suggestions.
+</Function>
+
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="buttonNames" hash="0000000000">
+<Summary>Lists the name a screen reader hears for each button and Compare in the list.</Summary>
+
+**When it runs.** The test of the buttons' names.
+
+**What goes in / what comes out.** `page`. It hands back a promise of the names, in page order.
+
+<Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="buttonNames">
+  <Step lines="1-2">Every `button` and `summary` in `#cic-rel-list`. Each one's name is its `aria-label`, or else its text with the spaces tidied, the text only screen readers get included.</Step>
+</Walkthrough>
+
+**If you changed this.** A name built another way, such as from `aria-labelledby`, would be missed. The list uses only `aria-label` and text.
+
+**Related.** The names come from [`relationships-people.js`](/codebase/careers-industry-core/assets/relationships-people-js/).
 </Function>
 
 <Function file="tests/e2e/specs/47-people-known.spec.js" name="targetsOk" hash="0000000000">

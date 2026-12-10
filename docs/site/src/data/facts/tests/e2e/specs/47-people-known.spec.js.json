@@ -131,5 +131,44 @@
     "name": "#cic-rel-list"
    }
   ]
+ },
+ "seedTwice": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the test of the buttons' names"
+   }
+  ],
+  "calls": [
+   "run"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/people-reset"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/people-seed",
+    "note": "twice, the same Reviewer each time"
+   }
+  ]
+ },
+ "buttonNames": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the test of the buttons' names"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-list",
+    "note": "each button's and summary's aria-label or text"
+   }
+  ]
  }
 }

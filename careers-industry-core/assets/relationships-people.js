@@ -44,8 +44,9 @@ function relPeopleDone(done, name) {
   // Compare's rows: the label, the person's field, the suggestion's field
   var FIELDS = [['Name', 'name', 'name'], ['Email', 'email', 'email'], ['Works at', 'org', 'orgName'], ['Job title', 'title', 'title']];
   // the state: the events as GET rel/people gave them, each row's status once staff acted ({ ok, msg }), how many rows show,
-  // the rows waiting for an answer, the latest request's number, and the count line
-  var S = { events: null, said: {}, shown: PAGE, busy: {}, seq: 0, countEl: null };
+  // the rows waiting for an answer, the latest request's number, the count line, and each row's label for the names
+  // screen readers hear ({person} at {event})
+  var S = { events: null, said: {}, shown: PAGE, busy: {}, seq: 0, countEl: null, labels: {} };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || list).querySelectorAll(s)); };
 
   /** Every held person, in the order shown: events newest first, people by name (as the route sorts them). */
@@ -70,54 +71,94 @@ function relPeopleDone(done, name) {
   /** What a row calls the person: their name, or their email when the site has no name. */
   function who(p) { return p.name || p.email; }
 
-  /** One suggestion under "Might be:": its name (opening its panel), email, job title at Organization, and why. */
-  function suggestion(x) {
+  /**
+   * Each row's label, "{person} at {event}", for the names screen readers hear, so no two rows' buttons sound the same: the
+   * same person held at two events differs by the event. Two rows that would still share a label (two people of one name
+   * at one event, or two events of one title) add the person's email and the event's date.
+   */
+  function labels() {
+    var all = people(), seen = {}, out = {};
+    var base = all.map(function (x) { return [who(x.p), ' at ', x.ev.title].join(''); });
+    base.forEach(function (b) { seen[b] = (seen[b] || 0) + 1; });
+    all.forEach(function (x, i) {
+      out[x.p.key] = seen[base[i]] > 1 ? [who(x.p), ' (', x.p.email, ') at ', x.ev.title, ', ', relDate(x.ev.day)].join('') : base[i];
+    });
+    return out;
+  }
+
+  /**
+   * One suggestion under "Might be:": its name (opening its panel), email, job title at Organization, and why. The name
+   * button's accessible name adds the email and the row's label, as two suggestions can share a name ("Same name") and one
+   * Contact can be suggested in two rows.
+   */
+  function suggestion(x, lab) {
     var work = [x.title, x.orgName].filter(Boolean).join(' at ');
-    return '<li><button type="button" class="cic-rel__link" data-open="contact" data-id="' + relEsc(x.id) + '">' + relEsc(x.name || x.email) + '</button>' +
+    var name = [x.name || x.email, ' (', x.email, '), might be ', lab].join('');
+    return '<li><button type="button" class="cic-rel__link" data-open="contact" data-id="' + relEsc(x.id) + '" aria-label="' + relEsc(name) + '">' + relEsc(x.name || x.email) + '</button>' +
       ' · ' + relEsc(x.email) + (work ? ' · ' + relEsc(work) : '') + ' <span class="cic-rel__chip">' + relEsc(x.why) + '</span></li>';
   }
 
-  /** Compare: the person beside each suggestion, field by field; a suggestion's matching field ends with " (same)", in words. */
-  function compare(p) {
+  /** A Compare cell's text: the suggestion's value with " (same)" when it matches the person's, or "None" when empty. */
+  function cell(v, mine) {
+    return v ? v + (relPeopleSame(v, mine) ? SAME : '') : NONE;
+  }
+
+  /** One Compare block's fields as label and value pairs: each label in FIELDS, then its value from vals, in that order. */
+  function pairs(vals) {
+    var dl = FIELDS.map(function (f, i) { return '<dt>' + relEsc(f[0]) + '</dt><dd>' + relEsc(vals[i]) + '</dd>'; }).join('');
+    return '<dl class="cic-rel-pl__pairs">' + dl + '</dl>';
+  }
+
+  /**
+   * Compare: the person beside each suggestion, field by field; a suggestion's matching field ends with " (same)", in words.
+   * Two layouts of the same facts, and the stylesheet shows one: a table on a wide screen (each suggestion's column headed
+   * by its name and, under it, its email, as names can repeat), and below 782 px one block per column with the fields as
+   * label and value pairs, so six narrow columns never break words on a phone.
+   */
+  function compare(p, lab) {
     var s = p.sugg || [];
-    var names = s.map(function (x) { return '<th scope="col">' + relEsc(x.name || x.email) + '</th>'; }).join('');
+    var names = s.map(function (x) { return '<th scope="col">' + relEsc(x.name || x.email) + '<span class="cic-rel-pl__mail">' + relEsc(x.email) + '</span></th>'; }).join('');
     var head = '<tr><td></td><th scope="col">' + relEsc(relPeopleLine(p)) + '</th>' + names + '</tr>';
     var body = FIELDS.map(function (f) {
       var mine = p[f[1]] || '';
-      var theirs = s.map(function (x) {
-        var v = x[f[2]] || '';
-        return '<td>' + relEsc(v ? v + (relPeopleSame(v, mine) ? SAME : '') : NONE) + '</td>';
-      }).join('');
+      var theirs = s.map(function (x) { return '<td>' + relEsc(cell(x[f[2]] || '', mine)) + '</td>'; }).join('');
       return '<tr><th scope="row">' + relEsc(f[0]) + '</th><td>' + relEsc(mine || NONE) + '</td>' + theirs + '</tr>';
     }).join('');
-    return '<details class="cic-rel-pl__cmp"><summary>' + relEsc(COMPARE) + '<span class="screen-reader-text">' + relEsc([' ', who(p), ' with the Contacts they might be'].join('')) + '</span></summary>' +
-      '<table class="widefat cic-rel-pl__table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></details>';
+    var theirs = s.map(function (x) {
+      return '<div class="cic-rel-pl__block"><p class="cic-rel-pl__bh">' + relEsc(x.name || x.email) + '<span class="cic-rel-pl__mail">' + relEsc(x.email) + '</span></p>' +
+        pairs(FIELDS.map(function (f) { return cell(x[f[2]] || '', p[f[1]] || ''); })) + '</div>';
+    }).join('');
+    var blocks = '<div class="cic-rel-pl__block"><p class="cic-rel-pl__bh">' + relEsc(relPeopleLine(p)) + '</p>' + pairs(FIELDS.map(function (f) { return p[f[1]] || NONE; })) + '</div>' + theirs;
+    return '<details class="cic-rel-pl__cmp"><summary>' + relEsc(COMPARE) + '<span class="screen-reader-text">' + relEsc([' ', lab, ' with the Contacts they might be'].join('')) + '</span></summary>' +
+      '<table class="widefat cic-rel-pl__table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table><div class="cic-rel-pl__blocks">' + blocks + '</div></details>';
   }
 
   /**
    * A row's choices: "Might be:" with the suggestions and Compare (when there are any), then a Link button per suggestion
-   * (the first the primary one, each named with the Contact's email), Create a new Contact and Not now, both named with the
-   * person so no two buttons on the page share a name.
+   * (the first the primary one, each showing the Contact's email), Create a new Contact and Not now. The words shown are the
+   * same in every row; the names screen readers hear start with them and add the row's label ({person} at {event}), so a
+   * button's name is unique in the list even when one person is held at two events or one Contact is suggested twice.
    */
-  function choices(p) {
-    var s = p.sugg || [], name = who(p), items = s.map(suggestion).join(''), out = '';
-    if (s.length) out = '<p class="cic-rel-pl__label">' + relEsc(MIGHT) + '</p><ul class="cic-rel-pl__sugg">' + items + '</ul>' + compare(p);
+  function choices(p, lab) {
+    var s = p.sugg || [], items = s.map(function (x) { return suggestion(x, lab); }).join(''), out = '';
+    if (s.length) out = '<p class="cic-rel-pl__label">' + relEsc(MIGHT) + '</p><ul class="cic-rel-pl__sugg">' + items + '</ul>' + compare(p, lab);
     var links = s.map(function (x, i) {
-      return '<button type="button" class="' + (i ? 'button' : 'button button-primary') + '" data-pl-link="' + relEsc(x.id) + '">' + relEsc([LINK, x.name || x.email, ' (', x.email, ')'].join('')) + '</button>';
+      var text = [LINK, x.name || x.email, ' (', x.email, ')'].join('');
+      return '<button type="button" class="' + (i ? 'button' : 'button button-primary') + '" data-pl-link="' + relEsc(x.id) + '" aria-label="' + relEsc([text, ': ', lab].join('')) + '">' + relEsc(text) + '</button>';
     }).join('');
     return '<div class="cic-rel-pl__choose">' + out + '<div class="cic-rel-pl__acts">' + links +
-      '<button type="button" class="button" data-pl-create aria-label="' + relEsc([CREATE, ' for ', name].join('')) + '">' + relEsc(CREATE) + '</button>' +
-      '<button type="button" class="button-link cic-rel-pl__later" data-pl-later aria-label="' + relEsc([LATER, ' for ', name].join('')) + '">' + relEsc(LATER) + '</button></div></div>';
+      '<button type="button" class="button" data-pl-create aria-label="' + relEsc([CREATE, ' for ', lab].join('')) + '">' + relEsc(CREATE) + '</button>' +
+      '<button type="button" class="button-link cic-rel-pl__later" data-pl-later aria-label="' + relEsc([LATER, ' for ', lab].join('')) + '">' + relEsc(LATER) + '</button></div></div>';
   }
 
   /** One person's row: who they are, their choices until staff act, and the status line (a live region the focus moves to). */
   function row(p) {
-    var said = S.said[p.key], line = relPeopleLine(p);
+    var said = S.said[p.key], line = relPeopleLine(p), lab = S.labels[p.key] || who(p);
     return '<li class="cic-rel__row cic-rel-pl__person" data-key="' + relEsc(p.key) + '"><div class="cic-rel__main">' +
       '<div class="cic-rel__line"><strong class="cic-rel-pl__who" tabindex="-1">' + relEsc(who(p)) + '</strong></div>' +
       (line ? '<div class="cic-rel__sub">' + relEsc(line) + '</div>' : '') +
       '<div class="cic-rel__email">' + relEsc(p.email) + '</div>' +
-      (said && said.ok ? '' : choices(p)) +
+      (said && said.ok ? '' : choices(p, lab)) +
       '<p class="cic-rel-pl__said' + (said && !said.ok ? ' is-bad' : '') + '" role="status" tabindex="-1">' + relEsc(said ? said.msg : '') + '</p>' +
       '</div></li>';
   }
@@ -125,6 +166,7 @@ function relPeopleDone(done, name) {
   /** Draws the list: the first S.shown rows, grouped under each event's title and date, then "Show {n} more" when there are more. */
   function draw() {
     var all = people(), html = '', at = null, rest = all.length - S.shown;
+    S.labels = labels();
     all.slice(0, S.shown).forEach(function (x) {
       if (at !== x.ev) {
         html += (at ? '</ul>' : '') + '<h2 class="cic-rel__h">' + relEsc(x.ev.title) + ' <span class="cic-rel-pl__day">' + relEsc(relDate(x.ev.day)) + '</span></h2><ul class="cic-rel__rows">';

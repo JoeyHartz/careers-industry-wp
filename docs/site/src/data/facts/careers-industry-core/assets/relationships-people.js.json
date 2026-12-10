@@ -35,20 +35,29 @@
   ]
  },
  "who": {},
+ "labels": {
+  "calls": ["people", "who", "careers-industry-core/assets/relationships.js#relDate"]
+ },
  "suggestion": {
   "calls": ["careers-industry-core/assets/relationships.js#relEsc"],
   "sends": [
-   { "kind": "output", "name": "one suggestion's list item", "note": "every value through relEsc; the name button carries `data-open=\"contact\"`" }
+   { "kind": "output", "name": "one suggestion's list item", "note": "every value through relEsc; the name button carries `data-open=\"contact\"` and an `aria-label` with the email and the row's label" }
   ]
  },
+ "cell": {
+  "calls": ["relPeopleSame"]
+ },
+ "pairs": {
+  "calls": ["careers-industry-core/assets/relationships.js#relEsc"]
+ },
  "compare": {
-  "calls": ["relPeopleLine", "relPeopleSame", "who", "careers-industry-core/assets/relationships.js#relEsc"],
+  "calls": ["relPeopleLine", "cell", "pairs", "careers-industry-core/assets/relationships.js#relEsc"],
   "sends": [
-   { "kind": "output", "name": "the Compare table", "note": "every value through relEsc" }
+   { "kind": "output", "name": "the Compare table and blocks", "note": "every value through relEsc; the stylesheet shows the blocks below 782 px" }
   ]
  },
  "choices": {
-  "calls": ["who", "suggestion", "compare", "careers-industry-core/assets/relationships.js#relEsc"],
+  "calls": ["suggestion", "compare", "careers-industry-core/assets/relationships.js#relEsc"],
   "sends": [
    { "kind": "output", "name": "a row's choices", "note": "Might be:, the suggestions, Compare and the buttons" }
   ]
@@ -56,7 +65,8 @@
  "row": {
   "calls": ["relPeopleLine", "who", "choices", "careers-industry-core/assets/relationships.js#relEsc"],
   "reads": [
-   { "kind": "other", "name": "S.said", "note": "the row's status" }
+   { "kind": "other", "name": "S.said", "note": "the row's status" },
+   { "kind": "other", "name": "S.labels", "note": "the row's label for the buttons' names" }
   ],
   "sends": [
    { "kind": "output", "name": "one person's row", "note": "with the status line, `role=\"status\"`" }
@@ -66,8 +76,9 @@
   "triggers": [
    { "kind": "js-event", "name": "click on \"Show … more\" (data-pl-more)" }
   ],
-  "calls": ["people", "row", "open", "relPeopleCount", "careers-industry-core/assets/relationships.js#relEsc", "careers-industry-core/assets/relationships.js#relDate"],
+  "calls": ["people", "labels", "row", "open", "relPeopleCount", "careers-industry-core/assets/relationships.js#relEsc", "careers-industry-core/assets/relationships.js#relDate"],
   "writes": [
+   { "kind": "other", "name": "S.labels", "note": "each row's label, from labels()" },
    { "kind": "dom", "name": "#cic-rel-list", "note": "the rows by event" },
    { "kind": "dom", "name": "#cic-rel-count", "note": "the count line" }
   ]

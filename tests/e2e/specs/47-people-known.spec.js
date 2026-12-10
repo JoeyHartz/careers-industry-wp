@@ -379,7 +379,9 @@ test('the To link list: rows under each event, with the suggestions, Compare and
   await row.locator('summary', { hasText: 'Compare' }).click();
   const table = row.locator('table');
   await expect(table).toBeVisible();
-  await expect(table.locator('thead th')).toHaveText(['Reviewer · ' + ACME, 'E2E People Dana Lee', 'E2E People Dana']);
+  // each suggestion's column is headed by its name with its email under it, as two suggestions can share a name
+  await expect(table.locator('thead th')).toHaveText(['Reviewer · ' + ACME, 'E2E People Dana Lee' + DANA_CONTACT, 'E2E People Dana' + DANA_NAMESAKE]);
+  await expect(table.locator('thead .cic-rel-pl__mail')).toHaveText([DANA_CONTACT, DANA_NAMESAKE]);
   await expect(table.locator('tbody th')).toHaveText(['Name', 'Email', 'Works at', 'Job title']);
   await expect(table.locator('tbody tr').nth(0).locator('td').nth(2)).toHaveText('E2E People Dana (same)');
   await expect(table.locator('tbody tr').nth(2).locator('td').nth(1)).toHaveText(ACME + ' (same)');
@@ -470,4 +472,76 @@ test('on a phone the list fits 320 px with no sideways scroll, and Create emptie
   // opened again with nobody held, the list says so
   await openToLink(page);
   await expect(page.locator('#cic-rel-count')).toHaveText('Nobody to link.');
+});
+
+/** Seeds one Reviewer, DANA, at two over Expos, with five Contacts near them (cic_people_sugg() keeps five), and runs both. */
+async function seedTwice(request) {
+  await request.post(R + 'people-reset');
+  const dana = { name: 'E2E People Dana', email: DANA, org: ACME, title: 'Art Director' };
+  const near = [{ name: 'E2E People Dana Lee', email: DANA_CONTACT, org: ACME }]
+    .concat([1, 2, 3, 4].map((i) => ({ name: 'E2E People Dana', email: `e2e-people-dana-${i}@elsewhere.example` })));
+  for (const contacts of [near, []]) {
+    const r = await request.post(R + 'people-seed', { data: { reps: [], panelists: [], reviewers: [dana], contacts, over: true } });
+    expect(r.ok(), await r.text()).toBeTruthy();
+    expect(await run(request, { kind: 'expo', id: String((await r.json()).expo) })).toMatchObject({ held: 1 });
+  }
+}
+
+/** The accessible name of each button and summary in the list (aria-label, or else the text, screen-reader text included). */
+const buttonNames = (page) => page.locator('#cic-rel-list button, #cic-rel-list summary').evaluateAll((els) => els
+  .map((el) => el.getAttribute('aria-label') || el.textContent.replace(/\s+/g, ' ').trim()));
+
+test('one person held at two events with five same-name suggestions: no two buttons in the list share a name', async ({ page, request }) => {
+  await seedTwice(request);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await login(page, 'admin');
+  await openToLink(page);
+  await expect(page.locator('#cic-rel-count')).toHaveText('2 people to link');
+  await expect(page.locator('#cic-rel-list h2')).toHaveCount(2);
+  const rows = page.locator('#cic-rel-list li.cic-rel-pl__person');
+  await expect(rows).toHaveCount(2);
+  for (const i of [0, 1]) {
+    await expect(rows.nth(i).locator('.cic-rel-pl__sugg li')).toHaveCount(5);
+    // the words shown stay as they are in every row
+    await expect(rows.nth(i).locator('[data-pl-link]').nth(1)).toHaveText(/^Link to E2E People Dana \(e2e-people-dana-\d@elsewhere\.example\)$/);
+    await expect(rows.nth(i).locator('[data-pl-create]')).toHaveText('Create a new Contact');
+  }
+
+  const names = await buttonNames(page);
+  expect(names.length).toBe(2 * (5 + 5 + 1 + 2)); // per row: 5 suggestion names, 5 Links, Compare, Create, Not now
+  const twice = names.filter((n, i) => names.indexOf(n) !== i);
+  expect(twice, twice.join('\n')).toEqual([]);
+  // the names say which person at which event, and which Contact
+  const title = await page.locator('#cic-rel-list h2').first().evaluate((h) => h.firstChild.textContent.trim());
+  expect(names).toContain(`Link to E2E People Dana Lee (${DANA_CONTACT}): E2E People Dana at ${title}`);
+  expect(names).toContain(`Create a new Contact for E2E People Dana at ${title}`);
+  expect(names).toContain(`E2E People Dana Lee (${DANA_CONTACT}), might be E2E People Dana at ${title}`);
+  await axeOk(page);
+});
+
+test('on a phone Compare shows one block per suggestion: no sideways scroll at 320 px and no field label broken', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await login(page, 'admin');
+  await openToLink(page);
+  const row = page.locator('#cic-rel-list li.cic-rel-pl__person').first();
+  await row.locator('summary').click();
+  await expect(row.locator('table')).toBeHidden();
+  const blocks = row.locator('.cic-rel-pl__block');
+  await expect(blocks).toHaveCount(6); // the person, then each of the five suggestions
+  await expect(blocks.nth(0)).toBeVisible();
+  await expect(blocks.nth(0).locator('.cic-rel-pl__bh')).toHaveText('Reviewer · ' + ACME);
+  const lee = blocks.filter({ hasText: DANA_CONTACT });
+  await expect(lee.locator('dt')).toHaveText(['Name', 'Email', 'Works at', 'Job title']);
+  await expect(lee.locator('dd').nth(2)).toHaveText(ACME + ' (same)');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // every field label sits on one line: its text makes one box, not fragments
+  const broken = await row.locator('.cic-rel-pl__pairs dt').evaluateAll((els) => els.filter((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    return r.getClientRects().length !== 1 || el.scrollWidth > el.clientWidth;
+  }).map((el) => el.textContent));
+  expect(broken, broken.join(', ')).toEqual([]);
+  await targetsOk(page);
+  await axeOk(page);
 });
