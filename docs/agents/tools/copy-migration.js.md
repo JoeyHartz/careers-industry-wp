@@ -6,7 +6,7 @@ When a wording default changes, pages that saved the old default keep showing it
 
 Page: `/codebase/checking-and-shipping/tools/copy-migration/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tools/copy-migration.mdx`)
 
-Documented: 8. With facts: 8.
+Documented: 10. With facts: 10.
 
 ## `defaults`
 
@@ -35,17 +35,47 @@ Collects every piece of text in a default, however deep it sits in lists and obj
 - Assumes:
   - PURE. An object's keys are left out: only its values are wording.
 
+## `byHeadline`
+
+- Id: `tools/copy-migration.js#byHeadline`
+- Page: `/codebase/checking-and-shipping/tools/copy-migration/#fn-byHeadline` (`docs/site/src/content/docs/codebase/checking-and-shipping/tools/copy-migration.mdx`)
+
+Pairs two lists of tiles by headline: for each old tile, the place of the new tile with the same `t`. Lists that aren't tiles, or that have one headline twice, get `null`, and `changed` pairs them by place.
+
+- Calls:
+  - `tools/copy-migration.js#byHeadline.ts`
+- Called by:
+  - `tools/copy-migration.js#changed`
+- Assumes:
+  - PURE. Hands back `null` (pair by place) unless both lists are non-empty lists of objects with a text `t`, with no `t` twice on either side.
+  - An old item whose `t` is not in the new list gets -1.
+
+## `byHeadline.ts`
+
+- Id: `tools/copy-migration.js#byHeadline.ts`
+- Page: `/codebase/checking-and-shipping/tools/copy-migration/#fn-byHeadline-ts` (`docs/site/src/content/docs/codebase/checking-and-shipping/tools/copy-migration.mdx`)
+
+A list's headlines, when every item is an object with a text `t`; otherwise `null`.
+
+- Called by:
+  - `tools/copy-migration.js#byHeadline`
+- Assumes:
+  - PURE. An empty list, or one with any item that is not an object with a text `t`, gives `null`.
+
 ## `changed`
 
 - Id: `tools/copy-migration.js#changed`
 - Page: `/codebase/checking-and-shipping/tools/copy-migration/#fn-changed` (`docs/site/src/content/docs/codebase/checking-and-shipping/tools/copy-migration.mdx`)
 
-Lists the pieces of text that differ between an old default and a new one, compared place by place.
+Lists the pieces of text that differ between an old default and a new one: compared place by place, except that two lists of tiles pair their tiles by headline.
 
+- Calls:
+  - `tools/copy-migration.js#byHeadline`
 - Called by:
   - `tools/copy-migration.js#build`
 - Assumes:
   - PURE. Compares lists by place and objects by key; values of different kinds make no pair.
+  - Two lists whose items are all objects with a text `t`, each `t` once on both sides, pair by `t` (byHeadline); an old item whose `t` is gone pairs with nothing.
 
 ## `isStep`
 

@@ -3489,10 +3489,21 @@ foreach ( [ 'site.js' => $sj9, 'account.js' => $aj9 ] as $f9 => $src9 ) {
 		check( "S22: $f9 safeUrl( " . json_encode( (string) array_keys( $su9_cases )[ $k ] ) . ' ) is ' . json_encode( $want ), is_array( $su9_out ) && ( $su9_out[ $k ] ?? null ) === $want );
 	}
 }
-// plain(): a line break saved while a field took HTML becomes one space, as ci_text_plain() does; other tags stay visible text
+// plain(): a line break saved while a field took HTML becomes one space, as ci_text_plain() does
 $pl9 = preg_match( "/^\s*var plain = function \(v\) \{.*?\};/m", $sj9, $pl9m ) ? trim( $pl9m[0] ) : '';
 $pl9_out = '' === $pl9 ? null : js_run( $pl9 . "\nprocess.stdout.write(JSON.stringify([plain('The path,<br>year by year.'), plain('a <br/> b'), plain('a<BR />b'), plain('<b>x</b>')]));\n" );
-check( 'plain(): a <br> in any form becomes one space, and other tags are escaped', $pl9_out === [ 'The path, year by year.', 'a b', 'a b', '&lt;b&gt;x&lt;/b&gt;' ] );
+check( 'plain(): a <br> in any form becomes one space, and <b> is unwrapped', $pl9_out === [ 'The path, year by year.', 'a b', 'a b', 'x' ] );
+// plain(): the inline tags <b>, <strong>, <i>, <em> (any case, no attributes) saved while a field took HTML are unwrapped, keeping the words, as ci_text_plain() strips them; anything else stays escaped
+$pl9b_cases = [
+	'<b>Live feed.</b> 5 open roles'              => 'Live feed. 5 open roles',
+	'<STRONG>a</STRONG> <Em>b</Em> <i>c</i>'      => 'a b c',
+	'a < b'                                       => 'a &lt; b',
+	'<script>x</script>'                          => '&lt;script&gt;x&lt;/script&gt;',
+	'<b class="q">x</b>'                          => '&lt;b class="q"&gt;x',
+	'<<b>script>alert(1)<</b>/script>'            => '&lt;script&gt;alert(1)&lt;/script&gt;',
+];
+$pl9b_out = '' === $pl9 ? null : js_run( $pl9 . "\nprocess.stdout.write(JSON.stringify(" . json_encode( array_keys( $pl9b_cases ) ) . ".map(plain)));\n" );
+check( 'plain(): <b>, <strong>, <i> and <em> are unwrapped (any case, keeping the words); a lone <, a script, a tag with attributes and a tag rebuilt from pieces stay escaped', $pl9b_out === array_values( $pl9b_cases ) );
 // the hero search box's typed examples each lead to at least one Quick find suggestion (matchIntents: every word in label, page or audience)
 $ph9 = preg_match( "/var phrases = (\[[^\]]*\]);/", $sj9, $ph9m ) ? $ph9m[1] : '';
 $in9 = preg_match( "/var INTENTS = TD\('Quick find\|Suggestions on the home page', (\[[\s\S]*?\n  \]), \[/", $sj9, $in9m ) ? $in9m[1] : '';
@@ -3664,6 +3675,8 @@ lift( "$theme/site-text.php", 'ci_text_plain' );
 lift( "$theme/site-text.php", 'ci_text_unitalic' );
 check( 'site text: a list cleaned against a default with names reads no [0] (no warning), and keeps its items', [ 1, 2 ] === ci_text_clean( [ 1, 2 ], false, [ 'a' => 1 ] ) );
 check( 'site text: italics are dropped from a plain heading value, keeping the words', 'Get feedback' === ci_text_clean( 'Get <i>feedback</i>', false, 'Get feedback' ) );
+check( 'site text: the inline tags <b>, <strong>, <i> and <em> in a plain value are dropped, keeping the words, as plain() in site.js unwraps them', 'Live feed. 5 open roles' === ci_text_plain( '<b>Live feed.</b> 5 open roles' ) && 'a b c' === ci_text_plain( '<STRONG>a</STRONG> <Em>b</Em> <i>c</i>' ) );
+check( 'site text: a plain value still loses a lone angle bracket, a script with its contents, and a tag rebuilt from pieces (unchanged by the inline-tag rule)', 'a  b' === ci_text_plain( 'a < b' ) && '' === ci_text_plain( '<script>x</script>' ) && false === strpbrk( ci_text_plain( '<<b>script>alert(1)<</b>/script>' ), '<>' ) );
 check( 'site text: a <br> in a plain value becomes one space (any form), so the words don\'t run together', 'The path, year by year.' === ci_text_clean( 'The path,<br><i>year by year.</i>', false, 'Your path, year by year' ) && 'a b c' === ci_text_clean( 'a <br/> b<BR />c', false, 'x' ) );
 check( 'site text: italics are dropped from a heading that has tags, other tags stay', 'The path,<br>year by <b>year</b>.' === ci_text_unitalic( 'The path,<br><i>year by <b>year</b>.</i>' ) && [ 'a x', 'b' ] === ci_text_unitalic( [ 'a <em class="q">x</em>', 'b' ] ) );
 if ( ! defined( 'CI_THEME_DIR' ) ) {
@@ -3678,12 +3691,29 @@ foreach ( [ 'ci_text_fields', 'ci_text_is_html', 'ci_text_plain', 'ci_text_saved
 	lift( "$theme/site-text.php", $fnG );
 }
 check( 'site text: heading, headline and eyebrow fields are marked, others are not', ! empty( ci_text_fields()['Home|The path, year by year › Heading']['h'] ) && ! empty( ci_text_fields()['Home|Hero › Headline, line 1']['h'] ) && empty( ci_text_fields()['Home|Hero › Intro']['h'] ) );
-$hG = 'Partner with us|Partnership levels › Heading'; // a heading whose default still has italics; the copy revision's Phase 5 drops them, and then these checks need another fixture
+// The italic-heading checks run on check-local copies (named *_fx) of ci_text_fields(), ci_text_saved(), ci_text_save() and, below,
+// ci_conv_wording(): the same code, with ci_sections_json() pointed at a fixture field list, so no real default has to keep italics for them.
+$cpG = function ( $file, $fn, array $swap ) {
+	$src = fn_body( $file, $fn );
+	foreach ( [ $fn => "{$fn}_fx" ] + $swap as $from => $to ) {
+		$src = preg_replace( '/\b' . preg_quote( $from, '/' ) . '(?=\s*\()/', $to, $src );
+	}
+	if ( '' === $src || function_exists( "{$fn}_fx" ) ) throw new RuntimeException( "copy of $fn: not found, or already made" );
+	eval( $src );
+};
+$hG  = 'Fixture|Our section › Heading';
+$tG  = 'Fixture|Our section › Text';
+$GLOBALS['__fxG'] = [ 'fields' => [ [ 'k' => $hG, 'd' => 'Our <i>own</i> section' ], [ 'k' => $tG, 'd' => 'Words with <i>emphasis</i>.' ] ] ];
+eval( 'function ci_sections_json_fx() { return $GLOBALS["__fxG"]; }' ); // the fixture (eval: not a unit of the theme)
+$cpG( "$theme/site-text.php", 'ci_text_fields', [ 'ci_sections_json' => 'ci_sections_json_fx' ] );
+$cpG( "$theme/site-text.php", 'ci_text_saved', [ 'ci_text_fields' => 'ci_text_fields_fx' ] );
+$cpG( "$theme/site-text.php", 'ci_text_save', [ 'ci_text_fields' => 'ci_text_fields_fx', 'ci_text_saved' => 'ci_text_saved_fx' ] );
+check( 'site text: the fixture heading is marked a heading with HTML, its text is not a heading, and no real default backs either', ! empty( ci_text_fields_fx()[ $hG ]['h'] ) && ! empty( ci_text_fields_fx()[ $hG ]['html'] ) && empty( ci_text_fields_fx()[ $tG ]['h'] ) && ! isset( ci_text_fields()[ $hG ] ) && ! isset( ci_text_fields()[ $tG ] ) );
 $GLOBALS['__opt']['ci_site_text'] = [];
-$nH = ci_text_save( [ $hG => ci_text_fields()[ $hG ]['d'] ] );
-check( 'site text: a heading whose original has italics, saved unchanged, is not stored as an edit', '' !== ci_text_unitalic( ci_text_fields()[ $hG ]['d'] ) && ci_text_unitalic( ci_text_fields()[ $hG ]['d'] ) !== ci_text_fields()[ $hG ]['d'] && 0 === $nH && [] === $GLOBALS['__opt']['ci_site_text'] );
+$nH = ci_text_save_fx( [ $hG => ci_text_fields_fx()[ $hG ]['d'] ] );
+check( 'site text: a heading whose original has italics, saved unchanged, is not stored as an edit', 'Our own section' === ci_text_unitalic( ci_text_fields_fx()[ $hG ]['d'] ) && 0 === $nH && [] === $GLOBALS['__opt']['ci_site_text'] );
 $GLOBALS['__opt']['ci_site_text'] = [ $hG => 'My own heading' ];
-$nH = ci_text_save( [ $hG => ci_text_fields()[ $hG ]['d'] ] );
+$nH = ci_text_save_fx( [ $hG => ci_text_fields_fx()[ $hG ]['d'] ] );
 check( 'site text: saving such a heading\'s original over an edit goes back to the original', 1 === $nH && [] === $GLOBALS['__opt']['ci_site_text'] );
 unset( $GLOBALS['__opt']['ci_site_text'], $GLOBALS['__opt']['ci_site_text_hist'] );
 foreach ( [ 'ci_conv_kses', 'ci_conv_wording' ] as $fnG ) {
@@ -3693,6 +3723,8 @@ foreach ( [ 'ci_b_attrs', 'ci_b_cls', 'ci_b_p', 'ci_b_group', 'ci_conv_head' ] a
 	lift( "$theme/convert.php", $fnG );
 }
 check( 'converting: a page head with no second paragraph draws one lede, with one draws two in order', 1 === substr_count( ci_conv_head( '', 'For students', 'First.' ), '<p class="is-style-lede">' ) && 2 === substr_count( ci_conv_head( '', 'For students', 'First.', 'Second.' ), '<p class="is-style-lede">' ) && before( ci_conv_head( '', 'For students', 'First.', 'Second.' ), '>First.</p>', '>Second.</p>' ) );
+check( 'converting: a page head\'s $after markup (Community\'s intro button) sits inside the head group, after the lede', in_order( strpos( ci_conv_head( '', 'For community partners', 'A line.', '', '<!-- wp:buttons /-->' ), '>A line.</p>' ), strpos( ci_conv_head( '', 'For community partners', 'A line.', '', '<!-- wp:buttons /-->' ), '<!-- wp:buttons /-->' ), strrpos( ci_conv_head( '', 'For community partners', 'A line.', '', '<!-- wp:buttons /-->' ), '</div>' ) ) );
+check( 'converting: a page head without $after is unchanged', "<!-- wp:group {\"align\":\"wide\",\"className\":\"ci-phead\"} -->\n<div class=\"wp-block-group alignwide ci-phead\"><!-- wp:ci/breadcrumbs /-->\n\n<!-- wp:paragraph {\"className\":\"is-style-eyebrow\"} -->\n<p class=\"is-style-eyebrow\">For community partners</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:post-title {\"level\":1} /-->\n\n<!-- wp:paragraph {\"className\":\"is-style-lede\"} -->\n<p class=\"is-style-lede\">A line.</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:group -->" === ci_conv_head( '', 'For community partners', 'A line.' ) && ci_conv_head( '', 'For community partners', 'A line.' ) === ci_conv_head( '', 'For community partners', 'A line.', '', '' ) );
 foreach ( [ 'ci_b_h', 'ci_b_btn', 'ci_b_btns' ] as $fnG ) {
 	lift( "$theme/convert.php", $fnG );
 }
@@ -3702,6 +3734,14 @@ foreach ( [ 'ci_conv_btns', 'ci_conv_pathways_admit' ] as $fnG ) {
 $paG = fn( $link ) => ci_conv_pathways_admit( fn( $k, $as = '' ) => str_ends_with( $k, '› Button link' ) ? $link : ( str_ends_with( $k, '› Heading' ) ? 'Considering Illinois design?' : ( str_ends_with( $k, '› Button' ) ? 'Visit admissions' : 'A line.' ) ) );
 check( 'converting: Pathways\' "Considering Illinois design?" draws a heading, a line and its button to the link in a new tab', false !== strpos( $paG( 'https://art.illinois.edu/' ), '<h2 class="wp-block-heading">Considering Illinois design?</h2>' ) && false !== strpos( $paG( 'https://art.illinois.edu/' ), 'href="https://art.illinois.edu/" target="_blank" rel="noreferrer noopener">Visit admissions</a>' ) );
 check( 'converting: an empty "Considering Illinois design?" link (or one that isn\'t a web address) draws no button, the heading and line stay', ! preg_match( '/wp:buttons?\b/', $paG( '' ) ) && ! preg_match( '/wp:buttons?\b/', $paG( 'javascript:alert(1)' ) ) && false !== strpos( $paG( '' ), 'Considering Illinois design?</h2>' ) && false !== strpos( $paG( '' ), '>A line.</p>' ) );
+lift( "$theme/convert-sections.php", 'ci_conv_community_head_btn' );
+lift( "$theme/convert.php", 'ci_conv_inquire' );
+lift( "$theme/pages.php", 'ci_page_url' );
+$cbG = fn( $label ) => ci_conv_community_head_btn( fn( $k, $as = '' ) => 'Community|Intro › Button' === $k ? $label : 'unexpected key ' . $k );
+check( 'converting: Community\'s head button is a hot button to the Contact page on "Other"', 1 === substr_count( $cbG( 'Start a conversation' ), '<!-- wp:button ' ) && false !== strpos( $cbG( 'Start a conversation' ), '<div class="wp-block-button is-style-hot"><a class="wp-block-button__link wp-element-button" href="' . home_url( '/contact/' ) . '?interest=Other">Start a conversation</a></div>' ) );
+check( 'converting: an empty Community head button label draws no button', '' === $cbG( '' ) );
+check( 'community.js: the drawn head draws its button only when the label isn\'t empty, a hot button on "Other" passed as pageHead()\'s after', (bool) preg_match( "/var btn = T\\('Community\\|Intro › Button', 'Start a conversation'\\);.*?, '', btn \\? '<div class=\"phead-btns\"><button class=\"btn hot\" type=\"button\" data-action=\"inquire\" data-interest=\"Other\">' \\+ btn \\+ ' ' \\+ A\\.ARR \\+ '<\\/button><\\/div>' : ''\\);/su", (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/community.js" ) ) );
+check( 'converting: only the Community page head passes the button to ci_conv_head() (the helper is defined once and called once)', 2 === substr_count( (string) file_get_contents( "$theme/convert-sections.php" ), 'ci_conv_community_head_btn(' ) && false !== strpos( (string) file_get_contents( "$theme/convert-sections.php" ), "'Community' === \$grp ? ci_conv_community_head_btn( \$w ) : ''" ) );
 lift( "$theme/sections.php", 'ci_section_blocks' );
 if ( ! function_exists( 'get_post_field' ) ) {
 	eval( 'function get_post_field( $f, $p ) { return ""; }' ); // stand-ins (eval: WordPress's, not a unit of the theme)
@@ -3710,7 +3750,9 @@ if ( ! function_exists( 'parse_blocks' ) ) {
 	eval( 'function parse_blocks( $c ) { return []; }' );
 }
 $wG = ci_conv_wording( 0 );
-check( 'converting: a heading\'s original wording comes out without italics', 'Partnership levels' === $wG( $hG, 'html' ) && 'Partnership levels' === $wG( $hG ) );
+$cpG( "$theme/convert.php", 'ci_conv_wording', [ 'ci_text_fields' => 'ci_text_fields_fx' ] );
+$wfG = ci_conv_wording_fx( 0 );
+check( 'converting: a heading\'s original wording comes out without italics, wording that isn\'t a heading keeps them', 'Our own section' === $wfG( $hG, 'html' ) && 'Our own section' === $wfG( $hG ) && 'Words with <i>emphasis</i>.' === $wfG( $tG ) );
 check( 'converting: wording that isn\'t a heading is unchanged', ci_conv_kses( ci_text_fields()['Home|Hero › Intro']['d'] ) === $wG( 'Home|Hero › Intro', 'html' ) );
 $kG = '';
 foreach ( ci_text_fields() as $k => $f ) {
@@ -5442,6 +5484,9 @@ check( 'copy migration: it saves every page (any status) with the kses filters o
 check( 'copy migration: functions.php loads it', false !== strpos( (string) file_get_contents( "$ROOT/careers-industry/functions.php" ), "require_once CI_THEME_DIR . 'inc/copy-migration.php';" ) );
 $cmJson = json_decode( (string) @file_get_contents( "$theme/copy-migration.json" ), true );
 check( 'copy migration: copy-migration.json is built (version 2026-12, the same as CI_COPY_VERSION) and says whether it is the final map', is_array( $cmJson ) && '2026-12' === ( $cmJson['version'] ?? '' ) && ( $cmVer[1] ?? '' ) === $cmJson['version'] && is_bool( $cmJson['final'] ?? null ) && is_array( $cmJson['fields'] ?? null ) );
+$cmTiles = array_column( $cmJson['fields']['Community|Work together › Tiles']['text'] ?? [], 1, 0 );
+check( 'copy migration: a list of tiles pairs old and new tiles by headline (t), not by place: the Community tiles were reordered, and each old tile\'s text goes to its own new tile', 'A student works with your team for a semester or a summer. We encourage paid internships. Students can also earn course credit for an internship. Contact Industry Relations to talk through what fits.' === ( $cmTiles['Students can earn course credit for internships with nonprofits and public organizations.'] ?? '' ) && 'Propose a community challenge for a studio course. Fall proposals due April 1, spring proposals due Nov. 1.' === ( $cmTiles['Propose a community challenge for a studio course. Fall proposals due April 1, spring proposals due November 1.'] ?? '' ) && 'Talk about hosting an intern' === ( $cmTiles['Internships for credit'] ?? '' ) && ! in_array( 'How studios work', $cmTiles, true ) );
+check( 'copy migration: the tool pairs a list\'s items by their t when every item carries one and they are unique on both sides, else by place', false !== strpos( $cmTool, 'byHeadline' ) );
 check( 'copy migration: the tool reads final from CI_COPY_FINAL in the PHP (it has no flag of its own) and writes it, and its --check compares CI_COPY_VERSION with the map\'s version', 1 === preg_match( '~^const CI_COPY_FINAL = (true|false);~m', $cmSrc ) && false === strpos( $cmTool, 'FINAL_MAP' ) && false !== strpos( $cmTool, 'CI_COPY_FINAL' ) && false !== strpos( $cmTool, 'final: FINAL' ) && false !== strpos( $cmTool, 'CI_COPY_VERSION' ) );
 check( 'copy migration: on init, a site whose map is not final returns before the map is read (CI_COPY_FINAL is tested before ci_copy_map())', false !== strpos( $cmHook, '! CI_COPY_FINAL' ) && before( $cmHook, '! CI_COPY_FINAL', 'ci_copy_map()' ) );
 
@@ -5829,6 +5874,130 @@ function ci_pattern_stale_headings( string $html, array $defaults, string $group
 check( 'expo pattern: a heading that is no longer a default is found', [ 'How it <em>runs</em>' ] === ci_pattern_stale_headings( '<h2 class="x">The day</h2><h2>How it <em>runs</em></h2><h2>Good to know</h2>', [ 'Illinois Design Expo|How it runs › Heading' => 'The day', 'Other|Heading' => 'How it <em>runs</em>' ], 'Illinois Design Expo', [ 'Good to know' ] ) );
 check( 'expo pattern: list defaults count, entities match either way, and a clean pattern has nothing stale', [] === ci_pattern_stale_headings( '<h2>Who’s coming</h2><h2>Tables &amp; packages</h2><h2>Q & A</h2>', [ 'Illinois Design Expo|List' => [ [ 'a', 'Who’s coming' ] ], 'Illinois Design Expo|H' => 'Tables & packages', 'Illinois Design Expo|Q' => 'Q &amp; A' ], 'Illinois Design Expo', [] ) );
 check( 'expo pattern: every <h2> in page-expo.php is a current Illinois Design Expo default (or the pattern\'s own Last year in photos and Good to know)', [] === ci_pattern_stale_headings( (string) file_get_contents( "$ROOT/careers-industry/patterns/page-expo.php" ), $ci_copy_def, 'Illinois Design Expo', [ 'Last year in photos', 'Good to know' ] ) );
+$ci_copy_expect( 'partners', [
+	[ 'Partner with us|Intro', [], 'Work with Industrial Design and Graphic Design students in the way that fits your time, from posting one role to a multi-year partnership.' ],
+	[ 'Partner with us|Every way in, by time › Heading', [], 'Ways to work with us' ],
+	[ 'Partner with us|Every way in, by time › Help', [], 'Options are listed from the smallest time commitment to the largest.' ],
+	[ 'Partner with us|Every way in, by time', [ 0, 1 ], 'A few minutes' ],
+	[ 'Partner with us|Every way in, by time', [ 0, 2 ], 'Post a role.' ],
+	[ 'Partner with us|Every way in, by time', [ 1, 2 ], 'Host a table at a fair.' ],
+	[ 'Partner with us|Every way in, by time', [ 1, 3 ], 'The College of Fine & Applied Arts (FAA) Spring Career & Internship Fair on campus, or the Illinois Design Expo in Chicago.' ],
+	[ 'Partner with us|Every way in, by time', [ 2, 2 ], 'Sponsor a studio project.' ],
+	[ 'Partner with us|Every way in, by time', [ 2, 3 ], 'Bring a brief to a semester-long studio course. Receive 10 to 16 researched concepts, a final presentation and a process book.' ],
+	[ 'Partner with us|Every way in, by time', [ 3, 2 ], 'Become a Studio Partner.' ],
+	[ 'Partner with us|Every way in, by time', [ 3, 3 ], 'One sponsored studio project a year, first choice of fair tables, and invitations to critique student work.' ],
+	[ 'Partner with us|Every way in, by time', [ 4, 1 ], 'Several years' ],
+	[ 'Partner with us|Every way in, by time', [ 4, 2 ], 'Become a Program Partner.' ],
+	[ 'Partner with us|Every way in, by time', [ 4, 3 ], 'Fund a named scholarship or lab, collaborate on research over several years, and work with one contact in Industry Relations.' ],
+	[ 'Partner with us|Every way in, by time', [ 4, 5 ], 'Sponsorship / giving' ],
+	[ 'Partner with us|Sponsored studios › Heading', [], 'Sponsored studio projects' ],
+	[ 'Partner with us|Sponsored studios › Partners receive', [ 2 ], 'Time with students before they go on the job market' ],
+	[ 'Partner with us|Sponsored studios › Eyebrow (dates)', [], 'Proposals due Apr. 1 / Nov. 1' ],
+	[ 'Partner with us|Partnership levels › Heading', [], 'Partnership levels' ],
+	[ 'Partner with us|Partnership levels', [ 0, 1 ], 'Annual gift' ],
+	[ 'Partner with us|Partnership levels', [ 0, 2 ], 'Pays for student travel, materials and exhibition costs.' ],
+	[ 'Partner with us|Partnership levels', [ 1, 1 ], 'Annual' ],
+	[ 'Partner with us|Partnership levels', [ 1, 2 ], 'A sponsored studio project every year.' ],
+	[ 'Partner with us|Partnership levels', [ 1, 3, 2 ], 'First choice of career fair tables' ],
+	[ 'Partner with us|Partnership levels', [ 2, 2 ], 'A multi-year collaboration with Industrial Design or Graphic Design.' ],
+] );
+$ciPatternsPy = (string) file_get_contents( "$ROOT/tools/patterns.py" );
+check( 'partners: the navy band pattern\'s heading is "Ways to work with our students", not "Start small."', false === strpos( $ciPatternsPy, 'Start small.' ) && false !== strpos( $ciPatternsPy, 'Ways to work with our students' ) );
+check( 'partners: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Work with Industrial Design and Graphic Design students in the way that fits your time, from posting one role to a multi-year partnership.' ) && false === strpos( $ciPagesSrc, 'there’s a way to engage at every scale' ) );
+$ci_copy_expect( 'employers', [
+	[ 'Employers|Intro', [], 'Recruit Industrial Design and Graphic Design students and recent graduates, sponsor a studio project, and meet students at career fairs. Start by posting a role. It takes a few minutes.' ],
+	[ 'Employers|Ways to hire › Heading', [], 'Ways to hire Illinois design students' ],
+	[ 'Employers|Ways to hire › Tiles', [ 0, 'd' ], 'Send us a job or internship, and we’ll share it with Industrial Design and Graphic Design students. We encourage paid internships.' ],
+	[ 'Employers|Ways to hire › Tiles', [ 0, 'action' ], 'Recruiting' ],
+	[ 'Employers|Ways to hire › Tiles', [ 1, 'k' ], 'Each spring · Campus' ],
+	[ 'Employers|Ways to hire › Tiles', [ 1, 'd' ], 'Host a table at the College of Fine & Applied Arts Spring Career & Internship Fair.' ],
+	[ 'Employers|Ways to hire › Tiles', [ 2, 'd' ], 'A one-day fair and evening reception in Chicago for 20 to 35 employers. Date to be announced.' ],
+	[ 'Employers|Ways to hire › Tiles', [ 3, 'k' ], 'Proposals due Apr. 1 / Nov. 1' ],
+	[ 'Employers|Ways to hire › Tiles', [ 3, 'd' ], 'Bring a brief to a semester-long studio course and give feedback at kickoff, midterm and final reviews.' ],
+	[ 'Employers|Who you’ll meet › Heading', [], 'Who you’ll meet' ],
+	[ 'Employers|Who you’ll meet › Note', [], 'Typical first roles for our graduates. See <a href="#pathways">Pathways</a> for more.' ],
+	[ 'Employers|Partners › Heading', [], 'Organizations we work with' ],
+	[ 'Employers|Go further › Heading', [], 'Annual partnership' ],
+	[ 'Employers|Go further › Text', [], 'An annual partnership lets you sponsor a studio project every year and choose your fair table first, and it supports the programs.' ],
+] );
+check( 'employers: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Recruit Industrial Design and Graphic Design students and recent graduates, sponsor a studio project, and meet students at career fairs. Start by posting a role. It takes a few minutes.' ) && false === strpos( $ciPagesSrc, 'Recruit Illinois designers' ) );
+$ci_copy_expect( 'community', [
+	[ 'Community|Intro', [], 'Nonprofits and public organizations in Champaign-Urbana and Champaign County can host a design student as an intern or work with a class on a local need. Tell us what your organization needs, and we’ll help you find what fits.' ],
+	[ 'Community|Intro › Button', [], 'Start a conversation' ],
+	[ 'Community|Good for both sides › Heading', [], 'What each side gets' ],
+	[ 'Community|Good for both sides › For your organization', [], [ [ 'Design help', 'Students work on something you need, such as a campaign, signage, a service or a product.' ], [ 'Local designers', 'Get to know design students who study and live in your community.' ] ] ],
+	[ 'Community|Good for both sides › For students', [ 1 ], [ 'Local impact', 'Students see their work used in their own community.' ] ],
+	[ 'Community|Work together › Heading', [], 'Ways to work together' ],
+	[ 'Community|Work together › Tiles', [ 0, 'k' ], 'Internships' ],
+	[ 'Community|Work together › Tiles', [ 0, 't' ], 'Host an intern' ],
+	[ 'Community|Work together › Tiles', [ 0, 'd' ], 'A student works with your team for a semester or a summer. We encourage paid internships. Students can also earn course credit for an internship. Contact Industry Relations to talk through what fits.' ],
+	[ 'Community|Work together › Tiles', [ 0, 'go' ], 'Talk about hosting an intern' ],
+	[ 'Community|Work together › Tiles', [ 0, 'action' ], 'Other' ],
+	[ 'Community|Work together › Tiles', [ 0, 'tone' ], 'hot' ],
+	[ 'Community|Work together › Tiles', [ 1, 'k' ], 'Studio course' ],
+	[ 'Community|Work together › Tiles', [ 1, 't' ], 'Bring a project' ],
+	[ 'Community|Work together › Tiles', [ 1, 'd' ], 'Propose a community challenge for a studio course. Fall proposals due April 1, spring proposals due Nov. 1.' ],
+	[ 'Community|Work together › Tiles', [ 1, 'href' ], '#partners/studios' ],
+	[ 'Community|Work together › Tiles', [ 2, 'k' ], 'Each spring' ],
+	[ 'Community|Work together › Tiles', [ 2, 't' ], 'Meet students' ],
+	[ 'Community|Work together › Tiles', [ 2, 'd' ], 'Host a table at the spring career fair. Nonprofit and public-sector rates are available.' ],
+	[ 'Community|Work together › Tiles', [ 3, 't' ], 'Start a conversation' ],
+	[ 'Community|Work together › Tiles', [ 3, 'action' ], 'Other' ],
+	[ 'Community|Work together › Tiles', [ 3, 'tone' ], 'dark' ],
+	[ 'Community|Partners › Heading', [], 'Organizations we work with' ],
+	[ 'Community|Recent work › Heading', [], 'Recent work' ],
+] );
+check( 'community: the Host an intern tile opens the Contact form (no href), and the Bring a project tile has no tone', ! array_key_exists( 'href', $ci_copy_def['Community|Work together › Tiles'][0] ?? [ 'href' => 1 ] ) && ! array_key_exists( 'tone', $ci_copy_def['Community|Work together › Tiles'][1] ?? [ 'tone' => 1 ] ) );
+check( 'community: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Nonprofits and public organizations in Champaign-Urbana and Champaign County can host a design student as an intern or work with a class on a local need. Tell us what your organization needs, and we’ll help you find what fits.' ) && false === strpos( $ciPagesSrc, 'working with students on real community needs' ) );
+$ci_copy_expect( 'alumni', [
+	[ 'Alumni|Intro', [], 'Stay connected to the School of Art & Design and help current students start their careers. Start by telling us where you are now.' ],
+	[ 'Alumni|Stay in touch › Heading', [], 'Tell us where you are' ],
+	[ 'Alumni|Stay in touch › Text', [], 'Changed jobs, started a studio or moved cities? We’d like to hear. Your updates help students see where an Illinois design degree can lead.' ],
+	[ 'Alumni|Ways to help › Heading', [], 'Ways to help' ],
+	[ 'Alumni|Ways to help › Tiles', [ 0, 'd' ], 'Answer questions, look at student work and talk about your own career path.' ],
+	[ 'Alumni|Ways to help › Tiles', [ 1, 'd' ], 'Join a portfolio review and give students feedback before the career fair, in person or on Zoom.' ],
+	[ 'Alumni|Where they are now › Heading', [], 'Where alumni are now' ],
+	[ 'Alumni|Come back › Heading', [], 'Alumni events' ],
+] );
+$ciAlumniSecs = array_values( array_filter( array_column( json_decode( (string) file_get_contents( "$theme/site-text.json" ), true )['sections'], 0 ), function ( $id ) { return 0 === strpos( $id, 'alumni.' ); } ) );
+check( 'alumni: new pages get the sections in the new order (head, touch, help, now, events)', [ 'alumni.head', 'alumni.touch', 'alumni.help', 'alumni.now', 'alumni.events' ] === $ciAlumniSecs );
+check( 'alumni: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Stay connected to the School of Art & Design and help current students start their careers. Start by telling us where you are now.' ) && false === strpos( $ciPagesSrc, 'help the next class of designers find their way in' ) );
+$ci_copy_expect( 'contact', [
+	[ 'Contact|Page label', [], 'For partners and alumni' ],
+	[ 'Contact|Intro', [], 'Tell us what you’re looking for. Industry Relations replies within three business days.' ],
+	[ 'Contact|For faculty › Label', [], 'For faculty' ],
+	[ 'Contact|For faculty › Heading', [], 'This form is for partners and alumni' ],
+	[ 'Contact|For faculty › Text', [], 'Email Industry Relations at jhartz4@illinois.edu, or submit an event from your account.' ],
+	[ 'Contact|For students › Heading', [], 'This form is for partners and alumni' ],
+	[ 'Contact|For students › Text', [], 'Book a career advising appointment for help with your resume, portfolio, internship credit, job search or an offer.' ],
+	[ 'Contact|Write to us › Heading', [], 'Write to us' ],
+	[ 'Contact|Write to us › Text', [], 'For employers, community partners and alumni.' ],
+	[ 'Contact|Meeting › Heading', [], 'Book a meeting' ],
+	[ 'Contact|Meeting › Text', [], 'Prefer to talk? Book a meeting with Joey Hartz in Industry Relations about recruiting, sponsored projects, internships, the career fair, giving or mentoring.' ],
+	[ 'Contact|Meeting › Notes hint', [], 'Add a role, a project idea or links if you have them.' ],
+	[ 'Contact|Meeting sent › Heading', [], 'Request sent' ],
+	[ 'Contact|Meeting sent › What happens next', [], 'You’ll get a calendar invite by email when it’s confirmed, usually within one business day.' ],
+] );
+check( 'contact: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Tell us what you’re looking for. Industry Relations replies within three business days.' ) && false === strpos( $ciPagesSrc, 'follows up within three business days' ) );
+$ciSentH = preg_match( '~<h2>\' \+ T\(\'Contact\|Sent › Heading start\'.*?</h2>~u', (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/contact.js" ), $ciSentM ) ? $ciSentM[0] : '';
+check( 'contact: the sent heading reads "Thanks, <name>." with no italic accent (no <i> in a heading)', '' !== $ciSentH && false === stripos( $ciSentH, '<i>' ) && false === stripos( $ciSentH, '</i>' ) && false !== strpos( $ciSentH, "' ' + esc(A.S.sent.first) + '.</h2>" ) );
+$ci_copy_expect( 'messages', [
+	[ 'Messages|Saved jobs › Couldn’t save', [], 'Couldn’t save this role. Try again, and if it keeps happening, contact Industry Relations.' ],
+	[ 'Messages|Tracker › Couldn’t add', [], 'Couldn’t add this to your tracker. Try again, and if it keeps happening, contact Industry Relations.' ],
+	[ 'Messages|Event sign-up › Couldn’t sign up', [], 'Couldn’t sign you up. Try again, and if it keeps happening, contact Industry Relations.' ],
+	[ 'Messages|Event sign-up › Cancelled', [], 'Sign-up canceled.' ],
+	[ 'Messages|Forms › Try again', [], 'Try again. If it still doesn’t send, email jhartz4@illinois.edu.' ],
+	[ 'Messages|Advising › Pick a topic', [], 'Choose a topic to continue.' ],
+	[ 'Messages|Job feed › Couldn’t load', [], '<b>The job list couldn’t load.</b> Refresh the page, or try again in a few minutes.' ],
+	[ 'Messages|Job feed › Sample listings', [], '<b>These are sample listings.</b> The live job list couldn’t load. Refresh the page to try again.' ],
+	[ 'Messages|Job feed › Live', [], '{count} open roles{new} · updated every weekday' ],
+	[ 'Messages|Copy › Selected', [], 'Selected. Press Ctrl+C (or Command+C on a Mac) to copy.' ],
+	[ 'Messages|Saved jobs › Removed', [], 'Removed from saved roles.' ],
+	[ 'Not found|Text', [], 'We couldn’t find that page. It may have moved. Try one of these instead.' ],
+	[ 'Not found|Button 3', [], 'Go to the home page' ],
+] );
+$ciAdvisingSrc = (string) file_get_contents( "$core/advising.php" );
+check( 'messages: the advising topic error is "Choose a topic to continue."', false !== strpos( $ciAdvisingSrc, "\$errs['topic'] = 'Choose a topic to continue.';" ) && false === strpos( $ciAdvisingSrc, "'Pick a topic.'" ) );
 // each page's copy expectations are described on the checks page (docs/review-standards.md: a new check gets its paragraph), named there as `$ci_copy_expect( '<page>', … )`
 $ciCopyDoc = (string) file_get_contents( "$ROOT/docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx" );
 preg_match_all( "/^\\\$ci_copy_expect\\( '([a-z-]+)'/m", (string) file_get_contents( __FILE__ ), $ciCopyCalls );

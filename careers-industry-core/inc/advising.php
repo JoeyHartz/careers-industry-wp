@@ -1405,7 +1405,7 @@ add_action(
 		$errs['email'] = 'Use your @illinois.edu email.';
 			}
 			if ( ! in_array( (string) $q->get_param( 'topic' ), cic_adv_topics( $type ), true ) ) {
-		$errs['topic'] = 'Pick a topic.';
+		$errs['topic'] = 'Choose a topic to continue.';
 			}
 			$fmts = wp_list_pluck( cic_adv_formats(), 'key' );
 			if ( ! in_array( (string) $q->get_param( 'format' ), $fmts, true ) ) {

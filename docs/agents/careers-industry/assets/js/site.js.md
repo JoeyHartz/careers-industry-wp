@@ -403,7 +403,7 @@ Says "Copied." with the email address, once it is copied.
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.selectText`
 - Page: `/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-selectText` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs.mdx`)
 
-Selects the text of an element and says "Selected. Press Ctrl+C to copy."
+Selects the text of an element and says "Selected. Press Ctrl+C (or Command+C on a Mac) to copy."
 
 - Calls:
   - `careers-industry/assets/js/site.js#window.CI_SITE.toast`
@@ -794,7 +794,7 @@ Says whether a role's apply-by date is two weeks away or less.
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.pageHead`
 - Page: `/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-pageHead` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/site/drawing-helpers.mdx`)
 
-Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title, the lede and, when there is one, a second lede paragraph.
+Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title, the lede, a second lede paragraph when there is one, and anything else the section adds under them, such as Community's button.
 
 - Calls:
   - `careers-industry/assets/js/site.js#window.CI_SITE.esc`
@@ -807,6 +807,8 @@ Draws a page's heading area: the breadcrumb, the eyebrow with the page's number 
   - global `SEC_N`
 - Sends:
   - output `section.wrap.phead`: returned HTML
+- Assumes:
+  - `after` is trusted HTML, drawn unescaped after the ledes: the section file builds it from its own code and wording (only community.js passes one, its "Start a conversation" button). Missing or empty, it draws nothing.
 
 ## `window.CI_SITE.split`
 
@@ -2994,7 +2996,7 @@ Marks every piece of wording inside a list or object for editing, and leaves cod
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.fill`
 - Page: `/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-fill` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/site/site-text.mdx`)
 
-Fills `{name}` placeholders in a message, like `{count}` in `Live feed. {count} open positions`.
+Fills `{name}` placeholders in a message, like `{count}` in `{count} open roles{new}`.
 
 - Called by:
   - `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
@@ -3021,14 +3023,14 @@ Says whether a piece of wording may hold HTML: when its default has a tag, or it
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.plain`
 - Page: `/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-plain` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/site/site-text.mdx`)
 
-Makes edited wording plain text: a line break becomes a space, then `<` and `>` become `&lt;` and `&gt;`, so it can't add a tag.
+Makes edited wording plain text: a line break becomes a space, bold and italic tags are taken off their words, then `<` and `>` become `&lt;` and `&gt;`, so it can't add a tag.
 
 - Called by:
   - `careers-industry/assets/js/site.js#window.CI_SITE.T`
   - `careers-industry/assets/js/site.js#window.CI_SITE.TR`
   - `careers-industry/assets/js/site.js#window.CI_SITE.plainDeep`
 - Assumes:
-  - PURE. Turns each `<br>` (with the spaces around it) into one space, then turns `<` and `>` into entities; anything not a string is handed back as it is.
+  - PURE. Turns each `<br>` (with the spaces around it) into one space, removes `<b>`, `<strong>`, `<i>` and `<em>` and their closing tags (any capitals, no attributes) keeping their words, then turns `<` and `>` into entities; anything not a string is handed back as it is.
 
 ## `window.CI_SITE.plainDeep`
 

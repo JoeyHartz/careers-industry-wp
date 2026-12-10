@@ -14,7 +14,7 @@ import Step from '../../../../../components/Step.astro';
 
 When a wording default changes, pages that saved the old default keep showing it. The theme's one-time [copy migration](/codebase/careers-industry/inc/copy-migration-php/) moves that saved wording to the new default, and it needs a map of what changed. This tool writes that map, [`careers-industry/inc/copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/).
 
-It compares two lists of defaults: the ones kept in [`tools/data/site-text-before-copy-2026-12.json`](/codebase/checking-and-shipping/tools/data/site-text-before-copy-2026-12/), from before the copy revision, and the ones in [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) now. Every key whose default differs gets its `old` and `new` default. The map also says whether it is the final one, the release's: a site runs only a map marked `"final": true`. With `--check`, it writes nothing and fails if the saved map differs from what it would write.
+It compares two lists of defaults: the ones kept in [`tools/data/site-text-before-copy-2026-12.json`](/codebase/checking-and-shipping/tools/data/site-text-before-copy-2026-12/), from before the copy revision, and the ones in [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) now. Every key whose default differs gets its `old` and `new` default, and the pieces of text that changed, paired old to new (a list of tiles by each tile's headline, anything else by place). The map also says whether it is the final one, the release's: a site runs only a map marked `"final": true`. With `--check`, it writes nothing and fails if the saved map differs from what it would write.
 
 Run it from the top of the <Term k="repository">repository</Term>, after `node tools/site-text.js`: `node tools/copy-migration.js`, or `npm run copy-map`.
 
@@ -30,7 +30,7 @@ Run it from the top of the <Term k="repository">repository</Term>, after `node t
 
 ## What runs when the file loads
 
-It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and keeps the paths of the three files and of the theme's `copy-migration.php`, the map's version, `2026-12`, `FINAL`, read from the constant `CI_COPY_FINAL` in `copy-migration.php` (`false` today: Phase 6 of the copy revision sets it to `true` before it builds the release's map, so the partial maps of the phases before never run on a site; the tool stops with exit code 1 when it can't find the constant), and `MIN`, 20, the shortest old string it will list for converted pages. It keeps `STEP_MATCH`, empty today: for a list of guide steps without `k`, what became of an old step that was renamed while the list changed length, or removed (`'Old name': 'New name'`, or `null` for a step removed on purpose). It sets up eight small functions, then calls [`build`](#fn-build). When `build` throws (a step it can't pair), it prints the message and stops with <Term k="exit-code">exit code</Term> 1, writing nothing. It then reads `CI_COPY_VERSION` in `careers-industry/inc/copy-migration.php`, the version a migrated site compares instead of reading the map; when it isn't the map's version, it says so and stops with exit code 1, with or without `--check`.
+It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and keeps the paths of the three files and of the theme's `copy-migration.php`, the map's version, `2026-12`, `FINAL`, read from the constant `CI_COPY_FINAL` in `copy-migration.php` (`false` today: Phase 6 of the copy revision sets it to `true` before it builds the release's map, so the partial maps of the phases before never run on a site; the tool stops with exit code 1 when it can't find the constant), and `MIN`, 20, the shortest old string it will list for converted pages. It keeps `STEP_MATCH`, empty today: for a list of guide steps without `k`, what became of an old step that was renamed while the list changed length, or removed (`'Old name': 'New name'`, or `null` for a step removed on purpose). It sets up nine small functions, then calls [`build`](#fn-build). When `build` throws (a step it can't pair), it prints the message and stops with <Term k="exit-code">exit code</Term> 1, writing nothing. It then reads `CI_COPY_VERSION` in `careers-industry/inc/copy-migration.php`, the version a migrated site compares instead of reading the map; when it isn't the map's version, it says so and stops with exit code 1, with or without `--check`.
 
 - With `--check`, it reads the saved map (empty text when there is none) and compares it with what `build` made. If they differ, it prints `careers-industry/inc/copy-migration.json is out of date: run node tools/copy-migration.js (npm run copy-map)` and stops with exit code 1. Otherwise it prints `copy-migration.json is current`.
 - Without it, it writes the map and prints how many changed defaults it holds.
@@ -73,8 +73,45 @@ It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and kee
 **Related.** Called by [`build`](#fn-build).
 </Function>
 
-<Function file="tools/copy-migration.js" name="changed" hash="2966928960">
-<Summary>Lists the pieces of text that differ between an old default and a new one, compared place by place.</Summary>
+<Function file="tools/copy-migration.js" name="byHeadline" hash="771b0a0e56">
+<Summary>Pairs two lists of tiles by headline: for each old tile, the place of the new tile with the same `t`. Lists that aren't tiles, or that have one headline twice, get `null`, and [`changed`](#fn-changed) pairs them by place.</Summary>
+
+**When it runs.** In [`changed`](#fn-changed), for every pair of lists it compares.
+
+**What goes in / what comes out.** The old list and the new one. It hands back one place per old item (`-1` when no new tile has its headline), or `null`.
+
+<Walkthrough file="tools/copy-migration.js" name="byHeadline">
+  <Step lines="1">The function.</Step>
+  <Step lines="2">[`ts`](#fn-byHeadline-ts): a list's headlines, or `null` when it isn't a list of tiles.</Step>
+  <Step lines="3">The headlines of both lists.</Step>
+  <Step lines="4">Either list isn't tiles, or has a headline twice: `null`, so the lists pair by place.</Step>
+  <Step lines="5">For each old headline, its place in the new list; `indexOf` gives `-1` for a headline that is gone, and that tile pairs with nothing.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The tiles of `Community|Work together › Tiles` were reordered in phase 5 (Host an intern moved first). Paired by place, the old intern text would be replaced on a converted page with the new studio text, and the tiles' descriptions and link labels would swap. `dev/checks.php` checks the Community pairs go by headline. Lists of plain values or of rows (lists) never pair this way, and guide steps without a `t` keep their own pairing ([`pairSteps`](#fn-pairSteps)).
+
+**Related.** Calls [`ts`](#fn-byHeadline-ts). Called by [`changed`](#fn-changed).
+</Function>
+
+<Function file="tools/copy-migration.js" name="byHeadline.ts" hash="9e2f46f348">
+<Summary>A list's headlines, when every item is an <Term k="object">object</Term> with a text `t`; otherwise `null`.</Summary>
+
+**When it runs.** In [`byHeadline`](#fn-byHeadline), once for each list.
+
+**What goes in / what comes out.** A list. It hands back the list of `t` values, or `null` for an empty list or one with any item that isn't a tile.
+
+<Walkthrough file="tools/copy-migration.js" name="byHeadline.ts">
+  <Step lines="1">The list has items, and each is an object (not a list) whose `t` is text: its `t` values. Anything else: `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** A looser test would pair lists that only some tiles head; a mixed list pairs by place.
+
+**Related.** Called by [`byHeadline`](#fn-byHeadline).
+</Function>
+
+<Function file="tools/copy-migration.js" name="changed" hash="ba74af7750">
+<Summary>Lists the pieces of text that differ between an old default and a new one: compared place by place, except that two lists of tiles pair their tiles by headline.</Summary>
 
 **When it runs.** In [`build`](#fn-build), for each key whose default changed.
 
@@ -83,14 +120,16 @@ It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and kee
 <Walkthrough file="tools/copy-migration.js" name="changed">
   <Step lines="1">The function.</Step>
   <Step lines="2">Two pieces of text that differ make a pair.</Step>
-  <Step lines="3">Two lists: each item against the item at the same place, while the new list has one.</Step>
-  <Step lines="4">Two objects: each value against the value under the same key, when the new object has it.</Step>
-  <Step lines="5-6">Hands back the list, and the end of the function. Values of different kinds (text in one, a list in the other) make no pair.</Step>
+  <Step lines="3-4">Two lists: [`byHeadline`](#fn-byHeadline) pairs them by headline when both are lists of tiles, each headline once.</Step>
+  <Step lines="5">Each old item against its new item: the tile with the same headline, or else the item at the same place. An old tile whose headline is gone, or a place past the end of the new list, pairs with nothing.</Step>
+  <Step lines="6">The end of the lists' branch.</Step>
+  <Step lines="7">Two objects: each value against the value under the same key, when the new object has it.</Step>
+  <Step lines="8-9">Hands back the list, and the end of the function. Values of different kinds (text in one, a list in the other) make no pair.</Step>
 </Walkthrough>
 
-**If you changed this.** A pair here becomes a find-and-replace on converted pages, after [`build`](#fn-build)'s filter. Comparing by place means a step added in the middle of a list pairs the wrong items; the uniqueness filter then drops most of them. (Guide steps themselves are paired by [`pairSteps`](#fn-pairSteps).)
+**If you changed this.** A pair here becomes a find-and-replace on converted pages, after [`build`](#fn-build)'s filter. A list of tiles that was reordered pairs by headline, so each tile keeps its own wording; other lists compare by place, so a row added in the middle pairs the wrong items, and the uniqueness filter then drops most of them. (Guide steps themselves are paired by [`pairSteps`](#fn-pairSteps).)
 
-**Related.** Called by [`build`](#fn-build).
+**Related.** Calls [`byHeadline`](#fn-byHeadline). Called by [`build`](#fn-build).
 </Function>
 
 <Function file="tools/copy-migration.js" name="isStep" hash="50385b2d87">

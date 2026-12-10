@@ -21,7 +21,7 @@ test('a student gets no inquiry form and can’t book a meeting', async ({ page 
   const errs = watchErrors(page);
   await login(page, 'student');
   await page.goto('/contact/');
-  await expect(page.getByText('Inquiries are for partners and alumni')).toBeVisible();
+  await expect(page.getByText('This form is for partners and alumni')).toBeVisible();
   await expect(page.locator('#inq')).toHaveCount(0);
   await expect(page.locator('#bk-times')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Book a meeting' })).toHaveCount(0); // the meeting section draws nothing
@@ -47,7 +47,7 @@ test('faculty get neither the inquiry form, meetings nor career advising', async
     expect((await post(page, n, 'advising/request', { ts: adv.ts, name: 'Fay Culty', email: 'faculty2@illinois.edu', topic: adv.d.topics[0], format: 'in-person' })).status()).toBe(403);
   }
   await page.goto('/contact/');
-  await expect(page.getByText('Inquiries are for partners and alumni')).toBeVisible();
+  await expect(page.getByText('This form is for partners and alumni')).toBeVisible();
   await expect(page.locator('#inq')).toHaveCount(0);
   await expect(page.locator('#bk-times')).toHaveCount(0);
   const nonce = await nonceFor(page);

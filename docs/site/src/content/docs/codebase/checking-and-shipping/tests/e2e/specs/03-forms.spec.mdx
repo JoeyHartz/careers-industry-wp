@@ -1,6 +1,6 @@
 ---
 title: 03-forms.spec.js
-description: The public forms spec. An inquiry from the Contact page reaches Industry Relations, an advising request is held until the adviser confirms it from their email, and a made-up confirm link is refused.
+description: The public forms spec. An inquiry from the Contact page reaches Industry Relations, the Community page's button opens the form on Other, an advising request is held until the adviser confirms it from their email, and a made-up confirm link is refused.
 source: tests/e2e/specs/03-forms.spec.js
 ---
 
@@ -9,7 +9,7 @@ import Code from '../../../../../../../components/Code.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> fills in the site's two public <Term k="form">forms</Term> the way a visitor does, in a real <Term k="browser">browser</Term>, and follows each one to the <Term k="email">email</Term> it sends. Its three <Term k="end-to-end-test">end-to-end tests</Term> run through the theme's <Term k="javascript">JavaScript</Term>, the plugin's <Term k="rest-api">REST API</Term> routes and the signed links in the emails.
+This <Term k="file">file</Term> fills in the site's two public <Term k="form">forms</Term> the way a visitor does, in a real <Term k="browser">browser</Term>, and follows each one to the <Term k="email">email</Term> it sends. Its four <Term k="end-to-end-test">end-to-end tests</Term> run through the theme's <Term k="javascript">JavaScript</Term>, the plugin's <Term k="rest-api">REST API</Term> routes and the signed links in the emails.
 
 All its code is inside the tests, which are <Term k="function">functions</Term> with no name, so the source index lists no functions here. This page walks through the tests.
 
@@ -35,6 +35,14 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 4. The page must thank the sender by name: the heading in `#view .done` contains "Pat".
 5. An email whose subject is "Inquiry: Recruiting from Pat Partner" must arrive, holding the message. That subject comes from the inquiry email's wording, `Inquiry: {topic} from {name}`, and goes to the addresses [`cic_inquiry_recipients`](/codebase/careers-industry-core/inc/contact/#fn-cic_inquiry_recipients) lists.
 6. No script error happened.
+
+### Community's "Start a conversation" opens the Contact form with "Other" chosen
+
+1. It starts watching for script errors and opens `/community/`.
+2. The page heading must hold exactly one main button, `.phead-btns button.btn.hot` with `data-action="inquire"`, whose `data-interest` is "Other" and whose text has "Start a conversation". [`community.js`](/codebase/careers-industry/assets/js/sections/community/) draws it under the intro, through [`pageHead`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-pageHead)'s `after`.
+3. It clicks the button. `site.js` goes to the Contact page with the topic, so the address must end `/contact/?interest=Other`.
+4. In the form `#inq`, the "Other" topic chip must be pressed (`aria-pressed="true"`), and it must be the only one.
+5. No script error happened.
 
 ### An advising request is held, then confirmed from the adviser's email
 

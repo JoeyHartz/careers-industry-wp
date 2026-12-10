@@ -2088,6 +2088,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry/inc/convert-admin.php#ci_conv_before_get` (lifted and run against a stand-in `$wpdb` (Q32))
 - `dev/checks.php`: `careers-industry/inc/convert-admin.php#ci_conv_before_posts` (lifted and run against a stand-in `$wpdb` (Q32))
 - `dev/checks.php`: `careers-industry/inc/convert-admin.php#ci_conv_before_put` (lifted and run against a stand-in `$wpdb` (Q32))
+- `dev/checks.php`: `careers-industry/inc/convert-sections.php#ci_conv_community_head_btn` (the `converting: Community's head button` checks)
 - `dev/checks.php`: `careers-industry/inc/convert-sections.php#ci_conv_pathways_admit` (the `converting: Pathways' "Considering Illinois design?"` checks)
 - `dev/checks.php`: `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks` (the `copy migration` checks)
 - `dev/checks.php`: `careers-industry/inc/copy-migration.php#ci_copy_migrate_option` (the `copy migration` checks)

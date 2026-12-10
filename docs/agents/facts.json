@@ -77733,7 +77733,7 @@
    "file": "careers-industry/assets/js/sections/contact.js",
    "name": "inquiry",
    "page": "/codebase/careers-industry/assets/js/sections/contact/#fn-inquiry",
-   "pageHash": "1b0662d638",
+   "pageHash": "d5a7ac2735",
    "summary": "Draws the inquiry area: a note for faculty or students, who can't send inquiries, the thank-you after sending, or the form itself.",
    "hasFacts": true,
    "triggers": [
@@ -77818,7 +77818,7 @@
    "file": "careers-industry/assets/js/sections/contact.js",
    "name": "meetBody",
    "page": "/codebase/careers-industry/assets/js/sections/contact/#fn-meetBody",
-   "pageHash": "b13ea3d4ea",
+   "pageHash": "c91314c3fd",
    "summary": "Decides what the meeting section shows: the booker for a signed-in partner or alum, \"done\" once they have asked for a time, a sign-in box for anyone signed out, or nothing.",
    "hasFacts": true,
    "triggers": [
@@ -77871,8 +77871,8 @@
    "file": "careers-industry/assets/js/sections/contact.js",
    "name": "meetDone",
    "page": "/codebase/careers-industry/assets/js/sections/contact/#fn-meetDone",
-   "pageHash": "8b79875fa0",
-   "summary": "Draws \"Request sent.\" after a partner or alum asks for a meeting: the time held for them, that it isn't confirmed yet, and a link to their account.",
+   "pageHash": "382a7414b1",
+   "summary": "Draws \"Request sent\" after a partner or alum asks for a meeting: the time held for them, that it isn't confirmed yet, and a link to their account.",
    "hasFacts": true,
    "triggers": [
     {
@@ -84139,7 +84139,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "cf23a7d867",
+   "pageHash": "70496f0155",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -86691,7 +86691,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.evSignupClick",
    "page": "/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-evSignupClick",
-   "pageHash": "d2d6776127",
+   "pageHash": "54ae7af2ec",
    "summary": "Signs the person up for an Event, or cancels their sign-up after asking, and updates every button for that Event on the page.",
    "hasFacts": true,
    "triggers": [
@@ -86807,7 +86807,7 @@
    "name": "window.CI_SITE.fill",
    "page": "/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-fill",
    "pageHash": "26a0c1a818",
-   "summary": "Fills `{name}` placeholders in a message, like `{count}` in `Live feed. {count} open positions`.",
+   "summary": "Fills `{name}` placeholders in a message, like `{count}` in `{count} open roles{new}`.",
    "hasFacts": true,
    "assumes": [
     "PURE. A placeholder with no value stays as it is."
@@ -88012,8 +88012,8 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.pageHead",
    "page": "/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-pageHead",
-   "pageHash": "663aa97107",
-   "summary": "Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title, the lede and, when there is one, a second lede paragraph.",
+   "pageHash": "7dac817c90",
+   "summary": "Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title, the lede, a second lede paragraph when there is one, and anything else the section adds under them, such as Community's button.",
    "hasFacts": true,
    "calls": [
     "careers-industry/assets/js/site.js#window.CI_SITE.esc"
@@ -88044,6 +88044,9 @@
      "name": "section.wrap.phead",
      "note": "returned HTML"
     }
+   ],
+   "assumes": [
+    "`after` is trusted HTML, drawn unescaped after the ledes: the section file builds it from its own code and wording (only community.js passes one, its \"Start a conversation\" button). Missing or empty, it draws nothing."
    ]
   },
   "careers-industry/assets/js/site.js#window.CI_SITE.pageHtml": {
@@ -88208,11 +88211,11 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.plain",
    "page": "/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-plain",
-   "pageHash": "d5a724ad5a",
-   "summary": "Makes edited wording plain text: a line break becomes a space, then `<` and `>` become `&lt;` and `&gt;`, so it can't add a tag.",
+   "pageHash": "7844b4e86e",
+   "summary": "Makes edited wording plain text: a line break becomes a space, bold and italic tags are taken off their words, then `<` and `>` become `&lt;` and `&gt;`, so it can't add a tag.",
    "hasFacts": true,
    "assumes": [
-    "PURE. Turns each `<br>` (with the spaces around it) into one space, then turns `<` and `>` into entities; anything not a string is handed back as it is."
+    "PURE. Turns each `<br>` (with the spaces around it) into one space, removes `<b>`, `<strong>`, `<i>` and `<em>` and their closing tags (any capitals, no attributes) keeping their words, then turns `<` and `>` into entities; anything not a string is handed back as it is."
    ],
    "calledBy": [
     "careers-industry/assets/js/site.js#window.CI_SITE.T",
@@ -88520,7 +88523,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderFeedStatus",
    "page": "/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderFeedStatus",
-   "pageHash": "dedab6297f",
+   "pageHash": "25c6016730",
    "summary": "Writes the job board's status line: loading, live with counts, couldn't load, or sample listings.",
    "hasFacts": true,
    "calls": [
@@ -89292,8 +89295,8 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.selectText",
    "page": "/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-selectText",
-   "pageHash": "26283aa5a0",
-   "summary": "Selects the text of an element and says \"Selected. Press Ctrl+C to copy.\"",
+   "pageHash": "d659692408",
+   "summary": "Selects the text of an element and says \"Selected. Press Ctrl+C (or Command+C on a Mac) to copy.\"",
    "hasFacts": true,
    "calls": [
     "careers-industry/assets/js/site.js#window.CI_SITE.toast",
@@ -89765,7 +89768,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.syncSaved",
    "page": "/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-syncSaved",
-   "pageHash": "abbc8094ba",
+   "pageHash": "37c153e776",
    "summary": "Sends the saved roles to the signed-in person's account, and marks the list as the account's once it is saved.",
    "hasFacts": true,
    "triggers": [
@@ -90051,7 +90054,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.trackJob",
    "page": "/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-trackJob",
-   "pageHash": "0f7bc660a2",
+   "pageHash": "bf8ff4f0fb",
    "summary": "Adds a role to the signed-in person's application tracker as \"applied\", unless it is there already; either way the button becomes a link to it.",
    "hasFacts": true,
    "triggers": [
@@ -90593,7 +90596,7 @@
    "file": "careers-industry/inc/blocks.php",
    "name": "ci_render_page_area",
    "page": "/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area",
-   "pageHash": "3777639fe7",
+   "pageHash": "f8f7653728",
    "summary": "Draws the main area of every page: it works out what kind of page was asked for and hands it to the right code, or draws it itself.",
    "hasFacts": true,
    "triggers": [
@@ -91715,16 +91718,40 @@
    ],
    "calledBy": [
     "careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators",
+    "careers-industry/inc/convert-sections.php#ci_conv_community_head_btn",
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
     "careers-industry/inc/convert-sections.php#ci_conv_pathways_admit",
     "careers-industry/inc/expo-pages.php#ci_page_blocks_for"
+   ]
+  },
+  "careers-industry/inc/convert-sections.php#ci_conv_community_head_btn": {
+   "file": "careers-industry/inc/convert-sections.php",
+   "name": "ci_conv_community_head_btn",
+   "page": "/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_community_head_btn",
+   "pageHash": "d16e27a570",
+   "summary": "Writes the Community page's \"Start a conversation\" button as blocks, for the bottom of its converted page heading: one main button to the Contact page on the topic \"Other\". With an empty label, nothing.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `converting: Community's head button` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry/inc/convert.php#ci_conv_inquire",
+    "careers-industry/inc/convert-sections.php#ci_conv_btns"
+   ],
+   "assumes": [
+    "`$w` is the converter's wording reader: `$w( key, 'html' )` gives safe HTML.",
+    "An empty `Community|Intro › Button` gives `''`, so no button, as community.js draws none."
    ]
   },
   "careers-industry/inc/convert-sections.php#ci_conv_generators_list": {
    "file": "careers-industry/inc/convert-sections.php",
    "name": "ci_conv_generators_list",
    "page": "/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list",
-   "pageHash": "785d57180c",
+   "pageHash": "fe4c117a6f",
    "summary": "Builds the full list of generators: this file's own, then the ones for sections with a live part and for drawn sections.",
    "hasFacts": true,
    "calls": [
@@ -92206,8 +92233,8 @@
    "file": "careers-industry/inc/convert.php",
    "name": "ci_conv_head",
    "page": "/codebase/careers-industry/inc/convert/#fn-ci_conv_head",
-   "pageHash": "adc0a33b8d",
-   "summary": "Writes a page's heading: the breadcrumbs, an eyebrow like \"02 — For students\", the page's title, its intro and, when there is one, a second intro paragraph.",
+   "pageHash": "046714e2a6",
+   "summary": "Writes a page's heading: the breadcrumbs, an eyebrow like \"02 — For students\", the page's title, its intro, a second intro paragraph when there is one, and any blocks the page adds under them, such as Community's button.",
    "hasFacts": true,
    "calls": [
     "careers-industry/inc/convert.php#ci_b_group",
@@ -92215,7 +92242,8 @@
     "careers-industry/inc/convert.php#ci_conv_e"
    ],
    "assumes": [
-    "PURE. `$aud` and `$lede` are safe HTML; `$num` is escaped. The title is WordPress's post-title block, so it shows the page's own title."
+    "PURE. `$aud` and `$lede` are safe HTML; `$num` is escaped. The title is WordPress's post-title block, so it shows the page's own title.",
+    "`$after` is trusted block markup, added unescaped after the ledes: the caller builds it (only Community's head, from `ci_conv_community_head_btn`). Empty, it adds nothing."
    ],
    "calledBy": [
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
@@ -92243,6 +92271,7 @@
     "The topic is URL-encoded with `rawurlencode` and added as `interest`; an empty topic gives the Contact page's plain address."
    ],
    "calledBy": [
+    "careers-industry/inc/convert-sections.php#ci_conv_community_head_btn",
     "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
     "careers-industry/inc/convert-sections.php#ci_conv_tiles"
    ]
@@ -94140,7 +94169,7 @@
    "file": "careers-industry/inc/pages.php",
    "name": "ci_page_defs",
    "page": "/codebase/careers-industry/inc/pages/#fn-ci_page_defs",
-   "pageHash": "7c0ff87116",
+   "pageHash": "86de7a70d3",
    "summary": "The list of every page the site needs, by view: its title, a short summary, the last part of its address, the page it sits under, and whether it starts as ordinary blocks.",
    "hasFacts": true,
    "triggers": [
@@ -96173,7 +96202,8 @@
    "summary": "Turns wording into plain text: a line break becomes a space, then it removes every tag, including tags hidden as HTML entities, and drops any `<` or `>` left.",
    "hasFacts": true,
    "assumes": [
-    "PURE. Turns each `<br>` (with the spaces around it) into one space, removes `script` and `style` elements with their contents, then decodes entities and strips tags up to five times, then deletes every `<` and `>`: plain wording can never hold an angle bracket, and its entities are stored decoded."
+    "PURE. Turns each `<br>` (with the spaces around it) into one space, removes `script` and `style` elements with their contents, then decodes entities and strips tags up to five times, then deletes every `<` and `>`: plain wording can never hold an angle bracket, and its entities are stored decoded.",
+    "Gives the same words as `plain()` in `site.js` for `<br>` and the inline tags `<b>`, `<strong>`, `<i>`, `<em>`: `<b>Live.</b> 5 open roles` becomes `Live. 5 open roles`."
    ],
    "calledBy": [
     "careers-industry/inc/site-text.php#ci_text_clean"
@@ -98545,7 +98575,7 @@
    "file": "dev/wp_shim.php",
    "name": "add_query_arg",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-add_query_arg",
-   "pageHash": "05e14766b9",
+   "pageHash": "2f8b25f9e9",
    "summary": "Stands in for WordPress's `add_query_arg`: it adds `?name=value` settings to the end of an address.",
    "hasFacts": true
   },
@@ -113247,15 +113277,51 @@
     "The map's `final` is read from `CI_COPY_FINAL` in `copy-migration.php` (false until Phase 6 of the copy revision); the site runs only a final map."
    ]
   },
+  "tools/copy-migration.js#byHeadline": {
+   "file": "tools/copy-migration.js",
+   "name": "byHeadline",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-byHeadline",
+   "pageHash": "771b0a0e56",
+   "summary": "Pairs two lists of tiles by headline: for each old tile, the place of the new tile with the same `t`. Lists that aren't tiles, or that have one headline twice, get `null`, and `changed` pairs them by place.",
+   "hasFacts": true,
+   "calls": [
+    "tools/copy-migration.js#byHeadline.ts"
+   ],
+   "assumes": [
+    "PURE. Hands back `null` (pair by place) unless both lists are non-empty lists of objects with a text `t`, with no `t` twice on either side.",
+    "An old item whose `t` is not in the new list gets -1."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#changed"
+   ]
+  },
+  "tools/copy-migration.js#byHeadline.ts": {
+   "file": "tools/copy-migration.js",
+   "name": "byHeadline.ts",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-byHeadline-ts",
+   "pageHash": "9e2f46f348",
+   "summary": "A list's headlines, when every item is an object with a text `t`; otherwise `null`.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. An empty list, or one with any item that is not an object with a text `t`, gives `null`."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#byHeadline"
+   ]
+  },
   "tools/copy-migration.js#changed": {
    "file": "tools/copy-migration.js",
    "name": "changed",
    "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-changed",
-   "pageHash": "2966928960",
-   "summary": "Lists the pieces of text that differ between an old default and a new one, compared place by place.",
+   "pageHash": "ba74af7750",
+   "summary": "Lists the pieces of text that differ between an old default and a new one: compared place by place, except that two lists of tiles pair their tiles by headline.",
    "hasFacts": true,
+   "calls": [
+    "tools/copy-migration.js#byHeadline"
+   ],
    "assumes": [
-    "PURE. Compares lists by place and objects by key; values of different kinds make no pair."
+    "PURE. Compares lists by place and objects by key; values of different kinds make no pair.",
+    "Two lists whose items are all objects with a text `t`, each `t` once on both sides, pair by `t` (byHeadline); an old item whose `t` is gone pairs with nothing."
    ],
    "calledBy": [
     "tools/copy-migration.js#build"
@@ -115294,11 +115360,11 @@
   {
    "id": "conv-expect-null-branch-overridden",
    "unit": "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
-   "hash": "785d57180c",
+   "hash": "fe4c117a6f",
    "kind": "dead-code",
    "status": "open",
    "summary": "The `….expect` generator's `null` branch for Exhibitions and Portfolio reviews never runs: `convert-drawn.php` defines `exhibitions.expect` and `reviews.expect` too, and `array_merge` lets those replace these.",
-   "detail": "`ci_conv_generators_list` builds `$g[ $view . '.expect' ]` for all five Event Type pages, returning `null` (\"kept as a section\") for `exhibitions` and `reviews`. Its last line is `array_merge( $g, ci_conv_feature_generators(), ci_conv_drawn_generators() )`, and `ci_conv_drawn_generators` has its own `exhibitions.expect` and `reviews.expect` (1.30.0). With string keys the later array wins, so the two closures that return `null` are replaced, and the comment \"a projects gallery or the one-on-one box: kept as a section\" no longer describes what happens. The `if` can go.\n\nEvidence: careers-industry/inc/convert-sections.php:96-101, 305; careers-industry/inc/convert-drawn.php:209-240.",
+   "detail": "`ci_conv_generators_list` builds `$g[ $view . '.expect' ]` for all five Event Type pages, returning `null` (\"kept as a section\") for `exhibitions` and `reviews`. Its last line is `array_merge( $g, ci_conv_feature_generators(), ci_conv_drawn_generators() )`, and `ci_conv_drawn_generators` has its own `exhibitions.expect` and `reviews.expect` (1.30.0). With string keys the later array wins, so the two closures that return `null` are replaced, and the comment \"a projects gallery or the one-on-one box: kept as a section\" no longer describes what happens. The `if` can go.\n\nEvidence: careers-industry/inc/convert-sections.php:123-128, 332; careers-industry/inc/convert-drawn.php:209-240.",
    "found": "batch 5 (theme PHP)"
   },
   {
@@ -117624,7 +117690,7 @@
   {
    "id": "photo-hero-h2-gets-site-heading",
    "unit": "careers-industry/inc/blocks.php#ci_render_page_area",
-   "hash": "3777639fe7",
+   "hash": "f8f7653728",
    "kind": "question",
    "status": "open",
    "summary": "The comment in `ci_render_page_area` (and docs/editing.md) gives \"a photo hero's\" heading as an example of an H1 that replaces the site's page heading, but the theme's own Photo hero pattern uses an H2, so a page started from it gets the site's heading drawn above the hero.",
@@ -118494,7 +118560,7 @@
   {
    "id": "search-results-headed-archives",
    "unit": "careers-industry/inc/blocks.php#ci_render_page_area",
-   "hash": "3777639fe7",
+   "hash": "f8f7653728",
    "kind": "question",
    "status": "open",
    "summary": "A search results page (e.g. `/?s=resume`, drawn with `templates/index.html`) is headed \"Archives\": the list branch titles every non-home list with `get_the_archive_title()`, which has no case for search, so it returns WordPress's default \"Archives\".",
@@ -118974,7 +119040,7 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "cf23a7d867",
+   "hash": "70496f0155",
    "kind": "dead-code",
    "status": "fixed",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -119034,7 +119100,7 @@
   {
    "id": "site-track-job-already-there-leaves-button-off",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE.trackJob",
-   "hash": "0f7bc660a2",
+   "hash": "bf8ff4f0fb",
    "kind": "bug",
    "status": "fixed",
    "summary": "When the role is already in the tracker, trackJob shows a toast and returns, but never turns the Track application button back on. The button stays disabled until the page reloads.",
@@ -119064,7 +119130,7 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "cf23a7d867",
+   "hash": "70496f0155",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",

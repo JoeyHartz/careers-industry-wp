@@ -346,7 +346,7 @@
  },
  "window.CI_SITE.plain": {
   "assumes": [
-   "PURE. Turns each `<br>` (with the spaces around it) into one space, then turns `<` and `>` into entities; anything not a string is handed back as it is."
+   "PURE. Turns each `<br>` (with the spaces around it) into one space, removes `<b>`, `<strong>`, `<i>` and `<em>` and their closing tags (any capitals, no attributes) keeping their words, then turns `<` and `>` into entities; anything not a string is handed back as it is."
   ]
  },
  "window.CI_SITE.plainDeep": {
@@ -922,6 +922,9 @@
     "name": "section.wrap.phead",
     "note": "returned HTML"
    }
+  ],
+  "assumes": [
+   "`after` is trusted HTML, drawn unescaped after the ledes: the section file builds it from its own code and wording (only community.js passes one, its \"Start a conversation\" button). Missing or empty, it draws nothing."
   ]
  },
  "window.CI_SITE.split": {

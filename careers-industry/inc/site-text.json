@@ -302,6 +302,10 @@
    "Page heading"
   ],
   [
+   "alumni.touch",
+   "Stay in touch"
+  ],
+  [
    "alumni.help",
    "Ways to help"
   ],
@@ -312,10 +316,6 @@
   [
    "alumni.events",
    "Come back (events)"
-  ],
-  [
-   "alumni.touch",
-   "Stay in touch"
   ]
  ],
  "sectionKeys": {
@@ -617,7 +617,7 @@
    "d": [
     [
      1,
-     "Minutes",
+     "A few minutes",
      "Post a role.",
      "Share internships and full-time roles with ID and GD students and recent graduates.",
      "Post a position",
@@ -626,32 +626,32 @@
     [
      2,
      "A day",
-     "Table at a fair.",
-     "The FAA Spring Career & Internship Fair, or the Illinois Design Expo in Chicago.",
+     "Host a table at a fair.",
+     "The College of Fine & Applied Arts (FAA) Spring Career & Internship Fair on campus, or the Illinois Design Expo in Chicago.",
      "Request a table",
      "Career fair"
     ],
     [
      3,
      "A semester",
-     "Sponsor a studio.",
-     "Bring a real brief. Receive 10–16 researched concepts, a final presentation and a process book.",
+     "Sponsor a studio project.",
+     "Bring a brief to a semester-long studio course. Receive 10 to 16 researched concepts, a final presentation and a process book.",
      "Propose a project",
      "Sponsored studio project"
     ],
     [
      4,
      "A year",
-     "Studio Partner.",
-     "One sponsored project a year, priority fair placement and guest critique invitations.",
+     "Become a Studio Partner.",
+     "One sponsored studio project a year, first choice of fair tables, and invitations to critique student work.",
      "Discuss this level",
      "Sponsorship / giving"
     ],
     [
      5,
-     "Years",
-     "Program Partner.",
-     "Named scholarship or lab support, multi-year research collaboration and a dedicated industry liaison.",
+     "Several years",
+     "Become a Program Partner.",
+     "Fund a named scholarship or lab, collaborate on research over several years, and work with one contact in Industry Relations.",
      "Discuss this level",
      "Sponsorship / giving"
     ]
@@ -913,7 +913,7 @@
   },
   {
    "k": "Messages|Saved jobs › Couldn’t save",
-   "d": "Couldn’t save to your account. Try again."
+   "d": "Couldn’t save this role. Try again, and if it keeps happening, contact Industry Relations."
   },
   {
    "k": "Messages|Tracker › Already there",
@@ -929,11 +929,11 @@
   },
   {
    "k": "Messages|Tracker › Couldn’t add",
-   "d": "Couldn’t add it. Try again."
+   "d": "Couldn’t add this to your tracker. Try again, and if it keeps happening, contact Industry Relations."
   },
   {
    "k": "Messages|Event sign-up › Cancelled",
-   "d": "Sign-up cancelled."
+   "d": "Sign-up canceled."
   },
   {
    "k": "Messages|Event sign-up › Waitlist",
@@ -945,7 +945,7 @@
   },
   {
    "k": "Messages|Event sign-up › Couldn’t sign up",
-   "d": "Couldn’t sign you up. Try again."
+   "d": "Couldn’t sign you up. Try again, and if it keeps happening, contact Industry Relations."
   },
   {
    "k": "Text section|Button label",
@@ -1665,7 +1665,7 @@
     [
      "Supporter",
      "Annual gift",
-     "Supports student travel, materials, and exhibition costs.",
+     "Pays for student travel, materials and exhibition costs.",
      [
       "Recognition on this site",
       "Invitation to senior exhibitions",
@@ -1675,12 +1675,12 @@
     ],
     [
      "Studio Partner",
-     "Most common",
-     "An ongoing relationship with a studio course each year.",
+     "Annual",
+     "A sponsored studio project every year.",
      [
       "Everything in Supporter",
       "One sponsored studio project per year",
-      "Priority career fair placement",
+      "First choice of career fair tables",
       "Guest critique invitations"
      ],
      "or"
@@ -1688,7 +1688,7 @@
     [
      "Program Partner",
      "Multi-year",
-     "Deep, multi-year collaboration with a program.",
+     "A multi-year collaboration with Industrial Design or Graphic Design.",
      [
       "Everything in Studio Partner",
       "Named scholarship or lab support",
@@ -1712,15 +1712,15 @@
   },
   {
    "k": "Partner with us|Intro",
-   "d": "From a single job posting to a multi-year program partnership, there’s a way to engage at every scale."
+   "d": "Work with Industrial Design and Graphic Design students in the way that fits your time, from posting one role to a multi-year partnership."
   },
   {
    "k": "Partner with us|Every way in, by time › Heading",
-   "d": "Every way in, <i>by time</i>"
+   "d": "Ways to work with us"
   },
   {
    "k": "Partner with us|Every way in, by time › Help",
-   "d": "Scroll: each option stacks on the last, smallest commitment first."
+   "d": "Options are listed from the smallest time commitment to the largest."
   },
   {
    "k": "Partner with us|Sponsored studios › Partners provide, heading",
@@ -1744,17 +1744,17 @@
    "d": [
     "10–16 student concepts with research documentation",
     "Final presentation and process book",
-    "Early access to students for recruiting"
+    "Time with students before they go on the job market"
    ],
    "m": "One per line"
   },
   {
    "k": "Partner with us|Sponsored studios › Eyebrow (dates)",
-   "d": "Proposals due Apr 1 / Nov 1"
+   "d": "Proposals due Apr. 1 / Nov. 1"
   },
   {
    "k": "Partner with us|Sponsored studios › Heading",
-   "d": "Sponsored <i>studios</i>"
+   "d": "Sponsored studio projects"
   },
   {
    "k": "Partner with us|Partnership levels › Button",
@@ -1762,27 +1762,27 @@
   },
   {
    "k": "Partner with us|Partnership levels › Heading",
-   "d": "Partnership <i>levels</i>"
+   "d": "Partnership levels"
   },
   {
    "k": "Contact|Page label",
-   "d": "Everyone"
-  },
-  {
-   "k": "Contact|Intro",
-   "d": "Tell us what you’re looking for. Industry Relations follows up within three business days."
-  },
-  {
-   "k": "Contact|For faculty › Label",
    "d": "For partners and alumni"
   },
   {
+   "k": "Contact|Intro",
+   "d": "Tell us what you’re looking for. Industry Relations replies within three business days."
+  },
+  {
+   "k": "Contact|For faculty › Label",
+   "d": "For faculty"
+  },
+  {
    "k": "Contact|For faculty › Heading",
-   "d": "Inquiries are for partners and alumni"
+   "d": "This form is for partners and alumni"
   },
   {
    "k": "Contact|For faculty › Text",
-   "d": "Faculty: write to Industry Relations directly, or submit events from your account."
+   "d": "Email Industry Relations at jhartz4@illinois.edu, or submit an event from your account."
   },
   {
    "k": "Contact|For faculty › Button",
@@ -1794,11 +1794,11 @@
   },
   {
    "k": "Contact|For students › Heading",
-   "d": "Inquiries are for partners and alumni"
+   "d": "This form is for partners and alumni"
   },
   {
    "k": "Contact|For students › Text",
-   "d": "Students: book a one-on-one with Industry Relations & Careers for resumes, portfolios, internship credit, job searches and offers."
+   "d": "Book a career advising appointment for help with your resume, portfolio, internship credit, job search or an offer."
   },
   {
    "k": "Contact|For students › Button",
@@ -1818,11 +1818,11 @@
   },
   {
    "k": "Contact|Write to us › Heading",
-   "d": "Write <i>to us</i>"
+   "d": "Write to us"
   },
   {
    "k": "Contact|Write to us › Text",
-   "d": "Employer partners, community partners and alumni all start here."
+   "d": "For employers, community partners and alumni."
   },
   {
    "k": "Contact|Form › Interest question",
@@ -1846,7 +1846,7 @@
   },
   {
    "k": "Contact|Meeting › Notes hint",
-   "d": "A role, a project idea, or links are welcome."
+   "d": "Add a role, a project idea or links if you have them."
   },
   {
    "k": "Contact|Meeting › Button",
@@ -1874,7 +1874,7 @@
   },
   {
    "k": "Contact|Meeting sent › Heading",
-   "d": "Request <i>sent.</i>"
+   "d": "Request sent"
   },
   {
    "k": "Contact|Meeting sent › Not confirmed yet",
@@ -1882,15 +1882,15 @@
   },
   {
    "k": "Contact|Meeting sent › What happens next",
-   "d": "You’ll get a calendar invite by email once it is, usually within a business day."
+   "d": "You’ll get a calendar invite by email when it’s confirmed, usually within one business day."
   },
   {
    "k": "Contact|Meeting › Heading",
-   "d": "Book a <i>meeting</i>"
+   "d": "Book a meeting"
   },
   {
    "k": "Contact|Meeting › Text",
-   "d": "Rather talk it through? Book time with Industry Relations: recruiting, sponsored projects, the career fair, giving or mentoring."
+   "d": "Prefer to talk? Book a meeting with Joey Hartz in Industry Relations about recruiting, sponsored projects, internships, the career fair, giving or mentoring."
   },
   {
    "k": "Event pages|Workshops",
@@ -3960,7 +3960,7 @@
   },
   {
    "k": "Employers|Intro",
-   "d": "Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs."
+   "d": "Recruit Industrial Design and Graphic Design students and recent graduates, sponsor a studio project, and meet students at career fairs. Start by posting a role. It takes a few minutes."
   },
   {
    "k": "Employers|Ways to hire › Eyebrow",
@@ -3968,7 +3968,7 @@
   },
   {
    "k": "Employers|Ways to hire › Heading",
-   "d": "Ways to <i>hire</i>"
+   "d": "Ways to hire Illinois design students"
   },
   {
    "k": "Employers|Ways to hire › Tiles",
@@ -3976,29 +3976,29 @@
     {
      "k": "Any time",
      "t": "Share a role",
-     "d": "Send a job or internship and we’ll get it in front of Graphic Design and Industrial Design students.",
+     "d": "Send us a job or internship, and we’ll share it with Industrial Design and Graphic Design students. We encourage paid internships.",
      "go": "Share a role",
      "action": "Recruiting"
     },
     {
-     "k": "Feb 10, 2027 · Campus",
+     "k": "Each spring · Campus",
      "t": "Spring career fair",
-     "d": "Table at the FAA Spring Career & Internship Fair. Nonprofit and public-sector rates available.",
+     "d": "Host a table at the College of Fine & Applied Arts Spring Career & Internship Fair.",
      "go": "Fair details",
      "href": "#events"
     },
     {
      "k": "Spring 2027 · Chicago",
      "t": "Illinois Design Expo",
-     "d": "An employer fair by day and a reception by evening, for 20–35 employers. Date [TBA].",
+     "d": "A one-day fair and evening reception in Chicago for 20 to 35 employers. Date to be announced.",
      "go": "About the Expo",
      "href": "#expo",
      "tone": "hot"
     },
     {
-     "k": "Proposals due Apr 1 / Nov 1",
+     "k": "Proposals due Apr. 1 / Nov. 1",
      "t": "Sponsor a studio",
-     "d": "Bring a real brief to a semester-long studio and work alongside students start to finish.",
+     "d": "Bring a brief to a semester-long studio course and give feedback at kickoff, midterm and final reviews.",
      "go": "How studios work",
      "href": "#partners/studios",
      "tone": "dark"
@@ -4022,11 +4022,11 @@
   },
   {
    "k": "Employers|Who you’ll meet › Heading",
-   "d": "Who you’ll <i>meet</i>"
+   "d": "Who you’ll meet"
   },
   {
    "k": "Employers|Who you’ll meet › Note",
-   "d": "Typical roles graduates move into. See <a href=\"#pathways\">Pathways</a> for more."
+   "d": "Typical first roles for our graduates. See <a href=\"#pathways\">Pathways</a> for more."
   },
   {
    "k": "Employers|Partners › Eyebrow",
@@ -4034,7 +4034,7 @@
   },
   {
    "k": "Employers|Partners › Heading",
-   "d": "Who we <i>work with</i>"
+   "d": "Organizations we work with"
   },
   {
    "k": "Employers|Go further › Eyebrow",
@@ -4042,11 +4042,11 @@
   },
   {
    "k": "Employers|Go further › Heading",
-   "d": "Go <i>further</i>"
+   "d": "Annual partnership"
   },
   {
    "k": "Employers|Go further › Text",
-   "d": "Recruit every year, reserve fair tables first, and support the programs with an annual partnership."
+   "d": "An annual partnership lets you sponsor a studio project every year and choose your fair table first, and it supports the programs."
   },
   {
    "k": "Employers|Go further › Button 1",
@@ -4055,6 +4055,10 @@
   {
    "k": "Employers|Go further › Button 2",
    "d": "Talk to Industry Relations"
+  },
+  {
+   "k": "Community|Intro › Button",
+   "d": "Start a conversation"
   },
   {
    "k": "Community|Page label › Group",
@@ -4066,7 +4070,7 @@
   },
   {
    "k": "Community|Intro",
-   "d": "Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs."
+   "d": "Nonprofits and public organizations in Champaign-Urbana and Champaign County can host a design student as an intern or work with a class on a local need. Tell us what your organization needs, and we’ll help you find what fits."
   },
   {
    "k": "Community|Good for both sides › Eyebrow",
@@ -4074,7 +4078,7 @@
   },
   {
    "k": "Community|Good for both sides › Heading",
-   "d": "Good for <i>both sides</i>"
+   "d": "What each side gets"
   },
   {
    "k": "Community|Good for both sides › For your organization, heading",
@@ -4084,12 +4088,12 @@
    "k": "Community|Good for both sides › For your organization",
    "d": [
     [
-     "Fresh thinking",
-     "Design students take on a real need: a campaign, a wayfinding system, a service, a product."
+     "Design help",
+     "Students work on something you need, such as a campaign, signage, a service or a product."
     ],
     [
-     "Local talent",
-     "Get to know designers who study and live in the community."
+     "Local designers",
+     "Get to know design students who study and live in your community."
     ]
    ],
    "m": [
@@ -4109,8 +4113,8 @@
      "Work with people who will use what they make."
     ],
     [
-     "Community impact",
-     "See design change something close to home."
+     "Local impact",
+     "Students see their work used in their own community."
     ]
    ],
    "m": [
@@ -4124,30 +4128,30 @@
   },
   {
    "k": "Community|Work together › Heading",
-   "d": "Work <i>together</i>"
+   "d": "Ways to work together"
   },
   {
    "k": "Community|Work together › Tiles",
    "d": [
     {
-     "k": "Studio course",
-     "t": "Bring a project",
-     "d": "Propose a community challenge for a studio course. Fall proposals due April 1, spring proposals due November 1.",
-     "go": "How studios work",
-     "href": "#partners/studios",
+     "k": "Internships",
+     "t": "Host an intern",
+     "d": "A student works with your team for a semester or a summer. We encourage paid internships. Students can also earn course credit for an internship. Contact Industry Relations to talk through what fits.",
+     "go": "Talk about hosting an intern",
+     "action": "Other",
      "tone": "hot"
     },
     {
-     "k": "Internships",
-     "t": "Host an intern",
-     "d": "Students can earn course credit for internships with nonprofits and public organizations.",
-     "go": "Internships for credit",
-     "href": "#credit"
+     "k": "Studio course",
+     "t": "Bring a project",
+     "d": "Propose a community challenge for a studio course. Fall proposals due April 1, spring proposals due Nov. 1.",
+     "go": "How studios work",
+     "href": "#partners/studios"
     },
     {
-     "k": "Feb 10, 2027",
+     "k": "Each spring",
      "t": "Meet students",
-     "d": "Table at the spring career fair. Nonprofit and public-sector rates available.",
+     "d": "Host a table at the spring career fair. Nonprofit and public-sector rates are available.",
      "go": "Fair details",
      "href": "#events"
     },
@@ -4178,7 +4182,7 @@
   },
   {
    "k": "Community|Partners › Heading",
-   "d": "Who we <i>work with</i>"
+   "d": "Organizations we work with"
   },
   {
    "k": "Community|Recent work › Eyebrow",
@@ -4186,7 +4190,7 @@
   },
   {
    "k": "Community|Recent work › Heading",
-   "d": "Recent <i>work</i>"
+   "d": "Recent work"
   },
   {
    "k": "Alumni|Page label › Group",
@@ -4198,7 +4202,27 @@
   },
   {
    "k": "Alumni|Intro",
-   "d": "Stay connected to the School of Art & Design, and help the next class of designers find their way in."
+   "d": "Stay connected to the School of Art & Design and help current students start their careers. Start by telling us where you are now."
+  },
+  {
+   "k": "Alumni|Stay in touch › Eyebrow",
+   "d": "Stay in touch"
+  },
+  {
+   "k": "Alumni|Stay in touch › Heading",
+   "d": "Tell us where you are"
+  },
+  {
+   "k": "Alumni|Stay in touch › Text",
+   "d": "Changed jobs, started a studio or moved cities? We’d like to hear. Your updates help students see where an Illinois design degree can lead."
+  },
+  {
+   "k": "Alumni|Stay in touch › Button 1",
+   "d": "Send an update"
+  },
+  {
+   "k": "Alumni|Stay in touch › Button 2",
+   "d": "See Pathways"
   },
   {
    "k": "Alumni|Ways to help › Eyebrow",
@@ -4206,7 +4230,7 @@
   },
   {
    "k": "Alumni|Ways to help › Heading",
-   "d": "Ways to <i>help</i>"
+   "d": "Ways to help"
   },
   {
    "k": "Alumni|Ways to help › Tiles",
@@ -4214,7 +4238,7 @@
     {
      "k": "Mentoring",
      "t": "Mentor a student",
-     "d": "Answer questions, look at work, and share how you got where you are.",
+     "d": "Answer questions, look at student work and talk about your own career path.",
      "go": "Offer to mentor",
      "action": "Mentoring (alumni)",
      "tone": "hot"
@@ -4222,7 +4246,7 @@
     {
      "k": "Review nights",
      "t": "Review portfolios",
-     "d": "Join a review night and give students feedback before the career fair.",
+     "d": "Join a portfolio review and give students feedback before the career fair, in person or on Zoom.",
      "go": "Portfolio reviews",
      "href": "#reviews"
     },
@@ -4260,7 +4284,7 @@
   },
   {
    "k": "Alumni|Where they are now › Heading",
-   "d": "Where they <i>are now</i>"
+   "d": "Where alumni are now"
   },
   {
    "k": "Alumni|Come back › Eyebrow",
@@ -4268,27 +4292,7 @@
   },
   {
    "k": "Alumni|Come back › Heading",
-   "d": "Come <i>back</i>"
-  },
-  {
-   "k": "Alumni|Stay in touch › Eyebrow",
-   "d": "Stay in touch"
-  },
-  {
-   "k": "Alumni|Stay in touch › Heading",
-   "d": "Tell us where <i>you are</i>"
-  },
-  {
-   "k": "Alumni|Stay in touch › Text",
-   "d": "Changed jobs, started a studio, moved cities? We’d love to know, and it helps students see where an Illinois design degree can lead. Alumni newsletter and LinkedIn group: [TBA]."
-  },
-  {
-   "k": "Alumni|Stay in touch › Button 1",
-   "d": "Send an update"
-  },
-  {
-   "k": "Alumni|Stay in touch › Button 2",
-   "d": "See Pathways"
+   "d": "Alumni events"
   },
   {
    "k": "Messages|Job feed › Loading",
@@ -4296,7 +4300,7 @@
   },
   {
    "k": "Messages|Job feed › Live",
-   "d": "<b>Live feed.</b> {count} open positions{new} · updated every weekday"
+   "d": "{count} open roles{new} · updated every weekday"
   },
   {
    "k": "Messages|Job feed › New this week",
@@ -4304,11 +4308,11 @@
   },
   {
    "k": "Messages|Job feed › Couldn’t load",
-   "d": "<b>The job feed couldn’t load right now.</b> Refresh the page or try again in a few minutes."
+   "d": "<b>The job list couldn’t load.</b> Refresh the page, or try again in a few minutes."
   },
   {
    "k": "Messages|Job feed › Sample listings",
-   "d": "<b>Preview: sample listings.</b> The live feed couldn’t be reached, so sample listings are shown."
+   "d": "<b>These are sample listings.</b> The live job list couldn’t load. Refresh the page to try again."
   },
   {
    "k": "Open roles|No saved roles › Heading",
@@ -4471,7 +4475,7 @@
   },
   {
    "k": "Messages|Advising › Pick a topic",
-   "d": "Pick a topic."
+   "d": "Choose a topic to continue."
   },
   {
    "k": "Messages|Advising › Request sent",
@@ -4483,7 +4487,7 @@
   },
   {
    "k": "Messages|Forms › Try again",
-   "d": "Please try again."
+   "d": "Try again. If it still doesn’t send, email jhartz4@illinois.edu."
   },
   {
    "k": "Event pages|Shared › No more dates",
@@ -8264,7 +8268,7 @@
   },
   {
    "k": "Messages|Saved jobs › Removed",
-   "d": "Removed from saved"
+   "d": "Removed from saved roles."
   },
   {
    "k": "Messages|Saved jobs › Saved",
@@ -8280,7 +8284,7 @@
   },
   {
    "k": "Messages|Copy › Selected",
-   "d": "Selected. Press Ctrl+C to copy."
+   "d": "Selected. Press Ctrl+C (or Command+C on a Mac) to copy."
   },
   {
    "k": "Open roles|Job details › Internship credit note",
@@ -8300,7 +8304,7 @@
   },
   {
    "k": "Not found|Text",
-   "d": "That page moved or never existed. Try one of these instead."
+   "d": "We couldn’t find that page. It may have moved. Try one of these instead."
   },
   {
    "k": "Not found|Button 1",
@@ -8312,7 +8316,7 @@
   },
   {
    "k": "Not found|Button 3",
-   "d": "Home"
+   "d": "Go to the home page"
   }
  ]
 }

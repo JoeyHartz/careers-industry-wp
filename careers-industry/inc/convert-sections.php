@@ -49,6 +49,14 @@ function ci_conv_pathways_admit( $w ) {
 		'ci-pw-admit'
 	);
 }
+/**
+ * Community's "Start a conversation" button under the intro (community.js, community.head): a main (hot) button to the
+ * Contact page on the topic "Other", for ci_conv_head()'s $after. An empty label draws no button, as on the site's own page.
+ */
+function ci_conv_community_head_btn( $w ) {
+	$btn = (string) $w( 'Community|Intro › Button', 'html' );
+	return '' !== $btn ? ci_conv_btns( [ $btn, ci_conv_inquire( 'Other' ), 'hot' ] ) : '';
+}
 /** The ways-in tiles (site.js waysGrid()): {k, t, d, go, action|href, tone}. */
 function ci_conv_tiles( $tiles, $style = '' ) {
 	$cards = [];
@@ -99,7 +107,7 @@ function ci_conv_generators_list() {
 	foreach ( $heads as $view => [ $num, $grp ] ) {
 		$g[ $view . '.head' ] = function ( $w ) use ( $num, $grp ) {
 			$n = null === $num ? $w( $grp . '|Page label › Group' ) : $num;
-			return ci_conv_head( (string) $n, $w( $grp . '|Page label', 'text' ), $w( $grp . '|Intro', 'text' ), 'Open roles' === $grp ? $w( 'Open roles|Intro, second paragraph', 'text' ) : '' );
+			return ci_conv_head( (string) $n, $w( $grp . '|Page label', 'text' ), $w( $grp . '|Intro', 'text' ), 'Open roles' === $grp ? $w( 'Open roles|Intro, second paragraph', 'text' ) : '', 'Community' === $grp ? ci_conv_community_head_btn( $w ) : '' );
 		};
 	}
 	$event_pages = [

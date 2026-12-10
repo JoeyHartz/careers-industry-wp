@@ -2,7 +2,7 @@
 
 The site's wording on the server. The list of every piece of wording staff can change, reading saved wording, cleaning what staff type before it is saved, and the Site messages screen for the page-not-found page and the site's short messages.
 
-Almost every word on the site, from a page's heading to the line "Removed from saved", has a default written in the code, and staff can change it without touching the code. This file is the server's side of that wording.
+Almost every word on the site, from a page's heading to the line "Removed from saved roles.", has a default written in the code, and staff can change it without touching the code. This file is the server's side of that wording.
 
 Page: `/codebase/careers-industry/inc/site-text-php/` (`docs/site/src/content/docs/codebase/careers-industry/inc/site-text-php.mdx`)
 
@@ -148,6 +148,7 @@ Turns wording into plain text: a line break becomes a space, then it removes eve
   - `careers-industry/inc/site-text.php#ci_text_clean`
 - Assumes:
   - PURE. Turns each `<br>` (with the spaces around it) into one space, removes `script` and `style` elements with their contents, then decodes entities and strips tags up to five times, then deletes every `<` and `>`: plain wording can never hold an angle bracket, and its entities are stored decoded.
+  - Gives the same words as `plain()` in `site.js` for `<br>` and the inline tags `<b>`, `<strong>`, `<i>`, `<em>`: `<b>Live.</b> 5 open roles` becomes `Live. 5 open roles`.
 
 ## `ci_text_clean`
 

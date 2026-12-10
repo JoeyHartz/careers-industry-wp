@@ -32,14 +32,14 @@ Then it registers five sections with `SECTION`. Each drawing function inside is 
 
 - **`employers.head`, Page heading.** The eyebrow "Partners — For employers" (a group name, which staff can change, stands where student pages have a number), the title "Employers", and the intro.
 - **`employers.hire`, Ways to hire.** Four tiles drawn by [`waysGrid`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-waysGrid), from a table staff can change through `TD`:
-  - Share a role. It has an `action`, so it is a button that opens the Contact form with "Recruiting" chosen.
-  - Spring career fair, which links to `#events`.
-  - Illinois Design Expo, which links to `#expo`.
-  - Sponsor a studio, which links to `#partners/studios`.
+  - Share a role (its text says "We encourage paid internships"). It has an `action`, so it is a button that opens the Contact form with "Recruiting" chosen.
+  - Spring career fair, labeled "Each spring · Campus" because the fair's date changes every year, which links to `#events`.
+  - Illinois Design Expo, which links to `#expo`. Its text gives the date as "Date to be announced."
+  - Sponsor a studio, labeled "Proposals due Apr. 1 / Nov. 1", which links to `#partners/studios`.
 
-  Each tile has a small label (`k`, like "Any time"), a headline (`t`), text (`d`), the link's words (`go`) and an optional color (`tone`, `hot` or `dark`). The third thing given to `TD`, an object of names for those parts, is not used here: [`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/) copies it, and the block editor's side panel shows the names. The fair's date and the Expo's season are words in the default wording, not read from the [Event](/domain-words/#event) or the [Expo](/domain-words/#expo).
+  Each tile has a small label (`k`, like "Any time"), a headline (`t`), text (`d`), the link's words (`go`) and an optional color (`tone`, `hot` or `dark`). The third thing given to `TD`, an object of names for those parts, is not used here: [`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/) copies it, and the block editor's side panel shows the names. The fair's season ("Each spring") and the Expo's season ("Spring 2027 · Chicago") and date are words in the default wording, not read from the [Event](/domain-words/#event) or the [Expo](/domain-words/#expo).
 - **`employers.meet`, Who you'll meet.** A card for each of `A.OUTCOMES`: the degree (like BFA) as the eyebrow, the major's name, and its usual roles joined by " · ". With the plugin, a major's roles are its description, split at each "·". Under the cards, a note with a link to the Pathways page.
-- **`employers.partners`, Partner logos.** When there is at least one Listed employer, "Who we work with" and a card for each, drawn by [`partnerCards`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-partnerCards) with the kind `employer`: a logo or initials, the name, its [Partnership level](/domain-words/#partnership-level) and place, and the ways it has worked with the program. A card with a website links to it. With none, the section is left out.
+- **`employers.partners`, Partner logos.** When there is at least one Listed employer, "Organizations we work with" and a card for each, drawn by [`partnerCards`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-partnerCards) with the kind `employer`: a logo or initials, the name, its [Partnership level](/domain-words/#partnership-level) and place, and the ways it has worked with the program. A card with a website links to it. With none, the section is left out.
 - **`employers.further`, Go further.** A short paragraph about annual partnership, a link to the Partnership levels (`#partners/levels`), and a Talk to Industry Relations button with `data-action="inquire"` and `data-interest="Recruiting"`.
 
 The text in `employers.meet` goes through `esc`, which <Term k="escape">escapes</Term> it: it comes from the plugin, where staff typed it.

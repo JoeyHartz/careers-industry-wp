@@ -169,7 +169,7 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
   <Step lines="1">With `CI.demo` set, the fourteen sample roles in `SAMPLE` are used, with the state `sample`. Otherwise an empty list with `error`, and the board says the feed couldn't load.</Step>
 </Walkthrough>
 
-**If you changed this.** Visitors see "The job feed couldn't load right now" when it runs. Nothing in the theme or the plugin sets `CI.demo`, so on the site the sample roles never show.
+**If you changed this.** Visitors see "The job list couldn’t load." when it runs, with a line telling them to refresh the page. Nothing in the theme or the plugin sets `CI.demo`, so on the site the sample roles never show.
 
 **Related.** Calls [`finish`](#fn-window-CI_SITE-loadFeed-finish). Run by [`loadFeed`](#fn-window-CI_SITE-loadFeed)'s timer and request.
 </Function>
@@ -255,7 +255,7 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 **Related.** Its `sync` answer makes the starting code call [`syncSaved`](#fn-window-CI_SITE-syncSaved).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.syncSaved" hash="abbc8094ba">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.syncSaved" hash="37c153e776">
 <Summary>Sends the saved roles to the signed-in person's account, and marks the list as the account's once it is saved.</Summary>
 
 **When it runs.** As the file starts, when [`savedLoad`](#fn-window-CI_SITE-savedLoad) says this browser's roles should go into the account; and each time a role is saved or unsaved (`data-action="save"`).
@@ -263,7 +263,7 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 **What goes in / what comes out.** Nothing goes in, and nothing comes back. It reads `S.saved`. Signed out, it does nothing.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.syncSaved">
-  <Step lines="1">Signed in, it sends `POST me/saved` with the whole list. When that succeeds, `ci-saved-roles-who` becomes `acct`. When it fails, a toast says "Couldn't save to your account. Try again." and the owner is left as it was. After a first sign-in that is `pend:<id>`, so the same account's next page tries again.</Step>
+  <Step lines="1">Signed in, it sends `POST me/saved` with the whole list. When that succeeds, `ci-saved-roles-who` becomes `acct`. When it fails, a toast says "Couldn't save this role. Try again, and if it keeps happening, contact Industry Relations." and the owner is left as it was. After a first sign-in that is `pend:<id>`, so the same account's next page tries again.</Step>
 </Walkthrough>
 
 **If you changed this.** Marking the list as the account's before the server answers would lose the roles if the request failed. `dev/checks.php` checks that `acct` is written only on success.
@@ -342,7 +342,7 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 **Related.** Calls [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`trackHref`](#fn-window-CI_SITE-trackHref). Called by [`openDrawer`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openDrawer) and [`trackJob`](#fn-window-CI_SITE-trackJob).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.trackJob" hash="0f7bc660a2">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.trackJob" hash="bf8ff4f0fb">
 <Summary>Adds a role to the signed-in person's application tracker as "applied", unless it is there already; either way the button becomes a link to it.</Summary>
 
 **When it runs.** When someone presses Track application in the drawer (`data-action="track"`).
@@ -452,7 +452,7 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 **Related.** Calls [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$) and [`renderSection`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-renderSection). Called by [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.evSignupClick" hash="d2d6776127">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.evSignupClick" hash="54ae7af2ec">
 <Summary>Signs the person up for an Event, or cancels their sign-up after asking, and updates every button for that Event on the page.</Summary>
 
 **When it runs.** When someone presses a Sign up button (`data-action="ev-signup"`).
@@ -467,7 +467,7 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
   <Step lines="5">Every button for this Event is turned off while waiting.</Step>
   <Step lines="6">The request: sign up, or cancel.</Step>
   <Step lines="7-8">The server answers with all the person's sign-ups, which replace the page's copy. `now` is this Event's.</Step>
-  <Step lines="9">A toast: "Sign-up cancelled.", "You're on the waitlist.…" or "You're signed up.…".</Step>
+  <Step lines="9">A toast: "Sign-up canceled.", "You're on the waitlist.…" or "You're signed up.…".</Step>
   <Step lines="10">Every button for this Event comes back on, with its new label, `aria-pressed` and title.</Step>
   <Step lines="11-14">On an error, the buttons come back on, and a toast shows the server's message, escaped.</Step>
   <Step lines="15">The end of the function.</Step>

@@ -332,7 +332,7 @@ Everything else is a function, run when other code calls it.
   <Step lines="17-19">Otherwise the value as it is. Then the end of the reader and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every converted page would take its words from somewhere else. `dev/checks.php` checks a heading's original comes out without italics and other wording is unchanged; [`15-convert`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) checks no converted heading has them. A page's own edits win over the original, so a converted page says what the page said before. [`ci_conv_page`](#fn-ci_conv_page) puts each section's own edits ahead of this reader.
+**If you changed this.** Every converted page would take its words from somewhere else. `dev/checks.php` checks, on a copy of this function fed a fixture field list, that a heading's original comes out without italics and other wording keeps them; [`15-convert`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) checks no converted heading has them. A page's own edits win over the original, so a converted page says what the page said before. [`ci_conv_page`](#fn-ci_conv_page) puts each section's own edits ahead of this reader.
 
 **Related.** Uses [`ci_section_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_blocks), [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t), `ci_text_fields`, `ci_text_unitalic`, `ci_shared_text_for` and [`ci_conv_kses`](#fn-ci_conv_kses). Called by [`ci_conv_page`](#fn-ci_conv_page).
 </Function>
@@ -466,22 +466,23 @@ Everything else is a function, run when other code calls it.
 **Related.** Uses [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list). Called by [`ci_conv_page`](#fn-ci_conv_page), `ci_section_patterns` and [`ci_add_meeting_section`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_add_meeting_section).
 </Function>
 
-<Function file="careers-industry/inc/convert.php" name="ci_conv_head" hash="adc0a33b8d">
-<Summary>Writes a page's heading: the breadcrumbs, an eyebrow like "02 — For students", the page's title, its intro and, when there is one, a second intro paragraph.</Summary>
+<Function file="careers-industry/inc/convert.php" name="ci_conv_head" hash="046714e2a6">
+<Summary>Writes a page's heading: the breadcrumbs, an eyebrow like "02 — For students", the page's title, its intro, a second intro paragraph when there is one, and any blocks the page adds under them, such as Community's button.</Summary>
 
 **When it runs.** In each page's `….head` generator in [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list), and for the Expo's pages in [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for).
 
-**What goes in / what comes out.** `$num` is the page's number or label, like `02` or `Events`, or `''`. `$aud` is the audience line, as HTML. `$lede` is the intro, as HTML, or `''`. `$lede2` is a second intro paragraph, as HTML; it is optional and `''` by default, and only Jobs & Internships passes one (`Open roles|Intro, second paragraph`). It hands back a wide group's markup.
+**What goes in / what comes out.** `$num` is the page's number or label, like `02` or `Events`, or `''`. `$aud` is the audience line, as HTML. `$lede` is the intro, as HTML, or `''`. `$lede2` is a second intro paragraph, as HTML; it is optional and `''` by default, and only Jobs & Internships passes one (`Open roles|Intro, second paragraph`). `$after` is block markup added inside the group after the intro; it is optional and `''` by default, and only Community passes one: a Buttons block with its "Start a conversation" button (`Community|Intro › Button`, written by [`ci_conv_community_head_btn`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_community_head_btn)), which opens the Contact form on the topic "Other". It hands back a wide group's markup.
 
 <Walkthrough file="careers-industry/inc/convert.php" name="ci_conv_head">
-  <Step lines="1">The name and its four arguments; the fourth, `$lede2`, is `''` when left out.</Step>
+  <Step lines="1">The name and its five arguments; the fourth, `$lede2`, and the fifth, `$after`, are `''` when left out.</Step>
   <Step lines="2-3">A group, holding:</Step>
   <Step lines="4">The theme's breadcrumbs block, the trail of links to the page.</Step>
   <Step lines="5">The eyebrow: the number, escaped, and a dash, when there is a number; then the audience.</Step>
   <Step lines="6">WordPress's post-title block at level 1, which shows the page's own title. So renaming the page renames its heading.</Step>
   <Step lines="7">The intro in style `lede`, when there is one.</Step>
   <Step lines="8">The second intro paragraph, also in style `lede`, when there is one. Empty, it draws nothing.</Step>
-  <Step lines="9-16">The group is wide, with the class `ci-phead`. Then the end of the function.</Step>
+  <Step lines="9">`$after`, as it comes: the caller builds it from blocks. Empty, it draws nothing, so every other page's heading is the same as before.</Step>
+  <Step lines="10-17">The group is wide, with the class `ci-phead`. Then the end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The top of every converted page and of the Expo's pages would change.

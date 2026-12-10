@@ -14,7 +14,7 @@ import Step from '../../../../../components/Step.astro';
 
 The page converter rewrites a page made of the <Term k="theme">theme</Term>'s sections as ordinary <Term k="block">blocks</Term>. It does that one section at a time, with a **generator** for each section: a small <Term k="function">function</Term> that writes that section as blocks, from the page's own wording. [`convert.php`](/codebase/careers-industry/inc/convert/) explains the whole converter.
 
-This <Term k="file">file</Term> holds the generators for the sections that are only wording and layout: page headings, text sections, the credit page's facts, steps and questions, the [Partnership levels](/domain-words/#partnership-level), and so on. It also holds four helpers the other generator files use, and [`ci_conv_pathways_admit`](#fn-ci_conv_pathways_admit), the Pathways page's "Considering Illinois design?" section. Its last function, [`ci_conv_generators_list`](#fn-ci_conv_generators_list), adds the generators from [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) and [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/), so it gives the full list.
+This <Term k="file">file</Term> holds the generators for the sections that are only wording and layout: page headings, text sections, the credit page's facts, steps and questions, the [Partnership levels](/domain-words/#partnership-level), and so on. It also holds four helpers the other generator files use, [`ci_conv_pathways_admit`](#fn-ci_conv_pathways_admit), the Pathways page's "Considering Illinois design?" section, and [`ci_conv_community_head_btn`](#fn-ci_conv_community_head_btn), the button under the Community page's intro. Its last function, [`ci_conv_generators_list`](#fn-ci_conv_generators_list), adds the generators from [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) and [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/), so it gives the full list.
 
 The theme's <Term k="javascript">JavaScript</Term> draws the same sections in the <Term k="browser">browser</Term>, in [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) and the files in `assets/js/sections/`. The file's top comment asks that the two be kept in step: when a section's wording changes there, its generator here must change too.
 
@@ -94,7 +94,7 @@ Only the usual first lines: the file stops if `ABSPATH` isn't defined, which mea
 
 **If you changed this.** Every row of buttons the converter and the Expo pages write would change.
 
-**Related.** Uses [`ci_b_btn`](/codebase/careers-industry/inc/convert/#fn-ci_b_btn) and [`ci_b_btns`](/codebase/careers-industry/inc/convert/#fn-ci_b_btns). Called by the generators, by [`ci_conv_pathways_admit`](#fn-ci_conv_pathways_admit), and by `ci_page_blocks_for` in `expo-pages.php`.
+**Related.** Uses [`ci_b_btn`](/codebase/careers-industry/inc/convert/#fn-ci_b_btn) and [`ci_b_btns`](/codebase/careers-industry/inc/convert/#fn-ci_b_btns). Called by the generators, by [`ci_conv_pathways_admit`](#fn-ci_conv_pathways_admit) and [`ci_conv_community_head_btn`](#fn-ci_conv_community_head_btn), and by `ci_page_blocks_for` in `expo-pages.php`.
 </Function>
 
 <Function file="careers-industry/inc/convert-sections.php" name="ci_conv_pathways_admit" hash="21ba568be9">
@@ -115,6 +115,25 @@ Only the usual first lines: the file stops if `ABSPATH` isn't defined, which mea
 **If you changed this.** Converted Pathways pages, and the pattern for `pathways.buttons`, would change. Keep it in step with `pathways.buttons` in `pathways.js`. `php dev/checks.php` checks the heading, the button's address in a new tab, and that an empty or `javascript:` link draws no button.
 
 **Related.** Uses [`ci_b_group`](/codebase/careers-industry/inc/convert/#fn-ci_b_group), [`ci_b_h`](/codebase/careers-industry/inc/convert/#fn-ci_b_h), [`ci_b_p`](/codebase/careers-industry/inc/convert/#fn-ci_b_p) and [`ci_conv_btns`](#fn-ci_conv_btns). Called by the `pathways.buttons` generator in [`ci_conv_generators_list`](#fn-ci_conv_generators_list).
+</Function>
+
+<Function file="careers-industry/inc/convert-sections.php" name="ci_conv_community_head_btn" hash="d16e27a570">
+<Summary>Writes the Community page's "Start a conversation" button as blocks, for the bottom of its converted page heading: one main button to the Contact page on the topic "Other". With an empty label, nothing.</Summary>
+
+**When it runs.** In the `community.head` generator in [`ci_conv_generators_list`](#fn-ci_conv_generators_list), which passes what it gives to [`ci_conv_head`](/codebase/careers-industry/inc/convert/#fn-ci_conv_head) as `$after`. Only the Community page's heading calls it. `dev/checks.php` runs it too, with a label and with an empty one.
+
+**What goes in / what comes out.** The reader `$w`. It hands back a Buttons block holding one button in the style `hot`, the same main button [`community.js`](/codebase/careers-industry/assets/js/sections/community/) draws under the intro, or `''`.
+
+<Walkthrough file="careers-industry/inc/convert-sections.php" name="ci_conv_community_head_btn">
+  <Step lines="1">The name and the reader.</Step>
+  <Step lines="2">The label, `Community|Intro › Button` ("Start a conversation" unless staff change it), as safe HTML.</Step>
+  <Step lines="3">When the label isn't empty, one button from [`ci_conv_btns`](#fn-ci_conv_btns): the label, the Contact page's address with `?interest=Other` from [`ci_conv_inquire`](/codebase/careers-industry/inc/convert/#fn-ci_conv_inquire), and the style `hot`. An empty label gives `''`, so the heading has no button, as on the site's own page.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Converted Community pages, and the pattern for `community.head`, would change. Keep it in step with `community.head` in `community.js`. `php dev/checks.php` checks the button's style and address, that an empty label draws nothing, and that only the Community heading calls it. `blocks.css` gives the Buttons block 20 pixels above it, as `.phead-btns` on the site.
+
+**Related.** Uses [`ci_conv_btns`](#fn-ci_conv_btns) and [`ci_conv_inquire`](/codebase/careers-industry/inc/convert/#fn-ci_conv_inquire). Called by the `community.head` generator in [`ci_conv_generators_list`](#fn-ci_conv_generators_list).
 </Function>
 
 <Function file="careers-industry/inc/convert-sections.php" name="ci_conv_tiles" hash="22e335f2ce">
@@ -139,7 +158,7 @@ Only the usual first lines: the file stops if `ABSPATH` isn't defined, which mea
 **Related.** Uses [`ci_conv_inquire`](/codebase/careers-industry/inc/convert/#fn-ci_conv_inquire), [`ci_conv_url`](/codebase/careers-industry/inc/convert/#fn-ci_conv_url), [`ci_b_group`](/codebase/careers-industry/inc/convert/#fn-ci_b_group), [`ci_b_pc`](/codebase/careers-industry/inc/convert/#fn-ci_b_pc), [`ci_b_h`](/codebase/careers-industry/inc/convert/#fn-ci_b_h), [`ci_conv_e`](/codebase/careers-industry/inc/convert/#fn-ci_conv_e), [`ci_conv_h`](/codebase/careers-industry/inc/convert/#fn-ci_conv_h) and [`ci_b_cls`](/codebase/careers-industry/inc/convert/#fn-ci_b_cls). Called by [`ci_conv_generators_list`](#fn-ci_conv_generators_list) and [`ci_conv_ways`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_ways).
 </Function>
 
-<Function file="careers-industry/inc/convert-sections.php" name="ci_conv_generators_list" hash="785d57180c">
+<Function file="careers-industry/inc/convert-sections.php" name="ci_conv_generators_list" hash="fe4c117a6f">
 <Summary>Builds the full list of generators: this file's own, then the ones for sections with a live part and for drawn sections.</Summary>
 
 **When it runs.** In [`ci_conv_generators`](/codebase/careers-industry/inc/convert/#fn-ci_conv_generators), once per request. The generators it hands back run later, when [`ci_conv_page`](/codebase/careers-industry/inc/convert/#fn-ci_conv_page) or the patterns call them.
@@ -148,7 +167,7 @@ Only the usual first lines: the file stops if `ABSPATH` isn't defined, which mea
 
 <Walkthrough file="careers-industry/inc/convert-sections.php" name="ci_conv_generators_list">
   <Step lines="1-3">The name, and the list, empty.</Step>
-  <Step lines="4-25">Page headings. For each page, its number (`01` to `09`), `Events` for the Expo, or `null`, and its wording group. Each gets a `….head` generator that calls [`ci_conv_head`](/codebase/careers-industry/inc/convert/#fn-ci_conv_head) with the number, the audience line (`Page label`) and the intro. For Open roles alone it also passes `Open roles|Intro, second paragraph`, the second intro paragraph; the other groups have no such wording, so they pass `''`. For a page whose number is `null`, its group label (`Page label › Group`) stands in.</Step>
+  <Step lines="4-25">Page headings. For each page, its number (`01` to `09`), `Events` for the Expo, or `null`, and its wording group. Each gets a `….head` generator that calls [`ci_conv_head`](/codebase/careers-industry/inc/convert/#fn-ci_conv_head) with the number, the audience line (`Page label`) and the intro. For Open roles alone it also passes `Open roles|Intro, second paragraph`, the second intro paragraph; the other groups have no such wording, so they pass `''`. For a page whose number is `null`, its group label (`Page label › Group`) stands in. For Community alone it also passes `$after`, the "Start a conversation" button from [`ci_conv_community_head_btn`](#fn-ci_conv_community_head_btn); every other page passes `''`.</Step>
   <Step lines="26-32">The five Event Type pages and the name of their wording, like `Portfolio reviews`. Each page's wording is one group of values: `aud`, `lede`, `expect`, `hostH` and `host`.</Step>
   <Step lines="33-35">For each, `$c` reads that group, and the `….head` generator writes the heading with the label `Events`.</Step>
   <Step lines="36-41">The `….expect` generator: the shared What to expect eyebrow and heading, and the page's `expect` rows. For Exhibitions and Portfolio reviews it hands back `null`, which would keep the section. But `convert-drawn.php` has generators of its own for those two, and they replace these in the last step, so that `null` is never reached.</Step>
@@ -168,5 +187,5 @@ Only the usual first lines: the file stops if `ABSPATH` isn't defined, which mea
 
 **If you changed this.** Pages converted from then on, and every pattern in the block editor, would be written differently. Pages already converted keep their blocks. The end-to-end test [`tests/e2e/specs/15-convert.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) converts every page and checks that nothing is left as a whole section and every block is valid. It also checks that the credit page's converted content holds its head, glance, steps, eligibility check, what can count and questions.
 
-**Related.** Uses [`ci_conv_feature_generators`](/codebase/careers-industry/inc/convert-features/#fn-ci_conv_feature_generators) and [`ci_conv_drawn_generators`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators). Its generators use [`ci_conv_pathways_admit`](#fn-ci_conv_pathways_admit), [`ci_conv_head`](/codebase/careers-industry/inc/convert/#fn-ci_conv_head), [`ci_b_split`](/codebase/careers-industry/inc/convert/#fn-ci_b_split), [`ci_conv_rows`](#fn-ci_conv_rows), [`ci_conv_paras`](#fn-ci_conv_paras), [`ci_conv_btns`](#fn-ci_conv_btns), [`ci_conv_tiles`](#fn-ci_conv_tiles) and most of the `ci_b_…` helpers. Called by [`ci_conv_generators`](/codebase/careers-industry/inc/convert/#fn-ci_conv_generators).
+**Related.** Uses [`ci_conv_feature_generators`](/codebase/careers-industry/inc/convert-features/#fn-ci_conv_feature_generators) and [`ci_conv_drawn_generators`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators). Its generators use [`ci_conv_pathways_admit`](#fn-ci_conv_pathways_admit), [`ci_conv_community_head_btn`](#fn-ci_conv_community_head_btn), [`ci_conv_head`](/codebase/careers-industry/inc/convert/#fn-ci_conv_head), [`ci_b_split`](/codebase/careers-industry/inc/convert/#fn-ci_b_split), [`ci_conv_rows`](#fn-ci_conv_rows), [`ci_conv_paras`](#fn-ci_conv_paras), [`ci_conv_btns`](#fn-ci_conv_btns), [`ci_conv_tiles`](#fn-ci_conv_tiles) and most of the `ci_b_…` helpers. Called by [`ci_conv_generators`](/codebase/careers-industry/inc/convert/#fn-ci_conv_generators).
 </Function>

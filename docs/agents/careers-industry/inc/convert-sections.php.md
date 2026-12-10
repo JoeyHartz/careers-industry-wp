@@ -6,7 +6,7 @@ The page converter rewrites a page made of the theme's sections as ordinary bloc
 
 Page: `/codebase/careers-industry/inc/convert-sections/` (`docs/site/src/content/docs/codebase/careers-industry/inc/convert-sections.mdx`)
 
-Documented: 6. With facts: 6.
+Documented: 7. With facts: 7.
 
 ## `ci_conv_rows`
 
@@ -52,6 +52,7 @@ Writes a row of buttons, each given as a short list: label, link, style, options
   - `careers-industry/inc/convert.php#ci_b_btns`
 - Called by:
   - `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+  - `careers-industry/inc/convert-sections.php#ci_conv_community_head_btn`
   - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
   - `careers-industry/inc/convert-sections.php#ci_conv_pathways_admit`
   - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
@@ -76,6 +77,23 @@ Writes the Pathways page's "Considering Illinois design?" section as blocks: a h
   - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
 - Assumes:
   - `$w` is the converter's wording reader: `$w( key, 'html' )` gives safe HTML.
+
+## `ci_conv_community_head_btn`
+
+- Id: `careers-industry/inc/convert-sections.php#ci_conv_community_head_btn`
+- Page: `/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_community_head_btn` (`docs/site/src/content/docs/codebase/careers-industry/inc/convert-sections.mdx`)
+
+Writes the Community page's "Start a conversation" button as blocks, for the bottom of its converted page heading: one main button to the Contact page on the topic "Other". With an empty label, nothing.
+
+- Runs when:
+  - test `dev/checks.php`: the `converting: Community's head button` checks
+- Calls:
+  - `careers-industry/inc/convert.php#ci_conv_inquire`
+  - `careers-industry/inc/convert-sections.php#ci_conv_btns`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - `$w` is the converter's wording reader: `$w( key, 'html' )` gives safe HTML.
+  - An empty `Community|Intro › Button` gives `''`, so no button, as community.js draws none.
 
 ## `ci_conv_tiles`
 
@@ -143,4 +161,4 @@ Known quirks:
 
   `ci_conv_generators_list` builds `$g[ $view . '.expect' ]` for all five Event Type pages, returning `null` ("kept as a section") for `exhibitions` and `reviews`. Its last line is `array_merge( $g, ci_conv_feature_generators(), ci_conv_drawn_generators() )`, and `ci_conv_drawn_generators` has its own `exhibitions.expect` and `reviews.expect` (1.30.0). With string keys the later array wins, so the two closures that return `null` are replaced, and the comment "a projects gallery or the one-on-one box: kept as a section" no longer describes what happens. The `if` can go.
 
-  Evidence: careers-industry/inc/convert-sections.php:96-101, 305; careers-industry/inc/convert-drawn.php:209-240.
+  Evidence: careers-industry/inc/convert-sections.php:123-128, 332; careers-industry/inc/convert-drawn.php:209-240.

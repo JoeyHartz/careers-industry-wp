@@ -13166,6 +13166,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry/inc/convert-sections.php#ci_conv_btns`
 
 - `careers-industry/inc/convert-drawn.php#ci_conv_drawn_generators`
+- `careers-industry/inc/convert-sections.php#ci_conv_community_head_btn`
 - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
 - `careers-industry/inc/convert-sections.php#ci_conv_pathways_admit`
 - `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
@@ -13339,6 +13340,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry/inc/convert.php#ci_conv_inquire`
 
+- `careers-industry/inc/convert-sections.php#ci_conv_community_head_btn`
 - `careers-industry/inc/convert-sections.php#ci_conv_generators_list`
 - `careers-industry/inc/convert-sections.php#ci_conv_tiles`
 
@@ -14475,6 +14477,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tests/e2e/specs/46-event-plans.spec.js#threeSteps`
 
 - `tests/e2e/specs/46-event-plans.spec.js#planToMove`
+
+## `tools/copy-migration.js#byHeadline`
+
+- `tools/copy-migration.js#changed`
+
+## `tools/copy-migration.js#byHeadline.ts`
+
+- `tools/copy-migration.js#byHeadline`
 
 ## `tools/copy-migration.js#changed`
 

@@ -96,5 +96,22 @@
    "`array_merge` lets a later list replace a key: the drawn `exhibitions.expect` and `reviews.expect` replace this file's, so their `null` branch never runs.",
    "Each generator returns block markup, or `null` to keep the section whole."
   ]
+ },
+ "ci_conv_community_head_btn": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `converting: Community's head button` checks"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/convert.php#ci_conv_inquire",
+   "ci_conv_btns"
+  ],
+  "assumes": [
+   "`$w` is the converter's wording reader: `$w( key, 'html' )` gives safe HTML.",
+   "An empty `Community|Intro › Button` gives `''`, so no button, as community.js draws none."
+  ]
  }
 }

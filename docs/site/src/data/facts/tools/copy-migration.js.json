@@ -21,7 +21,11 @@
  },
  "changed": {
   "assumes": [
-   "PURE. Compares lists by place and objects by key; values of different kinds make no pair."
+   "PURE. Compares lists by place and objects by key; values of different kinds make no pair.",
+   "Two lists whose items are all objects with a text `t`, each `t` once on both sides, pair by `t` (byHeadline); an old item whose `t` is gone pairs with nothing."
+  ],
+  "calls": [
+   "byHeadline"
   ]
  },
  "count": {
@@ -84,6 +88,20 @@
   ],
   "calls": [
    "isStep"
+  ]
+ },
+ "byHeadline": {
+  "assumes": [
+   "PURE. Hands back `null` (pair by place) unless both lists are non-empty lists of objects with a text `t`, with no `t` twice on either side.",
+   "An old item whose `t` is not in the new list gets -1."
+  ],
+  "calls": [
+   "byHeadline.ts"
+  ]
+ },
+ "byHeadline.ts": {
+  "assumes": [
+   "PURE. An empty list, or one with any item that is not an object with a text `t`, gives `null`."
   ]
  }
 }

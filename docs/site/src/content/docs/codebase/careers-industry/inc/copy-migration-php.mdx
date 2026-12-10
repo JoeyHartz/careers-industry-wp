@@ -21,7 +21,7 @@ Most of the site's wording has a default in the code, and a page shows the defau
 
 This <Term k="file">file</Term> moves that saved wording from the old default to the new one, once. Wording that differs from the old default, even by one letter, is wording someone chose, and it is never changed.
 
-The map of old and new defaults is [`copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/), which [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) builds. Today it is empty, and it isn't the final map, so the migration does nothing. Each phase of the copy revision commits a map with the defaults it has changed so far, marked `"final": false`; only the release's map is marked `"final": true`, and only that one runs on a site.
+The map of old and new defaults is [`copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/), which [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) builds. Today it holds the defaults changed so far, but it isn't the final map, so the migration does nothing on a site. Each phase of the copy revision commits a map with the defaults it has changed so far, marked `"final": false`; only the release's map is marked `"final": true`, and only that one runs on a site.
 
 ## Where it fits
 

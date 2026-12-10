@@ -71,7 +71,7 @@ Decides what the meeting section shows: the booker for a signed-in partner or al
 - Id: `careers-industry/assets/js/sections/contact.js#meetDone`
 - Page: `/codebase/careers-industry/assets/js/sections/contact/#fn-meetDone` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/sections/contact.mdx`)
 
-Draws "Request sent." after a partner or alum asks for a meeting: the time held for them, that it isn't confirmed yet, and a link to their account.
+Draws "Request sent" after a partner or alum asks for a meeting: the time held for them, that it isn't confirmed yet, and a link to their account.
 
 - Runs when:
   - page-load `the contact.meeting section`: when `meetBody` answers `done`, in full and in its `core` version

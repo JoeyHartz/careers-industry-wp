@@ -14,7 +14,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 When the site's default wording changes, the [copy migration](/codebase/careers-industry/inc/copy-migration-php/) moves wording pages saved from the old default to the new one, and leaves wording Joey edited. `dev/checks.php` checks its <Term k="function">functions</Term> one case at a time; this <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> that runs it in a real WordPress and looks at the page a visitor sees.
 
-The real map is empty until the new defaults land, so the test sends a <Term k="fixture">fixture</Term> map of its own.
+The real map changes with each phase of the copy revision and isn't final until Phase 6, so the test sends a <Term k="fixture">fixture</Term> map of its own, whose cases stay the same.
 
 ## Where it fits
 

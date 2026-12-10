@@ -224,6 +224,7 @@ ul.is-style-checklist { list-style: none; padding: 0; }
 .ci-phead > .wp-block-post-title { margin: 12px 0 18px !important; font-size: clamp(56px, 8.6vw, 140px); line-height: .88; letter-spacing: -.045em; }
 .ci-phead > p.is-style-lede { max-width: 720px; font-size: 21px; line-height: 1.55; color: var(--slate); }
 .ci-phead > p.is-style-lede + p.is-style-lede { margin-top: 12px !important; } /* a second intro paragraph, as on the site's own heading */
+.ci-phead > .wp-block-buttons { margin-top: 20px !important; } /* buttons under the intro (Community's "Start a conversation"), as .phead-btns on the site's own heading */
 /* Big numbered steps (list): outlined numbers, a title and a line each, as the site's steps */
 ol.is-style-steps { list-style: none; margin: 0; padding: 0; counter-reset: ci-s; }
 .is-style-steps > li { counter-increment: ci-s; position: relative; min-height: 136px; padding: 26px 0 26px 128px; border-top: 1px solid var(--ink); color: var(--slate); display: flex; flex-direction: column; justify-content: center; }

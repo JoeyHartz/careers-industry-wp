@@ -39,8 +39,8 @@ Each line that isn't blank is one block, written as an <Term k="html">HTML</Term
 
 The first thing `ci_render_page_area` checks is whether WordPress found nothing (`is_404()`). When it didn't, it draws a `<main>` with:
 
-- the site's page heading from [`ci_phead`](/codebase/careers-industry/inc/blocks/#fn-ci_phead): the eyebrow "Not found", the heading "Page not found", and the line "That page moved or never existed. Try one of these instead.";
-- three buttons: "Jobs & Internships" and "Events", which link to those pages through [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url), and "Home".
+- the site's page heading from [`ci_phead`](/codebase/careers-industry/inc/blocks/#fn-ci_phead): the eyebrow "Not found", the heading "Page not found", and the line "We couldn’t find that page. It may have moved. Try one of these instead.";
+- three buttons: "Jobs & Internships" and "Events", which link to those pages through [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url), and "Go to the home page".
 
 Staff can change every one of these words on the Site messages screen. `ci_render_page_area` reads each one with `ci_t` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_t), with the words above as the defaults. The end-to-end test [`tests/e2e/specs/09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) changes the heading there and checks that a made-up address shows the new heading.
 
