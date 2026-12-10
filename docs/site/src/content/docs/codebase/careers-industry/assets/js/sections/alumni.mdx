@@ -12,9 +12,9 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-The Alumni page invites graduates to stay connected and help the next class. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its five sections: the page heading, ways to help, where alumni are now, events to come back for, and "Stay in touch".
+The Alumni page invites graduates to stay connected and help current students start their careers. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its five sections: the page heading, "Stay in touch", ways to help, where alumni are now, and alumni events. A new page gets them in that order, with "Stay in touch" first so the page opens by asking alumni where they are now. A page saved earlier keeps its sections in the order they were saved, because its blocks hold their own order; only the order of the `SECTION` calls here, which becomes the `sections` list in `site-text.json`, changed.
 
-"Where they are now" shows a card for each [Public Alumni Profile](/domain-words/#public-alumni-profile): an alum's own account profile that they chose to show here. [`alumniCards`](#fn-alumniCards) draws them.
+"Where alumni are now" shows a card for each [Public Alumni Profile](/domain-words/#public-alumni-profile): an alum's own account profile that they chose to show here. [`alumniCards`](#fn-alumniCards) draws them.
 
 ## Where it fits
 
@@ -28,13 +28,13 @@ The Alumni page invites graduates to stay connected and help the next class. It 
 
 ## What runs when the file loads
 
-The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps seven helpers from `A` under short names (`SECTION`, `T`, `TD`, `evRows`, `pageHead`, `split` and `waysGrid`). `split` lays out a section with its eyebrow and heading pinned beside its body. Then it registers five sections with `SECTION`:
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps seven helpers from `A` under short names (`SECTION`, `T`, `TD`, `evRows`, `pageHead`, `split` and `waysGrid`). `split` lays out a section with its eyebrow and heading pinned beside its body. Then it registers five sections with `SECTION`, in the order a new page shows them:
 
 - **`alumni.head`, Page heading.** The eyebrow "Partners — For alumni" (a group name, which staff can change, stands where other pages have a number), the title "Alumni", and the intro.
-- **`alumni.help`, Ways to help.** Four tiles drawn by `waysGrid`: Mentor a student, Review portfolios, Speak to students, and Hire Illinois designers. The tiles are a table staff can change, through `TD`. A tile with an `action` is a button that opens the Contact <Term k="form">form</Term> with that interest chosen ("Mentoring (alumni)"); the others link to a page (`#reviews`, `#speakers`, `#employers`).
-- **`alumni.now`, Where they are now.** When there is at least one Public Alumni Profile, [`alumniCards`](#fn-alumniCards)'s cards under "Where they are now". With none, the section is left out.
-- **`alumni.events`, Come back (events).** The [Events](/domain-words/#event) from `A.EVENTS` that are not the [Expo](/domain-words/#expo)'s entry and either mention "alumni" in their title or description (in any mix of capitals, which the `i` in `/alumni/i` allows) or belong to the Portfolio Reviews page. `evRows` draws them, past ones marked Past, or "More dates to be announced" when there are none.
 - **`alumni.touch`, Stay in touch.** "Tell us where you are", a paragraph, a Send an update button that opens the Contact form with "Mentoring (alumni)" chosen, and a link to Pathways.
+- **`alumni.help`, Ways to help.** Four tiles drawn by `waysGrid`: Mentor a student, Review portfolios, Speak to students, and Hire Illinois designers. The tiles are a table staff can change, through `TD`. A tile with an `action` is a button that opens the Contact <Term k="form">form</Term> with that interest chosen ("Mentoring (alumni)"); the others link to a page (`#reviews`, `#speakers`, `#employers`).
+- **`alumni.now`, Where they are now.** When there is at least one Public Alumni Profile, [`alumniCards`](#fn-alumniCards)'s cards under "Where alumni are now". With none, the section is left out.
+- **`alumni.events`, Come back (events).** Headed "Alumni events". The [Events](/domain-words/#event) from `A.EVENTS` that are not the [Expo](/domain-words/#expo)'s entry and either mention "alumni" in their title or description (in any mix of capitals, which the `i` in `/alumni/i` allows) or belong to the Portfolio Reviews page. `evRows` draws them, past ones marked Past, or "More dates to be announced" when there are none.
 
 ## If you changed this
 

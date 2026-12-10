@@ -5933,6 +5933,19 @@ $ci_copy_expect( 'community', [
 ] );
 check( 'community: the Host an intern tile opens the Contact form (no href), and the Bring a project tile has no tone', ! array_key_exists( 'href', $ci_copy_def['Community|Work together › Tiles'][0] ?? [ 'href' => 1 ] ) && ! array_key_exists( 'tone', $ci_copy_def['Community|Work together › Tiles'][1] ?? [ 'tone' => 1 ] ) );
 check( 'community: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Nonprofits and public organizations in Champaign-Urbana and Champaign County can host a design student as an intern or work with a class on a local need. Tell us what your organization needs, and we’ll help you find what fits.' ) && false === strpos( $ciPagesSrc, 'working with students on real community needs' ) );
+$ci_copy_expect( 'alumni', [
+	[ 'Alumni|Intro', [], 'Stay connected to the School of Art & Design and help current students start their careers. Start by telling us where you are now.' ],
+	[ 'Alumni|Stay in touch › Heading', [], 'Tell us where you are' ],
+	[ 'Alumni|Stay in touch › Text', [], 'Changed jobs, started a studio or moved cities? We’d like to hear. Your updates help students see where an Illinois design degree can lead.' ],
+	[ 'Alumni|Ways to help › Heading', [], 'Ways to help' ],
+	[ 'Alumni|Ways to help › Tiles', [ 0, 'd' ], 'Answer questions, look at student work and talk about your own career path.' ],
+	[ 'Alumni|Ways to help › Tiles', [ 1, 'd' ], 'Join a portfolio review and give students feedback before the career fair, in person or on Zoom.' ],
+	[ 'Alumni|Where they are now › Heading', [], 'Where alumni are now' ],
+	[ 'Alumni|Come back › Heading', [], 'Alumni events' ],
+] );
+$ciAlumniSecs = array_values( array_filter( array_column( json_decode( (string) file_get_contents( "$theme/site-text.json" ), true )['sections'], 0 ), function ( $id ) { return 0 === strpos( $id, 'alumni.' ); } ) );
+check( 'alumni: new pages get the sections in the new order (head, touch, help, now, events)', [ 'alumni.head', 'alumni.touch', 'alumni.help', 'alumni.now', 'alumni.events' ] === $ciAlumniSecs );
+check( 'alumni: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Stay connected to the School of Art & Design and help current students start their careers. Start by telling us where you are now.' ) && false === strpos( $ciPagesSrc, 'help the next class of designers find their way in' ) );
 // each page's copy expectations are described on the checks page (docs/review-standards.md: a new check gets its paragraph), named there as `$ci_copy_expect( '<page>', … )`
 $ciCopyDoc = (string) file_get_contents( "$ROOT/docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx" );
 preg_match_all( "/^\\\$ci_copy_expect\\( '([a-z-]+)'/m", (string) file_get_contents( __FILE__ ), $ciCopyCalls );

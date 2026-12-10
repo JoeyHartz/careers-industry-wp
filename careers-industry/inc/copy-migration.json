@@ -2,6 +2,130 @@
   "version": "2026-12",
   "final": false,
   "fields": {
+    "Alumni|Come back › Heading": {
+      "new": "Alumni events",
+      "old": "Come <i>back</i>"
+    },
+    "Alumni|Intro": {
+      "new": "Stay connected to the School of Art & Design and help current students start their careers. Start by telling us where you are now.",
+      "old": "Stay connected to the School of Art & Design, and help the next class of designers find their way in.",
+      "text": [
+        [
+          "Stay connected to the School of Art & Design, and help the next class of designers find their way in.",
+          "Stay connected to the School of Art & Design and help current students start their careers. Start by telling us where you are now."
+        ]
+      ]
+    },
+    "Alumni|Stay in touch › Heading": {
+      "new": "Tell us where you are",
+      "old": "Tell us where <i>you are</i>",
+      "text": [
+        [
+          "Tell us where <i>you are</i>",
+          "Tell us where you are"
+        ]
+      ]
+    },
+    "Alumni|Stay in touch › Text": {
+      "new": "Changed jobs, started a studio or moved cities? We’d like to hear. Your updates help students see where an Illinois design degree can lead.",
+      "old": "Changed jobs, started a studio, moved cities? We’d love to know, and it helps students see where an Illinois design degree can lead. Alumni newsletter and LinkedIn group: [TBA].",
+      "text": [
+        [
+          "Changed jobs, started a studio, moved cities? We’d love to know, and it helps students see where an Illinois design degree can lead. Alumni newsletter and LinkedIn group: [TBA].",
+          "Changed jobs, started a studio or moved cities? We’d like to hear. Your updates help students see where an Illinois design degree can lead."
+        ]
+      ]
+    },
+    "Alumni|Ways to help › Heading": {
+      "new": "Ways to help",
+      "old": "Ways to <i>help</i>"
+    },
+    "Alumni|Ways to help › Tiles": {
+      "new": [
+        {
+          "action": "Mentoring (alumni)",
+          "d": "Answer questions, look at student work and talk about your own career path.",
+          "go": "Offer to mentor",
+          "k": "Mentoring",
+          "t": "Mentor a student",
+          "tone": "hot"
+        },
+        {
+          "d": "Join a portfolio review and give students feedback before the career fair, in person or on Zoom.",
+          "go": "Portfolio reviews",
+          "href": "#reviews",
+          "k": "Review nights",
+          "t": "Review portfolios"
+        },
+        {
+          "d": "Talk about your work on a panel or as a guest speaker, in person or online.",
+          "go": "Guest speakers",
+          "href": "#speakers",
+          "k": "Talks & panels",
+          "t": "Speak to students"
+        },
+        {
+          "d": "Share roles with current students and recent graduates.",
+          "go": "For employers",
+          "href": "#employers",
+          "k": "Hiring",
+          "t": "Hire Illinois designers",
+          "tone": "dark"
+        }
+      ],
+      "old": [
+        {
+          "action": "Mentoring (alumni)",
+          "d": "Answer questions, look at work, and share how you got where you are.",
+          "go": "Offer to mentor",
+          "k": "Mentoring",
+          "t": "Mentor a student",
+          "tone": "hot"
+        },
+        {
+          "d": "Join a review night and give students feedback before the career fair.",
+          "go": "Portfolio reviews",
+          "href": "#reviews",
+          "k": "Review nights",
+          "t": "Review portfolios"
+        },
+        {
+          "d": "Talk about your work on a panel or as a guest speaker, in person or online.",
+          "go": "Guest speakers",
+          "href": "#speakers",
+          "k": "Talks & panels",
+          "t": "Speak to students"
+        },
+        {
+          "d": "Share roles with current students and recent graduates.",
+          "go": "For employers",
+          "href": "#employers",
+          "k": "Hiring",
+          "t": "Hire Illinois designers",
+          "tone": "dark"
+        }
+      ],
+      "text": [
+        [
+          "Answer questions, look at work, and share how you got where you are.",
+          "Answer questions, look at student work and talk about your own career path."
+        ],
+        [
+          "Join a review night and give students feedback before the career fair.",
+          "Join a portfolio review and give students feedback before the career fair, in person or on Zoom."
+        ]
+      ]
+    },
+    "Alumni|Where they are now › Heading": {
+      "new": "Where alumni are now",
+      "old": "Where they <i>are now</i>",
+      "text": [
+        [
+          "Where they <i>are now</i>",
+          "Where alumni are now"
+        ]
+      ]
+    },
     "Career advising|For faculty › Label": {
       "new": "For faculty",
       "old": "For students"
