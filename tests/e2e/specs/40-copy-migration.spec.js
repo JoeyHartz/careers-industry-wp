@@ -141,7 +141,8 @@ test('every page built from the old defaults shows no old wording after the migr
   const known = new Map(KNOWN.map((k) => [k.old, k.views || []]));
   const OLD = oldStrings();
   for (const k of known.keys()) expect(OLD, 'a KNOWN entry that is old wording').toContain(k);
-  const r = await request.post(R + '/proof', { data: {} });
+  // the hand edit goes, where it can, on a field whose old wording the proof doesn't look for (ci-e2e.php)
+  const r = await request.post(R + '/proof', { data: { avoid: OLD.filter((s) => !known.has(s)) } });
   expect(r.ok(), await r.text()).toBeTruthy();
   const { pages } = await r.json();
   expect(pages.length).toBeGreaterThan(10);

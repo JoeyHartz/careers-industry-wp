@@ -512,9 +512,12 @@ add_action(
 		// whose page holds ci/section blocks, "Copy migration proof: <view>": the page with every ci/section block's t
 		// holding the old default (the map's fields[k].old) of every map key the section reads (ci_section_reads()),
 		// except one hand edit, "Edited by hand for the copy migration proof (<view>)". The edit goes on the first key with
-		// a string old default (those under 20 characters first, so the edit hides no old string the spec looks for; then
-		// section blocks in page order, keys in map order) that the converted copy still shows, or on the first one tried
-		// when the conversion shows none of them. ci/guide-step blocks are left as they are.
+		// a string old default that the converted copy still shows, trying first the keys whose edit hides no old string
+		// the spec looks for: those whose old default is under 20 characters, then those whose old default, read as the
+		// spec reads it (tags a space, entities decoded, whitespace collapsed), holds none of the strings the request's
+		// "avoid" lists (the spec sends its old strings, less the KNOWN ones); then the rest. Within each, section blocks
+		// in page order, keys in map order. When the conversion shows none of them, the edit goes on the first one tried.
+		// ci/guide-step blocks are left as they are.
 		// It also saves "Copy migration proof: <view> (converted)", ci_conv_page()'s content for that copy as if it were the
 		// view's page (so its section numbers and the Expo's landing order are the real ones), then runs
 		// ci_copy_migrate_run( ci_copy_map() ) and returns every proof page:
@@ -570,7 +573,10 @@ add_action(
 							wp_delete_post( $p->ID, true );
 						}
 						$fields = (array) ( $map['fields'] ?? [] );
-						$save   = function ( $t, $content, $edit ) {
+						$avoid  = array_values( array_filter( array_map( 'strval', (array) ( $r['avoid'] ?? [] ) ), 'strlen' ) );
+						// wording as the spec's norm() reads it: each tag a space, entities decoded, whitespace collapsed
+						$read = fn( $x ) => trim( (string) preg_replace( '~\s+~u', ' ', html_entity_decode( (string) preg_replace( '~<[^>]*>~', ' ', (string) $x ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) );
+						$save = function ( $t, $content, $edit ) {
 							$had = has_filter( 'content_save_pre', 'wp_filter_post_kses' );
 							kses_remove_filters(); // saved as the site's own pages are, so the migration reads it as it would theirs
 							$id = wp_insert_post(
@@ -592,8 +598,8 @@ add_action(
 							return $id;
 						};
 						// The page's blocks with the old defaults in every section's t, and the edit on the $at-th key with a
-						// string old default (-1: none). $n counts those keys; $len lists their old defaults' lengths.
-						$build = function ( array $blocks, $edit, $at, &$n, &$len = [] ) use ( &$build, $fields ) {
+						// string old default (-1: none). $n counts those keys; $olds lists their old defaults.
+						$build = function ( array $blocks, $edit, $at, &$n, &$olds = [] ) use ( &$build, $fields ) {
 							foreach ( $blocks as $i => $b ) {
 								if ( 'ci/section' === ( $b['blockName'] ?? '' ) ) {
 									$s = (string) ( $b['attrs']['s'] ?? 'any.text' );
@@ -602,7 +608,7 @@ add_action(
 										if ( is_array( $f ) && array_key_exists( 'old', $f ) && ci_section_reads( $s, (string) $k ) ) {
 											$t[ $k ] = $f['old'];
 											if ( is_string( $f['old'] ) ) {
-												$len[] = mb_strlen( $f['old'] );
+												$olds[] = $f['old'];
 												if ( $n++ === $at ) {
 													$t[ $k ] = $edit;
 												}
@@ -613,7 +619,7 @@ add_action(
 										$blocks[ $i ]['attrs']['t'] = array_merge( (array) ( $b['attrs']['t'] ?? [] ), $t );
 									}
 								} elseif ( ! empty( $b['innerBlocks'] ) ) {
-									$blocks[ $i ]['innerBlocks'] = $build( $b['innerBlocks'], $edit, $at, $n, $len );
+									$blocks[ $i ]['innerBlocks'] = $build( $b['innerBlocks'], $edit, $at, $n, $olds );
 								}
 							}
 							return $blocks;
@@ -625,10 +631,12 @@ add_action(
 							}
 							$edit = 'Edited by hand for the copy migration proof (' . $view . ')';
 							$keys = 0;
-							$len  = [];
-							$build( parse_blocks( (string) $orig->post_content ), $edit, -1, $keys, $len );
-							// keys whose old default is under 20 characters first: an edit there hides no old string the spec checks
-							$order = array_merge( array_keys( array_filter( $len, fn( $l ) => $l < 20 ) ), array_keys( array_filter( $len, fn( $l ) => $l >= 20 ) ) );
+							$olds = [];
+							$build( parse_blocks( (string) $orig->post_content ), $edit, -1, $keys, $olds );
+							// keys whose edit hides no old string the spec checks first: under 20 characters, then holding none of $avoid
+							$short = array_keys( array_filter( $olds, fn( $o ) => mb_strlen( $o ) < 20 ) );
+							$free  = array_keys( array_filter( $olds, fn( $o ) => mb_strlen( $o ) >= 20 && ! array_filter( $avoid, fn( $a ) => false !== strpos( $read( $o ), $a ) ) ) );
+							$order = array_merge( $short, $free, array_diff( array_keys( $olds ), $short, $free ) );
 							$as    = clone $orig; // converted as the view's own page
 							$pick  = null; // [ sections content, converted content ], the edit on a key the conversion shows
 							$tries = [];
