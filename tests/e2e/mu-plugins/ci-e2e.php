@@ -5464,15 +5464,17 @@ add_action(
 		// cic_e2e_people. people-reset POST: deletes the Expos named "E2E People …" with their Table Registrations,
 		// Representatives, Program Items and their people, Spaces, Schedule Entries and Review Event (Reviewers, sessions,
 		// waitlist and answers too); every touchpoint whose cic_tp_source names one of those Expos or that is about a Contact
-		// or Organization deleted here; the Contacts and Organizations named "E2E People …" or marked; and those Expos' rows
-		// in cic_people_held and cic_people_done. { deleted }.
+		// or Organization deleted here; the Contacts and Organizations named "E2E People …" or marked; the accounts
+		// "e2e-people-…" the seed made; and those Expos' rows in cic_people_held and cic_people_done. { deleted }.
 		// people-seed POST { reps: [ { name, email, org } ], panelists: [ { name, email } ], reviewers: [ { name, email, org,
-		// title } ], contacts: [ { name, email, org? } ], over? }: Organizations named by reps' and contacts' org (made with
+		// title } ], contacts: [ { name, email, org?, connect? } ], over? }: Organizations named by reps' and contacts' org (made with
 		// cic_org_create() and marked when none has that name), a published Expo "E2E People Expo {random}" 30 days out, one
 		// confirmed Table Registration per Representative's Organization (written straight to the table, as plan-reg writes
 		// one) with its Representatives, a published Panel (cic_expo_item_save()) with its Panelists accepted, the Expo's
 		// Review Event (cic_expo_review_create() as the admin) with the Reviewers signed up through cic_rev_signup() and
-		// approved through cic_rev_set_status(), and Contacts through cic_rel_contact_save(), marked. With over, the Expo and
+		// approved through cic_rev_set_status(), and Contacts through cic_rel_contact_save(), marked; a Contact with connect
+		// gets an approved alum account "e2e-people-…" with its email and name, connected through cic_contact_connect(), so its
+		// name, email, phone and job title are locked (cic_contact_locked()). With over, the Expo and
 		// its Review Event then move to yesterday, 10 am to 4 pm. { expo, review, orgs: { name: id }, contacts: [ ids ] }.
 		// people-run POST { kind, id, drop? }: cic_people_run( kind, id ), the counts; with drop (a cic_tp_source), the
 		// touchpoint carrying it is first deleted for good, as staff delete one; { tick: true }: cic_people_tick( time() ).
@@ -5592,6 +5594,16 @@ add_action(
 					}
 					$wpdb->delete( $rt['events'], [ 'uid' => 'e2e-people-rev@e2e' ] );
 					// phpcs:enable
+					require_once ABSPATH . 'wp-admin/includes/user.php';
+					foreach ( get_users(
+						[
+							'search'         => 'e2e-people-*',
+							'search_columns' => [ 'user_login' ],
+							'fields'         => 'ID',
+						]
+					) as $uid ) {
+						wp_delete_user( (int) $uid );
+					}
 					foreach ( [ 'cic_people_held', 'cic_people_done' ] as $opt ) {
 						$rows = (array) get_option( $opt, [] );
 						$keep = array_filter( $rows, fn( $k ) => ! $people_mine( (string) $k, $pre ), ARRAY_FILTER_USE_KEY );
@@ -5748,6 +5760,27 @@ add_action(
 							return $cid;
 						}
 						update_post_meta( $cid, 'cic_e2e_people', 1 );
+						if ( ! empty( $c['connect'] ) ) { // an approved alum account with the Contact's email and name, no job title and no Organization, connected to it
+							$uid = wp_insert_user(
+								[
+									'user_login'   => 'e2e-people-' . substr( md5( strtolower( (string) $c['email'] ) ), 0, 8 ),
+									'user_email'   => (string) $c['email'],
+									'user_pass'    => wp_generate_password( 24 ),
+									'display_name' => (string) $c['name'],
+									'role'         => 'ci_alumni',
+								]
+							);
+							if ( is_wp_error( $uid ) ) {
+								return $uid;
+							}
+							update_user_meta( $uid, 'cic_status', 'approved' );
+							if ( ! cic_contact_get( (int) $cid )['user'] ) {
+								$ok = cic_contact_connect( (int) $cid, (int) $uid, 'email', (int) $admin->ID );
+								if ( is_wp_error( $ok ) ) {
+									return $ok;
+								}
+							}
+						}
 						$contacts[] = (int) $cid;
 					}
 					if ( $r['over'] ) {

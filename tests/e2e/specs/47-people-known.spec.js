@@ -576,6 +576,105 @@ test('a Link or an Erasure between two events of one run is not undone by the ne
   expect(s.done[linked]).toBe(1); // the key the Link marked done stays
 });
 
+// ---------- Review Focus: two roles, Administrators, and locked fields ----------
+
+/** people-state for these emails. */
+async function stateOf(request, emails) {
+  const r = await request.get(R + 'people-state?emails=' + encodeURIComponent(emails.join(',')));
+  expect(r.ok(), await r.text()).toBeTruthy();
+  return r.json();
+}
+
+/** people-seed with what is given, over; the seed's answer. */
+async function seedOver(request, data) {
+  const r = await request.post(R + 'people-seed', { data: { reps: [], panelists: [], reviewers: [], contacts: [], over: true, ...data } });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  return r.json();
+}
+
+test('one email as a Representative and a Reviewer at one Expo is one person: one Contact, one touchpoint naming both roles', async ({ request }) => {
+  await request.post(R + 'people-reset');
+  const TWO = 'e2e-people-two-roles@acme.example';
+  const x = await seedOver(request, {
+    reps: [{ name: 'E2E People Two Roles', email: TWO, org: ACME }],
+    reviewers: [{ name: 'E2E People Two Roles', email: TWO.toUpperCase(), org: ACME, title: 'Art Director' }],
+  });
+  const n = await run(request, { kind: 'expo', id: String(x.expo) });
+  expect(n).toMatchObject({ linked: 0, created: 1, held: 0 });
+  const s = await stateOf(request, [TWO]);
+  const cid = s.contacts[TWO];
+  expect(cid).toBeGreaterThan(0);
+  const key = personKey('expo-' + x.expo, TWO);
+  expect(Object.keys(s.done).filter((k) => !k.startsWith('o:'))).toEqual([key]);
+  const mine = s.touchpoints.filter((t) => t.source.startsWith('p:'));
+  expect(mine).toHaveLength(1);
+  expect(mine[0]).toMatchObject({ source: 'p:' + key, contact: cid, org: 0, kind: 'career_fair' });
+  expect(mine[0].summary).toMatch(/^Representative and Reviewer at E2E People Expo .+\.$/);
+});
+
+test('an Administrator’s email among the Representatives or the Panelists gets no Contact, no row and no touchpoint', async ({ request }) => {
+  await request.post(R + 'people-reset');
+  const ADMIN = 'admin@example.com'; // the admin account (tests/e2e/setup.sh)
+  // a Contact with the admin's name, so the admin would be held if nothing stopped them
+  const asRep = await seedOver(request, { reps: [{ name: 'Admin Example', email: ADMIN, org: ACME }], contacts: [{ name: 'Admin Example', email: 'e2e-people-admin-namesake@example.org' }] });
+  const asPanelist = await seedOver(request, { panelists: [{ name: 'Admin Example', email: ADMIN }] });
+  const before = (await stateOf(request, [ADMIN])).contacts[ADMIN];
+  for (const x of [asRep, asPanelist]) {
+    expect(await run(request, { kind: 'expo', id: String(x.expo) }), 'Expo ' + x.expo).toMatchObject({ linked: 0, created: 0, held: 0, skipped: 1 });
+  }
+  const s = await stateOf(request, [ADMIN]);
+  expect(s.contacts[ADMIN]).toBe(before);
+  for (const x of [asRep, asPanelist]) {
+    const key = personKey('expo-' + x.expo, ADMIN);
+    expect(s.held[key]).toBeUndefined();
+    expect(s.done[key]).toBeUndefined();
+    expect(s.touchpoints.filter((t) => t.source === 'p:' + key)).toHaveLength(0);
+  }
+});
+
+test('a Contact connected to an account: neither the run nor Link writes a locked field or one already filled', async ({ page, request }) => {
+  await request.post(R + 'people-reset');
+  const ACCT = 'e2epeopleacct@alum.example';
+  const NEARBY = 'e2e.people.acct+rev@alum.example';
+  const x = await seedOver(request, {
+    reviewers: [
+      // the account's email exactly: the run links them to the connected Contact
+      { name: 'E2E People Account', email: ACCT, org: ACME, title: 'Art Director' },
+      // the same email apart from dots and a +tag: held, with the connected Contact to Link to
+      { name: 'E2E People Account Too', email: NEARBY, org: ACME, title: 'Studio Head' },
+    ],
+    // the second Contact makes the Organization Acme, so what the Reviewers typed names one
+    contacts: [{ name: 'E2E People Account', email: ACCT, org: BETA, connect: true }, { name: 'E2E People Elsewhere', email: 'e2e-people-elsewhere@acme.example', org: ACME }],
+  });
+  const cid = x.contacts[0];
+  const contact = async () => (await (await request.get(R + 'contact?id=' + cid)).json());
+  const was = await contact();
+  expect(was.user).toBeGreaterThan(0);
+  expect(was.title).toBe(''); // the account has no job title, and its job title is locked
+  expect(was.org).toBe(x.orgs[BETA]); // the account has no Organization, so it isn't locked, but it is filled
+
+  // the run: the Reviewer typed a job title and Acme, and the Contact keeps its empty, locked job title and Beta
+  const n = await run(request, { kind: 'expo', id: String(x.expo) });
+  expect(n).toMatchObject({ linked: 1, created: 0, held: 1 });
+  let now = await contact();
+  expect(now.title).toBe('');
+  expect(now.org).toBe(x.orgs[BETA]);
+  expect((await stateOf(request, [ACCT])).done[personKey('expo-' + x.expo, ACCT)]).toBe(cid);
+
+  // staff Link the Reviewer, who typed a job title, to the same Contact
+  await login(page, 'admin');
+  await givePermission(page);
+  const key = personKey('expo-' + x.expo, NEARBY);
+  const held = (await stateOf(request, [NEARBY])).held[key];
+  expect(held.sugg.map((g) => g.id)).toContain(cid);
+  const out = await rel(page, 'POST', 'people/' + key, { action: 'link', contact: cid });
+  expect(out.status(), await out.text()).toBe(200);
+  now = await contact();
+  expect(now.title).toBe('');
+  expect(now.org).toBe(x.orgs[BETA]);
+  expect(now.name).toBe('E2E People Account');
+});
+
 /** The screen of an Expo, or of a Review Event, as staff open it. */
 const EXPO_SCREEN = '/wp-admin/admin.php?page=cic-events&tab=expo&expo=';
 const REV_SCREEN = '/wp-admin/admin.php?page=cic-events&tab=reviews&ev=';
