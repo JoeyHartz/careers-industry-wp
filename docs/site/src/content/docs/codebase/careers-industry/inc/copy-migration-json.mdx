@@ -1,6 +1,6 @@
 ---
 title: copy-migration.json
-description: The map the one-time copy migration reads, built by tools/copy-migration.js. For each wording key whose default changed, the old default, the new one, and the strings to replace in converted pages. It grows as each phase of the copy revision changes defaults, and isn't final until Phase 6.
+description: The map the one-time copy migration reads, built by tools/copy-migration.js. For each wording key whose default changed, the old default, the new one, and the strings to replace in converted pages. It grew as each phase of the copy revision changed defaults, and is final since Phase 6.
 source: careers-industry/inc/copy-migration.json
 ---
 
@@ -20,12 +20,12 @@ Nobody edits it by hand. `npm run copy-map` (`node tools/copy-migration.js`) wri
 
 ## Its structure
 
-It holds every default the copy revision has changed so far, and grows with each phase. Its defaults are text, lists, tiles and guide steps; most entries also have `text` pairs for converted pages, and the Resume guide's steps have `steps`. It stays marked `"final": false` until Phase 6 sets `CI_COPY_FINAL`, so no site runs it yet. To count the entries, run `node -e "console.log(Object.keys(require('./careers-industry/inc/copy-migration.json').fields).length)"`, or read the last line `npm run copy-map` prints. Its shape, with one entry shortened:
+It holds every default the copy revision changed. Its defaults are text, lists, tiles and guide steps; most entries also have `text` pairs for converted pages, and the Resume guide's steps have `steps`. It is marked `"final": true` since Phase 6 set `CI_COPY_FINAL`, so each site runs it once. To count the entries, run `node -e "console.log(Object.keys(require('./careers-industry/inc/copy-migration.json').fields).length)"`, or read the last line `npm run copy-map` prints. Its shape, with one entry shortened:
 
 ```json
 {
   "version": "2026-12",
-  "final": false,
+  "final": true,
   "fields": {
     "Contact|Intro": {
       "new": "Tell us what you’re looking for. …",
@@ -37,11 +37,11 @@ It holds every default the copy revision has changed so far, and grows with each
 ```
 
 - **`version`** names this map. The migration runs when the <Term k="option">option</Term> `ci_copy_v` doesn't hold it yet, and saves it there first. The tool fails while `CI_COPY_VERSION` in `copy-migration.php` is another version.
-- **`final`** is `true` only in the release's map, which Phase 6 of the copy revision builds (the tool reads it from `CI_COPY_FINAL` in `copy-migration.php`). Phases 2 to 5 commit maps with only the defaults changed so far, marked `false`; a site never runs one of those, so it can't count itself migrated before the last defaults land.
+- **`final`** is `true` only in the release's map, which Phase 6 of the copy revision built (the tool reads it from `CI_COPY_FINAL` in `copy-migration.php`); `dev/checks.php` checks it is. Phases 2 to 5 committed maps with only the defaults changed so far, marked `false`; a site never ran one of those, so it can't count itself migrated before the last defaults land.
 - **`fields`** is keyed by wording key (`Group|Label`), in alphabetical order. Each entry has:
   - `old`: the default before, as [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) held it: text, a list, or an object (a list of guide steps is a list of objects).
   - `new`: the default now.
   - `steps`, only for a guide's list of steps without `k` (the Resume guide's): for each old step, the place of its new step in `new`, or `null` for a step removed on purpose. The site uses it to find each saved step's new wording even when steps were added or removed.
-  - `text`, only when there is one: a list of `[ old, new ]` strings to replace in the <Term k="html">HTML</Term> of pages converted to core blocks. Each old string is 20 characters or more, occurs once in all the old defaults and nowhere in the new ones. Each pair is the old and new string at the same place in the two defaults, except in a list of tiles (each with a `t`, the headline), where an old tile pairs with the new tile of the same headline, so a reordered list such as the Community tiles keeps each tile's wording with its tile.
+  - `text`, only when there is one: a list of `[ old, new ]` strings to replace in the <Term k="html">HTML</Term> of pages converted to core blocks. Each old string is 20 characters or more, occurs once in all the old defaults (or, when it occurs more than once, every occurrence is a changed string that moves to the same new one, as `Proposals due Apr 1 / Nov 1` does in two fields), isn't held in its new string and occurs nowhere in the new defaults. Each pair is the old and new string at the same place in the two defaults, except in a list of tiles (each with a `t`, the headline), where an old tile pairs with the new tile of the same headline, so a reordered list such as the Community tiles keeps each tile's wording with its tile. An old string with `<i>` or `<em>` also has its italic-free pair (both strings without those tags), for a page converted while headings drew without italics, such as `One day in Chicago. Every door.`: the same rules apply to it, among the old defaults without italics, and a change of italics alone gets none. `node tools/copy-migration.js --report` prints how many pairs there are and how many were skipped, by reason.
 
 With `final` false or `fields` empty, the migration does nothing at all, and doesn't mark the site as migrated.

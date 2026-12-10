@@ -9,11 +9,14 @@
  *
  * The map is inc/copy-migration.json, built by tools/copy-migration.js from tools/data/site-text-before-copy-2026-12.json
  * (the defaults before the copy revision) and inc/site-text.json:
- *   { "version": "2026-12", "final": false, "fields": { key: { "old": <default>, "new": <default>, "text": [ [ old, new ], … ] } } }
- * "final" is true only in the release's map (CI_COPY_FINAL below, which the tool writes into the map): each phase of the copy revision commits a map with
- * the defaults changed so far, and a site must not run one of those and count itself migrated.
+ *   { "version": "2026-12", "final": true, "fields": { key: { "old": <default>, "new": <default>, "text": [ [ old, new ], … ] } } }
+ * "final" is CI_COPY_FINAL below, which the tool writes into the map: this is the release's map, so it is true. The maps
+ * earlier phases of the copy revision committed held only the defaults changed so far and were false, so a site never ran
+ * one of those and counted itself migrated.
  * "text" lists the strings a converted page may hold: only those of 20 characters or more that occur once in the old
- * defaults, so a short word such as "Remove" is never replaced across a page.
+ * defaults (or more than once, when every copy moves to the same new string), so a short word such as "Remove" is never
+ * replaced across a page. An old string with italics also has its italic-free pair, for a heading a page saved without
+ * them. The tool adds those pairs; this file only replaces strings.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -23,10 +26,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 const CI_COPY_VERSION = '2026-12';
 
 /**
- * False until the release: Phase 6 of the copy revision sets it to true, then runs npm run copy-map, which writes it into the map's "final".
- * While false the init hook returns before reading the map, so a site on a partial map costs nothing per request.
+ * True: this is the release's map. Phase 6 of the copy revision set it, then ran npm run copy-map, which writes it into the map's "final".
+ * While it was false the init hook returned before reading the map, so a site on a partial map cost nothing per request.
  */
-const CI_COPY_FINAL = false;
+const CI_COPY_FINAL = true;
 
 /** The map in inc/copy-migration.json ([] when it's missing or unreadable). */
 function ci_copy_map() {

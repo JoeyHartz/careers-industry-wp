@@ -6,7 +6,7 @@ When a wording default changes, pages that saved the old default keep showing it
 
 Page: `/codebase/checking-and-shipping/tools/copy-migration/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tools/copy-migration.mdx`)
 
-Documented: 10. With facts: 10.
+Documented: 13. With facts: 13.
 
 ## `defaults`
 
@@ -116,6 +116,7 @@ Counts how often a string appears in a list of texts.
 
 - Called by:
   - `tools/copy-migration.js#build`
+  - `tools/copy-migration.js#unique`
 - Assumes:
   - PURE. Counts appearances that don't overlap.
 
@@ -131,27 +132,71 @@ Hands back a copy of a value with every object's keys in alphabetical order, at 
 - Assumes:
   - PURE. Lists keep their order.
 
+## `unitalic`
+
+- Id: `tools/copy-migration.js#unitalic`
+- Page: `/codebase/checking-and-shipping/tools/copy-migration/#fn-unitalic` (`docs/site/src/content/docs/codebase/checking-and-shipping/tools/copy-migration.mdx`)
+
+Hands back a piece of text without its italic tags (`<i>`, `<em>`); their text stays.
+
+- Called by:
+  - `tools/copy-migration.js#build`
+- Assumes:
+  - PURE. Removes `<i>`, `</i>`, `<em>`, `</em>`, with any attributes and in any case, as `ci_text_unitalic()` does; their text stays.
+
+## `byOld`
+
+- Id: `tools/copy-migration.js#byOld`
+- Page: `/codebase/checking-and-shipping/tools/copy-migration/#fn-byOld` (`docs/site/src/content/docs/codebase/checking-and-shipping/tools/copy-migration.mdx`)
+
+Orders two `[ old, new ]` pairs: by the old string, then by the new one.
+
+- Called by:
+  - `tools/copy-migration.js#build`
+- Assumes:
+  - PURE. Orders `[ old, new ]` pairs by old string, then by new, by code unit (not by locale).
+
+## `unique`
+
+- Id: `tools/copy-migration.js#unique`
+- Page: `/codebase/checking-and-shipping/tools/copy-migration/#fn-unique` (`docs/site/src/content/docs/codebase/checking-and-shipping/tools/copy-migration.mdx`)
+
+Says whether an old string can only be one field's wording: it occurs once in the old defaults, or every time it occurs it is a whole changed string, and all of those move to the same new string.
+
+- Calls:
+  - `tools/copy-migration.js#count`
+- Called by:
+  - `tools/copy-migration.js#build`
+- Assumes:
+  - PURE. Counts with `count`, so an occurrence inside a longer string counts too: a string that also appears inside another default is never unique.
+
 ## `build`
 
 - Id: `tools/copy-migration.js#build`
 - Page: `/codebase/checking-and-shipping/tools/copy-migration/#fn-build` (`docs/site/src/content/docs/codebase/checking-and-shipping/tools/copy-migration.mdx`)
 
-Works out the map: for each key whose default changed, its old and new default, and the strings safe to replace in converted pages. Hands it back as the text of the file.
+Works out the map: for each key whose default changed, its old and new default, and the strings safe to replace in converted pages, with their italic-free pairs. Hands it back as the text of the file, with the counts `--report` prints.
 
 - Runs when:
-  - cli `node tools/copy-migration.js`: also `npm run copy-map`; with `--check` in the Checks and Release workflows
+  - cli `node tools/copy-migration.js`: also `npm run copy-map`; with `--check` in the Checks and Release workflows; with `--report` by a developer, to print the counts
 - Calls:
   - `tools/copy-migration.js#defaults`
   - `tools/copy-migration.js#strings`
+  - `tools/copy-migration.js#unitalic`
   - `tools/copy-migration.js#changed`
+  - `tools/copy-migration.js#unique`
   - `tools/copy-migration.js#count`
+  - `tools/copy-migration.js#byOld`
   - `tools/copy-migration.js#pairSteps`
   - `tools/copy-migration.js#sorted`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - output `careers-industry/inc/copy-migration.json`: the text the top-level code writes, or compares with `--check`
+  - output `the --report counts`: seven lines on stdout, printed by the top-level code with `--report`, which writes nothing
 - Assumes:
   - A key in only one of the two lists is left out: keys are never renamed.
-  - A `text` pair's old string is 20 characters or more, appears once in all the old defaults and nowhere in the new ones.
+  - A `text` pair's old string is 20 characters or more, is unique in the old defaults (once, or every occurrence a changed string moving to the same new one: `unique`), isn't held in its new string, and appears nowhere in the new defaults. A skipped pair is counted under the first of those reasons it fails.
+  - A pair whose old string holds `<i>` or `<em>` also gives `[ unitalic(old), unitalic(new) ]` when unitalic(old) is 20 characters or more, differs from old and from unitalic(new), isn't held in unitalic(new), is unique in the unitalic old defaults and appears nowhere in the new defaults.
+  - A field's `text` is sorted by old string (then new), each pair once.
   - A guide's list of steps without `k` gets `steps`, from `pairSteps`; when that throws, the tool prints the message and exits 1 without writing.
-  - The map's `final` is read from `CI_COPY_FINAL` in `copy-migration.php` (false until Phase 6 of the copy revision); the site runs only a final map.
+  - The map's `final` is read from `CI_COPY_FINAL` in `copy-migration.php` (true since Phase 6 of the copy revision); the site runs only a final map.

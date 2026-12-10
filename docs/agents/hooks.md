@@ -385,7 +385,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `bash tests/e2e/sites.sh start|test|logs|stop <shard>…`: `tests/e2e/sites.sh#each` (the End-to-end suite workflow's `shards` job runs `start`, `test`, and `logs` after a failure)
 - `bash tests/e2e/sites.sh stop <shard>…`: `tests/e2e/sites.sh#down` (the command hands `down` to `each`)
 - `bash tests/e2e/sites.sh test <shard>…`: `tests/e2e/sites.sh#specs` (the command hands `specs` to `each`)
-- `node tools/copy-migration.js`: `tools/copy-migration.js#build` (also `npm run copy-map`; with `--check` in the Checks and Release workflows)
+- `node tools/copy-migration.js`: `tools/copy-migration.js#build` (also `npm run copy-map`; with `--check` in the Checks and Release workflows; with `--report` by a developer, to print the counts)
 - `node tools/guide-capture.js --validate`: `tools/guide-capture.js#num` (run by the Checks workflow's `site` job and the Release workflow)
 - `node tools/guide-capture.js [site address] [--check]`: `tools/guide-capture.js#measure` (needs Playwright and a running copy of the site; no workflow runs it)
 - `node tools/prune-sections.js`: `tools/prune-sections.js#prune` (add `--check` to change nothing; the Checks workflow's `site` job runs it so)

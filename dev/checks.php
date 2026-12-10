@@ -5489,6 +5489,30 @@ check( 'copy migration: a list of tiles pairs old and new tiles by headline (t),
 check( 'copy migration: the tool pairs a list\'s items by their t when every item carries one and they are unique on both sides, else by place', false !== strpos( $cmTool, 'byHeadline' ) );
 check( 'copy migration: the tool reads final from CI_COPY_FINAL in the PHP (it has no flag of its own) and writes it, and its --check compares CI_COPY_VERSION with the map\'s version', 1 === preg_match( '~^const CI_COPY_FINAL = (true|false);~m', $cmSrc ) && false === strpos( $cmTool, 'FINAL_MAP' ) && false !== strpos( $cmTool, 'CI_COPY_FINAL' ) && false !== strpos( $cmTool, 'final: FINAL' ) && false !== strpos( $cmTool, 'CI_COPY_VERSION' ) );
 check( 'copy migration: on init, a site whose map is not final returns before the map is read (CI_COPY_FINAL is tested before ci_copy_map())', false !== strpos( $cmHook, '! CI_COPY_FINAL' ) && before( $cmHook, '! CI_COPY_FINAL', 'ci_copy_map()' ) );
+check( 'copy migration: the map is final (CI_COPY_FINAL is true and the map says "final": true)', 1 === preg_match( '~^const CI_COPY_FINAL = true;~m', $cmSrc ) && true === ( $cmJson['final'] ?? null ) );
+$cmBanner = $cmJson['fields']['Illinois Design Expo|Banner › Headline'] ?? [];
+check( 'copy migration: a converted page\'s italic-free heading has a pair', is_string( $cmBanner['new'] ?? null ) && in_array( [ 'One day in Chicago. Every door.', $cmBanner['new'] ], (array) ( $cmBanner['text'] ?? [] ), true ) );
+$cmSharedNew = [ $cmJson['fields']['Partner with us|Sponsored studios › Eyebrow (dates)']['new'] ?? null ];
+foreach ( (array) ( $cmJson['fields']['Employers|Ways to hire › Tiles']['new'] ?? [] ) as $cmTile ) {
+	if ( false !== strpos( (string) ( $cmTile['k'] ?? '' ), 'Proposals due' ) ) {
+		$cmSharedNew[] = $cmTile['k'];
+	}
+}
+$cmHasShared = false;
+foreach ( $cmJson['fields'] ?? [] as $cmF ) {
+	$cmHasShared = $cmHasShared || in_array( [ 'Proposals due Apr 1 / Nov 1', 'Proposals due Apr. 1 / Nov. 1' ], (array) ( $cmF['text'] ?? [] ), true );
+}
+check( 'copy migration: an old string two fields share moves when both fields move it to the same new text', [ 'Proposals due Apr. 1 / Nov. 1', 'Proposals due Apr. 1 / Nov. 1' ] === $cmSharedNew && $cmHasShared );
+$cmPairs   = ci_copy_pairs( (array) $cmJson );
+$cmAllRun  = true;
+$cmPairN   = 0;
+foreach ( $cmJson['fields'] ?? [] as $cmF ) {
+	foreach ( (array) ( $cmF['text'] ?? [] ) as $cmP ) {
+		$cmPairN++;
+		$cmAllRun = $cmAllRun && is_array( $cmP ) && isset( $cmP[0], $cmP[1] ) && ( $cmPairs[ $cmP[0] ] ?? null ) === $cmP[1];
+	}
+}
+check( 'copy migration: every text pair runs', $cmPairN > 0 && $cmAllRun );
 
 /* The voice check: wording defaults that break docs/voice.md fail, except the ones dev/voice-baseline.json lists (each task that fixes one removes it there). */
 require_once __DIR__ . '/voice.php';

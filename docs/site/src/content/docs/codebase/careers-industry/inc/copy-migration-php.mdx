@@ -21,7 +21,7 @@ Most of the site's wording has a default in the code, and a page shows the defau
 
 This <Term k="file">file</Term> moves that saved wording from the old default to the new one, once. Wording that differs from the old default, even by one letter, is wording someone chose, and it is never changed.
 
-The map of old and new defaults is [`copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/), which [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) builds. Today it holds the defaults changed so far, but it isn't the final map, so the migration does nothing on a site. Each phase of the copy revision commits a map with the defaults it has changed so far, marked `"final": false`; only the release's map is marked `"final": true`, and only that one runs on a site.
+The map of old and new defaults is [`copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/), which [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) builds. It is the release's map, marked `"final": true`, so each site runs it once on its next request. The phases of the copy revision before the last one committed maps with only the defaults changed so far, marked `"final": false`, and a site never ran those. The tool also writes the italic-free pairs and the pairs for an old string two fields share; this file stays a plain string replacer.
 
 ## Where it fits
 
@@ -37,11 +37,11 @@ The map of old and new defaults is [`copy-migration.json`](/codebase/careers-ind
 
 ## What runs when the file loads
 
-The file stops if `ABSPATH` isn't defined and sets two <Term k="constant">constants</Term>: `CI_COPY_VERSION`, the map's version, `2026-12`, and `CI_COPY_FINAL`, `false` until Phase 6 of the copy revision sets it to `true` (the tool copies it into the map's `final`). [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) fails while the two differ. It then adds one <Term k="anonymous-function">anonymous function</Term> to the <Term k="action">action</Term> `init`, at <Term k="priority">priority</Term> 40. That is after `ci_fix_unslashed_steps` in `sections.php` (priority 30), so guide steps are read with their backslashes put back.
+The file stops if `ABSPATH` isn't defined and sets two <Term k="constant">constants</Term>: `CI_COPY_VERSION`, the map's version, `2026-12`, and `CI_COPY_FINAL`, `true` since Phase 6 of the copy revision set it (the tool copies it into the map's `final`). [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) fails while the two differ. It then adds one <Term k="anonymous-function">anonymous function</Term> to the <Term k="action">action</Term> `init`, at <Term k="priority">priority</Term> 40. That is after `ci_fix_unslashed_steps` in `sections.php` (priority 30), so guide steps are read with their backslashes put back.
 
 On each request it stops when `CI_COPY_FINAL` is false (a site on a partial map never reads the file) or when the option `ci_copy_v` holds `CI_COPY_VERSION` (a site already migrated never reads the map). Otherwise it reads the map with [`ci_copy_map`](#fn-ci_copy_map) and asks [`ci_copy_should_run`](#fn-ci_copy_should_run) whether to run it. If so, it saves the map's `version` in `ci_copy_v` first, then runs [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run). Three choices matter:
 
-- **A site whose map isn't final doesn't read it.** While `CI_COPY_FINAL` is false, each request stops before the file is opened, so the map growing in Phases 2 to 5 costs nothing per request.
+- **A site whose map isn't final doesn't read it.** While `CI_COPY_FINAL` was false, each request stopped before the file was opened, so the map growing in Phases 2 to 5 cost nothing per request.
 - **A site that has run the map doesn't read it again.** The map is decoded only while `ci_copy_v` differs from `CI_COPY_VERSION`, so after the migration a request costs one option read, which WordPress has already loaded.
 - **Only the final map runs.** A map from a phase of the copy revision lists only some of the new defaults. If a site on `main` ran it, it would set `ci_copy_v` and never move the wording the later phases change.
 - **An empty map does nothing and marks nothing.** If an empty map set `ci_copy_v`, a site updated before the new defaults landed would count itself as migrated and never move its wording later.

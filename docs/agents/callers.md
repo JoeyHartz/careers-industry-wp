@@ -14486,6 +14486,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `tools/copy-migration.js#byHeadline`
 
+## `tools/copy-migration.js#byOld`
+
+- `tools/copy-migration.js#build`
+
 ## `tools/copy-migration.js#changed`
 
 - `tools/copy-migration.js#build`
@@ -14493,6 +14497,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tools/copy-migration.js#count`
 
 - `tools/copy-migration.js#build`
+- `tools/copy-migration.js#unique`
 
 ## `tools/copy-migration.js#defaults`
 
@@ -14511,6 +14516,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `tools/copy-migration.js#build`
 
 ## `tools/copy-migration.js#strings`
+
+- `tools/copy-migration.js#build`
+
+## `tools/copy-migration.js#unique`
+
+- `tools/copy-migration.js#build`
+
+## `tools/copy-migration.js#unitalic`
 
 - `tools/copy-migration.js#build`
 
