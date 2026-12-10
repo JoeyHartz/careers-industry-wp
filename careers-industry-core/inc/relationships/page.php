@@ -60,7 +60,12 @@ function cic_rel_page_assets( string $hook ): void {
 		return;
 	}
 	wp_enqueue_style( 'cic-relationships', CIC_URL . 'assets/relationships.css', [], CIC_VERSION );
-	wp_enqueue_script( 'cic-relationships', CIC_URL . 'assets/relationships.js', [], CIC_VERSION, true );
+	// Prototype: the "To link" variants load first, and only while ?variant= is in the address.
+	if ( isset( $_GET['variant'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		wp_enqueue_style( 'cic-relationships-prototype', CIC_URL . 'assets/relationships-prototype-to-link.css', [ 'cic-relationships' ], CIC_VERSION );
+		wp_enqueue_script( 'cic-relationships-prototype', CIC_URL . 'assets/relationships-prototype-to-link.js', [], CIC_VERSION, true );
+	}
+	wp_enqueue_script( 'cic-relationships', CIC_URL . 'assets/relationships.js', isset( $_GET['variant'] ) ? [ 'cic-relationships-prototype' ] : [], CIC_VERSION, true ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	wp_enqueue_script( 'cic-relationships-panel', CIC_URL . 'assets/relationships-panel.js', [ 'cic-relationships' ], CIC_VERSION, true );
 	wp_enqueue_script( 'cic-relationships-tasks', CIC_URL . 'assets/relationships-tasks.js', [ 'cic-relationships' ], CIC_VERSION, true );
 	wp_enqueue_script( 'cic-relationships-import', CIC_URL . 'assets/relationships-import.js', [ 'cic-relationships' ], CIC_VERSION, true );

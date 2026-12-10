@@ -107,6 +107,8 @@ function relClassLine(c) {
     orgs: [['active', 'Active'], ['partners', 'Partners'], ['prospects', 'Prospects'], ['quiet', 'Quiet 90+ days'], ['tasks', 'Open tasks'], ['dormant', 'Dormant'], ['all', 'All']],
     contacts: [['all', 'All'], ['alumni', 'Alumni'], ['account', 'With an account']]
   };
+  R.toLink = window.cicRelToLink; // prototype
+  if (R.toLink) SEGS.contacts.push(['tolink', 'To link']); // prototype: the "To link" segment, only while ?variant= is set
   var TYPES = [['all', 'All types'], ['employer', 'Employers'], ['community', 'Community']];
   var EMPTY = {
     search: 'No Organization or Contact matches that search. Check the spelling, or search by email or employer.',
@@ -203,7 +205,7 @@ function relClassLine(c) {
       var seg = b.getAttribute('data-seg');
       b.setAttribute('aria-pressed', String(seg === S.seg[kind]));
       b.classList.toggle('button-primary', seg === S.seg[kind]);
-      $('.cic-rel__n', b).textContent = String(list.filter(function (x) { return inSeg(kind, seg, x); }).length);
+      $('.cic-rel__n', b).textContent = seg === 'tolink' ? String(R.toLink.count() || '') : String(list.filter(function (x) { return inSeg(kind, seg, x); }).length); // prototype
     });
     $$('[data-type]', barsEl).forEach(function (b) {
       var on = b.getAttribute('data-type') === S.type;
@@ -224,6 +226,9 @@ function relClassLine(c) {
       count = n + (n === 1 ? ' match' : ' matches') + ' for “' + q + '”';
       html = n ? (os.length ? '<h2 class="cic-rel__h">Organizations</h2>' + rows('orgs', os) : '') + (cs.length ? '<h2 class="cic-rel__h">Contacts</h2>' + rows('contacts', cs) : '')
         : '<p class="cic-rel__empty">' + relEsc(EMPTY.search) + '</p>';
+    } else if (S.tab === 'contacts' && S.seg.contacts === 'tolink' && R.toLink) {
+      R.toLink.render(listEl, countEl); // prototype: the variant draws the list and the count line
+      return;
     } else {
       var kind = S.tab, seg = S.seg[kind], total = S.data[kind].length;
       var list = filtered(kind).filter(function (x) { return inSeg(kind, seg, x); }), shown = list.length;
