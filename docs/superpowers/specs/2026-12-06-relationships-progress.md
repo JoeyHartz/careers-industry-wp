@@ -1018,21 +1018,67 @@ From the session (as written in the ledger):
 ## Phase 8: People the site already knows
 
 - Date: 2026-12-10
-- Pull request: none
-- Status: NEEDS_OWNER
+- Pull request: pending
+- Status: DONE
+
+Plan: [`2026-12-10-relationships-phase-8-people-known.md`](../plans/2026-12-10-relationships-phase-8-people-known.md). Design: the brief's `## Design` for phase 8 (prototype Winner A, kept on `prototype/to-link-list`). Branch `claude/wonderful-meitner-uavqza`.
 
 ### Shipped
 
-- Nothing: plan stopped before writing a plan.
+- After a Review Event or an Expo is over, every approved Reviewer, accepted Panelist and Exhibitor Representative who took part is linked to a Contact. An exact match is linked on its own, a near match waits for staff in "To link", and anyone else gets a new Contact. Their taking part is logged once as a touchpoint on the Contact, and once on each Organization, however often the run repeats. Students and Administrators are skipped.
+- `careers-industry-core/inc/relationships/people.php`: the pure rules (`cic_people_key`, `cic_people_why` with four reasons, `cic_people_summary`, `cic_people_counts`), the readers, the run (`cic_people_run`, under `cic_people_lock()`), the held store (`cic_people_held`) and the done store (`cic_people_done`), the daily tick in the accounts daily job (30-day window), Link, Create and Not now, and erasure through the `cic-contacts` eraser. Log action `people_logged`.
+- Routes: `GET ci/v1/rel/people`, and `POST ci/v1/rel/people/{key}` (link, create, later). `rel/index` gains `toLink`.
+- The Relationships page's Contacts tab gains a "To link" segment (`relationships-people.js`). Rows are grouped by event, with the first suggestion's Link as the primary button and a Compare detail. Below 782px, Compare shows as blocks.
+- Expo and Review Event screens gain a "People who took part" section: a count, a link to To link, and "Log who took part now" (`cic_people_run`) once the event is over.
+- Fixed along the way: spec 45's Mark done now announces after the list is redrawn (`relationships-tasks.js`), and spec 42's save helper waits for the saved page.
+- Tests: checks in `dev/checks.php` (3453 in all), spec 47 (25 tests), and helper routes in `tests/e2e/mu-plugins/ci-e2e.php`. Docs: Codebase pages and facts, `docs/developing.md`, `docs/editing.md`, `CONTEXT.md` and `docs/agents/`.
 
 ### Rulings
 
-- none
+1. The module loop changed in `careers-industry-core.php`, not in `relationships/core.php`: that is where the loop lives.
+2. Every Contact `cic_contact_is_near` accepts gets a reason and is held. The fourth reason, "Same email before the @", covers the same local part at another domain. (An earlier ruling that dropped near matches without a reason was reversed in the final review, to follow the plan and design.)
+3. People with no valid email are left out by the readers and are not counted in `skipped`.
+4. Presenters stay out, though partner and alumni presenters exist. Raised for the next phase.
+5. `uninstall-wipe.php` is unchanged: its `cic\_%` pattern already deletes both options, and a check pins it.
+6. Holding the same row again writes no `people_logged` row, so the daily recheck adds no log noise.
+7. Touchpoints from the run, Link and Create have author 0. The log row still names the staff member.
+8. Organization touchpoints get a done record (`o:` keys), so one that staff deleted is never written again.
+9. `cic_people_done` is never pruned. It is marked `shortcut:` in `people.php`.
+10. An unknown action answers 400: "Action: choose Link, Create or Not now."
+11. The To link list uses the plan's `cic-rel-pl__` prefix, which the Plan templates tab shares.
+12. Spec 43's Contacts segment list now expects "To link".
+13. Button accessible names carry the person and the event where needed, so no two buttons share a name (WCAG 2.4.6). The visible text stays as the brief words it.
+14. Below 782px, Compare shows one block per suggestion (1.4.10).
+15. Compare headings show the email on a second line, so same-name Contacts can be told apart.
+16. There is no people section on an Expo's own Review Event screen (the Expo's screen has it), nor on a cancelled event.
+17. A run posted for an event not yet over flashes "This event isn’t over yet, so there is nobody to log." and runs nothing.
+18. A busy run returns `cic_people_busy()`. Staff see it as an error, and the daily tick skips that event and tries again the next day. An event that is busy on its 30th day waits for staff's button.
+19. `cic_people_lock()` drops this request's cached copies of both options (and their `notoptions` entries) after taking the lock. This fixes a lost write when the daily run handles several events in one request.
+20. Review Focus 5's test guards the pair of locked-field checks, because `cic_rel_contact_save` drops locked fields too. It cannot single out `cic_people_fill`'s check.
+21. Test-only helper routes `people-rev`, `people-race` and `people-hold` were added to `ci-e2e.php`.
+22. Spec 42 was fixed in its test helper: it waits for the saved page and retries a Publish click that WordPress ignored during its background draft save. Spec 45 was fixed in code.
 
 ### Parked or left over
 
-- Phase 8: People the site already knows has no prototype answer. Files people see that the phase changes: the staff screens that list Reviewers (`careers-industry-core/inc/reviews/admin.php`), Panelists (`careers-industry-core/inc/expo/admin.php`, `program.php`) and Table Registration Representatives (`careers-industry-core/inc/expo/admin.php`, `reps.php`), which would gain a linked Contact, a suggested match to confirm and "create a Contact"; and the Relationships page's side panel (`careers-industry-core/inc/relationships/assets/relationships-panel.js`, `relationships.css`), which would show the new touchpoints and any suggestions. The brief has no `## Design` section.
+- The review's dropped and minor items, all judged low or out of reach at this load:
+  - an Erasure that goes ahead while the lock is busy can still be overwritten by the run holding it;
+  - a Review Event left 'moved' by a save that died part way counts as over at its old time;
+  - three roles read "A and B and C";
+  - the "over and not cancelled" rule is written in about six places (some at `$now`, some at `time()`);
+  - `&seg=tolink` stays in the address;
+  - a row whose suggested Contacts were all deleted gives no reason;
+  - the run's result notice sits above the section the page lands on;
+  - the lock and author-0 source checks only catch some ways of writing the code;
+  - the `cic_people_tick` docblock doesn't mention busy skips.
+- Not proven in review:
+  - colour contrasts (not measured);
+  - a time zone edge case for sites west of Chicago in `cic_tp_clean`;
+  - staff Create doesn't re-check whether the person has since become a student or an Administrator;
+  - a student's Reviewer row with no account id and another email is not recognised.
+- 16-privacy failed once in an ordered five-spec run, also at an earlier commit. It passed alone, on rerun and in the full run (772/772).
 
 ### For the next phase
 
-- Run shape's design part for Phase 8: People the site already knows of docs/superpowers/specs/2026-12-06-relationships-design.md (Set up when needed, Explore, prototype, Critique): it writes the Design section into that brief's ## Design and commits it. Then plan again.
+- Partner and alumni presenters (Program presenters) are not logged as people. Decide whether they should be.
+- `cic_people_done` grows by one key per person and Organization per event (marked `shortcut:`). Prune keys of events past `CIC_PEOPLE_DAYS` once the option passes a few hundred KB.
+- Later code that reads or writes `cic_people_held` or `cic_people_done` takes the lock through `cic_people_lock()`, never `cic_lock( 'people' )` directly.
