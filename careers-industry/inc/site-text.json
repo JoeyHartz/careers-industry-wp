@@ -1766,23 +1766,23 @@
   },
   {
    "k": "Contact|Page label",
-   "d": "Everyone"
-  },
-  {
-   "k": "Contact|Intro",
-   "d": "Tell us what you’re looking for. Industry Relations follows up within three business days."
-  },
-  {
-   "k": "Contact|For faculty › Label",
    "d": "For partners and alumni"
   },
   {
+   "k": "Contact|Intro",
+   "d": "Tell us what you’re looking for. Industry Relations replies within three business days."
+  },
+  {
+   "k": "Contact|For faculty › Label",
+   "d": "For faculty"
+  },
+  {
    "k": "Contact|For faculty › Heading",
-   "d": "Inquiries are for partners and alumni"
+   "d": "This form is for partners and alumni"
   },
   {
    "k": "Contact|For faculty › Text",
-   "d": "Faculty: write to Industry Relations directly, or submit events from your account."
+   "d": "Email Industry Relations at jhartz4@illinois.edu, or submit an event from your account."
   },
   {
    "k": "Contact|For faculty › Button",
@@ -1794,11 +1794,11 @@
   },
   {
    "k": "Contact|For students › Heading",
-   "d": "Inquiries are for partners and alumni"
+   "d": "This form is for partners and alumni"
   },
   {
    "k": "Contact|For students › Text",
-   "d": "Students: book a one-on-one with Industry Relations & Careers for resumes, portfolios, internship credit, job searches and offers."
+   "d": "Book a career advising appointment for help with your resume, portfolio, internship credit, job search or an offer."
   },
   {
    "k": "Contact|For students › Button",
@@ -1818,11 +1818,11 @@
   },
   {
    "k": "Contact|Write to us › Heading",
-   "d": "Write <i>to us</i>"
+   "d": "Write to us"
   },
   {
    "k": "Contact|Write to us › Text",
-   "d": "Employer partners, community partners and alumni all start here."
+   "d": "For employers, community partners and alumni."
   },
   {
    "k": "Contact|Form › Interest question",
@@ -1846,7 +1846,7 @@
   },
   {
    "k": "Contact|Meeting › Notes hint",
-   "d": "A role, a project idea, or links are welcome."
+   "d": "Add a role, a project idea or links if you have them."
   },
   {
    "k": "Contact|Meeting › Button",
@@ -1874,7 +1874,7 @@
   },
   {
    "k": "Contact|Meeting sent › Heading",
-   "d": "Request <i>sent.</i>"
+   "d": "Request sent"
   },
   {
    "k": "Contact|Meeting sent › Not confirmed yet",
@@ -1882,15 +1882,15 @@
   },
   {
    "k": "Contact|Meeting sent › What happens next",
-   "d": "You’ll get a calendar invite by email once it is, usually within a business day."
+   "d": "You’ll get a calendar invite by email when it’s confirmed, usually within one business day."
   },
   {
    "k": "Contact|Meeting › Heading",
-   "d": "Book a <i>meeting</i>"
+   "d": "Book a meeting"
   },
   {
    "k": "Contact|Meeting › Text",
-   "d": "Rather talk it through? Book time with Industry Relations: recruiting, sponsored projects, the career fair, giving or mentoring."
+   "d": "Prefer to talk? Book a meeting with Joey Hartz in Industry Relations about recruiting, sponsored projects, internships, the career fair, giving or mentoring."
   },
   {
    "k": "Event pages|Workshops",

@@ -31,9 +31,9 @@ Who sees what depends on who is looking. Anyone signed out, and signed-in partne
 
 The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps seven helpers from `A` under short names (`SECTION`, `SN`, `T`, `esc`, `pageHead`, `split` and `tsBox`), then registers three sections:
 
-- **`contact.head`, Page heading.** Number `09`, "Everyone", the title "Start an inquiry", and "Tell us what you’re looking for. Industry Relations follows up within three business days."
+- **`contact.head`, Page heading.** Number `09`, "For partners and alumni", the title "Start an inquiry", and "Tell us what you’re looking for. Industry Relations replies within three business days."
 - **`contact.form`, Inquiry form.** Whatever [`inquiry`](#fn-inquiry) draws. Its `core` version, used when the section is placed as a feature on a page built from blocks, keeps only the live part: the email box with its Copy button and the form, cut out of `inquiry`'s <Term k="html">HTML</Term> with two <Term k="regular-expression">regular expressions</Term>. The heading and intro are ordinary blocks around it. When the visitor can't send an inquiry, or has sent one, the `core` version draws the whole thing instead, so the note or the thank-you still shows.
-- **`contact.meeting`, Meeting booking.** It asks [`meetBody`](#fn-meetBody) what to show. Nothing: the section is left out. `'done'`: [`meetDone`](#fn-meetDone)'s "Request sent." Otherwise, what `meetBody` drew (the booker, or the sign-in box) under the heading "Book a meeting", with the intro "Rather talk it through?" beside it. The `core` version draws it alone.
+- **`contact.meeting`, Meeting booking.** It asks [`meetBody`](#fn-meetBody) what to show. Nothing: the section is left out. `'done'`: [`meetDone`](#fn-meetDone)'s "Request sent" Otherwise, what `meetBody` drew (the booker, or the sign-in box) under the heading "Book a meeting", with the intro "Prefer to talk? Book a meeting with Joey Hartz in Industry Relations…" beside it. The `core` version draws it alone.
 
 `SN()` numbers each section's eyebrow on numbered pages, like `9.1` and `9.2`, in the order they are drawn.
 
@@ -43,7 +43,7 @@ The Contact page would show your change, for any wording staff haven't changed. 
 
 ## Functions
 
-<Function file="careers-industry/assets/js/sections/contact.js" name="inquiry" hash="1b0662d638">
+<Function file="careers-industry/assets/js/sections/contact.js" name="inquiry" hash="bcaf38c076">
 <Summary>Draws the inquiry area: a note for faculty or students, who can't send inquiries, the thank-you after sending, or the form itself.</Summary>
 
 **When it runs.** Each time the `contact.form` section is drawn, in full or as a feature. `site.js` draws it when the page opens, and again after an inquiry is sent and after Send another.
@@ -53,8 +53,8 @@ The Contact page would show your change, for any wording staff haven't changed. 
 <Walkthrough file="careers-industry/assets/js/sections/contact.js" name="inquiry">
   <Step lines="1">The name. It needs nothing.</Step>
   <Step lines="2-3">[`canInquire`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-canInquire) says no for a signed-in student or faculty member.</Step>
-  <Step lines="4">Faculty get a box saying inquiries are for partners and alumni, and a Your account button. `A.ACCT.account` is the account page's address, or `#` when there is none.</Step>
-  <Step lines="5-6">Anyone else here is a student: the same kind of box, with a Book career advising button.</Step>
+  <Step lines="4">Faculty get a box saying this form is for partners and alumni, asking them to email Industry Relations at its address (typed in the text) or submit an event from their account, and a Your account button. `A.ACCT.account` is the account page's address, or `#` when there is none.</Step>
+  <Step lines="5-6">Anyone else here is a student: the same kind of box, pointing to a career advising appointment, with a Book career advising button.</Step>
   <Step lines="7">After sending, `site.js` keeps what was sent in `A.S.sent`. Then this draws the thank-you: "Thanks, Pat.", the interest, when Industry Relations will follow up (`A.FOLLOWUP`, like "within three business days") and the email it will write to. A signed-in person also gets a link to their account. Send another has `data-action="new-inquiry"`, which `site.js` answers by clearing `S.sent` and drawing the page again. Every piece the visitor typed goes through `esc`, which <Term k="escape">escapes</Term> it.</Step>
   <Step lines="8">One button for each interest in `A.INTERESTS` ("Recruiting", "Career fair" and so on). `aria-pressed` tells a <Term k="screen-reader">screen reader</Term> which is chosen, from `A.S.interest`.</Step>
   <Step lines="9">The form, in one long line. On the left: the number, "Write to us", and, when the site has a public email, the address with a Copy button. On the right, the form `#inq`: the interest buttons, Name, Organization, Email (filled in for someone signed in), and Message with a hint for the chosen interest from `A.HINTS`. Then a hidden "Leave this empty" box that people never see but spam robots fill in, so the server can turn them away, the spam check box from [`tsBox`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-tsBox) when the site uses one, and Send inquiry. `novalidate` stops the browser's own checks, because `site.js` checks the form itself.</Step>
@@ -66,7 +66,7 @@ The Contact page would show your change, for any wording staff haven't changed. 
 **Related.** Uses [`canInquire`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-canInquire), [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc), [`SN`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-SN) and [`tsBox`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-tsBox). The interest list comes from [`cic_interest_map`](/codebase/careers-industry-core/inc/contact/#fn-cic_interest_map).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/contact.js" name="meetBody" hash="b13ea3d4ea">
+<Function file="careers-industry/assets/js/sections/contact.js" name="meetBody" hash="c91314c3fd">
 <Summary>Decides what the meeting section shows: the booker for a signed-in partner or alum, "done" once they have asked for a time, a sign-in box for anyone signed out, or nothing.</Summary>
 
 **When it runs.** Each time the `contact.meeting` section is drawn, in full or as a feature.
@@ -92,8 +92,8 @@ The Contact page would show your change, for any wording staff haven't changed. 
 **Related.** Uses [`canMeeting`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-canMeeting), [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`signinHref`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-signinHref). The booker is brought to life by [`renderAdv`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-renderAdv). When it answers `'done'`, the section draws [`meetDone`](#fn-meetDone).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/contact.js" name="meetDone" hash="8b79875fa0">
-<Summary>Draws "Request sent." after a partner or alum asks for a meeting: the time held for them, that it isn't confirmed yet, and a link to their account.</Summary>
+<Function file="careers-industry/assets/js/sections/contact.js" name="meetDone" hash="382a7414b1">
+<Summary>Draws "Request sent" after a partner or alum asks for a meeting: the time held for them, that it isn't confirmed yet, and a link to their account.</Summary>
 
 **When it runs.** When [`meetBody`](#fn-meetBody) answers `'done'`, as the `contact.meeting` section is drawn, in full or as a feature.
 
@@ -101,7 +101,7 @@ The Contact page would show your change, for any wording staff haven't changed. 
 
 <Walkthrough file="careers-industry/assets/js/sections/contact.js" name="meetDone">
   <Step lines="1">The name. It needs nothing.</Step>
-  <Step lines="2">The heading "Request sent.", then the time asked for and the person's first name, both escaped, as "… is held for you, Pat." Then "It isn’t confirmed yet." and what happens next: a calendar invite by email.</Step>
+  <Step lines="2">The heading "Request sent", then the time asked for and the person's first name, both escaped, as "… is held for you, Pat." Then "It isn’t confirmed yet." and what happens next: a calendar invite by email.</Step>
   <Step lines="3">A See it in your account button, to the account page's `#advising` part.</Step>
   <Step lines="4">The end.</Step>
 </Walkthrough>

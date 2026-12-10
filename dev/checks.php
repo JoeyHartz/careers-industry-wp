@@ -5946,6 +5946,23 @@ $ci_copy_expect( 'alumni', [
 $ciAlumniSecs = array_values( array_filter( array_column( json_decode( (string) file_get_contents( "$theme/site-text.json" ), true )['sections'], 0 ), function ( $id ) { return 0 === strpos( $id, 'alumni.' ); } ) );
 check( 'alumni: new pages get the sections in the new order (head, touch, help, now, events)', [ 'alumni.head', 'alumni.touch', 'alumni.help', 'alumni.now', 'alumni.events' ] === $ciAlumniSecs );
 check( 'alumni: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Stay connected to the School of Art & Design and help current students start their careers. Start by telling us where you are now.' ) && false === strpos( $ciPagesSrc, 'help the next class of designers find their way in' ) );
+$ci_copy_expect( 'contact', [
+	[ 'Contact|Page label', [], 'For partners and alumni' ],
+	[ 'Contact|Intro', [], 'Tell us what you’re looking for. Industry Relations replies within three business days.' ],
+	[ 'Contact|For faculty › Label', [], 'For faculty' ],
+	[ 'Contact|For faculty › Heading', [], 'This form is for partners and alumni' ],
+	[ 'Contact|For faculty › Text', [], 'Email Industry Relations at jhartz4@illinois.edu, or submit an event from your account.' ],
+	[ 'Contact|For students › Heading', [], 'This form is for partners and alumni' ],
+	[ 'Contact|For students › Text', [], 'Book a career advising appointment for help with your resume, portfolio, internship credit, job search or an offer.' ],
+	[ 'Contact|Write to us › Heading', [], 'Write to us' ],
+	[ 'Contact|Write to us › Text', [], 'For employers, community partners and alumni.' ],
+	[ 'Contact|Meeting › Heading', [], 'Book a meeting' ],
+	[ 'Contact|Meeting › Text', [], 'Prefer to talk? Book a meeting with Joey Hartz in Industry Relations about recruiting, sponsored projects, internships, the career fair, giving or mentoring.' ],
+	[ 'Contact|Meeting › Notes hint', [], 'Add a role, a project idea or links if you have them.' ],
+	[ 'Contact|Meeting sent › Heading', [], 'Request sent' ],
+	[ 'Contact|Meeting sent › What happens next', [], 'You’ll get a calendar invite by email when it’s confirmed, usually within one business day.' ],
+] );
+check( 'contact: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Tell us what you’re looking for. Industry Relations replies within three business days.' ) && false === strpos( $ciPagesSrc, 'follows up within three business days' ) );
 // each page's copy expectations are described on the checks page (docs/review-standards.md: a new check gets its paragraph), named there as `$ci_copy_expect( '<page>', … )`
 $ciCopyDoc = (string) file_get_contents( "$ROOT/docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx" );
 preg_match_all( "/^\\\$ci_copy_expect\\( '([a-z-]+)'/m", (string) file_get_contents( __FILE__ ), $ciCopyCalls );

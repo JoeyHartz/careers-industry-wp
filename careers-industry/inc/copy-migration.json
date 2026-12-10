@@ -402,6 +402,110 @@
         ]
       ]
     },
+    "Contact|For faculty › Heading": {
+      "new": "This form is for partners and alumni",
+      "old": "Inquiries are for partners and alumni"
+    },
+    "Contact|For faculty › Label": {
+      "new": "For faculty",
+      "old": "For partners and alumni"
+    },
+    "Contact|For faculty › Text": {
+      "new": "Email Industry Relations at jhartz4@illinois.edu, or submit an event from your account.",
+      "old": "Faculty: write to Industry Relations directly, or submit events from your account.",
+      "text": [
+        [
+          "Faculty: write to Industry Relations directly, or submit events from your account.",
+          "Email Industry Relations at jhartz4@illinois.edu, or submit an event from your account."
+        ]
+      ]
+    },
+    "Contact|For students › Heading": {
+      "new": "This form is for partners and alumni",
+      "old": "Inquiries are for partners and alumni"
+    },
+    "Contact|For students › Text": {
+      "new": "Book a career advising appointment for help with your resume, portfolio, internship credit, job search or an offer.",
+      "old": "Students: book a one-on-one with Industry Relations & Careers for resumes, portfolios, internship credit, job searches and offers.",
+      "text": [
+        [
+          "Students: book a one-on-one with Industry Relations & Careers for resumes, portfolios, internship credit, job searches and offers.",
+          "Book a career advising appointment for help with your resume, portfolio, internship credit, job search or an offer."
+        ]
+      ]
+    },
+    "Contact|Intro": {
+      "new": "Tell us what you’re looking for. Industry Relations replies within three business days.",
+      "old": "Tell us what you’re looking for. Industry Relations follows up within three business days.",
+      "text": [
+        [
+          "Tell us what you’re looking for. Industry Relations follows up within three business days.",
+          "Tell us what you’re looking for. Industry Relations replies within three business days."
+        ]
+      ]
+    },
+    "Contact|Meeting sent › Heading": {
+      "new": "Request sent",
+      "old": "Request <i>sent.</i>"
+    },
+    "Contact|Meeting sent › What happens next": {
+      "new": "You’ll get a calendar invite by email when it’s confirmed, usually within one business day.",
+      "old": "You’ll get a calendar invite by email once it is, usually within a business day.",
+      "text": [
+        [
+          "You’ll get a calendar invite by email once it is, usually within a business day.",
+          "You’ll get a calendar invite by email when it’s confirmed, usually within one business day."
+        ]
+      ]
+    },
+    "Contact|Meeting › Heading": {
+      "new": "Book a meeting",
+      "old": "Book a <i>meeting</i>",
+      "text": [
+        [
+          "Book a <i>meeting</i>",
+          "Book a meeting"
+        ]
+      ]
+    },
+    "Contact|Meeting › Notes hint": {
+      "new": "Add a role, a project idea or links if you have them.",
+      "old": "A role, a project idea, or links are welcome.",
+      "text": [
+        [
+          "A role, a project idea, or links are welcome.",
+          "Add a role, a project idea or links if you have them."
+        ]
+      ]
+    },
+    "Contact|Meeting › Text": {
+      "new": "Prefer to talk? Book a meeting with Joey Hartz in Industry Relations about recruiting, sponsored projects, internships, the career fair, giving or mentoring.",
+      "old": "Rather talk it through? Book time with Industry Relations: recruiting, sponsored projects, the career fair, giving or mentoring.",
+      "text": [
+        [
+          "Rather talk it through? Book time with Industry Relations: recruiting, sponsored projects, the career fair, giving or mentoring.",
+          "Prefer to talk? Book a meeting with Joey Hartz in Industry Relations about recruiting, sponsored projects, internships, the career fair, giving or mentoring."
+        ]
+      ]
+    },
+    "Contact|Page label": {
+      "new": "For partners and alumni",
+      "old": "Everyone"
+    },
+    "Contact|Write to us › Heading": {
+      "new": "Write to us",
+      "old": "Write <i>to us</i>"
+    },
+    "Contact|Write to us › Text": {
+      "new": "For employers, community partners and alumni.",
+      "old": "Employer partners, community partners and alumni all start here.",
+      "text": [
+        [
+          "Employer partners, community partners and alumni all start here.",
+          "For employers, community partners and alumni."
+        ]
+      ]
+    },
     "Employers|Go further › Heading": {
       "new": "Annual partnership",
       "old": "Go <i>further</i>"
