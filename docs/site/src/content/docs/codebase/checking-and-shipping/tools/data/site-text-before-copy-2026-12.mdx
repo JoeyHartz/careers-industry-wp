@@ -15,4 +15,5 @@ It is never rebuilt and never edited: it records the past. Its structure is the 
 ## Where it fits
 
 - **Read by** [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/), which compares each key's default here with the one in `site-text.json` now and writes [`copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/). It also counts how often each old string occurs in all of these defaults, so a string is replaced in converted pages only when it occurs once, or when every copy of it is a changed string that moves to the same new one. With italics removed, it does the same for the italic-free pairs.
+- **Read by** the proof in [`40-copy-migration.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/) ([`oldStrings`](/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/#fn-oldStrings)), which works out the old wording from it and `site-text.json` without the map.
 - It lives in `tools/`, outside the <Term k="theme">theme</Term>, so it is not in the release <Term k="zip">zip</Term>: the site reads only the map the tool builds from it.

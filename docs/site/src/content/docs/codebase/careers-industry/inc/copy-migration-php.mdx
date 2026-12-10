@@ -29,7 +29,7 @@ The map of old and new defaults is [`copy-migration.json`](/codebase/careers-ind
 - The map is read by [`ci_copy_map`](#fn-ci_copy_map). Each key in it is a wording key (`Group|Label`), with the `old` default and the `new` one, and sometimes `text`, the strings to replace in converted pages.
 - Section blocks and guide-step blocks are explained on [`sections.php`](/codebase/careers-industry/inc/sections/). Converted pages come from [`convert.php`](/codebase/careers-industry/inc/convert/), which writes plain wording <Term k="escape">escaped</Term> (`&amp;`, `&#039;`).
 - When the plugin is on, each changed page is written to the activity log with `cic_log` in the plugin's [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), as `copy_migrated` ("Page wording moved to the new defaults").
-- The test site's route `POST /ci-e2e/v1/copy-migrate` ([Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)) runs it with a map a test chooses, for [`40-copy-migration.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/).
+- The test site's route `POST /ci-e2e/v1/copy-migrate` ([Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)) runs it with a map a test chooses, and `POST /ci-e2e/v1/copy-migrate/proof` runs it with the real map over a copy of every page built from the old defaults, for [`40-copy-migration.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/).
 
 ## Before reading this
 
@@ -52,7 +52,7 @@ On each request it stops when `CI_COPY_FINAL` is false (a site on a partial map 
 <Function file="careers-industry/inc/copy-migration.php" name="ci_copy_map" hash="fd51ea2d90">
 <Summary>Reads the map, `inc/copy-migration.json`, and hands it back as an <Term k="array">array</Term>, or an empty array when the file is missing or isn't JSON.</Summary>
 
-**When it runs.** In the `init` function above, on each request until the site has run the map with this version (then never).
+**When it runs.** In the `init` function above, on each request until the site has run the map with this version (then never). The test site's route `POST /ci-e2e/v1/copy-migrate/proof` reads it too.
 
 **What goes in / what comes out.** Nothing goes in. It hands back the map: `version`, and `fields`, keyed by wording key.
 
@@ -249,7 +249,7 @@ On each request it stops when `CI_COPY_FINAL` is false (a site on a partial map 
 <Function file="careers-industry/inc/copy-migration.php" name="ci_copy_migrate_run" hash="761e5e9b8f">
 <Summary>Runs the migration with a map: over the `ci_site_text` option, and over every page, in any status. It saves each page that changed and writes one line for it in the activity log.</Summary>
 
-**When it runs.** From the `init` function above, once per final map's version. The test site's route `POST /ci-e2e/v1/copy-migrate` runs it with a test's map.
+**When it runs.** From the `init` function above, once per final map's version. The test site's route `POST /ci-e2e/v1/copy-migrate` runs it with a test's map, and `POST /ci-e2e/v1/copy-migrate/proof` with the real one.
 
 **What goes in / what comes out.** The map. It hands back each changed page's ID with its number of changes.
 

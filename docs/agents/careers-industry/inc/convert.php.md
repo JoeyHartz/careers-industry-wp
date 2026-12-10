@@ -388,6 +388,7 @@ Writes a whole page as blocks: each section with a generator becomes ordinary bl
 - Runs when:
   - hook `wp`: the Preview: an anonymous function in `convert-admin.php`, priority 1
   - test `tests/e2e/specs/15-convert.spec.js`: through the test-only route `GET /ci-e2e/v1/convert/<view>` in `tests/e2e/mu-plugins/ci-e2e.php`
+  - test `tests/e2e/specs/40-copy-migration.spec.js`: through the test-only route `POST /ci-e2e/v1/copy-migrate/proof` in `tests/e2e/mu-plugins/ci-e2e.php`, for a copy of a page given the view's page ID
 - Calls:
   - `careers-industry/inc/convert.php#ci_conv_wording`
   - `careers-industry/inc/menus.php#ci_view_for_page`

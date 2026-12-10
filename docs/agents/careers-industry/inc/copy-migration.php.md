@@ -17,6 +17,7 @@ Reads the map, `inc/copy-migration.json`, and hands it back as an array, or an e
 
 - Runs when:
   - hook `init`: the file's anonymous function, at priority 40, only while `CI_COPY_FINAL` is true and `ci_copy_v` differs from `CI_COPY_VERSION`
+  - rest `POST /ci-e2e/v1/copy-migrate/proof`: the test site's proof route: the old defaults it saves on the proof pages, and the map it runs
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - file `careers-industry/inc/copy-migration.json`
@@ -158,6 +159,7 @@ Runs the migration with a map: over the `ci_site_text` option, and over every pa
 - Runs when:
   - hook `init`: the file's anonymous function, once per map `version`, when `ci_copy_should_run()` says so (a final map with fields; `ci_copy_v` differs); it sets `ci_copy_v` first
   - rest `POST /ci-e2e/v1/copy-migrate`: the test site's route, with a test's map, whatever its `final`
+  - rest `POST /ci-e2e/v1/copy-migrate/proof`: the test site's proof route, with the real map, over every page (the proof pages among them)
 - Calls:
   - `careers-industry/inc/copy-migration.php#ci_copy_migrate_option`
   - `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`

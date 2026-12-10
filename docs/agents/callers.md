@@ -14420,6 +14420,19 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `tests/e2e/specs/39-pathway-pages.spec.js#firstIndustry`
 - `tests/e2e/specs/39-pathway-pages.spec.js#row`
 
+## `tests/e2e/specs/40-copy-migration.spec.js#json`
+
+- `tests/e2e/specs/40-copy-migration.spec.js#oldStrings`
+
+## `tests/e2e/specs/40-copy-migration.spec.js#norm`
+
+- `tests/e2e/specs/40-copy-migration.spec.js#oldStrings`
+
+## `tests/e2e/specs/40-copy-migration.spec.js#strings`
+
+- `tests/e2e/specs/40-copy-migration.spec.js#norm`
+- `tests/e2e/specs/40-copy-migration.spec.js#oldStrings`
+
 ## `tests/e2e/specs/42-contacts.spec.js#formNonce`
 
 - `tests/e2e/specs/42-contacts.spec.js#postAction`

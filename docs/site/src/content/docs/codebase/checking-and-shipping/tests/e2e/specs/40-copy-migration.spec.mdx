@@ -1,6 +1,6 @@
 ---
 title: 40-copy-migration.spec.js
-description: The end-to-end test of the one-time copy migration. On a real page, wording saved as the old default moves to the new one, wording edited by hand stays, a converted paragraph gets its new text, and a second run changes nothing.
+description: The end-to-end tests of the one-time copy migration. On a real page, wording saved as the old default moves to the new one, wording edited by hand stays, a converted paragraph gets its new text, and a second run changes nothing. Then the proof that the release's map leaves no old wording on any page built from the old defaults.
 source: tests/e2e/specs/40-copy-migration.spec.js
 ---
 
@@ -12,14 +12,16 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-When the site's default wording changes, the [copy migration](/codebase/careers-industry/inc/copy-migration-php/) moves wording pages saved from the old default to the new one, and leaves wording Joey edited. `dev/checks.php` checks its <Term k="function">functions</Term> one case at a time; this <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> that runs it in a real WordPress and looks at the page a visitor sees.
+When the site's default wording changes, the [copy migration](/codebase/careers-industry/inc/copy-migration-php/) moves wording pages saved from the old default to the new one, and leaves wording Joey edited. `dev/checks.php` checks its <Term k="function">functions</Term> one case at a time; this <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> that run it in a real WordPress and look at the page a visitor sees. The first checks each kind of change on one page. The second is the release's proof: every page of the site, built from the old defaults, has none of the old wording once the real map has run.
 
-The real map grew with each phase of the copy revision and became final in Phase 6, so the test sends a <Term k="fixture">fixture</Term> map of its own, whose cases stay the same. Since the map is final, the test site also runs the real map once, on its first request after the update; that leaves the fixture's own cases unchanged.
+The real map grew with each phase of the copy revision and became final in Phase 6, so the first test sends a <Term k="fixture">fixture</Term> map of its own, whose cases stay the same. Since the map is final, the test site also runs the real map once, on its first request after the update; that leaves the fixture's own cases unchanged.
 
 ## Where it fits
 
 - It uses the test site's helper <Term k="route">route</Term> `copy-migrate` ([Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)), which puts content on the page "Copy migration test", runs [`ci_copy_migrate_run`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_migrate_run) with the map, and answers the page's content and what changed.
-- It borrows [`ourPhpErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-ourPhpErrors) and [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- The proof uses the helper route `copy-migrate/proof` on the same page, which builds the proof pages, runs the real map and answers each page's content, changes and hand edit.
+- It reads two files of the repository to work out the old wording itself: `tools/data/site-text-before-copy-2026-12.json` (the defaults before the copy revision) and `careers-industry/inc/site-text.json` (today's). It never reads the map, so the map can't prove itself.
+- It borrows [`ourPhpErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-ourPhpErrors), [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) and [`watchQuiet`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchQuiet) from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 - [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) runs it in shard 1.
 
 ## Before reading this
@@ -28,15 +30,21 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the two helpers, and keeps:
+It loads Node's `fs` and `path`, <Term k="playwright">Playwright</Term>'s `test` and `expect` and the three helpers, and keeps:
 
 - `R`, the helper route's address, `/wp-json/ci-e2e/v1/copy-migrate`.
 - `MAP`, the fixture map, version `e2e`, with three fields. `Text section|Eyebrow` has the old default "Old eyebrow for the copy migration test" and the new one "Section" (the Text section's real default, so the page shows it once the saved value is gone). `Text section|Heading` has the old default `A new <i>section</i>`. `Copy test|Line` has one `text` pair: "An old sentence that the copy migration test replaces." becomes "The new sentence the copy migration test shows."
 - `CONTENT`, the page: a Text section block (`any.text`) whose eyebrow is saved as that old default and whose heading is Joey's own, "Joey’s own heading", then a paragraph block holding the old sentence. The section's attributes are written with [`attrs`](#fn-attrs).
 
-**After all the tests**, `DELETE` on the route removes the page, so specs that count pages don't see it.
+For the proof it keeps:
 
-## The test
+- `ROOT`, the top of the repository, and the helpers [`json`](#fn-json), [`strings`](#fn-strings), [`norm`](#fn-norm) and [`oldStrings`](#fn-oldStrings).
+- `ENT`, the named entities `norm` decodes: `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&rsquo;` and `&nbsp;`.
+- `KNOWN`, the old wording the migration can't move, each as `{ old, why }`. It is empty: the proof found nothing to list.
+
+**After all the tests**, `DELETE` on both routes removes the test page and the proof pages, so specs that count pages don't see them.
+
+## The tests
 
 **Saved wording equal to the old default moves to the new one; edited wording stays.**
 
@@ -45,10 +53,21 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the tw
 3. It sends `MAP` again without content. The page is not among the changed pages, and its content is exactly as after the first run.
 4. The PHP debug log has no line from the theme or plugin.
 
+**Every page built from the old defaults shows no old wording after the migration; hand edits stay.** It can take four minutes.
+
+1. It works out the old wording with [`oldStrings`](#fn-oldStrings). Each `KNOWN` entry must be among it; the rest are the strings it looks for.
+2. It sends `POST` to `copy-migrate/proof`. The answer has more than ten pages, and more than ten of them have a hand edit. It notes in the test's annotations how many old strings it looks for and which pages it checks (178 strings and 48 pages, 24 views twice, when it was written).
+3. For each page: its saved content, read with [`norm`](#fn-norm), holds none of the old strings, and holds the page's hand edit when it has one. Then it opens the page as a visitor, waits until the page has stopped drawing, and reads the text of its `main`: more than 100 characters, and none of the old strings.
+4. Every old string it found is listed in one failure, with the page, its form and whether it was saved or shown; every page without its hand edit in another. No JavaScript error happened.
+5. It sends `again: true`: every proof page has 0 changes, and the same content as after the first run.
+6. The PHP debug log has no line from the theme or plugin.
+
 ## If you changed this
 
 - **What the migration removes or replaces.** Removing a field Joey edited fails step 1 or 2; not removing the eyebrow fails them too. Replacing again on a second run fails step 3.
 - **How a section is drawn.** Step 2 looks for the words inside `[data-ci-sec="any.text"]`, the place [`ci_section_mount`](/codebase/careers-industry/inc/sections/) prints for a section among blocks.
+- **A default.** After `node tools/site-text.js` and `npm run copy-map`, the proof checks the new map against the new defaults. An old string the map can't move fails it with the page it's on: fix the tool or the engine when a rule covers that kind of string, and list it in `KNOWN` with its reason only when it can't move.
+- **How a page converts.** The proof's converted pages come from `ci_conv_page`, so a converter that writes wording differently (without italics, escaped, in a new place) shows up here as an old string the map doesn't replace.
 
 ## Functions
 
@@ -66,4 +85,82 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the tw
 **If you changed this.** The migration reads the attributes with `json_decode`, which reads the `\u` codes back as the letters they stand for, so either form works; this is the form the editor saves.
 
 **Related.** The same as [`ci_copy_attrs`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_attrs) on the server, and `attrs` in [`08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/).
+</Function>
+
+<Function file="tests/e2e/specs/40-copy-migration.spec.js" name="json" hash="2e894cec7c">
+<Summary>Reads a JSON file of the repository.</Summary>
+
+**When it runs.** From [`oldStrings`](#fn-oldStrings), twice.
+
+**What goes in / what comes out.** The file's path from the top of the repository; what the file holds.
+
+<Walkthrough file="tests/e2e/specs/40-copy-migration.spec.js" name="json">
+  <Step lines="1">Reads the file from `ROOT` as UTF-8 text and parses it.</Step>
+</Walkthrough>
+
+**If you changed this.** A missing file throws, and the proof fails before it builds anything.
+
+**Related.** Called by [`oldStrings`](#fn-oldStrings).
+</Function>
+
+<Function file="tests/e2e/specs/40-copy-migration.spec.js" name="strings" hash="ec561ee24e">
+<Summary>Every string in a default: the default itself when it's a string, or every string in its lists and objects, at any depth.</Summary>
+
+**When it runs.** From [`oldStrings`](#fn-oldStrings) for each old and new default, and from [`norm`](#fn-norm) for a block's attributes.
+
+**What goes in / what comes out.** A value and, while it calls itself, the list it adds to; the list of strings.
+
+<Walkthrough file="tests/e2e/specs/40-copy-migration.spec.js" name="strings">
+  <Step lines="1">The name, with a new list unless one is given.</Step>
+  <Step lines="2">A string is added to the list.</Step>
+  <Step lines="3">A list or an object: each of its values goes through `strings` again, into the same list. Numbers and `true` or `false` add nothing.</Step>
+  <Step lines="4-5">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** An object's keys are never read, only its values: a guide step's `n` and `h` are wording, its field names aren't.
+
+**Related.** Called by [`oldStrings`](#fn-oldStrings) and [`norm`](#fn-norm).
+</Function>
+
+<Function file="tests/e2e/specs/40-copy-migration.spec.js" name="norm" hash="7dfeab5639">
+<Summary>Turns saved wording, a page's content or a page's text into the words a visitor reads, so the same words compare equal however they were saved.</Summary>
+
+**When it runs.** From [`oldStrings`](#fn-oldStrings) for each old and new string, and in the proof for each page's content and drawn text.
+
+**What goes in / what comes out.** Text; the text normalized.
+
+<Walkthrough file="tests/e2e/specs/40-copy-migration.spec.js" name="norm">
+  <Step lines="1">The name; whatever comes in is read as text.</Step>
+  <Step lines="2-4">Each block comment becomes the strings in its attributes, one per line. Parsing the attributes as JSON turns the `\u003c`-style escapes WordPress writes back into the characters, so wording saved in a section's `t` reads as wording. A comment without attributes, or whose attributes aren't JSON, becomes a space.</Step>
+  <Step lines="5">Removes every tag, `<i>` and `<p>` alike.</Step>
+  <Step lines="6-8">Decodes entities: a number (`&#039;`, `&#39;`, `&#8217;`, or hexadecimal) becomes its character, and a name in `ENT` its character. Any other name stays as it is.</Step>
+  <Step lines="9-10">Turns each run of spaces and line breaks into one space, and trims the ends.</Step>
+</Walkthrough>
+
+**If you changed this.** The old strings and the pages go through the same function, so a change that drops or keeps something drops or keeps it on both sides. Removing tags with nothing in their place joins the words on either side of a `<br>`, as a page's text does.
+
+**Related.** Uses [`strings`](#fn-strings). Called by [`oldStrings`](#fn-oldStrings).
+</Function>
+
+<Function file="tests/e2e/specs/40-copy-migration.spec.js" name="oldStrings" hash="aa208952a4">
+<Summary>Works out the old wording the proof looks for, from the defaults before the copy revision and today's, without the map.</Summary>
+
+**When it runs.** Once, at the start of the proof.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the old strings, normalized, each once.
+
+<Walkthrough file="tests/e2e/specs/40-copy-migration.spec.js" name="oldStrings">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">Reads the fields of both lists of defaults with [`json`](#fn-json). Each field is `{ k, d }`: its key and its default.</Step>
+  <Step lines="4">Keeps each new default as JSON text, by key.</Step>
+  <Step lines="5">Every string in every new default, normalized.</Step>
+  <Step lines="6">Starts an empty set, so each string is kept once.</Step>
+  <Step lines="7-8">Goes through the old fields, and skips each whose default is the same today, so only keys whose default changed count.</Step>
+  <Step lines="9-13">For each string in a changed old default: normalized, it counts when it is 20 characters or more and isn't part of any new string. Shorter wording may stay on a converted page by design (the map moves only strings of 20 characters or more, and an italic heading such as `Mark the <i>dates.</i>` is saved on a converted page as "Mark the dates."); wording still in a new default isn't old.</Step>
+  <Step lines="14-15">Hands back the strings as a list.</Step>
+</Walkthrough>
+
+**If you changed this.** Working this out from the map instead would let the map prove itself: a string it missed would be missing from both. The length is measured after normalizing, so 16 italic headings whose words are under 20 characters are left out (194 strings before, 178 after).
+
+**Related.** Uses [`json`](#fn-json), [`strings`](#fn-strings) and [`norm`](#fn-norm).
 </Function>

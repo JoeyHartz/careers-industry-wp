@@ -5,6 +5,11 @@
     "kind": "hook",
     "name": "init",
     "note": "the file's anonymous function, at priority 40, only while `CI_COPY_FINAL` is true and `ci_copy_v` differs from `CI_COPY_VERSION`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci-e2e/v1/copy-migrate/proof",
+    "note": "the test site's proof route: the old defaults it saves on the proof pages, and the map it runs"
    }
   ],
   "reads": [
@@ -118,6 +123,11 @@
     "kind": "rest",
     "name": "POST /ci-e2e/v1/copy-migrate",
     "note": "the test site's route, with a test's map, whatever its `final`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci-e2e/v1/copy-migrate/proof",
+    "note": "the test site's proof route, with the real map, over every page (the proof pages among them)"
    }
   ],
   "calls": [

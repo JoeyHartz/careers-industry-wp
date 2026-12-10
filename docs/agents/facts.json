@@ -92310,6 +92310,11 @@
      "kind": "test",
      "name": "tests/e2e/specs/15-convert.spec.js",
      "note": "through the test-only route `GET /ci-e2e/v1/convert/<view>` in `tests/e2e/mu-plugins/ci-e2e.php`"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/40-copy-migration.spec.js",
+     "note": "through the test-only route `POST /ci-e2e/v1/copy-migrate/proof` in `tests/e2e/mu-plugins/ci-e2e.php`, for a copy of a page given the view's page ID"
     }
    ],
    "calls": [
@@ -92483,6 +92488,11 @@
      "kind": "hook",
      "name": "init",
      "note": "the file's anonymous function, at priority 40, only while `CI_COPY_FINAL` is true and `ci_copy_v` differs from `CI_COPY_VERSION`"
+    },
+    {
+     "kind": "rest",
+     "name": "POST /ci-e2e/v1/copy-migrate/proof",
+     "note": "the test site's proof route: the old defaults it saves on the proof pages, and the map it runs"
     }
    ],
    "reads": [
@@ -92567,6 +92577,11 @@
      "kind": "rest",
      "name": "POST /ci-e2e/v1/copy-migrate",
      "note": "the test site's route, with a test's map, whatever its `final`"
+    },
+    {
+     "kind": "rest",
+     "name": "POST /ci-e2e/v1/copy-migrate/proof",
+     "note": "the test site's proof route, with the real map, over every page (the proof pages among them)"
     }
    ],
    "calls": [
@@ -111379,6 +111394,92 @@
    ],
    "assumes": [
     "PURE."
+   ]
+  },
+  "tests/e2e/specs/40-copy-migration.spec.js#json": {
+   "file": "tests/e2e/specs/40-copy-migration.spec.js",
+   "name": "json",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/#fn-json",
+   "pageHash": "2e894cec7c",
+   "summary": "Reads a JSON file of the repository.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "file",
+     "name": "<path>",
+     "note": "a file of the repository, from `ROOT`"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/40-copy-migration.spec.js#oldStrings"
+   ]
+  },
+  "tests/e2e/specs/40-copy-migration.spec.js#norm": {
+   "file": "tests/e2e/specs/40-copy-migration.spec.js",
+   "name": "norm",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/#fn-norm",
+   "pageHash": "7dfeab5639",
+   "summary": "Turns saved wording, a page's content or a page's text into the words a visitor reads, so the same words compare equal however they were saved.",
+   "hasFacts": true,
+   "calls": [
+    "tests/e2e/specs/40-copy-migration.spec.js#strings"
+   ],
+   "assumes": [
+    "PURE.",
+    "Block comments are WordPress's, with attributes that end right before `-->` or `/-->`."
+   ],
+   "calledBy": [
+    "tests/e2e/specs/40-copy-migration.spec.js#oldStrings"
+   ]
+  },
+  "tests/e2e/specs/40-copy-migration.spec.js#oldStrings": {
+   "file": "tests/e2e/specs/40-copy-migration.spec.js",
+   "name": "oldStrings",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/#fn-oldStrings",
+   "pageHash": "aa208952a4",
+   "summary": "Works out the old wording the proof looks for, from the defaults before the copy revision and today's, without the map.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/40-copy-migration.spec.js",
+     "note": "the test \"every page built from the old defaults shows no old wording after the migration; hand edits stay\", once at its start"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/40-copy-migration.spec.js#json",
+    "tests/e2e/specs/40-copy-migration.spec.js#strings",
+    "tests/e2e/specs/40-copy-migration.spec.js#norm"
+   ],
+   "reads": [
+    {
+     "kind": "file",
+     "name": "tools/data/site-text-before-copy-2026-12.json",
+     "note": "through `json`"
+    },
+    {
+     "kind": "file",
+     "name": "careers-industry/inc/site-text.json",
+     "note": "through `json`"
+    }
+   ],
+   "assumes": [
+    "Both files list fields as `{ k, d }`, each key once."
+   ]
+  },
+  "tests/e2e/specs/40-copy-migration.spec.js#strings": {
+   "file": "tests/e2e/specs/40-copy-migration.spec.js",
+   "name": "strings",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/#fn-strings",
+   "pageHash": "ec561ee24e",
+   "summary": "Every string in a default: the default itself when it's a string, or every string in its lists and objects, at any depth.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE."
+   ],
+   "calledBy": [
+    "tests/e2e/specs/40-copy-migration.spec.js#norm",
+    "tests/e2e/specs/40-copy-migration.spec.js#oldStrings"
    ]
   },
   "tests/e2e/specs/40-job-pay.spec.js#feed": {
