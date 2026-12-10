@@ -1,0 +1,277 @@
+---
+title: people.php
+description: People the site already knows. Who took part in a Portfolio Reviews Event's Review Event or an Expo once it is over, one person per email per event, and the rules for keys, touchpoint summaries and why a Contact might be the same person.
+source: careers-industry-core/inc/relationships/people.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+After a [Review Event](/domain-words/#review-event) or an [Expo](/domain-words/#expo) is over, the site already knows the people who took part in it: its approved [Reviewers](/domain-words/#reviewer), the [Representatives](/domain-words/#representative) of its confirmed [Table Registrations](/domain-words/#table-registration), and the [Panelists](/domain-words/#panelist) and moderators who accepted. This <Term k="file">file</Term> holds the rules and the readers for that: it lists who took part, one person per email per event, with all their roles together.
+
+Later parts of the program link each person to a [Contact](/domain-words/#contact) and log a [Touchpoint](/domain-words/#touchpoint). This file only reads. It writes nothing and prints nothing, so it shows nothing to anyone.
+
+Presenters at the Expo are never included: the Panelists, moderators, Representatives and Reviewers are the people the program has a relationship with, and pitch presenters are students.
+
+## Where it fits
+
+- The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads it with the other relationships files, right after [`plan-follow.php`](/codebase/careers-industry-core/inc/relationships/plan-follow/) and before `csv.php`.
+- The Review Event readers use the Reviews code: [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) for the <Term k="table">table</Term> names, [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing) for whether a Review Event has ended, [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled) and [`cic_rev_is_expo_uid`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_is_expo_uid) to tell an Expo's Review Event (uid `expo-{id}`) from a Portfolio Reviews Event's (uid `event-{id}`).
+- The Expo reader uses the Expo code: [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over), [`cic_expo_all`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_all) and [`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review). [`cic_expo_people`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_people) in `expo/day.php` reads a wider list for the Expo's own emails; this file follows its rule for whose email counts.
+- An event's day is written in the Events' <Term k="time-zone">time zone</Term>, `cic_ev_tz()`.
+
+## Before reading this
+
+[`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/) explains a Contact, and [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/) the near-match rule ([`cic_contact_is_near`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_is_near)) that the reasons in [`cic_people_why`](#fn-cic_people_why) follow.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it defines two <Term k="constant">constants</Term>:
+
+| Constant | Value | What it is |
+|---|---|---|
+| `CIC_PEOPLE_DAYS` | `30` | How many days back the daily run looks for events that are over. |
+| `CIC_PEOPLE_ROLES` | `reviewer` Reviewer, `panelist` Panelist, `moderator` Moderator, `rep` Representative | The roles a person can have, by key, with the words staff read. |
+
+It adds no <Term k="hook">hooks</Term>.
+
+### A person
+
+Each reader hands back people keyed by their person key. Each person has the same fields:
+
+| Field | What it holds |
+|---|---|
+| `key` | The person key, from [`cic_people_key`](#fn-cic_people_key). |
+| `event` | The event key, from [`cic_people_event_key`](#fn-cic_people_event_key). |
+| `eventTitle` | The Review Event's or Expo's title. |
+| `day` | The day the event starts, as `Y-m-d`. |
+| `email` | The email, lowercased. |
+| `name` | The name the row gives, or the account's display name when the row has none. |
+| `roles` | Their roles at this event, as keys of `CIC_PEOPLE_ROLES`, each once. |
+| `title` | A Reviewer's job title, or `''`. |
+| `orgId` | A Representative's Organization (their Table Registration's), or 0. |
+| `orgText` | The organization a Reviewer typed, or `''`. |
+| `userId` | Their account, or 0. |
+
+## Functions
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_event_key" hash="0000000000">
+<Summary>Makes an event's key: `rev-` and the Review Event's ID, or `expo-` and the Expo's ID.</Summary>
+
+**When it runs.** [`cic_people_of_review`](#fn-cic_people_of_review) and [`cic_people_of_expo`](#fn-cic_people_of_expo) call it.
+
+**What goes in / what comes out.** `$kind`, `expo` or anything else (read as `rev`), and `$id`, the Review Event's 32-character ID or the Expo's number. It hands back the key as a <Term k="string">string</Term>, such as `expo-7`. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_event_key">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">`expo` stays `expo`; any other kind is `rev`. Then a dash and the ID, lowercased and trimmed, so a key only holds lowercase letters, numbers and dashes.</Step>
+  <Step lines="3">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The keys stored for people already linked would no longer match, so the same people could be held or logged again. The people checks in `dev/checks.php` lift it and check `rev-…` and `expo-7`.
+
+**Related.** Called by [`cic_people_of_review`](#fn-cic_people_of_review) and [`cic_people_of_expo`](#fn-cic_people_of_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_key" hash="0000000000">
+<Summary>Makes a person's key at one event: the event key, a dash, and the first 12 characters of a hash of their email.</Summary>
+
+**When it runs.** [`cic_people_put`](#fn-cic_people_put) calls it for each person it adds.
+
+**What goes in / what comes out.** `$event_key`, from [`cic_people_event_key`](#fn-cic_people_event_key), and `$email`. It hands back the key, such as `expo-7-` and 12 letters and numbers. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_key">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The email is trimmed and lowercased, then PHP's `md5` turns it into a <Term k="hash">hash</Term> of 32 letters and numbers; the first 12 follow the event key. So `Dana@X.com` and `dana@x.com` give the same key, and the key never shows the email itself.</Step>
+  <Step lines="3">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** As for the event key: people already linked would be linked or logged again. The people checks in `dev/checks.php` check `Dana@X.com` and `dana@x.com` at `expo-7` give the same key, that it has 12 hex characters, and that another event gives another key.
+
+**Related.** Called by [`cic_people_put`](#fn-cic_people_put).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_why" hash="0000000000">
+<Summary>Says why a Contact might be the same person, best reason first, or nothing when there is no reason.</Summary>
+
+**When it runs.** Nothing calls it yet: the next part of the program uses it to order and word the suggestions for a person staff are asked to link.
+
+**What goes in / what comes out.** `$person` and `$contact`, each with `name` and `email`. It hands back one of `Same email apart from dots or a +tag`, `Email a letter or two apart` or `Same name`, or `''`. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_why">
+  <Step lines="1-3">The name. Both emails, trimmed and lowercased.</Step>
+  <Step lines="4-6">The same email is not a "might be": it is the same Contact, which is found another way. `''`.</Step>
+  <Step lines="7-13">With both emails, each is split at the `@`. In the part before it, anything from a `+` on is dropped, and so are the dots. The part after it is kept as it is.</Step>
+  <Step lines="14-16">The same first part and the same part after the `@`: `Same email apart from dots or a +tag`. So `dana.okafor+expo@x.com` and `danaokafor@x.com`.</Step>
+  <Step lines="17-19">Otherwise, emails within two edits of each other (PHP's `levenshtein` counts the letters to add, remove or change): `Email a letter or two apart`. So `marcus@lumenstudo.com` and `marcus@lumenstudio.com`.</Step>
+  <Step lines="20-22">The names, lowercased, trimmed, with runs of spaces made one.</Step>
+  <Step lines="23">The same name, not empty: `Same name`. Anything else: `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see other reasons under "Might be:", or suggestions in another order. The people checks in `dev/checks.php` lift it and check each reason, that an email reason wins over the name, and `''` for the same email or none.
+
+**Related.** It follows [`cic_contact_is_near`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_is_near), with one difference: a first part that matches with a different part after the `@` is only a reason here when the two emails are also two edits apart.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_summary" hash="0000000000">
+<Summary>Writes the summary of a person's touchpoint: their roles, then "at" and the event's title.</Summary>
+
+**When it runs.** Nothing calls it yet: the next part of the program writes it into each person's touchpoint.
+
+**What goes in / what comes out.** `$roles`, keys of `CIC_PEOPLE_ROLES` in the order to name them, and `$title`, the event's title. It hands back a sentence such as `Representative and Reviewer at Expo 2027.` It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_summary">
+  <Step lines="1-7">The name. Each role key becomes its word from `CIC_PEOPLE_ROLES`, in the order given; a key it doesn't know is left out.</Step>
+  <Step lines="8">The words joined with " and ", each once, then " at ", the title and a full stop.</Step>
+  <Step lines="9">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** New touchpoints would read differently; ones already saved keep their words. The people checks in `dev/checks.php` check `Representative and Reviewer at Expo 2027.` and `Reviewer at Spring Reviews.`
+
+**Related.** Reads `CIC_PEOPLE_ROLES`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_org_summary" hash="0000000000">
+<Summary>Writes the summary of an Organization's touchpoint for an event: "Exhibitor at" the Expo, or "Took part in" the event.</Summary>
+
+**When it runs.** Nothing calls it yet: the next part of the program writes it into each Organization's touchpoint.
+
+**What goes in / what comes out.** `$exhibitor`, true for an [Exhibitor](/domain-words/#exhibitor), and `$title`. It hands back `Exhibitor at X.` or `Took part in X.` It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_org_summary">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The start that fits, the trimmed title and a full stop.</Step>
+  <Step lines="3">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** New Organization touchpoints would read differently. The people checks in `dev/checks.php` check both sentences.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_in_window" hash="0000000000">
+<Summary>Says whether an event is one the daily run looks at: it has ended, no more than 30 days ago.</Summary>
+
+**When it runs.** Nothing calls it yet: the daily run, added by a later part of the program, uses it.
+
+**What goes in / what comes out.** `$end_ts`, when the event ended, and `$now`, both as <Term k="timestamp">timestamps</Term>. It hands back true or false. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_in_window">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">True when the end is before `$now` and no more than `CIC_PEOPLE_DAYS` days of seconds before it.</Step>
+  <Step lines="3">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The daily run would look at more or fewer events. The people checks in `dev/checks.php` check 29 days after the end (true), 31 days (false) and an end still to come (false).
+
+**Related.** Reads `CIC_PEOPLE_DAYS`.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_put" hash="0000000000">
+<Summary>Adds one row a reader found to its list of people: a new person, or one more role for someone already in it.</Summary>
+
+**When it runs.** [`cic_people_reviewers`](#fn-cic_people_reviewers) and [`cic_people_of_expo`](#fn-cic_people_of_expo) call it for each row they read.
+
+**What goes in / what comes out.** `$out`, the list so far, which it changes in place (the `&` means the caller's own <Term k="array">array</Term>); `$ev`, the event's `key`, `title` and `day`; the row's `$email`, account `$uid` (0 for none) and `$name`; `$role`, a key of `CIC_PEOPLE_ROLES`; and `$more`, the row's `title`, `orgId` and `orgText` when it has them. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_put">
+  <Step lines="1-3">The name. With an account, the account's email counts, not the row's, as in [`cic_expo_people`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_people). It is trimmed and lowercased.</Step>
+  <Step lines="4-6">No email, or not a valid one: the row is left out, since a person is one email.</Step>
+  <Step lines="7-20">The person key. The person already in the list under it, or a new one with the event's fields and everything else empty.</Step>
+  <Step lines="21-26">A name and an account only when the person has none yet: the row's name, else the account's display name.</Step>
+  <Step lines="27-29">The role, once.</Step>
+  <Step lines="30-38">The job title, Organization and typed organization, each only when still empty. A later row never overwrites an earlier one.</Step>
+  <Step lines="39-40">Puts the person back in the list.</Step>
+</Walkthrough>
+
+**If you changed this.** One person could show twice at an event, or lose a role or a field. The roles merge by email, so a Representative who was also a Reviewer is one person with both.
+
+**Related.** Calls [`cic_people_key`](#fn-cic_people_key).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_reviewers" hash="0000000000">
+<Summary>Adds a Review Event's approved Reviewers to a list of people.</Summary>
+
+**When it runs.** [`cic_people_of_review`](#fn-cic_people_of_review) and [`cic_people_of_expo`](#fn-cic_people_of_expo) call it.
+
+**What goes in / what comes out.** `$out`, the list, changed in place; `$ev`, the event they are people of; `$rev_id`, the Review Event's ID. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_reviewers">
+  <Step lines="1-3">The name. The Reviewers table's name.</Step>
+  <Step lines="4">A <Term k="query">query</Term> for the Review Event's Reviewers whose status is `approved`, oldest first. `$wpdb->prepare` puts the ID in safely.</Step>
+  <Step lines="5-17">Each one through [`cic_people_put`](#fn-cic_people_put) as `reviewer`, with their job title and the organization they typed.</Step>
+  <Step lines="18">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Waiting, declined or withdrawn Reviewers could be linked to Contacts. The people checks in `dev/checks.php` read that it asks for `status = 'approved'`.
+
+**Related.** Calls [`cic_people_put`](#fn-cic_people_put).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_of_review" hash="0000000000">
+<Summary>Lists who took part in a Portfolio Reviews Event's Review Event: its approved Reviewers, once it has ended.</Summary>
+
+**When it runs.** Nothing calls it yet: the next part of the program runs it for each event.
+
+**What goes in / what comes out.** `$rev`, the Review Event's row with its settings read (as [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event) gives it). It hands back the people, keyed by person key, or `[]`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_of_review">
+  <Step lines="1-4">The name. Nobody for the Expo's Review Event ([`cic_people_of_expo`](#fn-cic_people_of_expo) reads its Reviewers), for one that is cancelled, or for one that hasn't ended at this moment (`cic_rev_timing`'s `past`).</Step>
+  <Step lines="5-14">The approved Reviewers through [`cic_people_reviewers`](#fn-cic_people_reviewers), as people of the event `rev-` and its ID, with its title and its start day in the Events' time zone.</Step>
+  <Step lines="15-16">Hands them back.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers of an event still to come, or cancelled, could be linked and logged. The people checks in `dev/checks.php` read each of the three conditions.
+
+**Related.** Calls [`cic_people_event_key`](#fn-cic_people_event_key), [`cic_people_reviewers`](#fn-cic_people_reviewers), [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing) and [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_of_expo" hash="0000000000">
+<Summary>Lists who took part in an Expo once it is over: Representatives of confirmed Table Registrations, Panelists and moderators who accepted, and the approved Reviewers of its Review Event. Never presenters.</Summary>
+
+**When it runs.** Nothing calls it yet: the next part of the program runs it for each event.
+
+**What goes in / what comes out.** `$expo`, the Expo's row (as [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get) gives it). It hands back the people, keyed by person key, or `[]`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_of_expo">
+  <Step lines="1-5">The name. Nobody for a cancelled Expo, or one that isn't over ([`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over): marked Past, or its end has gone by).</Step>
+  <Step lines="6-13">The Expo's ID, its tables, and the event the people belong to: `expo-` and its ID, its title, its start day.</Step>
+  <Step lines="14">Tells the coding standards check these queries on the plugin's own tables are meant.</Step>
+  <Step lines="15-20">The Representatives of the Expo's Table Registrations whose status is `confirmed`, with the registration's Organization. A Representative is the email they were given: their account counts only when it has that same email.</Step>
+  <Step lines="21-23">The people on the Expo's published Program Items whose role is `panelist` or `moderator` and who `accepted`. Presenters are never asked for.</Step>
+  <Step lines="24">The check is back on.</Step>
+  <Step lines="25-28">The Expo's own Review Event ([`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review)), when it has one and it isn't cancelled: its approved Reviewers, as people of the Expo.</Step>
+  <Step lines="29-30">Hands them back. Someone in two of these lists is one person with both roles.</Step>
+</Walkthrough>
+
+**If you changed this.** People who never took part (a pending registration's Representatives, invited Panelists, students presenting) could become Contacts. The people checks in `dev/checks.php` read each condition and that `presenter` is never in the function.
+
+**Related.** Calls [`cic_people_event_key`](#fn-cic_people_event_key), [`cic_people_put`](#fn-cic_people_put), [`cic_people_reviewers`](#fn-cic_people_reviewers), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over), [`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review) and [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_events" hash="0000000000">
+<Summary>Lists the events that are over at a given moment and not cancelled: Portfolio Reviews Events' Review Events and Expos, the latest end first.</Summary>
+
+**When it runs.** Nothing calls it yet: the daily run, added by a later part of the program, uses it.
+
+**What goes in / what comes out.** `$now`, the moment to judge by, as a timestamp. It hands back a list of `kind` (`rev` or `expo`), `id`, `endTs` (its end, or its start when that is later) and `title`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_events">
+  <Step lines="1-4">The name. The Review Events table's name, and an empty list.</Step>
+  <Step lines="5">A query for the Review Events that aren't cancelled and whose end (or start, when later) is before `$now`: the same "past" as `cic_rev_timing`.</Step>
+  <Step lines="6-8">An Expo's Review Event is skipped: its Expo covers it.</Step>
+  <Step lines="9-15">Each other one goes in the list as `rev`.</Step>
+  <Step lines="16-19">Every Expo: a cancelled one, or one that is neither marked Past nor ended before `$now`, is skipped. This is `cic_expo_is_over`'s rule, judged at `$now`.</Step>
+  <Step lines="20-26">Each other one goes in as `expo`.</Step>
+  <Step lines="27-29">The latest end first, and the list handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** The daily run would look at other events. An Expo's Review Event listed on its own would log its Reviewers twice.
+
+**Related.** Calls [`cic_expo_all`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_all).
+</Function>

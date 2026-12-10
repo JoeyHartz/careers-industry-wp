@@ -1,0 +1,175 @@
+{
+ "cic_people_event_key": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: people the site knows\" checks"
+   }
+  ],
+  "assumes": [
+   "A kind other than `expo` is a Review Event (`rev`)."
+  ]
+ },
+ "cic_people_key": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: people the site knows\" checks"
+   }
+  ],
+  "assumes": [
+   "Twelve hex characters of the md5 are enough to keep two emails apart at one event."
+  ]
+ },
+ "cic_people_why": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: people the site knows\" checks"
+   }
+  ],
+  "assumes": [
+   "The dots and +tag reason needs the same domain, unlike `cic_contact_is_near`, so a near match by local part alone with a different domain and more than two edits apart gets `''`."
+  ]
+ },
+ "cic_people_summary": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: people the site knows\" checks"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "CIC_PEOPLE_ROLES"
+   }
+  ],
+  "assumes": [
+   "The roles come in the order they should be named."
+  ]
+ },
+ "cic_people_org_summary": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: people the site knows\" checks"
+   }
+  ]
+ },
+ "cic_people_in_window": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: people the site knows\" checks"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "CIC_PEOPLE_DAYS"
+   }
+  ]
+ },
+ "cic_people_put": {
+  "calls": [
+   "cic_people_key"
+  ],
+  "assumes": [
+   "An account's email wins over the row's; a caller passes 0 for an account that shouldn't count (a Representative's whose email differs).",
+   "A row with no valid email is left out."
+  ]
+ },
+ "cic_people_reviewers": {
+  "calls": [
+   "cic_people_put",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "status `approved`"
+   }
+  ]
+ },
+ "cic_people_of_review": {
+  "calls": [
+   "cic_people_event_key",
+   "cic_people_reviewers",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_timing",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "assumes": [
+   "Whether the Review Event has ended is judged at `time()`, not at a given moment.",
+   "The row's settings are read (`cic_rev_timing` needs them)."
+  ]
+ },
+ "cic_people_of_expo": {
+  "calls": [
+   "cic_people_event_key",
+   "cic_people_put",
+   "cic_people_reviewers",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/admin.php#cic_expo_is_over",
+   "careers-industry-core/inc/expo/review.php#cic_expo_review",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps",
+    "note": "of registrations with status `confirmed`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "status `confirmed`, and `org_id`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_people",
+    "note": "role `panelist` or `moderator`, status `accepted`; never `presenter`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "status `published`"
+   }
+  ],
+  "assumes": [
+   "Whether the Expo is over is judged at `time()` (`cic_expo_is_over`)."
+  ]
+ },
+ "cic_people_events": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_all"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "not cancelled, ended before `$now`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "through `cic_expo_all`"
+   }
+  ],
+  "assumes": [
+   "An Expo's Review Event is left out: its Expo covers it."
+  ]
+ }
+}
