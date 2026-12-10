@@ -1,8 +1,10 @@
-// Compares the source index with what the pages under src/content/docs/codebase/ document, and checks that the
-// walkthroughs in the Learn pages (src/content/docs/learn/) still match the functions they quote.
+// Compares the source index with what the pages under src/content/docs/codebase/ document, checks that the
+// walkthroughs in the Learn pages (src/content/docs/learn/) still match the functions they quote, and parses every
+// page as MDX, so a page that would stop the build fails here in seconds.
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mdxToMdast } from 'satteri';
 import YAML from 'yaml';
 import { loadFactsAndNotes } from '../src/lib/facts.mjs';
 import { findFunctionTags, findTags } from './page-scan.mjs';
@@ -110,6 +112,23 @@ export function checkExtras(r, { facts, orphanFacts, orphanNotes, staleNotes }) 
   return { noFacts, orphanFacts, orphanNotes, staleNotes };
 }
 
+/**
+ * Parses each page with the MDX parser the build uses, and returns { page, message } for each one it can't parse,
+ * such as a bare "<b>" in prose that MDX reads as a tag left open. Code and comments are MDX's own business.
+ */
+export function checkMdx(pages) {
+  const problems = [];
+  for (const p of pages) {
+    try {
+      mdxToMdast(p.text);
+    } catch (e) {
+      problems.push({ page: p.path, message: String(e.message).split('\n')[0] });
+    }
+  }
+  return problems;
+}
+
+const badMdxLine = (b) => `bad-mdx ${b.page}: ${b.message} (put a literal tag in backticks)`;
 const orphanLine = (o) => `orphan ${o.page}: ${o.id} no longer exists`;
 const staleLine = (s) => `stale ${s.page}: ${s.id} changed (was ${s.was}, now ${s.now})`;
 const staleNoteLine = (n) => `stale-note ${n.id}: ${n.unit} changed since the note was written (was ${n.was}, now ${n.now})`;
@@ -126,6 +145,7 @@ const extraLines = (r) => [
 export function formatProblems(r, strict) {
   const tag = strict ? '::error::' : '::warning::';
   return [
+    ...(r.badMdx ?? []).map((b) => `::error::${badMdxLine(b)}`),
     ...r.orphans.map((o) => tag + orphanLine(o)),
     ...r.stale.map((s) => tag + staleLine(s)),
     ...(r.staleNotes ?? []).map((n) => tag + staleNoteLine(n)),
@@ -138,6 +158,7 @@ export function formatProblems(r, strict) {
 
 // The problems that fail the check when strict: everything but no-facts and the orphan facts and notes (the build
 // stops on those). A stale note fails it, so a change that fixes or moves a code note's problem updates the note too.
+// A page MDX can't parse fails it strict or not, as it fails the build.
 const strictProblems = (r) =>
   r.orphans.length + r.stale.length + (r.staleNotes ?? []).length + r.missingFiles.length + r.missingUnits.length;
 
@@ -158,8 +179,9 @@ export function formatSummary(r, strict) {
     `| Stale note | ${(r.staleNotes ?? []).length} |`,
     `| Orphan note | ${(r.orphanNotes ?? []).length} |`,
     `| Orphan facts | ${(r.orphanFacts ?? []).length} |`,
+    `| Bad MDX | ${(r.badMdx ?? []).length} |`,
   ];
-  const listed = [...r.orphans.map(orphanLine), ...r.stale.map(staleLine), ...(r.staleNotes ?? []).map(staleNoteLine), ...extraLines(r)];
+  const listed = [...(r.badMdx ?? []).map(badMdxLine), ...r.orphans.map(orphanLine), ...r.stale.map(staleLine), ...(r.staleNotes ?? []).map(staleNoteLine), ...extraLines(r)];
   if (listed.length) lines.push('', ...listed.map((l) => `- ${l}`));
   return `${lines.join('\n')}\n`;
 }
@@ -234,7 +256,7 @@ function main() {
   const learn = checkLearn(index, readLearnPages(siteDir));
   base.stale.push(...learn.stale);
   base.orphans.push(...learn.orphans);
-  const r = { ...base, ...checkExtras(base, loadFactsAndNotes(siteDir, index)) };
+  const r = { ...base, ...checkExtras(base, loadFactsAndNotes(siteDir, index)), badMdx: checkMdx(readPages(siteDir, '')) };
   const problems = formatProblems(r, strict);
   if (!report) for (const line of problems) console.log(line);
   console.log(`coverage: ${r.percent}% of ${r.total} files and functions`);
@@ -252,7 +274,7 @@ function main() {
     }, null, 1)}\n`,
   );
   if (!report && process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, formatSummary(r, strict));
-  if (!report && strict && strictProblems(r) > 0) process.exit(1);
+  if (!report && ((strict && strictProblems(r) > 0) || r.badMdx.length > 0)) process.exit(1);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

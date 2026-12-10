@@ -21,7 +21,7 @@ The numbers come from the coverage check. Every <Term k="build">build</Term> and
 - **Orphan** means an entry for a function or file that is no longer in the repository, because it was renamed or removed. Delete the entry, or point it at the new name.
 - **Stale** means the function changed after its entry was written. Read the entry again. If it still matches the <Term k="code">code</Term>, run the <Term k="command">command</Term> `cd docs/site && node scripts/stamp.mjs src/content/docs/codebase/<path>.mdx`, with the page's own path, to record the function's new <Term k="hash">hash</Term>. If it doesn't, update the prose first.
 
-Only pages under Codebase count toward the percentage. On Learn pages, each `<Walkthrough>` carries the hash of the function it walks through, so a changed function makes it **stale** too, with the same fix: check its steps, then run `stamp.mjs` on the lesson. The Contributing section is never checked.
+Only pages under Codebase count toward the percentage. On Learn pages, each `<Walkthrough>` carries the hash of the function it walks through, so a changed function makes it **stale** too, with the same fix: check its steps, then run `stamp.mjs` on the lesson. The Contributing section never counts toward coverage, though every page is read for bad MDX (below).
 
 ## Facts and code notes
 
@@ -30,6 +30,14 @@ The check also looks at each function's facts and code notes (components.mdx's "
 - **No facts** means a function has an entry but no facts yet. Add its facts.
 - **Stale note** means a function changed after a code note about it was written. Read the function again. If the note still holds, run `npm run stamp-notes -- <note id>` to record the function's new hash. If the change fixed it, mark the note `fixed`, then run the same command. This one fails the check.
 - **Orphan note** and **orphan facts** mean the function they are about is gone. Move them to its new name, or remove them. The site won't build until you do.
+
+## Pages that won't build
+
+The check also reads every page under `src/content/docs/` with the same MDX reader the build uses. A page it can't read is **bad MDX**, and it fails the check even when `strict` is off, because the build would stop on it too. The usual cause is an HTML tag written in prose, like `<b>` written without backticks and with no closing tag: MDX takes it as the start of an element. Put a tag you mean as text in backticks. The line names the page and the line and column where reading stopped:
+
+```text
+::error::bad-mdx codebase/careers-industry/assets/js/site/site-text.mdx: 162:991: Unexpected closing tag `</Step>`, expected corresponding closing tag for `<b>` (162:684) (mdx-jsx:unexpected-character) (put a literal tag in backticks)
+```
 
 ## Running it
 
@@ -45,4 +53,4 @@ Run `npm run coverage` in `docs/site`. Each problem prints on its own line, and 
 coverage: 4% of 3369 files and functions
 ```
 
-The `::warning::` at the start makes GitHub show the line as a warning on the run. Orphan and stale lines come first, then stale notes and orphan facts and notes, because there are few of them and each needs fixing, and GitHub shows only the first few warnings of a step. No-facts lines come last. In GitHub, the run's summary page also gets a short table: the percentage, how many of each problem, and every orphan and stale line. While coverage is below 100%, problems appear as warnings and the check passes. The switch is `strict` in `coverage.config.json`. Turn it on only when coverage is 100%, and from then on a problem fails the check, and its lines start with `::error::` instead.
+The `::warning::` at the start makes GitHub show the line as a warning on the run. Bad MDX lines, always errors, come first, then orphan and stale lines, then stale notes and orphan facts and notes, because there are few of them and each needs fixing, and GitHub shows only the first few warnings of a step. No-facts lines come last. In GitHub, the run's summary page also gets a short table: the percentage, how many of each problem, and every orphan and stale line. While coverage is below 100%, problems appear as warnings and the check passes. The switch is `strict` in `coverage.config.json`. Turn it on only when coverage is 100%, and from then on a problem fails the check, and its lines start with `::error::` instead.

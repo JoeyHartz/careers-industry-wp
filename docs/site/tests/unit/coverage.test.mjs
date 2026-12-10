@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { checkCoverage, checkExtras, checkLearn, parsePage, formatProblems, formatSummary } from '../../scripts/coverage.mjs';
+import { checkCoverage, checkExtras, checkLearn, checkMdx, parsePage, formatProblems, formatSummary } from '../../scripts/coverage.mjs';
 import { stampText } from '../../scripts/stamp.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -249,10 +249,29 @@ describe('CLI report mode and errors', () => {
     expect(r.code).toBe(1);
     expect(r.err).toContain('"strict" must be true or false');
   });
+  it('a page MDX can\'t parse fails, strict or not, naming the page and the line', () => {
+    // pull request #74: a quoted "<b>" in a Step's prose read as an open tag and stopped the Learn site build
+    const page = '---\ntitle: T\n---\n\n<Step>\nKeeps the words, instead of showing "<b>". A tag with attributes is escaped.\n</Step>\n';
+    const r = run(false, [], { 'tag.mdx': page });
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(/::error::bad-mdx codebase\/tag\.mdx: 6:\d+: .*`<b>`/);
+    const fixed = run(false, [], { 'tag.mdx': page.replace('"<b>"', '`<b>`') });
+    expect(fixed.out).not.toContain('bad-mdx');
+  });
   it('bad frontmatter names the page', () => {
     const r = run(false, [], { 'bad.mdx': '---\ntitle: [oops\n---\n' });
     expect(r.code).toBe(1);
     expect(r.err).toContain('codebase/bad.mdx');
+  });
+});
+
+describe('checkMdx', () => {
+  it('lists each page MDX can\'t parse with the parser\'s message, and passes tags, terms, comments and code', () => {
+    const ok = { path: 'codebase/ok.mdx', text: '---\ntitle: T\n---\n\nA <Term id="x">word</Term>, <span slot="why">why</span> {/* note */} and `<b>`.\n' };
+    const bad = { path: 'learn/bad.mdx', text: '# T\n\nShows <i>, not the word.\n' };
+    const problems = checkMdx([ok, bad]);
+    expect(problems.map((p) => p.page)).toEqual(['learn/bad.mdx']);
+    expect(problems[0].message).toMatch(/^3:/);
   });
 });
 
