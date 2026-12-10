@@ -304,8 +304,11 @@ function relTaskDetail(t) {
     done: function (id) {
       send(null, 'rel/tasks/' + id, 'POST', { status: 'done' }).then(function (d) {
         if (!d) return;
-        say(d.next && d.next.due ? 'Done. The next one is due ' + relDate(d.next.due) + '.' : 'Done.');
-        load().then(function () { var b = $('[data-t="done"]') || $('#cic-rel-t-add'); if (b) b.focus(); });
+        load().then(function () {
+          // said after the redraw: before it, the list still holds the finished task's buttons
+          say(d.next && d.next.due ? 'Done. The next one is due ' + relDate(d.next.due) + '.' : 'Done.');
+          var b = $('[data-t="done"]') || $('#cic-rel-t-add'); if (b) b.focus();
+        });
         R.refresh();
       });
     },
