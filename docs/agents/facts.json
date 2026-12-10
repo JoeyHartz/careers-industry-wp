@@ -113763,7 +113763,7 @@
    "file": "tests/e2e/specs/42-contacts.spec.js",
    "name": "save",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-save",
-   "pageHash": "fba051e7a8",
+   "pageHash": "7b8d67a145",
    "summary": "Presses Publish or Update on a Contact's edit screen and waits for the saved page to load.",
    "hasFacts": true,
    "triggers": [
