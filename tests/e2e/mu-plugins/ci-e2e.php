@@ -5761,6 +5761,10 @@ add_action(
 						cic_expo_memo_reset();
 						cic_expo_front_bust();
 					}
+					if ( $r['cancel'] ) { // a cancelled Expo, over or not
+						$wpdb->update( $et['expos'], [ 'status' => 'cancelled' ], [ 'id' => $expo ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						cic_expo_memo_reset();
+					}
 					return new WP_REST_Response(
 						[
 							'expo'     => (int) $expo,
@@ -5797,7 +5801,7 @@ add_action(
 			[
 				'methods'             => 'POST',
 				'permission_callback' => $open,
-				'callback'            => function () {
+				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
 					$t     = cic_rev_tables()['events'];
 					$tz    = cic_ev_tz();
@@ -5827,6 +5831,7 @@ add_action(
 							]
 						);
 					}
+					$wpdb->update( $t, [ 'status' => $r['cancel'] ? 'cancelled' : 'active' ], [ 'id' => $id ] ); // with cancel: a cancelled one
 					// phpcs:enable
 					return new WP_REST_Response( [ 'id' => $id ] );
 				},

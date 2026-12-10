@@ -603,10 +603,13 @@ test('without Manage relationships neither screen has the section, and a valid f
   expect(await state(request)).toEqual(before);
 });
 
-test('a valid form post for an event that is not over, is the Expo’s own Review Event, or is unknown is refused and runs nothing', async ({ page, request }) => {
+test('a valid form post for an event that is not over, is cancelled, is the Expo’s own Review Event, or is unknown is refused and runs nothing', async ({ page, request }) => {
   await request.post(R + 'people-reset');
   const notOver = await (await request.post(R + 'people-seed', { data: { reps: [], panelists: [], reviewers: [{ name: 'E2E People Nearby', email: NEAR, org: '', title: '' }], contacts: [{ name: 'E2E People Near Contact', email: NEAR_CONTACT }], over: false } })).json();
-  const over = await (await request.post(R + 'people-seed', { data: { reps: [], panelists: [], reviewers: [], contacts: [], over: true } })).json();
+  const reviewer = [{ name: 'E2E People Nearby', email: NEAR, org: '', title: '' }];
+  const over = await (await request.post(R + 'people-seed', { data: { reps: [], panelists: [], reviewers: reviewer, contacts: [], over: true } })).json(); // over, so only its uid says its Review Event isn't staff's to run
+  const cancelledExpo = await (await request.post(R + 'people-seed', { data: { reps: [], panelists: [], reviewers: reviewer, contacts: [], over: true, cancel: true } })).json();
+  const cancelledRev = (await (await request.post(R + 'people-rev', { data: { cancel: true } })).json()).id;
   await login(page, 'admin');
   await givePermission(page);
   await page.goto(EXPO_SCREEN + over.expo);
@@ -620,7 +623,10 @@ test('a valid form post for an event that is not over, is the Expo’s own Revie
     expect(html, kind + ' ' + id).toContain(refusal);
   };
   await post('expo', notOver.expo);
-  await post('rev', notOver.review); // the Expo's own Review Event: its Expo's screen has the section
+  await post('rev', notOver.review); // the Expo's own Review Event, not over
+  await post('rev', over.review); // the Expo's own Review Event, over: refused by its uid alone
+  await post('expo', cancelledExpo.expo);
+  await post('rev', cancelledRev);
   await post('rev', 'deadbeef');
   await post('expo', 999999999);
   expect(await state(request)).toEqual(before);
