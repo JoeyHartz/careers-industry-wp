@@ -1018,7 +1018,7 @@ From the session (as written in the ledger):
 ## Phase 8: People the site already knows
 
 - Date: 2026-12-10
-- Pull request: pending
+- Pull request: [#79](https://github.com/JoeyHartz/careers-industry-wp/pull/79)
 - Status: DONE
 
 Plan: [`2026-12-10-relationships-phase-8-people-known.md`](../plans/2026-12-10-relationships-phase-8-people-known.md). Design: the brief's `## Design` for phase 8 (prototype Winner A, kept on `prototype/to-link-list`). Branch `claude/wonderful-meitner-uavqza`.
