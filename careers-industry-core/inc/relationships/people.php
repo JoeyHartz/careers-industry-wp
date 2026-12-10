@@ -597,7 +597,7 @@ function cic_people_run( string $kind, string $id, int $now = 0 ): array {
 	}
 	$key = cic_people_event_key( $kind, $id );
 	$day = wp_date( 'Y-m-d', $start, cic_ev_tz() );
-	if ( ! cic_lock( 'people', 10 ) ) {
+	if ( ! cic_people_lock() ) {
 		return $n;
 	}
 	$was  = (array) get_option( 'cic_people_held', [] );
@@ -667,6 +667,28 @@ function cic_people_answer( string $done, int $cid ): array {
 	];
 }
 
+/**
+ * Takes the people lock (cic_lock( 'people', 10 )), and when it is got, forgets this request's copy of cic_people_held
+ * and cic_people_done, so what is read next is what another request wrote while it held the lock. WordPress keeps each
+ * option it read for the rest of the request; the daily run does every event in one request, and staff's Link or an
+ * Erasure between two events would otherwise be written over with the rows as they were at the first. Both options are
+ * saved with autoload off, so they sit under their own names (or in notoptions while missing), never in alloptions.
+ */
+function cic_people_lock(): bool {
+	if ( ! cic_lock( 'people', 10 ) ) {
+		return false;
+	}
+	$opts = [ 'cic_people_held', 'cic_people_done' ];
+	foreach ( $opts as $o ) {
+		wp_cache_delete( $o, 'options' );
+	}
+	$missing = wp_cache_get( 'notoptions', 'options' );
+	if ( is_array( $missing ) && array_intersect_key( $missing, array_flip( $opts ) ) ) {
+		wp_cache_set( 'notoptions', array_diff_key( $missing, array_flip( $opts ) ), 'options' );
+	}
+	return true;
+}
+
 /** The refusal when another run or staff action holds the rows. */
 function cic_people_busy(): WP_Error {
 	return new WP_Error( 'cic_rel_busy', 'Someone else is linking people right now. Try again in a moment.', [ 'status' => 409 ] );
@@ -681,7 +703,7 @@ function cic_people_busy(): WP_Error {
  * @return array|WP_Error cic_people_answer( 'linked', … )
  */
 function cic_people_link( string $key, int $contact_id, int $by ) {
-	if ( ! cic_lock( 'people', 10 ) ) {
+	if ( ! cic_people_lock() ) {
 		return cic_people_busy();
 	}
 	$row = ( (array) get_option( 'cic_people_held', [] ) )[ $key ] ?? null;
@@ -711,7 +733,7 @@ function cic_people_link( string $key, int $contact_id, int $by ) {
  * @return array|WP_Error cic_people_answer( 'created', … )
  */
 function cic_people_create( string $key, int $by ) {
-	if ( ! cic_lock( 'people', 10 ) ) {
+	if ( ! cic_people_lock() ) {
 		return cic_people_busy();
 	}
 	$row = ( (array) get_option( 'cic_people_held', [] ) )[ $key ] ?? null;
@@ -754,7 +776,7 @@ function cic_people_unlogged(): WP_Error {
  * @return true|WP_Error cic_rel_missing (404) for a key not held.
  */
 function cic_people_later( string $key ) {
-	if ( ! cic_lock( 'people', 10 ) ) {
+	if ( ! cic_people_lock() ) {
 		return cic_people_busy();
 	}
 	$held = (array) get_option( 'cic_people_held', [] );
@@ -799,7 +821,7 @@ function cic_people_erase( string $email ): int {
 		return 0;
 	}
 	$hash = '-' . substr( md5( $email ), 0, 12 );
-	$lock = cic_lock( 'people', 10 ); // an Erasure goes ahead even when the lock is busy
+	$lock = cic_people_lock(); // an Erasure goes ahead even when the lock is busy
 	$n    = 0;
 	$held = (array) get_option( 'cic_people_held', [] );
 	$keep = array_filter( $held, fn( $row, $key ) => ! ( str_ends_with( (string) $key, $hash ) || strtolower( (string) ( $row['email'] ?? '' ) ) === $email ), ARRAY_FILTER_USE_BOTH );

@@ -548,6 +548,34 @@ test('on a phone Compare shows one block per suggestion: no sideways scroll at 3
   await axeOk(page);
 });
 
+test('a Link or an Erasure between two events of one run is not undone by the next event', async ({ request }) => {
+  // the daily run does every event in one request; another request that takes the lock between two of them writes the
+  // option rows, and the next event must read them again rather than write back what it read for the first
+  await request.post(R + 'people-reset');
+  const one = { name: 'E2E People Race One', email: 'e2e.people.race1+x@example.com' };
+  const two = { name: 'E2E People Race Two', email: 'e2e.people.race2+z@example.com' };
+  // each Expo: one Reviewer held (a Contact near them), and one made a new Contact (so the run writes both rows)
+  const seedOne = async (held, contact, made) => {
+    const r = await request.post(R + 'people-seed', {
+      data: { reps: [], panelists: [], reviewers: [{ ...held, org: '', title: '' }, { name: made.name, email: made.email, org: '', title: '' }], contacts: [{ name: held.name + ' Contact', email: contact }], over: true },
+    });
+    expect(r.ok(), await r.text()).toBeTruthy();
+    return (await r.json()).expo;
+  };
+  const a = await seedOne(one, 'e2epeoplerace1@example.com', { name: 'E2E People Race New A', email: 'e2e-people-race-a@example.com' });
+  const b = await seedOne(two, 'e2epeoplerace2@example.com', { name: 'E2E People Zeta Newcomer', email: 'zeta.newcomer.e2e@people.example.org' });
+  const heldOne = personKey('expo-' + a, one.email);
+  const linked = `expo-${a}-ffffffffffff`; // a done key another request wrote, as staff's Link does
+  const r = await request.post(R + 'people-race', { data: { first: a, then: b, unheld: heldOne, done: linked } });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  const s = await r.json();
+  // the second event did run: it held its person and made its other one a Contact, so it wrote both rows
+  expect(s.held[personKey('expo-' + b, two.email)]).toBeTruthy();
+  expect(s.done[personKey('expo-' + b, 'zeta.newcomer.e2e@people.example.org')]).toBeGreaterThan(0);
+  expect(s.held[heldOne]).toBeUndefined(); // the row the Erasure took stays gone
+  expect(s.done[linked]).toBe(1); // the key the Link marked done stays
+});
+
 /** The screen of an Expo, or of a Review Event, as staff open it. */
 const EXPO_SCREEN = '/wp-admin/admin.php?page=cic-events&tab=expo&expo=';
 const REV_SCREEN = '/wp-admin/admin.php?page=cic-events&tab=reviews&ev=';

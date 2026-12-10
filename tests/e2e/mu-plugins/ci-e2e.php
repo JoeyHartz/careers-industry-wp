@@ -5794,6 +5794,35 @@ add_action(
 				},
 			]
 		);
+		// people-race POST { first, then, unheld, done }: in one request, as the daily run does, runs the Expo first; then
+		// writes the option rows straight to the database, as another request (staff's Link or an Erasure) would between two
+		// events: the held row unheld taken away and the done key done (→ 1) added; then runs the Expo then. { held, done }:
+		// the two option rows as the database has them afterwards.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/people-race',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$row = fn( string $name ) => (array) maybe_unserialize( (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$put = fn( string $name, array $v ) => $wpdb->update( $wpdb->options, [ 'option_value' => maybe_serialize( $v ) ], [ 'option_name' => $name ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					cic_people_run( 'expo', (string) $r['first'] );
+					$held = $row( 'cic_people_held' );
+					unset( $held[ (string) $r['unheld'] ] );
+					$put( 'cic_people_held', $held );
+					$put( 'cic_people_done', $row( 'cic_people_done' ) + [ (string) $r['done'] => 1 ] );
+					cic_people_run( 'expo', (string) $r['then'] );
+					return new WP_REST_Response(
+						[
+							'held' => (object) $row( 'cic_people_held' ),
+							'done' => (object) $row( 'cic_people_done' ),
+						]
+					);
+				},
+			]
+		);
 		// A Portfolio Reviews Event's Review Event that ended yesterday ("E2E People Review"), for the screen's section; people-reset deletes it.
 		register_rest_route(
 			'ci-e2e/v1',
