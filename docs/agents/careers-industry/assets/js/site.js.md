@@ -403,7 +403,7 @@ Says "Copied." with the email address, once it is copied.
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.selectText`
 - Page: `/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-selectText` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs.mdx`)
 
-Selects the text of an element and says "Selected. Press Ctrl+C to copy."
+Selects the text of an element and says "Selected. Press Ctrl+C (or Command+C on a Mac) to copy."
 
 - Calls:
   - `careers-industry/assets/js/site.js#window.CI_SITE.toast`
@@ -2996,7 +2996,7 @@ Marks every piece of wording inside a list or object for editing, and leaves cod
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.fill`
 - Page: `/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-fill` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/site/site-text.mdx`)
 
-Fills `{name}` placeholders in a message, like `{count}` in `Live feed. {count} open positions`.
+Fills `{name}` placeholders in a message, like `{count}` in `{count} open roles{new}`.
 
 - Called by:
   - `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`

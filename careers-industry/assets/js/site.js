@@ -251,7 +251,7 @@ window.CI_SITE = function (CI_IN) {
     if (ME || st.who !== was) { store.set('ci-saved-roles-v2', S.saved); store.set('ci-saved-roles-who', st.who); }
     if (st.sync) syncSaved(); // first sign-in: bring the roles saved here while signed out into the account
   })();
-  function syncSaved() { if (ME) api('me/saved', { method: 'POST', body: { saved: S.saved } }).then(function () { store.set('ci-saved-roles-who', 'acct'); }).catch(function () { toast(TR('Messages|Saved jobs › Couldn’t save', 'Couldn’t save to your account. Try again.')); }); }
+  function syncSaved() { if (ME) api('me/saved', { method: 'POST', body: { saved: S.saved } }).then(function () { store.set('ci-saved-roles-who', 'acct'); }).catch(function () { toast(TR('Messages|Saved jobs › Couldn’t save', 'Couldn’t save this role. Try again, and if it keeps happening, contact Industry Relations.')); }); }
   /* The address to come back to after signing in, without a Reviewer's link (?r=&t=) or a Session Survey link's
      signature (?survey=&w=&t=), so no token travels through the sign-in and NetID redirects (audit S21). */
   function signinBack(href) {
@@ -284,7 +284,7 @@ window.CI_SITE = function (CI_IN) {
         if (btn) btn.outerHTML = trackBtn(j, btn.dataset.id);
         toast(TR('Messages|Tracker › Added', '<b>Added to your tracker.</b>') + ' <a href="' + esc(trackHref(j.key)) + '">' + TR('Messages|Tracker › See it', 'See it') + '</a>');
       });
-    }).catch(function (e) { if (btn) btn.disabled = false; toast(esc(e.message || TR('Messages|Tracker › Couldn’t add', 'Couldn’t add it. Try again.'))); });
+    }).catch(function (e) { if (btn) btn.disabled = false; toast(esc(e.message || TR('Messages|Tracker › Couldn’t add', 'Couldn’t add this to your tracker. Try again, and if it keeps happening, contact Industry Relations.'))); });
   }
   function evSignupKey(e) { return e.ekey + ':' + e.ts; }
   function evSignup(e, cls) {
@@ -320,11 +320,11 @@ window.CI_SITE = function (CI_IN) {
     api('signups', { method: 'POST', body: { key: key, ts: ts, cancel: !!st } }).then(function (d) {
       ME.signups = d.signups || {};
       var now = ME.signups[k];
-      toast(st ? TR('Messages|Event sign-up › Cancelled', 'Sign-up cancelled.') : now === 'waitlist' ? TR('Messages|Event sign-up › Waitlist', '<b>You’re on the waitlist.</b> We’ll email you if a spot opens.') : TR('Messages|Event sign-up › Signed up', '<b>You’re signed up.</b> A confirmation is on its way to your email.'));
+      toast(st ? TR('Messages|Event sign-up › Cancelled', 'Sign-up canceled.') : now === 'waitlist' ? TR('Messages|Event sign-up › Waitlist', '<b>You’re on the waitlist.</b> We’ll email you if a spot opens.') : TR('Messages|Event sign-up › Signed up', '<b>You’re signed up.</b> A confirmation is on its way to your email.'));
       $$('[data-action=ev-signup][data-key="' + key + '"][data-ts="' + ts + '"]').forEach(function (b) { b.disabled = false; b.setAttribute('aria-pressed', String(!!now)); b.textContent = now === 'confirmed' ? '✓ Signed up' : now === 'waitlist' ? '✓ On the waitlist' : 'Sign up'; if (now) b.title = 'Cancel your sign-up'; else b.removeAttribute('title'); });
     }).catch(function (e) {
       $$('[data-action=ev-signup][data-key="' + key + '"][data-ts="' + ts + '"]').forEach(function (b) { b.disabled = false; });
-      toast(esc(e.message || TR('Messages|Event sign-up › Couldn’t sign up', 'Couldn’t sign you up. Try again.')));
+      toast(esc(e.message || TR('Messages|Event sign-up › Couldn’t sign up', 'Couldn’t sign you up. Try again, and if it keeps happening, contact Industry Relations.')));
     });
   }
 
@@ -528,9 +528,9 @@ window.CI_SITE = function (CI_IN) {
   function renderFeedStatus() {
     var el = $('#feed-status'); if (!el) return;
     if (FEED_STATE === 'loading') { el.className = 'feed-status loading'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span>' + TR('Messages|Job feed › Loading', 'Loading the live job feed…') + '</span>'; }
-    else if (FEED_STATE === 'live') { el.className = 'feed-status live'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span>' + fill(TR('Messages|Job feed › Live', '<b>Live feed.</b> {count} open positions{new} · updated every weekday'), { count: JOBS.length, 'new': FEED_NEW ? fill(TR('Messages|Job feed › New this week', ' · {count} new this week'), { count: FEED_NEW }) : '' }) + '</span>'; }
-    else if (FEED_STATE === 'error') { el.className = 'feed-status sample'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span>' + TR('Messages|Job feed › Couldn’t load', '<b>The job feed couldn’t load right now.</b> Refresh the page or try again in a few minutes.') + '</span>'; }
-    else { el.className = 'feed-status sample'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span>' + TR('Messages|Job feed › Sample listings', '<b>Preview: sample listings.</b> The live feed couldn’t be reached, so sample listings are shown.') + '</span>'; }
+    else if (FEED_STATE === 'live') { el.className = 'feed-status live'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span>' + fill(TR('Messages|Job feed › Live', '{count} open roles{new} · updated every weekday'), { count: JOBS.length, 'new': FEED_NEW ? fill(TR('Messages|Job feed › New this week', ' · {count} new this week'), { count: FEED_NEW }) : '' }) + '</span>'; }
+    else if (FEED_STATE === 'error') { el.className = 'feed-status sample'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span>' + TR('Messages|Job feed › Couldn’t load', '<b>The job list couldn’t load.</b> Refresh the page, or try again in a few minutes.') + '</span>'; }
+    else { el.className = 'feed-status sample'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span>' + TR('Messages|Job feed › Sample listings', '<b>These are sample listings.</b> The live job list couldn’t load. Refresh the page to try again.') + '</span>'; }
   }
   function pageList(p, n) { var w = [1, n, p - 1, p, p + 1].filter(function (x, i, a) { return x >= 1 && x <= n && a.indexOf(x) === i; }).sort(function (a, b) { return a - b; }); var o = [], prev = 0; w.forEach(function (x) { if (x - prev > 1) o.push(null); o.push(x); prev = x; }); return o; }
   function renderJobs() {
@@ -725,7 +725,7 @@ window.CI_SITE = function (CI_IN) {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { bad('bf-email', 'Add your email address.'); ok = false; }
     else if (!mtg && ADV && ADV.illinoisOnly && !/@illinois\.edu$/i.test(email)) { bad('bf-email', 'Use your @illinois.edu email.'); ok = false; }
     var te = $('#bf-topic .err'); if (te) te.textContent = '';
-    if (!ADV_SEL.topic) { if (te) te.textContent = TR('Messages|Advising › Pick a topic', 'Pick a topic.'); ok = false; }
+    if (!ADV_SEL.topic) { if (te) te.textContent = TR('Messages|Advising › Pick a topic', 'Choose a topic to continue.'); ok = false; }
     if (!ADV_SEL.ts) ok = false;
     if (ok && tsMissing('adv')) return;
     if (!ok) { var b = $('.field.bad input', f); if (b) b.focus(); return; }
@@ -740,7 +740,7 @@ window.CI_SITE = function (CI_IN) {
         var fl = err.data && err.data.data && err.data.data.fields;
         tsReset('adv'); // an answer works once
         if (fl) { if (fl.name) bad('bf-name', fl.name); if (fl.email) bad('bf-email', fl.email); if (fl.topic && te) te.textContent = fl.topic; if (fl.turnstile && TSK) bad('tsf-adv', fl.turnstile); }
-        else { toast(TR('Messages|Forms › Not sent', '<b>Not sent.</b>') + ' ' + esc(err.message || TR('Messages|Forms › Try again', 'Please try again.'))); if (err.status === 409) { ADV_SEL.ts = null; loadAdvising(); } }
+        else { toast(TR('Messages|Forms › Not sent', '<b>Not sent.</b>') + ' ' + esc(err.message || TR('Messages|Forms › Try again', 'Try again. If it still doesn’t send, email jhartz4@illinois.edu.'))); if (err.status === 409) { ADV_SEL.ts = null; loadAdvising(); } }
       });
   });
 
@@ -1463,7 +1463,7 @@ window.CI_SITE = function (CI_IN) {
       case 'save': {
         var id = +a.dataset.id, j = JOBS[id]; if (!j) break;
         var ix = S.saved.indexOf(j.key);
-        if (ix > -1) { S.saved.splice(ix, 1); toast(TR('Messages|Saved jobs › Removed', 'Removed from saved')); } else { S.saved.push(j.key); toast(TR('Messages|Saved jobs › Saved', '<b>Saved.</b>') + ' ' + esc(j.title)); }
+        if (ix > -1) { S.saved.splice(ix, 1); toast(TR('Messages|Saved jobs › Removed', 'Removed from saved roles.')); } else { S.saved.push(j.key); toast(TR('Messages|Saved jobs › Saved', '<b>Saved.</b>') + ' ' + esc(j.title)); }
         store.set('ci-saved-roles-v2', S.saved); syncSaved();
         if (!ME) store.set('ci-saved-roles-who', 'anon');
         $$('[data-action=save][data-id="' + id + '"]').forEach(function (b) { var on = S.saved.indexOf(j.key) > -1; b.setAttribute('aria-pressed', String(on)); if (b.classList.contains('btn')) b.textContent = on ? 'Saved' : 'Save role'; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); });
@@ -1512,7 +1512,7 @@ window.CI_SITE = function (CI_IN) {
       case 'scroll-dates': { var sc = $('#scroller'); if (sc) sc.scrollBy({ left: +a.dataset.dir * Math.min(680, sc.clientWidth * .8), behavior: RM ? 'auto' : 'smooth' }); break; }
     }
   });
-  function selectText(el) { try { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast(TR('Messages|Copy › Selected', 'Selected. Press Ctrl+C to copy.')); } catch (e) {} }
+  function selectText(el) { try { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast(TR('Messages|Copy › Selected', 'Selected. Press Ctrl+C (or Command+C on a Mac) to copy.')); } catch (e) {} }
   var jqT = null; // the job list is drawn again once typing pauses, not on every keystroke (audit P22)
   on(document, 'input', function (e) {
     var t = e.target;
@@ -1551,7 +1551,7 @@ window.CI_SITE = function (CI_IN) {
         var fl = err.data && err.data.data && err.data.data.fields;
         tsReset('inq'); // an answer works once
         if (fl) { if (fl.name) bad('f-name', fl.name); if (fl.email) bad('f-email', fl.email); if (fl.turnstile && TSK) bad('tsf-inq', fl.turnstile); }
-        else toast(TR('Messages|Forms › Not sent', '<b>Not sent.</b>') + ' ' + esc(err.message || TR('Messages|Forms › Try again', 'Please try again.')));
+        else toast(TR('Messages|Forms › Not sent', '<b>Not sent.</b>') + ' ' + esc(err.message || TR('Messages|Forms › Try again', 'Try again. If it still doesn’t send, email jhartz4@illinois.edu.')));
       });
   });
   function bad(id, msg) { var fld = document.getElementById(id); fld.classList.add('bad'); $('.err', fld).textContent = msg; }

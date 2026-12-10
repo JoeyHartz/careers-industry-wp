@@ -5963,6 +5963,23 @@ $ci_copy_expect( 'contact', [
 	[ 'Contact|Meeting sent › What happens next', [], 'You’ll get a calendar invite by email when it’s confirmed, usually within one business day.' ],
 ] );
 check( 'contact: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Tell us what you’re looking for. Industry Relations replies within three business days.' ) && false === strpos( $ciPagesSrc, 'follows up within three business days' ) );
+$ci_copy_expect( 'messages', [
+	[ 'Messages|Saved jobs › Couldn’t save', [], 'Couldn’t save this role. Try again, and if it keeps happening, contact Industry Relations.' ],
+	[ 'Messages|Tracker › Couldn’t add', [], 'Couldn’t add this to your tracker. Try again, and if it keeps happening, contact Industry Relations.' ],
+	[ 'Messages|Event sign-up › Couldn’t sign up', [], 'Couldn’t sign you up. Try again, and if it keeps happening, contact Industry Relations.' ],
+	[ 'Messages|Event sign-up › Cancelled', [], 'Sign-up canceled.' ],
+	[ 'Messages|Forms › Try again', [], 'Try again. If it still doesn’t send, email jhartz4@illinois.edu.' ],
+	[ 'Messages|Advising › Pick a topic', [], 'Choose a topic to continue.' ],
+	[ 'Messages|Job feed › Couldn’t load', [], '<b>The job list couldn’t load.</b> Refresh the page, or try again in a few minutes.' ],
+	[ 'Messages|Job feed › Sample listings', [], '<b>These are sample listings.</b> The live job list couldn’t load. Refresh the page to try again.' ],
+	[ 'Messages|Job feed › Live', [], '{count} open roles{new} · updated every weekday' ],
+	[ 'Messages|Copy › Selected', [], 'Selected. Press Ctrl+C (or Command+C on a Mac) to copy.' ],
+	[ 'Messages|Saved jobs › Removed', [], 'Removed from saved roles.' ],
+	[ 'Not found|Text', [], 'We couldn’t find that page. It may have moved. Try one of these instead.' ],
+	[ 'Not found|Button 3', [], 'Go to the home page' ],
+] );
+$ciAdvisingSrc = (string) file_get_contents( "$core/advising.php" );
+check( 'messages: the advising topic error is "Choose a topic to continue."', false !== strpos( $ciAdvisingSrc, "\$errs['topic'] = 'Choose a topic to continue.';" ) && false === strpos( $ciAdvisingSrc, "'Pick a topic.'" ) );
 // each page's copy expectations are described on the checks page (docs/review-standards.md: a new check gets its paragraph), named there as `$ci_copy_expect( '<page>', … )`
 $ciCopyDoc = (string) file_get_contents( "$ROOT/docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx" );
 preg_match_all( "/^\\\$ci_copy_expect\\( '([a-z-]+)'/m", (string) file_get_contents( __FILE__ ), $ciCopyCalls );

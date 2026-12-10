@@ -23,7 +23,7 @@ Its main job is the main area, the Page content block. Every page on the site, w
 Choose Next to follow the questions [`ci_render_page_area`](#fn-ci_render_page_area) asks, in order. The first that answers yes decides how the page is drawn.
 
 <Flow title="How the main area of a page is drawn">
-  <Stage label="Not found?" who="theme">The address matches nothing: a "Page not found" heading and three buttons, to Jobs & Internships, Events and Home.</Stage>
+  <Stage label="Not found?" who="theme">The address matches nothing: a "Page not found" heading and three buttons, to Jobs & Internships, Events and "Go to the home page".</Stage>
   <Stage label="Pathway?" who="plugin">The <Term k="plugin">plugin</Term>'s `cic_pp_requested` says the address is a Pathway's or an [Industry](/domain-words/#industry)'s own page: [`ci_render_pathway_page`](/codebase/careers-industry/inc/pathway-page/#fn-ci_render_pathway_page) in `pathway-page.php` draws it.</Stage>
   <Stage label="Event?" who="theme">The page is an Event: [`ci_render_event`](/codebase/careers-industry/inc/event-page/#fn-ci_render_event) in `event-page.php` draws it.</Stage>
   <Stage label="Sections?" who="theme">One of the site's own pages, made only of section blocks: [`ci_render_view`](#fn-ci_render_view) prints an empty `<main>` (or the page's snapshot) for `site.js` to draw into.</Stage>
@@ -123,7 +123,7 @@ None of the four can be added from the block list (`inserter` is false), and sta
 **Related.** Called by [`ci_render_page_area`](#fn-ci_render_page_area) and [`ci_render_event`](/codebase/careers-industry/inc/event-page/#fn-ci_render_event).
 </Function>
 
-<Function file="careers-industry/inc/blocks.php" name="ci_render_page_area" hash="3777639fe7">
+<Function file="careers-industry/inc/blocks.php" name="ci_render_page_area" hash="f8f7653728">
 <Summary>Draws the main area of every page: it works out what kind of page was asked for and hands it to the right code, or draws it itself.</Summary>
 
 **When it runs.** As the render callback of `ci/page`, the Page content block in the middle of every template, once per page view.

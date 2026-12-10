@@ -2075,6 +2075,106 @@
         ]
       ]
     },
+    "Messages|Advising › Pick a topic": {
+      "new": "Choose a topic to continue.",
+      "old": "Pick a topic."
+    },
+    "Messages|Copy › Selected": {
+      "new": "Selected. Press Ctrl+C (or Command+C on a Mac) to copy.",
+      "old": "Selected. Press Ctrl+C to copy.",
+      "text": [
+        [
+          "Selected. Press Ctrl+C to copy.",
+          "Selected. Press Ctrl+C (or Command+C on a Mac) to copy."
+        ]
+      ]
+    },
+    "Messages|Event sign-up › Cancelled": {
+      "new": "Sign-up canceled.",
+      "old": "Sign-up cancelled."
+    },
+    "Messages|Event sign-up › Couldn’t sign up": {
+      "new": "Couldn’t sign you up. Try again, and if it keeps happening, contact Industry Relations.",
+      "old": "Couldn’t sign you up. Try again.",
+      "text": [
+        [
+          "Couldn’t sign you up. Try again.",
+          "Couldn’t sign you up. Try again, and if it keeps happening, contact Industry Relations."
+        ]
+      ]
+    },
+    "Messages|Forms › Try again": {
+      "new": "Try again. If it still doesn’t send, email jhartz4@illinois.edu.",
+      "old": "Please try again."
+    },
+    "Messages|Job feed › Couldn’t load": {
+      "new": "<b>The job list couldn’t load.</b> Refresh the page, or try again in a few minutes.",
+      "old": "<b>The job feed couldn’t load right now.</b> Refresh the page or try again in a few minutes.",
+      "text": [
+        [
+          "<b>The job feed couldn’t load right now.</b> Refresh the page or try again in a few minutes.",
+          "<b>The job list couldn’t load.</b> Refresh the page, or try again in a few minutes."
+        ]
+      ]
+    },
+    "Messages|Job feed › Live": {
+      "new": "{count} open roles{new} · updated every weekday",
+      "old": "<b>Live feed.</b> {count} open positions{new} · updated every weekday",
+      "text": [
+        [
+          "<b>Live feed.</b> {count} open positions{new} · updated every weekday",
+          "{count} open roles{new} · updated every weekday"
+        ]
+      ]
+    },
+    "Messages|Job feed › Sample listings": {
+      "new": "<b>These are sample listings.</b> The live job list couldn’t load. Refresh the page to try again.",
+      "old": "<b>Preview: sample listings.</b> The live feed couldn’t be reached, so sample listings are shown.",
+      "text": [
+        [
+          "<b>Preview: sample listings.</b> The live feed couldn’t be reached, so sample listings are shown.",
+          "<b>These are sample listings.</b> The live job list couldn’t load. Refresh the page to try again."
+        ]
+      ]
+    },
+    "Messages|Saved jobs › Couldn’t save": {
+      "new": "Couldn’t save this role. Try again, and if it keeps happening, contact Industry Relations.",
+      "old": "Couldn’t save to your account. Try again.",
+      "text": [
+        [
+          "Couldn’t save to your account. Try again.",
+          "Couldn’t save this role. Try again, and if it keeps happening, contact Industry Relations."
+        ]
+      ]
+    },
+    "Messages|Saved jobs › Removed": {
+      "new": "Removed from saved roles.",
+      "old": "Removed from saved"
+    },
+    "Messages|Tracker › Couldn’t add": {
+      "new": "Couldn’t add this to your tracker. Try again, and if it keeps happening, contact Industry Relations.",
+      "old": "Couldn’t add it. Try again.",
+      "text": [
+        [
+          "Couldn’t add it. Try again.",
+          "Couldn’t add this to your tracker. Try again, and if it keeps happening, contact Industry Relations."
+        ]
+      ]
+    },
+    "Not found|Button 3": {
+      "new": "Go to the home page",
+      "old": "Home"
+    },
+    "Not found|Text": {
+      "new": "We couldn’t find that page. It may have moved. Try one of these instead.",
+      "old": "That page moved or never existed. Try one of these instead.",
+      "text": [
+        [
+          "That page moved or never existed. Try one of these instead.",
+          "We couldn’t find that page. It may have moved. Try one of these instead."
+        ]
+      ]
+    },
     "Open roles|Disclaimer": {
       "new": "Listings come from an automated search and can close without notice. Check dates, pay and eligibility on the employer’s site. International students: check your work authorization (CPT or OPT) with Illinois International before you accept a position. For roles outside the US, also check visa requirements with the employer.",
       "old": "Listings are gathered by an automated search and can close without notice. Confirm dates, pay and eligibility on the employer’s site. For roles outside the US, check visa and work-authorization requirements with the employer and with Illinois International before applying.",

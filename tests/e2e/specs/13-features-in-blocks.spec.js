@@ -31,7 +31,7 @@ test('features fill their places among blocks and work', async ({ page, browser,
     await v.goto(pg.link);
     await expect(v.locator('main.ci-native')).toContainText('Intro text in a paragraph block.');
     // job board: live feed, filters work
-    await expect(v.locator('#feed-status')).toContainText('Live feed', { timeout: 15000 });
+    await expect(v.locator('#feed-status')).toContainText('open roles', { timeout: 15000 });
     const all = await v.locator('#job-list > *').count();
     expect(all).toBeGreaterThan(3);
     // events: listed, and "Show its heading" off hides the section's own heading

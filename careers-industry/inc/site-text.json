@@ -913,7 +913,7 @@
   },
   {
    "k": "Messages|Saved jobs › Couldn’t save",
-   "d": "Couldn’t save to your account. Try again."
+   "d": "Couldn’t save this role. Try again, and if it keeps happening, contact Industry Relations."
   },
   {
    "k": "Messages|Tracker › Already there",
@@ -929,11 +929,11 @@
   },
   {
    "k": "Messages|Tracker › Couldn’t add",
-   "d": "Couldn’t add it. Try again."
+   "d": "Couldn’t add this to your tracker. Try again, and if it keeps happening, contact Industry Relations."
   },
   {
    "k": "Messages|Event sign-up › Cancelled",
-   "d": "Sign-up cancelled."
+   "d": "Sign-up canceled."
   },
   {
    "k": "Messages|Event sign-up › Waitlist",
@@ -945,7 +945,7 @@
   },
   {
    "k": "Messages|Event sign-up › Couldn’t sign up",
-   "d": "Couldn’t sign you up. Try again."
+   "d": "Couldn’t sign you up. Try again, and if it keeps happening, contact Industry Relations."
   },
   {
    "k": "Text section|Button label",
@@ -4300,7 +4300,7 @@
   },
   {
    "k": "Messages|Job feed › Live",
-   "d": "<b>Live feed.</b> {count} open positions{new} · updated every weekday"
+   "d": "{count} open roles{new} · updated every weekday"
   },
   {
    "k": "Messages|Job feed › New this week",
@@ -4308,11 +4308,11 @@
   },
   {
    "k": "Messages|Job feed › Couldn’t load",
-   "d": "<b>The job feed couldn’t load right now.</b> Refresh the page or try again in a few minutes."
+   "d": "<b>The job list couldn’t load.</b> Refresh the page, or try again in a few minutes."
   },
   {
    "k": "Messages|Job feed › Sample listings",
-   "d": "<b>Preview: sample listings.</b> The live feed couldn’t be reached, so sample listings are shown."
+   "d": "<b>These are sample listings.</b> The live job list couldn’t load. Refresh the page to try again."
   },
   {
    "k": "Open roles|No saved roles › Heading",
@@ -4475,7 +4475,7 @@
   },
   {
    "k": "Messages|Advising › Pick a topic",
-   "d": "Pick a topic."
+   "d": "Choose a topic to continue."
   },
   {
    "k": "Messages|Advising › Request sent",
@@ -4487,7 +4487,7 @@
   },
   {
    "k": "Messages|Forms › Try again",
-   "d": "Please try again."
+   "d": "Try again. If it still doesn’t send, email jhartz4@illinois.edu."
   },
   {
    "k": "Event pages|Shared › No more dates",
@@ -8268,7 +8268,7 @@
   },
   {
    "k": "Messages|Saved jobs › Removed",
-   "d": "Removed from saved"
+   "d": "Removed from saved roles."
   },
   {
    "k": "Messages|Saved jobs › Saved",
@@ -8284,7 +8284,7 @@
   },
   {
    "k": "Messages|Copy › Selected",
-   "d": "Selected. Press Ctrl+C to copy."
+   "d": "Selected. Press Ctrl+C (or Command+C on a Mac) to copy."
   },
   {
    "k": "Open roles|Job details › Internship credit note",
@@ -8304,7 +8304,7 @@
   },
   {
    "k": "Not found|Text",
-   "d": "That page moved or never existed. Try one of these instead."
+   "d": "We couldn’t find that page. It may have moved. Try one of these instead."
   },
   {
    "k": "Not found|Button 1",
@@ -8316,7 +8316,7 @@
   },
   {
    "k": "Not found|Button 3",
-   "d": "Home"
+   "d": "Go to the home page"
   }
  ]
 }
