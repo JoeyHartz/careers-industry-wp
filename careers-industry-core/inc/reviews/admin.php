@@ -599,6 +599,9 @@ function cic_rev_admin_event( array $row ) {
 	cic_rev_admin_alert( $row );
 	cic_rev_admin_settings( $row );
 	cic_rev_admin_reviewers( $row );
+	if ( function_exists( 'cic_people_rev_section' ) ) {
+		cic_people_rev_section( $row );
+	}
 	cic_rev_admin_grid( $row );
 	cic_rev_admin_survey( $row );
 	if ( cic_rev_takes_changes( $row ) && '' === cic_rev_admin_refusal( 'cancel_event', $row ) ) {

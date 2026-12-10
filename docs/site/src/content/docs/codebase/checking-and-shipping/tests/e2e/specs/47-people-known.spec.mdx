@@ -84,6 +84,14 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 
 **On a phone Compare shows one block per suggestion: no sideways scroll at 320 px and no field label broken.** With the same two rows, at 320 by 800 pixels, Compare opens on the first row. The table is hidden, and there are six blocks: the person's, headed "Reviewer · E2E People Acme", then one per suggestion. Dana Lee's block is headed "E2E People Dana Lee, e2epeopledana@example.com" in its text, and lists Name, Email, Works at and Job title, with "E2E People Acme (same)". The page is no wider than 320 pixels. Each field label's text makes one box on screen, not fragments, and doesn't overflow its cell. The targets and axe are checked.
 
+**An Expo screen says what will happen until the Expo is over, with no button.** `people-seed` makes an Expo not yet over. With the permission given, its screen has the heading "People who took part" (level 3) and "Once this event is over, the people who took part are linked to Contacts and logged as touchpoints.", and no "Log who took part now" button.
+
+**An over Expo screen counts who is left to link, links to To link, and Log who took part now runs and says so.** An Expo that ended yesterday with one Reviewer whose email is near a Contact's, not yet run. Its screen says "Everyone who took part is linked." and has no link. "Log who took part now" brings the green notice "Logged who took part: 0 linked, 0 new Contacts, 1 to link." and the page address ends `#people-h`; the section now says "1 person to link." with "Link them on the Relationships page", whose address ends `&tab=contacts&seg=tolink`.
+
+**Without Manage relationships neither screen has the section or the handler.** `task-reset` takes the permission from `admin`. An Expo's screen and a Review Event's (`people-rev`) have no "People who took part" heading, and a post to `admin-post.php` with action `cic_people_run` and a bad nonce answers 403.
+
+**A past Review Event screen has the same section and button, and a Review Event not over has the waiting sentence.** A coming Review Event (`rev-event`) shows the heading and the "Once this event is over…" sentence and no button. `people-rev`'s Review Event, which ended yesterday, says "Everyone who took part is linked."; the button brings "Logged who took part: 0 linked, 0 new Contacts, 0 to link." and the address ends `#people-h`.
+
 ## Functions
 
 <Function file="tests/e2e/specs/47-people-known.spec.js" name="givePermission" hash="0000000000">

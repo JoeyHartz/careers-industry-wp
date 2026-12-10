@@ -547,3 +547,68 @@ test('on a phone Compare shows one block per suggestion: no sideways scroll at 3
   await targetsOk(page);
   await axeOk(page);
 });
+
+/** The screen of an Expo, or of a Review Event, as staff open it. */
+const EXPO_SCREEN = '/wp-admin/admin.php?page=cic-events&tab=expo&expo=';
+const REV_SCREEN = '/wp-admin/admin.php?page=cic-events&tab=reviews&ev=';
+
+test('an Expo screen says what will happen until the Expo is over, with no button', async ({ page, request }) => {
+  await request.post(R + 'people-reset');
+  const r = await request.post(R + 'people-seed', { data: { reps: [{ name: 'E2E People Rep One', email: REP1, org: ACME }], panelists: [], reviewers: [], contacts: [], over: false } });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  const { expo } = await r.json();
+  await login(page, 'admin');
+  await givePermission(page);
+  await page.goto(EXPO_SCREEN + expo);
+  await expect(page.getByRole('heading', { name: 'People who took part', level: 3 })).toBeVisible();
+  await expect(page.locator('#people')).toContainText('Once this event is over, the people who took part are linked to Contacts and logged as touchpoints.');
+  await expect(page.getByRole('button', { name: 'Log who took part now' })).toHaveCount(0);
+});
+
+test('an over Expo screen counts who is left to link, links to To link, and Log who took part now runs and says so', async ({ page, request }) => {
+  await request.post(R + 'people-reset');
+  const near = [{ name: 'E2E People Near Contact', email: NEAR_CONTACT }];
+  const seeded = await request.post(R + 'people-seed', { data: { reps: [], panelists: [], reviewers: [{ name: 'E2E People Nearby', email: NEAR, org: '', title: '' }], contacts: near, over: true } });
+  expect(seeded.ok(), await seeded.text()).toBeTruthy();
+  const { expo } = await seeded.json();
+  await login(page, 'admin');
+  await givePermission(page);
+  await page.goto(EXPO_SCREEN + expo);
+  await expect(page.locator('#people')).toContainText('Everyone who took part is linked.');
+  await expect(page.locator('#people a')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Log who took part now' }).click();
+  await expect(page.locator('.notice-success')).toHaveText('Logged who took part: 0 linked, 0 new Contacts, 1 to link.');
+  await expect(page).toHaveURL(/#people-h$/);
+  await expect(page.locator('#people')).toContainText('1 person to link.');
+  await expect(page.locator('#people').getByRole('link', { name: 'Link them on the Relationships page' })).toHaveAttribute('href', /page=cic-relationships&tab=contacts&seg=tolink$/);
+});
+
+test('without Manage relationships neither screen has the section or the handler', async ({ page, request }) => {
+  const { expo } = await (await request.post(R + 'people-seed', { data: { reps: [], panelists: [], reviewers: [], contacts: [], over: true } })).json();
+  const rev = (await (await request.post(R + 'people-rev')).json()).id;
+  await login(page, 'admin');
+  await request.post(R + 'task-reset'); // takes Manage relationships from the admin
+  for (const url of [EXPO_SCREEN + expo, REV_SCREEN + rev]) {
+    await page.goto(url);
+    await expect(page.getByRole('heading', { name: 'People who took part' })).toHaveCount(0);
+  }
+  const res = await page.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_people_run', cic_people_kind: 'expo', cic_people_id: String(expo), _wpnonce: 'bad' }, failOnStatusCode: false });
+  expect(res.status()).toBe(403);
+});
+
+test('a past Review Event screen has the same section and button, and a Review Event not over has the waiting sentence', async ({ page, request }) => {
+  const rev = (await (await request.post(R + 'people-rev')).json()).id;
+  const upcoming = (await (await request.get(R + 'rev-event')).json()).id;
+  await login(page, 'admin');
+  await givePermission(page);
+  await page.goto(REV_SCREEN + upcoming);
+  await expect(page.getByRole('heading', { name: 'People who took part', level: 3 })).toBeVisible();
+  await expect(page.locator('#people')).toContainText('Once this event is over, the people who took part are linked to Contacts and logged as touchpoints.');
+  await expect(page.getByRole('button', { name: 'Log who took part now' })).toHaveCount(0);
+
+  await page.goto(REV_SCREEN + rev);
+  await expect(page.locator('#people')).toContainText('Everyone who took part is linked.');
+  await page.getByRole('button', { name: 'Log who took part now' }).click();
+  await expect(page.locator('.notice-success')).toHaveText('Logged who took part: 0 linked, 0 new Contacts, 0 to link.');
+  await expect(page).toHaveURL(/#people-h$/);
+});

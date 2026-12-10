@@ -5586,6 +5586,12 @@ add_action(
 						$wpdb->delete( $et['expos'], [ 'id' => $id ] );
 						// phpcs:enable
 					}
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					foreach ( [ 'reviewers', 'sessions', 'waitlist', 'answers' ] as $k ) {
+						$wpdb->query( "DELETE x FROM {$rt[ $k ]} x JOIN {$rt['events']} e ON e.id = x.event_id WHERE e.uid = 'e2e-people-rev@e2e'" );
+					}
+					$wpdb->delete( $rt['events'], [ 'uid' => 'e2e-people-rev@e2e' ] );
+					// phpcs:enable
 					foreach ( [ 'cic_people_held', 'cic_people_done' ] as $opt ) {
 						$rows = (array) get_option( $opt, [] );
 						$keep = array_filter( $rows, fn( $k ) => ! $people_mine( (string) $k, $pre ), ARRAY_FILTER_USE_KEY );
@@ -5781,6 +5787,48 @@ add_action(
 						}
 					}
 					return new WP_REST_Response( $r['tick'] ? cic_people_tick( time() ) : cic_people_run( (string) $r['kind'], (string) $r['id'] ) );
+				},
+			]
+		);
+		// A Portfolio Reviews Event's Review Event that ended yesterday ("E2E People Review"), for the screen's section; people-reset deletes it.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/people-rev',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					$t     = cic_rev_tables()['events'];
+					$tz    = cic_ev_tz();
+					$start = ( new DateTimeImmutable( wp_date( 'Y-m-d', time() - DAY_IN_SECONDS, $tz ) . ' 10:00', $tz ) )->getTimestamp();
+					$id    = cic_rev_id( 'e2e-people-rev@e2e', $start, $tz );
+					$stamp = current_time( 'mysql', true );
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					if ( ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE id = %s", $id ) ) ) {
+						$wpdb->insert(
+							$t,
+							[
+								'id'       => $id,
+								'uid'      => 'e2e-people-rev@e2e',
+								'slug'     => cic_rev_slug( 'E2E People Review', $start, $tz, (array) $wpdb->get_col( "SELECT slug FROM $t" ) ),
+								'title'    => 'E2E People Review',
+								'loc'      => 'Room 1',
+								'descr'    => 'Past.',
+								'url'      => '',
+								'start_ts' => $start,
+								'end_ts'   => $start + 2 * HOUR_IN_SECONDS,
+								'allday'   => 0,
+								'status'   => 'active',
+								'settings' => '{}',
+								'zoom'     => '',
+								'created'  => $stamp,
+								'updated'  => $stamp,
+							]
+						);
+					}
+					// phpcs:enable
+					return new WP_REST_Response( [ 'id' => $id ] );
 				},
 			]
 		);

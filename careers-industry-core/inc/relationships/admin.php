@@ -330,6 +330,78 @@ function cic_plan_start_post() {
 }
 add_action( 'admin_post_cic_plan_start', 'cic_plan_start_post' );
 
+/**
+ * The People who took part section of an Expo's or a Review Event's screen ($kind expo | rev, its ID, whether it is over):
+ * before it is over, what will happen; after, how many people wait under To link (with the link) and the button that logs
+ * who took part now (admin-post cic_people_run). Nothing for people without Manage relationships.
+ */
+function cic_people_section( string $kind, string $id, bool $over ) {
+	if ( ! cic_rel_can() ) {
+		return;
+	}
+	echo '<h3 style="margin-top:28px" id="people-h">People who took part</h3><div id="people">';
+	if ( ! $over ) {
+		echo '<p>Once this event is over, the people who took part are linked to Contacts and logged as touchpoints.</p></div>';
+		return;
+	}
+	$n = cic_people_held_count( cic_people_event_key( $kind, $id ) );
+	echo '<p>' . esc_html( 0 === $n ? 'Everyone who took part is linked.' : ( 1 === $n ? '1 person to link.' : $n . ' people to link.' ) );
+	if ( $n > 0 ) {
+		echo ' <a href="' . esc_url( admin_url( 'admin.php?page=cic-relationships&tab=contacts&seg=tolink' ) ) . '">Link them on the Relationships page</a>';
+	}
+	echo '</p><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+	wp_nonce_field( 'cic_people_run' );
+	echo '<input type="hidden" name="action" value="cic_people_run"><input type="hidden" name="cic_people_kind" value="' . esc_attr( $kind ) . '"><input type="hidden" name="cic_people_id" value="' . esc_attr( $id ) . '">';
+	echo '<p><button class="button">Log who took part now</button></p></form></div>';
+}
+
+/** The People who took part section of an Expo's screen, after the Plan: it is over when cic_expo_is_over() says so; nothing for a cancelled Expo. */
+function cic_people_expo_section( array $e ) {
+	if ( 'cancelled' === ( $e['status'] ?? '' ) ) {
+		return;
+	}
+	cic_people_section( 'expo', (string) $e['id'], cic_expo_is_over( $e ) );
+}
+
+/**
+ * The People who took part section of a Review Event's screen, after the Reviewers. Not for the Expo's own Review Event
+ * (its Expo's screen has it) or a cancelled one; it is over when cic_rev_timing() says it is past.
+ */
+function cic_people_rev_section( array $row ) {
+	if ( cic_rev_is_expo_uid( (string) $row['uid'] ) || cic_rev_is_cancelled( $row ) ) {
+		return;
+	}
+	cic_people_section( 'rev', (string) $row['id'], (bool) cic_rev_timing( $row, time() )['past'] );
+}
+
+/**
+ * Handler for "Log who took part now" (fields cic_people_kind expo | rev and cic_people_id): runs that one event as the
+ * signed-in staff member, says how many were linked, created and held, and goes back to the screen. An event that isn't
+ * over (or is cancelled or gone) is refused.
+ */
+function cic_people_run_post() {
+	check_admin_referer( 'cic_people_run' );
+	if ( ! cic_rel_can() ) {
+		wp_die( 'You need Manage relationships for this.', 'Careers &amp; Industry', [ 'response' => 403 ] );
+	}
+	$kind = 'expo' === sanitize_key( wp_unslash( $_POST['cic_people_kind'] ?? '' ) ) ? 'expo' : 'rev';
+	$id   = 'expo' === $kind ? (string) absint( $_POST['cic_people_id'] ?? 0 ) : preg_replace( '/[^a-f0-9]/', '', strtolower( sanitize_text_field( wp_unslash( $_POST['cic_people_id'] ?? '' ) ) ) );
+	$e    = 'expo' === $kind ? cic_expo_get( (int) $id ) : cic_rev_event( $id );
+	$over = $e && ( 'expo' === $kind
+		? 'cancelled' !== $e['status'] && cic_expo_is_over( $e )
+		: ! cic_rev_is_expo_uid( (string) $e['uid'] ) && ! cic_rev_is_cancelled( $e ) && cic_rev_timing( $e, time() )['past'] );
+	$back = 'expo' === $kind ? cic_expo_admin_url( (int) $id ) : cic_rev_admin_url( $id );
+	if ( ! $over ) {
+		cic_flash( false, 'This event isn’t over yet, so there is nobody to log.' );
+	} else {
+		$n = cic_people_run( $kind, $id );
+		cic_flash( true, 'Logged who took part: ' . $n['linked'] . ' linked, ' . $n['created'] . ' new Contacts, ' . $n['held'] . ' to link.' );
+	}
+	wp_safe_redirect( $back . '#people-h' );
+	exit;
+}
+add_action( 'admin_post_cic_people_run', 'cic_people_run_post' );
+
 /** What the box shows: a select of Prospect, Engaged and Dormant, or the Partner line when there is a Partnership level. */
 function cic_rel_box( $post ) {
 	$oid     = (int) $post->ID;
