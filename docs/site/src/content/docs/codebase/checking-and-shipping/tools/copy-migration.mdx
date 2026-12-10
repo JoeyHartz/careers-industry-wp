@@ -14,7 +14,7 @@ import Step from '../../../../../components/Step.astro';
 
 When a wording default changes, pages that saved the old default keep showing it. The theme's one-time [copy migration](/codebase/careers-industry/inc/copy-migration-php/) moves that saved wording to the new default, and it needs a map of what changed. This tool writes that map, [`careers-industry/inc/copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/).
 
-It compares two lists of defaults: the ones kept in [`tools/data/site-text-before-copy-2026-12.json`](/codebase/checking-and-shipping/tools/data/site-text-before-copy-2026-12/), from before the copy revision, and the ones in [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) now. Every key whose default differs gets its `old` and `new` default, and the pieces of text that changed, paired old to new (a list of tiles by each tile's headline, anything else by place). An old piece with italics also gets an italic-free pair, for a converted page that saved the heading without them. The map also says whether it is the final one, the release's: a site runs only a map marked `"final": true`, and this map is. With `--check`, it writes nothing and fails if the saved map differs from what it would write. With `--report`, it writes nothing and prints how many pairs the map holds and how many it skipped, by reason.
+It compares two lists of defaults: the ones kept in [`tools/data/site-text-before-copy-2026-12.json`](/codebase/checking-and-shipping/tools/data/site-text-before-copy-2026-12/), from before the copy revision, and the ones in [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) now. Every key whose default differs gets its `old` and `new` default, and the pieces of text that changed, paired old to new (a list of tiles by each tile's headline, anything else by place). An old piece with italics also gets an italic-free pair, for a converted page that saved the heading without them, and one with a line break a flattened pair, for a converted page that saved a plain field with the break as a space. The map also says whether it is the final one, the release's: a site runs only a map marked `"final": true`, and this map is. With `--check`, it writes nothing and fails if the saved map differs from what it would write. With `--report`, it writes nothing and prints how many pairs the map holds and how many it skipped, by reason.
 
 Run it from the top of the <Term k="repository">repository</Term>, after `node tools/site-text.js`: `node tools/copy-migration.js`, or `npm run copy-map`.
 
@@ -32,7 +32,7 @@ Run it from the top of the <Term k="repository">repository</Term>, after `node t
 
 It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and keeps the paths of the three files and of the theme's `copy-migration.php`, the map's version, `2026-12`, `FINAL`, read from the constant `CI_COPY_FINAL` in `copy-migration.php` (`true` since Phase 6 of the copy revision, which set it before building the release's map; while it was `false`, the partial maps of the phases before never ran on a site; the tool stops with exit code 1 when it can't find the constant), and `MIN`, 20, the shortest old string it will list for converted pages. It keeps `STEP_MATCH`, empty today: for a list of guide steps without `k`, what became of an old step that was renamed while the list changed length, or removed (`'Old name': 'New name'`, or `null` for a step removed on purpose). It sets up twelve small functions, then calls [`build`](#fn-build). When `build` throws (a step it can't pair), it prints the message and stops with <Term k="exit-code">exit code</Term> 1, writing nothing. `build` hands back the map's text and the counts. It then reads `CI_COPY_VERSION` in `careers-industry/inc/copy-migration.php`, the version a migrated site compares instead of reading the map; when it isn't the map's version, it says so and stops with exit code 1, with or without `--check`.
 
-- With `--report`, it writes nothing and prints seven lines: `changed defaults: <n>`, `text pairs: <n>` (changed pairs kept), `italic-free pairs: <n>`, `skipped, under 20 characters: <n>`, `skipped, not unique in the old defaults: <n>`, `skipped, the new text only adds to the old: <n>` and `skipped, the old text is still in the new defaults: <n>`. Each skipped pair is counted once, under the first reason it fails, in that order. A field that gets the same pair twice lists it once, so the map can hold fewer pairs than the two pair counts add up to.
+- With `--report`, it writes nothing and prints eight lines: `changed defaults: <n>`, `text pairs: <n>` (changed pairs kept), `italic-free pairs: <n>`, `flattened pairs: <n>`, `skipped, under 20 characters: <n>`, `skipped, not unique in the old defaults: <n>`, `skipped, the new text only adds to the old: <n>` and `skipped, the old text is still in the new defaults: <n>`. Each skipped pair is counted once, under the first reason it fails, in that order. A field that gets the same pair twice lists it once, so the map can hold fewer pairs than the two pair counts add up to.
 - With `--check`, it reads the saved map (empty text when there is none) and compares it with what `build` made. If they differ, it prints `careers-industry/inc/copy-migration.json is out of date: run node tools/copy-migration.js (npm run copy-map)` and stops with exit code 1. Otherwise it prints `copy-migration.json is current`.
 - Without it, it writes the map and prints how many changed defaults it holds.
 
@@ -220,6 +220,22 @@ It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and kee
 **Related.** Called by [`build`](#fn-build).
 </Function>
 
+<Function file="tools/copy-migration.js" name="flatten" hash="e6e42fb7ae">
+<Summary>Hands back a piece of text as a converted page saves a plain field: each line break a space, every other tag removed, its text kept.</Summary>
+
+**When it runs.** In [`build`](#fn-build): on every old default's text, and on both sides of every changed pair.
+
+**What goes in / what comes out.** A string; the same string with each `<br>` (and the spaces or tabs around it) as one space, and every other tag (`<i>`, `<em>`, `<b>` alike) removed. Entities stay as they are.
+
+<Walkthrough file="tools/copy-migration.js" name="flatten">
+  <Step lines="1">Turns each line break into one space, as [`ci_text_plain`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_plain) does, then removes the other tags.</Step>
+</Walkthrough>
+
+**If you changed this.** It has to match what a converted page saves: a field that now takes plain text is cleaned with `ci_text_plain` (through `ci_clean_t`) before the converter writes it, so "Start small.&lt;br&gt;&lt;b&gt;Stay for years.&lt;/b&gt;" is saved as "Start small. Stay for years.". Entities stay because [`ci_copy_html`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_html) replaces a string without tags both as typed and escaped.
+
+**Related.** Called by [`build`](#fn-build).
+</Function>
+
 <Function file="tools/copy-migration.js" name="byOld" hash="d180cdade8">
 <Summary>Orders two `[ old, new ]` pairs: by the old string, then by the new one.</Summary>
 
@@ -239,7 +255,7 @@ It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and kee
 <Function file="tools/copy-migration.js" name="unique" hash="bc1d030aa5">
 <Summary>Says whether an old string can only be one field's wording: it occurs once in the old defaults, or every time it occurs it is a whole changed string, and all of those move to the same new string.</Summary>
 
-**When it runs.** In [`build`](#fn-build), for each changed pair long enough to list, and for each italic-free pair.
+**When it runs.** In [`build`](#fn-build), for each changed pair long enough to list, and for each italic-free and flattened pair.
 
 **What goes in / what comes out.** The old defaults' texts, every changed `[ old, new ]` pair of every key, and the string. It hands back `true` or `false`.
 
@@ -257,8 +273,8 @@ It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and kee
 **Related.** Calls [`count`](#fn-count). Called by [`build`](#fn-build).
 </Function>
 
-<Function file="tools/copy-migration.js" name="build" hash="703ebd045e">
-<Summary>Works out the map: for each key whose default changed, its old and new default, and the strings safe to replace in converted pages, with their italic-free pairs. Hands it back as the text of the file, with the counts `--report` prints.</Summary>
+<Function file="tools/copy-migration.js" name="build" hash="25292ebb31">
+<Summary>Works out the map: for each key whose default changed, its old and new default, and the strings safe to replace in converted pages, with their italic-free and flattened pairs. Hands it back as the text of the file, with the counts `--report` prints.</Summary>
 
 **When it runs.** Once, each time the tool runs.
 
@@ -268,9 +284,9 @@ It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and kee
   <Step lines="1">The name.</Step>
   <Step lines="2">Reads the old and the new defaults with [`defaults`](#fn-defaults).</Step>
   <Step lines="3">Every piece of text in all the old defaults, and in all the new ones, from [`strings`](#fn-strings).</Step>
-  <Step lines="4">The old texts without italics, from [`unitalic`](#fn-unitalic).</Step>
+  <Step lines="4">The old texts without italics, from [`unitalic`](#fn-unitalic), and flattened, from [`flatten`](#fn-flatten).</Step>
   <Step lines="5">The keys to list, in alphabetical order: in both files (keys are never renamed, so one gone means its field is gone) and with a default that changed, compared with [`sorted`](#fn-sorted).</Step>
-  <Step lines="6-8">Each key's changed pairs from [`changed`](#fn-changed), all of them together (for [`unique`](#fn-unique)'s second rule), and the same pairs without italics.</Step>
+  <Step lines="6-8">Each key's changed pairs from [`changed`](#fn-changed), all of them together (for [`unique`](#fn-unique)'s second rule), and the same pairs without italics and flattened.</Step>
   <Step lines="9">The counts, starting at 0, and the number of changed defaults.</Step>
   <Step lines="10-12">The map's fields, to fill, and for each key its two defaults and its list of pairs.</Step>
   <Step lines="13-14">Each changed pair. An old string under 20 characters is skipped.</Step>
@@ -279,14 +295,15 @@ It loads <Term k="node">Node.js</Term>'s `fs` (files) and `path` modules and kee
   <Step lines="17">One still in any new default is skipped, so a second run finds nothing.</Step>
   <Step lines="18">Anything else is listed and counted.</Step>
   <Step lines="19-20">When the old string has italics, its italic-free pair is listed too: when it is 20 characters or more, differs from the new one without italics (a change of italics alone needs no pair), isn't held in it, is unique among the old texts without italics, and is in no new default.</Step>
-  <Step lines="21-23">The end of the pairs. The list is sorted with [`byOld`](#fn-byOld), and a pair listed twice (two places in one default changed the same way) is kept once.</Step>
-  <Step lines="24">For a list of guide steps without `k`, the pairing from [`pairSteps`](#fn-pairSteps), which throws when an old step can't be paired.</Step>
-  <Step lines="25-26">The field: `old`, `new`, `steps` when there is a pairing, and `text` when any pair is left. The end of the loop.</Step>
-  <Step lines="27">The map as JSON (the version first, then `final` (`FINAL`), then the fields ordered with [`sorted`](#fn-sorted), two spaces of indent and a line break at the end), and the counts.</Step>
-  <Step lines="28">The end of the function.</Step>
+  <Step lines="21-22">When the old string has a line break (`<br>`), its flattened pair is listed too, under the same rules among the flattened old texts, unless it is the italic-free pair already listed. "The path,&lt;br&gt;&lt;i&gt;year by year.&lt;/i&gt;" gives "The path, year by year.", as the converted Home page saves that plain heading.</Step>
+  <Step lines="23-25">The end of the pairs. The list is sorted with [`byOld`](#fn-byOld), and a pair listed twice (two places in one default changed the same way) is kept once.</Step>
+  <Step lines="26">For a list of guide steps without `k`, the pairing from [`pairSteps`](#fn-pairSteps), which throws when an old step can't be paired.</Step>
+  <Step lines="27-28">The field: `old`, `new`, `steps` when there is a pairing, and `text` when any pair is left. The end of the loop.</Step>
+  <Step lines="29">The map as JSON (the version first, then `final` (`FINAL`), then the fields ordered with [`sorted`](#fn-sorted), two spaces of indent and a line break at the end), and the counts.</Step>
+  <Step lines="30">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The rules for `text` are what keep the migration from replacing words like "Edit" or "Remove" across pages; [`ci_copy_pairs`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_pairs) repeats the length and "only adds" rules on the site, and `dev/checks.php` checks that it keeps every pair in the map. A default whose new wording only adds to the old (the old is part of the new) gets no `text` pair, so a converted page holding it keeps the old wording. The italic-free pairs are the tool's: the site only replaces strings. After any change, run the tool, `--check` and `--report`.
+**If you changed this.** The rules for `text` are what keep the migration from replacing words like "Edit" or "Remove" across pages; [`ci_copy_pairs`](/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_pairs) repeats the length and "only adds" rules on the site, and `dev/checks.php` checks that it keeps every pair in the map. A default whose new wording only adds to the old (the old is part of the new) gets no `text` pair, so a converted page holding it keeps the old wording. The italic-free and flattened pairs are the tool's: the site only replaces strings. After any change, run the tool, `--check` and `--report`.
 
-**Related.** Calls [`defaults`](#fn-defaults), [`strings`](#fn-strings), [`unitalic`](#fn-unitalic), [`changed`](#fn-changed), [`unique`](#fn-unique), [`count`](#fn-count), [`byOld`](#fn-byOld), [`pairSteps`](#fn-pairSteps) and [`sorted`](#fn-sorted).
+**Related.** Calls [`defaults`](#fn-defaults), [`strings`](#fn-strings), [`unitalic`](#fn-unitalic), [`flatten`](#fn-flatten), [`changed`](#fn-changed), [`unique`](#fn-unique), [`count`](#fn-count), [`byOld`](#fn-byOld), [`pairSteps`](#fn-pairSteps) and [`sorted`](#fn-sorted).
 </Function>

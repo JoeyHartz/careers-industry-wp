@@ -16,7 +16,8 @@
  * "text" lists the strings a converted page may hold: only those of 20 characters or more that occur once in the old
  * defaults (or more than once, when every copy moves to the same new string), so a short word such as "Remove" is never
  * replaced across a page. An old string with italics also has its italic-free pair, for a heading a page saved without
- * them. The tool adds those pairs; this file only replaces strings.
+ * them, and one with a line break its flattened pair (the break a space, tags removed), for a plain field a converted
+ * page saved that way. The tool adds those pairs; this file only replaces strings.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;

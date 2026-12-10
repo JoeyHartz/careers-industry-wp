@@ -511,16 +511,16 @@ add_action(
 		// The proof of the release's copy migration (phase 6 of the copy revision). POST builds, for every view in ci_pages
 		// whose page holds ci/section blocks, "Copy migration proof: <view>": the page with every ci/section block's t
 		// holding the old default (the map's fields[k].old) of every map key the section reads (ci_section_reads()),
-		// except one hand edit, "Edited by hand for the copy migration proof (<view>)", on the first key (in map order)
-		// with a string old default in the page's first section block that gets one (an Event page's heading section gets
-		// only its page's object, so the edit goes a section further down). ci/guide-step blocks are left
-		// as they are. It also saves "Copy migration proof: <view> (converted)", ci_conv_page()'s content for that copy as
-		// if it were the view's page (so its section numbers and the Expo's landing order are the real ones), then runs
+		// except one hand edit, "Edited by hand for the copy migration proof (<view>)". The edit goes on the first key with
+		// a string old default (those under 20 characters first, so the edit hides no old string the spec looks for; then
+		// section blocks in page order, keys in map order) that the converted copy still shows, or on the first one tried
+		// when the conversion shows none of them. ci/guide-step blocks are left as they are.
+		// It also saves "Copy migration proof: <view> (converted)", ci_conv_page()'s content for that copy as if it were the
+		// view's page (so its section numbers and the Expo's landing order are the real ones), then runs
 		// ci_copy_migrate_run( ci_copy_map() ) and returns every proof page:
-		// { pages: [ { view, form: sections|converted, id, link, content, changes, edit } ] }, edit being '' on a page
-		// none of whose sections reads a key with a string old default (nothing to edit there), and on a converted page
-		// whose conversion doesn't draw the edited key (Portfolio Reviews' heading section reads its one-on-one box's text,
-		// which the converted heading doesn't show).
+		// { pages: [ { view, form: sections|converted, id, link, before, content, changes, edit } ] }, before being the
+		// content as saved, before the migration, and edit being '' on a page none of whose sections reads a key with a
+		// string old default (nothing to edit there), or on a converted page whose conversion shows none of them.
 		// POST { again: true } runs the migration again over the proof pages already there, without building them.
 		// DELETE removes the proof pages.
 		register_rest_route(
@@ -579,7 +579,10 @@ add_action(
 									'post_title'   => $t,
 									'post_status'  => 'publish',
 									'post_content' => wp_slash( $content ),
-									'meta_input'   => [ '_ci_e2e_proof_edit' => $edit ],
+									'meta_input'   => [
+										'_ci_e2e_proof_edit'   => $edit,
+										'_ci_e2e_proof_before' => wp_slash( $content ),
+									],
 								],
 								true
 							);
@@ -588,52 +591,62 @@ add_action(
 							}
 							return $id;
 						};
+						// The page's blocks with the old defaults in every section's t, and the edit on the $at-th key with a
+						// string old default (-1: none). $n counts those keys; $len lists their old defaults' lengths.
+						$build = function ( array $blocks, $edit, $at, &$n, &$len = [] ) use ( &$build, $fields ) {
+							foreach ( $blocks as $i => $b ) {
+								if ( 'ci/section' === ( $b['blockName'] ?? '' ) ) {
+									$s = (string) ( $b['attrs']['s'] ?? 'any.text' );
+									$t = [];
+									foreach ( $fields as $k => $f ) {
+										if ( is_array( $f ) && array_key_exists( 'old', $f ) && ci_section_reads( $s, (string) $k ) ) {
+											$t[ $k ] = $f['old'];
+											if ( is_string( $f['old'] ) ) {
+												$len[] = mb_strlen( $f['old'] );
+												if ( $n++ === $at ) {
+													$t[ $k ] = $edit;
+												}
+											}
+										}
+									}
+									if ( $t ) {
+										$blocks[ $i ]['attrs']['t'] = array_merge( (array) ( $b['attrs']['t'] ?? [] ), $t );
+									}
+								} elseif ( ! empty( $b['innerBlocks'] ) ) {
+									$blocks[ $i ]['innerBlocks'] = $build( $b['innerBlocks'], $edit, $at, $n, $len );
+								}
+							}
+							return $blocks;
+						};
 						foreach ( (array) get_option( 'ci_pages', [] ) as $view => $pid ) {
 							$orig = get_post( (int) $pid );
 							if ( ! $orig || ! ci_section_blocks( parse_blocks( (string) $orig->post_content ) ) ) {
 								continue;
 							}
-							$edit    = 'Edited by hand for the copy migration proof (' . $view . ')';
-							$put     = false; // the hand edit is placed
-							$walk    = function ( array $blocks ) use ( &$walk, &$put, $fields, $edit ) {
-								foreach ( $blocks as $i => $b ) {
-									if ( 'ci/section' === ( $b['blockName'] ?? '' ) ) {
-										$s = (string) ( $b['attrs']['s'] ?? 'any.text' );
-										$t = [];
-										foreach ( $fields as $k => $f ) {
-											if ( is_array( $f ) && array_key_exists( 'old', $f ) && ci_section_reads( $s, (string) $k ) ) {
-												$t[ $k ] = $f['old'];
-											}
-										}
-										foreach ( $put ? [] : $t as $k => $v ) {
-											if ( is_string( $v ) ) {
-												$t[ $k ] = $edit;
-												$put     = true;
-												break;
-											}
-										}
-										if ( $t ) {
-											$blocks[ $i ]['attrs']['t'] = array_merge( (array) ( $b['attrs']['t'] ?? [] ), $t );
-										}
-									} elseif ( ! empty( $b['innerBlocks'] ) ) {
-										$blocks[ $i ]['innerBlocks'] = $walk( $b['innerBlocks'] );
-									}
+							$edit = 'Edited by hand for the copy migration proof (' . $view . ')';
+							$keys = 0;
+							$len  = [];
+							$build( parse_blocks( (string) $orig->post_content ), $edit, -1, $keys, $len );
+							// keys whose old default is under 20 characters first: an edit there hides no old string the spec checks
+							$order = array_merge( array_keys( array_filter( $len, fn( $l ) => $l < 20 ) ), array_keys( array_filter( $len, fn( $l ) => $l >= 20 ) ) );
+							$as    = clone $orig; // converted as the view's own page
+							$pick  = null; // [ sections content, converted content ], the edit on a key the conversion shows
+							$tries = [];
+							foreach ( $keys ? $order : [ -1 ] as $at ) {
+								$n                = 0;
+								$as->post_content = serialize_blocks( $build( parse_blocks( (string) $orig->post_content ), $edit, $at, $n ) );
+								$tries[]          = [ $as->post_content, (string) ci_conv_page( $as )['content'] ];
+								if ( $keys && false !== strpos( end( $tries )[1], $edit ) ) {
+									$pick = end( $tries );
+									break;
 								}
-								return $blocks;
-							};
-							$content = serialize_blocks( $walk( parse_blocks( (string) $orig->post_content ) ) );
-							$edit    = $put ? $edit : '';
-							$id      = $save( $title . $view, $content, $edit );
-							if ( is_wp_error( $id ) ) {
-								return $id;
 							}
-							$as               = clone get_post( $id );
-							$as->ID           = $orig->ID; // converted as the view's own page
-							$as->post_content = $content;
-							$conv             = (string) ci_conv_page( $as )['content'];
-							$id               = $save( $title . $view . ' (converted)', $conv, '' !== $edit && false !== strpos( $conv, $edit ) ? $edit : '' );
-							if ( is_wp_error( $id ) ) {
-								return $id;
+							[ $content, $conv ] = $pick ?? $tries[0];
+							foreach ( [ [ $title . $view, $content, $keys ? $edit : '' ], [ $title . $view . ' (converted)', $conv, $pick ? $edit : '' ] ] as [ $t, $c, $e ] ) {
+								$id = $save( $t, $c, $e );
+								if ( is_wp_error( $id ) ) {
+									return $id;
+								}
 							}
 						}
 					}
@@ -645,6 +658,7 @@ add_action(
 							'form'    => $form,
 							'id'      => (int) $id,
 							'link'    => get_permalink( $id ),
+							'before'  => (string) get_post_meta( $id, '_ci_e2e_proof_before', true ),
 							'content' => (string) get_post( $id )->post_content,
 							'changes' => (int) ( $changed[ $id ] ?? 0 ),
 							'edit'    => (string) get_post_meta( $id, '_ci_e2e_proof_edit', true ),

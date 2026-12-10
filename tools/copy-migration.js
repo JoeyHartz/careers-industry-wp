@@ -12,7 +12,8 @@
  * 20 characters or more, occurs once in all the old defaults (or, where it occurs more than once, every occurrence is a
  * changed string moving to the same new one: unique), isn't held in its new string and occurs nowhere in the new defaults
  * (so a second run finds nothing). A pair whose old string holds <i> or <em> also gives its italic-free pair, for a page
- * converted while headings drew without italics (see build).
+ * converted while headings drew without italics, and one whose old string holds <br> its flattened pair, for a plain
+ * field a converted page saved with the line break as a space (see build).
  * Keys only in one of the two files are left out: a key is never renamed. A list of guide steps without k also gets
  * "steps": for each old step, the place of its new step (see STEP_MATCH); the tool stops when one can't be paired.
  * "final" is CI_COPY_FINAL in inc/copy-migration.php (read from it, so there is one flag): only a final map runs on a site
@@ -103,6 +104,13 @@ const sorted = (v) => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'obje
 
 /** Wording without italic tags (<i>, <em>, with any attributes): their text stays, as ci_text_unitalic() in inc/site-text.php. */
 const unitalic = (s) => s.replace(/<\/?(?:i|em)(?:\s[^>]*)?>/gi, '');
+/*
+ * Wording with a line break as a converted page saves a field that takes plain text (ci_text_plain() in inc/site-text.php,
+ * through ci_clean_t()): each <br>, with the spaces and tabs around it, becomes one space, and every other tag is removed
+ * with its text kept (<i>, <em>, <b> alike). "The path,<br><i>year by year.</i>" is saved as "The path, year by year.".
+ * Entities stay as they are: ci_copy_html() replaces a string without tags as typed and escaped.
+ */
+const flatten = (s) => s.replace(/[ \t]*<br\s*\/?>[ \t]*/gi, ' ').replace(/<[^>]*>/g, '');
 const byOld = (x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0);
 /*
  * Whether an old string occurs once in the old defaults (texts), or passes the duplicate rule: every occurrence of it is a
@@ -120,17 +128,18 @@ const unique = (texts, all, a) => {
  * every run), or is still somewhere in the new defaults. A pair whose old string holds <i> or <em> also gives an
  * italic-free pair, [ unitalic(old), unitalic(new) ], for a page converted while headings drew without italics: when
  * unitalic(old) is 20 characters or more, differs from old and from unitalic(new), is unique in the unitalic old defaults
- * and occurs nowhere in the new defaults.
+ * and occurs nowhere in the new defaults. A pair whose old string holds <br> also gives a flattened pair,
+ * [ flatten(old), flatten(new) ], under the same rules among the flattened old defaults, unless it is the italic-free pair.
  */
 function build() {
   const before = defaults(BEFORE), now = defaults(NOW);
   const oldTexts = [...before.values()].flatMap((d) => strings(d)), newTexts = [...now.values()].flatMap((d) => strings(d));
-  const plainOld = oldTexts.map(unitalic);
+  const plainOld = oldTexts.map(unitalic), flatOld = oldTexts.map(flatten);
   const keys = [...before.keys()].sort().filter((k) => now.has(k) && JSON.stringify(sorted(before.get(k))) !== JSON.stringify(sorted(now.get(k))));
   const pairsOf = new Map(keys.map((k) => [k, changed(before.get(k), now.get(k))]));
   const all = [...pairsOf.values()].flat();
-  const allPlain = all.map(([a, b]) => [unitalic(a), unitalic(b)]);
-  const report = { keys: keys.length, text: 0, italic: 0, short: 0, notUnique: 0, adds: 0, inNew: 0 };
+  const allPlain = all.map(([a, b]) => [unitalic(a), unitalic(b)]), allFlat = all.map(([a, b]) => [flatten(a), flatten(b)]);
+  const report = { keys: keys.length, text: 0, italic: 0, flat: 0, short: 0, notUnique: 0, adds: 0, inNew: 0 };
   const fields = {};
   for (const k of keys) {
     const o = before.get(k), n = now.get(k), text = [];
@@ -142,6 +151,8 @@ function build() {
       else { text.push([a, b]); report.text++; }
       const pa = unitalic(a), pb = unitalic(b);
       if (pa !== a && pa.length >= MIN && pa !== pb && !pb.includes(pa) && unique(plainOld, allPlain, pa) && count(newTexts, pa) === 0) { text.push([pa, pb]); report.italic++; }
+      const fa = flatten(a), fb = flatten(b);
+      if (/<br\s*\/?>/i.test(a) && fa !== pa && fa.length >= MIN && fa !== fb && !fb.includes(fa) && unique(flatOld, allFlat, fa) && count(newTexts, fa) === 0) { text.push([fa, fb]); report.flat++; }
     }
     text.sort(byOld);
     const once = text.filter((p, i) => !i || byOld(p, text[i - 1]) !== 0); // a field holding the same pair twice lists it once
@@ -163,6 +174,7 @@ if (process.argv.includes('--report')) {
     'changed defaults: ' + report.keys,
     'text pairs: ' + report.text,
     'italic-free pairs: ' + report.italic,
+    'flattened pairs: ' + report.flat,
     'skipped, under 20 characters: ' + report.short,
     'skipped, not unique in the old defaults: ' + report.notUnique,
     'skipped, the new text only adds to the old: ' + report.adds,

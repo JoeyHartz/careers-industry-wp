@@ -21,7 +21,7 @@ Most of the site's wording has a default in the code, and a page shows the defau
 
 This <Term k="file">file</Term> moves that saved wording from the old default to the new one, once. Wording that differs from the old default, even by one letter, is wording someone chose, and it is never changed.
 
-The map of old and new defaults is [`copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/), which [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) builds. It is the release's map, marked `"final": true`, so each site runs it once on its next request. The phases of the copy revision before the last one committed maps with only the defaults changed so far, marked `"final": false`, and a site never ran those. The tool also writes the italic-free pairs and the pairs for an old string two fields share; this file stays a plain string replacer.
+The map of old and new defaults is [`copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/), which [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) builds. It is the release's map, marked `"final": true`, so each site runs it once on its next request. The phases of the copy revision before the last one committed maps with only the defaults changed so far, marked `"final": false`, and a site never ran those. The tool also writes the italic-free pairs, the flattened pairs (an old string with `<br>` as a converted page saves a plain field) and the pairs for an old string two fields share; this file stays a plain string replacer.
 
 ## Where it fits
 

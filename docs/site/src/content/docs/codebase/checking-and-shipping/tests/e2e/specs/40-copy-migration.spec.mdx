@@ -40,7 +40,8 @@ For the proof it keeps:
 
 - `ROOT`, the top of the repository, and the helpers [`json`](#fn-json), [`strings`](#fn-strings), [`norm`](#fn-norm) and [`oldStrings`](#fn-oldStrings).
 - `ENT`, the named entities `norm` decodes: `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&rsquo;` and `&nbsp;`.
-- `KNOWN`, the old wording the migration can't move, each as `{ old, why }`. It is empty: the proof found nothing to list.
+- `KNOWN`, the old wording the migration can't move on a converted page, each as `{ old, why }`, with `views` when it is also a page's own wording there. It holds 12 strings. Eleven are italic headings whose words are under 20 characters ("Mark the dates.", "Sponsored studios", "Who we work with" and others): a converted page saves them without the italics, and the map moves no string under 20 characters (`SHORT` is their shared reason). The twelfth is "Get a second look": the Resume guide's step heading, which is also part of "Get a second look." on the converted Resume page, and the Expo Students page's own heading, written in `inc/expo-pages.php` (`views: ['expo-students']`). An entry is exempt on converted pages only. A page made of sections must lose all of it, except on the views an entry names.
+- `NOTHING`, the views whose proof pages have nothing to move: `expo-exhibitors`, whose sections read one changed key, the heading, which takes the hand edit.
 
 **After all the tests**, `DELETE` on both routes removes the test page and the proof pages, so specs that count pages don't see them.
 
@@ -55,12 +56,14 @@ For the proof it keeps:
 
 **Every page built from the old defaults shows no old wording after the migration; hand edits stay.** It can take four minutes.
 
-1. It works out the old wording with [`oldStrings`](#fn-oldStrings). Each `KNOWN` entry must be among it; the rest are the strings it looks for.
-2. It sends `POST` to `copy-migrate/proof`. The answer has more than ten pages, and more than ten of them have a hand edit. It notes in the test's annotations how many old strings it looks for and which pages it checks (178 strings and 48 pages, 24 views twice, when it was written).
-3. For each page: its saved content, read with [`norm`](#fn-norm), holds none of the old strings, and holds the page's hand edit when it has one. Then it opens the page as a visitor, waits until the page has stopped drawing, and reads the text of its `main`: more than 100 characters, and none of the old strings.
-4. Every old string it found is listed in one failure, with the page, its form and whether it was saved or shown; every page without its hand edit in another. No JavaScript error happened.
-5. It sends `again: true`: every proof page has 0 changes, and the same content as after the first run.
-6. The PHP debug log has no line from the theme or plugin.
+1. It works out the old wording with [`oldStrings`](#fn-oldStrings). Each `KNOWN` entry must be among it.
+2. It sends `POST` to `copy-migrate/proof`. The answer has more than ten pages.
+3. It counts the old strings that some proof page held before the run (each page's `before`, read with [`norm`](#fn-norm)): more than 100, or the pages weren't built from the old wording. That count is the proof's coverage. The annotations note it, with how many strings it worked out and which pages it checks: 194 strings, 168 on some page, 48 pages (24 views twice) when it was written. The other 26 are wording no section on these pages holds: messages drawn by code (`Messages|…`), a Review event's own page, the survey, the Not found page, the Expo status the code draws, and two fields that take a page's hand edit. The `ci_site_text` option and guide steps are left out of the proof (plan Ruling 5).
+4. Every page except those in `NOTHING` had something to move, and every page has a hand edit.
+5. For each page, the strings it checks are all the old strings, less the `KNOWN` ones on a converted page or on a view an entry names. Its saved content, read with `norm`, holds none of them and holds the page's hand edit. Then it opens the page as a visitor, waits until the page has stopped drawing, and reads the text of its `main`: more than 100 characters, and none of them.
+6. Every old string it found is listed in one failure, with the page, its form and whether it was saved or shown; every page without its hand edit in another. No JavaScript error happened.
+7. It sends `again: true`: every proof page has 0 changes, and the same content as after the first run.
+8. The PHP debug log has no line from the theme or plugin.
 
 ## If you changed this
 
@@ -122,7 +125,7 @@ For the proof it keeps:
 **Related.** Called by [`oldStrings`](#fn-oldStrings) and [`norm`](#fn-norm).
 </Function>
 
-<Function file="tests/e2e/specs/40-copy-migration.spec.js" name="norm" hash="7dfeab5639">
+<Function file="tests/e2e/specs/40-copy-migration.spec.js" name="norm" hash="0ffc2ededf">
 <Summary>Turns saved wording, a page's content or a page's text into the words a visitor reads, so the same words compare equal however they were saved.</Summary>
 
 **When it runs.** From [`oldStrings`](#fn-oldStrings) for each old and new string, and in the proof for each page's content and drawn text.
@@ -132,17 +135,17 @@ For the proof it keeps:
 <Walkthrough file="tests/e2e/specs/40-copy-migration.spec.js" name="norm">
   <Step lines="1">The name; whatever comes in is read as text.</Step>
   <Step lines="2-4">Each block comment becomes the strings in its attributes, one per line. Parsing the attributes as JSON turns the `\u003c`-style escapes WordPress writes back into the characters, so wording saved in a section's `t` reads as wording. A comment without attributes, or whose attributes aren't JSON, becomes a space.</Step>
-  <Step lines="5">Removes every tag, `<i>` and `<p>` alike.</Step>
+  <Step lines="5">Turns every tag into a space, `<i>` and `<p>` alike, so the words on either side of a `<br>` stay apart, as a converted page saves them.</Step>
   <Step lines="6-8">Decodes entities: a number (`&#039;`, `&#39;`, `&#8217;`, or hexadecimal) becomes its character, and a name in `ENT` its character. Any other name stays as it is.</Step>
   <Step lines="9-10">Turns each run of spaces and line breaks into one space, and trims the ends.</Step>
 </Walkthrough>
 
-**If you changed this.** The old strings and the pages go through the same function, so a change that drops or keeps something drops or keeps it on both sides. Removing tags with nothing in their place joins the words on either side of a `<br>`, as a page's text does.
+**If you changed this.** The old strings and the pages go through the same function, so a change that drops or keeps something drops or keeps it on both sides. Removing tags with nothing in their place would join the words on either side of a `<br>` ("The path,year by year."), while a converted page saves a space there ("The path, year by year."): the proof would miss the old heading.
 
 **Related.** Uses [`strings`](#fn-strings). Called by [`oldStrings`](#fn-oldStrings).
 </Function>
 
-<Function file="tests/e2e/specs/40-copy-migration.spec.js" name="oldStrings" hash="aa208952a4">
+<Function file="tests/e2e/specs/40-copy-migration.spec.js" name="oldStrings" hash="83c009e23e">
 <Summary>Works out the old wording the proof looks for, from the defaults before the copy revision and today's, without the map.</Summary>
 
 **When it runs.** Once, at the start of the proof.
@@ -156,11 +159,11 @@ For the proof it keeps:
   <Step lines="5">Every string in every new default, normalized.</Step>
   <Step lines="6">Starts an empty set, so each string is kept once.</Step>
   <Step lines="7-8">Goes through the old fields, and skips each whose default is the same today, so only keys whose default changed count.</Step>
-  <Step lines="9-13">For each string in a changed old default: normalized, it counts when it is 20 characters or more and isn't part of any new string. Shorter wording may stay on a converted page by design (the map moves only strings of 20 characters or more, and an italic heading such as `Mark the <i>dates.</i>` is saved on a converted page as "Mark the dates."); wording still in a new default isn't old.</Step>
+  <Step lines="9-13">For each string in a changed old default: it counts when it is 20 characters or more as saved, and its normalized form isn't part of any new string (wording still in a new default isn't old). It is kept normalized.</Step>
   <Step lines="14-15">Hands back the strings as a list.</Step>
 </Walkthrough>
 
-**If you changed this.** Working this out from the map instead would let the map prove itself: a string it missed would be missing from both. The length is measured after normalizing, so 16 italic headings whose words are under 20 characters are left out (194 strings before, 178 after).
+**If you changed this.** Working this out from the map instead would let the map prove itself: a string it missed would be missing from both. The length is measured on the default as saved, as the brief says: an italic heading whose words are under 20 characters is still checked, on pages made of sections in full, and on converted pages unless `KNOWN` lists it.
 
 **Related.** Uses [`json`](#fn-json), [`strings`](#fn-strings) and [`norm`](#fn-norm).
 </Function>

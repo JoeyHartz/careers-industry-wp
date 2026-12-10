@@ -50,6 +50,7 @@
    "defaults",
    "strings",
    "unitalic",
+   "flatten",
    "changed",
    "unique",
    "count",
@@ -66,13 +67,14 @@
    {
     "kind": "output",
     "name": "the --report counts",
-    "note": "seven lines on stdout, printed by the top-level code with `--report`, which writes nothing"
+    "note": "eight lines on stdout, printed by the top-level code with `--report`, which writes nothing"
    }
   ],
   "assumes": [
    "A key in only one of the two lists is left out: keys are never renamed.",
    "A `text` pair's old string is 20 characters or more, is unique in the old defaults (once, or every occurrence a changed string moving to the same new one: `unique`), isn't held in its new string, and appears nowhere in the new defaults. A skipped pair is counted under the first of those reasons it fails.",
    "A pair whose old string holds `<i>` or `<em>` also gives `[ unitalic(old), unitalic(new) ]` when unitalic(old) is 20 characters or more, differs from old and from unitalic(new), isn't held in unitalic(new), is unique in the unitalic old defaults and appears nowhere in the new defaults.",
+   "A pair whose old string holds `<br>` also gives `[ flatten(old), flatten(new) ]` (each `<br>` a space, other tags removed, as a converted page saves a plain field) under the same rules among the flattened old defaults, unless it equals the italic-free pair.",
    "A field's `text` is sorted by old string (then new), each pair once.",
    "A guide's list of steps without `k` gets `steps`, from `pairSteps`; when that throws, the tool prints the message and exits 1 without writing.",
    "The map's `final` is read from `CI_COPY_FINAL` in `copy-migration.php` (true since Phase 6 of the copy revision); the site runs only a final map."
@@ -117,6 +119,11 @@
  "unitalic": {
   "assumes": [
    "PURE. Removes `<i>`, `</i>`, `<em>`, `</em>`, with any attributes and in any case, as `ci_text_unitalic()` does; their text stays."
+  ]
+ },
+ "flatten": {
+  "assumes": [
+   "PURE. Each `<br>` with the spaces and tabs around it becomes one space, as `ci_text_plain()` does; every other tag is removed with its text kept; entities stay."
   ]
  },
  "byOld": {

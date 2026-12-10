@@ -111418,7 +111418,7 @@
    "file": "tests/e2e/specs/40-copy-migration.spec.js",
    "name": "norm",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/#fn-norm",
-   "pageHash": "7dfeab5639",
+   "pageHash": "0ffc2ededf",
    "summary": "Turns saved wording, a page's content or a page's text into the words a visitor reads, so the same words compare equal however they were saved.",
    "hasFacts": true,
    "calls": [
@@ -111436,7 +111436,7 @@
    "file": "tests/e2e/specs/40-copy-migration.spec.js",
    "name": "oldStrings",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/#fn-oldStrings",
-   "pageHash": "aa208952a4",
+   "pageHash": "83c009e23e",
    "summary": "Works out the old wording the proof looks for, from the defaults before the copy revision and today's, without the map.",
    "hasFacts": true,
    "triggers": [
@@ -113346,8 +113346,8 @@
    "file": "tools/copy-migration.js",
    "name": "build",
    "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-build",
-   "pageHash": "703ebd045e",
-   "summary": "Works out the map: for each key whose default changed, its old and new default, and the strings safe to replace in converted pages, with their italic-free pairs. Hands it back as the text of the file, with the counts `--report` prints.",
+   "pageHash": "25292ebb31",
+   "summary": "Works out the map: for each key whose default changed, its old and new default, and the strings safe to replace in converted pages, with their italic-free and flattened pairs. Hands it back as the text of the file, with the counts `--report` prints.",
    "hasFacts": true,
    "triggers": [
     {
@@ -113360,6 +113360,7 @@
     "tools/copy-migration.js#defaults",
     "tools/copy-migration.js#strings",
     "tools/copy-migration.js#unitalic",
+    "tools/copy-migration.js#flatten",
     "tools/copy-migration.js#changed",
     "tools/copy-migration.js#unique",
     "tools/copy-migration.js#count",
@@ -113376,13 +113377,14 @@
     {
      "kind": "output",
      "name": "the --report counts",
-     "note": "seven lines on stdout, printed by the top-level code with `--report`, which writes nothing"
+     "note": "eight lines on stdout, printed by the top-level code with `--report`, which writes nothing"
     }
    ],
    "assumes": [
     "A key in only one of the two lists is left out: keys are never renamed.",
     "A `text` pair's old string is 20 characters or more, is unique in the old defaults (once, or every occurrence a changed string moving to the same new one: `unique`), isn't held in its new string, and appears nowhere in the new defaults. A skipped pair is counted under the first of those reasons it fails.",
     "A pair whose old string holds `<i>` or `<em>` also gives `[ unitalic(old), unitalic(new) ]` when unitalic(old) is 20 characters or more, differs from old and from unitalic(new), isn't held in unitalic(new), is unique in the unitalic old defaults and appears nowhere in the new defaults.",
+    "A pair whose old string holds `<br>` also gives `[ flatten(old), flatten(new) ]` (each `<br>` a space, other tags removed, as a converted page saves a plain field) under the same rules among the flattened old defaults, unless it equals the italic-free pair.",
     "A field's `text` is sorted by old string (then new), each pair once.",
     "A guide's list of steps without `k` gets `steps`, from `pairSteps`; when that throws, the tool prints the message and exits 1 without writing.",
     "The map's `final` is read from `CI_COPY_FINAL` in `copy-migration.php` (true since Phase 6 of the copy revision); the site runs only a final map."
@@ -113486,6 +113488,20 @@
    ],
    "assumes": [
     "The file has a `fields` list of `{ k, d }`; anything else throws."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#build"
+   ]
+  },
+  "tools/copy-migration.js#flatten": {
+   "file": "tools/copy-migration.js",
+   "name": "flatten",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-flatten",
+   "pageHash": "e6e42fb7ae",
+   "summary": "Hands back a piece of text as a converted page saves a plain field: each line break a space, every other tag removed, its text kept.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. Each `<br>` with the spaces and tabs around it becomes one space, as `ci_text_plain()` does; every other tag is removed with its text kept; entities stay."
    ],
    "calledBy": [
     "tools/copy-migration.js#build"

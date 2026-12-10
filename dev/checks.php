@@ -5492,6 +5492,8 @@ check( 'copy migration: on init, a site whose map is not final returns before th
 check( 'copy migration: the map is final (CI_COPY_FINAL is true and the map says "final": true)', 1 === preg_match( '~^const CI_COPY_FINAL = true;~m', $cmSrc ) && true === ( $cmJson['final'] ?? null ) );
 $cmBanner = $cmJson['fields']['Illinois Design Expo|Banner › Headline'] ?? [];
 check( 'copy migration: a converted page\'s italic-free heading has a pair', is_string( $cmBanner['new'] ?? null ) && in_array( [ 'One day in Chicago. Every door.', $cmBanner['new'] ], (array) ( $cmBanner['text'] ?? [] ), true ) );
+$cmPath = $cmJson['fields']['Home|The path, year by year › Heading'] ?? [];
+check( 'copy migration: a heading with a line break has its flattened pair, as a converted page saves a plain field (<br> a space, tags removed)', is_string( $cmPath['new'] ?? null ) && in_array( [ 'The path, year by year.', $cmPath['new'] ], (array) ( $cmPath['text'] ?? [] ), true ) && false !== strpos( $cmTool, "'flattened pairs: '" ) );
 $cmSharedNew = [ $cmJson['fields']['Partner with us|Sponsored studios › Eyebrow (dates)']['new'] ?? null ];
 foreach ( (array) ( $cmJson['fields']['Employers|Ways to hire › Tiles']['new'] ?? [] ) as $cmTile ) {
 	if ( false !== strpos( (string) ( $cmTile['k'] ?? '' ), 'Proposals due' ) ) {

@@ -1190,6 +1190,10 @@
       "old": "Start small.<br><b>Stay for years.</b>",
       "text": [
         [
+          "Start small. Stay for years.",
+          "Ways to work with our students"
+        ],
+        [
           "Start small.<br><b>Stay for years.</b>",
           "Ways to work with our students"
         ]
@@ -1233,6 +1237,10 @@
       "new": "Your path, year by year",
       "old": "The path,<br><i>year by year.</i>",
       "text": [
+        [
+          "The path, year by year.",
+          "Your path, year by year"
+        ],
         [
           "The path,<br><i>year by year.</i>",
           "Your path, year by year"
@@ -4692,6 +4700,10 @@
         [
           "See more at <b>yourname.com</b><br>yourname@illinois.edu<br>(123) 456-7890",
           "See more at <b>yourname.com</b><br>yourname@illinois.edu<br>123-456-7890"
+        ],
+        [
+          "See more at yourname.com yourname@illinois.edu (123) 456-7890",
+          "See more at yourname.com yourname@illinois.edu 123-456-7890"
         ]
       ]
     },

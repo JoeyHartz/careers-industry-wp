@@ -70,23 +70,22 @@ const strings = (v, out = []) => {
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', rsquo: '\u2019', nbsp: ' ' };
 /**
  * Wording as a visitor reads it: a block comment's attributes as their text (JSON.parse turns \u003c-style escapes back
- * into characters), tags removed, entities decoded (&#039;, &#8217; and every other numeric one too), whitespace collapsed.
+ * into characters), each tag a space (a converted page saves a <br> as a space), entities decoded (&#039;, &#8217; and
+ * every other numeric one too), whitespace collapsed.
  */
 const norm = (s) => String(s)
   .replace(/<!--\s*\/?wp:\S+\s*(\{[\s\S]*?\})?\s*\/?-->/g, (m, j) => {
     try { return j ? ' ' + strings(JSON.parse(j)).join(' \n ') + ' ' : ' '; } catch (e) { return ' '; }
   })
-  .replace(/<[^>]*>/g, '')
+  .replace(/<[^>]*>/g, ' ')
   .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] === '#'
     ? String.fromCodePoint(/^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1)))
     : (ENT[e.toLowerCase()] ?? m)))
   .replace(/\s+/g, ' ')
   .trim();
 /**
- * The old wording, from the defaults before the copy revision and today's: every string in an old default whose key's
- * default changed, normalized, of 20 characters or more as a visitor reads it, unless it's still in a new default. A
- * shorter one may stay on a converted page by design: the map moves only strings of 20 characters or more, and an
- * italic heading such as "Mark the <i>dates.</i>" is saved on a converted page as "Mark the dates.", 15.
+ * The old wording, from the defaults before the copy revision and today's: every string of 20 characters or more in an
+ * old default whose key's default changed, normalized, unless its normalized form is still in a new default.
  */
 function oldStrings() {
   const before = json('tools/data/site-text-before-copy-2026-12.json').fields;
@@ -98,27 +97,61 @@ function oldStrings() {
     if (nd.get(f.k) === JSON.stringify(f.d)) continue;
     for (const s of strings(f.d)) {
       const n = norm(s);
-      if (n.length >= 20 && !inNew.some((x) => x.includes(n))) out.add(n);
+      if (s.length >= 20 && n && !inNew.some((x) => x.includes(n))) out.add(n);
     }
   }
   return [...out];
 }
-/** Old wording the migration can't move, each with its reason (a Ruling in the phase 6 report). */
-const KNOWN = [];
-
+/**
+ * Old wording the migration can't move on a converted page, each with its reason (a Ruling in the phase 6 report). It is
+ * exempt on converted pages only: a page made of sections must lose all of it, unless the entry names the views where
+ * it is wording of the page's own (then it is exempt there in both forms).
+ */
+const SHORT = 'an italic heading: a converted page saves it without the italics, under 20 characters, so the map has no pair for it (plan Ruling 7)';
+const KNOWN = [
+  { old: 'Mark the dates.', why: SHORT + ' (Home|Dates › Heading)' },
+  { old: 'Section by section', why: SHORT + ' (Resume|Section by section › Heading)' },
+  { old: 'Get a second look.', why: SHORT + ' (Resume|Get feedback › Promo heading)' },
+  {
+    old: 'Get a second look',
+    why: 'the Resume guide step heading "Get a <i>second look</i>" (guide steps are out of the proof, plan Ruling 5) is also inside "Get a second look." on the converted Resume page; and the Expo Students page writes its own heading "Get a second look" in inc/expo-pages.php, not from a wording default',
+    views: ['expo-students'],
+  },
+  { old: 'Sponsored studios', why: SHORT + ' (Partner with us|Sponsored studios › Heading)' },
+  { old: 'Who we work with', why: SHORT + ' (Employers|Partners › Heading, Community|Partners › Heading)' },
+  { old: 'Good for both sides', why: SHORT + ' (Community|Good for both sides › Heading)' },
+  { old: 'Work together', why: SHORT + ' (Community|Work together › Heading)' },
+  { old: 'Where they are now', why: SHORT + ' (Alumni|Where they are now › Heading)' },
+  { old: 'The spring fair', why: SHORT + ' (Fairs & events|The spring fair › Heading)' },
+  { old: 'Be a reviewer', why: SHORT + ' (Event pages|Portfolio reviews, its heading)' },
+  { old: 'Save the season', why: SHORT + ' (Illinois Design Expo|Stay posted › Heading)' },
+];
+/**
+ * Views whose proof pages have nothing for the migration to move: the Expo's Exhibitors page reads one key the map
+ * changed, its heading, and that key carries the hand edit.
+ */
+const NOTHING = ['expo-exhibitors'];
 test('every page built from the old defaults shows no old wording after the migration; hand edits stay', async ({ page, request }) => {
   test.setTimeout(240000); // about twenty pages, each twice, each drawn
-  const known = new Map(KNOWN.map((k) => [k.old, k.why]));
-  const all = oldStrings();
-  for (const k of known.keys()) expect(all, 'a KNOWN entry that is old wording').toContain(k);
-  const OLD = all.filter((s) => !known.has(s));
+  const known = new Map(KNOWN.map((k) => [k.old, k.views || []]));
+  const OLD = oldStrings();
+  for (const k of known.keys()) expect(OLD, 'a KNOWN entry that is old wording').toContain(k);
   const r = await request.post(R + '/proof', { data: {} });
   expect(r.ok(), await r.text()).toBeTruthy();
   const { pages } = await r.json();
   expect(pages.length).toBeGreaterThan(10);
-  expect(pages.filter((p) => p.edit).length, 'pages with a hand edit').toBeGreaterThan(10);
-  test.info().annotations.push({ type: 'old strings checked', description: String(OLD.length) + ' (and ' + known.size + ' KNOWN)' });
+
+  // the pages were built from the old wording: the proof covers the old strings found on some page before the run
+  const was = pages.map((p) => norm(p.before));
+  const present = OLD.filter((s) => was.some((c) => c.includes(s)));
+  expect(present.length, 'old strings on some proof page before the migration').toBeGreaterThan(100);
+  test.info().annotations.push({ type: 'old strings', description: OLD.length + ' worked out, ' + present.length + ' on some proof page before the migration (the proof\'s coverage), ' + known.size + ' KNOWN on converted pages' });
   test.info().annotations.push({ type: 'proof pages', description: pages.length + ': ' + pages.map((p) => p.view + ' (' + p.form + ')').join(', ') });
+  for (const p of pages) {
+    const where = p.view + ' (' + p.form + ')';
+    expect(p.changes > 0, where + ' had wording to move').toBe(!NOTHING.includes(p.view));
+    expect(p.edit, where + ' has a hand edit').not.toBe('');
+  }
 
   const left = [];
   const lost = [];
@@ -126,14 +159,15 @@ test('every page built from the old defaults shows no old wording after the migr
   const errs = watchErrors(page);
   for (const p of pages) {
     const where = p.view + ' (' + p.form + ')';
+    const check = OLD.filter((s) => !known.has(s) || (p.form === 'sections' && !known.get(s).includes(p.view)));
     const c = norm(p.content);
-    for (const s of OLD) if (c.includes(s)) left.push(where + ', saved: ' + s);
+    for (const s of check) if (c.includes(s)) left.push(where + ', saved: ' + s);
     if (p.edit && !c.includes(p.edit)) lost.push(where);
     await page.goto(p.link);
     await quiet(1500);
     const shown = norm(await page.locator('main').first().evaluate((m) => m.textContent));
     expect(shown.length, where + ' is drawn').toBeGreaterThan(100);
-    for (const s of OLD) if (shown.includes(s)) left.push(where + ', shown: ' + s);
+    for (const s of check) if (shown.includes(s)) left.push(where + ', shown: ' + s);
   }
   expect(left, left.join('\n')).toEqual([]);
   expect(lost, 'pages without their hand edit').toEqual([]);
