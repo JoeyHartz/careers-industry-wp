@@ -96,6 +96,184 @@
         ]
       ]
     },
+    "Community|Good for both sides › For students": {
+      "new": [
+        [
+          "Real clients",
+          "Work with people who will use what they make."
+        ],
+        [
+          "Local impact",
+          "Students see their work used in their own community."
+        ]
+      ],
+      "old": [
+        [
+          "Real clients",
+          "Work with people who will use what they make."
+        ],
+        [
+          "Community impact",
+          "See design change something close to home."
+        ]
+      ],
+      "text": [
+        [
+          "See design change something close to home.",
+          "Students see their work used in their own community."
+        ]
+      ]
+    },
+    "Community|Good for both sides › For your organization": {
+      "new": [
+        [
+          "Design help",
+          "Students work on something you need, such as a campaign, signage, a service or a product."
+        ],
+        [
+          "Local designers",
+          "Get to know design students who study and live in your community."
+        ]
+      ],
+      "old": [
+        [
+          "Fresh thinking",
+          "Design students take on a real need: a campaign, a wayfinding system, a service, a product."
+        ],
+        [
+          "Local talent",
+          "Get to know designers who study and live in the community."
+        ]
+      ],
+      "text": [
+        [
+          "Design students take on a real need: a campaign, a wayfinding system, a service, a product.",
+          "Students work on something you need, such as a campaign, signage, a service or a product."
+        ],
+        [
+          "Get to know designers who study and live in the community.",
+          "Get to know design students who study and live in your community."
+        ]
+      ]
+    },
+    "Community|Good for both sides › Heading": {
+      "new": "What each side gets",
+      "old": "Good for <i>both sides</i>",
+      "text": [
+        [
+          "Good for <i>both sides</i>",
+          "What each side gets"
+        ]
+      ]
+    },
+    "Community|Intro": {
+      "new": "Nonprofits and public organizations in Champaign-Urbana and Champaign County can host a design student as an intern or work with a class on a local need. Tell us what your organization needs, and we’ll help you find what fits.",
+      "old": "Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.",
+      "text": [
+        [
+          "Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.",
+          "Nonprofits and public organizations in Champaign-Urbana and Champaign County can host a design student as an intern or work with a class on a local need. Tell us what your organization needs, and we’ll help you find what fits."
+        ]
+      ]
+    },
+    "Community|Partners › Heading": {
+      "new": "Organizations we work with",
+      "old": "Who we <i>work with</i>"
+    },
+    "Community|Recent work › Heading": {
+      "new": "Recent work",
+      "old": "Recent <i>work</i>"
+    },
+    "Community|Work together › Heading": {
+      "new": "Ways to work together",
+      "old": "Work <i>together</i>",
+      "text": [
+        [
+          "Work <i>together</i>",
+          "Ways to work together"
+        ]
+      ]
+    },
+    "Community|Work together › Tiles": {
+      "new": [
+        {
+          "action": "Other",
+          "d": "A student works with your team for a semester or a summer. We encourage paid internships. Students can also earn course credit for an internship. Contact Industry Relations to talk through what fits.",
+          "go": "Talk about hosting an intern",
+          "k": "Internships",
+          "t": "Host an intern",
+          "tone": "hot"
+        },
+        {
+          "d": "Propose a community challenge for a studio course. Fall proposals due April 1, spring proposals due November 1.",
+          "go": "How studios work",
+          "href": "#partners/studios",
+          "k": "Studio course",
+          "t": "Bring a project"
+        },
+        {
+          "d": "Host a table at the spring career fair. Nonprofit and public-sector rates are available.",
+          "go": "Fair details",
+          "href": "#events",
+          "k": "Each spring",
+          "t": "Meet students"
+        },
+        {
+          "action": "Other",
+          "d": "Not sure what fits yet? Tell us about your organization and what you need.",
+          "go": "Get in touch",
+          "k": "Any time",
+          "t": "Start a conversation",
+          "tone": "dark"
+        }
+      ],
+      "old": [
+        {
+          "d": "Propose a community challenge for a studio course. Fall proposals due April 1, spring proposals due November 1.",
+          "go": "How studios work",
+          "href": "#partners/studios",
+          "k": "Studio course",
+          "t": "Bring a project",
+          "tone": "hot"
+        },
+        {
+          "d": "Students can earn course credit for internships with nonprofits and public organizations.",
+          "go": "Internships for credit",
+          "href": "#credit",
+          "k": "Internships",
+          "t": "Host an intern"
+        },
+        {
+          "d": "Table at the spring career fair. Nonprofit and public-sector rates available.",
+          "go": "Fair details",
+          "href": "#events",
+          "k": "Feb 10, 2027",
+          "t": "Meet students"
+        },
+        {
+          "action": "Other",
+          "d": "Not sure what fits yet? Tell us about your organization and what you need.",
+          "go": "Get in touch",
+          "k": "Any time",
+          "t": "Start a conversation",
+          "tone": "dark"
+        }
+      ],
+      "text": [
+        [
+          "Internships for credit",
+          "How studios work"
+        ],
+        [
+          "Students can earn course credit for internships with nonprofits and public organizations.",
+          "Propose a community challenge for a studio course. Fall proposals due April 1, spring proposals due November 1."
+        ],
+        [
+          "Table at the spring career fair. Nonprofit and public-sector rates available.",
+          "Host a table at the spring career fair. Nonprofit and public-sector rates are available."
+        ]
+      ]
+    },
     "Employers|Go further › Heading": {
       "new": "Annual partnership",
       "old": "Go <i>further</i>"

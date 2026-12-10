@@ -2972,11 +2972,11 @@
  {
   "id": "conv-expect-null-branch-overridden",
   "unit": "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
-  "hash": "785d57180c",
+  "hash": "68b574b7ce",
   "kind": "dead-code",
   "status": "open",
   "summary": "The `….expect` generator's `null` branch for Exhibitions and Portfolio reviews never runs: `convert-drawn.php` defines `exhibitions.expect` and `reviews.expect` too, and `array_merge` lets those replace these.",
-  "detail": "`ci_conv_generators_list` builds `$g[ $view . '.expect' ]` for all five Event Type pages, returning `null` (\"kept as a section\") for `exhibitions` and `reviews`. Its last line is `array_merge( $g, ci_conv_feature_generators(), ci_conv_drawn_generators() )`, and `ci_conv_drawn_generators` has its own `exhibitions.expect` and `reviews.expect` (1.30.0). With string keys the later array wins, so the two closures that return `null` are replaced, and the comment \"a projects gallery or the one-on-one box: kept as a section\" no longer describes what happens. The `if` can go.\n\nEvidence: careers-industry/inc/convert-sections.php:96-101, 305; careers-industry/inc/convert-drawn.php:209-240.",
+  "detail": "`ci_conv_generators_list` builds `$g[ $view . '.expect' ]` for all five Event Type pages, returning `null` (\"kept as a section\") for `exhibitions` and `reviews`. Its last line is `array_merge( $g, ci_conv_feature_generators(), ci_conv_drawn_generators() )`, and `ci_conv_drawn_generators` has its own `exhibitions.expect` and `reviews.expect` (1.30.0). With string keys the later array wins, so the two closures that return `null` are replaced, and the comment \"a projects gallery or the one-on-one box: kept as a section\" no longer describes what happens. The `if` can go.\n\nEvidence: careers-industry/inc/convert-sections.php:120-125, 329; careers-industry/inc/convert-drawn.php:209-240.",
   "found": "batch 5 (theme PHP)"
  },
  {
@@ -3302,7 +3302,7 @@
  {
   "id": "site-sec-api-signin-href-twice",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "7ea9b8c5c8",
+  "hash": "b509bcf1f1",
   "kind": "dead-code",
   "status": "fixed",
   "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -3312,7 +3312,7 @@
  {
   "id": "site-xyz-and-remind-never-written",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "7ea9b8c5c8",
+  "hash": "b509bcf1f1",
   "kind": "dead-code",
   "status": "open",
   "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",

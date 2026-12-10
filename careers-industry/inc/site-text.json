@@ -4057,6 +4057,10 @@
    "d": "Talk to Industry Relations"
   },
   {
+   "k": "Community|Intro › Button",
+   "d": "Start a conversation"
+  },
+  {
    "k": "Community|Page label › Group",
    "d": "Partners"
   },
@@ -4066,7 +4070,7 @@
   },
   {
    "k": "Community|Intro",
-   "d": "Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs."
+   "d": "Nonprofits and public organizations in Champaign-Urbana and Champaign County can host a design student as an intern or work with a class on a local need. Tell us what your organization needs, and we’ll help you find what fits."
   },
   {
    "k": "Community|Good for both sides › Eyebrow",
@@ -4074,7 +4078,7 @@
   },
   {
    "k": "Community|Good for both sides › Heading",
-   "d": "Good for <i>both sides</i>"
+   "d": "What each side gets"
   },
   {
    "k": "Community|Good for both sides › For your organization, heading",
@@ -4084,12 +4088,12 @@
    "k": "Community|Good for both sides › For your organization",
    "d": [
     [
-     "Fresh thinking",
-     "Design students take on a real need: a campaign, a wayfinding system, a service, a product."
+     "Design help",
+     "Students work on something you need, such as a campaign, signage, a service or a product."
     ],
     [
-     "Local talent",
-     "Get to know designers who study and live in the community."
+     "Local designers",
+     "Get to know design students who study and live in your community."
     ]
    ],
    "m": [
@@ -4109,8 +4113,8 @@
      "Work with people who will use what they make."
     ],
     [
-     "Community impact",
-     "See design change something close to home."
+     "Local impact",
+     "Students see their work used in their own community."
     ]
    ],
    "m": [
@@ -4124,30 +4128,30 @@
   },
   {
    "k": "Community|Work together › Heading",
-   "d": "Work <i>together</i>"
+   "d": "Ways to work together"
   },
   {
    "k": "Community|Work together › Tiles",
    "d": [
     {
+     "k": "Internships",
+     "t": "Host an intern",
+     "d": "A student works with your team for a semester or a summer. We encourage paid internships. Students can also earn course credit for an internship. Contact Industry Relations to talk through what fits.",
+     "go": "Talk about hosting an intern",
+     "action": "Other",
+     "tone": "hot"
+    },
+    {
      "k": "Studio course",
      "t": "Bring a project",
      "d": "Propose a community challenge for a studio course. Fall proposals due April 1, spring proposals due November 1.",
      "go": "How studios work",
-     "href": "#partners/studios",
-     "tone": "hot"
+     "href": "#partners/studios"
     },
     {
-     "k": "Internships",
-     "t": "Host an intern",
-     "d": "Students can earn course credit for internships with nonprofits and public organizations.",
-     "go": "Internships for credit",
-     "href": "#credit"
-    },
-    {
-     "k": "Feb 10, 2027",
+     "k": "Each spring",
      "t": "Meet students",
-     "d": "Table at the spring career fair. Nonprofit and public-sector rates available.",
+     "d": "Host a table at the spring career fair. Nonprofit and public-sector rates are available.",
      "go": "Fair details",
      "href": "#events"
     },
@@ -4178,7 +4182,7 @@
   },
   {
    "k": "Community|Partners › Heading",
-   "d": "Who we <i>work with</i>"
+   "d": "Organizations we work with"
   },
   {
    "k": "Community|Recent work › Eyebrow",
@@ -4186,7 +4190,7 @@
   },
   {
    "k": "Community|Recent work › Heading",
-   "d": "Recent <i>work</i>"
+   "d": "Recent work"
   },
   {
    "k": "Alumni|Page label › Group",

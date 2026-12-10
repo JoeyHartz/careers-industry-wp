@@ -143,4 +143,4 @@ Known quirks:
 
   `ci_conv_generators_list` builds `$g[ $view . '.expect' ]` for all five Event Type pages, returning `null` ("kept as a section") for `exhibitions` and `reviews`. Its last line is `array_merge( $g, ci_conv_feature_generators(), ci_conv_drawn_generators() )`, and `ci_conv_drawn_generators` has its own `exhibitions.expect` and `reviews.expect` (1.30.0). With string keys the later array wins, so the two closures that return `null` are replaced, and the comment "a projects gallery or the one-on-one box: kept as a section" no longer describes what happens. The `if` can go.
 
-  Evidence: careers-industry/inc/convert-sections.php:96-101, 305; careers-industry/inc/convert-drawn.php:209-240.
+  Evidence: careers-industry/inc/convert-sections.php:120-125, 329; careers-industry/inc/convert-drawn.php:209-240.

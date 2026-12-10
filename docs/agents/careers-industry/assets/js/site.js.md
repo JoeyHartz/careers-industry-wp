@@ -794,7 +794,7 @@ Says whether a role's apply-by date is two weeks away or less.
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.pageHead`
 - Page: `/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-pageHead` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/site/drawing-helpers.mdx`)
 
-Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title, the lede and, when there is one, a second lede paragraph.
+Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title, the lede, a second lede paragraph when there is one, and anything else the section adds under them, such as Community's button.
 
 - Calls:
   - `careers-industry/assets/js/site.js#window.CI_SITE.esc`

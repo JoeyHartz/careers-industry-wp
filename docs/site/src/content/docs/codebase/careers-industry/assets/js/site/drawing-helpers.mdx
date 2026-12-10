@@ -76,18 +76,18 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) for [`esc
 **Related.** Called by [`renderJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.pageHead" hash="663aa97107">
-<Summary>Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title, the lede and, when there is one, a second lede paragraph.</Summary>
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.pageHead" hash="7dac817c90">
+<Summary>Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title, the lede, a second lede paragraph when there is one, and anything else the section adds under them, such as Community's button.</Summary>
 
 **When it runs.** From the first section of most of the site's own pages, in the section files (`A.pageHead`).
 
-**What goes in / what comes out.** The page's number (like `03`), its audience, its title, its lede and an optional second paragraph (only Jobs & Internships passes one: `Open roles|Intro, second paragraph`). It hands back the HTML; an empty or missing second paragraph draws nothing. When the page has its own title or lede in `CI.page`, those win: the title always, the lede only on a page not built from blocks. A number made only of digits also starts the page's section numbering.
+**What goes in / what comes out.** The page's number (like `03`), its audience, its title, its lede, an optional second paragraph (only Jobs & Internships passes one: `Open roles|Intro, second paragraph`) and optional HTML to draw after the ledes, `after` (only Community passes one: its "Start a conversation" button, `Community|Intro › Button`, in a `<div class="phead-btns">`). It hands back the HTML; an empty or missing second paragraph or `after` draws nothing. `after` is drawn as it comes, not escaped: the section file builds it from its own code and wording. When the page has its own title or lede in `CI.page`, those win: the title always, the lede only on a page not built from blocks. A number made only of digits also starts the page's section numbering.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.pageHead">
-  <Step lines="1">The name and its five <Term k="argument">arguments</Term>. The fifth, `lede2`, is optional.</Step>
+  <Step lines="1">The name and its six <Term k="argument">arguments</Term>. The fifth, `lede2`, and the sixth, `after`, are optional.</Step>
   <Step lines="2">A number like `03` becomes `PAGE_NUM`, and the section count goes back to 0, so the next section is numbered 3.1.</Step>
   <Step lines="3">The page's own title and lede, from WordPress, replace the section's defaults. A page built from blocks keeps the section's lede, which its editors can change in the block.</Step>
-  <Step lines="4-5">The heading. The breadcrumb links Home. The title, audience and ledes are escaped with [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc). The number isn't: it comes from the section file's code. A second `<p class="lede">` follows the first only when `lede2` isn't empty. The page's own lede from `CI.page` replaces only the first.</Step>
+  <Step lines="4-5">The heading. The breadcrumb links Home. The title, audience and ledes are escaped with [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc). The number isn't: it comes from the section file's code. A second `<p class="lede">` follows the first only when `lede2` isn't empty. The page's own lede from `CI.page` replaces only the first. Then `after`, unescaped, just before the `</section>` closes; when it is missing nothing is added.</Step>
   <Step lines="6">The end of the function.</Step>
 </Walkthrough>
 

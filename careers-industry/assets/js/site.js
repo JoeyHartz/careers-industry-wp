@@ -332,11 +332,11 @@ window.CI_SITE = function (CI_IN) {
   function tag(d) { return '<span class="tag t-' + d + '">' + TAGL[d] + '</span>'; }
   function dlText(j) { return j.applyBy ? 'Apply by ' + fmtD(j.applyBy) : 'Rolling'; }
   function urgent(j) { return j.daysLeft != null && j.daysLeft <= 14; }
-  function pageHead(num, aud, title, lede, lede2) {
+  function pageHead(num, aud, title, lede, lede2, after) { // after: HTML drawn after the ledes (Community's intro button), none when empty
     if (/^\d+$/.test(num)) { PAGE_NUM = num; SEC_N = 0; }
     if (CI.page) { if (CI.page.title) title = CI.page.title; if (CI.page.lede && !BLOCKS) lede = CI.page.lede; }
     return '<section class="wrap phead"><div class="crumbs"><a href="#home">Home</a><span aria-hidden="true">/</span><span>' + esc(title) + '</span></div>' +
-      '<p class="eyebrow">' + num + ' — ' + esc(aud) + '</p><h1><span class="ovf"><span>' + esc(title) + '</span></span></h1><p class="lede">' + esc(lede) + '</p>' + (lede2 ? '<p class="lede">' + esc(lede2) + '</p>' : '') + '</section>';
+      '<p class="eyebrow">' + num + ' — ' + esc(aud) + '</p><h1><span class="ovf"><span>' + esc(title) + '</span></span></h1><p class="lede">' + esc(lede) + '</p>' + (lede2 ? '<p class="lede">' + esc(lede2) + '</p>' : '') + (after || '') + '</section>';
   }
   // a section set to leave out its heading (it sits under heading blocks on a page built from blocks) draws only its body
   var BODY_ONLY = false;

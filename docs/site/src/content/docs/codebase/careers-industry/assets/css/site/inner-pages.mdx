@@ -39,6 +39,7 @@ Read [About site.css](/codebase/careers-industry/assets/css/site/) first. The [`
 - **`.crumbs`** is the trail of links at the top ("Home / Jobs"), its links underlined.
 - **`.phead h1`** is the title: serif, up to 140 pixels. Its rule asks for weight 800; the title weight rules at the end of the file make it 500. Its words sit in `.ovf`, which hides what spills out, and rise into view (`rise`, an <Term k="keyframes">animation</Term> defined with the home page's rules).
 - **`.phead p.lede`** is the slate lead paragraph, no wider than 720 pixels, fading up a moment later. A second one right after it (`p.lede + p.lede`, Jobs & Internships' second intro paragraph) gets 12 pixels above it, so the two read as separate paragraphs.
+- **`.phead-btns`** is a row of buttons under the intro (Community's "Start a conversation", which `pageHead` draws from its `after` argument). It wraps, with 10 pixels between buttons and 20 above the row, the same gap as under the breadcrumbs, so the button doesn't touch the intro.
 
 ### An Event's own page
 

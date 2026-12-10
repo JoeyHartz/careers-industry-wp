@@ -98,8 +98,13 @@ function ci_conv_generators_list() {
 	];
 	foreach ( $heads as $view => [ $num, $grp ] ) {
 		$g[ $view . '.head' ] = function ( $w ) use ( $num, $grp ) {
-			$n = null === $num ? $w( $grp . '|Page label › Group' ) : $num;
-			return ci_conv_head( (string) $n, $w( $grp . '|Page label', 'text' ), $w( $grp . '|Intro', 'text' ), 'Open roles' === $grp ? $w( 'Open roles|Intro, second paragraph', 'text' ) : '' );
+			$n     = null === $num ? $w( $grp . '|Page label › Group' ) : $num;
+			$after = '';
+			if ( 'Community' === $grp ) { // community.js's "Start a conversation" button under the intro; an empty label draws none
+				$btn   = (string) $w( 'Community|Intro › Button', 'html' );
+				$after = '' !== $btn ? ci_conv_btns( [ $btn, ci_conv_inquire( 'Other' ), 'hot' ] ) : '';
+			}
+			return ci_conv_head( (string) $n, $w( $grp . '|Page label', 'text' ), $w( $grp . '|Intro', 'text' ), 'Open roles' === $grp ? $w( 'Open roles|Intro, second paragraph', 'text' ) : '', $after );
 		};
 	}
 	$event_pages = [

@@ -20,7 +20,7 @@ function ci_page_defs() {
 		'pathways'        => [ 'Pathways', 'Roles and industries that Graphic Design and Industrial Design graduates work in. Entry-level design roles are competitive. Apply widely, and search for every version of the title you want.', 'pathways', '' ],
 		'partners'        => [ 'Partner With Us', 'Work with Industrial Design and Graphic Design students in the way that fits your time, from posting one role to a multi-year partnership.', 'partners', '' ],
 		'employers'       => [ 'Employers', 'Recruit Industrial Design and Graphic Design students and recent graduates, sponsor a studio project, and meet students at career fairs. Start by posting a role. It takes a few minutes.', 'employers', '' ],
-		'community'       => [ 'Community', 'Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.', 'community', '' ],
+		'community'       => [ 'Community', 'Nonprofits and public organizations in Champaign-Urbana and Champaign County can host a design student as an intern or work with a class on a local need. Tell us what your organization needs, and we’ll help you find what fits.', 'community', '' ],
 		'alumni'          => [ 'Alumni', 'Stay connected to the School of Art & Design, and help the next class of designers find their way in.', 'alumni', '' ],
 		'contact'         => [ 'Start an Inquiry', 'Tell us what you’re looking for. Industry Relations follows up within three business days.', 'contact', '' ],
 		'events'          => [ 'Fairs & Events', 'Career fairs, the Illinois Design Expo in Chicago, workshops, guest speakers, exhibitions, portfolio reviews and field trips.', 'events', '' ],

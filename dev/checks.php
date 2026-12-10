@@ -3710,6 +3710,8 @@ foreach ( [ 'ci_b_attrs', 'ci_b_cls', 'ci_b_p', 'ci_b_group', 'ci_conv_head' ] a
 	lift( "$theme/convert.php", $fnG );
 }
 check( 'converting: a page head with no second paragraph draws one lede, with one draws two in order', 1 === substr_count( ci_conv_head( '', 'For students', 'First.' ), '<p class="is-style-lede">' ) && 2 === substr_count( ci_conv_head( '', 'For students', 'First.', 'Second.' ), '<p class="is-style-lede">' ) && before( ci_conv_head( '', 'For students', 'First.', 'Second.' ), '>First.</p>', '>Second.</p>' ) );
+check( 'converting: a page head\'s $after markup (Community\'s intro button) sits inside the head group, after the lede', in_order( strpos( ci_conv_head( '', 'For community partners', 'A line.', '', '<!-- wp:buttons /-->' ), '>A line.</p>' ), strpos( ci_conv_head( '', 'For community partners', 'A line.', '', '<!-- wp:buttons /-->' ), '<!-- wp:buttons /-->' ), strrpos( ci_conv_head( '', 'For community partners', 'A line.', '', '<!-- wp:buttons /-->' ), '</div>' ) ) );
+check( 'converting: a page head without $after is unchanged', "<!-- wp:group {\"align\":\"wide\",\"className\":\"ci-phead\"} -->\n<div class=\"wp-block-group alignwide ci-phead\"><!-- wp:ci/breadcrumbs /-->\n\n<!-- wp:paragraph {\"className\":\"is-style-eyebrow\"} -->\n<p class=\"is-style-eyebrow\">For community partners</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:post-title {\"level\":1} /-->\n\n<!-- wp:paragraph {\"className\":\"is-style-lede\"} -->\n<p class=\"is-style-lede\">A line.</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:group -->" === ci_conv_head( '', 'For community partners', 'A line.' ) && ci_conv_head( '', 'For community partners', 'A line.' ) === ci_conv_head( '', 'For community partners', 'A line.', '', '' ) );
 foreach ( [ 'ci_b_h', 'ci_b_btn', 'ci_b_btns' ] as $fnG ) {
 	lift( "$theme/convert.php", $fnG );
 }
@@ -5895,6 +5897,33 @@ $ci_copy_expect( 'employers', [
 	[ 'Employers|Go further › Text', [], 'An annual partnership lets you sponsor a studio project every year and choose your fair table first, and it supports the programs.' ],
 ] );
 check( 'employers: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Recruit Industrial Design and Graphic Design students and recent graduates, sponsor a studio project, and meet students at career fairs. Start by posting a role. It takes a few minutes.' ) && false === strpos( $ciPagesSrc, 'Recruit Illinois designers' ) );
+$ci_copy_expect( 'community', [
+	[ 'Community|Intro', [], 'Nonprofits and public organizations in Champaign-Urbana and Champaign County can host a design student as an intern or work with a class on a local need. Tell us what your organization needs, and we’ll help you find what fits.' ],
+	[ 'Community|Intro › Button', [], 'Start a conversation' ],
+	[ 'Community|Good for both sides › Heading', [], 'What each side gets' ],
+	[ 'Community|Good for both sides › For your organization', [], [ [ 'Design help', 'Students work on something you need, such as a campaign, signage, a service or a product.' ], [ 'Local designers', 'Get to know design students who study and live in your community.' ] ] ],
+	[ 'Community|Good for both sides › For students', [ 1 ], [ 'Local impact', 'Students see their work used in their own community.' ] ],
+	[ 'Community|Work together › Heading', [], 'Ways to work together' ],
+	[ 'Community|Work together › Tiles', [ 0, 'k' ], 'Internships' ],
+	[ 'Community|Work together › Tiles', [ 0, 't' ], 'Host an intern' ],
+	[ 'Community|Work together › Tiles', [ 0, 'd' ], 'A student works with your team for a semester or a summer. We encourage paid internships. Students can also earn course credit for an internship. Contact Industry Relations to talk through what fits.' ],
+	[ 'Community|Work together › Tiles', [ 0, 'go' ], 'Talk about hosting an intern' ],
+	[ 'Community|Work together › Tiles', [ 0, 'action' ], 'Other' ],
+	[ 'Community|Work together › Tiles', [ 0, 'tone' ], 'hot' ],
+	[ 'Community|Work together › Tiles', [ 1, 'k' ], 'Studio course' ],
+	[ 'Community|Work together › Tiles', [ 1, 't' ], 'Bring a project' ],
+	[ 'Community|Work together › Tiles', [ 1, 'href' ], '#partners/studios' ],
+	[ 'Community|Work together › Tiles', [ 2, 'k' ], 'Each spring' ],
+	[ 'Community|Work together › Tiles', [ 2, 't' ], 'Meet students' ],
+	[ 'Community|Work together › Tiles', [ 2, 'd' ], 'Host a table at the spring career fair. Nonprofit and public-sector rates are available.' ],
+	[ 'Community|Work together › Tiles', [ 3, 't' ], 'Start a conversation' ],
+	[ 'Community|Work together › Tiles', [ 3, 'action' ], 'Other' ],
+	[ 'Community|Work together › Tiles', [ 3, 'tone' ], 'dark' ],
+	[ 'Community|Partners › Heading', [], 'Organizations we work with' ],
+	[ 'Community|Recent work › Heading', [], 'Recent work' ],
+] );
+check( 'community: the Host an intern tile opens the Contact form (no href), and the Bring a project tile has no tone', ! array_key_exists( 'href', $ci_copy_def['Community|Work together › Tiles'][0] ?? [ 'href' => 1 ] ) && ! array_key_exists( 'tone', $ci_copy_def['Community|Work together › Tiles'][1] ?? [ 'tone' => 1 ] ) );
+check( 'community: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Nonprofits and public organizations in Champaign-Urbana and Champaign County can host a design student as an intern or work with a class on a local need. Tell us what your organization needs, and we’ll help you find what fits.' ) && false === strpos( $ciPagesSrc, 'working with students on real community needs' ) );
 // each page's copy expectations are described on the checks page (docs/review-standards.md: a new check gets its paragraph), named there as `$ci_copy_expect( '<page>', … )`
 $ciCopyDoc = (string) file_get_contents( "$ROOT/docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx" );
 preg_match_all( "/^\\\$ci_copy_expect\\( '([a-z-]+)'/m", (string) file_get_contents( __FILE__ ), $ciCopyCalls );
