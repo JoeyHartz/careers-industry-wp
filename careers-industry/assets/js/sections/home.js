@@ -64,7 +64,7 @@
       '</p><h2 id="path-h">' +
       T('Home|The path, year by year › Heading', 'Your path, year by year') +
       '</h2>' +
-      '<div class="meter"><span class="pnum" id="pnum" aria-hidden="true">01</span><span class="pwhen" id="pwhen" aria-hidden="true">FIRST YEAR</span><div class="rail" aria-hidden="true"><span id="rail"></span></div><nav class="ticks" aria-label="Jump to a year">' +
+      '<div class="meter"><span class="pnum" id="pnum" aria-hidden="true">01</span><span class="pwhen" id="pwhen" aria-hidden="true">First year</span><div class="rail" aria-hidden="true"><span id="rail"></span></div><nav class="ticks" aria-label="Jump to a year">' +
       A.PATH.map(function (p, i) { return '<button type="button" data-action="path-go" data-i="' + i + '" aria-label="' + esc(p[0]) + '">' + esc(p[5] || p[0]) + '</button>'; }).join('') +
       '</nav></div></div>' +
       '<ol class="path-list" id="path-list">' +

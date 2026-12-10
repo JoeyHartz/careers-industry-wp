@@ -6020,6 +6020,8 @@ foreach ( $ciEyeSrc as $ciEyeF ) {
 check( 'eyebrows: no section-number eyebrow or the Expo pattern eyebrow uses an em-dash' . ( $ciEyeBad ? ': ' . implode( ', ', $ciEyeBad ) : '' ), [] === $ciEyeBad );
 // visitor wording is capitalised by CSS (text-transform), not by toUpperCase() in the code (initials, a major's short code and editor labels stay)
 $ciCapBad = [];
+$ciCapHome = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/home.js" );
+if ( false !== strpos( $ciCapHome, '>FIRST YEAR<' ) ) $ciCapBad[] = 'sections/home.js: FIRST YEAR';
 foreach ( [ 'sections/partners.js', 'sections/home.js', 'sections/event-pages.js', 'site.js' ] as $ciCapF ) {
 	foreach ( file( "$ROOT/careers-industry/assets/js/$ciCapF" ) as $ciCapN => $ciCapL ) {
 		if ( false !== strpos( $ciCapL, 'toUpperCase()' ) && false === strpos( $ciCapL, 'function initials(' ) ) $ciCapBad[] = "$ciCapF:" . ( $ciCapN + 1 );
