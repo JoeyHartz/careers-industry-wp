@@ -380,7 +380,8 @@ test('the To link list: rows under each event, with the suggestions, Compare and
   const table = row.locator('table');
   await expect(table).toBeVisible();
   // each suggestion's column is headed by its name with its email under it, as two suggestions can share a name
-  await expect(table.locator('thead th')).toHaveText(['Reviewer · ' + ACME, 'E2E People Dana Lee' + DANA_CONTACT, 'E2E People Dana' + DANA_NAMESAKE]);
+  // a comma only screen readers get keeps the name and the email apart in the heading's name
+  await expect(table.locator('thead th')).toHaveText(['Reviewer · ' + ACME, 'E2E People Dana Lee, ' + DANA_CONTACT, 'E2E People Dana, ' + DANA_NAMESAKE]);
   await expect(table.locator('thead .cic-rel-pl__mail')).toHaveText([DANA_CONTACT, DANA_NAMESAKE]);
   await expect(table.locator('tbody th')).toHaveText(['Name', 'Email', 'Works at', 'Job title']);
   await expect(table.locator('tbody tr').nth(0).locator('td').nth(2)).toHaveText('E2E People Dana (same)');
@@ -531,6 +532,7 @@ test('on a phone Compare shows one block per suggestion: no sideways scroll at 3
   await expect(blocks.nth(0)).toBeVisible();
   await expect(blocks.nth(0).locator('.cic-rel-pl__bh')).toHaveText('Reviewer · ' + ACME);
   const lee = blocks.filter({ hasText: DANA_CONTACT });
+  await expect(lee.locator('.cic-rel-pl__bh')).toHaveText('E2E People Dana Lee, ' + DANA_CONTACT);
   await expect(lee.locator('dt')).toHaveText(['Name', 'Email', 'Works at', 'Job title']);
   await expect(lee.locator('dd').nth(2)).toHaveText(ACME + ' (same)');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

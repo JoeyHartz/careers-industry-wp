@@ -293,11 +293,11 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 <Walkthrough file="careers-industry-core/assets/relationships-people.js" name="compare">
   <Step lines="1-2">The name and the suggestions.</Step>
-  <Step lines="3-4">The heading row: an empty corner cell, the person's role line ([`relPeopleLine`](#fn-relPeopleLine)), then each suggestion's name with its email on a line under it (`cic-rel-pl__mail`), each a column heading (`scope="col"`). The email tells apart columns whose names are the same.</Step>
+  <Step lines="3-4">The heading row: an empty corner cell, the person's role line ([`relPeopleLine`](#fn-relPeopleLine)), then each suggestion's name with its email on a line under it (`cic-rel-pl__mail`), each a column heading (`scope="col"`). The email tells apart columns whose names are the same. A comma only screen readers get (`screen-reader-text`) sits between them, so the heading isn't heard as one run-together word.</Step>
   <Step lines="5-6">One row per field in `FIELDS`: Name, Email, Works at, Job title. `mine` is the person's value.</Step>
   <Step lines="7">Each suggestion's value, written by [`cell`](#fn-cell).</Step>
   <Step lines="8-9">The row: its label as a row heading (`scope="row"`), the person's value or "None", then the suggestions' cells.</Step>
-  <Step lines="10-13">A block for each suggestion: its name with its email under it, then its fields ([`pairs`](#fn-pairs)), each value written by [`cell`](#fn-cell).</Step>
+  <Step lines="10-13">A block for each suggestion: its name with its email under it, a comma only screen readers get between them, then its fields ([`pairs`](#fn-pairs)), each value written by [`cell`](#fn-cell).</Step>
   <Step lines="14">The person's block comes first: their role line, then their own values, "None" for an empty one.</Step>
   <Step lines="15-16">The summary reads "Compare", and a screen reader hears "Compare \{person\} at \{event\} with the Contacts they might be", from text only screen readers get (`screen-reader-text`), so no two rows' Compare sound the same. Then WordPress's `widefat` table and the blocks (`cic-rel-pl__blocks`). Below 782 px the stylesheet hides the table and shows the blocks, so six narrow columns never break words on a phone.</Step>
   <Step lines="17">The end of the function.</Step>

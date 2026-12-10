@@ -117,7 +117,7 @@ function relPeopleDone(done, name) {
    */
   function compare(p, lab) {
     var s = p.sugg || [];
-    var names = s.map(function (x) { return '<th scope="col">' + relEsc(x.name || x.email) + '<span class="cic-rel-pl__mail">' + relEsc(x.email) + '</span></th>'; }).join('');
+    var names = s.map(function (x) { return '<th scope="col">' + relEsc(x.name || x.email) + '<span class="screen-reader-text">, </span><span class="cic-rel-pl__mail">' + relEsc(x.email) + '</span></th>'; }).join('');
     var head = '<tr><td></td><th scope="col">' + relEsc(relPeopleLine(p)) + '</th>' + names + '</tr>';
     var body = FIELDS.map(function (f) {
       var mine = p[f[1]] || '';
@@ -125,7 +125,7 @@ function relPeopleDone(done, name) {
       return '<tr><th scope="row">' + relEsc(f[0]) + '</th><td>' + relEsc(mine || NONE) + '</td>' + theirs + '</tr>';
     }).join('');
     var theirs = s.map(function (x) {
-      return '<div class="cic-rel-pl__block"><p class="cic-rel-pl__bh">' + relEsc(x.name || x.email) + '<span class="cic-rel-pl__mail">' + relEsc(x.email) + '</span></p>' +
+      return '<div class="cic-rel-pl__block"><p class="cic-rel-pl__bh">' + relEsc(x.name || x.email) + '<span class="screen-reader-text">, </span><span class="cic-rel-pl__mail">' + relEsc(x.email) + '</span></p>' +
         pairs(FIELDS.map(function (f) { return cell(x[f[2]] || '', p[f[1]] || ''); })) + '</div>';
     }).join('');
     var blocks = '<div class="cic-rel-pl__block"><p class="cic-rel-pl__bh">' + relEsc(relPeopleLine(p)) + '</p>' + pairs(FIELDS.map(function (f) { return p[f[1]] || NONE; })) + '</div>' + theirs;
