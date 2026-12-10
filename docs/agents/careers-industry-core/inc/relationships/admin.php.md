@@ -409,14 +409,15 @@ The People who took part section of a Review Event's screen: nothing for the Exp
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_run_post` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Takes "Log who took part now": runs that one event as the signed-in staff member, says how many were linked, created and held, and goes back to the screen.
+Takes "Log who took part now": runs that one event as the signed-in staff member, says how many were linked, created and held (or that someone else is linking people right now), and goes back to the screen.
 
 - Runs when:
   - hook `admin_post_cic_people_run`
-  - test `tests/e2e/specs/47-people-known.spec.js`: "Log who took part now" on an Expo and a Review Event
+  - test `tests/e2e/specs/47-people-known.spec.js`: "Log who took part now" on an Expo and a Review Event, and while the `people-hold` helper route holds the lock
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
   - `careers-industry-core/inc/relationships/people.php#cic_people_run`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_counts`
   - `careers-industry-core/inc/helpers.php#cic_flash`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url`
@@ -428,7 +429,7 @@ Takes "Log who took part now": runs that one event as the signed-in staff member
   - post `ci_contact, ci_touchpoint and the options cic_people_held and cic_people_done`: through cic_people_run
   - other `the activity log: people_logged`: with the staff member as the actor
 - Sends:
-  - output `a notice`: "Logged who took part: {linked} linked, {created} new Contacts, {held} to link.", or a refusal for an event that isn't over
+  - output `a notice`: "Logged who took part: {linked} linked, {created} new Contacts, {held} to link." ("1 new Contact" for one), an error notice with the busy refusal's words when the lock stayed busy, or a refusal for an event that isn't over
   - redirect `the Expo's or Review Event's screen at #people-h`
 
 ## `cic_rel_box`

@@ -43218,11 +43218,7 @@
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_save",
     "careers-industry-core/inc/helpers.php#cic_rate_ok",
     "careers-industry-core/inc/pathways.php#cic_pathways_convert",
-    "careers-industry-core/inc/relationships/people.php#cic_people_create",
-    "careers-industry-core/inc/relationships/people.php#cic_people_erase",
-    "careers-industry-core/inc/relationships/people.php#cic_people_later",
-    "careers-industry-core/inc/relationships/people.php#cic_people_link",
-    "careers-industry-core/inc/relationships/people.php#cic_people_run",
+    "careers-industry-core/inc/relationships/people.php#cic_people_lock",
     "careers-industry-core/inc/reviews/change.php#cic_rev_with_event",
     "careers-industry-core/inc/reviews/notify.php#cic_rev_remind",
     "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save"
@@ -45911,8 +45907,8 @@
    "file": "careers-industry-core/inc/relationships/admin.php",
    "name": "cic_people_run_post",
    "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_run_post",
-   "pageHash": "28868c1b5d",
-   "summary": "Takes \"Log who took part now\": runs that one event as the signed-in staff member, says how many were linked, created and held, and goes back to the screen.",
+   "pageHash": "34465c191f",
+   "summary": "Takes \"Log who took part now\": runs that one event as the signed-in staff member, says how many were linked, created and held (or that someone else is linking people right now), and goes back to the screen.",
    "hasFacts": true,
    "triggers": [
     {
@@ -45922,12 +45918,13 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/47-people-known.spec.js",
-     "note": "\"Log who took part now\" on an Expo and a Review Event"
+     "note": "\"Log who took part now\" on an Expo and a Review Event, and while the `people-hold` helper route holds the lock"
     }
    ],
    "calls": [
     "careers-industry-core/inc/relationships/core.php#cic_rel_can",
     "careers-industry-core/inc/relationships/people.php#cic_people_run",
+    "careers-industry-core/inc/relationships/people.php#cic_people_counts",
     "careers-industry-core/inc/helpers.php#cic_flash",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url"
@@ -45959,7 +45956,7 @@
     {
      "kind": "output",
      "name": "a notice",
-     "note": "\"Logged who took part: {linked} linked, {created} new Contacts, {held} to link.\", or a refusal for an event that isn't over"
+     "note": "\"Logged who took part: {linked} linked, {created} new Contacts, {held} to link.\" (\"1 new Contact\" for one), an error notice with the busy refusal's words when the lock stayed busy, or a refusal for an event that isn't over"
     },
     {
      "kind": "redirect",
@@ -50220,7 +50217,8 @@
    "calledBy": [
     "careers-industry-core/inc/relationships/people.php#cic_people_create",
     "careers-industry-core/inc/relationships/people.php#cic_people_later",
-    "careers-industry-core/inc/relationships/people.php#cic_people_link"
+    "careers-industry-core/inc/relationships/people.php#cic_people_link",
+    "careers-industry-core/inc/relationships/people.php#cic_people_run"
    ]
   },
   "careers-industry-core/inc/relationships/people.php#cic_people_contacts": {
@@ -50257,11 +50255,30 @@
     "careers-industry-core/inc/relationships/people.php#cic_people_sugg"
    ]
   },
+  "careers-industry-core/inc/relationships/people.php#cic_people_counts": {
+   "file": "careers-industry-core/inc/relationships/people.php",
+   "name": "cic_people_counts",
+   "page": "/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_counts",
+   "pageHash": "b07d18a1b7",
+   "summary": "Writes a run's counts as staff read them: how many were linked, how many new Contacts were made, and how many are left to link.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: people the site knows\" checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/admin.php#cic_people_run_post",
+    "careers-industry-core/inc/relationships/people.php#cic_people_run"
+   ]
+  },
   "careers-industry-core/inc/relationships/people.php#cic_people_create": {
    "file": "careers-industry-core/inc/relationships/people.php",
    "name": "cic_people_create",
    "page": "/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_create",
-   "pageHash": "ed8bb121d9",
+   "pageHash": "1a954155a2",
    "summary": "Makes a new Contact for a held person, whatever the suggestions, and logs their touchpoint.",
    "hasFacts": true,
    "calls": [
@@ -50272,7 +50289,7 @@
     "careers-industry-core/inc/relationships/people.php#cic_people_busy",
     "careers-industry-core/inc/relationships/people.php#cic_people_unlogged",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
-    "careers-industry-core/inc/helpers.php#cic_lock",
+    "careers-industry-core/inc/relationships/people.php#cic_people_lock",
     "careers-industry-core/inc/helpers.php#cic_unlock"
    ],
    "reads": [
@@ -50320,7 +50337,7 @@
    "file": "careers-industry-core/inc/relationships/people.php",
    "name": "cic_people_erase",
    "page": "/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_erase",
-   "pageHash": "22d9f268ec",
+   "pageHash": "4f0adcd493",
    "summary": "Privacy: removes an email's \"To link\" rows and its done keys.",
    "hasFacts": true,
    "triggers": [
@@ -50331,7 +50348,7 @@
     }
    ],
    "calls": [
-    "careers-industry-core/inc/helpers.php#cic_lock",
+    "careers-industry-core/inc/relationships/people.php#cic_people_lock",
     "careers-industry-core/inc/helpers.php#cic_unlock"
    ],
    "reads": [
@@ -50469,7 +50486,7 @@
    "file": "careers-industry-core/inc/relationships/people.php",
    "name": "cic_people_finish",
    "page": "/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_finish",
-   "pageHash": "e5cf420fb7",
+   "pageHash": "45e9623d3e",
    "summary": "Logs a person's touchpoint about their Contact, then marks their key done and takes them off the \"To link\" rows.",
    "hasFacts": true,
    "calls": [
@@ -50594,13 +50611,13 @@
    "file": "careers-industry-core/inc/relationships/people.php",
    "name": "cic_people_later",
    "page": "/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_later",
-   "pageHash": "04335d6f97",
+   "pageHash": "1042b57569",
    "summary": "Not now: takes a person off the \"To link\" rows and changes nothing else. The next run that covers the event holds them again.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/people.php#cic_people_busy",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
-    "careers-industry-core/inc/helpers.php#cic_lock",
+    "careers-industry-core/inc/relationships/people.php#cic_people_lock",
     "careers-industry-core/inc/helpers.php#cic_unlock"
    ],
    "reads": [
@@ -50627,7 +50644,7 @@
    "file": "careers-industry-core/inc/relationships/people.php",
    "name": "cic_people_link",
    "page": "/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_link",
-   "pageHash": "3040678869",
+   "pageHash": "aa96863823",
    "summary": "Links a held person to the Contact staff chose from the row's suggestions, and logs their touchpoint.",
    "hasFacts": true,
    "calls": [
@@ -50640,7 +50657,7 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
     "careers-industry-core/inc/accounts/rest.php#cic_bad",
-    "careers-industry-core/inc/helpers.php#cic_lock",
+    "careers-industry-core/inc/relationships/people.php#cic_people_lock",
     "careers-industry-core/inc/helpers.php#cic_unlock"
    ],
    "reads": [
@@ -50654,6 +50671,34 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act"
+   ]
+  },
+  "careers-industry-core/inc/relationships/people.php#cic_people_lock": {
+   "file": "careers-industry-core/inc/relationships/people.php",
+   "name": "cic_people_lock",
+   "page": "/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_lock",
+   "pageHash": "a6f1f2f64f",
+   "summary": "Takes the people lock, and once it has it, forgets this request's copy of the held and done rows, so they are read from the database again.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/helpers.php#cic_lock"
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "the object cache: options cic_people_held and cic_people_done, and notoptions",
+     "note": "this request's copy forgotten once the lock is got"
+    }
+   ],
+   "assumes": [
+    "`cic_people_held` and `cic_people_done` are saved with autoload off, so neither is in `alloptions`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/people.php#cic_people_create",
+    "careers-industry-core/inc/relationships/people.php#cic_people_erase",
+    "careers-industry-core/inc/relationships/people.php#cic_people_later",
+    "careers-industry-core/inc/relationships/people.php#cic_people_link",
+    "careers-industry-core/inc/relationships/people.php#cic_people_run"
    ]
   },
   "careers-industry-core/inc/relationships/people.php#cic_people_log_tp": {
@@ -50898,7 +50943,7 @@
    "file": "careers-industry-core/inc/relationships/people.php",
    "name": "cic_people_run",
    "page": "/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_run",
-   "pageHash": "df3f435d4f",
+   "pageHash": "8febaa0bff",
    "summary": "Runs one event: everyone who took part is linked, given a Contact or held, and each Organization that took part gets its touchpoint.",
    "hasFacts": true,
    "triggers": [
@@ -50906,6 +50951,11 @@
      "kind": "call",
      "name": "tests/e2e/mu-plugins/ci-e2e.php",
      "note": "the `people-run` helper route"
+    },
+    {
+     "kind": "call",
+     "name": "tests/e2e/mu-plugins/ci-e2e.php",
+     "note": "the `people-race` helper route, twice in one request"
     }
    ],
    "calls": [
@@ -50921,9 +50971,11 @@
     "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
     "careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
-    "careers-industry-core/inc/helpers.php#cic_lock",
+    "careers-industry-core/inc/relationships/people.php#cic_people_lock",
     "careers-industry-core/inc/helpers.php#cic_unlock",
-    "careers-industry-core/inc/accounts/core.php#cic_log"
+    "careers-industry-core/inc/accounts/core.php#cic_log",
+    "careers-industry-core/inc/relationships/people.php#cic_people_busy",
+    "careers-industry-core/inc/relationships/people.php#cic_people_counts"
    ],
    "reads": [
     {
@@ -50936,6 +50988,11 @@
      "kind": "log",
      "name": "people_logged",
      "note": "subject 0, by whoever is signed in; only when someone was linked, created or held for the first time"
+    },
+    {
+     "kind": "response",
+     "name": "cic_rel_busy",
+     "note": "`cic_people_busy()`'s WP_Error when the lock stays busy for 10 seconds, with nothing done"
     }
    ],
    "assumes": [
@@ -50983,7 +51040,7 @@
    "file": "careers-industry-core/inc/relationships/people.php",
    "name": "cic_people_sugg",
    "page": "/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_sugg",
-   "pageHash": "748e33241a",
+   "pageHash": "46fb49b888",
    "summary": "Finds the Contacts a person might be: up to five, each with its reason, best first.",
    "hasFacts": true,
    "calls": [
@@ -50992,7 +51049,7 @@
     "careers-industry-core/inc/relationships/connect.php#cic_contact_is_near"
    ],
    "assumes": [
-    "A near Contact with no reason from `cic_people_why` (the same local part at another domain) is not a suggestion."
+    "`cic_people_why` gives every near Contact a reason; a reason missing from the ranking here would drop that Contact."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/people.php#cic_people_resolve"
@@ -51029,7 +51086,7 @@
    "file": "careers-industry-core/inc/relationships/people.php",
    "name": "cic_people_tick",
    "page": "/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_tick",
-   "pageHash": "ebb1baacef",
+   "pageHash": "17190b2530",
    "summary": "The daily run: every event that ended in the last 30 days goes through the run.",
    "hasFacts": true,
    "triggers": [
@@ -51049,6 +51106,9 @@
     "careers-industry-core/inc/relationships/people.php#cic_people_in_window",
     "careers-industry-core/inc/relationships/people.php#cic_people_run",
     "careers-industry-core/inc/relationships/core.php#cic_rel_on"
+   ],
+   "assumes": [
+    "An event skipped because the lock was busy is tried again the next day only while it is in the window; one skipped on its last day is left for staff's \"Log who took part now\"."
    ]
   },
   "careers-industry-core/inc/relationships/people.php#cic_people_unlogged": {
@@ -51101,7 +51161,7 @@
    "file": "careers-industry-core/inc/relationships/people.php",
    "name": "cic_people_why",
    "page": "/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_why",
-   "pageHash": "788f0fa48f",
+   "pageHash": "66b0ea9672",
    "summary": "Says why a Contact might be the same person, best reason first, or nothing when there is no reason.",
    "hasFacts": true,
    "triggers": [
@@ -51112,7 +51172,7 @@
     }
    ],
    "assumes": [
-    "The dots and +tag reason needs the same domain, unlike `cic_contact_is_near`, so a near match by local part alone with a different domain and more than two edits apart gets `''`."
+    "Each of `cic_contact_is_near`'s three ways of being near has a reason here, so every near Contact gets one; a check in `dev/checks.php` runs a list of near pairs through both."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/people.php#cic_people_sugg"
@@ -115136,6 +115196,27 @@
     }
    ]
   },
+  "tests/e2e/specs/47-people-known.spec.js#contact": {
+   "file": "tests/e2e/specs/47-people-known.spec.js",
+   "name": "contact",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-contact",
+   "pageHash": "d0fbb14654",
+   "summary": "Reads the connected Contact as it is stored now.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/47-people-known.spec.js",
+     "note": "the test of a Contact connected to an account"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci-e2e/v1/contact"
+    }
+   ]
+  },
   "tests/e2e/specs/47-people-known.spec.js#givePermission": {
    "file": "tests/e2e/specs/47-people-known.spec.js",
    "name": "givePermission",
@@ -115272,6 +115353,49 @@
     "tests/e2e/specs/47-people-known.spec.js#seedTwice"
    ]
   },
+  "tests/e2e/specs/47-people-known.spec.js#seedOne": {
+   "file": "tests/e2e/specs/47-people-known.spec.js",
+   "name": "seedOne",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-seedOne",
+   "pageHash": "8089075008",
+   "summary": "Makes one Expo for the test of two events in one request: a Reviewer to hold, with a Contact near them, and a Reviewer who gets a new Contact.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/47-people-known.spec.js",
+     "note": "twice, in the test of two events in one request"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/people-seed"
+    }
+   ]
+  },
+  "tests/e2e/specs/47-people-known.spec.js#seedOver": {
+   "file": "tests/e2e/specs/47-people-known.spec.js",
+   "name": "seedOver",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-seedOver",
+   "pageHash": "0144832577",
+   "summary": "Makes an Expo that ended yesterday with only the people and Contacts given.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/47-people-known.spec.js",
+     "note": "the Review Focus tests"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/people-seed",
+     "note": "with over, and empty lists unless given"
+    }
+   ]
+  },
   "tests/e2e/specs/47-people-known.spec.js#seedTwice": {
    "file": "tests/e2e/specs/47-people-known.spec.js",
    "name": "seedTwice",
@@ -115320,6 +115444,28 @@
      "kind": "http",
      "name": "GET /wp-json/ci-e2e/v1/people-state",
      "note": "with the test emails"
+    }
+   ]
+  },
+  "tests/e2e/specs/47-people-known.spec.js#stateOf": {
+   "file": "tests/e2e/specs/47-people-known.spec.js",
+   "name": "stateOf",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-stateOf",
+   "pageHash": "5cb8f24f45",
+   "summary": "Reads what the run left for the test's Expos, like `state`, with the emails given.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/47-people-known.spec.js",
+     "note": "the Review Focus tests"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci-e2e/v1/people-state",
+     "note": "with the emails given"
     }
    ]
   },

@@ -32,7 +32,7 @@
    }
   ],
   "assumes": [
-   "The dots and +tag reason needs the same domain, unlike `cic_contact_is_near`, so a near match by local part alone with a different domain and more than two edits apart gets `''`."
+   "Each of `cic_contact_is_near`'s three ways of being near has a reason here, so every near Contact gets one; a check in `dev/checks.php` runs a list of near pairs through both."
   ]
  },
  "cic_people_summary": {
@@ -54,6 +54,15 @@
   ]
  },
  "cic_people_org_summary": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: people the site knows\" checks"
+   }
+  ]
+ },
+ "cic_people_counts": {
   "triggers": [
    {
     "kind": "test",
@@ -204,7 +213,7 @@
    "careers-industry-core/inc/relationships/connect.php#cic_contact_is_near"
   ],
   "assumes": [
-   "A near Contact with no reason from `cic_people_why` (the same local part at another domain) is not a suggestion."
+   "`cic_people_why` gives every near Contact a reason; a reason missing from the ranking here would drop that Contact."
   ]
  },
  "cic_people_values": {
@@ -424,6 +433,11 @@
     "kind": "call",
     "name": "tests/e2e/mu-plugins/ci-e2e.php",
     "note": "the `people-run` helper route"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `people-race` helper route, twice in one request"
    }
   ],
   "calls": [
@@ -439,9 +453,11 @@
    "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
    "careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
-   "careers-industry-core/inc/helpers.php#cic_lock",
+   "cic_people_lock",
    "careers-industry-core/inc/helpers.php#cic_unlock",
-   "careers-industry-core/inc/accounts/core.php#cic_log"
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "cic_people_busy",
+   "cic_people_counts"
   ],
   "reads": [
    {
@@ -454,6 +470,11 @@
     "kind": "log",
     "name": "people_logged",
     "note": "subject 0, by whoever is signed in; only when someone was linked, created or held for the first time"
+   },
+   {
+    "kind": "response",
+    "name": "cic_rel_busy",
+    "note": "`cic_people_busy()`'s WP_Error when the lock stays busy for 10 seconds, with nothing done"
    }
   ],
   "assumes": [
@@ -478,12 +499,30 @@
    "cic_people_in_window",
    "cic_people_run",
    "careers-industry-core/inc/relationships/core.php#cic_rel_on"
+  ],
+  "assumes": [
+   "An event skipped because the lock was busy is tried again the next day only while it is in the window; one skipped on its last day is left for staff's \"Log who took part now\"."
   ]
  },
  "cic_people_answer": {
   "calls": [
    "cic_people_held_count",
    "careers-industry-core/inc/relationships/contacts.php#cic_contact_get"
+  ]
+ },
+ "cic_people_lock": {
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the object cache: options cic_people_held and cic_people_done, and notoptions",
+    "note": "this request's copy forgotten once the lock is got"
+   }
+  ],
+  "assumes": [
+   "`cic_people_held` and `cic_people_done` are saved with autoload off, so neither is in `alloptions`."
   ]
  },
  "cic_people_busy": {},
@@ -498,7 +537,7 @@
    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
    "careers-industry-core/inc/accounts/rest.php#cic_bad",
-   "careers-industry-core/inc/helpers.php#cic_lock",
+   "cic_people_lock",
    "careers-industry-core/inc/helpers.php#cic_unlock"
   ],
   "reads": [
@@ -520,7 +559,7 @@
    "cic_people_busy",
    "cic_people_unlogged",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
-   "careers-industry-core/inc/helpers.php#cic_lock",
+   "cic_people_lock",
    "careers-industry-core/inc/helpers.php#cic_unlock"
   ],
   "reads": [
@@ -545,7 +584,7 @@
   "calls": [
    "cic_people_busy",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
-   "careers-industry-core/inc/helpers.php#cic_lock",
+   "cic_people_lock",
    "careers-industry-core/inc/helpers.php#cic_unlock"
   ],
   "reads": [
@@ -593,7 +632,7 @@
    }
   ],
   "calls": [
-   "careers-industry-core/inc/helpers.php#cic_lock",
+   "cic_people_lock",
    "careers-industry-core/inc/helpers.php#cic_unlock"
   ],
   "reads": [

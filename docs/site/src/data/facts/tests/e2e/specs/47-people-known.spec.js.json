@@ -171,6 +171,68 @@
    }
   ]
  },
+ "seedOne": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "twice, in the test of two events in one request"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/people-seed"
+   }
+  ]
+ },
+ "stateOf": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the Review Focus tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/people-state",
+    "note": "with the emails given"
+   }
+  ]
+ },
+ "seedOver": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the Review Focus tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/people-seed",
+    "note": "with over, and empty lists unless given"
+   }
+  ]
+ },
+ "contact": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the test of a Contact connected to an account"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/contact"
+   }
+  ]
+ },
  "post": {
   "triggers": [
    {

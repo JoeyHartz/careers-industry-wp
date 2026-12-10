@@ -6052,11 +6052,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
 - `careers-industry-core/inc/helpers.php#cic_rate_ok`
 - `careers-industry-core/inc/pathways.php#cic_pathways_convert`
-- `careers-industry-core/inc/relationships/people.php#cic_people_create`
-- `careers-industry-core/inc/relationships/people.php#cic_people_erase`
-- `careers-industry-core/inc/relationships/people.php#cic_people_later`
-- `careers-industry-core/inc/relationships/people.php#cic_people_link`
-- `careers-industry-core/inc/relationships/people.php#cic_people_run`
+- `careers-industry-core/inc/relationships/people.php#cic_people_lock`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_with_event`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
@@ -6868,10 +6864,16 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/people.php#cic_people_create`
 - `careers-industry-core/inc/relationships/people.php#cic_people_later`
 - `careers-industry-core/inc/relationships/people.php#cic_people_link`
+- `careers-industry-core/inc/relationships/people.php#cic_people_run`
 
 ## `careers-industry-core/inc/relationships/people.php#cic_people_contacts`
 
 - `careers-industry-core/inc/relationships/people.php#cic_people_sugg`
+
+## `careers-industry-core/inc/relationships/people.php#cic_people_counts`
+
+- `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
+- `careers-industry-core/inc/relationships/people.php#cic_people_run`
 
 ## `careers-industry-core/inc/relationships/people.php#cic_people_create`
 
@@ -6934,6 +6936,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/relationships/people.php#cic_people_link`
 
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act`
+
+## `careers-industry-core/inc/relationships/people.php#cic_people_lock`
+
+- `careers-industry-core/inc/relationships/people.php#cic_people_create`
+- `careers-industry-core/inc/relationships/people.php#cic_people_erase`
+- `careers-industry-core/inc/relationships/people.php#cic_people_later`
+- `careers-industry-core/inc/relationships/people.php#cic_people_link`
+- `careers-industry-core/inc/relationships/people.php#cic_people_run`
 
 ## `careers-industry-core/inc/relationships/people.php#cic_people_log_tp`
 

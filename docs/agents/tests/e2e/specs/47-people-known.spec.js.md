@@ -1,12 +1,12 @@
 # tests/e2e/specs/47-people-known.spec.js
 
-The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student even with a Contact of the same name, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; an Exhibitor touchpoint staff deleted isn't written again; an Erasure by a held person's email removes their held row; the To link routes list the held person, refuse anyone without Manage relationships, link, set aside and refuse as they should; and the To link list on the Relationships page shows its rows by event with Might be:, Compare and the Link buttons, answers Link, Not now and Create in the row with the focus there, still offers Create and Not now with no suggestion, and fits a 320-pixel phone; with one person held at two Expos and five suggestions, no two buttons share a name, and on a phone Compare shows one block per suggestion with no word broken.
+The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student even with a Contact of the same name, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; an Exhibitor touchpoint staff deleted isn't written again; an Erasure by a held person's email removes their held row; the To link routes list the held person, refuse anyone without Manage relationships, link, set aside and refuse as they should; and the To link list on the Relationships page shows its rows by event with Might be:, Compare and the Link buttons, answers Link, Not now and Create in the row with the focus there, still offers Create and Not now with no suggestion, and fits a 320-pixel phone; with one person held at two Expos and five suggestions, no two buttons share a name, and on a phone Compare shows one block per suggestion with no word broken; a Link or an Erasure between two events of one request isn't undone; one email in two roles is one person; an Administrator's email gets nothing; a connected Contact's locked and filled fields stay as they are; and Log who took part now says so when someone else holds the rows.
 
-This file holds the end-to-end test of the run that links the people who took part in an Expo to Contacts and logs their Touchpoints. It has fifteen tests: one run of a seeded Expo, a second run that must change nothing, a run after staff delete an Exhibitor's touchpoint, an Erasure, five of the staff routes for the "To link" list, and six of that list on the Relationships page. It calls the run through a helper route rather than a screen, and the staff routes and the page as a signed-in Administrator given Manage relationships. The file is serial, with a clean-up before and after.
+This file holds the end-to-end test of the run that links the people who took part in an Expo to Contacts and logs their Touchpoints. It has twenty-five tests: one run of a seeded Expo, a second run that must change nothing, a run after staff delete an Exhibitor's touchpoint, an Erasure, five of the staff routes for the "To link" list, six of that list on the Relationships page, one of two events run in one request, three of the plan's Review Focus (two roles, Administrators, locked fields), and six of the section on the Expo and Review Event screens. It calls the run through a helper route rather than a screen, and the staff routes and the page as a signed-in Administrator given Manage relationships. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/47-people-known.spec.mdx`)
 
-Documented: 12. With facts: 12.
+Documented: 16. With facts: 16.
 
 ## `givePermission`
 
@@ -154,6 +154,58 @@ Runs axe's WCAG 2.0, 2.1 and 2.2 A and AA rules on the list and expects no probl
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - dom `#cic-rel-list`
+
+## `seedOne`
+
+- Id: `tests/e2e/specs/47-people-known.spec.js#seedOne`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-seedOne` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/47-people-known.spec.mdx`)
+
+Makes one Expo for the test of two events in one request: a Reviewer to hold, with a Contact near them, and a Reviewer who gets a new Contact.
+
+- Runs when:
+  - test `tests/e2e/specs/47-people-known.spec.js`: twice, in the test of two events in one request
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci-e2e/v1/people-seed`
+
+## `stateOf`
+
+- Id: `tests/e2e/specs/47-people-known.spec.js#stateOf`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-stateOf` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/47-people-known.spec.mdx`)
+
+Reads what the run left for the test's Expos, like `state`, with the emails given.
+
+- Runs when:
+  - test `tests/e2e/specs/47-people-known.spec.js`: the Review Focus tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `GET /wp-json/ci-e2e/v1/people-state`: with the emails given
+
+## `seedOver`
+
+- Id: `tests/e2e/specs/47-people-known.spec.js#seedOver`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-seedOver` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/47-people-known.spec.mdx`)
+
+Makes an Expo that ended yesterday with only the people and Contacts given.
+
+- Runs when:
+  - test `tests/e2e/specs/47-people-known.spec.js`: the Review Focus tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci-e2e/v1/people-seed`: with over, and empty lists unless given
+
+## `contact`
+
+- Id: `tests/e2e/specs/47-people-known.spec.js#contact`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-contact` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/47-people-known.spec.mdx`)
+
+Reads the connected Contact as it is stored now.
+
+- Runs when:
+  - test `tests/e2e/specs/47-people-known.spec.js`: the test of a Contact connected to an account
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `GET /wp-json/ci-e2e/v1/contact`
 
 ## `post`
 

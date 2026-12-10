@@ -6,7 +6,7 @@ After a Review Event or an Expo is over, the site already knows the people who t
 
 Page: `/codebase/careers-industry-core/inc/relationships/people/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/people.mdx`)
 
-Documented: 34. With facts: 34.
+Documented: 36. With facts: 36.
 
 ## `cic_people_event_key`
 
@@ -51,7 +51,7 @@ Says why a Contact might be the same person, best reason first, or nothing when 
 - Called by:
   - `careers-industry-core/inc/relationships/people.php#cic_people_sugg`
 - Assumes:
-  - The dots and +tag reason needs the same domain, unlike `cic_contact_is_near`, so a near match by local part alone with a different domain and more than two edits apart gets `''`.
+  - Each of `cic_contact_is_near`'s three ways of being near has a reason here, so every near Contact gets one; a check in `dev/checks.php` runs a list of near pairs through both.
 
 ## `cic_people_summary`
 
@@ -80,6 +80,19 @@ Writes the summary of an Organization's touchpoint for an event: "Exhibitor at" 
   - test `dev/checks.php`: lifted and run by the "Relationships: people the site knows" checks
 - Called by:
   - `careers-industry-core/inc/relationships/people.php#cic_people_org_tp`
+
+## `cic_people_counts`
+
+- Id: `careers-industry-core/inc/relationships/people.php#cic_people_counts`
+- Page: `/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_counts` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/people.mdx`)
+
+Writes a run's counts as staff read them: how many were linked, how many new Contacts were made, and how many are left to link.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the "Relationships: people the site knows" checks
+- Called by:
+  - `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_run`
 
 ## `cic_people_in_window`
 
@@ -222,7 +235,7 @@ Finds the Contacts a person might be: up to five, each with its reason, best fir
 - Called by:
   - `careers-industry-core/inc/relationships/people.php#cic_people_resolve`
 - Assumes:
-  - A near Contact with no reason from `cic_people_why` (the same local part at another domain) is not a suggestion.
+  - `cic_people_why` gives every near Contact a reason; a reason missing from the ranking here would drop that Contact.
 
 ## `cic_people_values`
 
@@ -413,6 +426,7 @@ Runs one event: everyone who took part is linked, given a Contact or held, and e
 
 - Runs when:
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the `people-run` helper route
+  - call `tests/e2e/mu-plugins/ci-e2e.php`: the `people-race` helper route, twice in one request
 - Calls:
   - `careers-industry-core/inc/relationships/people.php#cic_people_of_expo`
   - `careers-industry-core/inc/relationships/people.php#cic_people_of_review`
@@ -426,9 +440,11 @@ Runs one event: everyone who took part is linked, given a Contact or held, and e
   - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
-  - `careers-industry-core/inc/helpers.php#cic_lock`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_lock`
   - `careers-industry-core/inc/helpers.php#cic_unlock`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_busy`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_counts`
 - Called by:
   - `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
   - `careers-industry-core/inc/relationships/people.php#cic_people_tick`
@@ -436,6 +452,7 @@ Runs one event: everyone who took part is linked, given a Contact or held, and e
   - option `cic_people_held`
 - Sends:
   - log `people_logged`: subject 0, by whoever is signed in; only when someone was linked, created or held for the first time
+  - response `cic_rel_busy`: `cic_people_busy()`'s WP_Error when the lock stays busy for 10 seconds, with nothing done
 - Assumes:
   - The readers judge "over" at `time()`; the run also judges at `$now`, so a `$now` later than now still logs nothing still to come.
 
@@ -455,6 +472,8 @@ The daily run: every event that ended in the last 30 days goes through the run.
   - `careers-industry-core/inc/relationships/people.php#cic_people_run`
   - `careers-industry-core/inc/relationships/core.php#cic_rel_on`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - An event skipped because the lock was busy is tried again the next day only while it is in the window; one skipped on its last day is left for staff's "Log who took part now".
 
 ## `cic_people_answer`
 
@@ -471,6 +490,26 @@ Writes the answer to a staff action on a "To link" row: what was done, the Conta
   - `careers-industry-core/inc/relationships/people.php#cic_people_link`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act`
 
+## `cic_people_lock`
+
+- Id: `careers-industry-core/inc/relationships/people.php#cic_people_lock`
+- Page: `/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_lock` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/people.mdx`)
+
+Takes the people lock, and once it has it, forgets this request's copy of the held and done rows, so they are read from the database again.
+
+- Calls:
+  - `careers-industry-core/inc/helpers.php#cic_lock`
+- Called by:
+  - `careers-industry-core/inc/relationships/people.php#cic_people_create`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_erase`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_later`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_link`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_run`
+- Writes:
+  - other `the object cache: options cic_people_held and cic_people_done, and notoptions`: this request's copy forgotten once the lock is got
+- Assumes:
+  - `cic_people_held` and `cic_people_done` are saved with autoload off, so neither is in `alloptions`.
+
 ## `cic_people_busy`
 
 - Id: `careers-industry-core/inc/relationships/people.php#cic_people_busy`
@@ -482,6 +521,7 @@ The refusal when another run or staff action is writing the "To link" rows.
   - `careers-industry-core/inc/relationships/people.php#cic_people_create`
   - `careers-industry-core/inc/relationships/people.php#cic_people_later`
   - `careers-industry-core/inc/relationships/people.php#cic_people_link`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_run`
 - Facts: checked, nothing to record.
 
 ## `cic_people_link`
@@ -501,7 +541,7 @@ Links a held person to the Contact staff chose from the row's suggestions, and l
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
   - `careers-industry-core/inc/accounts/rest.php#cic_bad`
-  - `careers-industry-core/inc/helpers.php#cic_lock`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_lock`
   - `careers-industry-core/inc/helpers.php#cic_unlock`
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act`
@@ -525,7 +565,7 @@ Makes a new Contact for a held person, whatever the suggestions, and logs their 
   - `careers-industry-core/inc/relationships/people.php#cic_people_busy`
   - `careers-industry-core/inc/relationships/people.php#cic_people_unlogged`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
-  - `careers-industry-core/inc/helpers.php#cic_lock`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_lock`
   - `careers-industry-core/inc/helpers.php#cic_unlock`
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act`
@@ -571,7 +611,7 @@ Not now: takes a person off the "To link" rows and changes nothing else. The nex
 - Calls:
   - `careers-industry-core/inc/relationships/people.php#cic_people_busy`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
-  - `careers-industry-core/inc/helpers.php#cic_lock`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_lock`
   - `careers-industry-core/inc/helpers.php#cic_unlock`
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act`
@@ -620,7 +660,7 @@ Privacy: removes an email's "To link" rows and its done keys.
 - Runs when:
   - call `careers-industry-core/inc/privacy.php`: the `cic-contacts` eraser, with the request's email and the account's
 - Calls:
-  - `careers-industry-core/inc/helpers.php#cic_lock`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_lock`
   - `careers-industry-core/inc/helpers.php#cic_unlock`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:

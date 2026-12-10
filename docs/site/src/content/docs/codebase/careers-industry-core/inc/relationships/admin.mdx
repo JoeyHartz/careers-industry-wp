@@ -433,8 +433,8 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **Related.** Draws through [`cic_people_section`](#fn-cic_people_section).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_run_post" hash="28868c1b5d">
-<Summary>Takes "Log who took part now": runs that one event as the signed-in staff member, says how many were linked, created and held, and goes back to the screen.</Summary>
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_run_post" hash="34465c191f">
+<Summary>Takes "Log who took part now": runs that one event as the signed-in staff member, says how many were linked, created and held (or that someone else is linking people right now), and goes back to the screen.</Summary>
 
 **When it runs.** On `admin_post_cic_people_run`, when [`cic_people_section`](#fn-cic_people_section)'s form is sent.
 
@@ -447,11 +447,13 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
   <Step lines="9-11">Whether the event is over: for an Expo, not Cancelled and `cic_expo_is_over`; for a Review Event, not the Expo's own, not Cancelled and past by `cic_rev_timing`. An event that is gone isn't over.</Step>
   <Step lines="12">The screen to go back to.</Step>
   <Step lines="13-14">An event that isn't over is refused with a notice, and nothing runs, even if the form was forged.</Step>
-  <Step lines="15-18">Otherwise runs [`cic_people_run`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_run), which logs `people_logged` with this staff member as the actor, and keeps "Logged who took part: \{linked\} linked, \{created\} new Contacts, \{held\} to link." for the next page with `cic_flash`.</Step>
-  <Step lines="19-21">Goes back to the screen at the People who took part section.</Step>
+  <Step lines="15-16">Otherwise runs [`cic_people_run`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_run), which logs `people_logged` with this staff member as the actor.</Step>
+  <Step lines="17-18">When the run says the lock was busy for its 10 seconds ([`cic_people_busy`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_busy)), its words are kept as an error notice: "Someone else is linking people right now. Try again in a moment." Nothing ran, so no counts are shown.</Step>
+  <Step lines="19-22">Otherwise "Logged who took part:" and the counts from [`cic_people_counts`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_counts), such as "Logged who took part: 0 linked, 1 new Contact, 2 to link.", are kept for the next page with `cic_flash`.</Step>
+  <Step lines="23-25">Goes back to the screen at the People who took part section.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec `47-people-known` presses the button on an Expo and a Review Event and reads the notice. The people screens checks in `dev/checks.php` read that the nonce and the permission come before the run, and that the over checks do too.
+**If you changed this.** Spec `47-people-known` presses the button on an Expo and a Review Event and reads the notice, and presses it while the helper route `people-hold` holds the lock and reads the busy notice. The people screens checks in `dev/checks.php` read that the nonce and the permission come before the run, and that the over checks do too.
 
 **Related.** `cic_flash` is in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/). The daily run is [`cic_people_tick`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_tick).
 </Function>

@@ -1,6 +1,6 @@
 ---
 title: 47-people-known.spec.js
-description: The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student even with a Contact of the same name, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; an Exhibitor touchpoint staff deleted isn't written again; an Erasure by a held person's email removes their held row; the To link routes list the held person, refuse anyone without Manage relationships, link, set aside and refuse as they should; and the To link list on the Relationships page shows its rows by event with Might be:, Compare and the Link buttons, answers Link, Not now and Create in the row with the focus there, still offers Create and Not now with no suggestion, and fits a 320-pixel phone; with one person held at two Expos and five suggestions, no two buttons share a name, and on a phone Compare shows one block per suggestion with no word broken.
+description: The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student even with a Contact of the same name, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; an Exhibitor touchpoint staff deleted isn't written again; an Erasure by a held person's email removes their held row; the To link routes list the held person, refuse anyone without Manage relationships, link, set aside and refuse as they should; and the To link list on the Relationships page shows its rows by event with Might be:, Compare and the Link buttons, answers Link, Not now and Create in the row with the focus there, still offers Create and Not now with no suggestion, and fits a 320-pixel phone; with one person held at two Expos and five suggestions, no two buttons share a name, and on a phone Compare shows one block per suggestion with no word broken; a Link or an Erasure between two events of one request isn't undone; one email in two roles is one person; an Administrator's email gets nothing; a connected Contact's locked and filled fields stay as they are; and Log who took part now says so when someone else holds the rows.
 source: tests/e2e/specs/47-people-known.spec.js
 ---
 
@@ -12,12 +12,12 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of the run that links the people who took part in an [Expo](/domain-words/#expo) to [Contacts](/domain-words/#contact) and logs their [Touchpoints](/domain-words/#touchpoint). It has fifteen tests: one run of a seeded Expo, a second run that must change nothing, a run after staff delete an Exhibitor's touchpoint, an Erasure, five of the staff routes for the "To link" list, and six of that list on the Relationships page. It calls the run through a helper route rather than a screen, and the staff routes and the page as a signed-in Administrator given Manage relationships. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of the run that links the people who took part in an [Expo](/domain-words/#expo) to [Contacts](/domain-words/#contact) and logs their [Touchpoints](/domain-words/#touchpoint). It has twenty-five tests: one run of a seeded Expo, a second run that must change nothing, a run after staff delete an Exhibitor's touchpoint, an Erasure, five of the staff routes for the "To link" list, six of that list on the Relationships page, one of two events run in one request, three of the plan's Review Focus (two roles, Administrators, locked fields), and six of the section on the Expo and Review Event screens. It calls the run through a helper route rather than a screen, and the staff routes and the page as a signed-in Administrator given Manage relationships. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
 - The run is in [`relationships/people.php`](/codebase/careers-industry-core/inc/relationships/people/): [`cic_people_run`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_run), [`cic_people_resolve`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_resolve) and the functions they call. The Erasure reaches [`cic_people_erase`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_erase) through the `cic-contacts` eraser in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/).
-- It uses the test site's helper routes `people-reset`, `people-seed`, `people-run` and `people-state`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#people-the-site-already-knows)), and spec 43's `relp-erase`, which runs the `cic-contacts` eraser.
+- It uses the test site's helper routes `people-reset`, `people-seed`, `people-run`, `people-state`, `people-race`, `people-hold` and `people-rev`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#people-the-site-already-knows)), and spec 43's `relp-erase`, which runs the `cic-contacts` eraser.
 - `student3@illinois.edu` is a student account that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes.
 - The list on the page is [`relationships-people.js`](/codebase/careers-industry-core/assets/relationships-people-js/), opened by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/); its styles are in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/). The accessibility checks load axe-core, as spec 43 does.
 
@@ -30,6 +30,8 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 It loads Node's `crypto` and <Term k="playwright">Playwright</Term>'s `test` and `expect`, sets the file to run in order, and keeps `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Permissions), the two Organization names (`E2E People Acme` and `E2E People Beta`) and the emails it uses. It loads `login` and `restNonce` from the helpers. It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`personKey`](#fn-personKey), [`state`](#fn-state) and [`run`](#fn-run), and keeps `seed` (what `people-seed` made) and `ev` (the Expo's event key) for the later tests.
 
 Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (axe-core's script, read from `node_modules`), the people and Contacts those tests seed (Dana, Later and Bold, whose name is `<b>E2E People Bold</b>`, with their emails and their Contacts' emails), defines [`apDate`](#fn-apDate), [`openToLink`](#fn-openToLink), [`targetsOk`](#fn-targetsOk) and [`axeOk`](#fn-axeOk), and keeps `list`, what that seed made.
+
+Before the Review Focus tests it defines [`stateOf`](#fn-stateOf) and [`seedOver`](#fn-seedOver). Before the tests of the screens it keeps `EXPO_SCREEN` and `REV_SCREEN`, the addresses of an Expo's and a Review Event's screen.
 
 - **Before the tests**, `people-reset` deletes the Expos, Organizations, Contacts and touchpoints named "E2E People …" or made for them, and their rows in `cic_people_held` and `cic_people_done`.
 - **After them**, `people-reset` again, then `task-reset`, which takes Manage relationships from `admin`.
@@ -84,9 +86,19 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 
 **On a phone Compare shows one block per suggestion: no sideways scroll at 320 px and no field label broken.** With the same two rows, at 320 by 800 pixels, Compare opens on the first row. The table is hidden, and there are six blocks: the person's, headed "Reviewer · E2E People Acme", then one per suggestion. Dana Lee's block is headed "E2E People Dana Lee, e2epeopledana@example.com" in its text, and lists Name, Email, Works at and Job title, with "E2E People Acme (same)". The page is no wider than 320 pixels. Each field label's text makes one box on screen, not fragments, and doesn't overflow its cell. The targets and axe are checked.
 
+**A Link or an Erasure between two events of one run is not undone by the next event.** The daily run does every event in one request. [`seedOne`](#fn-seedOne) makes two Expos that ended yesterday, each with a Reviewer held (a Contact's email with dots and a `+tag`) and a Reviewer who gets a new Contact. `people-race` runs the first Expo, then writes the option rows straight to the database, as staff's Link or an Erasure in another request would: the first Expo's held row taken away, and a done key added. Then it runs the second Expo in the same request. Afterwards the second Expo's person is held and its new Contact's key is done, so it wrote both rows; and the row taken away is still gone, and the added done key is still there. Without [`cic_people_lock`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_lock) forgetting WordPress's copy of the rows, the second run writes back what it read for the first.
+
+**One email as a Representative and a Reviewer at one Expo is one person: one Contact, one touchpoint naming both roles.** [`seedOver`](#fn-seedOver) makes an Expo with one Representative at Acme and an approved Reviewer with the same email in capitals. The run makes 1 Contact and links and holds nobody. That email has a Contact, the only person key done is its one, and there is exactly one person touchpoint: its source, about the Contact only, `career_fair`, "Representative and Reviewer at E2E People Expo …".
+
+**An Administrator's email among the Representatives or the Panelists gets no Contact, no row and no touchpoint.** Two Expos: one with `admin@example.com` as a Representative (and a Contact with the name "Admin Example", so they would be held if nothing stopped them), one with it as a Panelist. Each run counts 1 skipped and nothing linked, made or held. The Contact for that email, if any, is the one there was before, and neither Expo has a held row, a done key or a touchpoint for it.
+
+**A Contact connected to an account: neither the run nor Link writes a locked field or one already filled.** `people-seed` with `connect` makes the Contact "E2E People Account", at Beta, connected to a new alum account with its email, no job title and no Organization; a second Contact makes the Organization Acme. Two Reviewers typed "E2E People Acme" and a job title: one with the account's email, one with the same email apart from dots and a `+tag`. Before the run the Contact has an account, an empty job title (locked) and Beta (filled). The run links the first and holds the second, and the Contact still has no job title and Beta. Staff Link the second Reviewer to the same Contact through `POST rel/people/{key}`: still no job title, still Beta, and its name unchanged. The job title is locked twice, in [`cic_people_fill`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_fill) and in [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save), so the test fails only when both checks are gone.
+
 **An Expo screen says what will happen until the Expo is over, with no button.** `people-seed` makes an Expo not yet over. With the permission given, its screen has the heading "People who took part" (level 3) and "Once this event is over, the people who took part are linked to Contacts and logged as touchpoints.", and no "Log who took part now" button.
 
 **An over Expo screen counts who is left to link, links to To link, and Log who took part now runs and says so.** An Expo that ended yesterday with one Reviewer whose email is near a Contact's, not yet run. Its screen says "Everyone who took part is linked." and has no link. "Log who took part now" brings the green notice "Logged who took part: 0 linked, 0 new Contacts, 1 to link." and the page address ends `#people-h`; the section now says "1 person to link." with "Link them on the Relationships page", whose address ends `&tab=contacts&seg=tolink`.
+
+**Log who took part now while someone else holds the rows says so as an error, not as counts, and runs nothing.** An Expo that ended yesterday with one near-match Reviewer. With the permission given, `people-hold` holds the people lock for 14 seconds; the test waits until `people-hold` says it is held. "Log who took part now" waits the run's 10 seconds for the lock, then brings the error notice "Someone else is linking people right now. Try again in a moment." and no green notice, and the address ends `#people-h`. The held and done rows are as they were.
 
 **Without Manage relationships neither screen has the section, and a valid form post is refused with nothing changed.** An Expo that ended yesterday with a near-match Reviewer and a Contact. With the permission given, the test reads the form's real nonce from the Expo's screen, then `task-reset` takes the permission away. The Expo's screen and a Review Event's (`people-rev`) have no "People who took part" heading. A post to `admin-post.php` with action `cic_people_run` and that nonce answers 403 "You need Manage relationships for this.", and the held and done rows are as they were.
 
@@ -294,6 +306,74 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 **If you changed this.** Leaving out a tag would let that level's problems through.
 
 **Related.** Spec 43 runs axe on the page in the same way, with the WCAG 2 tags only.
+</Function>
+
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="seedOne" hash="8089075008">
+<Summary>Makes one Expo for the test of two events in one request: a Reviewer to hold, with a Contact near them, and a Reviewer who gets a new Contact.</Summary>
+
+**When it runs.** Twice, in the test of a Link or an Erasure between two events of one run.
+
+**What goes in / what comes out.** `held`, the name and email of the Reviewer to hold; `contact`, the near Contact's email; `made`, the name and email of the other Reviewer. It hands back the Expo's ID.
+
+<Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="seedOne">
+  <Step lines="1-4">The name. `people-seed` with the two Reviewers (no organization or job title), one Contact named after the held Reviewer with "Contact" added, and `over`, so the Expo ended yesterday.</Step>
+  <Step lines="5-6">Expects a good answer, and hands back the Expo's ID.</Step>
+  <Step lines="7">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A second Expo whose run writes only one of the two rows would leave half of the test guarding nothing: the test also checks the second Expo held one person and made one Contact.
+
+**Related.** Uses the `people-seed` helper route.
+</Function>
+
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="stateOf" hash="5cb8f24f45">
+<Summary>Reads what the run left for the test's Expos, like [`state`](#fn-state), with the emails given.</Summary>
+
+**When it runs.** The three Review Focus tests call it.
+
+**What goes in / what comes out.** `request`, and `emails`, the emails whose Contact to look up. It hands back `people-state`'s answer.
+
+<Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="stateOf">
+  <Step lines="1-2">The name. `GET people-state` with the emails joined and encoded.</Step>
+  <Step lines="3-5">Expects a good answer, and hands back its JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** An email left off would read as having no Contact.
+
+**Related.** Uses the `people-state` helper route.
+</Function>
+
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="seedOver" hash="0144832577">
+<Summary>Makes an Expo that ended yesterday with only the people and Contacts given.</Summary>
+
+**When it runs.** The three Review Focus tests call it.
+
+**What goes in / what comes out.** `request`, and `data`: any of `reps`, `panelists`, `reviewers` and `contacts`, empty when left out. It hands back `people-seed`'s answer: `expo`, `review`, `orgs` and `contacts`.
+
+<Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="seedOver">
+  <Step lines="1-2">The name. `people-seed` with empty lists and `over`, then what was given on top.</Step>
+  <Step lines="3-5">Expects a good answer, and hands back its JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** A test that needs an Expo not yet over would have to call `people-seed` itself, as the screen tests do.
+
+**Related.** Uses the `people-seed` helper route.
+</Function>
+
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="contact" hash="d0fbb14654">
+<Summary>Reads the connected Contact as it is stored now.</Summary>
+
+**When it runs.** In the test of a Contact connected to an account: before the run, after it, and after Link.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the test helper route `contact`'s answer for that Contact: what [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get) reads, with `user`, `title`, `org` and `name`.
+
+<Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="contact">
+  <Step lines="1">`GET contact` with the Contact's ID, and its JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The test would compare the Contact with something other than what is stored.
+
+**Related.** Uses the `contact` helper route.
 </Function>
 
 <Function file="tests/e2e/specs/47-people-known.spec.js" name="post" hash="a22ce0d3f2">

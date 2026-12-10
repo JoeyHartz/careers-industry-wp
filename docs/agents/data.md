@@ -5551,6 +5551,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/editor.js#onMsg`
 
+### `the object cache: options cic_people_held and cic_people_done, and notoptions`
+
+- Written by: `careers-industry-core/inc/relationships/people.php#cic_people_lock`
+
 ### `the page selection`
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.selectText`
