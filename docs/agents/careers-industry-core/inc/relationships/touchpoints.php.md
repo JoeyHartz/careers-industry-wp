@@ -129,6 +129,7 @@ Logs a touchpoint: saves it as a published post with its day, kind and what it i
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_log_tp`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
 - Writes:
   - post `ci_touchpoint`: published, the summary as content, `$by` as author
@@ -203,6 +204,7 @@ An Organization's or Contact's name for a row, or "a deleted Organization" or "a
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_row`

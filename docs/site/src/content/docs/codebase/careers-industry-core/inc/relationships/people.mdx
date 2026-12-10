@@ -16,13 +16,14 @@ After a [Review Event](/domain-words/#review-event) or an [Expo](/domain-words/#
 
 The rest of the file is the run. For each person it finds their [Contact](/domain-words/#contact): the one connected to their account, else the one with their email. It fills that Contact's empty job title and Organization, and logs one [Touchpoint](/domain-words/#touchpoint) about it. When no Contact has their email but some are close (a near match), the person is held for staff to link on the Relationships page, with up to five suggestions. When none is close, the run makes a new Contact. Each [Organization](/domain-words/#organization) that took part (each [Exhibitor](/domain-words/#exhibitor), and each linked person's Organization) gets one touchpoint of its own for the event. Students, Administrators and people already linked get nothing.
 
-The run happens once a day for events that ended in the last 30 days, and when staff press a button on an Expo or Review Event screen (a later part of the program adds the button and the Relationships page's "To link" list). It writes Contacts, touchpoints and two <Term k="option">options</Term>, and prints nothing: everything it writes is staff-only.
+The run happens once a day for events that ended in the last 30 days, and when staff press "Log who took part now" on an Expo or Review Event screen. People held for staff to link are listed under "To link" on the Relationships page. It writes Contacts, touchpoints and two <Term k="option">options</Term>, and prints nothing: everything it writes is staff-only.
 
 Presenters on the Expo's Program Items are never included. That is a ruling of the plan for this part of the program (ruling 8), not something the data decides: a presenter can be a partner or an alum.
 
 ## Where it fits
 
 - The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads it with the other relationships files, right after [`plan-follow.php`](/codebase/careers-industry-core/inc/relationships/plan-follow/) and before `csv.php`.
+- The "To link" list and its buttons are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/) (the routes `GET rel/people` and `POST rel/people/{key}`) and [`relationships-people.js`](/codebase/careers-industry-core/assets/relationships-people-js/); the button on the Expo and Review Event screens is in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/).
 - The Review Event readers use the Reviews code: [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) for the <Term k="table">table</Term> names, [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing) for whether a Review Event has ended, [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled) and [`cic_rev_is_expo_uid`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_is_expo_uid) to tell an Expo's Review Event (uid `expo-{id}`) from a Portfolio Reviews Event's (uid `event-{id}`).
 - The Expo reader uses the Expo code: [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over), [`cic_expo_all`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_all) and [`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review). [`cic_expo_people`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_people) in `expo/day.php` reads a wider list for the Expo's own emails; this file follows its rule for whose email counts.
 - An event's day is written in the Events' <Term k="time-zone">time zone</Term>, `cic_ev_tz()`.
@@ -75,7 +76,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 
 ## Functions
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_event_key" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_event_key" hash="a69dced2a4">
 <Summary>Makes an event's key: `rev-` and the Review Event's ID, or `expo-` and the Expo's ID.</Summary>
 
 **When it runs.** [`cic_people_of_review`](#fn-cic_people_of_review) and [`cic_people_of_expo`](#fn-cic_people_of_expo) call it.
@@ -93,7 +94,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Called by [`cic_people_of_review`](#fn-cic_people_of_review), [`cic_people_of_expo`](#fn-cic_people_of_expo) and [`cic_people_run`](#fn-cic_people_run).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_key" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_key" hash="0b1047364c">
 <Summary>Makes a person's key at one event: the event key, a dash, and the first 12 characters of a hash of their email.</Summary>
 
 **When it runs.** [`cic_people_put`](#fn-cic_people_put) calls it for each person it adds.
@@ -111,7 +112,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Called by [`cic_people_put`](#fn-cic_people_put).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_why" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_why" hash="788f0fa48f">
 <Summary>Says why a Contact might be the same person, best reason first, or nothing when there is no reason.</Summary>
 
 **When it runs.** [`cic_people_sugg`](#fn-cic_people_sugg) calls it for each near Contact, to keep and order the suggestions for a person staff are asked to link.
@@ -133,7 +134,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** It follows [`cic_contact_is_near`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_is_near), with one difference: a first part that matches with a different part after the `@` is only a reason here when the two emails are also two edits apart.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_summary" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_summary" hash="faa4f12dfc">
 <Summary>Writes the summary of a person's touchpoint: their roles, then "at" and the event's title.</Summary>
 
 **When it runs.** [`cic_people_finish`](#fn-cic_people_finish) writes it into each person's touchpoint.
@@ -151,7 +152,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Reads `CIC_PEOPLE_ROLES`. Called by [`cic_people_finish`](#fn-cic_people_finish).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_org_summary" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_org_summary" hash="264306559f">
 <Summary>Writes the summary of an Organization's touchpoint for an event: "Exhibitor at" the Expo, or "Took part in" the event.</Summary>
 
 **When it runs.** [`cic_people_org_tp`](#fn-cic_people_org_tp) writes it into each Organization's touchpoint.
@@ -169,7 +170,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Called by [`cic_people_org_tp`](#fn-cic_people_org_tp).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_in_window" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_in_window" hash="716ce3f1c1">
 <Summary>Says whether an event is one the daily run looks at: it has ended, no more than 30 days ago.</Summary>
 
 **When it runs.** [`cic_people_tick`](#fn-cic_people_tick), the daily run, asks it about each event that is over.
@@ -187,7 +188,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Reads `CIC_PEOPLE_DAYS`. Called by [`cic_people_tick`](#fn-cic_people_tick).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_put" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_put" hash="c0dceed42b">
 <Summary>Adds one row a reader found to its list of people: a new person, or one more role for someone already in it.</Summary>
 
 **When it runs.** [`cic_people_reviewers`](#fn-cic_people_reviewers) and [`cic_people_of_expo`](#fn-cic_people_of_expo) call it for each row they read.
@@ -209,7 +210,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_key`](#fn-cic_people_key).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_reviewers" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_reviewers" hash="1efd50e20f">
 <Summary>Adds a Review Event's approved Reviewers to a list of people.</Summary>
 
 **When it runs.** [`cic_people_of_review`](#fn-cic_people_of_review) and [`cic_people_of_expo`](#fn-cic_people_of_expo) call it.
@@ -228,7 +229,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_put`](#fn-cic_people_put).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_of_review" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_of_review" hash="c84ccf409e">
 <Summary>Lists who took part in a Portfolio Reviews Event's Review Event: its approved Reviewers, once it has ended.</Summary>
 
 **When it runs.** [`cic_people_run`](#fn-cic_people_run) calls it for a Review Event it has checked is over at its own moment.
@@ -246,7 +247,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_event_key`](#fn-cic_people_event_key), [`cic_people_reviewers`](#fn-cic_people_reviewers), [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing) and [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_of_expo" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_of_expo" hash="540248c90e">
 <Summary>Lists who took part in an Expo once it is over: Representatives of confirmed Table Registrations, Panelists and moderators who accepted, and the approved Reviewers of its Review Event. Never presenters.</Summary>
 
 **When it runs.** [`cic_people_run`](#fn-cic_people_run) calls it for an Expo it has checked is over at its own moment.
@@ -269,7 +270,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_event_key`](#fn-cic_people_event_key), [`cic_people_put`](#fn-cic_people_put), [`cic_people_reviewers`](#fn-cic_people_reviewers), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over), [`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review) and [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_events" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_events" hash="b279b10d8c">
 <Summary>Lists the events that are over at a given moment and not cancelled: Portfolio Reviews Events' Review Events and Expos, the latest end first.</Summary>
 
 **When it runs.** [`cic_people_tick`](#fn-cic_people_tick), the daily run, calls it.
@@ -291,7 +292,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_expo_all`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_all). Called by [`cic_people_tick`](#fn-cic_people_tick).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_contacts" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_contacts" hash="d4a7099d00">
 <Summary>Lists every Contact not in the Trash with its name and email, read once per request, for the near-match rule.</Summary>
 
 **When it runs.** [`cic_people_sugg`](#fn-cic_people_sugg) calls it for each person with no Contact of their own.
@@ -300,7 +301,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 
 <Walkthrough file="careers-industry-core/inc/relationships/people.php" name="cic_people_contacts">
   <Step lines="1-2">The name, and `$wpdb`, WordPress's connection to the <Term k="database">database</Term>.</Step>
-  <Step lines="3">Only the first time in this request: after that the list is kept in a <Term k="global">global</Term> `cic_people_memo`, so an Expo with two hundred people reads the Contacts once, not two hundred times.</Step>
+  <Step lines="3">Only the first time in this request: after that the list is kept in a PHP global variable, `$GLOBALS['cic_people_memo']`, so an Expo with two hundred people reads the Contacts once, not two hundred times.</Step>
   <Step lines="4-11">One query for every Contact that isn't in the Trash or an unsaved draft, with the `cic_contact_email` post meta beside it (`''` when it has none). Each row becomes `id`, `name` and `email`.</Step>
   <Step lines="12-14">Hands the kept list back.</Step>
 </Walkthrough>
@@ -310,7 +311,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Called by [`cic_people_sugg`](#fn-cic_people_sugg).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_sugg" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_sugg" hash="748e33241a">
 <Summary>Finds the Contacts a person might be: up to five, each with its reason, best first.</Summary>
 
 **When it runs.** [`cic_people_resolve`](#fn-cic_people_resolve) calls it when no Contact has the person's account or email.
@@ -331,7 +332,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_contacts`](#fn-cic_people_contacts), [`cic_people_why`](#fn-cic_people_why) and [`cic_contact_is_near`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_is_near).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_values" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_values" hash="a811f3fb4b">
 <Summary>Works out the job title and Organization a person's Contact is given. It never makes an Organization.</Summary>
 
 **When it runs.** [`cic_people_fill`](#fn-cic_people_fill) and [`cic_people_create_contact`](#fn-cic_people_create_contact) call it.
@@ -351,7 +352,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is), [`cic_orgs_all`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all) and [`cic_imp_name_key`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_name_key).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_fill" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_fill" hash="504e76dfaa">
 <Summary>Fills an existing Contact's empty job title and Organization from what the person gave. Nothing is overwritten.</Summary>
 
 **When it runs.** [`cic_people_resolve`](#fn-cic_people_resolve) calls it for a person whose Contact was found, and [`cic_people_link`](#fn-cic_people_link) when staff link one.
@@ -371,7 +372,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_values`](#fn-cic_people_values), [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get), [`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked) and [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_create_contact" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_create_contact" hash="f49b1a9135">
 <Summary>Makes a new Contact for a person: their name, email, job title and Organization.</Summary>
 
 **When it runs.** [`cic_people_resolve`](#fn-cic_people_resolve) calls it when no Contact is the person or close to them, and [`cic_people_create`](#fn-cic_people_create) when staff choose "Create a new Contact".
@@ -390,7 +391,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_values`](#fn-cic_people_values) and [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_sources" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_sources" hash="974c49aea6">
 <Summary>Reads, once a request, every touchpoint source one event already has, so the run looks each up without a query.</Summary>
 
 **When it runs.** [`cic_people_log_tp`](#fn-cic_people_log_tp) calls it before each touchpoint.
@@ -409,7 +410,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Called by [`cic_people_log_tp`](#fn-cic_people_log_tp).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_log_tp" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_log_tp" hash="5c02906533">
 <Summary>Logs one touchpoint from a source, by the site, unless a touchpoint already carries that source.</Summary>
 
 **When it runs.** [`cic_people_finish`](#fn-cic_people_finish) calls it for a person, and [`cic_people_org_tp`](#fn-cic_people_org_tp) for an Organization.
@@ -428,7 +429,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_sources`](#fn-cic_people_sources) and [`cic_tp_add`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_add). Called by [`cic_people_finish`](#fn-cic_people_finish) and [`cic_people_org_tp`](#fn-cic_people_org_tp).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_finish" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_finish" hash="e5cf420fb7">
 <Summary>Logs a person's touchpoint about their Contact, then marks their key done and takes them off the "To link" rows.</Summary>
 
 **When it runs.** [`cic_people_resolve`](#fn-cic_people_resolve) calls it for a person it linked or made a Contact for; [`cic_people_link`](#fn-cic_people_link) and [`cic_people_create`](#fn-cic_people_create) for staff's choices.
@@ -449,7 +450,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_log_tp`](#fn-cic_people_log_tp) and [`cic_people_summary`](#fn-cic_people_summary).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_exhibitors" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_exhibitors" hash="783b452100">
 <Summary>Lists an Expo's Exhibitors: the Organizations of its confirmed Table Registrations.</Summary>
 
 **When it runs.** [`cic_people_run`](#fn-cic_people_run) calls it for an Expo, and [`cic_people_after`](#fn-cic_people_after) when staff link someone from one.
@@ -466,7 +467,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_org_tp" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_org_tp" hash="143b3512e0">
 <Summary>Logs an Organization's one touchpoint for an event, about the Organization alone, once ever.</Summary>
 
 **When it runs.** [`cic_people_run`](#fn-cic_people_run) calls it for each Organization that took part, and [`cic_people_after`](#fn-cic_people_after) after staff link someone.
@@ -485,7 +486,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_log_tp`](#fn-cic_people_log_tp), [`cic_people_org_summary`](#fn-cic_people_org_summary) and [`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_resolve" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_resolve" hash="00106b0af8">
 <Summary>Decides what happens to one person who took part, and does it: skipped, linked to their Contact, held for staff to link, or given a new Contact.</Summary>
 
 **When it runs.** [`cic_people_run`](#fn-cic_people_run) calls it for each person at the event.
@@ -507,10 +508,10 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_fill`](#fn-cic_people_fill), [`cic_people_finish`](#fn-cic_people_finish), [`cic_people_sugg`](#fn-cic_people_sugg), [`cic_people_create_contact`](#fn-cic_people_create_contact), [`cic_contact_is_student_user`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_is_student_user), [`cic_contact_for_user`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_for_user) and [`cic_contact_by_email`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_by_email).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_run" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_run" hash="df3f435d4f">
 <Summary>Runs one event: everyone who took part is linked, given a Contact or held, and each Organization that took part gets its touchpoint.</Summary>
 
-**When it runs.** [`cic_people_tick`](#fn-cic_people_tick), the daily run, calls it for each event over in the last 30 days. A later part of the program adds the "Log who took part now" button on the Expo and Review Event screens, which calls it for one event of any age. The `people-run` test helper route calls it too.
+**When it runs.** [`cic_people_tick`](#fn-cic_people_tick), the daily run, calls it for each event over in the last 30 days. The "Log who took part now" button on the Expo and Review Event screens ([`cic_people_run_post`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_run_post)) calls it for one event of any age. The `people-run` test helper route calls it too.
 
 **What goes in / what comes out.** `$kind`, `expo` or `rev`; `$id`, the Expo's or Review Event's ID; `$now`, the moment to judge by (0 means now). It hands back the counts: `linked`, `created`, `held`, `skipped` (students, Administrators, people already linked, and Contacts that couldn't be made) and `orgs`, the Organizations whose touchpoint for the event this run wrote or found logged (by an earlier run too, even one staff deleted since).
 
@@ -536,7 +537,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_of_expo`](#fn-cic_people_of_expo), [`cic_people_of_review`](#fn-cic_people_of_review), [`cic_people_exhibitors`](#fn-cic_people_exhibitors), [`cic_people_event_key`](#fn-cic_people_event_key), [`cic_people_resolve`](#fn-cic_people_resolve), [`cic_people_org_tp`](#fn-cic_people_org_tp), [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event), [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing), [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_people_tick`](#fn-cic_people_tick).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_tick" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_tick" hash="ebb1baacef">
 <Summary>The daily run: every event that ended in the last 30 days goes through the run.</Summary>
 
 **When it runs.** The `cic_acct_daily` closure in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/) calls it once a day, after the plan steps tick and before the staff task emails. The `people-run` test helper route calls it with `tick`.
@@ -556,7 +557,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_events`](#fn-cic_people_events), [`cic_people_in_window`](#fn-cic_people_in_window), [`cic_people_run`](#fn-cic_people_run) and [`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_answer" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_answer" hash="996f9bae49">
 <Summary>Writes the answer to a staff action on a "To link" row: what was done, the Contact, its name and how many are left to link.</Summary>
 
 **When it runs.** [`cic_people_link`](#fn-cic_people_link) and [`cic_people_create`](#fn-cic_people_create) call it once they are done.
@@ -567,12 +568,12 @@ Each reader hands back people keyed by their person key. Each person has the sam
   <Step lines="1-8">The name. The four values; `toLink` is [`cic_people_held_count`](#fn-cic_people_held_count) across every event.</Step>
 </Walkthrough>
 
-**If you changed this.** The Relationships page's row status and count, added by a later part of the program, read these names.
+**If you changed this.** The "To link" list on the Relationships page reads these names: its row status and its count.
 
 **Related.** Calls [`cic_people_held_count`](#fn-cic_people_held_count) and [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_busy" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_busy" hash="59c1776cb4">
 <Summary>The refusal when another run or staff action is writing the "To link" rows.</Summary>
 
 **When it runs.** [`cic_people_link`](#fn-cic_people_link), [`cic_people_create`](#fn-cic_people_create) and [`cic_people_later`](#fn-cic_people_later) hand it back when the lock stays busy for 10 seconds.
@@ -588,10 +589,10 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** None.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_link" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_link" hash="3040678869">
 <Summary>Links a held person to the Contact staff chose from the row's suggestions, and logs their touchpoint.</Summary>
 
-**When it runs.** Nothing calls it yet: a later part of the program adds the Relationships page's "Link to" buttons and the route `POST rel/people/{key}` with `action` `link`, which call it.
+**When it runs.** The route `POST rel/people/{key}` with `action` `link` ([`cic_rel_rest_people_act`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_people_act)) calls it, for the "Link to" buttons on the Relationships page.
 
 **What goes in / what comes out.** `$key`, the person key; `$contact_id`, the chosen Contact; `$by`, the staff member, kept for the route (the touchpoints are by the site, 0, like the run's). It hands back [`cic_people_answer`](#fn-cic_people_answer)'s `linked` answer, or a `WP_Error`: `cic_rel_missing` (404) for a key that isn't held, 400 under `fields.contact` for a Contact that isn't one of the row's suggestions, the busy refusal, or `cic_rel_people` (500) when the touchpoint couldn't be written.
 
@@ -608,10 +609,10 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_fill`](#fn-cic_people_fill), [`cic_people_finish`](#fn-cic_people_finish), [`cic_people_after`](#fn-cic_people_after), [`cic_people_answer`](#fn-cic_people_answer), [`cic_people_busy`](#fn-cic_people_busy), [`cic_people_unlogged`](#fn-cic_people_unlogged), [`cic_rel_missing`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing) and `cic_bad`.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_create" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_create" hash="ed8bb121d9">
 <Summary>Makes a new Contact for a held person, whatever the suggestions, and logs their touchpoint.</Summary>
 
-**When it runs.** Nothing calls it yet: a later part of the program adds the "Create a new Contact" button and the route with `action` `create`.
+**When it runs.** The route `POST rel/people/{key}` with `action` `create` ([`cic_rel_rest_people_act`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_people_act)) calls it, for the "Create a new Contact" button.
 
 **What goes in / what comes out.** `$key` and `$by`, the staff member, kept for the route (the touchpoints are by the site, 0). It hands back [`cic_people_answer`](#fn-cic_people_answer)'s `created` answer, or a `WP_Error`: `cic_rel_missing` (404), the save's own refusal (such as an email another Contact has), the busy refusal, or `cic_rel_people` (500).
 
@@ -627,7 +628,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_create_contact`](#fn-cic_people_create_contact), [`cic_people_finish`](#fn-cic_people_finish), [`cic_people_after`](#fn-cic_people_after), [`cic_people_answer`](#fn-cic_people_answer), [`cic_people_busy`](#fn-cic_people_busy), [`cic_people_unlogged`](#fn-cic_people_unlogged) and [`cic_rel_missing`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_after" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_after" hash="c7c5ddd4ed">
 <Summary>After staff link or create, gives the Contact's current Organization the event's touchpoint.</Summary>
 
 **When it runs.** [`cic_people_link`](#fn-cic_people_link) and [`cic_people_create`](#fn-cic_people_create) call it once the person's touchpoint is written.
@@ -645,7 +646,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_exhibitors`](#fn-cic_people_exhibitors), [`cic_people_org_tp`](#fn-cic_people_org_tp) and [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_unlogged" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_unlogged" hash="69edad464f">
 <Summary>The refusal when a person's touchpoint couldn't be written: nothing is marked, and the row stays.</Summary>
 
 **When it runs.** [`cic_people_link`](#fn-cic_people_link) and [`cic_people_create`](#fn-cic_people_create) hand it back when [`cic_people_finish`](#fn-cic_people_finish) says false.
@@ -661,10 +662,10 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** None.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_later" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_later" hash="04335d6f97">
 <Summary>Not now: takes a person off the "To link" rows and changes nothing else. The next run that covers the event holds them again.</Summary>
 
-**When it runs.** Nothing calls it yet: a later part of the program adds the "Not now" button and the route with `action` `later`.
+**When it runs.** The route `POST rel/people/{key}` with `action` `later` ([`cic_rel_rest_people_act`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_people_act)) calls it, for the "Not now" button.
 
 **What goes in / what comes out.** `$key`. It hands back true, or `cic_rel_missing` (404) for a key that isn't held, or the busy refusal.
 
@@ -680,10 +681,10 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_people_busy`](#fn-cic_people_busy) and [`cic_rel_missing`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_held_rows" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_held_rows" hash="015ccb9335">
 <Summary>Lists the people held to link, each with the suggestions that are still Contacts.</Summary>
 
-**When it runs.** Nothing calls it yet: a later part of the program's route `GET rel/people` reads it for the Relationships page.
+**When it runs.** The route `GET rel/people` ([`cic_rel_rest_people`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_people)) reads it for the "To link" list.
 
 **What goes in / what comes out.** Nothing goes in. It hands back the rows by person key: the person's fields, `sugg` and `held`.
 
@@ -697,10 +698,10 @@ Each reader hands back people keyed by their person key. Each person has the sam
 **Related.** Calls [`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_held_count" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_held_count" hash="ed7f55a144">
 <Summary>Counts the people held to link: all of them, or one event's.</Summary>
 
-**When it runs.** [`cic_people_answer`](#fn-cic_people_answer) calls it; later parts of the program show it on the Relationships page and the event screens.
+**When it runs.** [`cic_people_answer`](#fn-cic_people_answer) calls it, as does `cic_rel_index_data` for the "To link" count on the Relationships page, and the section on the Expo and Review Event screens ([`cic_people_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_section)) for one event's count.
 
 **What goes in / what comes out.** `$event_key`, an event key, or `''` for every event. It hands back the count.
 
@@ -710,10 +711,10 @@ Each reader hands back people keyed by their person key. Each person has the sam
 
 **If you changed this.** The "To link" counts would be wrong.
 
-**Related.** Called by [`cic_people_answer`](#fn-cic_people_answer).
+**Related.** Called by [`cic_people_answer`](#fn-cic_people_answer), [`cic_people_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_section) and `cic_rel_index_data`.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_erase" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_erase" hash="22d9f268ec">
 <Summary>Privacy: removes an email's "To link" rows and its done keys.</Summary>
 
 **When it runs.** The `cic-contacts` eraser in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/) calls it for an Erasure, with the request's email and, when it differs, the account's.

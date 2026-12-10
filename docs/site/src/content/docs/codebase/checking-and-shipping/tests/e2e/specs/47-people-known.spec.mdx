@@ -96,7 +96,7 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 
 ## Functions
 
-<Function file="tests/e2e/specs/47-people-known.spec.js" name="givePermission" hash="0000000000">
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="givePermission" hash="1a504267bd">
 <Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 45 does.</Summary>
 
 **When it runs.** The tests of the staff routes call it after `admin` signs in.
@@ -117,7 +117,7 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 **Related.** The same function is in [`46-event-plans.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/46-event-plansspec/#fn-givePermission).
 </Function>
 
-<Function file="tests/e2e/specs/47-people-known.spec.js" name="rel" hash="0000000000">
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="rel" hash="cbfb13659d">
 <Summary>Calls a `ci/v1/rel/` route as whoever the page is signed in as, and hands back the response.</Summary>
 
 **When it runs.** The tests of the staff routes call it for every request.
@@ -135,7 +135,7 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 **Related.** The same function is in [`46-event-plans.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/46-event-plansspec/#fn-rel).
 </Function>
 
-<Function file="tests/e2e/specs/47-people-known.spec.js" name="personKey" hash="0000000000">
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="personKey" hash="5b0357b2a2">
 <Summary>Works out a person's key at an event, as the plugin's `cic_people_key` does.</Summary>
 
 **When it runs.** The tests call it to find a person's row, done key or touchpoint source.
@@ -151,7 +151,7 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 **Related.** Mirrors [`cic_people_key`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_key).
 </Function>
 
-<Function file="tests/e2e/specs/47-people-known.spec.js" name="state" hash="0000000000">
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="state" hash="790f6881cd">
 <Summary>Reads what the run left for the test's Expos: held rows, done keys, touchpoints, and which Contact has each test email.</Summary>
 
 **When it runs.** Each test calls it after a run or an Erasure.
@@ -168,7 +168,7 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 **Related.** Uses the `people-state` helper route.
 </Function>
 
-<Function file="tests/e2e/specs/47-people-known.spec.js" name="run" hash="0000000000">
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="run" hash="f901c9bb12">
 <Summary>Runs the people run through the helper route and hands back its counts.</Summary>
 
 **When it runs.** The first three tests call it.
@@ -185,7 +185,7 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 **Related.** Uses the `people-run` helper route, which calls [`cic_people_run`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_run).
 </Function>
 
-<Function file="tests/e2e/specs/47-people-known.spec.js" name="apDate" hash="0000000000">
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="apDate" hash="17cde58b48">
 <Summary>Writes a date the way the page's `relDate` does, such as "Dec. 9, 2026", so the test can find it under the event's heading.</Summary>
 
 **When it runs.** The first test of the page calls it with the held person's day.
@@ -203,7 +203,7 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 **Related.** Mirrors [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate).
 </Function>
 
-<Function file="tests/e2e/specs/47-people-known.spec.js" name="openToLink" hash="0000000000">
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="openToLink" hash="2447177ef1">
 <Summary>Opens Relationships › Contacts › To link from the address and waits for its count line.</Summary>
 
 **When it runs.** The tests of the page after the first.
@@ -221,7 +221,7 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 **Related.** Relies on the start of [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/), which reads `seg` from the address.
 </Function>
 
-<Function file="tests/e2e/specs/47-people-known.spec.js" name="seedTwice" hash="0000000000">
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="seedTwice" hash="582c24d418">
 <Summary>Holds one Reviewer, Dana, at two Expos that ended yesterday, each time with five suggested Contacts, the most the run keeps.</Summary>
 
 **When it runs.** The test of the buttons' names, which the phone Compare test after it relies on.
@@ -242,7 +242,7 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 **Related.** Uses [`run`](#fn-run); cic_people_sugg() in [`people.php`](/codebase/careers-industry-core/inc/relationships/people/) keeps at most five suggestions.
 </Function>
 
-<Function file="tests/e2e/specs/47-people-known.spec.js" name="buttonNames" hash="0000000000">
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="buttonNames" hash="a5e780b841">
 <Summary>Lists the name a screen reader hears for each button and Compare in the list.</Summary>
 
 **When it runs.** The test of the buttons' names.
@@ -258,7 +258,7 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 **Related.** The names come from [`relationships-people.js`](/codebase/careers-industry-core/assets/relationships-people-js/).
 </Function>
 
-<Function file="tests/e2e/specs/47-people-known.spec.js" name="targetsOk" hash="0000000000">
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="targetsOk" hash="5a07fcbbcb">
 <Summary>Checks that every visible button and Compare in the list is at least 24 by 24 pixels, the smallest target WCAG 2.2 allows (2.5.8).</Summary>
 
 **When it runs.** The tests of the page, at desktop and phone widths.
@@ -277,7 +277,7 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 **Related.** The sizes come from [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
 </Function>
 
-<Function file="tests/e2e/specs/47-people-known.spec.js" name="axeOk" hash="0000000000">
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="axeOk" hash="123b612deb">
 <Summary>Runs axe's WCAG 2.0, 2.1 and 2.2 A and AA rules on the list and expects no problem.</Summary>
 
 **When it runs.** The tests of the page, at desktop and phone widths.
@@ -294,4 +294,22 @@ Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (ax
 **If you changed this.** Leaving out a tag would let that level's problems through.
 
 **Related.** Spec 43 runs axe on the page in the same way, with the WCAG 2 tags only.
+</Function>
+
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="post" hash="a22ce0d3f2">
+<Summary>Sends "Log who took part now" for one event with a valid nonce and expects the refusal, and never the notice that people were logged.</Summary>
+
+**When it runs.** In the test of a form post for an event that is not over, is cancelled, is the Expo's own Review Event or is unknown, once for each of those events.
+
+**What goes in / what comes out.** `kind`, `expo` or `rev`, and `id`, the event's ID. It hands back nothing, and fails the test when the answer holds "Logged who took part" or lacks "This event isn’t over yet, so there is nobody to log."
+
+<Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="post">
+  <Step lines="1-2">The name. A form post to `admin-post.php`, as the signed-in staff member, with the action `cic_people_run`, the kind, the ID and the nonce read from the Expo's screen.</Step>
+  <Step lines="3">The answer's page.</Step>
+  <Step lines="4-5">It must not say people were logged, and must say the event isn't over. The kind and ID are in the failure message.</Step>
+</Walkthrough>
+
+**If you changed this.** A refusal worded another way would fail the test until the test says it too.
+
+**Related.** The handler is [`cic_people_run_post`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_run_post).
 </Function>

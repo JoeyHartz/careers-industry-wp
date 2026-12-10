@@ -22,6 +22,13 @@ Makes text safe to put in HTML: `&`, `<`, `>`, `"` and `'` become their entities
   - `careers-industry-core/assets/relationships-panel.js#relTaskForm.field`
   - `careers-industry-core/assets/relationships-panel.js#relTaskForm.input`
   - `careers-industry-core/assets/relationships-panel.js#taskRow`
+  - `careers-industry-core/assets/relationships-people.js#choices`
+  - `careers-industry-core/assets/relationships-people.js#compare`
+  - `careers-industry-core/assets/relationships-people.js#draw`
+  - `careers-industry-core/assets/relationships-people.js#pairs`
+  - `careers-industry-core/assets/relationships-people.js#row`
+  - `careers-industry-core/assets/relationships-people.js#show`
+  - `careers-industry-core/assets/relationships-people.js#suggestion`
   - `careers-industry-core/assets/relationships.js#R.load`
   - `careers-industry-core/assets/relationships.js#contactRow`
   - `careers-industry-core/assets/relationships.js#drawBars`
@@ -91,6 +98,8 @@ Writes a date the way the site's words do: "Dec. 4, 2026", "Sept. 9, 2026", "Jun
   - `careers-industry-core/assets/relationships-panel.js#relFoldSummary`
   - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
   - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
+  - `careers-industry-core/assets/relationships-people.js#draw`
+  - `careers-industry-core/assets/relationships-people.js#labels`
   - `careers-industry-core/assets/relationships.js#relTaskDate`
 - Assumes:
   - Not used by this file's lists: it is shared with the panel's script.
@@ -296,7 +305,7 @@ Builds one option of a select.
 - Id: `careers-industry-core/assets/relationships.js#syncBars`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-syncBars` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Updates the segment and type buttons: each segment's count, which one is pressed, and the greyed look while there is a search.
+Updates the segment and type buttons: each segment's count, which one is pressed, whether the Contacts filters show, and the greyed look while there is a search.
 
 - Calls:
   - `careers-industry-core/assets/relationships.js#filtered`
@@ -313,7 +322,7 @@ Updates the segment and type buttons: each segment's count, which one is pressed
 - Id: `careers-industry-core/assets/relationships.js#render`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-render` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters.
+Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters. The Contacts tab's "To link" segment it hands to `cicRel.people.show()`.
 
 - Runs when:
   - timer `150 ms after the last key in #cic-rel-q`

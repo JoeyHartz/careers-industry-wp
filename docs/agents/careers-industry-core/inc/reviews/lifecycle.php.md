@@ -21,6 +21,9 @@ Works out every "when" about a Review Event at one moment: when booking opens an
 - Calls:
   - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_takes_changes`
 - Called by:
+  - `careers-industry-core/inc/relationships/admin.php#cic_people_rev_section`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_of_review`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_run`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change_plan`
   - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_bookable`
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run`
@@ -150,6 +153,10 @@ Says whether staff cancelled a Review Event.
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_follow`
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_follow_entry`
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_in_use`
+  - `careers-industry-core/inc/relationships/admin.php#cic_people_rev_section`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_of_expo`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_of_review`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_run`
   - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_facts`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`

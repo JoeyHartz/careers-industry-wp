@@ -64,6 +64,7 @@ The near-match rule: whether a Contact and an account might be the same person, 
 - Called by:
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_contact`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_sugg`
 - Assumes:
   - Pure: it reads nothing stored.
   - Equal emails are never near: that is the exact match.
@@ -185,6 +186,7 @@ The fields staff can't change on a Contact: the ones its account supplies.
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box`
   - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_box_save`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_fill`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`

@@ -377,7 +377,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can). Draws with [`cic_rel_box`](#fn-cic_rel_box); the form it adds is saved by [`cic_rel_box_save`](#fn-cic_rel_box_save).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_section" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_section" hash="7e13a71f76">
 <Summary>Draws the People who took part section of an Expo's or a Review Event's screen: what will happen before the event is over, and after it how many people wait under To link, with the button that logs who took part now.</Summary>
 
 **When it runs.** When [`cic_people_expo_section`](#fn-cic_people_expo_section) or [`cic_people_rev_section`](#fn-cic_people_rev_section) draws the screen.
@@ -399,7 +399,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **Related.** Called by [`cic_people_expo_section`](#fn-cic_people_expo_section) and [`cic_people_rev_section`](#fn-cic_people_rev_section).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_expo_section" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_expo_section" hash="f45211ccc4">
 <Summary>The People who took part section of an Expo's screen: nothing for a Cancelled Expo, else [`cic_people_section`](#fn-cic_people_section) with whether the Expo is over.</Summary>
 
 **When it runs.** Called by [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo), right after the Plan section, when this function exists.
@@ -416,7 +416,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **Related.** Draws through [`cic_people_section`](#fn-cic_people_section).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_rev_section" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_rev_section" hash="d12c1ecba4">
 <Summary>The People who took part section of a Review Event's screen: nothing for the Expo's own Review Event or a Cancelled one, else [`cic_people_section`](#fn-cic_people_section) with whether the event is past.</Summary>
 
 **When it runs.** Called by [`cic_rev_admin_event`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_event), right after the Reviewers, when this function exists.
@@ -433,7 +433,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **Related.** Draws through [`cic_people_section`](#fn-cic_people_section).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_run_post" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_run_post" hash="28868c1b5d">
 <Summary>Takes "Log who took part now": runs that one event as the signed-in staff member, says how many were linked, created and held, and goes back to the screen.</Summary>
 
 **When it runs.** On `admin_post_cic_people_run`, when [`cic_people_section`](#fn-cic_people_section)'s form is sent.

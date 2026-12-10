@@ -123,6 +123,7 @@ Says whether an account is a current student's: a Student, or a pending account 
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_resolve`
 - Reads:
   - user-meta `cic_req_role`: for a pending account
 
@@ -138,6 +139,7 @@ Finds the Contact with an email, so no two Contacts share one.
 - Called by:
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_match_account`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_resolve`
 - Reads:
   - post `ci_contact`: any status but `trash` (unless `$trashed`) and `auto-draft`
   - post-meta `cic_contact_email`
@@ -155,6 +157,7 @@ Finds the Contact connected to an account.
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_meta_changed`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_role_set`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_resolve`
 - Reads:
   - post `ci_contact`: any status but `trash` and `auto-draft`
   - post-meta `cic_contact_user`
@@ -188,8 +191,13 @@ Reads everything stored about a Contact, in one place.
   - `careers-industry-core/inc/relationships/import.php#cic_imp_contact_cell`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_plan_contact`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_values`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_after`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_answer`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_fill`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_run`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_about`
 - Reads:
   - post `ci_contact`

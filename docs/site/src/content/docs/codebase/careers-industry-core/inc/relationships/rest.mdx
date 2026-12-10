@@ -194,7 +194,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_index_data" hash="bbccc9e853">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_index_data" hash="553b783171">
 <Summary>Builds the page's two lists, every Organization and every Contact, each with the line search matches against and its count of open tasks, plus every tag and class year and how many people are held to link.</Summary>
 
 **When it runs.** [`cic_rel_rest_index`](#fn-cic_rel_rest_index) calls it for `GET /ci/v1/rel/index`, once each time the page loads.
@@ -815,7 +815,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** [`cic_rel_rest_task_add`](#fn-cic_rel_rest_task_add) adds one task.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_people" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_people" hash="b8b6a419fc">
 <Summary>Answers `GET /ci/v1/rel/people` with the people held to link, grouped by event, each with the Contacts they might be.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
@@ -835,7 +835,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** [`cic_rel_rest_people_act`](#fn-cic_rel_rest_people_act) acts on a row.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_people_act" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_people_act" hash="83a6f4cf6b">
 <Summary>Answers `POST /ci/v1/rel/people/{key}`: links a held person to one of their suggestions, makes a new Contact for them, or sets them aside until the next run.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
@@ -925,7 +925,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="63b596890d">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="22e40d8fec">
 <Summary>Registers the twenty `ci/v1/rel/` routes, each with the one permission check.</Summary>
 
 **When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.

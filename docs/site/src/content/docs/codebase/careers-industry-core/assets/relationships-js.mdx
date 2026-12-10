@@ -279,7 +279,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** [`$`](#fn-$) finds one.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="inSeg" hash="e5badbfc0c">
+<Function file="careers-industry-core/assets/relationships.js" name="inSeg" hash="f49128da00">
 <Summary>Says whether a record is in a segment, such as "Active" or "Alumni".</Summary>
 
 **When it runs.** In [`render`](#fn-render), for the rows of the chosen segment, and in [`syncBars`](#fn-syncBars), for each segment's count.
@@ -420,7 +420,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Inside [`drawBars`](#fn-drawBars).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="syncBars" hash="778b02f962">
+<Function file="careers-industry-core/assets/relationships.js" name="syncBars" hash="ab707df5fb">
 <Summary>Updates the segment and type buttons: each segment's count, which one is pressed, whether the Contacts filters show, and the greyed look while there is a search.</Summary>
 
 **When it runs.** At the start of every [`render`](#fn-render).
@@ -442,7 +442,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`filtered`](#fn-filtered) and [`inSeg`](#fn-inSeg).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="render" hash="531b3e16b2">
+<Function file="careers-industry-core/assets/relationships.js" name="render" hash="ddebbfb0e4">
 <Summary>Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters. The Contacts tab's "To link" segment it hands to `cicRel.people.show()`.</Summary>
 
 **When it runs.** After every change: typing (after the wait), a click on a segment, type or "Show … more", a select, a tab, and each load. It is `cicRel.render` too.
@@ -509,7 +509,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Called by [`R.open`](#fn-R-open). Kept as `cicRel.fromHash`.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="R.load" hash="6bbcdbb451">
+<Function file="careers-industry-core/assets/relationships.js" name="R.load" hash="5868c4b2a4">
 <Summary>Asks the site for every Organization and Contact, keeps them (also as `cicRel.data`, for the panel), draws the page, and has an open panel drawn again when the Organizations changed.</Summary>
 
 **When it runs.** As the script starts, and from [`R.refresh`](#fn-R-refresh).

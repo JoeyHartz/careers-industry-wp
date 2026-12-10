@@ -50,7 +50,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 ## Functions
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="relPeopleCount" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="relPeopleCount" hash="7c065cb152">
 <Summary>Writes the count line: "1 person to link", "\{n\} people to link", or "Nobody to link." when there is nobody.</Summary>
 
 **When it runs.** Whenever the list or a row changes: in [`draw`](#fn-draw), [`show`](#fn-show) and [`act`](#fn-act).
@@ -69,7 +69,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`draw`](#fn-draw), [`show`](#fn-show) and [`act`](#fn-act).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="relPeopleLine" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="relPeopleLine" hash="ad1596373e">
 <Summary>Writes a person's role line: their roles joined with " and ", then " · " and their Organization, such as "Representative and Reviewer · Acme".</Summary>
 
 **When it runs.** In [`row`](#fn-row), under the person's name, and in [`compare`](#fn-compare), as the heading of the person's column.
@@ -87,7 +87,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`row`](#fn-row) and [`compare`](#fn-compare).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="relPeopleSame" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="relPeopleSame" hash="4d8124d484">
 <Summary>Says whether a suggestion's field matches the person's, for Compare: the same apart from capitals and spaces at either end, and not empty.</Summary>
 
 **When it runs.** In [`compare`](#fn-compare), for each suggestion's cell.
@@ -105,7 +105,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`compare`](#fn-compare).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="relPeopleDone" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="relPeopleDone" hash="a7c99d6cbe">
 <Summary>Writes what a row says after staff chose: "Linked to \{name\}. Touchpoint logged.", "Created a Contact for \{name\}. Touchpoint logged." or "Not now. \{name\} comes back after the next run."</Summary>
 
 **When it runs.** In [`act`](#fn-act), when the site has answered.
@@ -124,7 +124,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`act`](#fn-act).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="$$" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="$$" hash="a9e87a44bc">
 <Summary>Finds every element that matches a <Term k="selector">selector</Term>, in the list unless told where, as a plain list.</Summary>
 
 **When it runs.** In the click listener, after "Show … more", to find the first new person's name.
@@ -140,7 +140,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/#fn-$$) has its own, which looks in the whole page.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="people" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="people" hash="5f1291ec74">
 <Summary>Lists every held person with their event, in the order the list shows them.</Summary>
 
 **When it runs.** In [`byKey`](#fn-byKey), [`open`](#fn-open) and [`draw`](#fn-draw).
@@ -158,7 +158,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`byKey`](#fn-byKey), [`open`](#fn-open) and [`draw`](#fn-draw).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="byKey" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="byKey" hash="157d83849e">
 <Summary>Finds a held person by their key.</Summary>
 
 **When it runs.** In [`act`](#fn-act), for the person's name after Not now.
@@ -176,7 +176,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`people`](#fn-people).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="open" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="open" hash="a5590bdcae">
 <Summary>Counts the people still waiting: every row but those staff linked, created or set aside on this visit.</Summary>
 
 **When it runs.** For the count line, in [`draw`](#fn-draw), [`show`](#fn-show) and [`act`](#fn-act).
@@ -193,7 +193,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`people`](#fn-people).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="who" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="who" hash="eab61bf5fa">
 <Summary>Names a person: their name, or their email when the site has no name for them.</Summary>
 
 **When it runs.** In [`labels`](#fn-labels), [`row`](#fn-row) and [`act`](#fn-act).
@@ -209,7 +209,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`labels`](#fn-labels), [`row`](#fn-row) and [`act`](#fn-act).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="labels" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="labels" hash="a93c92219b">
 <Summary>Gives each row a label, "\{person\} at \{event\}", that the row's buttons add to the names a screen reader hears, so no two buttons on the page sound the same.</Summary>
 
 **When it runs.** In [`draw`](#fn-draw), each time the list is drawn.
@@ -229,7 +229,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`people`](#fn-people) and [`who`](#fn-who); used by [`draw`](#fn-draw), which keeps the result in `S.labels` for [`row`](#fn-row).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="suggestion" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="suggestion" hash="020eda4931">
 <Summary>Builds one suggestion under "Might be:": the Contact's name as a button that opens their panel, their email, their job title at their Organization, and why the site suggests them.</Summary>
 
 **When it runs.** In [`choices`](#fn-choices), for each suggestion.
@@ -249,7 +249,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`choices`](#fn-choices).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="cell" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="cell" hash="ebbb01d879">
 <Summary>Writes one suggestion's field for Compare: the value, with " (same)" when it matches the person's, or "None" when it is empty.</Summary>
 
 **When it runs.** In [`compare`](#fn-compare), for each suggestion's field, in the table and in the blocks.
@@ -266,7 +266,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`relPeopleSame`](#fn-relPeopleSame); used by [`compare`](#fn-compare).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="pairs" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="pairs" hash="bdb361a5f6">
 <Summary>Writes one of Compare's phone blocks' fields as a list of label and value pairs: "Name", then its value, and so on.</Summary>
 
 **When it runs.** In [`compare`](#fn-compare), once for the person and once for each suggestion.
@@ -284,7 +284,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`compare`](#fn-compare).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="compare" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="compare" hash="cc8124777e">
 <Summary>Builds "Compare": the person beside each suggestion, field by field, with " (same)" at the end of each suggestion's field that matches the person's. It writes the same facts twice, as a table and as one block per column, and the stylesheet shows the table on a wide screen and the blocks on a phone.</Summary>
 
 **When it runs.** In [`choices`](#fn-choices), for a person with at least one suggestion.
@@ -308,7 +308,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`relPeopleLine`](#fn-relPeopleLine), [`cell`](#fn-cell) and [`pairs`](#fn-pairs); used by [`choices`](#fn-choices).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="choices" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="choices" hash="73888a7ab8">
 <Summary>Builds the part of a row staff choose from: "Might be:", the suggestions and Compare when there are any, then the Link buttons, "Create a new Contact" and "Not now".</Summary>
 
 **When it runs.** In [`row`](#fn-row), while the row has no good status.
@@ -330,7 +330,7 @@ The words shown are the same in every row. The names a screen reader hears (`ari
 **Related.** Uses [`suggestion`](#fn-suggestion) and [`compare`](#fn-compare); used by [`row`](#fn-row).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="row" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="row" hash="0b04aea4ae">
 <Summary>Builds one person's row: their name, role line and email, their choices until staff have chosen, and the status line.</Summary>
 
 **When it runs.** In [`draw`](#fn-draw), for each row shown.
@@ -351,7 +351,7 @@ The words shown are the same in every row. The names a screen reader hears (`ari
 **Related.** Uses [`relPeopleLine`](#fn-relPeopleLine), [`who`](#fn-who) and [`choices`](#fn-choices); used by [`draw`](#fn-draw).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="draw" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="draw" hash="c363d744ce">
 <Summary>Draws the list: the first 100 rows (or more after "Show … more"), each under its event's title and date, then "Show \{n\} more" when there are more, and the count line.</Summary>
 
 **When it runs.** When `GET rel/people` answers ([`show`](#fn-show)), and after "Show … more".
@@ -376,7 +376,7 @@ The words shown are the same in every row. The names a screen reader hears (`ari
 **Related.** Uses [`people`](#fn-people), [`labels`](#fn-labels), [`row`](#fn-row), [`relPeopleCount`](#fn-relPeopleCount) and [`open`](#fn-open).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="show" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="show" hash="81da8e7734">
 <Summary>Shows "To link": fetches the held people and draws them, or, when the list already shows them, sets the count line only.</Summary>
 
 **When it runs.** From [`render`](/codebase/careers-industry-core/assets/relationships-js/#fn-render) in `relationships.js`, as `cicRel.people.show`, whenever the Contacts tab draws with "To link" chosen and no search: when staff choose the segment, when the page opens at `&tab=contacts&seg=tolink`, and after every load of the index, including the one after a Link or Create.
@@ -398,7 +398,7 @@ The words shown are the same in every row. The names a screen reader hears (`ari
 **Related.** Uses [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`draw`](#fn-draw), [`relPeopleCount`](#fn-relPeopleCount) and [`open`](#fn-open). Called by [`render`](/codebase/careers-industry-core/assets/relationships-js/#fn-render).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-people.js" name="act" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-people.js" name="act" hash="edd628f1f8">
 <Summary>Sends staff's choice for a row to the site, then says in the row what happened and moves the focus there, or says why it was refused.</Summary>
 
 **When it runs.** When staff press a Link button, "Create a new Contact" or "Not now" (the click listener).

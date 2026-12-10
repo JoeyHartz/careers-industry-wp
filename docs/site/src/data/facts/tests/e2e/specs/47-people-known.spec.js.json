@@ -54,7 +54,7 @@
    {
     "kind": "http",
     "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
-    "note": "the Manage relationships form on Settings \u203a Permissions"
+    "note": "the Manage relationships form on Settings › Permissions"
    }
   ]
  },
@@ -69,7 +69,7 @@
   "sends": [
    {
     "kind": "http",
-    "name": "/wp-json/ci/v1/rel/\u2026",
+    "name": "/wp-json/ci/v1/rel/…",
     "note": "with the page's REST nonce as `X-WP-Nonce`"
    }
   ]
@@ -168,6 +168,29 @@
     "kind": "dom",
     "name": "#cic-rel-list",
     "note": "each button's and summary's aria-label or text"
+   }
+  ]
+ },
+ "post": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the test of a form post for an event that is not over"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the answer's page",
+    "note": "must hold the refusal and not \"Logged who took part\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/admin-post.php",
+    "note": "action cic_people_run with a valid nonce"
    }
   ]
  }

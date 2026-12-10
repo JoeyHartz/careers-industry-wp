@@ -104,6 +104,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `careers-industry-core/careers-industry-core.php`: `careers-industry/inc/updater.php#CI_GitHub_Updater::register` (for the plugin, only in a request where the theme loaded first (such as the one that activates the plugin), so the class is this copy)
 - `careers-industry-core/inc/accounts/convert.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
 - `careers-industry-core/inc/accounts/core.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
+- `careers-industry-core/inc/accounts/core.php`: `careers-industry-core/inc/relationships/people.php#cic_people_tick` (the `cic_acct_daily` closure, after `cic_plan_tick` and before `cic_task_tick`)
 - `careers-industry-core/inc/accounts/core.php`: `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_tick` (the cic_acct_daily closure, before cic_task_tick)
 - `careers-industry-core/inc/accounts/external.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
 - `careers-industry-core/inc/accounts/invites.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
@@ -130,11 +131,14 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `careers-industry-core/inc/events/lifecycle.php`: `careers-industry-core/inc/events.php#cic_ev_site_bust` (the `before_delete_post` code, after an Event's sign-ups and Review Event are deleted)
 - `careers-industry-core/inc/events/lifecycle.php`: `careers-industry-core/inc/events/store.php#cic_event_key` (the `before_delete_post` code, to delete the Event's sign-ups)
 - `careers-industry-core/inc/events/routes.php`: `careers-industry-core/inc/reviews/events.php#cic_rev_page_row` (the closure that decides whether a path under Portfolio Reviews is a Review Event's)
+- `careers-industry-core/inc/expo/admin.php`: `careers-industry-core/inc/relationships/admin.php#cic_people_expo_section` (cic_expo_admin_expo, right after the Plan section)
 - `careers-industry-core/inc/expo/admin.php`: `careers-industry-core/inc/relationships/admin.php#cic_plan_expo_section` (cic_expo_admin_expo, right after Details)
 - `careers-industry-core/inc/expo/notify.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
 - `careers-industry-core/inc/expo/reps.php`: `careers-industry-core/inc/expo/notify.php#cic_expo_page` (the `template_redirect` code that marks the Expo page `no-store` when it carries a token or signature)
 - `careers-industry-core/inc/expo/reps.php`: `careers-industry-core/inc/expo/rest.php#cic_expo_private` (the Representative's signed-link route)
 - `careers-industry-core/inc/privacy.php`: `careers-industry-core/inc/accounts/files.php#cic_files_delete_all` (the `cic-files` eraser that `cic_priv_groups` sets up, run by WordPress's Erase Personal Data tool (`wp_privacy_personal_data_erasers`) for anyone but an Administrator; it removes the alum's photo with `cic_photo_remove` first)
+- `careers-industry-core/inc/privacy.php`: `careers-industry-core/inc/relationships/people.php#cic_people_erase` (the `cic-contacts` eraser, with the request's email and the account's)
+- `careers-industry-core/inc/relationships/admin.php`: `careers-industry-core/inc/relationships/admin.php#cic_people_section` (cic_people_expo_section and cic_people_rev_section)
 - `careers-industry-core/inc/relationships/admin.php`: `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission` (`cic_rel_perm_save` calls it once for each Administrator)
 - `careers-industry-core/inc/relationships/admin.php`: `careers-industry-core/inc/relationships/plans.php#cic_plan_start` (the Plan box save, the new Expo form listener and "Start plan")
 - `careers-industry-core/inc/relationships/connect.php`: `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values` (cic_contact_connect, cic_contact_sync and cic_contact_locked)
@@ -165,6 +169,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `careers-industry-core/inc/relationships/rest.php`: `careers-industry-core/inc/relationships/plans.php#cic_plan_start` (POST rel/plans)
 - `careers-industry-core/inc/relationships/tasks.php`: `careers-industry-core/inc/relationships/plans.php#cic_plan_drop` (cic_task_delete, once a plan step's task is deleted)
 - `careers-industry-core/inc/reviews/admin.php`: `careers-industry-core/inc/events.php#cic_ev_tz` (the `admin_post_cic_rev_csv` download's file name)
+- `careers-industry-core/inc/reviews/admin.php`: `careers-industry-core/inc/relationships/admin.php#cic_people_rev_section` (cic_rev_admin_event, right after the Reviewers)
 - `careers-industry-core/inc/reviews/notify.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
 - `careers-industry-core/uninstall.php`: `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe` (when staff delete the plugin and `cic_uninstall_wipe` is on)
 - `careers-industry/assets/js/account.js`: `careers-industry/assets/js/interests.js#over` (a `change` listener on the setup questions (`#ac-ci-ask`), as `CI_INTERESTS.over`)
@@ -313,6 +318,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_clean` (the helper route `contact-make`)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_get` (the helper route `contact`)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields` (the helper route `contact-make`)
+- `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/people.php#cic_people_run` (the `people-run` helper route)
+- `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/people.php#cic_people_tick` (the `people-run` helper route with `tick`)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_tick` (the plan-tick helper route)
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/plans.php#cic_plan_save` (the helper route `plan-tpl` (POST))
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/relationships/plans.php#cic_plan_template` (the helper route `plan-tpl` (GET))
@@ -605,6 +612,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `admin_notices`: `careers-industry/inc/snapshot.php#ci_snapshot_state` (this file's anonymous function, with each page's record from `ci_snapshot_infos`, when the count `ci_snap_due` must be worked out again)
 - `admin_post_cic_expo_runofshow`: `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow` (the file's own closure, for staff with a good nonce and an Expo that exists)
 - `admin_post_cic_expo_schedule_csv`: `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_csv` (the file's own closure, for staff with a good nonce and an Expo that exists)
+- `admin_post_cic_people_run`: `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
 - `admin_post_cic_plan_start`: `careers-industry-core/inc/relationships/admin.php#cic_plan_start_post`
 - `after_switch_theme`: `careers-industry/inc/pages.php#ci_create_pages` (when the theme is activated)
 - `all_admin_notices`: `careers-industry-core/inc/contact.php#cic_inquiry_recipients` (the "Sent to" note on the Inquiries list, from the anonymous function in this file)
@@ -891,6 +899,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `ci-rg-open on window`: `careers-industry/assets/js/editor.js#SectionEdit.h` (sent by a resume Guide step's **Edit this step**)
 - `click in the preview's document`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.click`
 - `click in the preview's document (capture)`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.ck` (only while placing a callout)
+- `click on "Show … more" (data-pl-more)`: `careers-industry-core/assets/relationships-people.js#draw`
 - `click on **Add design type**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType`
 - `click on **Apply** in the link box`: `careers-industry/assets/js/editor.js#RichText.apply`
 - `click on **Apply** in the selection bar`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi.apply`
@@ -1004,6 +1013,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#val`
 - `click on [data-cic-ret-all]`: `careers-industry-core/assets/admin.js#count`
 - `click on [data-open] in the lists`: `careers-industry-core/assets/relationships.js#R.open`
+- `click on a Link button, Create a new Contact or Not now`: `careers-industry-core/assets/relationships-people.js#act` (data-pl-link, data-pl-create, data-pl-later)
 - `click on a fold's button`: `careers-industry-core/assets/relationships-panel.js#remember`
 - `click on a segment, a type or Show … more; change of the tag or class year select`: `careers-industry-core/assets/relationships.js#render`
 - `click on a tab`: `careers-industry-core/assets/relationships.js#drawBars`
@@ -1155,6 +1165,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `submit on ax- forms`: `careers-industry/assets/js/account.js#tsReset`
 - `submit on ax- forms`: `careers-industry/assets/js/account.js#tsToken`
 - `submit on ax- forms`: `careers-industry/assets/js/account.js#val`
+- `the Contacts tab drawn with To link chosen`: `careers-industry-core/assets/relationships-people.js#show` (from relationships.js's render, as `cicRel.people.show`)
 - `the Import and export tab opening for the first time`: `careers-industry-core/assets/relationships-import.js#draw` (through show)
 - `the My tasks tab opening`: `careers-industry-core/assets/relationships-tasks.js#show` (through setTab)
 - `the My tasks tab opening for the first time`: `careers-industry-core/assets/relationships-tasks.js#frame` (through show)
@@ -1368,6 +1379,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `GET /ci/v1/rel/index`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can` (and every other ci/v1/rel/ route, as its permission_callback)
 - `GET /ci/v1/rel/index`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
 - `GET /ci/v1/rel/org/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
+- `GET /ci/v1/rel/people`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people`
 - `GET /ci/v1/rel/tasks`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tasks`
 - `GET /ci/v1/rel/tasks`: `careers-industry-core/inc/relationships/rest.php#cic_rel_valid_who` (as the validate_callback of who)
 - `GET /ci/v1/rel/tasks/feed`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_feed`
@@ -1620,6 +1632,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `POST /ci/v1/rel/notes`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
 - `POST /ci/v1/rel/notes/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
 - `POST /ci/v1/rel/org/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
+- `POST /ci/v1/rel/people/{key}`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act`
 - `POST /ci/v1/rel/plans`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_plan_start`
 - `POST /ci/v1/rel/tasks`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add`
 - `POST /ci/v1/rel/tasks/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_save`
@@ -1688,6 +1701,10 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relTaskBody` (lifted by the rel tasks checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relTaskForm` (lifted and run by the rel tasks checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relTpLine` (lifted and run by the rel panel checks)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-people.js#relPeopleCount` (lifted and run on 0, 1 and 62)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-people.js#relPeopleDone` (lifted and run on linked, created and later)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-people.js#relPeopleLine` (lifted and run)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-people.js#relPeopleSame` (lifted and run)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-plans.js#relPlanResult` (lifted and run)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-plans.js#relPlanUse` (lifted and run on 0, 1 and several uses)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-tasks.js#relTaskDetail` (lifted and run with markup in an item and a javascript: link)
@@ -1994,6 +2011,12 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_imp_merge` (lifted and run by the "Relationships: CSV" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key` (lifted and run by the "Relationships: CSV" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_imp_offset_cell` (lifted and run by the "Relationships: CSV" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/people.php#cic_people_event_key` (lifted and run by the "Relationships: people the site knows" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/people.php#cic_people_in_window` (lifted and run by the "Relationships: people the site knows" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/people.php#cic_people_key` (lifted and run by the "Relationships: people the site knows" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/people.php#cic_people_org_summary` (lifted and run by the "Relationships: people the site knows" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/people.php#cic_people_summary` (lifted and run by the "Relationships: people the site knows" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/people.php#cic_people_why` (lifted and run by the "Relationships: people the site knows" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_check_met` (lifted and run by the "Relationships: plans that follow" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/plans.php#cic_plan_clean_steps` (lifted and run by the "Relationships: plan templates" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/plans.php#cic_plan_clean_title` (lifted and run by the "Relationships: plan templates" checks)
@@ -2837,6 +2860,22 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/46-event-plans.spec.js`: `tests/e2e/specs/46-event-plans.spec.js#tasksOf` (the tests of a plan following its Event or Expo)
 - `tests/e2e/specs/46-event-plans.spec.js`: `tests/e2e/specs/46-event-plans.spec.js#templatesNow` (the Plan templates tab tests)
 - `tests/e2e/specs/46-event-plans.spec.js`: `tests/e2e/specs/46-event-plans.spec.js#threeSteps` (the tests of starting a plan)
+- `tests/e2e/specs/47-people-known.spec.js`: `careers-industry-core/inc/relationships/admin.php#cic_people_expo_section` (an Expo not yet over, and one that is over)
+- `tests/e2e/specs/47-people-known.spec.js`: `careers-industry-core/inc/relationships/admin.php#cic_people_rev_section` (a Review Event that ended yesterday, and one that is coming)
+- `tests/e2e/specs/47-people-known.spec.js`: `careers-industry-core/inc/relationships/admin.php#cic_people_run_post` ("Log who took part now" on an Expo and a Review Event)
+- `tests/e2e/specs/47-people-known.spec.js`: `careers-industry-core/inc/relationships/admin.php#cic_people_section` (the section on an Expo's and a Review Event's screen)
+- `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#apDate` (the first test of the page)
+- `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#axeOk` (the tests of the page)
+- `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#buttonNames` (the test of the buttons' names)
+- `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#givePermission` (the test, after admin signs in)
+- `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#openToLink` (the tests of the page after the first)
+- `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#personKey` (the tests)
+- `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#post` (the test of a form post for an event that is not over)
+- `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#rel` (the answers the test expects to be refused)
+- `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#run` (the run tests, and the first test of the page)
+- `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#seedTwice` (the test of the buttons' names)
+- `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#state` (each test)
+- `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#targetsOk` (the tests of the page)
 - `the calendar link tests`: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
 ## timer

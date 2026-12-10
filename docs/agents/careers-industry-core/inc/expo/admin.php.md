@@ -770,6 +770,8 @@ Says whether an Expo is over: marked Past, or its day has ended. An Expo that is
   - `careers-industry-core/inc/expo/admin.php#cic_expo_is_closed`
   - `careers-industry-core/inc/expo/day.php#cic_expo_cancel`
   - `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+  - `careers-industry-core/inc/relationships/admin.php#cic_people_expo_section`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_of_expo`
 - Assumes:
   - `$e` has `status` and `end_ts`; the day counts as ended once `end_ts` (the doors closing) is before now.
 
@@ -865,6 +867,7 @@ Makes the address of the Illinois Design Expo screen: the list of Expos, or one 
   - `careers-industry-core/inc/expo/admin.php#cic_expo_form`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_item_admin_url`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_global`
+  - `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_start_post`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 - Assumes:

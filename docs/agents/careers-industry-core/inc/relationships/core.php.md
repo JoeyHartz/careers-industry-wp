@@ -23,6 +23,7 @@ Says whether the Relationships module's screens are on.
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_tick`
   - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_tick`
   - `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve`
   - `careers-industry-core/inc/relationships/task-mail.php#cic_task_tick`
@@ -44,6 +45,8 @@ Says whether a person has Manage relationships: the module is on, they are an Ad
   - `careers-industry-core/inc/relationships/core.php#cic_rel_on`
 - Called by:
   - `careers-industry-core/inc/accounts/core.php#cic_log_detail`
+  - `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
+  - `careers-industry-core/inc/relationships/admin.php#cic_people_section`
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_box_save`
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_expo_created`
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_expo_section`
