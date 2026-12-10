@@ -156,3 +156,48 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Server messages the page shows in place of its own default are copies to update with it (Global constraint 6): grep `careers-industry-core/inc/` for the old sentence too, not only the theme and tests.
 - `pages.php` also has an `expo-partners` excerpt ("Meet Illinois designers in Chicago…"); it is its own page's text, left as is.
 - The full end-to-end suite ran in 32 minutes here on a freshly restarted site (`npm run e2e:stop && npm run e2e:start`).
+
+## Phase 5: Partners, contact and messages
+
+- Date: 2026-12-10
+- Pull request: pending
+- Status: DONE
+
+### Shipped
+
+- Partner with us, Employers, Community, Alumni and Contact show the copy deck's wording; their headings have no italic accent, and no "[TBA]", "staff" or undotted date is left on them. Partner pages spell out "Industrial Design and Graphic Design" and "College of Fine & Applied Arts (FAA)".
+- Community leads with hosting an intern: "Host an intern" is the first, highlighted tile and opens the Contact form on "Other", and a new main button "Start a conversation" (`Community|Intro › Button`) sits under the intro on drawn and converted pages (`pageHead(…, after)`, `ci_conv_head( …, $after )`, `ci_conv_community_head_btn()`). An empty label draws no button.
+- A new Alumni page lists Stay in touch, Ways to help, Where alumni are now and Alumni events in that order; an existing Alumni page keeps its saved order (Decision 6).
+- The site messages (saved roles, tracker, event sign-up, forms, advising, the job feed, copy) and the page-not-found screen carry the deck's wording; each failure says what to do next. The plugin's advising topic error says "Choose a topic to continue." like the page.
+- The navy band pattern's heading is "Ways to work with our students"; the built-in excerpts for these five pages are their new intros.
+- The copy migration pairs a list of tiles by headline when tiles move (`tools/copy-migration.js`), so the reordered Community tiles pair correctly; `plain()` in `site.js` unwraps a saved `<b>`, `<strong>`, `<i>` or `<em>` in a field whose default has no markup, as `ci_text_plain()` does; the Contact thank-you heading drops its italic name.
+- `dev/checks.php` pins the defaults with `$ci_copy_expect( 'partners' | 'employers' | 'community' | 'alumni' | 'contact' | 'messages', … )`, plus checks for the Community button, the Alumni order and the excerpts; the italic-heading checks run on a fixture no real default backs. `dev/voice-baseline.json` holds no `Partner with us|`, `Employers|`, `Community|`, `Alumni|` or `Contact|` key; only `Text section|Heading` is left.
+- Plan: `docs/superpowers/plans/2026-12-09-copy-revision-phase-5-partners.md`.
+
+### Rulings
+
+- Ruling: the plan's Rulings 1–10 (dates "Apr. 1 / Nov. 1", the navy band heading with its lede kept, Host an intern opening the Contact form on "Other", the button as a `pageHead`/`ci_conv_head` argument, the typed email and Joey's name as the deck words them, the plugin's advising topic error, repeated headings kept as the deck gives them, the italic-heading fixture, the excerpts, and what was left as is) — see the plan — as written there.
+- Ruling: Community's "Bring a project" tile says "…spring proposals due Nov. 1." — Global constraint 3's date rule and docs/voice.md (March to July spelled out); the plan had copied the old text — cost if wrong: one abbreviation.
+- Ruling: `careers-industry/assets/css/blocks.css` got one rule spacing the converted Community head's buttons (`.ci-phead > *` zeroes every margin there) — a button glued to the intro is a visible defect — cost if wrong: one CSS rule.
+- Ruling: the plugin's 403 "Inquiries are for employer partners, community partners and alumni." (`careers-industry-core/inc/contact.php`) stays — the page never shows the form to those it refuses, and the deck doesn't list it — cost if wrong: a REST-only message keeps older words until the plugin pass.
+- Ruling: `plain()` unwraps the inline tags `<b>`, `<strong>`, `<i>` and `<em>` in a saved value whose default has no markup, then escapes the rest — `Messages|Job feed › Live` lost its `<b>`, and a saved edit that kept it would show a literal "<b>"; phase 2's `<br>` rule and `ci_text_plain()` already do the same — cost if wrong: a saved bold in a plain field shows unbolded.
+- Ruling: `tools/copy-migration.js` pairs a list of objects that each have a unique `t` by `t`, else by place — the reordered Community tiles had crossed pairs, which would have put the intern text on the studio tile in Phase 6 — cost if wrong: a reworded headline in such a list gets no pair (no current field).
+- Ruling: `account.js`'s "Signed in, <i>name.</i>" headings, "Sign-up cancelled." and "Removed from saved" stay — account screens, Anti-goal 1 — so cancelling an Event sign-up says "canceled" on the Events page and "cancelled" in the account until the account-screen program — cost if wrong: two spellings for one action for a while.
+- Ruling: the whole-branch review ran three lens reviewers (Spec; Correctness with Security and Reliability; Standards and lean) instead of five — the change is wording plus one button, with no new data, route or permission — cost if wrong: a security or load problem in a copy change goes unseen.
+- Ruling: Docker ran in the cloud container; the full end-to-end suite passed (745 of 745, 32 minutes) before the review fixes, and the 11 specs those fixes touch passed after them (38 of 38) on a freshly restarted site; `07-accessibility` (contrast on faded event rows on `/events/`) and `15-convert` failed once on the site the full run left behind and passed after a restart — cost if wrong: none seen.
+
+### Parked or left over
+
+- The copy migration and converted pages: a heading pair's old string carries the old default's `<i>`, but a converted page stored the heading without it (`ci_conv_wording()` strips italics), so about 90 heading pairs across phases 2–5 won't match on converted pages; "Proposals due Apr 1 / Nov 1" has no pair (two fields share it). Phase 6, which proves the migration on converted pages.
+- Code-drawn capitals: `w[1].toUpperCase()` in `partners.js` and `home.js` draws the ways' time labels ("A FEW MINUTES"). Phase 6, with phases 2 and 3's.
+- `Text section|Heading` is the last baseline key (accent). Phase 6.
+- Account screens: `account.js`'s italic "Signed in" headings, "Sign-up cancelled.", "Removed from saved", and the "Book time with Industry Relations about recruiting…" empty state: the account-screen program.
+- For Joey: `jhartz4@illinois.edu` is typed into four defaults (Contact faculty notice, both "Try again" messages, Career Advising), not read from the site's email setting; `WAYS[0][3]` still says "ID and GD students"; the Program Partner benefit "Dedicated industry liaison" and the Employers Expo tile's "Spring 2027 · Chicago" are as before; the navy band's lede repeats its new heading; an existing Alumni page keeps its order, so drag the sections if you want the new one.
+- Small test gaps: no fixture check for `ci_text_save()`'s italic strip on save; no check that a page with saved blocks keeps its Alumni order; `13-features-in-blocks`' `/Request sent/i` also matches the old "Request sent."; `dev/wp_shim.php`'s three-argument `add_query_arg` doesn't encode or replace a key.
+
+### For the next phase
+
+- Phase 6 proves the migration on converted pages: check the heading pairs that carry `<i>` (above) against what `ci_conv_wording()` wrote, and the tile pairing by headline in `tools/copy-migration.js` (`byHeadline`).
+- `copy-migration.json` now pairs the Community tiles by headline; regenerate it with `npm run copy-map` after any change, and diff it: only the fields you changed should move.
+- The italic-heading checks in `dev/checks.php` run on `_fx` copies of `ci_text_fields`, `ci_text_saved`, `ci_text_save` and `ci_conv_wording` fed a fixture field list, so emptying the italic defaults won't break them.
+- Restart the e2e site (`npm run e2e:stop && npm run e2e:start`) after a full run before running specs again: leftover Events fail `07-accessibility` on `/events/` and can fail `15-convert`.
