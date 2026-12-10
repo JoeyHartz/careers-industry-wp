@@ -460,6 +460,7 @@ function cic_people_finish( array $person, int $cid ): bool {
 	if ( ! $tp ) {
 		return false;
 	}
+	// shortcut: cic_people_done is never pruned (one key per person and Organization per event), prune keys of events past CIC_PEOPLE_DAYS when the option passes a few hundred KB.
 	$done                   = (array) get_option( 'cic_people_done', [] );
 	$done[ $person['key'] ] = $cid;
 	update_option( 'cic_people_done', $done, false );
@@ -567,8 +568,10 @@ function cic_people_resolve( array $person, int $now ): array {
  * $now (default now) and not cancelled, at any age: everyone who took part is resolved (cic_people_resolve()), then each
  * Exhibitor's Organization and each linked or created person's Contact's current Organization gets the event's
  * Organization touchpoint. A run that linked, created or newly held anyone writes one people_logged row (subject 0, by
- * whoever is signed in: 0 from the daily run). orgs counts the Organizations whose touchpoint for the event this run
- * wrote or found logged (by an earlier run too, even one staff deleted since).
+ * whoever is signed in: 0 from the daily run). orgs counts the Organizations given the event's touchpoint this time, or
+ * found already logged (by an earlier run too, even one staff deleted since): each Exhibitor, and the Organization of each
+ * person this run linked or created. A person skipped because their key is already done adds none, so on a later run
+ * orgs counts only the Exhibitors and the Organizations of people newly linked or created.
  *
  * @return array|WP_Error { linked, created, held, skipped, orgs }; cic_people_busy() (409) when another run or staff
  *                        action holds the lock for 10 seconds, with nothing done.
