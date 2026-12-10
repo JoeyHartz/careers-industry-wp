@@ -1,6 +1,6 @@
 ---
 title: copy-migration.json
-description: The map the one-time copy migration reads, built by tools/copy-migration.js. For each wording key whose default changed, the old default, the new one, and the strings to replace in converted pages. Empty today.
+description: The map the one-time copy migration reads, built by tools/copy-migration.js. For each wording key whose default changed, the old default, the new one, and the strings to replace in converted pages. It grows as each phase of the copy revision changes defaults, and isn't final until Phase 6.
 source: careers-industry/inc/copy-migration.json
 ---
 
@@ -20,13 +20,19 @@ Nobody edits it by hand. `npm run copy-map` (`node tools/copy-migration.js`) wri
 
 ## Its structure
 
-Today, with no default changed yet:
+It holds every default the copy revision has changed so far, and grows with each phase. Its defaults are text, lists, tiles and guide steps; most entries also have `text` pairs for converted pages, and the Resume guide's steps have `steps`. It stays marked `"final": false` until Phase 6 sets `CI_COPY_FINAL`, so no site runs it yet. To count the entries, run `node -e "console.log(Object.keys(require('./careers-industry/inc/copy-migration.json').fields).length)"`, or read the last line `npm run copy-map` prints. Its shape, with one entry shortened:
 
 ```json
 {
   "version": "2026-12",
   "final": false,
-  "fields": {}
+  "fields": {
+    "Contact|Intro": {
+      "new": "Tell us what you’re looking for. …",
+      "old": "…",
+      "text": [ [ "…", "…" ] ]
+    }
+  }
 }
 ```
 
