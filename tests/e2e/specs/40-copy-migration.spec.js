@@ -165,7 +165,13 @@ test('every page built from the old defaults shows no old wording after the migr
     if (p.edit && !c.includes(p.edit)) lost.push(where);
     await page.goto(p.link);
     await quiet(1500);
-    const shown = norm(await page.locator('main').first().evaluate((m) => m.textContent));
+    // textContent (hidden text too, and without CSS text-transform), on a copy whose <br>s are spaces: textContent adds
+    // none for a <br>, so a drawn "The path,<br>year by year." would never match its old string
+    const shown = norm(await page.locator('main').first().evaluate((m) => {
+      const c = m.cloneNode(true);
+      c.querySelectorAll('br').forEach((br) => br.replaceWith(' '));
+      return c.textContent;
+    }));
     expect(shown.length, where + ' is drawn').toBeGreaterThan(100);
     for (const s of check) if (shown.includes(s)) left.push(where + ', shown: ' + s);
   }
