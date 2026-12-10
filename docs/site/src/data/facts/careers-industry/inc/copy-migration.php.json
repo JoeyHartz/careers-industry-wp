@@ -68,6 +68,7 @@
   "calls": [
    "ci_copy_pairs",
    "ci_copy_html",
+   "ci_copy_eyebrow",
    "ci_copy_same",
    "ci_copy_step",
    "ci_copy_attrs"
@@ -164,6 +165,12 @@
     "name": "copy_migrated",
     "note": "one activity log line per changed page, as the System, when the plugin is on"
    }
+  ]
+ },
+ "ci_copy_eyebrow": {
+  "assumes": [
+   "PURE, apart from adding to `$n`, which it takes by reference.",
+   "Only a `<p>` whose `class` attribute holds `is-style-eyebrow`, and only an em-dash (typed, `&mdash;` or `&#8212;`) right after a number such as `01` or `2.3`, \"Illinois Design Expo\" or \"Events\" at the start of its text."
   ]
  }
 }

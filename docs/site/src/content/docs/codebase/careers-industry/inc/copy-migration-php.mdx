@@ -21,7 +21,7 @@ Most of the site's wording has a default in the code, and a page shows the defau
 
 This <Term k="file">file</Term> moves that saved wording from the old default to the new one, once. Wording that differs from the old default, even by one letter, is wording someone chose, and it is never changed.
 
-The map of old and new defaults is [`copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/), which [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) builds. It is the release's map, marked `"final": true`, so each site runs it once on its next request. The phases of the copy revision before the last one committed maps with only the defaults changed so far, marked `"final": false`, and a site never ran those. The tool also writes the italic-free pairs, the flattened pairs (an old string with `<br>` as a converted page saves a plain field) and the pairs for an old string two fields share; this file stays a plain string replacer.
+The map of old and new defaults is [`copy-migration.json`](/codebase/careers-industry/inc/copy-migration-json/), which [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) builds. It is the release's map, marked `"final": true`, so each site runs it once on its next request. The phases of the copy revision before the last one committed maps with only the defaults changed so far, marked `"final": false`, and a site never ran those. The tool also writes the italic-free pairs, the flattened pairs (an old string with `<br>` as a converted page saves a plain field) and the pairs for an old string two fields share; this file stays a plain string replacer, with one rule of its own: an eyebrow's em-dash after a section number, "Illinois Design Expo" or "Events" becomes a middle dot ([`ci_copy_eyebrow`](#fn-ci_copy_eyebrow)).
 
 ## Where it fits
 
@@ -149,6 +149,26 @@ On each request it stops when `CI_COPY_FINAL` is false (a site on a partial map 
 **Related.** Called by [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
 </Function>
 
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_eyebrow" hash="5f549cb024">
+<Summary>In an eyebrow paragraph, turns the em-dash after a section number, "Illinois Design Expo" or "Events" into a middle dot ("01 — For students" becomes "01 · For students"), and counts each change.</Summary>
+
+**When it runs.** For each piece of HTML between block comments, outside section blocks, after [`ci_copy_html`](#fn-ci_copy_html).
+
+**What goes in / what comes out.** The HTML and `$n`, the count of changes, which it adds to. It hands back the new HTML.
+
+<Walkthrough file="careers-industry/inc/copy-migration.php" name="ci_copy_eyebrow">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-4">HTML without the class `is-style-eyebrow` comes back at once: most pieces of a page hold no eyebrow.</Step>
+  <Step lines="5-6">The pattern: a `<p>` whose `class` holds `is-style-eyebrow` (the converters, the Expo pages and the patterns write `<p class="is-style-eyebrow">`), then, at the very start of its text, a section number such as `01` or `2.3`, or "Illinois Design Expo", or "Events", then a space, an em-dash (as typed, `&mdash;` or `&#8212;`) and a space.</Step>
+  <Step lines="7-10">Each match counts as one change and is written again with " · " in place of " — ".</Step>
+  <Step lines="11-13">The HTML it works on, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** This is the one rule the site applies on its own rather than from the map (the map holds whole strings, and an eyebrow's words vary). Before 1.55.0 the converters ([`ci_conv_head`](/codebase/careers-industry/inc/convert/#fn-ci_conv_head) and the drawn and feature converters), the Expo pages and the page patterns wrote " — " after the number; they now write " · ", and this moves the pages saved before. It only touches an eyebrow that starts with a number or one of those two names, so an em-dash Joey typed anywhere else stays. After a run the dash is gone, so a second run finds nothing. `dev/checks.php` checks a number, the Expo's two eyebrows, a plain paragraph and an eyebrow with other words (left alone), and a second run.
+
+**Related.** Called by [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
+</Function>
+
 <Function file="careers-industry/inc/copy-migration.php" name="ci_copy_step" hash="0d082e5b62">
 <Summary>Moves one guide step's old wording to the new. It finds the old step this one came from and that step's new one; if the step is unchanged it becomes the new step, and if Joey edited it, only the fields he left alone move.</Summary>
 
@@ -181,8 +201,8 @@ On each request it stops when `CI_COPY_FINAL` is false (a site on a partial map 
 **Related.** Calls [`ci_copy_same`](#fn-ci_copy_same). Called by [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
 </Function>
 
-<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_migrate_blocks" hash="a8a9ab531e">
-<Summary>Moves a page's saved wording from the old defaults to the new: section fields equal to their old default are removed, guide steps go through [`ci_copy_step`](#fn-ci_copy_step), and the HTML of other blocks gets the map's string replacements. It hands back the new content and the number of changes.</Summary>
+<Function file="careers-industry/inc/copy-migration.php" name="ci_copy_migrate_blocks" hash="8356854b0b">
+<Summary>Moves a page's saved wording from the old defaults to the new: section fields equal to their old default are removed, guide steps go through [`ci_copy_step`](#fn-ci_copy_step), and the HTML of other blocks gets the map's string replacements and the eyebrow rule ([`ci_copy_eyebrow`](#fn-ci_copy_eyebrow)). It hands back the new content and the number of changes.</Summary>
 
 **When it runs.** For each page, in [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run).
 
@@ -193,7 +213,7 @@ On each request it stops when `CI_COPY_FINAL` is false (a site on a partial map 
   <Step lines="5">Cuts the content into HTML and comments. `PREG_SPLIT_DELIM_CAPTURE` keeps the comments, so the pieces alternate: HTML at even places, a comment at odd ones.</Step>
   <Step lines="6">`$in` counts open section blocks, whose inside is not a core block's HTML.</Step>
   <Step lines="7">Goes through the pieces.</Step>
-  <Step lines="8-13">A piece of HTML outside a section gets the string replacements from [`ci_copy_html`](#fn-ci_copy_html).</Step>
+  <Step lines="8-13">A piece of HTML outside a section gets the string replacements from [`ci_copy_html`](#fn-ci_copy_html), when the map has any, then the eyebrow rule from [`ci_copy_eyebrow`](#fn-ci_copy_eyebrow), whatever the map holds.</Step>
   <Step lines="14-17">The comment that closes a section block: one fewer open.</Step>
   <Step lines="18-20">Any comment that doesn't open a `ci/section` or `ci/guide-step` block is left alone, so other blocks' attributes are never touched. The pattern takes the block's name, its attributes and the `/` of a block with no inside.</Step>
   <Step lines="21-23">A section block with an inside (a guide's section, holding its steps): one more open.</Step>
@@ -205,9 +225,9 @@ On each request it stops when `CI_COPY_FINAL` is false (a site on a partial map 
   <Step lines="45-47">The end of the loop; the pieces joined again and handed back with the count.</Step>
 </Walkthrough>
 
-**If you changed this.** This is what decides what a page loses. `dev/checks.php` checks each case: a field equal to the old default goes, Joey's own text stays, a section's other edits stay, a guide step moves, a step saved without `kind` is matched only against the resume guide, a paragraph's long string is replaced and a short one isn't, text in another block's attributes is untouched, and a second run changes nothing.
+**If you changed this.** This is what decides what a page loses. `dev/checks.php` checks each case: a field equal to the old default goes, Joey's own text stays, a section's other edits stay, a guide step moves, a step saved without `kind` is matched only against the resume guide, a paragraph's long string is replaced and a short one isn't, an eyebrow's em-dash after a number or the Expo's name becomes a middle dot and no other em-dash does, text in another block's attributes is untouched, and a second run changes nothing.
 
-**Related.** Calls [`ci_copy_pairs`](#fn-ci_copy_pairs), [`ci_copy_html`](#fn-ci_copy_html), [`ci_copy_same`](#fn-ci_copy_same), [`ci_copy_step`](#fn-ci_copy_step) and [`ci_copy_attrs`](#fn-ci_copy_attrs). Called by [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run).
+**Related.** Calls [`ci_copy_pairs`](#fn-ci_copy_pairs), [`ci_copy_html`](#fn-ci_copy_html), [`ci_copy_eyebrow`](#fn-ci_copy_eyebrow), [`ci_copy_same`](#fn-ci_copy_same), [`ci_copy_step`](#fn-ci_copy_step) and [`ci_copy_attrs`](#fn-ci_copy_attrs). Called by [`ci_copy_migrate_run`](#fn-ci_copy_migrate_run).
 </Function>
 
 <Function file="careers-industry/inc/copy-migration.php" name="ci_copy_migrate_option" hash="1bb1366fae">

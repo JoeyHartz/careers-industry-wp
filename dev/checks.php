@@ -5417,7 +5417,7 @@ check( 'rel plans: no property is joined into a string without relEsc() (' . imp
 
 /* The one-time copy migration (1.55.0): saved wording that still equals an old default moves to the new one; anything edited by hand stays. */
 $cmFile = "$theme/copy-migration.php";
-foreach ( [ 'ci_copy_same', 'ci_copy_attrs', 'ci_copy_pairs', 'ci_copy_html', 'ci_copy_step', 'ci_copy_migrate_blocks', 'ci_copy_migrate_option', 'ci_copy_should_run' ] as $cmFn ) lift( $cmFile, $cmFn );
+foreach ( [ 'ci_copy_same', 'ci_copy_attrs', 'ci_copy_pairs', 'ci_copy_html', 'ci_copy_eyebrow', 'ci_copy_step', 'ci_copy_migrate_blocks', 'ci_copy_migrate_option', 'ci_copy_should_run' ] as $cmFn ) lift( $cmFile, $cmFn );
 $cmOld = [ [ 'n' => 'Start', 'h' => 'Crafting an <i>effective</i> resume', 'secs' => [], 'body' => [ '<p>Old start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Introducing <i>yourself</i>', 'secs' => [ 'header' ], 'body' => [ '<p>Old intro advice.</p>' ] ] ];
 $cmNew = [ [ 'n' => 'Start', 'h' => 'Writing your resume', 'secs' => [], 'body' => [ '<p>New start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Your name and contact information', 'secs' => [ 'header' ], 'body' => [ '<p>New intro advice.</p>' ] ] ];
 $cmMap = [
@@ -5469,6 +5469,16 @@ $cmAll = $cmSec( [ 'Text section|Heading' => 'A new <i>section</i>' ] ) . "\n\n"
 [ $cmOnce, $cmNOnce ] = ci_copy_migrate_blocks( $cmAll, $cmMap );
 [ $cmTwice, $cmNTwice ] = ci_copy_migrate_blocks( $cmOnce, $cmMap );
 check( 'copy migration: running it twice changes nothing the second time', $cmNOnce === 3 && $cmTwice === $cmOnce && 0 === $cmNTwice );
+$cmEye = fn( $x ) => "<!-- wp:paragraph {\"className\":\"is-style-eyebrow\"} -->\n<p class=\"is-style-eyebrow\">$x</p>\n<!-- /wp:paragraph -->";
+[ $cmE1, $cmNE1 ] = ci_copy_migrate_blocks( $cmEye( '01 — For students' ) . "\n" . $cmEye( '2.3 — Resume' ), [ 'version' => 'test', 'fields' => [] ] );
+check( 'copy migration: a converted eyebrow\'s em-dash after a section number ("01 — For students") becomes a middle dot', $cmEye( '01 · For students' ) . "\n" . $cmEye( '2.3 · Resume' ) === $cmE1 && 2 === $cmNE1 );
+[ $cmE2, $cmNE2 ] = ci_copy_migrate_blocks( $cmEye( 'Illinois Design Expo — Exhibitors' ) . "\n" . $cmEye( 'Events — Illinois Design Expo' ), $cmMap );
+check( 'copy migration: an Expo page\'s eyebrow ("Illinois Design Expo — Exhibitors") and the Expo pattern\'s ("Events — Illinois Design Expo") take the middle dot too', $cmEye( 'Illinois Design Expo · Exhibitors' ) . "\n" . $cmEye( 'Events · Illinois Design Expo' ) === $cmE2 && 2 === $cmNE2 );
+$cmNotEye = $cmPara( '01 — For students' ) . "\n" . $cmEye( 'Spring — Chicago' ) . "\n" . $cmSec( [ 'Text section|Eyebrow' => '01 — Mine' ] );
+[ $cmE3, $cmNE3 ] = ci_copy_migrate_blocks( $cmNotEye, $cmMap );
+check( 'copy migration: an em-dash in a paragraph that isn\'t an eyebrow, after other words in an eyebrow, or in a section block is left alone', $cmNotEye === $cmE3 && 0 === $cmNE3 );
+[ $cmE4, $cmNE4 ] = ci_copy_migrate_blocks( $cmE1 . "\n" . $cmE2, $cmMap );
+check( 'copy migration: the eyebrow rule changes nothing the second time', $cmE1 . "\n" . $cmE2 === $cmE4 && 0 === $cmNE4 );
 check( 'copy migration: core-block pairs are old => new, without short ones or a new string that holds its old one (it would grow on every run)', [ 'another twenty chars' => 'x' ] === ci_copy_pairs( [ 'fields' => [ 'A|B' => [ 'old' => 'a', 'new' => 'b', 'text' => [ [ 'twenty characters!!!', 'twenty characters!!! and more' ], [ 'Short', 'Brief' ] ] ], 'A|C' => [ 'old' => 'c', 'new' => 'd', 'text' => [ [ 'another twenty chars', 'x' ] ] ] ] ] ) );
 check( 'copy migration: the ci_site_text option loses wording equal to its old default and keeps the rest', [ 'Text section|Eyebrow' => 'Mine', 'Buttons|Remove' => 'Take out' ] === ci_copy_migrate_option( [ 'Text section|Heading' => 'A new <i>section</i>', 'Text section|Eyebrow' => 'Mine', 'Buttons|Remove' => 'Take out', 'Resume guide|Steps' => $cmOld ], $cmMap ) );
 check( 'copy migration: deep equality ignores the order of an object\'s keys, not of a list', ci_copy_same( [ 'a' => 1, 'b' => [ 2, 3 ] ], [ 'b' => [ 2, 3 ], 'a' => 1 ] ) && ! ci_copy_same( [ 2, 3 ], [ 3, 2 ] ) && ! ci_copy_same( '1', 1 ) );

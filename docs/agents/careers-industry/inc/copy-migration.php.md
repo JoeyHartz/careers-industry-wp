@@ -6,7 +6,7 @@ Most of the site's wording has a default in the code, and a page shows the defau
 
 Page: `/codebase/careers-industry/inc/copy-migration-php/` (`docs/site/src/content/docs/codebase/careers-industry/inc/copy-migration-php.mdx`)
 
-Documented: 10. With facts: 10.
+Documented: 11. With facts: 11.
 
 ## `ci_copy_map`
 
@@ -78,6 +78,19 @@ Replaces each old string in a piece of a page's HTML with its new one, both as i
   - PURE, apart from adding to `$n`, which it takes by reference.
   - For an old string without `<`, also replaces its escaped forms (`htmlspecialchars` with and without quotes), as `convert.php` writes plain wording; a new string with `<` goes in as written.
 
+## `ci_copy_eyebrow`
+
+- Id: `careers-industry/inc/copy-migration.php#ci_copy_eyebrow`
+- Page: `/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_eyebrow` (`docs/site/src/content/docs/codebase/careers-industry/inc/copy-migration-php.mdx`)
+
+In an eyebrow paragraph, turns the em-dash after a section number, "Illinois Design Expo" or "Events" into a middle dot ("01 — For students" becomes "01 · For students"), and counts each change.
+
+- Called by:
+  - `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
+- Assumes:
+  - PURE, apart from adding to `$n`, which it takes by reference.
+  - Only a `<p>` whose `class` attribute holds `is-style-eyebrow`, and only an em-dash (typed, `&mdash;` or `&#8212;`) right after a number such as `01` or `2.3`, "Illinois Design Expo" or "Events" at the start of its text.
+
 ## `ci_copy_step`
 
 - Id: `careers-industry/inc/copy-migration.php#ci_copy_step`
@@ -100,13 +113,14 @@ Moves one guide step's old wording to the new. It finds the old step this one ca
 - Id: `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
 - Page: `/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_migrate_blocks` (`docs/site/src/content/docs/codebase/careers-industry/inc/copy-migration-php.mdx`)
 
-Moves a page's saved wording from the old defaults to the new: section fields equal to their old default are removed, guide steps go through `ci_copy_step`, and the HTML of other blocks gets the map's string replacements. It hands back the new content and the number of changes.
+Moves a page's saved wording from the old defaults to the new: section fields equal to their old default are removed, guide steps go through `ci_copy_step`, and the HTML of other blocks gets the map's string replacements and the eyebrow rule (`ci_copy_eyebrow`). It hands back the new content and the number of changes.
 
 - Runs when:
   - test `dev/checks.php`: the `copy migration` checks
 - Calls:
   - `careers-industry/inc/copy-migration.php#ci_copy_pairs`
   - `careers-industry/inc/copy-migration.php#ci_copy_html`
+  - `careers-industry/inc/copy-migration.php#ci_copy_eyebrow`
   - `careers-industry/inc/copy-migration.php#ci_copy_same`
   - `careers-industry/inc/copy-migration.php#ci_copy_step`
   - `careers-industry/inc/copy-migration.php#ci_copy_attrs`

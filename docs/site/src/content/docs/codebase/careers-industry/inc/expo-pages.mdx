@@ -218,7 +218,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
 <Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_page_blocks_for">
   <Step lines="1">The name and the page's view.</Step>
   <Step lines="2-5">It looks the view up in `ci_page_defs`. An unknown view gets `''`.</Step>
-  <Step lines="6-8">`$w` is the site's default wording, from `ci_pat_wording` in [`inc/section-patterns.php`](/codebase/careers-industry/inc/section-patterns/). `$head` is the page heading from `ci_conv_head`: the breadcrumbs, the eyebrow "Illinois Design Expo — " with the page's title, the page's own title block, and its lede. The title and the lede are escaped first. `$menu` is the Expo menu from [`ci_expo_menu_block`](#fn-ci_expo_menu_block).</Step>
+  <Step lines="6-8">`$w` is the site's default wording, from `ci_pat_wording` in [`inc/section-patterns.php`](/codebase/careers-industry/inc/section-patterns/). `$head` is the page heading from `ci_conv_head`: the breadcrumbs, the eyebrow "Illinois Design Expo · " with the page's title, the page's own title block, and its lede. The title and the lede are escaped first. `$menu` is the Expo menu from [`ci_expo_menu_block`](#fn-ci_expo_menu_block).</Step>
   <Step lines="9">A `switch` picks the blocks by the view.</Step>
   <Step lines="10-20">**Exhibitors**: "Who's coming", two paragraphs, and the Exhibitors feature.</Step>
   <Step lines="21-35">Then, for partners only, "Reserve your table" with a Register a table button to For partners. `ci_page_url` finds that page's address. `break` ends the case.</Step>

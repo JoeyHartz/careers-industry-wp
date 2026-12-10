@@ -17,7 +17,8 @@
  * defaults (or more than once, when every copy moves to the same new string), so a short word such as "Remove" is never
  * replaced across a page. An old string with italics also has its italic-free pair, for a heading a page saved without
  * them, and one with a line break its flattened pair (the break a space, tags removed), for a plain field a converted
- * page saved that way. The tool adds those pairs; this file only replaces strings.
+ * page saved that way. The tool adds those pairs; this file only replaces strings, plus one rule of its own: the em-dash
+ * an eyebrow paragraph saved after a section number, "Illinois Design Expo" or "Events" becomes " · " (ci_copy_eyebrow()).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -94,6 +95,26 @@ function ci_copy_html( $html, array $pairs, &$n ) {
 		}
 	}
 	return $html;
+}
+/**
+ * The eyebrow separator: in a paragraph whose class holds is-style-eyebrow, an em-dash after a section number ("01 — ",
+ * "2.3 — ") or after "Illinois Design Expo" or "Events" at the start of its text becomes a middle dot ("01 · For students"),
+ * as the converters, the Expo pages and the patterns now write it. A page converted, made from a pattern or created as an
+ * Expo page before 1.55.0 saved the dash. Other paragraphs, and an em-dash anywhere else, are left alone. Adds the
+ * number of changes to $n.
+ */
+function ci_copy_eyebrow( $html, &$n ) {
+	if ( false === strpos( $html, 'is-style-eyebrow' ) ) {
+		return $html;
+	}
+	return (string) preg_replace_callback(
+		'~(<p\b[^>]*\bclass="[^"]*\bis-style-eyebrow\b[^"]*"[^>]*>\s*)(\d+(?:\.\d+)*|Illinois Design Expo|Events) (?:—|&mdash;|&#8212;) ~u',
+		function ( $m ) use ( &$n ) {
+			++$n;
+			return $m[1] . $m[2] . ' · ';
+		},
+		$html
+	);
 }
 /**
  * A guide step with its old wording moved to the new. The matching old step is the one with the same k (the portfolio
@@ -175,8 +196,9 @@ function ci_copy_step( array $step, $kind, array $map, &$n ) {
 /**
  * A page's content with its old wording moved to the new: [ content, number of changes ]. In ci/section blocks a t value
  * equal to its key's old default is removed, so the new default shows; ci/guide-step blocks go through ci_copy_step();
- * in other blocks' HTML each of the map's text pairs is replaced (ci_copy_html()). Block comments are rewritten only
- * when they change, and other blocks' attributes are never touched.
+ * in other blocks' HTML each of the map's text pairs is replaced (ci_copy_html()) and an eyebrow's em-dash separator
+ * becomes a middle dot (ci_copy_eyebrow()). Block comments are rewritten only when they change, and other blocks'
+ * attributes are never touched.
  */
 function ci_copy_migrate_blocks( string $content, array $map ): array {
 	$n      = 0;
@@ -186,8 +208,8 @@ function ci_copy_migrate_blocks( string $content, array $map ): array {
 	$in     = 0; // inside a ci/section block (its inner HTML is the section's, not a core block's)
 	foreach ( $parts as $i => $part ) {
 		if ( 0 === $i % 2 ) {
-			if ( ! $in && '' !== $part && $pairs ) {
-				$parts[ $i ] = ci_copy_html( $part, $pairs, $n );
+			if ( ! $in && '' !== $part ) {
+				$parts[ $i ] = ci_copy_eyebrow( $pairs ? ci_copy_html( $part, $pairs, $n ) : $part, $n );
 			}
 			continue;
 		}
