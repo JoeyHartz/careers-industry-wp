@@ -29,7 +29,7 @@ Writes the Portfolio Reviews page's rows for Review Events: each date, time, tit
 - Sends:
   - output `article.ev`: returned HTML, one per row, each with a link to the row's `rev` address; for an empty list, `evRows([])`'s empty-list text
 - Assumes:
-  - Each row has `date` as `Y-m-d`, and `time`, `t`, `loc`, `desc` and `rev` as strings: `r.time.toUpperCase()` throws on a row without `time`.
+  - Each row has `date` as `Y-m-d`, and `time`, `t`, `loc`, `desc` and `rev` as strings: a row without `time` is drawn with an empty time.
   - The date is read at noon in the visitor's own time zone, so the day shown is the row's `date` whatever the zone.
   - Every row value goes through `esc` (the `rev` address too, with no `safeUrl` check); `revLabel()`'s answer is put in the `aria-label` with its tags stripped but not escaped, and in the link as it is.
 

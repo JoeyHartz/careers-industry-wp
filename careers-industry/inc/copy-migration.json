@@ -1597,6 +1597,26 @@
         ]
       ]
     },
+    "Illinois Design Expo|Sign-up › Cancel confirm": {
+      "new": "Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is canceled too.",
+      "old": "Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is cancelled too.",
+      "text": [
+        [
+          "Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is cancelled too.",
+          "Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is canceled too."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Sign-up › Cancelled": {
+      "new": "Your sign-up is canceled.",
+      "old": "Your sign-up is cancelled.",
+      "text": [
+        [
+          "Your sign-up is cancelled.",
+          "Your sign-up is canceled."
+        ]
+      ]
+    },
     "Illinois Design Expo|Sign-up › Closed": {
       "new": "Sign-up has closed. Contact Industry Relations to be added.",
       "old": "Sign-up has closed. Contact us and we’ll add you.",
@@ -1618,6 +1638,16 @@
         [
           "Sign up to <i>attend</i>",
           "Sign up to attend"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Sign-up › Review kept": {
+      "new": "Your sign-up is canceled, but your portfolio review at",
+      "old": "Your sign-up is cancelled, but your portfolio review at",
+      "text": [
+        [
+          "Your sign-up is cancelled, but your portfolio review at",
+          "Your sign-up is canceled, but your portfolio review at"
         ]
       ]
     },

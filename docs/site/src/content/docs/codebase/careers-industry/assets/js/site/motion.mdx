@@ -382,7 +382,7 @@ Three page-wide <Term k="event-listener">listeners</Term> sit in this part:
 **Related.** Calls [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$), [`setChapter`](#fn-window-CI_SITE-setChapter) and [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.setChapter" hash="20e178e425">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.setChapter" hash="da1ae3dfca">
 <Summary>Shows a year of the path as the current one: its number flips, its name shows, the other years dim, and its tick is marked.</Summary>
 
 **When it runs.** From [`updatePath`](#fn-window-CI_SITE-updatePath), on each scroll frame. It does nothing unless the year has changed.
@@ -395,7 +395,7 @@ Three page-wide <Term k="event-listener">listeners</Term> sit in this part:
   <Step lines="3">The big number and the year's name.</Step>
   <Step lines="4">The number, two digits. Removing and adding `flip` replays its animation; reading `offsetWidth` in between makes the browser notice the class was gone.</Step>
   <Step lines="5">The year's element.</Step>
-  <Step lines="6">Its name from `data-when`, or from `PATH`, in capitals.</Step>
+  <Step lines="6">Its name from `data-when`, or from `PATH`, as it is; the stylesheet draws it in capitals.</Step>
   <Step lines="7">The other years are dimmed.</Step>
   <Step lines="8">Its tick gets `aria-current="step"`, which screen readers announce.</Step>
   <Step lines="9">The end of the function.</Step>

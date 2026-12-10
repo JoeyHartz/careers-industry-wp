@@ -69390,7 +69390,7 @@
    "file": "careers-industry/assets/js/editor.js",
    "name": "isNumbered",
    "page": "/codebase/careers-industry/assets/js/editor/setup/#fn-isNumbered",
-   "pageHash": "64fd22fa1a",
+   "pageHash": "bcc8c61869",
    "summary": "Says whether a section shows a number in its small heading (its eyebrow), like \"2.1\", so the editor can number the page's sections the way the site does.",
    "hasFacts": true,
    "calls": [
@@ -69414,7 +69414,7 @@
     }
    ],
    "assumes": [
-    "Draws the section once with number 1 and looks for an eyebrow numbered `N.1` or `01 — `; a section that fails to draw counts as not numbered."
+    "Draws the section once with number 1 and looks for an eyebrow numbered `N.1` or `01 · `; a section that fails to draw counts as not numbered."
    ],
    "calledBy": [
     "careers-industry/assets/js/editor.js#useEditorInfo"
@@ -77909,7 +77909,7 @@
    "file": "careers-industry/assets/js/sections/event-pages.js",
    "name": "revRows",
    "page": "/codebase/careers-industry/assets/js/sections/event-pages/#fn-revRows",
-   "pageHash": "d9e44fe9d9",
+   "pageHash": "fbc8c053ab",
    "summary": "Writes the Portfolio Reviews page's rows for Review Events: each date, time, title, place and description, with a button to the Review Event's own page.",
    "hasFacts": true,
    "triggers": [
@@ -77949,7 +77949,7 @@
     }
    ],
    "assumes": [
-    "Each row has `date` as `Y-m-d`, and `time`, `t`, `loc`, `desc` and `rev` as strings: `r.time.toUpperCase()` throws on a row without `time`.",
+    "Each row has `date` as `Y-m-d`, and `time`, `t`, `loc`, `desc` and `rev` as strings: a row without `time` is drawn with an empty time.",
     "The date is read at noon in the visitor's own time zone, so the day shown is the row's `date` whatever the zone.",
     "Every row value goes through `esc` (the `rev` address too, with no `safeUrl` check); `revLabel()`'s answer is put in the `aria-label` with its tags stripped but not escaped, and in the link as it is."
    ]
@@ -84139,7 +84139,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "ab843030a7",
+   "pageHash": "b65bcf0989",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -86613,7 +86613,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.evRows",
    "page": "/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-evRows",
-   "pageHash": "4ac5df9215",
+   "pageHash": "539979539a",
    "summary": "Draws a list of Events, each with its date, title, place, audience and buttons, or \"More dates to be announced\".",
    "hasFacts": true,
    "calls": [
@@ -87865,7 +87865,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.openDrawer",
    "page": "/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openDrawer",
-   "pageHash": "925dc7181c",
+   "pageHash": "3996183116",
    "summary": "Opens the job details drawer for a role: its details, a note, the internship credit note, and its buttons.",
    "hasFacts": true,
    "triggers": [
@@ -88012,7 +88012,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.pageHead",
    "page": "/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-pageHead",
-   "pageHash": "7dac817c90",
+   "pageHash": "0f1395378b",
    "summary": "Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title, the lede, a second lede paragraph when there is one, and anything else the section adds under them, such as Community's button.",
    "hasFacts": true,
    "calls": [
@@ -88437,7 +88437,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderEvents",
    "page": "/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderEvents",
-   "pageHash": "1dce189a84",
+   "pageHash": "17e4c53be6",
    "summary": "Draws the Fairs & Events page's list of Events for the chosen audience, grouped by month, with past ones faded.",
    "hasFacts": true,
    "triggers": [
@@ -88588,7 +88588,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderJobs",
    "page": "/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs",
-   "pageHash": "f713518ff6",
+   "pageHash": "edc8e42191",
    "summary": "Draws the job board: the status line, the count, this page of roles that pass the filters, and the pager.",
    "hasFacts": true,
    "triggers": [
@@ -88670,7 +88670,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderPal",
    "page": "/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-renderPal",
-   "pageHash": "b6663755f6",
+   "pageHash": "a6ed1e53fa",
    "summary": "Draws Quick find's results for what's typed, in four groups: things to do, pages, roles and Events.",
    "hasFacts": true,
    "triggers": [
@@ -88740,7 +88740,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderPal.go",
    "page": "/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-renderPal-go",
-   "pageHash": "e34b85125e",
+   "pageHash": "68e96c45f9",
    "summary": "A \"Do something\" result: goes to its page, with its contact-form interest.",
    "hasFacts": true,
    "triggers": [
@@ -89390,7 +89390,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.setChapter",
    "page": "/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setChapter",
-   "pageHash": "20e178e425",
+   "pageHash": "da1ae3dfca",
    "summary": "Shows a year of the path as the current one: its number flips, its name shows, the other years dim, and its tick is marked.",
    "hasFacts": true,
    "calls": [
@@ -89457,7 +89457,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.setupMotion",
    "page": "/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion",
-   "pageHash": "4cf6e306f6",
+   "pageHash": "864fccf576",
    "summary": "Gives the blocks of a page built from blocks the site's motion: rising headlines, the year-by-year path, stacking cards, timelines, steps, a names strip, counting figures, shapes, drawn pictures, and buttons that lean.",
    "hasFacts": true,
    "calls": [
@@ -91485,7 +91485,7 @@
    "file": "careers-industry/inc/convert-drawn.php",
    "name": "ci_conv_drawn_generators",
    "page": "/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators",
-   "pageHash": "6ecaa81159",
+   "pageHash": "1667b4107b",
    "summary": "Builds the generators for the sections that were animated or drawn, each writing its section as still blocks.",
    "hasFacts": true,
    "calls": [
@@ -91651,7 +91651,7 @@
    "file": "careers-industry/inc/convert-features.php",
    "name": "ci_conv_feature_generators",
    "page": "/codebase/careers-industry/inc/convert-features/#fn-ci_conv_feature_generators",
-   "pageHash": "11cf1fdbe8",
+   "pageHash": "1e02d2b102",
    "summary": "Builds the generators for every section with a live part: the section's eyebrow, heading and intro as blocks, and the live part as a feature.",
    "hasFacts": true,
    "calls": [
@@ -92233,8 +92233,8 @@
    "file": "careers-industry/inc/convert.php",
    "name": "ci_conv_head",
    "page": "/codebase/careers-industry/inc/convert/#fn-ci_conv_head",
-   "pageHash": "046714e2a6",
-   "summary": "Writes a page's heading: the breadcrumbs, an eyebrow like \"02 — For students\", the page's title, its intro, a second intro paragraph when there is one, and any blocks the page adds under them, such as Community's button.",
+   "pageHash": "3ef4b768d9",
+   "summary": "Writes a page's heading: the breadcrumbs, an eyebrow like \"02 · For students\", the page's title, its intro, a second intro paragraph when there is one, and any blocks the page adds under them, such as Community's button.",
    "hasFacts": true,
    "calls": [
     "careers-industry/inc/convert.php#ci_b_group",
@@ -115900,7 +115900,7 @@
   {
    "id": "event-pages-rev-label-not-escaped",
    "unit": "careers-industry/assets/js/sections/event-pages.js#revRows",
-   "hash": "d9e44fe9d9",
+   "hash": "fbc8c053ab",
    "kind": "security",
    "status": "fixed",
    "summary": "The button's `aria-label` takes `A.revLabel()` with its tags stripped but not escaped, so a label staff change to hold a `\"` ends the attribute early and the rest of the label becomes attributes of the link (for example `x\" onfocus=\"…`).",
@@ -115910,7 +115910,7 @@
   {
    "id": "event-pages-rev-rows-empty-branch-unused",
    "unit": "careers-industry/assets/js/sections/event-pages.js#revRows",
-   "hash": "d9e44fe9d9",
+   "hash": "fbc8c053ab",
    "kind": "dead-code",
    "status": "open",
    "summary": "The empty-list branch (`if (!list.length) return evRows([])`) never runs, because its only caller, the `reviews.dates` section, calls `revRows` only when `revs.length` is non-zero.",
@@ -118930,7 +118930,7 @@
   {
    "id": "site-css-unused-selectors",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderJobs",
-   "hash": "f713518ff6",
+   "hash": "edc8e42191",
    "kind": "dead-code",
    "status": "open",
    "summary": "`site.css` keeps rules for classes that no theme or plugin file prints: `.badge`, `.job.closed`, `.note-box`, `.ptabs`, `.guide` (`.gl`, `ol`, `li`), `.checklist`/`.check`/`.bx`, `.ring`, `.adv-cards`/`.adv`, the outcomes `.prog` block (`.pl`, `.roles`), `.xyz-f`, and `.school .btn.light:hover`.",
@@ -119010,7 +119010,7 @@
   {
    "id": "site-quick-find-searches-sample-events",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderPal",
-   "hash": "b6663755f6",
+   "hash": "a6ed1e53fa",
    "kind": "bug",
    "status": "fixed",
    "summary": "Quick find's Events group searches the ten sample Events on pages whose facts carry no Events list. ci_front_data sends `events` only for the Event-showing views (home, events, workshops, speakers, exhibitions, reviews, field-trips, expo, alumni) and some section pages. On the jobs, credit or advising pages, EVENTS falls back to the hard-coded samples, so visitors can find Events that don't exist.",
@@ -119040,7 +119040,7 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "ab843030a7",
+   "hash": "b65bcf0989",
    "kind": "dead-code",
    "status": "fixed",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -119130,7 +119130,7 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "ab843030a7",
+   "hash": "b65bcf0989",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",

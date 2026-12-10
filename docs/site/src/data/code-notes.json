@@ -72,7 +72,7 @@
  {
   "id": "event-pages-rev-label-not-escaped",
   "unit": "careers-industry/assets/js/sections/event-pages.js#revRows",
-  "hash": "d9e44fe9d9",
+  "hash": "fbc8c053ab",
   "kind": "security",
   "status": "fixed",
   "summary": "The button's `aria-label` takes `A.revLabel()` with its tags stripped but not escaped, so a label staff change to hold a `\"` ends the attribute early and the rest of the label becomes attributes of the link (for example `x\" onfocus=\"…`).",
@@ -82,7 +82,7 @@
  {
   "id": "event-pages-rev-rows-empty-branch-unused",
   "unit": "careers-industry/assets/js/sections/event-pages.js#revRows",
-  "hash": "d9e44fe9d9",
+  "hash": "fbc8c053ab",
   "kind": "dead-code",
   "status": "open",
   "summary": "The empty-list branch (`if (!list.length) return evRows([])`) never runs, because its only caller, the `reviews.dates` section, calls `revRows` only when `revs.length` is non-zero.",
@@ -3302,7 +3302,7 @@
  {
   "id": "site-sec-api-signin-href-twice",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "ab843030a7",
+  "hash": "b65bcf0989",
   "kind": "dead-code",
   "status": "fixed",
   "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -3312,7 +3312,7 @@
  {
   "id": "site-xyz-and-remind-never-written",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "ab843030a7",
+  "hash": "b65bcf0989",
   "kind": "dead-code",
   "status": "open",
   "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",
@@ -3382,7 +3382,7 @@
  {
   "id": "site-quick-find-searches-sample-events",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderPal",
-  "hash": "b6663755f6",
+  "hash": "a6ed1e53fa",
   "kind": "bug",
   "status": "fixed",
   "summary": "Quick find's Events group searches the ten sample Events on pages whose facts carry no Events list. ci_front_data sends `events` only for the Event-showing views (home, events, workshops, speakers, exhibitions, reviews, field-trips, expo, alumni) and some section pages. On the jobs, credit or advising pages, EVENTS falls back to the hard-coded samples, so visitors can find Events that don't exist.",
@@ -4012,7 +4012,7 @@
  {
   "id": "site-css-unused-selectors",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderJobs",
-  "hash": "f713518ff6",
+  "hash": "edc8e42191",
   "kind": "dead-code",
   "status": "open",
   "summary": "`site.css` keeps rules for classes that no theme or plugin file prints: `.badge`, `.job.closed`, `.note-box`, `.ptabs`, `.guide` (`.gl`, `ol`, `li`), `.checklist`/`.check`/`.bx`, `.ring`, `.adv-cards`/`.adv`, the outcomes `.prog` block (`.pl`, `.roles`), `.xyz-f`, and `.school .btn.light:hover`.",

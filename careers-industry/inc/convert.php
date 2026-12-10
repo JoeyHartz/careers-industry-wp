@@ -294,12 +294,12 @@ function ci_conv_generators() {
 	return $g;
 }
 
-/** The page heading: breadcrumbs, eyebrow ("02 — For students"), the page title, the intro and, when $lede2 isn't empty, a second intro paragraph; $after is block markup appended after them (Community's intro button). */
+/** The page heading: breadcrumbs, eyebrow ("02 · For students"), the page title, the intro and, when $lede2 isn't empty, a second intro paragraph; $after is block markup appended after them (Community's intro button). */
 function ci_conv_head( $num, $aud, $lede, $lede2 = '', $after = '' ) {
 	return ci_b_group(
 		[
 			'<!-- wp:ci/breadcrumbs /-->',
-			ci_b_p( ( $num !== '' ? ci_conv_e( $num ) . ' — ' : '' ) . $aud, 'eyebrow' ),
+			ci_b_p( ( $num !== '' ? ci_conv_e( $num ) . ' · ' : '' ) . $aud, 'eyebrow' ),
 			'<!-- wp:post-title {"level":1} /-->',
 			$lede !== '' ? ci_b_p( $lede, 'lede' ) : '',
 			$lede2 !== '' ? ci_b_p( $lede2, 'lede' ) : '',

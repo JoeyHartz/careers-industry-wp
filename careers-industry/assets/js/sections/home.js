@@ -59,7 +59,7 @@
     var chapters = A.PATH.map(function (p, i) {
       return '<li class="chapter" data-i="' + i + '"><span class="ch-num outline">' + String(i + 1).padStart(2, '0') + '</span><span class="when">' + esc(p[0]) + '</span><h3>' + esc(p[1]) + '</h3><p>' + esc(p[2]) + '</p><a class="btn magnetic" href="#' + attr(p[4]) + '" style="align-self:flex-start">' + esc(p[3]) + ' ' + A.ARR + '</a></li>';
     }).join('');
-    return '<section class="wrap path" aria-labelledby="path-h"><div class="path-aside"><p class="eyebrow">' + HN() + ' — ' +
+    return '<section class="wrap path" aria-labelledby="path-h"><div class="path-aside"><p class="eyebrow">' + HN() + ' · ' +
       T('Home|The path, year by year › Eyebrow', 'For students') +
       '</p><h2 id="path-h">' +
       T('Home|The path, year by year › Heading', 'Your path, year by year') +
@@ -74,9 +74,9 @@
   SECTION('home.partners', 'For partners: ways in', function () {
     var cards = A.WAYS.map(function (w, i) {
       var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
-      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" role="img" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + A.ARR + '</button></article>';
+      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1]) + '</span><div class="meterbar" role="img" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + A.ARR + '</button></article>';
     }).join('');
-    return '<section class="band" aria-labelledby="band-h"><div class="wrap"><p class="eyebrow">' + HN() + ' — ' +
+    return '<section class="band" aria-labelledby="band-h"><div class="wrap"><p class="eyebrow">' + HN() + ' · ' +
       T('Home|For partners › Eyebrow', 'For industry partners') +
       '</p><h2 id="band-h">' +
       T('Home|For partners › Heading', 'Ways to work with our students') +
@@ -87,9 +87,9 @@
   SECTION('home.dates', 'Dates', function () {
     var dcards = A.upcoming.slice(0, 7).map(function (e, i) {
       if (!e) return '';
-      return '<a class="dcard c' + (i % 4) + '" href="#events" draggable="false"><span class="eyebrow" style="color:inherit">' + e.mon + ' · ' + esc(e.dow.toUpperCase()) + '</span><span class="d">' + e.day + '</span><h3>' + esc(e.t) + '</h3><span class="small">' + esc(e.time) + ' · ' + esc(e.loc) + '</span></a>';
+      return '<a class="dcard c' + (i % 4) + '" href="#events" draggable="false"><span class="eyebrow" style="color:inherit">' + e.mon + ' · ' + esc(e.dow) + '</span><span class="d">' + e.day + '</span><h3>' + esc(e.t) + '</h3><span class="small">' + esc(e.time) + ' · ' + esc(e.loc) + '</span></a>';
     }).join('');
-    return '<section class="dates" aria-labelledby="dates-h"><div class="wrap dates-head"><div><p class="eyebrow">' + HN() + ' — ' + T('Home|Dates › Eyebrow', 'Dates') + '</p><h2 id="dates-h">' +
+    return '<section class="dates" aria-labelledby="dates-h"><div class="wrap dates-head"><div><p class="eyebrow">' + HN() + ' · ' + T('Home|Dates › Eyebrow', 'Dates') + '</p><h2 id="dates-h">' +
       T('Home|Dates › Heading', 'Upcoming dates') +
       '</h2></div><div class="arrows"><button type="button" data-action="scroll-dates" data-dir="-1" aria-label="Earlier dates">←</button><button type="button" data-action="scroll-dates" data-dir="1" aria-label="Later dates">→</button></div></div><div class="scroller" id="scroller">' +
       (dcards || '<p class="muted" style="padding:24px clamp(16px,4vw,56px)">' + T('Home|Dates › When there are no dates', 'No dates scheduled yet. New ones are added through the year.') + ' <a class="link" href="#events">' + T('Home|Dates › Calendar link', 'See the calendar') + '</a></p>') +

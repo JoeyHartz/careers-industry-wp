@@ -6011,6 +6011,26 @@ check( 'messages: the advising topic error is "Choose a topic to continue."', fa
 $ci_copy_expect( 'text-section', [
 	[ 'Text section|Heading', [], 'A new section' ],
 ] );
+// a section-number eyebrow joins the number and the words with " · ", never an em-dash (drawn, converted and the Expo pattern)
+$ciEyeSrc = [ 'careers-industry/assets/js/site.js', 'careers-industry/assets/js/sections/home.js', 'careers-industry/inc/convert.php', 'careers-industry/inc/convert-drawn.php', 'careers-industry/inc/convert-features.php', 'tools/patterns.py' ];
+$ciEyeBad = [];
+foreach ( $ciEyeSrc as $ciEyeF ) {
+	if ( preg_match( "/(?:num|HN\(\)|\\\$num|ci_conv_e\( \\\$num \)) \. ?\+? ?' \u{2014} '|(?:num|HN\(\)) \+ ' \u{2014} '|\\\$num \. ' \u{2014} '|ci_conv_e\( \\\$num \) \. ' \u{2014} '|Events \u{2014} Illinois Design Expo/u", (string) file_get_contents( "$ROOT/$ciEyeF" ) ) ) $ciEyeBad[] = $ciEyeF;
+}
+check( 'eyebrows: no section-number eyebrow or the Expo pattern eyebrow uses an em-dash' . ( $ciEyeBad ? ': ' . implode( ', ', $ciEyeBad ) : '' ), [] === $ciEyeBad );
+// visitor wording is capitalised by CSS (text-transform), not by toUpperCase() in the code (initials, a major's short code and editor labels stay)
+$ciCapBad = [];
+foreach ( [ 'sections/partners.js', 'sections/home.js', 'sections/event-pages.js', 'site.js' ] as $ciCapF ) {
+	foreach ( file( "$ROOT/careers-industry/assets/js/$ciCapF" ) as $ciCapN => $ciCapL ) {
+		if ( false !== strpos( $ciCapL, 'toUpperCase()' ) && false === strpos( $ciCapL, 'function initials(' ) ) $ciCapBad[] = "$ciCapF:" . ( $ciCapN + 1 );
+	}
+}
+check( 'caps: partners.js, home.js, event-pages.js and site.js call no toUpperCase() on wording' . ( $ciCapBad ? ': ' . implode( ', ', $ciCapBad ) : '' ), [] === $ciCapBad );
+$ci_copy_expect( 'expo-sign-up', [
+	[ 'Illinois Design Expo|Sign-up › Cancelled', [], 'Your sign-up is canceled.' ],
+	[ 'Illinois Design Expo|Sign-up › Cancel confirm', [], 'Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is canceled too.' ],
+	[ 'Illinois Design Expo|Sign-up › Review kept', [], 'Your sign-up is canceled, but your portfolio review at' ],
+] );
 // each page's copy expectations are described on the checks page (docs/review-standards.md: a new check gets its paragraph), named there as `$ci_copy_expect( '<page>', … )`
 $ciCopyDoc = (string) file_get_contents( "$ROOT/docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx" );
 preg_match_all( "/^\\\$ci_copy_expect\\( '([a-z-]+)'/m", (string) file_get_contents( __FILE__ ), $ciCopyCalls );

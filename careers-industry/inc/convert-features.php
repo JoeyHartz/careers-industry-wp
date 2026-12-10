@@ -97,7 +97,7 @@ function ci_conv_feature_generators() {
 		'ci-hero hero'
 	);
 	// the dates' heading, as the site draws it (.dates-head); the arrows stay with the cards they scroll
-	$g['home.dates'] = fn( $w, $num, $post, $b ) => ci_b_group( [ ci_b_p( $num . ' — ' . $w( 'Home|Dates › Eyebrow', 'html' ), 'eyebrow' ), ci_b_h( $w( 'Home|Dates › Heading', 'html' ) ) ], '', 'wide', null, '', 'ci-dates-head' ) . "\n\n" . $f( $b );
+	$g['home.dates'] = fn( $w, $num, $post, $b ) => ci_b_group( [ ci_b_p( $num . ' · ' . $w( 'Home|Dates › Eyebrow', 'html' ), 'eyebrow' ), ci_b_h( $w( 'Home|Dates › Heading', 'html' ) ) ], '', 'wide', null, '', 'ci-dates-head' ) . "\n\n" . $f( $b );
 	foreach ( [
 		'portfolio' => 'Portfolio|Page by page',
 		'resume'    => 'Resume|Section by section',

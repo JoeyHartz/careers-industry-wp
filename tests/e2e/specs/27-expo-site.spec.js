@@ -280,7 +280,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     await expect(sec(page, 'status').locator('.expo-line')).toHaveText('You’re signed up');
     page.once('dialog', (d) => d.accept());
     await sec(page, 'signup').locator('[data-action="expo-unattend"]').click();
-    await expect(sec(page, 'signup')).toContainText('Your sign-up is cancelled.');
+    await expect(sec(page, 'signup')).toContainText('Your sign-up is canceled.');
     await expect(sec(page, 'status').locator('.expo-line')).toHaveText('Sign up to attend');
     await sec(page, 'signup').locator('[data-action="expo-attend"]').click();
     await expect(sec(page, 'signup').locator('[data-action="expo-unattend"]')).toBeVisible();
