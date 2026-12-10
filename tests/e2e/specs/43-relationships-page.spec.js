@@ -564,7 +564,7 @@ test('segments and filters', async ({ page, request }) => {
   // Contacts: the tab is kept in the address, and the tag and class year narrow the list
   await page.locator('[role="tab"]', { hasText: 'Contacts' }).click();
   await expect(page).toHaveURL(/tab=contacts/);
-  await expect(page.locator('#cic-rel-bars [aria-label="Contacts"] [data-seg]')).toHaveText([/^All \d+$/, /^Alumni \d+$/, /^With an account \d+$/]);
+  await expect(page.locator('#cic-rel-bars [aria-label="Contacts"] [data-seg]')).toHaveText([/^All \d+$/, /^Alumni \d+$/, /^With an account \d+$/, /^To link( \d+)?\s*$/]);
   await expect(page.locator('#cic-rel-count')).toHaveText(/^\d+ of \d+ Contacts$/);
   const dana = page.locator('.cic-rel__row', { has: page.locator('.cic-rel__name', { hasText: 'E2E Relp Dana Lee' }) });
   await expect(dana.locator('.cic-rel__class')).toHaveText('GD ’19');

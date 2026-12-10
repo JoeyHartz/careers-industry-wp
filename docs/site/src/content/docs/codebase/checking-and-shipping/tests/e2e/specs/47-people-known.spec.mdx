@@ -1,6 +1,6 @@
 ---
 title: 47-people-known.spec.js
-description: The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student even with a Contact of the same name, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; an Exhibitor touchpoint staff deleted isn't written again; an Erasure by a held person's email removes their held row; and the To link routes list the held person, refuse anyone without Manage relationships, link, set aside and refuse as they should.
+description: The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student even with a Contact of the same name, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; an Exhibitor touchpoint staff deleted isn't written again; an Erasure by a held person's email removes their held row; the To link routes list the held person, refuse anyone without Manage relationships, link, set aside and refuse as they should; and the To link list on the Relationships page shows its rows by event with Might be:, Compare and the Link buttons, answers Link, Not now and Create in the row with the focus there, still offers Create and Not now with no suggestion, and fits a 320-pixel phone.
 source: tests/e2e/specs/47-people-known.spec.js
 ---
 
@@ -12,13 +12,14 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of the run that links the people who took part in an [Expo](/domain-words/#expo) to [Contacts](/domain-words/#contact) and logs their [Touchpoints](/domain-words/#touchpoint). It has nine tests: one run of a seeded Expo, a second run that must change nothing, a run after staff delete an Exhibitor's touchpoint, an Erasure, and five of the staff routes for the "To link" list. It calls the run through a helper route rather than a screen, and the staff routes as a signed-in Administrator given Manage relationships. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of the run that links the people who took part in an [Expo](/domain-words/#expo) to [Contacts](/domain-words/#contact) and logs their [Touchpoints](/domain-words/#touchpoint). It has thirteen tests: one run of a seeded Expo, a second run that must change nothing, a run after staff delete an Exhibitor's touchpoint, an Erasure, five of the staff routes for the "To link" list, and four of that list on the Relationships page. It calls the run through a helper route rather than a screen, and the staff routes and the page as a signed-in Administrator given Manage relationships. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
 - The run is in [`relationships/people.php`](/codebase/careers-industry-core/inc/relationships/people/): [`cic_people_run`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_run), [`cic_people_resolve`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_resolve) and the functions they call. The Erasure reaches [`cic_people_erase`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_erase) through the `cic-contacts` eraser in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/the-groups/).
 - It uses the test site's helper routes `people-reset`, `people-seed`, `people-run` and `people-state`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#people-the-site-already-knows)), and spec 43's `relp-erase`, which runs the `cic-contacts` eraser.
 - `student3@illinois.edu` is a student account that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes.
+- The list on the page is [`relationships-people.js`](/codebase/careers-industry-core/assets/relationships-people-js/), opened by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/); its styles are in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/). The accessibility checks load axe-core, as spec 43 does.
 
 ## Before reading this
 
@@ -27,6 +28,8 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 ## What runs when the file loads
 
 It loads Node's `crypto` and <Term k="playwright">Playwright</Term>'s `test` and `expect`, sets the file to run in order, and keeps `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Permissions), the two Organization names (`E2E People Acme` and `E2E People Beta`) and the emails it uses. It loads `login` and `restNonce` from the helpers. It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`personKey`](#fn-personKey), [`state`](#fn-state) and [`run`](#fn-run), and keeps `seed` (what `people-seed` made) and `ev` (the Expo's event key) for the later tests.
+
+Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (axe-core's script, read from `node_modules`), the people and Contacts those tests seed (Dana, Later and Bold, whose name is `<b>E2E People Bold</b>`, with their emails and their Contacts' emails), defines [`apDate`](#fn-apDate), [`openToLink`](#fn-openToLink), [`targetsOk`](#fn-targetsOk) and [`axeOk`](#fn-axeOk), and keeps `list`, what that seed made.
 
 - **Before the tests**, `people-reset` deletes the Expos, Organizations, Contacts and touchpoints named "E2E People …" or made for them, and their rows in `cic_people_held` and `cic_people_done`.
 - **After them**, `people-reset` again, then `task-reset`, which takes Manage relationships from `admin`.
@@ -58,6 +61,24 @@ It loads Node's `crypto` and <Term k="playwright">Playwright</Term>'s `test` and
 **Not now removes the row, and the next run holds the person again.** `action=later` answers `done: later`, no Contact and no name; the row is gone and the key is not done. A second `later` is 404. The next `people-run` holds the person again.
 
 **Link logs one touchpoint, marks the key done, and keeps the Contact's own job title.** The Near Contact is given the job title "Studio Lead" through `POST rel/contact/{id}`. `action=link` with that Contact answers `done: linked` with the Contact's ID and name. The row is gone, the key is done (pointing at the Contact), and exactly one touchpoint has the person's source: about the Contact only, `portfolio_review`. The Contact's panel still has "Studio Lead", and not the Reviewer's typed "Somewhere Else".
+
+**The To link list: rows under each event, with the suggestions, Compare and the Link buttons.** At 1280 by 900 pixels.
+
+1. `people-reset`, then `people-seed` makes a second Expo that ended yesterday with a Representative named `<b>E2E People Bold</b>` (at "E2E People Gamma"), and two Reviewers: "E2E People Dana" (typed "E2E People Acme", job title "Art Director") and "E2E People Later". Each email is a dotted or `+tag` form of a Contact's: "E2E People Dana Lee" (at Acme), "E2E People Later Contact" and "E2E People Bold Contact". A fourth Contact is named "E2E People Dana" with another email. `people-run` holds all three people.
+2. On the Contacts tab the segment reads "To link 3". Chosen, the count line reads "3 people to link".
+3. There is one heading: the Expo's title and its date as `relDate` writes it ([`apDate`](#fn-apDate)).
+4. Dana's row: the line "Reviewer · E2E People Acme", "Might be:", and two suggestions, Dana Lee with her email and "Same email apart from dots or a +tag" first, then the namesake with "Same name".
+5. The first Link reads "Link to E2E People Dana Lee (e2epeopledana@example.com)" and is `button-primary`; the second names the namesake and its email and isn't. The buttons "Create a new Contact for E2E People Dana" and "Not now for E2E People Dana" are there, found by the names a screen reader hears.
+6. Compare opens a table: the column headings are the person's line and the two names; the row headings are Name, Email, Works at and Job title. The namesake's Name cell reads "E2E People Dana (same)", Dana Lee's Works at cell "E2E People Acme (same)", and her Email cell has no "(same)".
+7. Dana Lee's name opens her panel; Escape closes it.
+8. Bold's name shows as the text `<b>E2E People Bold</b>`, and there is no `b` element in the list.
+9. Every button and Compare is at least 24 by 24 pixels ([`targetsOk`](#fn-targetsOk)), and axe finds nothing ([`axeOk`](#fn-axeOk)).
+
+**Link and Not now answer in the row, move the focus there, and the count drops.** On the page opened at `&seg=tolink` ([`openToLink`](#fn-openToLink)), Dana's first Link answers "Linked to E2E People Dana Lee. Touchpoint logged." in her row's status line, which has the focus; the count line reads "2 people to link", the segment "To link 2", the row has no Link button left, and Dana's key is done, pointing at Dana Lee. "Not now" on Later's row answers "Not now. E2E People Later comes back after the next run.", with the focus there, and the count line reads "1 person to link". The targets and axe are checked again.
+
+**A person whose suggested Contacts are gone still has Create and Not now.** The test changes `GET rel/people`'s answer on its way to the page, emptying every person's suggestions, as when a suggested Contact was deleted after the run. Bold's row has no "Might be:" and no Compare, but has both buttons.
+
+**On a phone the list fits 320 px with no sideways scroll, and Create empties it.** At 390 pixels wide the count line reads "1 person to link"; with Compare open the targets and axe are checked. At 320 pixels the page is no wider than the screen and the targets still pass. Create answers "Created a Contact for … Touchpoint logged." with the focus there; the count line reads "Nobody to link.", the segment plain "To link", and the page is still no wider than 320 pixels. Opened again, the list says "Nobody to link." too.
 
 ## Functions
 
@@ -148,4 +169,78 @@ It loads Node's `crypto` and <Term k="playwright">Playwright</Term>'s `test` and
 **If you changed this.** The tests would see no counts.
 
 **Related.** Uses the `people-run` helper route, which calls [`cic_people_run`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_run).
+</Function>
+
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="apDate" hash="0000000000">
+<Summary>Writes a date the way the page's `relDate` does, such as "Dec. 9, 2026", so the test can find it under the event's heading.</Summary>
+
+**When it runs.** The first test of the page calls it with the held person's day.
+
+**What goes in / what comes out.** `ymd`, a date as `2026-12-09`. It hands back the date with the month's AP short form.
+
+<Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="apDate">
+  <Step lines="1-2">The name, and the year, month and day split out.</Step>
+  <Step lines="3">The month's short form (March to July in full), the day without a leading zero, a comma and the year.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It would look for a date the heading doesn't show, and the test would fail.
+
+**Related.** Mirrors [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate).
+</Function>
+
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="openToLink" hash="0000000000">
+<Summary>Opens Relationships › Contacts › To link from the address and waits for its count line.</Summary>
+
+**When it runs.** The tests of the page after the first.
+
+**What goes in / what comes out.** `page`, signed in with Manage relationships. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="openToLink">
+  <Step lines="1-2">The name. Opens the page with `&tab=contacts&seg=tolink`.</Step>
+  <Step lines="3">Waits until the count line has "to link" in it ("Nobody to link." counts too).</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A wrong address would open the Organizations list, and the wait would fail.
+
+**Related.** Relies on the start of [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/), which reads `seg` from the address.
+</Function>
+
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="targetsOk" hash="0000000000">
+<Summary>Checks that every visible button and Compare in the list is at least 24 by 24 pixels, the smallest target WCAG 2.2 allows (2.5.8).</Summary>
+
+**When it runs.** The tests of the page, at desktop and phone widths.
+
+**What goes in / what comes out.** `page`. It hands back nothing, and fails the test with the small ones listed.
+
+<Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="targetsOk">
+  <Step lines="1-2">The name. Every visible `button` and `summary` in `#cic-rel-list`.</Step>
+  <Step lines="3-4">Each one's text, width and height on screen, keeping those under 24 pixels either way.</Step>
+  <Step lines="5">Expects none, and prints them if there are any.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A smaller target would pass unnoticed.
+
+**Related.** The sizes come from [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
+</Function>
+
+<Function file="tests/e2e/specs/47-people-known.spec.js" name="axeOk" hash="0000000000">
+<Summary>Runs axe's WCAG 2.0, 2.1 and 2.2 A and AA rules on the list and expects no problem.</Summary>
+
+**When it runs.** The tests of the page, at desktop and phone widths.
+
+**What goes in / what comes out.** `page`. It hands back nothing, and fails the test with each problem's rule and up to three places.
+
+<Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="axeOk">
+  <Step lines="1-2">The name. Adds axe-core's script to the page.</Step>
+  <Step lines="3-4">Runs axe on `#cic-rel-list` with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`, and writes each problem as its rule and places.</Step>
+  <Step lines="5">Expects none.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Leaving out a tag would let that level's problems through.
+
+**Related.** Spec 43 runs axe on the page in the same way, with the WCAG 2 tags only.
 </Function>

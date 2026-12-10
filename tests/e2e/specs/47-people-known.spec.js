@@ -271,3 +271,203 @@ test('Link logs one touchpoint, marks the key done, and keeps the Contact\'s own
   expect(JSON.stringify(panel)).toContain('Studio Lead');
   expect(JSON.stringify(panel)).not.toContain('Somewhere Else');
 });
+
+// ---------- The To link list on the Relationships page ----------
+
+const PAGE = '/wp-admin/admin.php?page=cic-relationships';
+const AXE = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const DANA = 'e2e.people.dana+rev@example.com';
+const DANA_CONTACT = 'e2epeopledana@example.com';
+const DANA_NAMESAKE = 'e2e-people-dana-two@elsewhere.example';
+const LATER = 'e2e.people.later+rev@example.com';
+const LATER_CONTACT = 'e2epeoplelater@example.com';
+const BOLD = '<b>E2E People Bold</b>';
+const BOLD_EMAIL = 'e2e.people.bold+rep@bold.example';
+const BOLD_CONTACT = 'e2epeoplebold@bold.example';
+
+/** relDate() in relationships.js: a Y-m-d as an AP date. */
+const apDate = (ymd) => {
+  const [y, m, d] = ymd.split('-');
+  return ['Jan.', 'Feb.', 'March', 'April', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'][m - 1] + ' ' + parseInt(d, 10) + ', ' + y;
+};
+
+/** Opens Relationships › Contacts › To link and waits for the list. */
+async function openToLink(page) {
+  await page.goto(PAGE + '&tab=contacts&seg=tolink');
+  await expect(page.locator('#cic-rel-count')).toHaveText(/to link/);
+}
+
+/** Every visible button in the list is at least 24 by 24 CSS px (WCAG 2.5.8). */
+async function targetsOk(page) {
+  const small = await page.locator('#cic-rel-list button:visible, #cic-rel-list summary:visible').evaluateAll((els) => els
+    .map((el) => { const r = el.getBoundingClientRect(); return { t: el.textContent.trim(), w: r.width, h: r.height }; })
+    .filter((b) => b.w < 24 || b.h < 24));
+  expect(small, JSON.stringify(small)).toEqual([]);
+}
+
+/** axe's WCAG 2.2 A and AA rules on the list find nothing. */
+async function axeOk(page) {
+  await page.addScriptTag({ content: AXE });
+  const v = await page.evaluate(async () => (await window.axe.run('#cic-rel-list', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations
+    .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join('; ')));
+  expect(v, v.join('\n')).toEqual([]);
+}
+
+let list;
+
+test('the To link list: rows under each event, with the suggestions, Compare and the Link buttons', async ({ page, request }) => {
+  await request.post(R + 'people-reset');
+  const r = await request.post(R + 'people-seed', {
+    data: {
+      reps: [{ name: BOLD, email: BOLD_EMAIL, org: 'E2E People Gamma' }],
+      panelists: [],
+      reviewers: [
+        { name: 'E2E People Dana', email: DANA, org: ACME, title: 'Art Director' },
+        { name: 'E2E People Later', email: LATER, org: '', title: '' },
+      ],
+      contacts: [
+        { name: 'E2E People Dana Lee', email: DANA_CONTACT, org: ACME },
+        { name: 'E2E People Dana', email: DANA_NAMESAKE },
+        { name: 'E2E People Later Contact', email: LATER_CONTACT },
+        { name: 'E2E People Bold Contact', email: BOLD_CONTACT },
+      ],
+      over: true,
+    },
+  });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  list = await r.json();
+  const n = await run(request, { kind: 'expo', id: String(list.expo) });
+  expect(n).toMatchObject({ held: 3 });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await login(page, 'admin');
+  await givePermission(page);
+  await page.goto(PAGE + '&tab=contacts');
+  const seg = page.locator('#cic-rel-bars [data-seg="tolink"]');
+  await expect(seg).toHaveText('To link 3');
+  await seg.click();
+  await expect(page.locator('#cic-rel-count')).toHaveText('3 people to link');
+
+  // grouped under the event's title and date
+  const held = (await state(request)).held;
+  const day = Object.values(held)[0].day;
+  const h = page.locator('#cic-rel-list h2');
+  await expect(h).toHaveCount(1);
+  await expect(h).toContainText(/^E2E People Expo /);
+  await expect(h).toContainText(apDate(day));
+
+  // a row: the person, their role line, Might be: and each suggestion with its why
+  const row = page.locator('#cic-rel-list li.cic-rel-pl__person', { hasText: DANA });
+  await expect(row.locator('.cic-rel__sub')).toHaveText('Reviewer · ' + ACME);
+  await expect(row.getByText('Might be:', { exact: true })).toBeVisible();
+  const sugg = row.locator('.cic-rel-pl__sugg li');
+  await expect(sugg).toHaveCount(2);
+  await expect(sugg.nth(0)).toContainText(DANA_CONTACT);
+  await expect(sugg.nth(0)).toContainText('Same email apart from dots or a +tag');
+  await expect(sugg.nth(1)).toContainText('Same name');
+
+  // the first suggestion's Link is the primary button; each Link is named with the Contact's email
+  const links = row.locator('[data-pl-link]');
+  await expect(links.nth(0)).toHaveText(`Link to E2E People Dana Lee (${DANA_CONTACT})`);
+  await expect(links.nth(0)).toHaveClass(/button-primary/);
+  await expect(links.nth(1)).toHaveText(`Link to E2E People Dana (${DANA_NAMESAKE})`);
+  await expect(links.nth(1)).not.toHaveClass(/button-primary/);
+  await expect(row.getByRole('button', { name: 'Create a new Contact for E2E People Dana' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Not now for E2E People Dana' })).toBeVisible();
+
+  // Compare: the person and each suggestion field by field, a match marked " (same)" in words
+  await row.locator('summary', { hasText: 'Compare' }).click();
+  const table = row.locator('table');
+  await expect(table).toBeVisible();
+  await expect(table.locator('thead th')).toHaveText(['Reviewer · ' + ACME, 'E2E People Dana Lee', 'E2E People Dana']);
+  await expect(table.locator('tbody th')).toHaveText(['Name', 'Email', 'Works at', 'Job title']);
+  await expect(table.locator('tbody tr').nth(0).locator('td').nth(2)).toHaveText('E2E People Dana (same)');
+  await expect(table.locator('tbody tr').nth(2).locator('td').nth(1)).toHaveText(ACME + ' (same)');
+  await expect(table.locator('tbody tr').nth(1).locator('td').nth(1)).toHaveText(DANA_CONTACT);
+
+  // a suggestion's name opens its panel
+  await sugg.nth(0).locator('[data-open="contact"]').click();
+  await expect(page.locator('#cic-rel-panel')).toBeVisible();
+  await expect(page.locator('#cic-rel-p-name')).toHaveText('E2E People Dana Lee');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#cic-rel-panel')).toBeHidden();
+
+  // a typed name with markup shows as text
+  const bold = page.locator('#cic-rel-list li.cic-rel-pl__person', { hasText: BOLD_EMAIL });
+  await expect(bold.locator('.cic-rel-pl__who')).toHaveText(BOLD);
+  await expect(page.locator('#cic-rel-list b')).toHaveCount(0);
+
+  await targetsOk(page);
+  await axeOk(page);
+});
+
+test('Link and Not now answer in the row, move the focus there, and the count drops', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await login(page, 'admin');
+  await openToLink(page);
+  await expect(page.locator('#cic-rel-count')).toHaveText('3 people to link');
+
+  const row = page.locator('#cic-rel-list li.cic-rel-pl__person', { hasText: DANA });
+  await row.locator('[data-pl-link]').first().click();
+  const said = row.locator('[role="status"]');
+  await expect(said).toHaveText('Linked to E2E People Dana Lee. Touchpoint logged.');
+  await expect(said).toBeFocused();
+  await expect(page.locator('#cic-rel-count')).toHaveText('2 people to link');
+  await expect(page.locator('#cic-rel-bars [data-seg="tolink"]')).toHaveText('To link 2');
+  await expect(row.locator('[data-pl-link]')).toHaveCount(0);
+  const s = await state(request);
+  expect(s.done[personKey('expo-' + list.expo, DANA)]).toBe(list.contacts[0]);
+
+  const later = page.locator('#cic-rel-list li.cic-rel-pl__person', { hasText: LATER });
+  await later.getByRole('button', { name: 'Not now for E2E People Later' }).click();
+  await expect(later.locator('[role="status"]')).toHaveText('Not now. E2E People Later comes back after the next run.');
+  await expect(later.locator('[role="status"]')).toBeFocused();
+  await expect(page.locator('#cic-rel-count')).toHaveText('1 person to link');
+
+  await targetsOk(page);
+  await axeOk(page);
+});
+
+test('a person whose suggested Contacts are gone still has Create and Not now', async ({ page }) => {
+  await login(page, 'admin');
+  await page.route('**/ci/v1/rel/people*', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const res = await route.fetch();
+    const body = await res.json();
+    body.events.forEach((e) => e.people.forEach((p) => { p.sugg = []; }));
+    await route.fulfill({ response: res, json: body });
+  });
+  await openToLink(page);
+  const bold = page.locator('#cic-rel-list li.cic-rel-pl__person', { hasText: BOLD_EMAIL });
+  await expect(bold.getByText('Might be:', { exact: true })).toHaveCount(0);
+  await expect(bold.locator('summary')).toHaveCount(0);
+  await expect(bold.getByRole('button', { name: 'Create a new Contact for ' + BOLD })).toBeVisible();
+  await expect(bold.getByRole('button', { name: 'Not now for ' + BOLD })).toBeVisible();
+});
+
+test('on a phone the list fits 320 px with no sideways scroll, and Create empties it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, 'admin');
+  await openToLink(page);
+  await expect(page.locator('#cic-rel-count')).toHaveText('1 person to link');
+  const bold = page.locator('#cic-rel-list li.cic-rel-pl__person', { hasText: BOLD_EMAIL });
+  await bold.locator('summary').click();
+  await targetsOk(page);
+  await axeOk(page);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await targetsOk(page);
+
+  await bold.getByRole('button', { name: 'Create a new Contact for ' + BOLD }).click();
+  const said = bold.locator('[role="status"]');
+  await expect(said).toHaveText(/^Created a Contact for .*E2E People Bold.*\. Touchpoint logged\.$/);
+  await expect(said).toBeFocused();
+  await expect(page.locator('#cic-rel-count')).toHaveText('Nobody to link.');
+  await expect(page.locator('#cic-rel-bars [data-seg="tolink"]')).toHaveText('To link');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // opened again with nobody held, the list says so
+  await openToLink(page);
+  await expect(page.locator('#cic-rel-count')).toHaveText('Nobody to link.');
+});

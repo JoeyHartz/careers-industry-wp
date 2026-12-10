@@ -5486,6 +5486,45 @@ check( 'people: GET /rel/people answers only through cic_rel_private(), and GET 
 $plE2e = (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" );
 check( 'people: the ci-e2e helper routes people-reset, people-seed, people-run and people-state are there', ! array_filter( [ 'people-reset', 'people-seed', 'people-run', 'people-state' ], fn( $r ) => false === strpos( $plE2e, "'/$r'" ) ) );
 
+// the To link list on the Relationships page (phase 8, task 4)
+$plJsFile = "$ROOT/careers-industry-core/assets/relationships-people.js";
+$plJs     = (string) @file_get_contents( $plJsFile );
+check( 'people list: assets/relationships-people.js exists with relPeopleCount(), relPeopleLine(), relPeopleSame() and relPeopleDone() as top-level functions', '' !== $plJs && ! array_filter( [ 'relPeopleCount', 'relPeopleLine', 'relPeopleSame', 'relPeopleDone' ], fn( $f ) => '' === js_fn_src( $plJs, $f ) ) );
+$plNode = '' !== $plJs ? @proc_open( [ 'node', '--check', $plJsFile ], [ [ 'pipe', 'r' ], [ 'pipe', 'w' ], [ 'pipe', 'w' ] ], $plPipes ) : false;
+if ( is_resource( $plNode ) ) {
+	fclose( $plPipes[0] );
+	$plNodeErr = trim( (string) stream_get_contents( $plPipes[2] ) );
+	fclose( $plPipes[1] );
+	fclose( $plPipes[2] );
+	check( 'people list: relationships-people.js passes node --check' . ( $plNodeErr ? " ($plNodeErr)" : '' ), 0 === proc_close( $plNode ) );
+} else {
+	check( 'people list: relationships-people.js passes node --check (node or the file is missing)', false );
+}
+$plOut = '' === $plJs ? null : js_run(
+	js_fn_src( $plJs, 'relPeopleCount' ) . "\n" . js_fn_src( $plJs, 'relPeopleLine' ) . "\n" . js_fn_src( $plJs, 'relPeopleSame' ) . "\n" . js_fn_src( $plJs, 'relPeopleDone' ) . "\n"
+	. 'console.log(JSON.stringify({'
+	. 'c0: relPeopleCount(0), c1: relPeopleCount(1), c2: relPeopleCount(62),'
+	. 'l1: relPeopleLine({ roles: ["Representative", "Reviewer"], org: "Acme" }), l2: relPeopleLine({ roles: ["Panelist"], org: "" }), l3: relPeopleLine({ roles: [], org: "Typed Co" }),'
+	. 's1: relPeopleSame(" Dana@Example.com ", "dana@example.com"), s2: relPeopleSame("", ""), s3: relPeopleSame("Acme", "Acme Studio"), s4: relPeopleSame(null, ""),'
+	. 'd1: relPeopleDone("linked", "Dana Lee"), d2: relPeopleDone("created", "Sam Reyes"), d3: relPeopleDone("later", "Priya Nand")'
+	. '}));'
+);
+check( 'people list: relPeopleCount words the count line: "1 person to link", "{n} people to link", "Nobody to link."', 'Nobody to link.' === ( $plOut['c0'] ?? '' ) && '1 person to link' === ( $plOut['c1'] ?? '' ) && '62 people to link' === ( $plOut['c2'] ?? '' ) );
+check( 'people list: relPeopleLine joins the roles with " and ", then " · " and the Organization when there is one', 'Representative and Reviewer · Acme' === ( $plOut['l1'] ?? '' ) && 'Panelist' === ( $plOut['l2'] ?? '' ) && 'Typed Co' === ( $plOut['l3'] ?? '' ) );
+check( 'people list: relPeopleSame matches two values ignoring case and spaces at the ends, never two empty ones', true === ( $plOut['s1'] ?? null ) && false === ( $plOut['s2'] ?? null ) && false === ( $plOut['s3'] ?? null ) && false === ( $plOut['s4'] ?? null ) );
+check( 'people list: relPeopleDone words the row\'s status after Link, Create and Not now', 'Linked to Dana Lee. Touchpoint logged.' === ( $plOut['d1'] ?? '' ) && 'Created a Contact for Sam Reyes. Touchpoint logged.' === ( $plOut['d2'] ?? '' ) && 'Not now. Priya Nand comes back after the next run.' === ( $plOut['d3'] ?? '' ) );
+check( 'people list: the script cic-relationships-people loads after the panel, depending on cic-relationships and cic-relationships-panel, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships-people', CIC_URL . 'assets/relationships-people.js', [ 'cic-relationships', 'cic-relationships-panel' ], CIC_VERSION, true )" ) && strpos( $rpA, "'cic-relationships-panel'" ) < strpos( $rpA, "'cic-relationships-people'" ) );
+check( 'people list: relationships.js has the To link segment, counts it from toLink, opens it from &seg=tolink and hands the list to cicRel.people.show()', false !== strpos( $rpJs, "contacts: [['all', 'All'], ['alumni', 'Alumni'], ['account', 'With an account'], ['tolink', 'To link']]" ) && false !== strpos( $rpJs, 'S.data.toLink' ) && false !== strpos( $rpJs, "toLink: d.toLink || 0" ) && false !== strpos( $rpJs, "get('seg')" ) && false !== strpos( $rpJs, 'R.people.show(listEl, countEl)' ) );
+check( 'people list: relationships-people.js defines cicRel.people with show, reads GET rel/people and posts to rel/people/{key}', false !== strpos( $plJs, 'R.people = { show: show };' ) && false !== strpos( $plJs, "R.api('rel/people')" ) && false !== strpos( $plJs, "R.api('rel/people/' + " ) );
+check( 'people list: the rows are worded as planned', ! array_filter( [ "'Might be:'", "'Link to '", "'Create a new Contact'", "'Not now'", "'Compare'", "' (same)'", "'Name'", "'Email'", "'Works at'", "'Job title'", 'role="status"', "'button button-primary'" ], fn( $w ) => false === strpos( $plJs, $w ) ) );
+check( 'people list: after an action the focus moves to the row\'s status line, which is a live region', false !== strpos( $plJs, 'role="status" tabindex="-1"' ) && false !== strpos( $plJs, 'said.focus()' ) );
+check( 'people list: relationships-people.js builds its markup with relEsc()', substr_count( $plJs, 'relEsc(' ) > 15 && false !== strpos( $plJs, '.innerHTML = ' ) );
+preg_match_all( "/'\\s*\\+\\s*(?!relEsc\\()[A-Za-z_$][\\w$]*\\.[A-Za-z_$]/", $plJs, $plRaw1 );
+preg_match_all( "/[A-Za-z_$][\\w$]*\\.[A-Za-z_$][\\w$]*\\s*\\+\\s*'/", $plJs, $plRaw2 );
+check( 'people list: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $plRaw1[0], $plRaw2[0] ) ) . ')', '' !== $plJs && ! $plRaw1[0] && ! $plRaw2[0] );
+$plCss = (string) file_get_contents( "$ROOT/careers-industry-core/assets/relationships.css" );
+check( 'people list: the styles are under cic-rel-pl__, keep every control at least 24 px and stack the row below 782 px', false !== strpos( $plCss, '.cic-rel-pl__acts' ) && false !== strpos( $plCss, 'min-height: 24px' ) && (bool) preg_match( '/@media[^{]*max-width: 782px\)\s*\{[^}]*\.cic-rel-pl__acts/s', $plCss ) );
+
 /* The one-time copy migration (1.55.0): saved wording that still equals an old default moves to the new one; anything edited by hand stays. */
 $cmFile = "$theme/copy-migration.php";
 foreach ( [ 'ci_copy_same', 'ci_copy_attrs', 'ci_copy_pairs', 'ci_copy_html', 'ci_copy_eyebrow', 'ci_copy_eyebrow_labels', 'ci_copy_step', 'ci_copy_migrate_blocks', 'ci_copy_migrate_option', 'ci_copy_should_run' ] as $cmFn ) lift( $cmFile, $cmFn );

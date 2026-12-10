@@ -222,3 +222,36 @@ html.cic-rel-locked { overflow: hidden; }
 .cic-rel-t__check, .cic-rel-t__links { margin: 4px 0 0; padding: 0; list-style: none; }
 .cic-rel-t__check label { display: inline-flex; gap: 6px; align-items: baseline; }
 .cic-rel-t__links a { overflow-wrap: anywhere; }
+
+/* The Contacts tab's To link list (relationships-people.js). Its rows are the list's own (cic-rel__rows, cic-rel__row);
+   these add the suggestions, Compare, the buttons and the status line. Every control is at least 24 px each way (WCAG 2.5.8),
+   and a match in Compare is said in words (" (same)"), not shown by colour. Plan templates share the prefix, so these use
+   names the Plan templates tab doesn't. */
+.cic-rel__filters[hidden] { display: none; }
+.cic-rel-pl__day { margin-left: 4px; color: #50575e; font-weight: 400; }
+.cic-rel-pl__who { font-size: 14px; }
+.cic-rel-pl__who:focus { outline: none; box-shadow: none; }
+.cic-rel-pl__label { margin: 10px 0 2px; font-weight: 600; }
+.cic-rel-pl__sugg { margin: 0 0 6px; padding-left: 18px; list-style: disc; }
+.cic-rel-pl__sugg li { margin: 2px 0; }
+.cic-rel-pl__sugg .cic-rel__link { display: inline-block; min-height: 24px; min-width: 24px; }
+.cic-rel-pl__cmp { margin: 4px 0 8px; }
+.cic-rel-pl__cmp summary { display: inline-flex; align-items: center; min-height: 24px; min-width: 24px; color: #2271b1; cursor: pointer; }
+.cic-rel-pl__cmp summary:focus { box-shadow: 0 0 0 2px #2271b1; outline: 2px solid transparent; border-radius: 2px; }
+.cic-rel-pl__table { margin-top: 6px; table-layout: fixed; }
+.cic-rel-pl__table th, .cic-rel-pl__table td { vertical-align: top; overflow-wrap: anywhere; }
+.cic-rel-pl__table tbody th { font-weight: 600; }
+.cic-rel-pl__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.cic-rel .cic-rel-pl__acts .button { min-height: 30px; height: auto; padding-top: 4px; padding-bottom: 4px; line-height: 1.5; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.cic-rel .cic-rel-pl__later { min-height: 30px; min-width: 24px; padding: 0 6px; }
+.cic-rel-pl__person[aria-busy="true"] .cic-rel-pl__acts { opacity: .6; }
+.cic-rel-pl__said { margin: 8px 0 0; padding: 6px 10px; background: #edfaef; border-left: 4px solid #00a32a; color: #1d2327; }
+.cic-rel-pl__said.is-bad { background: #fcf0f1; border-left-color: #d63638; }
+.cic-rel-pl__said:empty { margin: 0; padding: 0; border: 0; }
+.cic-rel-pl__said:focus { outline: 2px solid #2271b1; outline-offset: 1px; }
+/* narrow screens: the buttons stack at full width and Compare's cells get less padding, so nothing scrolls sideways at 320 px */
+@media (max-width: 782px) {
+	.cic-rel-pl__acts { flex-direction: column; align-items: stretch; }
+	.cic-rel .cic-rel-pl__acts .button, .cic-rel .cic-rel-pl__later { min-height: 40px; justify-content: center; text-align: center; }
+	.cic-rel-pl__table th, .cic-rel-pl__table td { padding: 6px 4px; }
+}

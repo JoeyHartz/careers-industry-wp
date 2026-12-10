@@ -1,7 +1,11 @@
 {
  "personKey": {
   "triggers": [
-   { "kind": "test", "name": "tests/e2e/specs/47-people-known.spec.js", "note": "the tests" }
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the tests"
+   }
   ],
   "assumes": [
    "The plugin's `cic_people_key` uses the same 12 hex characters of the md5 of the lowercased email."
@@ -9,34 +13,123 @@
  },
  "state": {
   "triggers": [
-   { "kind": "test", "name": "tests/e2e/specs/47-people-known.spec.js", "note": "each test" }
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "each test"
+   }
   ],
   "sends": [
-   { "kind": "http", "name": "GET /wp-json/ci-e2e/v1/people-state", "note": "with the test emails" }
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/people-state",
+    "note": "with the test emails"
+   }
   ]
  },
  "run": {
   "triggers": [
-   { "kind": "test", "name": "tests/e2e/specs/47-people-known.spec.js", "note": "the first three tests" }
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the run tests, and the first test of the page"
+   }
   ],
   "sends": [
-   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/people-run" }
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/people-run"
+   }
   ]
  },
  "givePermission": {
   "triggers": [
-   { "kind": "test", "name": "tests/e2e/specs/47-people-known.spec.js", "note": "the test, after admin signs in" }
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the test, after admin signs in"
+   }
   ],
   "sends": [
-   { "kind": "http", "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms", "note": "the Manage relationships form on Settings \u203a Permissions" }
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
+    "note": "the Manage relationships form on Settings \u203a Permissions"
+   }
   ]
  },
  "rel": {
   "triggers": [
-   { "kind": "test", "name": "tests/e2e/specs/47-people-known.spec.js", "note": "the answers the test expects to be refused" }
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the answers the test expects to be refused"
+   }
   ],
   "sends": [
-   { "kind": "http", "name": "/wp-json/ci/v1/rel/\u2026", "note": "with the page's REST nonce as `X-WP-Nonce`" }
+   {
+    "kind": "http",
+    "name": "/wp-json/ci/v1/rel/\u2026",
+    "note": "with the page's REST nonce as `X-WP-Nonce`"
+   }
+  ]
+ },
+ "apDate": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the first test of the page"
+   }
+  ],
+  "assumes": [
+   "The page's `relDate` writes a date this way."
+  ]
+ },
+ "openToLink": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the tests of the page after the first"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/admin.php?page=cic-relationships&tab=contacts&seg=tolink"
+   }
+  ]
+ },
+ "targetsOk": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the tests of the page"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-list button, summary",
+    "note": "each visible one's size on screen"
+   }
+  ]
+ },
+ "axeOk": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/47-people-known.spec.js",
+    "note": "the tests of the page"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-list"
+   }
   ]
  }
 }
