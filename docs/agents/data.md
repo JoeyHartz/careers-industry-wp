@@ -4491,7 +4491,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `ci_site_text`
 
-- Read by: `careers-industry/inc/blocks.php#ci_render_page_area`, `careers-industry/inc/copy-migration.php#ci_copy_migrate_run`, `careers-industry/inc/parts.php#ci_part_text`, `careers-industry/inc/parts.php#ci_parts_migrate`, `careers-industry/inc/sections.php#ci_migrate_sections`, `careers-industry/inc/sections.php#ci_view_to_sections`, `careers-industry/inc/site-text.php#ci_t`, `careers-industry/inc/site-text.php#ci_text_save`, `careers-industry/inc/site-text.php#ci_text_saved`
+- Read by: `careers-industry/inc/blocks.php#ci_render_page_area`, `careers-industry/inc/copy-migration.php#ci_copy_eyebrow_labels`, `careers-industry/inc/copy-migration.php#ci_copy_migrate_run`, `careers-industry/inc/parts.php#ci_part_text`, `careers-industry/inc/parts.php#ci_parts_migrate`, `careers-industry/inc/sections.php#ci_migrate_sections`, `careers-industry/inc/sections.php#ci_view_to_sections`, `careers-industry/inc/site-text.php#ci_t`, `careers-industry/inc/site-text.php#ci_text_save`, `careers-industry/inc/site-text.php#ci_text_saved`
 - Written by: `careers-industry/inc/copy-migration.php#ci_copy_migrate_run`, `careers-industry/inc/sections.php#ci_migrate_sections`, `careers-industry/inc/site-text.php#ci_text_save`
 
 ### `ci_site_text_hist`

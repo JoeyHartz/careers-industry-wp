@@ -229,3 +229,4 @@ Works out the map: for each key whose default changed, its old and new default, 
   - A field's `text` is sorted by old string (then new), each pair once.
   - A guide's list of steps without `k` gets `steps`, from `pairSteps`; when that throws, the tool prints the message and exits 1 without writing.
   - The map's `final` is read from `CI_COPY_FINAL` in `copy-migration.php` (true since Phase 6 of the copy revision); the site runs only a final map.
+  - The map's `eyebrows` is the sorted list of the old defaults (text, not blank) of every key ending in ` › Group`, each once.

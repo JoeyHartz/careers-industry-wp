@@ -5417,7 +5417,7 @@ check( 'rel plans: no property is joined into a string without relEsc() (' . imp
 
 /* The one-time copy migration (1.55.0): saved wording that still equals an old default moves to the new one; anything edited by hand stays. */
 $cmFile = "$theme/copy-migration.php";
-foreach ( [ 'ci_copy_same', 'ci_copy_attrs', 'ci_copy_pairs', 'ci_copy_html', 'ci_copy_eyebrow', 'ci_copy_step', 'ci_copy_migrate_blocks', 'ci_copy_migrate_option', 'ci_copy_should_run' ] as $cmFn ) lift( $cmFile, $cmFn );
+foreach ( [ 'ci_copy_same', 'ci_copy_attrs', 'ci_copy_pairs', 'ci_copy_html', 'ci_copy_eyebrow', 'ci_copy_eyebrow_labels', 'ci_copy_step', 'ci_copy_migrate_blocks', 'ci_copy_migrate_option', 'ci_copy_should_run' ] as $cmFn ) lift( $cmFile, $cmFn );
 $cmOld = [ [ 'n' => 'Start', 'h' => 'Crafting an <i>effective</i> resume', 'secs' => [], 'body' => [ '<p>Old start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Introducing <i>yourself</i>', 'secs' => [ 'header' ], 'body' => [ '<p>Old intro advice.</p>' ] ] ];
 $cmNew = [ [ 'n' => 'Start', 'h' => 'Writing your resume', 'secs' => [], 'body' => [ '<p>New start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Your name and contact information', 'secs' => [ 'header' ], 'body' => [ '<p>New intro advice.</p>' ] ] ];
 $cmMap = [
@@ -5515,6 +5515,20 @@ foreach ( $cmJson['fields'] ?? [] as $cmF ) {
 	$cmHasShared = $cmHasShared || in_array( [ 'Proposals due Apr 1 / Nov 1', 'Proposals due Apr. 1 / Nov. 1' ], (array) ( $cmF['text'] ?? [] ), true );
 }
 check( 'copy migration: an old string two fields share moves when both fields move it to the same new text', [ 'Proposals due Apr. 1 / Nov. 1', 'Proposals due Apr. 1 / Nov. 1' ] === $cmSharedNew && $cmHasShared );
+$cmLabels = ci_copy_eyebrow_labels( [ 'eyebrows' => [ 'Partners', 3 ] ], [ 'Employers|Page label › Group' => 'Friends & partners', 'Employers|Page label' => 'Not a group' ] );
+check( 'copy migration: the eyebrow labels are the map\'s "eyebrows" and any "› Group" value saved in ci_site_text, nothing else', [ 'Partners', 'Friends & partners' ] === $cmLabels );
+[ $cmE5, $cmNE5 ] = ci_copy_migrate_blocks( $cmEye( 'Partners — For employers' ) . "\n" . $cmEye( 'Friends &amp; partners — For employers' ) . "\n" . $cmEye( 'Mine — For employers' ), [ 'version' => 'test', 'eyebrows' => $cmLabels, 'fields' => [] ] );
+check( 'copy migration: a converted Employers, Community or Alumni eyebrow ("Partners — For employers") takes the middle dot after its group label, as typed or escaped; an eyebrow starting with other words keeps its dash', $cmEye( 'Partners · For employers' ) . "\n" . $cmEye( 'Friends &amp; partners · For employers' ) . "\n" . $cmEye( 'Mine — For employers' ) === $cmE5 && 2 === $cmNE5 );
+check( 'copy migration: the map lists "Partners" in "eyebrows" (the old default of the "› Group" keys)', [ 'Partners' ] === ( $cmJson['eyebrows'] ?? null ) );
+$cmBad   = '<p class="is-style-eyebrow">01 — For students ' . chr( 255 ) . '</p>';
+$cmNBad  = 0;
+$cmEBad  = ci_copy_eyebrow( $cmBad, $cmNBad );
+$cmNBad2 = 0;
+$cmLimit = ini_get( 'pcre.backtrack_limit' );
+ini_set( 'pcre.backtrack_limit', '1' ); // the pattern fails (preg_replace_callback() returns null)
+$cmEBad2 = ci_copy_eyebrow( $cmBad, $cmNBad2 );
+ini_set( 'pcre.backtrack_limit', (string) $cmLimit );
+check( 'copy migration: the eyebrow rule never erases HTML: a piece with invalid UTF-8 still moves its dash, and when the pattern fails the piece comes back as it was, uncounted', '<p class="is-style-eyebrow">01 · For students ' . chr( 255 ) . '</p>' === $cmEBad && 1 === $cmNBad && $cmBad === $cmEBad2 && 0 === $cmNBad2 );
 $cmMeet = false;
 foreach ( $cmJson['fields'] ?? [] as $cmF ) {
 	foreach ( (array) ( $cmF['text'] ?? [] ) as $cmP ) {

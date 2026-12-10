@@ -14,6 +14,8 @@
  * isn't held in its new string and occurs nowhere in the new defaults (so a second run finds nothing). A pair whose old string holds <i> or <em> also gives its italic-free pair, for a page
  * converted while headings drew without italics, and one whose old string holds <br> its flattened pair, for a plain
  * field a converted page saved with the line break as a space (see build).
+ * "eyebrows" lists the old defaults of the "› Group" keys ("Partners"): a converted Employers, Community or Alumni page
+ * wrote that label first in its eyebrow ("Partners — For employers"), so the site turns the em-dash after it into " · ".
  * Keys only in one of the two files are left out: a key is never renamed. A list of guide steps without k also gets
  * "steps": for each old step, the place of its new step (see STEP_MATCH); the tool stops when one can't be paired.
  * "final" is CI_COPY_FINAL in inc/copy-migration.php (read from it, so there is one flag): only a final map runs on a site
@@ -178,7 +180,9 @@ function build() {
     const steps = pairSteps(k, o, n);
     fields[k] = Object.assign({ old: o, new: n }, steps ? { steps } : {}, once.length ? { text: once } : {});
   }
-  return { json: JSON.stringify({ version: VERSION, final: FINAL, fields: sorted(fields) }, null, 2) + '\n', report };
+  // the group labels converted pages wrote first in an eyebrow ("Partners — For employers"): the old "› Group" defaults
+  const eyebrows = [...new Set([...before].filter(([k, d]) => / › Group$/.test(k) && typeof d === 'string' && d.trim()).map(([, d]) => d))].sort();
+  return { json: JSON.stringify({ version: VERSION, final: FINAL, eyebrows, fields: sorted(fields) }, null, 2) + '\n', report };
 }
 
 let out, report;
