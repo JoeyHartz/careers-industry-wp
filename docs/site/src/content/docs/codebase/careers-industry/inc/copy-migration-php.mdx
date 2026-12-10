@@ -124,7 +124,7 @@ On each request it stops when `CI_COPY_FINAL` is false (a site on a partial map 
   <Step lines="8-11">The ends of the loops, and the list handed back.</Step>
 </Walkthrough>
 
-**If you changed this.** [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) already writes only long strings that occur once in the old defaults. These two rules repeat its guard here, so a map written by hand can't replace short words. `dev/checks.php` checks both.
+**If you changed this.** [`tools/copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) already writes only long strings that occur once in the old defaults, or more than once only when every copy is a changed string that moves to the same new one. These two rules repeat its guard here, so a map written by hand can't replace short words. `dev/checks.php` checks both.
 
 **Related.** Called by [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
 </Function>
@@ -144,7 +144,7 @@ On each request it stops when `CI_COPY_FINAL` is false (a site on a partial map 
   <Step lines="18-20">The end of the loop, the HTML handed back, and the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Replacing inside HTML reaches text anywhere in it, including an image's `alt`. That is why only long strings that occur once in the old defaults are listed. `dev/checks.php` checks a 25-character string is replaced, a 6-character one isn't, and the escaped form is found.
+**If you changed this.** Replacing inside HTML reaches text anywhere in it, including an image's `alt`. That is why only long strings that occur once in the old defaults are listed, or more than once only when every copy is a changed string that moves to the same new one (such as `Proposals due Apr 1 / Nov 1`, in two fields), so the replacement is right wherever it lands. `dev/checks.php` checks a 25-character string is replaced, a 6-character one isn't, and the escaped form is found.
 
 **Related.** Called by [`ci_copy_migrate_blocks`](#fn-ci_copy_migrate_blocks).
 </Function>
