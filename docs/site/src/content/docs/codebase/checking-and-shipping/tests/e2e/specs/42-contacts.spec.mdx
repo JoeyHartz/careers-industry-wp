@@ -203,8 +203,8 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 **If you changed this.** The tests wouldn't find the fields. It must match the names [`cic_contact_box`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box) gives them.
 </Function>
 
-<Function file="tests/e2e/specs/42-contacts.spec.js" name="save" hash="814d23fa17">
-<Summary>Presses Publish or Update on a Contact's edit screen and waits for the page to reload.</Summary>
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="save" hash="fba051e7a8">
+<Summary>Presses Publish or Update on a Contact's edit screen and waits for the saved page to load.</Summary>
 
 **When it runs.** Each time the second and third tests save a Contact.
 
@@ -212,8 +212,12 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 
 <Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="save">
   <Step lines="1">The name.</Step>
-  <Step lines="2">Clicks the button `#publish` and waits for the navigation that follows, so the save has finished (and any notice is showing) before the test goes on.</Step>
-  <Step lines="3">The end of the function.</Step>
+  <Step lines="2-3">Explains why it does not wait for a navigation: on a first Publish WordPress changes the address to the "new" screen's reload form before the saved page loads.</Step>
+  <Step lines="4-5">A click that lands while WordPress saves the draft in the background is swallowed, so the click and the wait are retried together.</Step>
+  <Step lines="6">Clicks the button `#publish`.</Step>
+  <Step lines="7">Waits for the address to be `post.php?post={id}` with a `message` number, which is the saved page, so the save has finished (and any notice is showing) before the test goes on. Gives up after 8 seconds and clicks again.</Step>
+  <Step lines="8">Stops retrying after 45 seconds.</Step>
+  <Step lines="9">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The tests would read the Contact before the save finished.
