@@ -5981,6 +5981,15 @@ $ci_copy_expect( 'contact', [
 check( 'contact: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Tell us what you’re looking for. Industry Relations replies within three business days.' ) && false === strpos( $ciPagesSrc, 'follows up within three business days' ) );
 $ciSentH = preg_match( '~<h2>\' \+ T\(\'Contact\|Sent › Heading start\'.*?</h2>~u', (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/contact.js" ), $ciSentM ) ? $ciSentM[0] : '';
 check( 'contact: the sent heading reads "Thanks, <name>." with no italic accent (no <i> in a heading)', '' !== $ciSentH && false === stripos( $ciSentH, '<i>' ) && false === stripos( $ciSentH, '</i>' ) && false !== strpos( $ciSentH, "' ' + esc(A.S.sent.first) + '.</h2>" ) );
+// No heading a section draws wraps words in <i>, keyed or typed into the code (pull request #74's Contact "Thanks, <i>name.</i>" was typed; the voice check reads only keyed defaults).
+$ciItalicH = [];
+foreach ( glob( "$ROOT/careers-industry/assets/js/sections/*.js" ) as $ciSecF ) {
+	if ( '.min.js' === substr( $ciSecF, -7 ) ) continue;
+	if ( preg_match_all( '~<h[1-6][^>]*>(?:(?!</h[1-6]>).)*?<i[ >]~su', (string) file_get_contents( $ciSecF ), $ciItM ) ) {
+		foreach ( $ciItM[0] as $ciIt ) $ciItalicH[] = basename( $ciSecF ) . ': ' . mb_substr( $ciIt, 0, 60 );
+	}
+}
+check( 'sections: no heading a section draws has an italic accent (<i> inside <h1>–<h6>)' . ( $ciItalicH ? ': ' . implode( '; ', $ciItalicH ) : '' ), [] === $ciItalicH );
 $ci_copy_expect( 'messages', [
 	[ 'Messages|Saved jobs › Couldn’t save', [], 'Couldn’t save this role. Try again, and if it keeps happening, contact Industry Relations.' ],
 	[ 'Messages|Tracker › Couldn’t add', [], 'Couldn’t add this to your tracker. Try again, and if it keeps happening, contact Industry Relations.' ],
