@@ -59,17 +59,17 @@ Joey settled these in a design review. Don't reopen them. If the code makes one 
 
 ## How to work
 
-Each phase is built with subagent-driven development: one session plans the phase, then coordinates a fresh subagent per task, a review after each task and a whole-branch review at the end. The session itself writes no feature code; that keeps its context for coordination, so a phase fits comfortably in one 400k-token session.
+Each phase is built with the dev-skills plugin, as `.claude/project.md` configures it: one session plans the phase, then coordinates a fresh subagent per task, a review after each task and a whole-branch review, then ships. The session itself writes no feature code; that keeps its context for coordination, so a phase fits in one 400k-token session. Where this section and `.claude/project.md` or a dev-skills skill differ, the config and the skill win.
 
-**This brief is the spec.** It lives in the repo as `docs/superpowers/specs/2026-12-06-relationships-design.md`, with a cross-phase progress log beside it, `docs/superpowers/specs/2026-12-06-relationships-progress.md`, and the OS design reference in `docs/superpowers/specs/2026-12-06-relationships-os-reference/`. Every session reads `AGENTS.md`, the brief and the log first. When the brief and a plan disagree, the brief wins; when the code and the brief disagree, the code is the truth (see Global constraints). A session runs its whole phase without stopping to check in, and stops only for something destructive, security-sensitive, outside its worktree (a merge or a push to `main`), or a plan too broken to work from.
+**This brief is the spec.** It lives in the repo as `docs/superpowers/specs/2026-12-06-relationships-design.md`, with a cross-phase progress log beside it, `docs/superpowers/specs/2026-12-06-relationships-progress.md`, and the OS design reference in `docs/superpowers/specs/2026-12-06-relationships-os-reference/`. Every session reads `.claude/project.md`, `AGENTS.md`, this section and the whole log first. When the brief and a plan disagree, the brief wins; when the code and the brief disagree, the code is the truth (see Global constraints). Sessions run unattended: anything unclear becomes a Ruling, and a session stops only for one of `build`'s four stop conditions.
 
 **Each session, in order:**
 
-1. **Workspace.** Create a worktree and branch for the phase with `superpowers:using-git-worktrees`. Never work on `main`.
-2. **Plan.** Use `superpowers:writing-plans` to turn the phase into `docs/superpowers/plans/<date>-relationships-phase-<N>-<name>.md`. The plan names this brief as its Spec, copies the brief's **Global constraints** section verbatim into its own Global Constraints, and lists the files each task touches. Look facts up in `docs/agents/` and with an Explore subagent, not by reading whole source files.
-3. **Execute.** Run the plan with `superpowers:subagent-driven-development`: one implementer per task, never two at once; a task review (spec and quality) after each; the fix loop when a review finds problems; the final whole-branch review on the most capable model.
-4. **Finish.** Use `superpowers:finishing-a-development-branch`, choosing to push the branch and open a pull request. Never merge, and don't change `VERSION`: Joey merges and releases.
-5. **Hand off.** Add an entry to the progress log: the pull request, what shipped, every ruling from the session's ledger, anything parked, and what the next phase should know. The SDD ledger is git-ignored scratch; the progress log is the record that lasts.
+1. **Plan.** Call the Skill tool with `plan` for the phase. It writes `docs/superpowers/plans/<date>-relationships-phase-<N>-<name>.md` on a branch for the phase (never `main`), names this brief as its Spec, copies the brief's **Global constraints** word for word into its own, and lists the files each task touches. Look facts up in `docs/agents/` and with Explore subagents, not by reading whole source files.
+2. **Build.** Call the Skill tool with `build` with that plan: one implementer per task, each task reviewed, the fix loop, a whole-branch `review`, then `verify`.
+3. **Ship.** `build` hands the branch to `ship`, which opens the pull request, watches the checks, fixes failures, merges and sets the version as `.claude/project.md` says (merge: auto; versioning: size). Joey doesn't merge by hand.
+4. **Hand off.** `build` adds this phase's entry to the progress log on the branch before shipping: what shipped, every Ruling, anything parked, and what the next phase should know. The build ledger isn't committed; the progress log is the record that lasts.
+5. **Chain.** In a cloud session, the session then schedules the next step itself: a retro after each phase, then the next phase, until the last phase below is done.
 
 **How to size tasks in a plan.** One task is one reviewable change: a data change, a REST route, a screen, an email. Each task:
 
@@ -83,7 +83,7 @@ Each phase is built with subagent-driven development: one session plans the phas
 
 **Patterns to follow.** `expo/` and `reviews/` are the closest existing modules. REST under `ci/v1`; emails through `cic_email_def` and the mail queue; scheduled work on the existing daily and hourly events; calendar files through `ics.php`; privacy through `privacy.php`'s exporters and erasers; permissions through `perms.php`. Name these in the plan's tasks so implementers don't rediscover them.
 
-**If a session runs long.** If the controller's context passes about 70% before the final review, finish the task in progress, close out the docs for what's built, open the pull request as a draft, and write the handoff entry. The next session resumes from the ledger and the log.
+**If a session runs long.** If the controller's context passes about 70% before the final review, `build` finishes the task in progress, writes the log entry, and `ship` opens a draft pull request and stops. A new session resumes from that branch and the log entry.
 
 ## Domain words
 
@@ -104,7 +104,7 @@ Phase 2 adds these to `CONTEXT.md` and changes the entries they touch. Use them,
 
 ## Phases
 
-In order: each builds on the ones before. Phases 2 to 8 and 11 are what retires the OS's CRM. Every phase is one session and one pull request, and every "done when" includes the documentation steps in How to work.
+In order: each builds on the ones before. Phases 2 to 8, then the move from the OS below, are what retire the OS's CRM. Phase 10 is the last build phase. Every phase is one session and one pull request, and every "done when" includes the documentation steps in How to work.
 
 1. **Pay on submitted jobs.** Make pay required on the job submission form and its REST route: a minimum and maximum (or one figure), a period (hourly or yearly) and a benefits description. Keep the existing free-text `cic_pay` readable for jobs already submitted; show the new fields wherever jobs show pay. Staff can still edit a job's pay in review.
    - Done when: a job can't be submitted without pay and period, the error says which field is missing, old jobs still show their pay, and the job feed carries the new fields.
@@ -126,8 +126,12 @@ In order: each builds on the ones before. Phases 2 to 8 and 11 are what retires 
    - Done when: the report counts match the saved jobs data, it's visible only with Manage relationships, and adding a prospect removes it from the list.
 10. **Staff knowledge pages.** Private pages for how-tos, policies and event wrap-ups, visible only to staff, searchable, linkable from Events and Organizations.
     - Done when: no knowledge page can be reached signed out or by a non-staff account, including through search, feeds and the REST API.
-11. **Move from the OS.** Not a Claude Code session: Joey does it with a Claude chat once phases 2 to 8 are released. The chat exports the OS's partners, contacts, alumni, touchpoints, partner-linked tasks and event templates into phase 5's CSV templates; Joey imports them, checks the counts, then the chat removes the OS's Partners and Alumni tabs (their data to Recently deleted).
-    - Done when: every OS record is on the site or listed as deliberately left out, and the OS shows no partner data.
+
+## After the build: move from the OS
+
+This isn't a phase, so the chain ends at phase 10. Joey does it in a Claude chat, not a Claude Code session, once phases 2 to 8 are released. The chat exports the OS's partners, contacts, alumni, touchpoints, partner-linked tasks and event templates into the site's import templates (orgs, contacts, touchpoints, tasks and steps); Joey imports them, checks the counts, then the chat removes the OS's Partners and Alumni tabs (their data to Recently deleted).
+
+Done when: every OS record is on the site or listed as deliberately left out, and the OS shows no partner data.
 
 ## Global constraints
 
