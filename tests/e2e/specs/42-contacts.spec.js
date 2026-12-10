@@ -111,13 +111,16 @@ async function formNonce(page, action) {
 
 /** Publish or update the Contact on its edit screen. */
 async function save(page) {
-  // Not waitForNavigation: on the first Publish WordPress swaps the address to post-new.php?...wp-post-new-reload
-  // (same document) before the saved page loads, so wait for the saved page itself.
-  // A click that lands while WordPress is saving the draft in the background is swallowed (no POST is sent), so click again.
+  // Wait for the save itself, never the address: WordPress drops ?message= from the address once the page loads,
+  // so a wait for it can miss a save that happened. A click that lands while WordPress saves the draft in the
+  // background sends nothing, so click again only then: a save the server answered is never sent twice.
+  const loaded = page.waitForEvent('load', { timeout: 45000 });
   await expect(async () => {
+    const sent = page.waitForRequest((r) => r.method() === 'POST' && new URL(r.url()).pathname === '/wp-admin/post.php', { timeout: 8000 });
     await page.locator('#publish').click();
-    await page.waitForURL(/\/wp-admin\/post\.php\?post=\d+.*message=\d+/, { timeout: 8000 });
+    await sent;
   }).toPass({ timeout: 45000 });
+  await loaded;
 }
 
 test('staff add and edit a Contact', async ({ page, request }) => {
@@ -181,10 +184,15 @@ test("the screen refuses a future class year, a bad LinkedIn, a duplicate email 
     ['email', 'OTHER@example.com', 'Email: the Contact E2E Contact Other already has this email.'],
     ['email', 'student@illinois.edu', 'Email: student@illinois.edu belongs to a student account. Current students can’t be Contacts.'],
   ];
+  // one click, one save: a second save would go through without the bad value and show no refusal
+  let saves = 0;
+  page.on('request', (r) => { if (r.method() === 'POST' && new URL(r.url()).pathname === '/wp-admin/post.php') saves++; });
   for (const [field, value, text] of cases) {
     await page.goto('/wp-admin/post.php?post=' + mine + '&action=edit');
     await f(page, field).fill(value);
+    const before = saves;
     await save(page);
+    expect(saves - before, field + ' ' + value).toBe(1);
     await expect(page.locator('.notice-error')).toContainText(text);
     const c = await (await request.get(R + 'contact?id=' + mine)).json();
     expect(c.email).toBe('mine@example.com');

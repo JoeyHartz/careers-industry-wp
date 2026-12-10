@@ -58,7 +58,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 **The screen refuses a future class year, a bad LinkedIn, a duplicate email and a student's email.**
 
 1. `contact-make` makes "E2E Contact Other" (`other@example.com`) and the test's Contact (`mine@example.com`). Signed in as `admin` with Manage relationships.
-2. For each of four cases the test opens the Contact's edit screen, types one value in the box, saves, and expects the error notice to contain the refusal's text. After each, `contact` shows the email still `mine@example.com`, no class year and no LinkedIn: nothing from the box was stored.
+2. For each of four cases the test opens the Contact's edit screen, types one value in the box, saves, and expects exactly one form post to `post.php` for that save (a second one would go through without the bad value) and the error notice to contain the refusal's text. After each, `contact` shows the email still `mine@example.com`, no class year and no LinkedIn: nothing from the box was stored.
    - Class year next year: "Class year: use a year no later than (this year). Current students can’t be Contacts."
    - LinkedIn `https://example.com/in/x`: "LinkedIn: use a linkedin.com address."
    - Email `OTHER@example.com`, in a different case from the other Contact's: "Email: the Contact E2E Contact Other already has this email."
@@ -203,7 +203,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 **If you changed this.** The tests wouldn't find the fields. It must match the names [`cic_contact_box`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box) gives them.
 </Function>
 
-<Function file="tests/e2e/specs/42-contacts.spec.js" name="save" hash="fba051e7a8">
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="save" hash="7b8d67a145">
 <Summary>Presses Publish or Update on a Contact's edit screen and waits for the saved page to load.</Summary>
 
 **When it runs.** Each time the second and third tests save a Contact.
@@ -212,12 +212,14 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 
 <Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="save">
   <Step lines="1">The name.</Step>
-  <Step lines="2-3">Explains why it does not wait for a navigation: on a first Publish WordPress changes the address to the "new" screen's reload form before the saved page loads.</Step>
-  <Step lines="4-5">A click that lands while WordPress saves the draft in the background is swallowed, so the click and the wait are retried together.</Step>
-  <Step lines="6">Clicks the button `#publish`.</Step>
-  <Step lines="7">Waits for the address to be `post.php?post={id}` with a `message` number, which is the saved page, so the save has finished (and any notice is showing) before the test goes on. Gives up after 8 seconds and clicks again.</Step>
-  <Step lines="8">Stops retrying after 45 seconds.</Step>
-  <Step lines="9">The end of the function.</Step>
+  <Step lines="2-4">Explains why it waits for the save and not for the address. WordPress drops `message` from the address once the saved page loads, so a wait for that address can miss a save that already happened and click again. A second save goes through without the value the first one refused.</Step>
+  <Step lines="5">Starts waiting for the next page load before anything is clicked, so it can't be missed.</Step>
+  <Step lines="6-7">Each try waits up to 8 seconds for a form post to `post.php`, the save itself.</Step>
+  <Step lines="8">Clicks the button `#publish`.</Step>
+  <Step lines="9">Waits for that post. A click that lands while WordPress saves the draft in the background sends nothing, so this times out and the try runs again: only a click that sent nothing is repeated.</Step>
+  <Step lines="10">Stops trying after 45 seconds.</Step>
+  <Step lines="11">Waits for the page the save leads to (the saved page, or the same screen with its error notice) to load, so the test goes on only once it shows.</Step>
+  <Step lines="12">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The tests would read the Contact before the save finished.
