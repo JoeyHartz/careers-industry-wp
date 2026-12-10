@@ -148,6 +148,7 @@ function cic_rel_index_data(): array {
 		'contacts' => $contacts,
 		'tags'     => array_values( $tags ),
 		'years'    => $years,
+		'toLink'   => cic_people_held_count(),
 	];
 }
 
@@ -792,6 +793,81 @@ function cic_rel_rest_import( WP_REST_Request $r ) {
 	return cic_rel_private( cic_imp_apply( $kind, (string) $r['csv'], (bool) $r['overwrite'], (string) $r['token'], (string) $r['name'], get_current_user_id() ) );
 }
 
+/**
+ * GET /rel/people: the people held to link, by event, newest day first, people by name; each with its suggestions (name,
+ * email, job title and Organization of the Contact, and why it might be them). Contacts gone or in the Trash are
+ * left out of the suggestions.
+ */
+function cic_rel_rest_people() {
+	$events = [];
+	foreach ( cic_people_held_rows() as $key => $row ) {
+		$ev = (string) $row['event'];
+		if ( ! isset( $events[ $ev ] ) ) {
+			$events[ $ev ] = [
+				'key'    => $ev,
+				'title'  => (string) $row['eventTitle'],
+				'day'    => (string) $row['day'],
+				'people' => [],
+			];
+		}
+		$roles = array_values( array_filter( array_map( fn( $r ) => CIC_PEOPLE_ROLES[ $r ] ?? '', (array) $row['roles'] ) ) );
+		$sugg  = [];
+		foreach ( (array) $row['sugg'] as $s ) {
+			$c = cic_contact_get( (int) $s['id'] );
+			if ( $c ) {
+				$sugg[] = [
+					'id'      => (int) $s['id'],
+					'name'    => (string) $c['name'],
+					'email'   => (string) $c['email'],
+					'title'   => (string) $c['title'],
+					'orgName' => cic_tp_name( (int) $c['org'], 'ci_org' ),
+					'why'     => (string) $s['why'],
+				];
+			}
+		}
+		$events[ $ev ]['people'][] = [
+			'key'   => (string) $key,
+			'name'  => (string) $row['name'],
+			'email' => (string) $row['email'],
+			'roles' => $roles,
+			'org'   => (int) $row['orgId'] ? cic_tp_name( (int) $row['orgId'], 'ci_org' ) : (string) $row['orgText'],
+			'title' => (string) $row['title'],
+			'sugg'  => $sugg,
+		];
+	}
+	foreach ( $events as &$e ) {
+		usort( $e['people'], fn( $a, $b ) => strcasecmp( $a['name'], $b['name'] ) ?: strcmp( $a['key'], $b['key'] ) );
+	}
+	unset( $e );
+	$events = array_values( $events );
+	usort( $events, fn( $a, $b ) => strcmp( $b['day'], $a['day'] ) ?: strcmp( $a['key'], $b['key'] ) );
+	return cic_rel_private( [ 'events' => $events ] );
+}
+
+/**
+ * POST /rel/people/{key}: staff act on a held person: action link (with contact, one of the suggestions), create or later
+ * (Not now); { done, contact, name, toLink }. 404 for a key not held; 400 under fields.contact for a Contact that isn't a
+ * suggestion, and for an action that isn't one of the three.
+ */
+function cic_rel_rest_people_act( WP_REST_Request $r ) {
+	$key = (string) $r['key'];
+	switch ( (string) $r['action'] ) {
+		case 'link':
+			$done = cic_people_link( $key, (int) $r['contact'], get_current_user_id() );
+			break;
+		case 'create':
+			$done = cic_people_create( $key, get_current_user_id() );
+			break;
+		case 'later':
+			$done = cic_people_later( $key );
+			$done = is_wp_error( $done ) ? $done : cic_people_answer( 'later', 0 );
+			break;
+		default:
+			$done = cic_bad( 'Not done. Check the fields marked below.', [ 'action' => 'Action: choose Link, Create or Not now.' ] );
+	}
+	return cic_rel_private( $done );
+}
+
 /** Route args: each named key a string, or an integer for $ints. A forged array is refused by WordPress (400). */
 function cic_rel_args( array $strings, array $ints = [] ): array {
 	$args = [];
@@ -1135,6 +1211,30 @@ function cic_rel_rest_routes(): void {
 			'permission_callback' => 'cic_rel_rest_can',
 			'callback'            => 'cic_rel_rest_import',
 			'args'                => cic_rel_args( [ 'kind', 'csv', 'token', 'name' ] ) + $overwrite,
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/people',
+		[
+			'methods'             => 'GET',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_people',
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/people/(?P<key>[a-z0-9-]+)',
+		[
+			'methods'             => 'POST',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_people_act',
+			'args'                => cic_rel_args( [ 'action' ], [ 'contact' ] ) + [
+				'key' => [
+					'type'    => 'string',
+					'pattern' => '^[a-z0-9-]+$',
+				],
+			],
 		]
 	);
 }

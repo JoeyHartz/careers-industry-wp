@@ -14,7 +14,7 @@ import Step from '../../../../../../components/Step.astro';
 
 The Relationships page is a staff screen built in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This <Term k="file">file</Term> holds the addresses it asks, called <Term k="route">routes</Term>, and the functions that answer them.
 
-There are eighteen routes, all under `ci/v1/rel/`. One gives the page its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. One exports every record of a kind as a CSV file, one previews what importing a file would do, and one imports it. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note. Four more list, add, change and delete [Staff tasks](/domain-words/#staff-task), and the panels and lists carry each record's tasks. One more gives a staff member their private calendar link and, when asked with `POST`, replaces it. Two list, make, change and delete [Plan templates](/domain-words/#plan-template), the lists of steps an [Event plan](/domain-words/#event-plan) is copied from, one applies a changed template to the open steps of upcoming Events' and Expos' plans, and the last starts an Event's or an Expo's plan from one.
+There are twenty routes, all under `ci/v1/rel/`. One gives the page its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. One exports every record of a kind as a CSV file, one previews what importing a file would do, and one imports it. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note. Four more list, add, change and delete [Staff tasks](/domain-words/#staff-task), and the panels and lists carry each record's tasks. One more gives a staff member their private calendar link and, when asked with `POST`, replaces it. Two list, make, change and delete [Plan templates](/domain-words/#plan-template), the lists of steps an [Event plan](/domain-words/#event-plan) is copied from, one applies a changed template to the open steps of upcoming Events' and Expos' plans, one starts an Event's or an Expo's plan from one, and two serve the "To link" list: the [people who took part in an Expo or Review Event](/codebase/careers-industry-core/inc/relationships/people/) that the site couldn't link to a Contact on its own, and what staff do with each.
 
 Everything here is staff-only. Only an Administrator given **Manage relationships**, with the module on, gets an answer. Everyone else gets a refusal with nothing in it.
 
@@ -40,7 +40,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 
 | Hook | Function | Why |
 |---|---|---|
-| `rest_api_init` | [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes) | Registers the eighteen routes. |
+| `rest_api_init` | [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes) | Registers the twenty routes. |
 
 ## The routes
 
@@ -69,6 +69,8 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 | `DELETE /ci/v1/rel/templates/{id}` | [`cic_rel_rest_template_delete`](#fn-cic_rel_rest_template_delete) | `{ deleted: true }`, or a 500 when WordPress couldn't delete it. Plans made from it keep their tasks. |
 | `POST /ci/v1/rel/templates/{id}/apply` | [`cic_rel_rest_template_apply`](#fn-cic_rel_rest_template_apply) | Applies it to the open steps of upcoming Events' and Expos' plans made from it: `{ events, changed, added }`. |
 | `POST /ci/v1/rel/plans` | [`cic_rel_rest_plan_start`](#fn-cic_rel_rest_plan_start) | Starts the plan of the `event` or `expo` from `template`: `{ tasks }`, status 201. |
+| `GET /ci/v1/rel/people` | [`cic_rel_rest_people`](#fn-cic_rel_rest_people) | The people held to link, by event, each with its suggested Contacts: `{ events }`. |
+| `POST /ci/v1/rel/people/{key}` | [`cic_rel_rest_people_act`](#fn-cic_rel_rest_people_act) | Links a held person to a suggested Contact, makes a Contact for them, or sets them aside: `{ done, contact, name, toLink }`. |
 | `GET /ci/v1/rel/export?kind=` | [`cic_rel_rest_export`](#fn-cic_rel_rest_export) | Every record of the kind as a CSV file: `{ kind, filename, rows, csv }`. |
 | `POST /ci/v1/rel/import/preview` | [`cic_rel_rest_import_preview`](#fn-cic_rel_rest_import_preview) | What importing the file would do, row by row, writing nothing: the plan. |
 | `POST /ci/v1/rel/import` | [`cic_rel_rest_import`](#fn-cic_rel_rest_import) | Imports the file if the plan is still the preview's: the result, or a 409 when something changed. |
@@ -193,11 +195,11 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_index_data" hash="bbccc9e853">
-<Summary>Builds the page's two lists, every Organization and every Contact, each with the line search matches against and its count of open tasks, plus every tag and class year.</Summary>
+<Summary>Builds the page's two lists, every Organization and every Contact, each with the line search matches against and its count of open tasks, plus every tag and class year and how many people are held to link.</Summary>
 
 **When it runs.** [`cic_rel_rest_index`](#fn-cic_rel_rest_index) calls it for `GET /ci/v1/rel/index`, once each time the page loads.
 
-**What goes in / what comes out.** Nothing goes in. It hands back `orgs` and `contacts` (each row with `tasks`, the count of open tasks about it), `tags` (sorted, ignoring case) and `years` (newest first).
+**What goes in / what comes out.** Nothing goes in. It hands back `orgs` and `contacts` (each row with `tasks`, the count of open tasks about it), `tags` (sorted, ignoring case), `years` (newest first) and `toLink`, how many people are held to link ([`cic_people_held_count`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_held_count)).
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_index_data">
   <Step lines="1-3">The name. Each record's latest touchpoint comes from [`cic_tp_last_dates`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates), one query for all of them, and how many open tasks each has from [`cic_task_open_counts`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_open_counts), one query too.</Step>
@@ -209,7 +211,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="51-58">Keeps its name, email and job title under its Organization, for that Organization's count and search line, and collects its tags and class year.</Step>
   <Step lines="59-64">Every Organization `cic_orgs_all` lists, Prospects and drafts included, with its website, location, and the people of its Contacts and Members together.</Step>
   <Step lines="65-79">The row: its type, its Relationship as staff see it ([`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship)), its Partnership level, its latest touchpoint's day, how many Contacts and Members it has, its open tasks, and its search line: its name, domains, website and location, then each person's name, email and job title.</Step>
-  <Step lines="80-91">Each tag once, sorted ignoring case; each class year once, newest first. Hands back the four lists.</Step>
+  <Step lines="80-91">Each tag once, sorted ignoring case; each class year once, newest first. Hands back the four lists, and `toLink`, the count of people held to link.</Step>
 </Walkthrough>
 
 **If you changed this.** The page searches and filters only what this sends. A Contact's search line without its Organization's name couldn't be found by employer, and an Organization's without its people couldn't be found by a Contact's email. Spec `43-relationships-page` reads a seeded Organization, Prospect and Contact from it.
@@ -813,6 +815,46 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** [`cic_rel_rest_task_add`](#fn-cic_rel_rest_task_add) adds one task.
 </Function>
 
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_people" hash="0000000000">
+<Summary>Answers `GET /ci/v1/rel/people` with the people held to link, grouped by event, each with the Contacts they might be.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ events }`: each event has its `key`, `title` and `day`, and its `people`, by name. Each person has `key`, `name`, `email`, `roles` (the role labels, such as "Reviewer"), `org` (the name of their Organization, or what they typed) and `title`, and `sugg`: each suggested Contact's `id`, `name`, `email`, `title`, `orgName` and `why`. Events come newest day first.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_people">
+  <Step lines="1-12">The name. Goes through [`cic_people_held_rows`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_held_rows), which leaves out suggestions that are gone or in the Trash, and starts each event's entry the first time one of its people turns up.</Step>
+  <Step lines="13-27">The person's roles as labels, and each suggestion as its Contact reads now (a Contact that has gone is left out), with its Organization's name.</Step>
+  <Step lines="28-37">The person's own entry: the Organization's name when they have one, else the organization they typed.</Step>
+  <Step lines="38-43">People by name, events newest day first.</Step>
+  <Step lines="44-45">Answers through [`cic_rel_private`](#fn-cic_rel_private).</Step>
+</Walkthrough>
+
+**If you changed this.** The "To link" list would show nobody, or a suggestion that is gone. Spec `47-people-known` reads the list as staff and checks the person, their suggestion and its reason, and that signed out and without the permission it is refused.
+
+**Related.** [`cic_rel_rest_people_act`](#fn-cic_rel_rest_people_act) acts on a row.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_people_act" hash="0000000000">
+<Summary>Answers `POST /ci/v1/rel/people/{key}`: links a held person to one of their suggestions, makes a new Contact for them, or sets them aside until the next run.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+
+**What goes in / what comes out.** `$r`, the request, with the `key` in the route, and `action` (`link`, `create` or `later`) and, for `link`, `contact`. It hands back `{ done, contact, name, toLink }`: what was done, the Contact's ID and name (0 and an empty name for `later`), and how many people are still held. Refusals: 404 `cic_rel_missing` for a key that isn't held, 400 with "Contact: choose one from the list." under `fields.contact` for a Contact that isn't one of the row's suggestions, 400 under `fields.action` for any other action, and the 409 and 500 of [`cic_people_link`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_link) when another action holds the rows or the touchpoint couldn't be written.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_people_act">
+  <Step lines="1-2">The name and the person key.</Step>
+  <Step lines="3-6">`link`: [`cic_people_link`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_link) with the chosen Contact, as the signed-in staff member.</Step>
+  <Step lines="7-9">`create`: [`cic_people_create`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_create).</Step>
+  <Step lines="10-13">`later`: [`cic_people_later`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_later) takes the row away; its answer is built here, with no Contact.</Step>
+  <Step lines="14-17">Any other action is a 400. Answers through [`cic_rel_private`](#fn-cic_rel_private).</Step>
+</Walkthrough>
+
+**If you changed this.** A link to a Contact outside the suggestions could attach someone's touchpoint to the wrong person. Spec `47-people-known` links to a suggestion, to a Contact that isn't one (400), to an unknown key (404), sets a person aside and checks the next run holds them again, and checks a Contact's own job title is kept.
+
+**Related.** [`cic_rel_rest_people`](#fn-cic_rel_rest_people) lists the rows.
+</Function>
+
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_export" hash="29caf3245a">
 <Summary>Answers `GET /ci/v1/rel/export`: every Organization, Contact or touchpoint as a CSV file, logged.</Summary>
 
@@ -884,7 +926,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="63b596890d">
-<Summary>Registers the eighteen `ci/v1/rel/` routes, each with the one permission check.</Summary>
+<Summary>Registers the twenty `ci/v1/rel/` routes, each with the one permission check.</Summary>
 
 **When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.
 
@@ -913,7 +955,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="262-279">`/rel/templates/{id}`: POST to change one, DELETE to delete it.</Step>
   <Step lines="280-289">`POST /rel/templates/{id}/apply`, with only the ID.</Step>
   <Step lines="290-299">`POST /rel/plans` with `template`, `event` and `expo` as whole numbers.</Step>
-  <Step lines="300-309">`GET /rel/export` with its one field, `kind`.</Step>
+  <Step lines="300-309">`GET /rel/people` for the held people, with no fields, and `POST /rel/people/{key}`: the key limited to lowercase letters, digits and dashes (`^[a-z0-9-]+$`), `action` as text and `contact` as a whole number. Then `GET /rel/export` with its one field, `kind`.</Step>
   <Step lines="310-319">`POST /rel/import/preview` with `kind` and `csv` as text and `overwrite` as 0 or 1.</Step>
   <Step lines="320-330">`POST /rel/import` with the same, plus the preview's `token` and the file's `name`. The end of the function.</Step>
 </Walkthrough>

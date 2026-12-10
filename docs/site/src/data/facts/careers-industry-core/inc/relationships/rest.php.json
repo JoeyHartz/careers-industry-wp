@@ -18,7 +18,7 @@
  },
  "cic_rel_missing": {
   "sends": [
-   { "kind": "response", "name": "404 cic_rel_missing \"That record isn’t there any more.\"" }
+   { "kind": "response", "name": "404 cic_rel_missing \"That record isn\u2019t there any more.\"" }
   ]
  },
  "cic_rel_find": {
@@ -45,7 +45,8 @@
    "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
    "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
    "cic_rel_contact_stati",
-   "cic_rel_find"
+   "cic_rel_find",
+   "careers-industry-core/inc/relationships/people.php#cic_people_held_count"
   ],
   "reads": [
    { "kind": "user-meta", "name": "cic_org", "note": "every account with one, from one get_users" },
@@ -187,7 +188,7 @@
    "cic_rel_private"
   ],
   "sends": [
-   { "kind": "response", "name": "200 { orgs, contacts, tags, years }" }
+   { "kind": "response", "name": "200 { orgs, contacts, tags, years, toLink }" }
   ]
  },
  "cic_rel_rest_org": {
@@ -298,7 +299,7 @@
    "cic_rel_missing"
   ],
   "assumes": [
-   "Only cic_rel_missing means the record isn’t there; any other error, such as cic_tp_not_deleted’s 500, is passed on with its own status."
+   "Only cic_rel_missing means the record isn\u2019t there; any other error, such as cic_tp_not_deleted\u2019s 500, is passed on with its own status."
   ]
  },
  "cic_rel_rest_tp_delete": {
@@ -311,7 +312,7 @@
    "cic_rel_private"
   ],
   "sends": [
-   { "kind": "response", "name": "200 { deleted: true }, 404, or 500 when WordPress couldn’t delete it" }
+   { "kind": "response", "name": "200 { deleted: true }, 404, or 500 when WordPress couldn\u2019t delete it" }
   ]
  },
  "cic_rel_rest_note_add": {
@@ -358,7 +359,7 @@
    "cic_rel_private"
   ],
   "sends": [
-   { "kind": "response", "name": "200 { deleted: true }, 404, or 500 when WordPress couldn’t delete it" }
+   { "kind": "response", "name": "200 { deleted: true }, 404, or 500 when WordPress couldn\u2019t delete it" }
   ]
  },
  "cic_rel_rest_export": {
@@ -412,7 +413,7 @@
    { "kind": "request", "name": "overwrite" }
   ],
   "sends": [
-   { "kind": "response", "name": "the plan", "note": "never cached; 400 \"Not imported. …\" for an unknown kind" }
+   { "kind": "response", "name": "the plan", "note": "never cached; 400 \"Not imported. \u2026\" for an unknown kind" }
   ],
   "assumes": [
    "cic_rel_rest_can has let the request in."
@@ -435,7 +436,7 @@
    { "kind": "request", "name": "name" }
   ],
   "sends": [
-   { "kind": "response", "name": "the result", "note": "never cached; 400 \"Not imported. …\" for an unknown kind, 409 cic_rel_import_changed for a stale token" }
+   { "kind": "response", "name": "the result", "note": "never cached; 400 \"Not imported. \u2026\" for an unknown kind, 409 cic_rel_import_changed for a stale token" }
   ],
   "assumes": [
    "cic_rel_rest_can has let the request in."
@@ -513,7 +514,7 @@
    "cic_rel_private"
   ],
   "sends": [
-   { "kind": "response", "name": "200 the panel, else { deleted: true }; 404; or 500 when WordPress couldn’t delete it" }
+   { "kind": "response", "name": "200 the panel, else { deleted: true }; 404; or 500 when WordPress couldn\u2019t delete it" }
   ]
  },
  "cic_rel_template_answer": {
@@ -573,7 +574,7 @@
    "cic_rel_private"
   ],
   "sends": [
-   { "kind": "response", "name": "200 { deleted: true }; 404; or 500 when WordPress couldn’t delete it" }
+   { "kind": "response", "name": "200 { deleted: true }; 404; or 500 when WordPress couldn\u2019t delete it" }
   ]
  },
  "cic_rel_rest_template_apply": {
@@ -585,7 +586,7 @@
    "cic_rel_private"
   ],
   "sends": [
-   { "kind": "response", "name": "200 { events, changed, added }; 404 with fields.template for a template that isn’t there" }
+   { "kind": "response", "name": "200 { events, changed, added }; 404 with fields.template for a template that isn\u2019t there" }
   ]
  },
  "cic_rel_rest_plan_start": {
@@ -603,14 +604,8 @@
  },
  "cic_rel_rest_task_feed": {
   "triggers": [
-   {
-    "kind": "rest",
-    "name": "GET /ci/v1/rel/tasks/feed"
-   },
-   {
-    "kind": "rest",
-    "name": "POST /ci/v1/rel/tasks/feed"
-   }
+   { "kind": "rest", "name": "GET /ci/v1/rel/tasks/feed" },
+   { "kind": "rest", "name": "POST /ci/v1/rel/tasks/feed" }
   ],
   "calls": [
    "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_token",
@@ -618,17 +613,49 @@
    "cic_rel_private"
   ],
   "writes": [
-   {
-    "kind": "user-meta",
-    "name": "cic_task_feed",
-    "note": "a new token, on POST only (and the first time on GET)"
-   }
+   { "kind": "user-meta", "name": "cic_task_feed", "note": "a new token, on POST only (and the first time on GET)" }
   ],
   "sends": [
-   {
-    "kind": "response",
-    "name": "200 { url }, never cached"
-   }
+   { "kind": "response", "name": "200 { url }, never cached" }
+  ]
+ },
+ "cic_rel_rest_people": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/people" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/people.php#cic_people_held_rows",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_get",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name",
+   "cic_rel_private"
+  ],
+  "reads": [
+   { "kind": "option", "name": "cic_people_held", "note": "through cic_people_held_rows" },
+   { "kind": "post", "name": "ci_contact", "note": "each suggestion's name, email, job title and Organization" }
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { events: [ { key, title, day, people: [ { key, name, email, roles, org, title, sugg } ] } ] }" }
+  ]
+ },
+ "cic_rel_rest_people_act": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/people/{key}" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/people.php#cic_people_link",
+   "careers-industry-core/inc/relationships/people.php#cic_people_create",
+   "careers-industry-core/inc/relationships/people.php#cic_people_later",
+   "careers-industry-core/inc/relationships/people.php#cic_people_answer",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "cic_rel_private"
+  ],
+  "writes": [
+   { "kind": "option", "name": "cic_people_held", "note": "the row goes on link, create and later" },
+   { "kind": "option", "name": "cic_people_done", "note": "the key, on link and create" },
+   { "kind": "post", "name": "ci_touchpoint", "note": "one for the person and one for the Contact's Organization, on link and create" }
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { done, contact, name, toLink }; 404 cic_rel_missing; 400 with fields.contact (not a suggestion) or fields.action; 409 cic_rel_busy; 500 cic_rel_people" }
   ]
  }
 }

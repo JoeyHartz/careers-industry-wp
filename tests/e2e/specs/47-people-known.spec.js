@@ -3,10 +3,13 @@
 // deletes the Expos, Organizations, Contacts and touchpoints this spec makes ("E2E People …"), and their held and done rows.
 const crypto = require('crypto');
 const { test, expect } = require('@playwright/test');
+const { login, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
 const R = '/wp-json/ci-e2e/v1/';
+const REL = '/wp-json/ci/v1/rel/';
+const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=perms';
 
 const ACME = 'E2E People Acme';
 const BETA = 'E2E People Beta';
@@ -42,7 +45,23 @@ test.beforeAll(async ({ request }) => {
 });
 test.afterAll(async ({ request }) => {
   await request.post(R + 'people-reset');
+  await request.post(R + 'task-reset'); // takes Manage relationships from the admin again
 });
+
+/** Tick Manage relationships for the signed-in admin on Settings › Permissions (as spec 45 does). */
+async function givePermission(page) {
+  await page.goto(PERMS);
+  await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
+  await Promise.all([page.waitForNavigation(), page.locator('form:has(input[name="cic_rel_perm_do"]) button').click()]);
+  await expect(page.locator('.notice-success')).toContainText('Saved.');
+}
+
+/** A request to a ci/v1/rel/ route as whoever page is signed in as. */
+async function rel(page, method, path, data) {
+  const opts = { method, headers: { 'X-WP-Nonce': await restNonce(page) }, failOnStatusCode: false };
+  if (data !== undefined) opts.data = data;
+  return page.request.fetch(REL + path, opts);
+}
 
 test('after an Expo is over, everyone who took part is linked, created or held, and logged once', async ({ request }) => {
   const r = await request.post(R + 'people-seed', {
@@ -145,4 +164,110 @@ test('an Erasure by a held person’s email removes their held row', async ({ re
   expect(s.held[nearKey]).toBeUndefined();
   // the rest stays as it was
   expect(s.done[personKey(ev, REP1)]).toBeTruthy();
+});
+
+test('the To link routes are for staff with Manage relationships only', async ({ page, request }) => {
+  const nearKey = personKey(ev, NEAR);
+  const calls = [
+    ['GET', 'people'],
+    ['POST', 'people/' + nearKey, { action: 'later' }],
+  ];
+  for (const [method, path, data] of calls) {
+    const out = await request.fetch(REL + path, { method, data, failOnStatusCode: false });
+    expect(out.status(), method + ' ' + path + ' signed out').toBe(401);
+  }
+  await login(page, 'admin'); // an Administrator, but not given the permission
+  for (const [method, path, data] of calls) {
+    const out = await rel(page, method, path, data);
+    expect(out.status(), method + ' ' + path + ' without the permission').toBe(403);
+    expect((await out.json()).code).toBe('cic_rel_forbidden');
+  }
+});
+
+test('GET rel/people lists the held person under its event with the suggestion, and rel/index counts them', async ({ page, request }) => {
+  await run(request, { kind: 'expo', id: String(seed.expo) }); // the Erasure above took the row; the next run holds it again
+  await login(page, 'admin');
+  await givePermission(page);
+  const nearKey = personKey(ev, NEAR);
+  const nearContact = seed.contacts[1];
+
+  const out = await rel(page, 'GET', 'people');
+  expect(out.status()).toBe(200);
+  expect(out.headers()['cache-control']).toContain('no-store');
+  const body = await out.json();
+  const event = body.events.find((e) => e.key === ev);
+  expect(event).toBeTruthy();
+  expect(event.title).toMatch(/^E2E People Expo /);
+  expect(event.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  const person = event.people.find((p) => p.key === nearKey);
+  expect(person).toMatchObject({ name: 'E2E People Nearby', email: NEAR, roles: ['Reviewer'], org: 'Somewhere Else', title: '' });
+  expect(person.sugg).toEqual([{ id: nearContact, name: 'E2E People Near Contact', email: NEAR_CONTACT, title: '', orgName: '', why: 'Same email apart from dots or a +tag' }]);
+
+  const index = await (await rel(page, 'GET', 'index')).json();
+  expect(index.toLink).toBeGreaterThanOrEqual(1);
+});
+
+test('POST rel/people refuses an unknown key, a Contact that is not a suggestion, and an unknown action', async ({ page }) => {
+  await login(page, 'admin');
+  const nearKey = personKey(ev, NEAR);
+
+  const gone = await rel(page, 'POST', 'people/' + personKey(ev, 'nobody-here@example.com'), { action: 'later' });
+  expect(gone.status()).toBe(404);
+  expect((await gone.json()).code).toBe('cic_rel_missing');
+
+  const other = seed.contacts[0]; // a Contact, but not this person's suggestion
+  const bad = await rel(page, 'POST', 'people/' + nearKey, { action: 'link', contact: other });
+  expect(bad.status()).toBe(400);
+  const badBody = await bad.json();
+  expect(badBody.data.fields.contact).toBe('Contact: choose one from the list.');
+  const none = await rel(page, 'POST', 'people/' + nearKey, { action: 'link' });
+  expect(none.status()).toBe(400);
+  expect((await none.json()).data.fields.contact).toBeTruthy();
+
+  const odd = await rel(page, 'POST', 'people/' + nearKey, { action: 'delete' });
+  expect(odd.status()).toBe(400);
+  expect((await state(page.request)).held[nearKey]).toBeTruthy(); // nothing changed
+});
+
+test('Not now removes the row, and the next run holds the person again', async ({ page, request }) => {
+  await login(page, 'admin');
+  const nearKey = personKey(ev, NEAR);
+  const out = await rel(page, 'POST', 'people/' + nearKey, { action: 'later' });
+  expect(out.status(), await out.text()).toBe(200);
+  const body = await out.json();
+  expect(body).toMatchObject({ done: 'later', contact: 0, name: '' });
+  expect(typeof body.toLink).toBe('number');
+  expect((await state(request)).held[nearKey]).toBeUndefined();
+  expect((await state(request)).done[nearKey]).toBeUndefined();
+  const again = await rel(page, 'POST', 'people/' + nearKey, { action: 'later' });
+  expect(again.status()).toBe(404);
+
+  await run(request, { kind: 'expo', id: String(seed.expo) });
+  expect((await state(request)).held[nearKey]).toBeTruthy();
+});
+
+test('Link logs one touchpoint, marks the key done, and keeps the Contact\'s own job title', async ({ page, request }) => {
+  await login(page, 'admin');
+  const nearKey = personKey(ev, NEAR);
+  const nearContact = seed.contacts[1];
+  // the Contact already has a job title: Link only fills empty fields
+  const set = await rel(page, 'POST', 'contact/' + nearContact, { name: 'E2E People Near Contact', email: NEAR_CONTACT, title: 'Studio Lead' });
+  expect(set.status(), await set.text()).toBe(200);
+
+  const out = await rel(page, 'POST', 'people/' + nearKey, { action: 'link', contact: nearContact });
+  expect(out.status(), await out.text()).toBe(200);
+  const body = await out.json();
+  expect(body).toMatchObject({ done: 'linked', contact: nearContact, name: 'E2E People Near Contact' });
+  expect(typeof body.toLink).toBe('number');
+
+  const s = await state(request);
+  expect(s.held[nearKey]).toBeUndefined();
+  expect(s.done[nearKey]).toBe(nearContact);
+  const mine = s.touchpoints.filter((t) => t.source === 'p:' + nearKey);
+  expect(mine).toHaveLength(1);
+  expect(mine[0]).toMatchObject({ contact: nearContact, org: 0, kind: 'portfolio_review' });
+
+  const panel = await (await rel(page, 'GET', 'contact/' + nearContact)).json();
+  expect(JSON.stringify(panel)).toContain('Studio Lead');
+  expect(JSON.stringify(panel)).not.toContain('Somewhere Else');
 });
