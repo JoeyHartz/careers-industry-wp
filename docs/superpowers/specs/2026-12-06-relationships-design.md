@@ -15,6 +15,48 @@ Make the Careers & Industry website the School's one system for its relationship
 
 **Not in scope:** the Design Job Board (it stays on GitHub as it is; the site keeps reading its feed), a Claude connector, page analytics, and the shared Pathways and Industries taxonomy (parked for later).
 
+## Design
+
+Phase 8: People the site already knows.
+
+- Users and jobs:
+  - Staff: Functional: after a Review Event or Expo, every person who took part is on a Contact with a touchpoint saying so, without retyping. Emotional: confident the record is complete. Social: a thank-you or follow-up that shows the program remembers them.
+- Last time:
+  - Staff: no last time; the Expo is new, so phase 8 keeps the record from the first Expo on.
+- Motive: retire the OS's CRM; the site should remember everyone who took part, so the work survives a change of staff.
+- Triggered now by: retiring the OS's CRM; phase 8 is the last phase before the move from the OS.
+- Must not change:
+  - Anything Reviewers, Panelists or Representatives see: their pages, emails and sign-up forms; no email goes to anyone because of being linked.
+  - The public Expo pages and Program labels.
+  - Phase 3's account-to-Contact matching (the Account box's Connect and "Not this person").
+  - Existing Contacts' fields: linking fills only empty fields, never overwrites.
+- Success measure: the day after the first Expo, every Exhibitor's Organization and every Reviewer's and Panelist's Contact has exactly one touchpoint for it; staff read it on the Relationships page, and re-running adds nothing.
+- Flow:
+  1. An event's day ends: the daily run (or staff's "Log who took part" on the Expo or Review Event screen) takes the people who took part: approved Reviewers at a past, not-cancelled Review Event; accepted Panelists at a past Expo; Representatives of confirmed Table Registrations at a past Expo. Anyone whose email is a student account's is skipped.
+  2. A person whose account has a connected Contact uses that Contact.
+  3. Otherwise a Contact with exactly their email is linked automatically.
+  4. Otherwise a near match (phase 3's rule) holds the person in "To link", with no Contact and no touchpoint yet.
+  5. Otherwise a Contact is created from what the site knows: name and email; a Reviewer's job title, and their Organization only on an exact Organization name match (else the typed organization goes in the title line); a Representative's Organization from the Table Registration.
+  6. A touchpoint is logged on the Contact and its Organization, dated the event day: one per person per event, and one per Organization per event.
+  7. Staff open Relationships › Contacts › "To link (n)": rows grouped under each event, each with its suggestions. Per row they choose "Link to {Contact}, {email}" (the first suggestion is the primary button), "Create a new Contact" or "Not now", and can open "Compare" to see the person and each suggestion field by field. Linking or creating logs that person's touchpoint, and focus moves to the row's status line. There is no bulk link.
+- States:
+  - Empty: "Nobody to link." The segment shows with no count.
+  - Loading: the Relationships page's existing loading line.
+  - Error: the panel's existing refusal messages; the row stays.
+  - Partial: some rows linked, one refused; the refused row keeps its message.
+  - Full: 60+ rows after an Expo, grouped by event, newest first, with "Show more".
+  - No permission: without Manage relationships the list, its count, the button and the Expo screens' line don't exist.
+  - Not now: the row hides until the next run finds that person again; it isn't refused for good.
+- Components:
+  - careers-industry-core/assets/relationships.js (tabs, segments with counts, Show more, loading and count lines): reused
+  - careers-industry-core/assets/relationships-panel.js (the side panel, to open a suggested Contact): reused
+  - WordPress admin buttons and notices: reused
+  - The Expo and Review Event admin screens' notice areas, for "{n} people to link": reused
+  - The "To link" row, with its "Compare" detail (B's field-by-field table: Name, Email, Works at, Job title, with matching fields marked by more than colour): new. Why it's not enough: phase 3's Account box suggestion list (`cic_contact_maybe_list`) suggests accounts for one Contact on an edit screen; here several Contacts are suggested for one person who has no record yet, on the Relationships page.
+- Prototype: Winner A (rows by event), with the first suggestion's Link as the primary button, each Link button named with the Contact's email, and B's field-by-field shading as a "Compare" detail in the row. Why: agreed with the critique's recommendation: A is the only variant that works on a phone, keeps every decision in one row, and its event grouping matches how staff think after an event; no bulk "Link ticked people", because every row is a doubtful match and a wrong link puts a touchpoint on the wrong person. Kept on: prototype/to-link-list at eecde78, local only
+- Critique rounds:
+  - Round 1 (prototype/to-link-list variants A rows by event, B compare side by side, C best-guess table): P1 A, B, C: after Link, Create or Not now, focus falls to the page body; P1 B: at 320 CSS px the page scrolls sideways and the Link buttons sit off screen on a phone; P1 A: two buttons share the name "Link to Dana Okafor"; P1 A, B, C: "Not now", the name buttons and C's checkboxes are under 24 by 24 CSS px; P1 C: on a phone the best match and the actions are off screen in a sideways-scrolling table; P2 C: "Link ticked people" links without showing each Contact; P2 B: one person visible at a time; P3 A: four equal-weight buttons. Owner's answers: no bulk "Link ticked people"; A wins, with the first suggestion's Link as the primary button, each Link named with the Contact's email, and B's shading as a "Compare" detail
+
 ## Decisions already made
 
 Joey settled these in a design review. Don't reopen them. If the code makes one impossible, make a ruling, record it in the session's ledger and the progress log, and flag it in the pull request.
