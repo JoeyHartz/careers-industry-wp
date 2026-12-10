@@ -77733,7 +77733,7 @@
    "file": "careers-industry/assets/js/sections/contact.js",
    "name": "inquiry",
    "page": "/codebase/careers-industry/assets/js/sections/contact/#fn-inquiry",
-   "pageHash": "bcaf38c076",
+   "pageHash": "d5a7ac2735",
    "summary": "Draws the inquiry area: a note for faculty or students, who can't send inquiries, the thank-you after sending, or the form itself.",
    "hasFacts": true,
    "triggers": [

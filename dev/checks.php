@@ -5979,6 +5979,8 @@ $ci_copy_expect( 'contact', [
 	[ 'Contact|Meeting sent › What happens next', [], 'You’ll get a calendar invite by email when it’s confirmed, usually within one business day.' ],
 ] );
 check( 'contact: the page list excerpt is the new Intro', false !== strpos( $ciPagesSrc, 'Tell us what you’re looking for. Industry Relations replies within three business days.' ) && false === strpos( $ciPagesSrc, 'follows up within three business days' ) );
+$ciSentH = preg_match( '~<h2>\' \+ T\(\'Contact\|Sent › Heading start\'.*?</h2>~u', (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/contact.js" ), $ciSentM ) ? $ciSentM[0] : '';
+check( 'contact: the sent heading reads "Thanks, <name>." with no italic accent (no <i> in a heading)', '' !== $ciSentH && false === stripos( $ciSentH, '<i>' ) && false === stripos( $ciSentH, '</i>' ) && false !== strpos( $ciSentH, "' ' + esc(A.S.sent.first) + '.</h2>" ) );
 $ci_copy_expect( 'messages', [
 	[ 'Messages|Saved jobs › Couldn’t save', [], 'Couldn’t save this role. Try again, and if it keeps happening, contact Industry Relations.' ],
 	[ 'Messages|Tracker › Couldn’t add', [], 'Couldn’t add this to your tracker. Try again, and if it keeps happening, contact Industry Relations.' ],

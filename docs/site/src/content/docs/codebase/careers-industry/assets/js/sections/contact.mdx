@@ -43,7 +43,7 @@ The Contact page would show your change, for any wording staff haven't changed. 
 
 ## Functions
 
-<Function file="careers-industry/assets/js/sections/contact.js" name="inquiry" hash="bcaf38c076">
+<Function file="careers-industry/assets/js/sections/contact.js" name="inquiry" hash="d5a7ac2735">
 <Summary>Draws the inquiry area: a note for faculty or students, who can't send inquiries, the thank-you after sending, or the form itself.</Summary>
 
 **When it runs.** Each time the `contact.form` section is drawn, in full or as a feature. `site.js` draws it when the page opens, and again after an inquiry is sent and after Send another.
@@ -55,7 +55,7 @@ The Contact page would show your change, for any wording staff haven't changed. 
   <Step lines="2-3">[`canInquire`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-canInquire) says no for a signed-in student or faculty member.</Step>
   <Step lines="4">Faculty get a box saying this form is for partners and alumni, asking them to email Industry Relations at its address (typed in the text) or submit an event from their account, and a Your account button. `A.ACCT.account` is the account page's address, or `#` when there is none.</Step>
   <Step lines="5-6">Anyone else here is a student: the same kind of box, pointing to a career advising appointment, with a Book career advising button.</Step>
-  <Step lines="7">After sending, `site.js` keeps what was sent in `A.S.sent`. Then this draws the thank-you: "Thanks, Pat.", the interest, when Industry Relations will follow up (`A.FOLLOWUP`, like "within three business days") and the email it will write to. A signed-in person also gets a link to their account. Send another has `data-action="new-inquiry"`, which `site.js` answers by clearing `S.sent` and drawing the page again. Every piece the visitor typed goes through `esc`, which <Term k="escape">escapes</Term> it.</Step>
+  <Step lines="7">After sending, `site.js` keeps what was sent in `A.S.sent`. Then this draws the thank-you: the heading "Thanks, Pat." (`Contact|Sent › Heading start` and the first name, in the heading's own style, with no italic accent: headings have none), the interest, when Industry Relations will follow up (`A.FOLLOWUP`, like "within three business days") and the email it will write to. A signed-in person also gets a link to their account. Send another has `data-action="new-inquiry"`, which `site.js` answers by clearing `S.sent` and drawing the page again. Every piece the visitor typed goes through `esc`, which <Term k="escape">escapes</Term> it.</Step>
   <Step lines="8">One button for each interest in `A.INTERESTS` ("Recruiting", "Career fair" and so on). `aria-pressed` tells a <Term k="screen-reader">screen reader</Term> which is chosen, from `A.S.interest`.</Step>
   <Step lines="9">The form, in one long line. On the left: the number, "Write to us", and, when the site has a public email, the address with a Copy button. On the right, the form `#inq`: the interest buttons, Name, Organization, Email (filled in for someone signed in), and Message with a hint for the chosen interest from `A.HINTS`. Then a hidden "Leave this empty" box that people never see but spam robots fill in, so the server can turn them away, the spam check box from [`tsBox`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-tsBox) when the site uses one, and Send inquiry. `novalidate` stops the browser's own checks, because `site.js` checks the form itself.</Step>
   <Step lines="10">The end.</Step>
