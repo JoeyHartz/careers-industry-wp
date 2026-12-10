@@ -250,7 +250,7 @@ Run these in `docs/site`:
 
 ```sh
 npm run index        # rebuild src/generated/source-index.json from the repository
-npm run coverage     # list every missing, orphan and stale entry; the last line gives the percentage
+npm run coverage     # list every missing, orphan and stale entry, and every page MDX can't read; the last line gives the percentage
 node scripts/stamp.mjs src/content/docs/codebase/careers-industry-core/inc/events/rules.mdx
 npm run stamp-notes -- event-slug-check-expects-stand-in-output   # a code note's hash (section 10)
 npm run agents       # regenerate the agent reference in docs/agents/ (commit it)
@@ -263,6 +263,7 @@ npm run agents       # regenerate the agent reference in docs/agents/ (commit it
 - **Prose the check can't see.** Overviews, other functions' entries that mention the changed one, tours, lessons, the glossary and the guides in `docs/` hold no hash. After any change, search them for the function's name and for the behaviour you changed, and correct every sentence that now describes the old code.
 - **Orphan entry** (its function was renamed or removed). Delete the entry, or point `name` at the new name and check it as a new entry.
 - **Missing.** Write the entry.
+- **Bad MDX** (`bad-mdx`, which fails the check even when not strict, as it would stop the build). MDX couldn't read the page, usually because prose holds a bare HTML tag, like a quoted "<b>", that MDX takes as an element left open. Put a tag you mean as text in backticks.
 - **Facts and notes** have their own warnings (`no-facts`, `stale-note`, `orphan-note`, `orphan-facts`). They never count toward the percentage and never fail the check, even when strict. Section 10 says what to do about each.
 - **The agent reference** (`docs/agents/`) is made from the pages, facts and notes only, with no line numbers or hashes, so a code change alone leaves it as it is. After any change to a page, facts or a note, run `npm run agents` and commit the result: `npm run check` and CI run `npm run agents -- --check`, which fails while the committed copy is out of date. To see what a code change made stale, run `npm run index && npm run coverage`.
 
