@@ -76,7 +76,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/), then
 **Related.** Uses [`cic_rev_stats`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_stats), [`cic_rev_format_label`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_format_label), [`cic_rev_admin_url`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_url) and [`cic_rev_admin_event_link`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_event_link).
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_event" hash="dbb2222e6a">
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_event" hash="3857efba12">
 <Summary>Draws one Review Event's screen: its heading and links, then each part of the screen in turn, and Cancel this Review Event when that is allowed here.</Summary>
 
 **When it runs.** From [`cic_rev_admin_page`](#fn-cic_rev_admin_page), when the address names a Review Event that exists.
@@ -90,8 +90,10 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/), then
   <Step lines="10-13">A Cancelled Review Event shows only a notice that it was cancelled and everyone was <Term k="email">emailed</Term>. Nothing else is drawn.</Step>
   <Step lines="14-23">The address of the <Term k="csv">CSV</Term> download: `admin-post.php` with `action=cic_rev_csv` and the ID. `wp_nonce_url` adds a <Term k="nonce">nonce</Term> made for this staff member, so the download works only from a link the site made for them.</Step>
   <Step lines="24">Three buttons: the public page (from `cic_rev_url`), the run-of-show, and the CSV. The first two open in a new tab.</Step>
-  <Step lines="25-29">The parts of the screen, each drawn by its own function: the alert, the settings, the Reviewers, the grid and the survey answers.</Step>
-  <Step lines="30-35">Cancel this Review Event, with a question to confirm. It shows only while the Review Event takes changes (`cic_rev_takes_changes`, in `reviews/lifecycle.php`, says its status is `active`) and `cic_rev_admin_refusal` allows it, so never for an Event's Review Event.</Step>
+  <Step lines="25-27">The parts of the screen, each drawn by its own function: the alert, the settings and the Reviewers.</Step>
+  <Step lines="28-30">Then People who took part, when the Relationships module defines [`cic_people_rev_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_rev_section). It prints nothing for staff without Manage relationships, for the Expo's own Review Event (its Expo's screen has it) or for a Cancelled one.</Step>
+  <Step lines="31-32">The grid and the survey answers.</Step>
+  <Step lines="33-38">Cancel this Review Event, with a question to confirm. It shows only while the Review Event takes changes (`cic_rev_takes_changes`, in `reviews/lifecycle.php`, says its status is `active`) and `cic_rev_admin_refusal` allows it, so never for an Event's Review Event.</Step>
 </Walkthrough>
 
 **If you changed this.** The screen's parts or their order would change. The end-to-end test `35-review-events-on-events` checks that an Event's Review Event shows the note and its settings, and no Shift or Cancel button.

@@ -1,0 +1,426 @@
+---
+title: relationships-people.js
+description: The To link list of the Relationships page. It shows the people who took part in a Review Event or Expo and might be a Contact the site already has, grouped by event, and lets staff link each one to a suggested Contact, create a new Contact or set them aside until the next run.
+source: careers-industry-core/assets/relationships-people.js
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+After a [Review Event](/domain-words/#review-event) or an [Expo](/domain-words/#expo) is over, the site links each person who took part to a [Contact](/domain-words/#contact) and logs a [Touchpoint](/domain-words/#touchpoint). When it can't be sure who someone is, because a Contact is close but not the same (a dot or a `+tag` in the email, a letter or two apart, or the same name), it holds that person for staff instead. This <Term k="file">file</Term> shows those people in the <Term k="browser">browser</Term>, as the Contacts tab's last segment, "To link".
+
+Each person's row has what the site knows about them, "Might be:" with each Contact it suggests and why, and "Compare": the person beside each suggestion, field by field, as a table on a wide screen and as one block per suggestion on a phone. Then the buttons:
+
+- **"Link to \{name\} (\{email\})"**, one per suggestion. The first suggestion is the best guess, so its button is WordPress's blue primary button.
+- **"Create a new Contact"**: the person is someone new.
+- **"Not now"**: the row goes until the next run finds the person again.
+
+Staff decide each row on its own: there is no way to link everyone at once, as every row is a doubtful match and a wrong link puts a touchpoint on the wrong person. After a choice, the row says what happened ("Linked to Dana Lee. Touchpoint logged.") and the <Term k="focus">focus</Term> moves to that line, so someone using the keyboard or a screen reader stays in the same place.
+
+Every row shows the same button words, but a screen reader hears a name that is different for every button on the page. Each name adds the row's label, "\{person\} at \{event\}" ([`labels`](#fn-labels)), because the same person can be held at two events, and several suggestions can share a name ("Same name").
+
+## Where it fits
+
+- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) loads it last of the page's scripts, as `cic-relationships-people`, after [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/).
+- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) owns the tab, the segment bar and the count line. When "To link" is chosen, its [`render`](/codebase/careers-industry-core/assets/relationships-js/#fn-render) calls this file's [`show`](#fn-show). It counts the segment from the index's `toLink`. Its click handler opens a suggestion's panel, as for any name with `data-open`.
+- The people come from `GET ci/v1/rel/people`, answered by [`cic_rel_rest_people`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_people). Each choice goes to `POST ci/v1/rel/people/{key}`, answered by [`cic_rel_rest_people_act`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_people_act), which calls [`cic_people_link`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_link), [`cic_people_create`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_create) or [`cic_people_later`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_later).
+- Its styles are the `cic-rel-pl__` rules in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
+- `dev/checks.php` runs its four helpers at the top, checks the file with `node --check`, and looks for any value joined into its markup without [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc). Spec 47 opens the list on a desktop and a phone, and checks that no two buttons share a name when one person is held at two events.
+
+## Before reading this
+
+Read [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) first: this file builds its rows the same way, as one <Term k="string">string</Term> of <Term k="html">HTML</Term> with every value passed through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), and keeps what staff did in one state object, `S`. [Changing the page: the DOM and events](/learn/02-javascript/03-the-page-and-events/) covers <Term k="event-listener">event listeners</Term>.
+
+## What runs when the file loads
+
+The four helpers at the top, [`relPeopleCount`](#fn-relPeopleCount) to [`relPeopleDone`](#fn-relPeopleDone), are declared outside everything else, so `dev/checks.php` can copy them out and run them.
+
+The rest is wrapped in `(function () { … })();`, a function that runs straight away, so its names stay inside it:
+
+1. `R` is `window.cicRel`, the page's settings and shared functions.
+2. It looks for `#cic-rel-list`, the page's list, and stops if it isn't there.
+3. It keeps the page size `PAGE` (100), the failure text `FAIL`, the words of the rows (`MIGHT` "Might be:", `LINK` "Link to ", `CREATE` "Create a new Contact", `LATER` "Not now", `COMPARE` "Compare", `SAME` " (same)" and `NONE` "None"), Compare's rows `FIELDS` (each a label, the person's field and the suggestion's field), and the state `S`: the events as the route gave them, each acted-on row's status, how many rows show, the rows waiting for an answer, the latest request's number, the count line, and each row's label for the names screen readers hear. It declares the functions below.
+4. It adds one listener: **a click** in the list. A Link button (`data-pl-link`) calls [`act`](#fn-act) with `link` and the Contact's ID, Create (`data-pl-create`) with `create`, and Not now (`data-pl-later`) with `later`. "Show … more" (`data-pl-more`) shows 100 rows more, draws the list again ([`draw`](#fn-draw)) and puts the focus on the first new person's name, so someone using the keyboard carries on from there.
+5. It adds [`show`](#fn-show) to `R` as `cicRel.people.show`.
+
+## Functions
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="relPeopleCount" hash="7c065cb152">
+<Summary>Writes the count line: "1 person to link", "\{n\} people to link", or "Nobody to link." when there is nobody.</Summary>
+
+**When it runs.** Whenever the list or a row changes: in [`draw`](#fn-draw), [`show`](#fn-show) and [`act`](#fn-act).
+
+**What goes in / what comes out.** `n`, how many people still wait. It hands back the line.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="relPeopleCount">
+  <Step lines="1-2">The name. `n` as a whole number, 0 when it isn't one.</Step>
+  <Step lines="3">Nobody: "Nobody to link."</Step>
+  <Step lines="4">One: "1 person to link"; more: "62 people to link".</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The count line under the segments would read differently. `dev/checks.php` runs it on 0, 1 and 62.
+
+**Related.** Used by [`draw`](#fn-draw), [`show`](#fn-show) and [`act`](#fn-act).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="relPeopleLine" hash="ad1596373e">
+<Summary>Writes a person's role line: their roles joined with " and ", then " · " and their Organization, such as "Representative and Reviewer · Acme".</Summary>
+
+**When it runs.** In [`row`](#fn-row), under the person's name, and in [`compare`](#fn-compare), as the heading of the person's column.
+
+**What goes in / what comes out.** `p`, a person from `GET rel/people`: its `roles` are already labels ("Reviewer"), and its `org` is the Organization's name or what a Reviewer typed. It hands back the line, or only the part it has.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="relPeopleLine">
+  <Step lines="1-2">The name. The roles joined with " and ".</Step>
+  <Step lines="3">The roles and the Organization, leaving out an empty one, joined with " · ".</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Each row and each Compare table would change. `dev/checks.php` runs it with two roles and an Organization, one role and none, and no role. It joins roles the way [`cic_people_summary`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_summary) does for a touchpoint's summary.
+
+**Related.** Used by [`row`](#fn-row) and [`compare`](#fn-compare).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="relPeopleSame" hash="4d8124d484">
+<Summary>Says whether a suggestion's field matches the person's, for Compare: the same apart from capitals and spaces at either end, and not empty.</Summary>
+
+**When it runs.** In [`compare`](#fn-compare), for each suggestion's cell.
+
+**What goes in / what comes out.** `a`, the suggestion's value, and `b`, the person's. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="relPeopleSame">
+  <Step lines="1-2">The name. The suggestion's value as text, trimmed and lowercased; nothing becomes empty text.</Step>
+  <Step lines="3">A match only when that isn't empty and the person's value, made the same way, is equal. Two empty fields are not a match.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Compare would mark different cells " (same)". `dev/checks.php` checks that case and spaces don't matter, that two empty values don't match, and that "Acme" is not "Acme Studio".
+
+**Related.** Used by [`compare`](#fn-compare).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="relPeopleDone" hash="a7c99d6cbe">
+<Summary>Writes what a row says after staff chose: "Linked to \{name\}. Touchpoint logged.", "Created a Contact for \{name\}. Touchpoint logged." or "Not now. \{name\} comes back after the next run."</Summary>
+
+**When it runs.** In [`act`](#fn-act), when the site has answered.
+
+**What goes in / what comes out.** `done`, the route's answer (`linked`, `created` or `later`), and `name`: the Contact's name after Link or Create, the person's after Not now. It hands back the sentence.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="relPeopleDone">
+  <Step lines="1-2">The name. Linked.</Step>
+  <Step lines="3">Created.</Step>
+  <Step lines="4">Anything else is Not now.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The status line after each choice would change; spec 47 expects these sentences. `dev/checks.php` runs all three.
+
+**Related.** Used by [`act`](#fn-act).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="$$" hash="a9e87a44bc">
+<Summary>Finds every element that matches a <Term k="selector">selector</Term>, in the list unless told where, as a plain list.</Summary>
+
+**When it runs.** In the click listener, after "Show … more", to find the first new person's name.
+
+**What goes in / what comes out.** `s`, the selector, and `r`, where to look (the list when left out). It hands back a list of elements.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="$$">
+  <Step lines="1">The whole function. `querySelectorAll` hands back a list-like object, and `Array.prototype.slice.call` turns it into a real list.</Step>
+</Walkthrough>
+
+**If you changed this.** Looking outside the list could focus the wrong element.
+
+**Related.** [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/#fn-$$) has its own, which looks in the whole page.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="people" hash="5f1291ec74">
+<Summary>Lists every held person with their event, in the order the list shows them.</Summary>
+
+**When it runs.** In [`byKey`](#fn-byKey), [`open`](#fn-open) and [`draw`](#fn-draw).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of `{ ev, p }`, the event and the person. The route already sorts the events newest day first and the people by name.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="people">
+  <Step lines="1-2">The name and an empty list.</Step>
+  <Step lines="3">For each event, each of its people, with the event beside them. Nothing before the first answer.</Step>
+  <Step lines="4-5">Hands the list back.</Step>
+</Walkthrough>
+
+**If you changed this.** The rows would come in another order.
+
+**Related.** Used by [`byKey`](#fn-byKey), [`open`](#fn-open) and [`draw`](#fn-draw).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="byKey" hash="157d83849e">
+<Summary>Finds a held person by their key.</Summary>
+
+**When it runs.** In [`act`](#fn-act), for the person's name after Not now.
+
+**What goes in / what comes out.** `key`, the person's key. It hands back the person, or `null`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="byKey">
+  <Step lines="1-2">The name, and every person ([`people`](#fn-people)).</Step>
+  <Step lines="3">The first whose key is `key`.</Step>
+  <Step lines="4-5">`null` when there is none.</Step>
+</Walkthrough>
+
+**If you changed this.** "Not now." would have no name in it.
+
+**Related.** Uses [`people`](#fn-people).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="open" hash="a5590bdcae">
+<Summary>Counts the people still waiting: every row but those staff linked, created or set aside on this visit.</Summary>
+
+**When it runs.** For the count line, in [`draw`](#fn-draw), [`show`](#fn-show) and [`act`](#fn-act).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the number.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="open">
+  <Step lines="1-2">The name. Every person ([`people`](#fn-people)) except those whose row has a good status (`ok`). A refusal doesn't count as done.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The count line would stop dropping after each choice.
+
+**Related.** Uses [`people`](#fn-people).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="who" hash="eab61bf5fa">
+<Summary>Names a person: their name, or their email when the site has no name for them.</Summary>
+
+**When it runs.** In [`labels`](#fn-labels), [`row`](#fn-row) and [`act`](#fn-act).
+
+**What goes in / what comes out.** `p`, a person. It hands back the text.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="who">
+  <Step lines="1">The whole function.</Step>
+</Walkthrough>
+
+**If you changed this.** A person with no name would show as nothing.
+
+**Related.** Used by [`labels`](#fn-labels), [`row`](#fn-row) and [`act`](#fn-act).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="labels" hash="a93c92219b">
+<Summary>Gives each row a label, "\{person\} at \{event\}", that the row's buttons add to the names a screen reader hears, so no two buttons on the page sound the same.</Summary>
+
+**When it runs.** In [`draw`](#fn-draw), each time the list is drawn.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an object: each person's key and the row's label.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="labels">
+  <Step lines="1-2">The name. Every person ([`people`](#fn-people)), a count of each label, and the answer.</Step>
+  <Step lines="3">Each row's plain label: the person's name ([`who`](#fn-who)), " at " and the event's title, such as "Dana Lee at Spring Expo". The same person held at two events gets two different labels.</Step>
+  <Step lines="4">Counts how many rows have each plain label.</Step>
+  <Step lines="5-7">A label used once is kept. One used twice (two people with the same name at one event, or two events with the same title) adds the person's email and the event's date ([`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate)): "Dana Lee (dana@example.com) at Spring Expo, Dec. 9, 2026".</Step>
+  <Step lines="8-9">Hands the labels back. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 47 holds one person at two Expos and checks that no two buttons in the list share a name.
+
+**Related.** Uses [`people`](#fn-people) and [`who`](#fn-who); used by [`draw`](#fn-draw), which keeps the result in `S.labels` for [`row`](#fn-row).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="suggestion" hash="020eda4931">
+<Summary>Builds one suggestion under "Might be:": the Contact's name as a button that opens their panel, their email, their job title at their Organization, and why the site suggests them.</Summary>
+
+**When it runs.** In [`choices`](#fn-choices), for each suggestion.
+
+**What goes in / what comes out.** `x`, a suggestion: `{ id, name, email, title, orgName, why }`, and `lab`, the row's label ([`labels`](#fn-labels)). It hands back a list item as HTML.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="suggestion">
+  <Step lines="1-2">The name. "Art Director at Acme", or only one of them, or nothing.</Step>
+  <Step lines="3">The name a screen reader hears for the name button: the name, the email in brackets, then ", might be" and the row's label. Several suggestions can share a name, and one Contact can be suggested in two rows, so the shown name alone would repeat.</Step>
+  <Step lines="4">The name button: `data-open="contact"` and the ID, so the page's own click handler opens the Contact's panel ([`R.open`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-open)), and that name as its `aria-label`. It shows the name, or the email when there is none.</Step>
+  <Step lines="5">" · " and the email, the work line when there is one, and the reason ("Same name") as a grey chip. Every value goes through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc).</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 47 checks each suggestion's email and reason, that the name opens the panel, and that the name button's name is unique in the list.
+
+**Related.** Used by [`choices`](#fn-choices).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="cell" hash="ebbb01d879">
+<Summary>Writes one suggestion's field for Compare: the value, with " (same)" when it matches the person's, or "None" when it is empty.</Summary>
+
+**When it runs.** In [`compare`](#fn-compare), for each suggestion's field, in the table and in the blocks.
+
+**What goes in / what comes out.** `v`, the suggestion's value, and `mine`, the person's. It hands back the text.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="cell">
+  <Step lines="1-2">The name. A value gets " (same)" when [`relPeopleSame`](#fn-relPeopleSame) says it matches; an empty one is "None". The match is said in words, so it doesn't depend on seeing a color.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 47 checks which cells end with " (same)", in the table and on a phone.
+
+**Related.** Uses [`relPeopleSame`](#fn-relPeopleSame); used by [`compare`](#fn-compare).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="pairs" hash="bdb361a5f6">
+<Summary>Writes one of Compare's phone blocks' fields as a list of label and value pairs: "Name", then its value, and so on.</Summary>
+
+**When it runs.** In [`compare`](#fn-compare), once for the person and once for each suggestion.
+
+**What goes in / what comes out.** `vals`, the four values in the order of `FIELDS` (Name, Email, Works at, Job title). It hands back a `<dl class="cic-rel-pl__pairs">`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="pairs">
+  <Step lines="1-2">The name. Each label as a `<dt>` and its value as a `<dd>`, both through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc).</Step>
+  <Step lines="3">Wraps them in the list, which the stylesheet lays out as two columns.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 47 checks a block's labels in order, and that none breaks at 320 pixels.
+
+**Related.** Used by [`compare`](#fn-compare).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="compare" hash="cc8124777e">
+<Summary>Builds "Compare": the person beside each suggestion, field by field, with " (same)" at the end of each suggestion's field that matches the person's. It writes the same facts twice, as a table and as one block per column, and the stylesheet shows the table on a wide screen and the blocks on a phone.</Summary>
+
+**When it runs.** In [`choices`](#fn-choices), for a person with at least one suggestion.
+
+**What goes in / what comes out.** `p`, the person, and `lab`, the row's label ([`labels`](#fn-labels)). It hands back a closed `<details>` with "Compare" as its summary and the table and blocks inside.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="compare">
+  <Step lines="1-2">The name and the suggestions.</Step>
+  <Step lines="3-4">The heading row: an empty corner cell, the person's role line ([`relPeopleLine`](#fn-relPeopleLine)), then each suggestion's name with its email on a line under it (`cic-rel-pl__mail`), each a column heading (`scope="col"`). The email tells apart columns whose names are the same. A comma only screen readers get (`screen-reader-text`) sits between them, so the heading isn't heard as one run-together word.</Step>
+  <Step lines="5-6">One row per field in `FIELDS`: Name, Email, Works at, Job title. `mine` is the person's value.</Step>
+  <Step lines="7">Each suggestion's value, written by [`cell`](#fn-cell).</Step>
+  <Step lines="8-9">The row: its label as a row heading (`scope="row"`), the person's value or "None", then the suggestions' cells.</Step>
+  <Step lines="10-13">A block for each suggestion: its name with its email under it, a comma only screen readers get between them, then its fields ([`pairs`](#fn-pairs)), each value written by [`cell`](#fn-cell).</Step>
+  <Step lines="14">The person's block comes first: their role line, then their own values, "None" for an empty one.</Step>
+  <Step lines="15-16">The summary reads "Compare", and a screen reader hears "Compare \{person\} at \{event\} with the Contacts they might be", from text only screen readers get (`screen-reader-text`), so no two rows' Compare sound the same. Then WordPress's `widefat` table and the blocks (`cic-rel-pl__blocks`). Below 782 px the stylesheet hides the table and shows the blocks, so six narrow columns never break words on a phone.</Step>
+  <Step lines="17">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 47 checks the headings with their emails, the row labels and which cells end with " (same)", and at 320 px that the blocks show with no sideways scroll and no field label broken.
+
+**Related.** Uses [`relPeopleLine`](#fn-relPeopleLine), [`cell`](#fn-cell) and [`pairs`](#fn-pairs); used by [`choices`](#fn-choices).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="choices" hash="73888a7ab8">
+<Summary>Builds the part of a row staff choose from: "Might be:", the suggestions and Compare when there are any, then the Link buttons, "Create a new Contact" and "Not now".</Summary>
+
+**When it runs.** In [`row`](#fn-row), while the row has no good status.
+
+**What goes in / what comes out.** `p`, the person, and `lab`, the row's label ([`labels`](#fn-labels)). It hands back a `<div class="cic-rel-pl__choose">`, which [`act`](#fn-act) takes away after a choice.
+
+The words shown are the same in every row. The names a screen reader hears (`aria-label`) start with those words, as WCAG asks, and add the row's label, so every button's name is unique in the list, even when one person is held at two events or one Contact is suggested in two rows.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="choices">
+  <Step lines="1-2">The name, the suggestions, and their list items ([`suggestion`](#fn-suggestion)), each given the row's label.</Step>
+  <Step lines="3">With any suggestion: "Might be:", the list and [`compare`](#fn-compare). With none, as when a suggested Contact was deleted after the run, only the buttons follow.</Step>
+  <Step lines="4-7">A Link button per suggestion, reading "Link to \{name\} (\{email\})", and heard as that with ": \{person\} at \{event\}" after it. The first is `button button-primary`, the rest `button`. `data-pl-link` holds the Contact's ID.</Step>
+  <Step lines="8-10">"Create a new Contact" and "Not now", heard as "Create a new Contact for \{person\} at \{event\}" and "Not now for …". "Not now" is WordPress's link-style button, as it decides less.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 47 checks the Link buttons' words and classes, the buttons' names, that no two buttons share a name, and a row with no suggestion.
+
+**Related.** Uses [`suggestion`](#fn-suggestion) and [`compare`](#fn-compare); used by [`row`](#fn-row).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="row" hash="0b04aea4ae">
+<Summary>Builds one person's row: their name, role line and email, their choices until staff have chosen, and the status line.</Summary>
+
+**When it runs.** In [`draw`](#fn-draw), for each row shown.
+
+**What goes in / what comes out.** `p`, the person. It hands back a list item as HTML, carrying the person's key as `data-key`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="row">
+  <Step lines="1-2">The name, the row's status if staff acted on it, the role line ([`relPeopleLine`](#fn-relPeopleLine)), and the row's label from `S.labels` ([`labels`](#fn-labels)), or the person's name if there is none.</Step>
+  <Step lines="3-4">The list's own row classes, and the person's name in bold. It can take the focus from code (`tabindex="-1"`) for "Show … more", but isn't a stop for the Tab key.</Step>
+  <Step lines="5-6">The role line, when there is one, and the email.</Step>
+  <Step lines="7">The choices ([`choices`](#fn-choices)) with the row's label, unless staff chose already.</Step>
+  <Step lines="8">The status line: `role="status"`, so a screen reader says what is put in it, and `tabindex="-1"`, so [`act`](#fn-act) can move the focus to it. Red (`is-bad`) after a refusal.</Step>
+  <Step lines="9-10">Closes the row. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 47 finds rows by `cic-rel-pl__person` and the email, and checks the name, the role line and the status line.
+
+**Related.** Uses [`relPeopleLine`](#fn-relPeopleLine), [`who`](#fn-who) and [`choices`](#fn-choices); used by [`draw`](#fn-draw).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="draw" hash="c363d744ce">
+<Summary>Draws the list: the first 100 rows (or more after "Show … more"), each under its event's title and date, then "Show \{n\} more" when there are more, and the count line.</Summary>
+
+**When it runs.** When `GET rel/people` answers ([`show`](#fn-show)), and after "Show … more".
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It replaces the list and the count line.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="draw">
+  <Step lines="1-2">The name. Every person ([`people`](#fn-people)), the HTML so far, the event being drawn (none yet), and how many rows won't show.</Step>
+  <Step lines="3">Each row's label ([`labels`](#fn-labels)), kept in `S.labels` for [`row`](#fn-row).</Step>
+  <Step lines="4-8">For each row shown: when its event isn't the one before, closes the last event's list and starts the next with a heading, the event's title, then its date as [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate) writes it ("Dec. 9, 2026") in grey.</Step>
+  <Step lines="9-10">The row ([`row`](#fn-row)). Then the end of the loop.</Step>
+  <Step lines="11">Closes the last event's list.</Step>
+  <Step lines="12">With nobody held, "Nobody to link." in the list.</Step>
+  <Step lines="13">"Show 100 more", or however many are left, when some rows don't show.</Step>
+  <Step lines="14">Puts it in the list inside `cic-rel-pl__tolink`, which [`show`](#fn-show) looks for to tell the list is already drawn.</Step>
+  <Step lines="15">The count line ([`relPeopleCount`](#fn-relPeopleCount)): it is the page's live region, so a screen reader says it.</Step>
+  <Step lines="16">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 47 checks the heading and its date, the count line, and "Nobody to link." once everyone is done.
+
+**Related.** Uses [`people`](#fn-people), [`labels`](#fn-labels), [`row`](#fn-row), [`relPeopleCount`](#fn-relPeopleCount) and [`open`](#fn-open).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="show" hash="81da8e7734">
+<Summary>Shows "To link": fetches the held people and draws them, or, when the list already shows them, sets the count line only.</Summary>
+
+**When it runs.** From [`render`](/codebase/careers-industry-core/assets/relationships-js/#fn-render) in `relationships.js`, as `cicRel.people.show`, whenever the Contacts tab draws with "To link" chosen and no search: when staff choose the segment, when the page opens at `&tab=contacts&seg=tolink`, and after every load of the index, including the one after a Link or Create.
+
+**What goes in / what comes out.** `listEl`, the page's list, and `countEl`, its count line. The list is `#cic-rel-list`, the element the file found when it loaded, so it draws there. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="show">
+  <Step lines="1-2">The name. Keeps the count line.</Step>
+  <Step lines="3">When the people are loaded and the list still shows them, only the count line is set. This is what keeps each row's status and the focus when the index reloads after a choice.</Step>
+  <Step lines="4-7">Otherwise a fresh start: a new request number, no statuses, no rows waiting, 100 rows.</Step>
+  <Step lines="8-9">Empties the count line and shows the page's "Loading…" line in the list, marked `cic-rel-pl__wait`.</Step>
+  <Step lines="10-13">Asks `GET rel/people` through [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api). When it answers, and it is still the latest request and the loading line is still there (staff haven't moved to another segment), it keeps the events and draws them ([`draw`](#fn-draw)).</Step>
+  <Step lines="14-17">On a failure, in the same case, "Something went wrong. Reload the page and try again." in the count line and in the list.</Step>
+  <Step lines="18-19">The end of the request and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Drawing again on every call would wipe each row's status, and the focus with it, a moment after every Link. Spec 47 checks that the status line keeps the focus.
+
+**Related.** Uses [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`draw`](#fn-draw), [`relPeopleCount`](#fn-relPeopleCount) and [`open`](#fn-open). Called by [`render`](/codebase/careers-industry-core/assets/relationships-js/#fn-render).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-people.js" name="act" hash="edd628f1f8">
+<Summary>Sends staff's choice for a row to the site, then says in the row what happened and moves the focus there, or says why it was refused.</Summary>
+
+**When it runs.** When staff press a Link button, "Create a new Contact" or "Not now" (the click listener).
+
+**What goes in / what comes out.** `btn`, the button pressed, `action` (`link`, `create` or `later`) and `contact`, the suggested Contact's ID for `link`. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-people.js" name="act">
+  <Step lines="1-2">The name. The button's row and the person's key from it.</Step>
+  <Step lines="3-5">Nothing happens while the row already waits for an answer, so a double click sends one request. Otherwise it marks the row as waiting, `aria-busy="true"`, which fades its buttons. The buttons aren't turned off: the focus would then fall out of the row.</Step>
+  <Step lines="6-7">The row's status line, and what to send: the action, and the Contact for `link`.</Step>
+  <Step lines="8">Sends `POST rel/people/{key}` through [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api).</Step>
+  <Step lines="9-10">On success: the sentence from [`relPeopleDone`](#fn-relPeopleDone), with the Contact's name the site sent back, or the person's own ([`byKey`](#fn-byKey)) after Not now. It is kept as the row's status.</Step>
+  <Step lines="11-12">Takes the row's choices away, so a decided row can't be decided twice.</Step>
+  <Step lines="13-15">Puts the sentence in the status line and moves the focus to it. The line is a live region, so a screen reader says it, and the focus doesn't fall to the top of the page now that the button is gone.</Step>
+  <Step lines="16-18">The count line drops ([`open`](#fn-open)). The index's `toLink` becomes the number the site sent back, and [`render`](/codebase/careers-industry-core/assets/relationships-js/#fn-render) runs, which updates the segment's count and leaves the rows as they are.</Step>
+  <Step lines="19">After Link or Create, a Contact changed (its fields, its touchpoints, or a new one), so the index reloads ([`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh)).</Step>
+  <Step lines="20-23">On a refusal: for a 400 with field messages (such as "Contact: choose one from the list."), those messages; for any other answer from the site, its message (such as someone else linking right now, or a person no longer held); with no answer, "Something went wrong. Reload the page and try again."</Step>
+  <Step lines="24-27">The message is kept as the row's status, shown in red in its status line, and the focus goes back to the button. The row and its choices stay.</Step>
+  <Step lines="28-32">Either way, the row stops waiting. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 47 checks the sentences, that the status line has the focus, that the count line and the segment's count drop, and that the person's key is done.
+
+**Related.** Uses [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`relPeopleDone`](#fn-relPeopleDone), [`byKey`](#fn-byKey), [`who`](#fn-who), [`open`](#fn-open), [`relPeopleCount`](#fn-relPeopleCount), [`render`](/codebase/careers-industry-core/assets/relationships-js/#fn-render) and [`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh). The site's side is [`cic_rel_rest_people_act`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_people_act).
+</Function>

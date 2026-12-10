@@ -18,12 +18,12 @@ This <Term k="file">file</Term> is the part on the <Term k="server">server</Term
 
 ## Where it fits
 
-- The script that draws the lists is [`assets/relationships.js`](/codebase/careers-industry-core/assets/relationships-js/), the script that draws the side panel is [`assets/relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), the script that draws the My tasks tab is [`assets/relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/), the script that draws the Import and export tab is [`assets/relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/), the script that draws the Plan templates tab is [`assets/relationships-plans.js`](/codebase/careers-industry-core/assets/relationships-plans-js/), and their styles are [`assets/relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
-- The scripts read their data from the staff <Term k="route">routes</Term> in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): the lists from `GET ci/v1/rel/index`, a panel from `GET ci/v1/rel/org/{id}` or `GET ci/v1/rel/contact/{id}`, an export from `GET ci/v1/rel/export` and a preview or import from `POST ci/v1/rel/import/preview` and `POST ci/v1/rel/import`, and they send each save there too.
+- The script that draws the lists is [`assets/relationships.js`](/codebase/careers-industry-core/assets/relationships-js/), the script that draws the side panel is [`assets/relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), the script that draws the My tasks tab is [`assets/relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/), the script that draws the Import and export tab is [`assets/relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/), the script that draws the Plan templates tab is [`assets/relationships-plans.js`](/codebase/careers-industry-core/assets/relationships-plans-js/), the script that draws the Contacts tab's "To link" list is [`assets/relationships-people.js`](/codebase/careers-industry-core/assets/relationships-people-js/), and their styles are [`assets/relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
+- The scripts read their data from the staff <Term k="route">routes</Term> in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): the lists from `GET ci/v1/rel/index`, a panel from `GET ci/v1/rel/org/{id}` or `GET ci/v1/rel/contact/{id}`, an export from `GET ci/v1/rel/export`, a preview or import from `POST ci/v1/rel/import/preview` and `POST ci/v1/rel/import`, and the people to link from `GET ci/v1/rel/people`, and they send each save there too.
 - The capability `cic_manage_relationships` is granted only by [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap), to an Administrator given Manage relationships while the module is on.
 - [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) puts the menu item in its place, after Accounts and before Contacts.
 - [`admin.php`](/codebase/careers-industry-core/inc/admin/) also loads [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) and [`admin.js`](/codebase/careers-industry-core/assets/admin-js/) here, as on every plugin screen. They don't clash: every rule in `relationships.css` starts with `.cic-rel`, and `admin.js` finds none of its own elements on this page.
-- Spec `43-relationships-page` opens the page as staff with and without the permission, and at phone width.
+- Spec `43-relationships-page` opens the page as staff with and without the permission, and at phone width. Spec `47-people-known` opens its "To link" list.
 
 ## Before reading this
 
@@ -88,8 +88,8 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** Called by [`cic_rel_page_assets`](#fn-cic_rel_page_assets).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_assets" hash="f0d2212ab9">
-<Summary>Loads the page's styles and its five scripts (the lists, the side panel, My tasks, the Import and export tab, then Plan templates), and the settings before them, on the Relationships page and nowhere else.</Summary>
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_assets" hash="ca2a561e8d">
+<Summary>Loads the page's styles and its six scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, then the "To link" list), and the settings before them, on the Relationships page and nowhere else.</Summary>
 
 **When it runs.** On `admin_enqueue_scripts`, on every staff screen. It stops at once on any screen but this one.
 
@@ -104,11 +104,12 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
   <Step lines="8">Loads [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/) as `cic-relationships-tasks`, after the panel's script and also needing `cic-relationships`. It draws the My tasks tab, with the panel script's task form.</Step>
   <Step lines="9">Loads [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/) as `cic-relationships-import`, after the tasks script and also needing `cic-relationships`. It draws the Import and export tab.</Step>
   <Step lines="10">Loads [`relationships-plans.js`](/codebase/careers-industry-core/assets/relationships-plans-js/) as `cic-relationships-plans`, after the tasks script and needing `cic-relationships` and `cic-relationships-panel`, whose `relPlanLines` and `relPlanLinks` it uses. It draws the Plan templates tab.</Step>
-  <Step lines="11">Puts `window.cicRel = { … };` just before the first script, from [`cic_rel_page_config`](#fn-cic_rel_page_config). `JSON_HEX_TAG` writes `<` and `>` as codes, so nothing in the settings can end the `<script>` early. The other flags keep the slashes and letters as they are, as the theme does for its own settings.</Step>
-  <Step lines="12">The end of the function.</Step>
+  <Step lines="11">Loads [`relationships-people.js`](/codebase/careers-industry-core/assets/relationships-people-js/) as `cic-relationships-people`, last, needing `cic-relationships` and `cic-relationships-panel`: it draws the Contacts tab's "To link" list, and a suggested Contact's name opens that Contact's panel.</Step>
+  <Step lines="12">Puts `window.cicRel = { … };` just before the first script, from [`cic_rel_page_config`](#fn-cic_rel_page_config). `JSON_HEX_TAG` writes `<` and `>` as codes, so nothing in the settings can end the `<script>` early. The other flags keep the slashes and letters as they are, as the theme does for its own settings.</Step>
+  <Step lines="13">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Loading on other screens would run the scripts there; they do nothing without `#cic-rel`, but it would cost a download. Loading the panel's script without its dependency could run it before the helpers it uses exist. `dev/checks.php` checks that the screen test comes before the scripts are loaded, that the panel's, tasks, import and plans scripts depend on `cic-relationships` and come in that order (plans after tasks, also needing the panel's), and that the settings use `JSON_HEX_TAG`.
+**If you changed this.** Loading on other screens would run the scripts there; they do nothing without `#cic-rel`, but it would cost a download. Loading the panel's script without its dependency could run it before the helpers it uses exist. `dev/checks.php` checks that the screen test comes before the scripts are loaded, that the panel's, tasks, import and plans scripts depend on `cic-relationships` and come in that order (plans after tasks, also needing the panel's), that the people script comes after the panel's and needs both, and that the settings use `JSON_HEX_TAG`.
 
 **Related.** Uses [`cic_rel_page_config`](#fn-cic_rel_page_config).
 </Function>

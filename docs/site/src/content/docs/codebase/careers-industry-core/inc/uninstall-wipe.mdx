@@ -47,7 +47,7 @@ The file stops if `ABSPATH` isn't set, which means WordPress didn't load it. The
 - **`CIC_WIPE_TABLES`**: the plugin's own tables, without the site's prefix: accounts, Portfolio reviews and the [Expo](/domain-words/#expo).
 - **`CIC_WIPE_CRON`**: every <Term k="cron">cron</Term> <Term k="hook">hook</Term> the plugin has used.
 - **`CIC_WIPE_PAGE_META`**: the notes the theme's snapshots and page conversions leave on the site's pages, and the plugin's mark on a policy page the site already had (`_cic_policy_adopted`).
-- **`CIC_WIPE_OPTION_LIKE`**: patterns for the plugin's option names: its settings (`cic_…`), its <Term k="transient">transients</Term>, and the updater's stored release (`ci_gh_…`). In these patterns `%` means "anything", and `\_` means a real underscore.
+- **`CIC_WIPE_OPTION_LIKE`**: patterns for the plugin's option names: its settings (`cic_…`), its <Term k="transient">transients</Term>, and the updater's stored release (`ci_gh_…`). The settings pattern also takes the Relationships module's own options, such as the people held to link and the people already linked (`cic_people_held` and `cic_people_done`, in [`people.php`](/codebase/careers-industry-core/inc/relationships/people/)), so they need no list of their own. In these patterns `%` means "anything", and `\_` means a real underscore.
 
 [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) keeps these lists honest: it checks that every table the plugin creates, every post type it registers and every role it makes is in its list here, and that the old post types and Events stay listed.
 

@@ -344,6 +344,7 @@ Takes a named lock in the database, so only one request at a time can do a piece
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
   - `careers-industry-core/inc/helpers.php#cic_rate_ok`
   - `careers-industry-core/inc/pathways.php#cic_pathways_convert`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_lock`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_with_event`
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind`
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
@@ -387,6 +388,11 @@ Lets go of a lock `cic_lock` took, so the next request can take it.
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
   - `careers-industry-core/inc/helpers.php#cic_rate_ok`
   - `careers-industry-core/inc/pathways.php#cic_pathways_convert`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_create`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_erase`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_later`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_link`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_run`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_with_event`
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind`
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
@@ -446,6 +452,7 @@ Saves a notice for the staff member signed in, to show once on the next screen t
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+  - `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_start_post`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
   - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`

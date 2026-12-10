@@ -617,8 +617,8 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Calls [`drawList`](#fn-drawList) and [`focusTask`](#fn-focusTask).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-tasks.js" name="done" hash="2fb0e813a1">
-<Summary>Marks a task done, says when the next one is due if it repeats, and loads the list again.</Summary>
+<Function file="careers-industry-core/assets/relationships-tasks.js" name="done" hash="8cb408114b">
+<Summary>Marks a task done, loads the list again, then says when the next one is due if it repeats.</Summary>
 
 **When it runs.** When "Mark done" is chosen.
 
@@ -627,13 +627,15 @@ The rest is wrapped in a function that runs straight away:
 <Walkthrough file="careers-industry-core/assets/relationships-tasks.js" name="done">
   <Step lines="1">The name.</Step>
   <Step lines="2-3">Sends `status: done` to `POST rel/tasks/{id}`. A failure has been said; nothing more.</Step>
-  <Step lines="4">Says "Done." or, when the answer's `next` is the next task of a repeat, "Done. The next one is due \{date\}." with the AP date from [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate).</Step>
-  <Step lines="5">Loads the list again and focuses the next "Mark done", or "Add task" when none is left.</Step>
-  <Step lines="6">Refreshes the Organizations and Contacts lists, so the Open tasks counts are right.</Step>
-  <Step lines="7-8">The end of the function.</Step>
+  <Step lines="4">Loads the list again, and does the next two things only once it is drawn.</Step>
+  <Step lines="5-6">Says "Done." or, when the answer's `next` is the next task of a repeat, "Done. The next one is due \{date\}." with the AP date from [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate). It waits for the redraw so the status never shows while the list still holds the finished task's buttons.</Step>
+  <Step lines="7">Focuses the next "Mark done", or "Add task" when none is left.</Step>
+  <Step lines="8">The end of the redraw.</Step>
+  <Step lines="9">Refreshes the Organizations and Contacts lists, so the Open tasks counts are right.</Step>
+  <Step lines="10-11">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The route makes the next task once however many times this is called; spec 45 checks the sentence.
+**If you changed this.** The route makes the next task once however many times this is called; spec 45 checks the sentence, and that it is not said before the list is redrawn.
 
 **Related.** Calls [`send`](#fn-send), [`say`](#fn-say) and [`load`](#fn-load), and `cicRel.refresh`.
 </Function>

@@ -44,7 +44,7 @@ The Settings tab is listed by [`cic_settings_hub`](/codebase/careers-industry-co
 
 ## What runs when the file loads
 
-The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks</Term> on `admin_init`: [`cic_rel_settings_save`](#fn-cic_rel_settings_save) and [`cic_rel_perm_save`](#fn-cic_rel_perm_save). Each does nothing unless its own marker field was posted. It also adds [`cic_rel_box_add`](#fn-cic_rel_box_add) on `add_meta_boxes_ci_org` and [`cic_rel_box_save`](#fn-cic_rel_box_save) on `save_post_ci_org` at priority 5, before the Organization box's own save at 10. It adds [`cic_task_event_box_add`](#fn-cic_task_event_box_add) on `add_meta_boxes_ci_event` and [`cic_plan_box_save`](#fn-cic_plan_box_save) on `save_post_ci_event` at priority 20, after the Event's Details box has saved its date at 10. For Expos it adds [`cic_plan_new_expo_field`](#fn-cic_plan_new_expo_field) on `cic_expo_new_fields` and [`cic_plan_expo_created`](#fn-cic_plan_expo_created) on `cic_expo_saved`, two actions of [`expo/admin.php`](/codebase/careers-industry-core/inc/expo/admin/), and [`cic_plan_start_post`](#fn-cic_plan_start_post) on `admin_post_cic_plan_start`. The Expo's Plan section, [`cic_plan_expo_section`](#fn-cic_plan_expo_section), is called by the Expo screen itself. Everything else is a <Term k="function">function</Term>, run when other code calls it.
+The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks</Term> on `admin_init`: [`cic_rel_settings_save`](#fn-cic_rel_settings_save) and [`cic_rel_perm_save`](#fn-cic_rel_perm_save). Each does nothing unless its own marker field was posted. It also adds [`cic_rel_box_add`](#fn-cic_rel_box_add) on `add_meta_boxes_ci_org` and [`cic_rel_box_save`](#fn-cic_rel_box_save) on `save_post_ci_org` at priority 5, before the Organization box's own save at 10. It adds [`cic_task_event_box_add`](#fn-cic_task_event_box_add) on `add_meta_boxes_ci_event` and [`cic_plan_box_save`](#fn-cic_plan_box_save) on `save_post_ci_event` at priority 20, after the Event's Details box has saved its date at 10. For Expos it adds [`cic_plan_new_expo_field`](#fn-cic_plan_new_expo_field) on `cic_expo_new_fields` and [`cic_plan_expo_created`](#fn-cic_plan_expo_created) on `cic_expo_saved`, two actions of [`expo/admin.php`](/codebase/careers-industry-core/inc/expo/admin/), and [`cic_plan_start_post`](#fn-cic_plan_start_post) on `admin_post_cic_plan_start`. The Expo's Plan section, [`cic_plan_expo_section`](#fn-cic_plan_expo_section), is called by the Expo screen itself. So are the People who took part sections, [`cic_people_expo_section`](#fn-cic_people_expo_section) by the Expo screen and [`cic_people_rev_section`](#fn-cic_people_rev_section) by the Review Event screen, both drawn through [`cic_people_section`](#fn-cic_people_section). Their button is taken by [`cic_people_run_post`](#fn-cic_people_run_post) on `admin_post_cic_people_run`. Everything else is a <Term k="function">function</Term>, run when other code calls it.
 
 ## Functions
 
@@ -375,6 +375,87 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **If you changed this.** Someone without the permission could see the box. The end-to-end test `41-relationships` checks that an unticked Administrator, and a ticked one with the module off, have no box.
 
 **Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can). Draws with [`cic_rel_box`](#fn-cic_rel_box); the form it adds is saved by [`cic_rel_box_save`](#fn-cic_rel_box_save).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_section" hash="7e13a71f76">
+<Summary>Draws the People who took part section of an Expo's or a Review Event's screen: what will happen before the event is over, and after it how many people wait under To link, with the button that logs who took part now.</Summary>
+
+**When it runs.** When [`cic_people_expo_section`](#fn-cic_people_expo_section) or [`cic_people_rev_section`](#fn-cic_people_rev_section) draws the screen.
+
+**What goes in / what comes out.** The kind (`expo` or `rev`), the event's ID, and whether it is over. It prints <Term k="html">HTML</Term> and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_people_section">
+  <Step lines="1-4">Nothing without [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can).</Step>
+  <Step lines="5">The heading "People who took part" (`#people-h`) and the section `#people`.</Step>
+  <Step lines="6-9">Before the event is over: "Once this event is over, the people who took part are linked to Contacts and logged as touchpoints." and nothing more, so no button.</Step>
+  <Step lines="10-11">The number held for this event ([`cic_people_held_count`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_held_count), by [`cic_people_event_key`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_event_key)): "\{n\} people to link.", "1 person to link." or "Everyone who took part is linked."</Step>
+  <Step lines="12-14">When someone waits, the link "Link them on the Relationships page", to Contacts › To link.</Step>
+  <Step lines="15-18">A form to `admin-post.php` with the nonce `cic_people_run`, the action `cic_people_run`, the kind and the ID, and the button "Log who took part now". [`cic_people_run_post`](#fn-cic_people_run_post) takes it.</Step>
+  <Step lines="19">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `47-people-known` reads each wording, the link and the button on an Expo's screen and a Review Event's, and that the heading is gone without the permission. The people screens checks in `dev/checks.php` read that it prints nothing first without the permission.
+
+**Related.** Called by [`cic_people_expo_section`](#fn-cic_people_expo_section) and [`cic_people_rev_section`](#fn-cic_people_rev_section).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_expo_section" hash="f45211ccc4">
+<Summary>The People who took part section of an Expo's screen: nothing for a Cancelled Expo, else [`cic_people_section`](#fn-cic_people_section) with whether the Expo is over.</Summary>
+
+**When it runs.** Called by [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo), right after the Plan section, when this function exists.
+
+**What goes in / what comes out.** The Expo's row. It prints HTML and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_people_expo_section">
+  <Step lines="1-4">Nothing for a Cancelled Expo.</Step>
+  <Step lines="5">The section, over when `cic_expo_is_over` in `expo/admin.php` says so.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `47-people-known` opens an Expo not yet over and one that is over.
+
+**Related.** Draws through [`cic_people_section`](#fn-cic_people_section).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_rev_section" hash="d12c1ecba4">
+<Summary>The People who took part section of a Review Event's screen: nothing for the Expo's own Review Event or a Cancelled one, else [`cic_people_section`](#fn-cic_people_section) with whether the event is past.</Summary>
+
+**When it runs.** Called by [`cic_rev_admin_event`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_event), right after the Reviewers, when this function exists.
+
+**What goes in / what comes out.** The Review Event's row. It prints HTML and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_people_rev_section">
+  <Step lines="1-4">Nothing for the Expo's own Review Event (its Expo's screen has the section) or a Cancelled one.</Step>
+  <Step lines="5">The section, over when `cic_rev_timing` says the event is past.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `47-people-known` opens a Review Event that ended yesterday and one that is coming.
+
+**Related.** Draws through [`cic_people_section`](#fn-cic_people_section).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_run_post" hash="34465c191f">
+<Summary>Takes "Log who took part now": runs that one event as the signed-in staff member, says how many were linked, created and held (or that someone else is linking people right now), and goes back to the screen.</Summary>
+
+**When it runs.** On `admin_post_cic_people_run`, when [`cic_people_section`](#fn-cic_people_section)'s form is sent.
+
+**What goes in / what comes out.** Nothing goes in. It reads the posted `cic_people_kind` and `cic_people_id`. It hands back nothing; it redirects and stops.
+
+<Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_people_run_post">
+  <Step lines="1-2">The name. Checks the nonce `cic_people_run` first: a form without it, or with an old one, ends the request with WordPress's "link has expired" screen.</Step>
+  <Step lines="3-5">Without Manage relationships, stops with a 403.</Step>
+  <Step lines="6-8">The kind, the ID cleaned to a whole number (an Expo) or hex (a Review Event), and the event read.</Step>
+  <Step lines="9-11">Whether the event is over: for an Expo, not Cancelled and `cic_expo_is_over`; for a Review Event, not the Expo's own, not Cancelled and past by `cic_rev_timing`. An event that is gone isn't over.</Step>
+  <Step lines="12">The screen to go back to.</Step>
+  <Step lines="13-14">An event that isn't over is refused with a notice, and nothing runs, even if the form was forged.</Step>
+  <Step lines="15-16">Otherwise runs [`cic_people_run`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_run), which logs `people_logged` with this staff member as the actor.</Step>
+  <Step lines="17-18">When the run says the lock was busy for its 10 seconds ([`cic_people_busy`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_busy)), its words are kept as an error notice: "Someone else is linking people right now. Try again in a moment." Nothing ran, so no counts are shown.</Step>
+  <Step lines="19-22">Otherwise "Logged who took part:" and the counts from [`cic_people_counts`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_counts), such as "Logged who took part: 0 linked, 1 new Contact, 2 to link.", are kept for the next page with `cic_flash`.</Step>
+  <Step lines="23-25">Goes back to the screen at the People who took part section.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec `47-people-known` presses the button on an Expo and a Review Event and reads the notice, and presses it while the helper route `people-hold` holds the lock and reads the busy notice. The people screens checks in `dev/checks.php` read that the nonce and the permission come before the run, and that the over checks do too.
+
+**Related.** `cic_flash` is in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/). The daily run is [`cic_people_tick`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_tick).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/admin.php" name="cic_rel_box" hash="d55c252905">

@@ -736,6 +736,31 @@ test('My tasks adds, changes and deletes in place', async ({ page, request }) =>
   await expect(tab.locator('#cic-rel-t-list [data-group] .cic-rel-p__task', { hasText: 'E2E Task tab renamed' })).toHaveCount(0);
 });
 
+test('My tasks says a task is done only after the list is redrawn', async ({ page }) => {
+  await login(page, 'admin');
+  await givePermission(page);
+  const tab = await openTasks(page);
+  await tab.getByRole('button', { name: 'Add task' }).click();
+  const form = tab.locator('[data-form="task"]');
+  await form.getByLabel('Task', { exact: true }).fill('E2E Task redraw first');
+  await form.getByLabel('Due').fill(day(2));
+  await form.getByRole('button', { name: 'Add task' }).click();
+  await expect(tab.locator('#cic-rel-t-status')).toHaveText('Task added.');
+  // the list's reload is held after Mark done
+  let release;
+  const held = new Promise((r) => { release = r; });
+  await page.route('**/ci/v1/rel/tasks?**', async (route) => {
+    if (route.request().method() === 'GET') await held;
+    await route.continue();
+  });
+  await tab.getByRole('button', { name: 'Mark “E2E Task redraw first” done' }).click();
+  await page.waitForTimeout(500);
+  await expect(tab.locator('#cic-rel-t-status')).not.toHaveText(/^Done/);
+  release();
+  await expect(tab.locator('#cic-rel-t-status')).toHaveText('Done.');
+  await page.unroute('**/ci/v1/rel/tasks?**');
+});
+
 test('add a task for an Event from its edit screen’s link', async ({ page, request }) => {
   await login(page, 'admin');
   await givePermission(page);

@@ -3792,7 +3792,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -3891,7 +3891,7 @@ check( 'relationships: the upgrade takes Organizations of every status', false =
 if ( ! defined( 'CIC_LOG_REL_ACTIONS' ) && preg_match( '/^const CIC_LOG_REL_ACTIONS = (\[.*?\]);/m', $core1, $crm ) ) {
 	define( 'CIC_LOG_REL_ACTIONS', eval( 'return ' . $crm[1] . ';' ) );
 }
-check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions, the three deletes from the Relationships page, imports and exports, and deleting and applying a plan template', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted', 'rel_import', 'rel_export', 'plan_template_deleted', 'plan_template_applied' ] === CIC_LOG_REL_ACTIONS );
+check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions, the three deletes from the Relationships page, imports and exports, deleting and applying a plan template, and who took part logged', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted', 'rel_import', 'rel_export', 'plan_template_deleted', 'plan_template_applied', 'people_logged' ] === CIC_LOG_REL_ACTIONS );
 $conPriv = block( (string) file_get_contents( "$core/privacy.php" ), "cic-contacts'] =", '[' );
 check( 'relationships: cic_priv_groups has the cic-contacts group, labelled Contacts', false !== strpos( (string) file_get_contents( "$core/privacy.php" ), "\$g['cic-contacts'] = [\n\t\t'Contacts'," ) );
 check( 'relationships: the Contacts export names no staff-only field (tags, kept, maybe, not, invitation)', '' !== $conPriv && 0 === count( array_filter( [ 'cic_contact_kept', 'cic_contact_maybe', 'cic_contact_not', 'cic_contact_invite', 'ci_contact_tag', "'tags'", "'kept'", "'maybe'", "'not'", "'invite'", "'connected'" ], fn( $n ) => false !== strpos( $conPriv, $n ) ) ) );
@@ -4716,7 +4716,7 @@ check( 'plan follow: exhibitors on an Event is never met', ! $pfMet( 'exhibitors
 check( 'plan follow: reviewers is met with 1 approved, none waiting and a Review Event', $pfMet( 'reviewers', [ 'approved' => 1, 'has_review' => true ] ) && $pfMet( 'reviewers', [ 'kind' => 'event', 'approved' => 1, 'has_review' => true ] ) );
 check( 'plan follow: reviewers is not met with one waiting, or no Review Event, or none approved', ! $pfMet( 'reviewers', [ 'approved' => 1, 'waiting' => 1, 'has_review' => true ] ) && ! $pfMet( 'reviewers', [ 'approved' => 1 ] ) && ! $pfMet( 'reviewers', [ 'has_review' => true ] ) );
 check( 'plan follow: no check, or one not in CIC_PLAN_CHECKS, is never met', ! $pfMet( '', [ 'reg_open' => true, 'confirmed' => 2, 'approved' => 1, 'has_review' => true ] ) && ! $pfMet( 'other', [ 'reg_open' => true ] ) );
-check( 'plan follow: the module loads plan-follow right after plans', false !== strpos( $relMain, "'plans', 'plan-follow', 'csv'" ) );
+check( 'plan follow: the module loads plan-follow right after plans', false !== strpos( $relMain, "'plans', 'plan-follow'," ) );
 $pfAfter = fn_body( "$core/events/lifecycle.php", 'cic_event_after_save' );
 check( 'plan follow: cic_event_after_save fires cic_event_saved with the facts read again, after its last cic_event_put_time_back()', in_order( strrpos( $pfAfter, 'cic_event_put_time_back(' ), strpos( $pfAfter, "do_action( 'cic_event_saved', \$id, \$old, cic_event_facts( \$id ) );" ) ) );
 $pfSave = fn_body( "$core/expo/admin.php", 'cic_expo_do_save' );
@@ -5079,8 +5079,8 @@ if ( '' !== $rrSrc ) {
 			$rrCbs = array_merge( $rrCbs, $rrC[1] );
 		}
 	}
-	check( 'rel routes: there are eighteen route paths, each under /rel/ in ci/v1', 18 === count( $rrRoutes ) && 18 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
-	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 26 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
+	check( 'rel routes: there are twenty route paths, each under /rel/ in ci/v1', 20 === count( $rrRoutes ) && 20 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
+	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 28 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
 	$rrCan = fn_body( $rrFile, 'cic_rel_rest_can' );
 	check( 'rel routes: cic_rel_rest_can asks cic_rel_can(), 401 "Sign in first." signed out, 403 cic_rel_forbidden otherwise', false !== strpos( $rrCan, 'cic_rel_can()' ) && false !== strpos( $rrCan, "'rest_forbidden', 'Sign in first.', [ 'status' => 401 ]" ) && false !== strpos( $rrCan, "'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ]" ) );
 	$rrBad = array_filter( array_unique( $rrCbs ), fn( $cb ) => '' === fn_body( $rrFile, $cb ) || substr_count( fn_body( $rrFile, $cb ), 'return ' ) !== substr_count( fn_body( $rrFile, $cb ), 'return cic_rel_private(' ) );
@@ -5106,7 +5106,7 @@ if ( '' !== $rrSrc ) {
 	check( 'rel routes: rest.php never names the Contacts capability (cic_rel_can() is the gate)', false === strpos( $rrSrc, 'cic_manage_relationships' ) );
 	lift( $rrFile, 'cic_rel_args' );
 	check( 'rel routes: cic_rel_args makes each text a string and each ID a non-negative integer, so a forged array is refused', [ 'a' => [ 'type' => 'string' ], 'b' => [ 'type' => 'integer', 'minimum' => 0 ] ] === cic_rel_args( [ 'a' ], [ 'b' ] ) );
-	check( 'rel routes: every method but GET /rel/index has args, from cic_rel_args, arrays only for a task\'s checklist and links and a template\'s steps', 25 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) && 3 === substr_count( $rrSrc, "'type'  => 'array'," ) );
+	check( 'rel routes: every method but GET /rel/index and GET /rel/people has args, from cic_rel_args, arrays only for a task\'s checklist and links and a template\'s steps', 26 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) && 3 === substr_count( $rrSrc, "'type'  => 'array'," ) );
 	// staff tasks (phase 6): four routes, tasks in both panels, counts in the index
 	foreach ( [ 'GET' => 'cic_rel_rest_tasks', 'POST' => 'cic_rel_rest_task_add', 'DELETE' => 'cic_rel_rest_task_delete' ] as $trM => $trCb ) {
 		check( "rel routes: $trM /rel/tasks… is registered with cic_rel_rest_can and $trCb", (bool) preg_match( "#'/rel/tasks[^']*',.*?'methods'             => '$trM',\\s*'permission_callback' => 'cic_rel_rest_can',\\s*'callback'            => '$trCb',#s", $rrSrc ) );
@@ -5137,7 +5137,7 @@ $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
-check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
 check( 'rel page: the menu order has Relationships after Accounts and before Contacts', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
 $rpM = fn_body( $rpFile, 'cic_rel_page_menu' );
@@ -5414,6 +5414,146 @@ check( 'rel plans: relationships-plans.js builds its markup with relEsc()', subs
 preg_match_all( "/'\\s*\\+\\s*(?!relEsc\\()[A-Za-z_$][\\w$]*\\.[A-Za-z_$]/", $rlJs, $rlRaw1 );
 preg_match_all( "/[A-Za-z_$][\\w$]*\\.[A-Za-z_$][\\w$]*\\s*\\+\\s*'/", $rlJs, $rlRaw2 );
 check( 'rel plans: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $rlRaw1[0], $rlRaw2[0] ) ) . ')', ! $rlRaw1[0] && ! $rlRaw2[0] );
+
+// ---------- Relationships: people the site knows ----------
+$plFile = "$core/relationships/people.php";
+$plSrc  = is_file( $plFile ) ? (string) file_get_contents( $plFile ) : '';
+foreach ( [ 'CIC_PEOPLE_DAYS', 'CIC_PEOPLE_ROLES' ] as $plC ) {
+	if ( ! defined( $plC ) && preg_match( '/^const ' . $plC . ' = (.*?);$/ms', $plSrc, $plM ) ) {
+		define( $plC, eval( 'return ' . $plM[1] . ';' ) );
+	}
+}
+check( 'people: CIC_PEOPLE_DAYS is 30 and CIC_PEOPLE_ROLES names Reviewer, Panelist, Moderator and Representative', defined( 'CIC_PEOPLE_DAYS' ) && 30 === CIC_PEOPLE_DAYS && defined( 'CIC_PEOPLE_ROLES' ) && [ 'reviewer' => 'Reviewer', 'panelist' => 'Panelist', 'moderator' => 'Moderator', 'rep' => 'Representative' ] === CIC_PEOPLE_ROLES );
+if ( $plSrc ) {
+	foreach ( [ 'cic_people_event_key', 'cic_people_key', 'cic_people_why', 'cic_people_summary', 'cic_people_org_summary', 'cic_people_in_window', 'cic_people_counts' ] as $plFn ) {
+		lift( $plFile, $plFn );
+	}
+}
+$plHas = function_exists( 'cic_people_key' ) && function_exists( 'cic_people_why' ) && function_exists( 'cic_people_summary' ) && function_exists( 'cic_people_org_summary' ) && function_exists( 'cic_people_in_window' ) && function_exists( 'cic_people_event_key' );
+check( 'people: cic_people_event_key is rev-{Review Event id} or expo-{Expo id}', $plHas && 'rev-0123456789abcdef0123456789abcdef' === cic_people_event_key( 'rev', '0123456789abcdef0123456789abcdef' ) && 'expo-7' === cic_people_event_key( 'expo', '7' ) );
+check( 'people: a person key ignores the email\'s case and is the event key plus 12 hex', $plHas && cic_people_key( 'expo-7', 'Dana@X.com' ) === cic_people_key( 'expo-7', 'dana@x.com' ) && (bool) preg_match( '/^expo-7-[a-f0-9]{12}$/', cic_people_key( 'expo-7', 'Dana@X.com' ) ) && cic_people_key( 'expo-7', 'dana@x.com' ) !== cic_people_key( 'expo-8', 'dana@x.com' ) );
+$plWhy = fn( $pn, $pe, $cn, $ce ) => $plHas ? cic_people_why( [ 'name' => $pn, 'email' => $pe ], [ 'name' => $cn, 'email' => $ce ] ) : null;
+check( 'people: why is "Same email apart from dots or a +tag" for dana.okafor+expo@x.com and danaokafor@x.com', 'Same email apart from dots or a +tag' === $plWhy( 'Dana Okafor', 'dana.okafor+expo@x.com', 'D. Okafor', 'danaokafor@x.com' ) );
+check( 'people: why is "Email a letter or two apart" for marcus@lumenstudo.com and marcus@lumenstudio.com', 'Email a letter or two apart' === $plWhy( 'Marcus Lee', 'marcus@lumenstudo.com', 'Marcus J. Lee', 'marcus@lumenstudio.com' ) );
+check( 'people: why is "Same email before the @" for jane.doe@gmail.com and janedoe@acme.com (the same local part at another domain)', 'Same email before the @' === $plWhy( 'Jane Doe', 'janedoe@acme.com', 'J. Doe', 'jane.doe@gmail.com' ) && 'Same email before the @' === $plWhy( 'Ada', 'a.da+cic@gmail.com', 'Bob', 'ada@illinois.edu' ) );
+// every Contact the near-match rule accepts gets a reason, or cic_people_sugg() drops it and the run makes a second Contact
+lift( "$core/relationships/connect.php", 'cic_contact_is_near' );
+$plNearPairs = [
+	[ 'Jane Doe', 'janedoe@acme.com', 'J. Doe', 'jane.doe@gmail.com' ],
+	[ 'Ada', 'a.da+cic@gmail.com', 'Bob', 'ada@illinois.edu' ],
+	[ 'Dana', 'dana.okafor+expo@x.com', 'D. Okafor', 'danaokafor@x.com' ],
+	[ 'Marcus Lee', 'marcus@lumenstudo.com', 'Marcus J. Lee', 'marcus@lumenstudio.com' ],
+	[ 'Ana  Ruiz', 'ana@one.example', 'ana ruiz', 'aruiz@two.example' ],
+	[ 'Ana Ruiz', '', 'ana ruiz', 'aruiz@two.example' ],
+	[ 'Kim', 'kim@a.example', 'Lee', 'kim@b.example' ],
+	[ 'Kim', 'k.i.m@a.example', 'Lee', 'kim+x@b.example' ],
+];
+$plNoWhy = array_filter( $plNearPairs, fn( $q ) => ! cic_contact_is_near( [ 'name' => $q[2], 'email' => $q[3] ], [ 'name' => $q[0], 'email' => $q[1] ] ) || '' === $plWhy( ...$q ) );
+check( 'people: every near pair (cic_contact_is_near) has a reason from cic_people_why (' . implode( '; ', array_map( fn( $q ) => $q[1] . ' / ' . $q[3], $plNoWhy ) ) . ')', $plHas && ! $plNoWhy );
+check( 'people: why is "Same name" for equal names (case and spaces aside) with unrelated emails', 'Same name' === $plWhy( 'Ana  Ruiz', 'ana@one.example', 'ana ruiz', 'aruiz@two.example' ) );
+check( 'people: why prefers the email reasons to the name, and is \'\' for an equal email or no reason', 'Same email apart from dots or a +tag' === $plWhy( 'Dana', 'd.ana@x.com', 'Dana', 'dana@x.com' ) && '' === $plWhy( 'Dana', 'dana@x.com', 'Dana', 'Dana@X.com' ) && '' === $plWhy( 'Dana', 'dana@x.com', 'Rob', 'rob@elsewhere.example' ) );
+check( 'people: the counts say "1 new Contact" for one and "{n} new Contacts" otherwise', function_exists( 'cic_people_counts' ) && '2 linked, 1 new Contact, 0 to link' === cic_people_counts( [ 'linked' => 2, 'created' => 1, 'held' => 0 ] ) && '0 linked, 0 new Contacts, 3 to link' === cic_people_counts( [ 'linked' => 0, 'created' => 0, 'held' => 3 ] ) && '1 linked, 4 new Contacts, 1 to link' === cic_people_counts( [ 'linked' => 1, 'created' => 4, 'held' => 1 ] ) );
+check( 'people: the people_logged row and the Log who took part now flash both say the counts through cic_people_counts()', false !== strpos( fn_body( $plFile, 'cic_people_run' ), "\$title . ': ' . cic_people_counts( \$n )" ) && false !== strpos( fn_body( "$core/relationships/admin.php", 'cic_people_run_post' ), "'Logged who took part: ' . cic_people_counts( \$n ) . '.'" ) );
+check( 'people: the touchpoint summary joins the role labels with " and "', $plHas && 'Representative and Reviewer at Expo 2027.' === cic_people_summary( [ 'rep', 'reviewer' ], 'Expo 2027' ) && 'Reviewer at Spring Reviews.' === cic_people_summary( [ 'reviewer' ], 'Spring Reviews' ) );
+check( 'people: the Organization summary is Exhibitor at {title}. or Took part in {title}.', $plHas && 'Exhibitor at X.' === cic_people_org_summary( true, 'X' ) && 'Took part in Spring Reviews.' === cic_people_org_summary( false, 'Spring Reviews' ) );
+$plNow = 1800000000;
+check( 'people: in the window 29 days after the end, not 31, not before it ends', $plHas && cic_people_in_window( $plNow - 29 * DAY_IN_SECONDS, $plNow ) && ! cic_people_in_window( $plNow - 31 * DAY_IN_SECONDS, $plNow ) && ! cic_people_in_window( $plNow + 3600, $plNow ) );
+check( 'people: the module loads people right after plan-follow', false !== strpos( $relMain, "'plans', 'plan-follow', 'people', 'csv'" ) );
+$plExpo = $plSrc ? fn_body( $plFile, 'cic_people_of_expo' ) : '';
+$plRvs  = $plSrc ? fn_body( $plFile, 'cic_people_reviewers' ) : '';
+check( 'people: cic_people_of_expo reads accepted Panelists and moderators on published items, and never presenters', false !== strpos( $plExpo, "p.role IN ( 'panelist', 'moderator' ) AND p.status = 'accepted'" ) && false !== strpos( $plExpo, "i.status = 'published'" ) && false === strpos( $plExpo, "'presenter'" ) );
+check( 'people: cic_people_of_expo reads Representatives of confirmed Table Registrations and approved Reviewers of the Expo\'s own Review Event unless it is cancelled', false !== strpos( $plExpo, "r.status = 'confirmed'" ) && false !== strpos( $plExpo, 'cic_expo_review( ' ) && false !== strpos( $plExpo, 'cic_rev_is_cancelled( ' ) && false !== strpos( $plExpo, 'cic_people_reviewers( ' ) && false !== strpos( $plRvs, "status = 'approved'" ) );
+$plRev = $plSrc ? fn_body( $plFile, 'cic_people_of_review' ) : '';
+check( 'people: cic_people_of_review reads approved Reviewers, only of a past Review Event that is not cancelled and not the Expo\'s', false !== strpos( $plRev, 'cic_people_reviewers(' ) && false !== strpos( $plRvs, "status = 'approved'" ) && false !== strpos( $plRev, 'cic_rev_is_cancelled( ' ) && false !== strpos( $plRev, "['past']" ) && false !== strpos( $plRev, 'cic_rev_is_expo_uid( ' ) );
+$plReaders = $plSrc ? implode( "\n", array_map( fn( $f ) => fn_body( $plFile, $f ), [ 'cic_people_put', 'cic_people_reviewers', 'cic_people_of_review', 'cic_people_of_expo', 'cic_people_events' ] ) ) : '';
+check( 'people: the readers only read (no insert, update, delete or option write)', '' !== $plReaders && ! preg_match( '/\$wpdb->(insert|update|delete|replace|query)\(|update_option\(|add_option\(|delete_option\(/', $plReaders ) );
+// the run: link, create, hold and log
+$plLockFn = $plSrc ? fn_body( $plFile, 'cic_people_lock' ) : '';
+check( 'people: every take of the people lock goes through cic_people_lock(), which forgets the cached held and done rows (run, Link, Create, Not now, Erasure)', 1 === substr_count( $plSrc, "! cic_lock( 'people'" ) && false === strpos( $plSrc, "= cic_lock( 'people'" ) && false !== strpos( $plLockFn, "cic_lock( 'people', 10 )" ) && false !== strpos( $plLockFn, 'wp_cache_delete( $o, \'options\' )' ) && ! array_filter( [ 'cic_people_run', 'cic_people_link', 'cic_people_create', 'cic_people_later', 'cic_people_erase' ], fn( $f ) => false === strpos( fn_body( $plFile, $f ), 'cic_people_lock()' ) ) );
+$plRunFns = [ 'cic_people_run', 'cic_people_resolve', 'cic_people_log_tp', 'cic_people_link', 'cic_people_create', 'cic_people_later', 'cic_people_tick', 'cic_people_erase', 'cic_people_held_rows', 'cic_people_held_count' ];
+check( 'people: the run\'s functions are there (' . implode( ', ', array_filter( $plRunFns, fn( $f ) => '' === fn_body( $plFile, $f ) ) ) . ')', '' !== $plSrc && ! array_filter( $plRunFns, fn( $f ) => '' === fn_body( $plFile, $f ) ) );
+check( 'people: nothing in people.php deletes a post or post meta (nothing deletes on its own)', '' !== $plSrc && false === strpos( $plSrc, 'wp_delete_post' ) && false === strpos( $plSrc, 'delete_post_meta' ) && false === strpos( $plSrc, 'wp_trash_post' ) );
+$plLog = $plSrc ? fn_body( $plFile, 'cic_people_log_tp' ) : '';
+$plSrcs = $plSrc ? fn_body( $plFile, 'cic_people_sources' ) : '';
+check( 'people: cic_people_log_tp looks up the event\'s sources (read once, primed) before cic_tp_add, and records the source after', in_order( strpos( $plLog, 'cic_people_sources( $ev )' ), strpos( $plLog, 'cic_tp_add(' ), strpos( $plLog, "update_post_meta( \$id, 'cic_tp_source', \$source )" ) ) && false !== strpos( $plSrcs, "m.meta_key = 'cic_tp_source'" ) && false !== strpos( $plSrcs, "isset( \$GLOBALS['cic_people_memo']['tp'][ \$event_key ] )" ) && false === strpos( $plLog, 'get_posts(' ) );
+check( 'people: every touchpoint the run, Link and Create write has the site as its author (0)', false !== strpos( $plLog, 'cic_tp_add( $fields, $about, 0 )' ) && 1 === preg_match_all( '/cic_tp_add\( \$/', $plSrc ) && false === strpos( $plSrc, "'by'      =>" ) );
+$plOrg = $plSrc ? fn_body( $plFile, 'cic_people_org_tp' ) : '';
+check( 'people: an Organization\'s touchpoint is written once: its source is a done key, checked first and saved after the touchpoint', in_order( strpos( $plOrg, "\$src  = 'o:' . \$event_key . '-' . \$org;" ), strpos( $plOrg, 'if ( ! empty( $done[ $src ] ) )' ), strpos( $plOrg, 'cic_people_log_tp(' ), strpos( $plOrg, 'if ( $tp )' ), strpos( $plOrg, '$done[ $src ] = $tp;' ) ) );
+$plRes = $plSrc ? fn_body( $plFile, 'cic_people_resolve' ) : '';
+check( 'people: resolve skips done keys, students and Administrators, then tries the account\'s Contact, the email\'s, near ones, and creates last', in_order( strpos( $plRes, "isset( \$done[ \$key ] )" ), strpos( $plRes, 'cic_contact_is_student_user( $u )' ), strpos( $plRes, 'cic_contact_for_user(' ), strpos( $plRes, 'cic_contact_by_email( $email )' ), strpos( $plRes, 'cic_people_sugg( $person )' ), strpos( $plRes, 'cic_people_create_contact( $person )' ) ) && false !== strpos( $plRes, "user_can( \$u, 'manage_options' )" ) && false !== strpos( fn_body( $plFile, 'cic_people_create_contact' ), "cic_rel_contact_save(\n\t\t0," ) );
+$plFill = $plSrc ? fn_body( $plFile, 'cic_people_fill' ) : '';
+check( 'people: filling a Contact sends only empty title and org, never a locked field, through cic_rel_contact_save( $cid, $in, false )', false !== strpos( $plFill, 'cic_contact_locked( $cid )' ) && false !== strpos( $plFill, "'' === \$c['title']" ) && false !== strpos( $plFill, "! \$c['org']" ) && false !== strpos( $plFill, 'cic_rel_contact_save( $cid, $in, false )' ) );
+$plFin = $plSrc ? fn_body( $plFile, 'cic_people_finish' ) : '';
+check( 'people: a person\'s key is marked done only after their touchpoint is written', in_order( strpos( $plFin, 'cic_people_log_tp(' ), strpos( $plFin, 'if ( ! $tp )' ), strpos( $plFin, "\$done[ \$person['key'] ] = \$cid;" ) ) );
+$plRun = $plSrc ? fn_body( $plFile, 'cic_people_run' ) : '';
+check( 'people: the run gates each event on the $now it is given, and logs people_logged with subject 0', false !== strpos( $plRun, "cic_rev_timing( \$rev, \$now )['past']" ) && false !== strpos( $plRun, "(int) \$e['end_ts'] < \$now" ) && false !== strpos( $plRun, "cic_log( 'people_logged', 0, " ) );
+$plTick = $plSrc ? fn_body( $plFile, 'cic_people_tick' ) : '';
+check( 'people: the daily run does nothing while the module is off, and runs only events in the window', in_order( strpos( $plTick, 'if ( ! cic_rel_on() )' ), strpos( $plTick, 'cic_people_events( $now )' ), strpos( $plTick, 'cic_people_in_window(' ), strpos( $plTick, 'cic_people_run(' ) ) );
+$plDaily = block( (string) file_get_contents( "$core/accounts/core.php" ), "add_action(\n\t'cic_acct_daily'", '(' );
+check( 'people: the daily closure calls cic_people_tick( time() ) behind function_exists, after cic_plan_tick and before cic_task_tick', in_order( strpos( $plDaily, 'cic_plan_tick( time() );' ), strpos( $plDaily, "function_exists( 'cic_people_tick' )" ), strpos( $plDaily, 'cic_people_tick( time() );' ), strpos( $plDaily, "function_exists( 'cic_task_tick' )" ) ) );
+check( 'people: people_logged is in CIC_LOG_REL_ACTIONS, not CIC_LOG_ORG_ACTIONS (its subject is 0), labelled "Who took part logged", and in the activity log\'s Filter list', defined( 'CIC_LOG_REL_ACTIONS' ) && in_array( 'people_logged', CIC_LOG_REL_ACTIONS, true ) && ! in_array( 'people_logged', $org_log, true ) && 'Who took part logged' === cic_log_label( 'people_logged' ) && false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_activity' ), "'people_logged'" ) );
+$plWipe = (string) file_get_contents( "$core/uninstall-wipe.php" );
+check( 'people: the uninstall wipe removes cic_people_held and cic_people_done (its option list, the cic_ prefix, covers both)', preg_match( "/^const CIC_WIPE_OPTION_LIKE = \[[^\]]*'cic\\\\_%'/m", $plWipe ) && false !== strpos( $plSrc, "'cic_people_held'" ) && false !== strpos( $plSrc, "'cic_people_done'" ) );
+$plErase = block( (string) file_get_contents( "$core/privacy.php" ), "cic-contacts'] =", '[' );
+check( 'people: the cic-contacts eraser calls cic_people_erase, and its exporter never reads the held rows or done keys', false !== strpos( $plErase, 'cic_people_erase( $email )' ) && false === strpos( $plErase, 'cic_people_held' ) && false === strpos( $plErase, 'cic_people_done' ) );
+check( 'people: the held and done options are saved with autoload off', preg_match_all( "/update_option\\( 'cic_people_(held|done)', /", $plSrc ) >= 2 && preg_match_all( "/update_option\\( 'cic_people_(held|done)', /", $plSrc ) === preg_match_all( "/update_option\\( 'cic_people_(held|done)', \\$\\w+, false \\);/", $plSrc ) );
+$plRestSrc = (string) file_get_contents( "$core/relationships/rest.php" );
+check( 'people: GET /rel/people and POST /rel/people/{key} are registered with cic_rel_rest_can, the key a [a-z0-9-]+ pattern', (bool) preg_match( "#'/rel/people',\\s*\\[\\s*'methods'             => 'GET',\\s*'permission_callback' => 'cic_rel_rest_can',\\s*'callback'            => 'cic_rel_rest_people',#s", $plRestSrc ) && (bool) preg_match( "#'/rel/people/\\(\\?P<key>\\[a-z0-9-\\]\\+\\)',\\s*\\[\\s*'methods'             => 'POST',\\s*'permission_callback' => 'cic_rel_rest_can',\\s*'callback'            => 'cic_rel_rest_people_act',#s", $plRestSrc ) && false !== strpos( $plRestSrc, "'pattern' => '^[a-z0-9-]+\$'," ) );
+$plRAct = fn_body( "$core/relationships/rest.php", 'cic_rel_rest_people_act' );
+check( 'people: POST /rel/people/{key} runs link, create and later as the signed-in staff member and answers only through cic_rel_private()', false !== strpos( $plRAct, 'cic_people_link( $key, (int) $r[\'contact\'], get_current_user_id() )' ) && false !== strpos( $plRAct, 'cic_people_create( $key, get_current_user_id() )' ) && false !== strpos( $plRAct, 'cic_people_later( $key )' ) && 1 === substr_count( $plRAct, 'return ' ) && false !== strpos( $plRAct, 'return cic_rel_private( $done )' ) );
+check( 'people: GET /rel/people answers only through cic_rel_private(), and GET /rel/index gains toLink', 1 === substr_count( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_people' ), 'return ' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_people' ), 'return cic_rel_private( [ \'events\' => $events ] )' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_index_data' ), "'toLink'   => cic_people_held_count()" ) );
+$plE2e = (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" );
+check( 'people: the ci-e2e helper routes people-reset, people-seed, people-run and people-state are there', ! array_filter( [ 'people-reset', 'people-seed', 'people-run', 'people-state' ], fn( $r ) => false === strpos( $plE2e, "'/$r'" ) ) );
+
+// the To link list on the Relationships page (phase 8, task 4)
+$plJsFile = "$ROOT/careers-industry-core/assets/relationships-people.js";
+$plJs     = (string) @file_get_contents( $plJsFile );
+check( 'people list: assets/relationships-people.js exists with relPeopleCount(), relPeopleLine(), relPeopleSame() and relPeopleDone() as top-level functions', '' !== $plJs && ! array_filter( [ 'relPeopleCount', 'relPeopleLine', 'relPeopleSame', 'relPeopleDone' ], fn( $f ) => '' === js_fn_src( $plJs, $f ) ) );
+$plNode = '' !== $plJs ? @proc_open( [ 'node', '--check', $plJsFile ], [ [ 'pipe', 'r' ], [ 'pipe', 'w' ], [ 'pipe', 'w' ] ], $plPipes ) : false;
+if ( is_resource( $plNode ) ) {
+	fclose( $plPipes[0] );
+	$plNodeErr = trim( (string) stream_get_contents( $plPipes[2] ) );
+	fclose( $plPipes[1] );
+	fclose( $plPipes[2] );
+	check( 'people list: relationships-people.js passes node --check' . ( $plNodeErr ? " ($plNodeErr)" : '' ), 0 === proc_close( $plNode ) );
+} else {
+	check( 'people list: relationships-people.js passes node --check (node or the file is missing)', false );
+}
+$plOut = '' === $plJs ? null : js_run(
+	js_fn_src( $plJs, 'relPeopleCount' ) . "\n" . js_fn_src( $plJs, 'relPeopleLine' ) . "\n" . js_fn_src( $plJs, 'relPeopleSame' ) . "\n" . js_fn_src( $plJs, 'relPeopleDone' ) . "\n"
+	. 'console.log(JSON.stringify({'
+	. 'c0: relPeopleCount(0), c1: relPeopleCount(1), c2: relPeopleCount(62),'
+	. 'l1: relPeopleLine({ roles: ["Representative", "Reviewer"], org: "Acme" }), l2: relPeopleLine({ roles: ["Panelist"], org: "" }), l3: relPeopleLine({ roles: [], org: "Typed Co" }),'
+	. 's1: relPeopleSame(" Dana@Example.com ", "dana@example.com"), s2: relPeopleSame("", ""), s3: relPeopleSame("Acme", "Acme Studio"), s4: relPeopleSame(null, ""),'
+	. 'd1: relPeopleDone("linked", "Dana Lee"), d2: relPeopleDone("created", "Sam Reyes"), d3: relPeopleDone("later", "Priya Nand")'
+	. '}));'
+);
+check( 'people list: relPeopleCount words the count line: "1 person to link", "{n} people to link", "Nobody to link."', 'Nobody to link.' === ( $plOut['c0'] ?? '' ) && '1 person to link' === ( $plOut['c1'] ?? '' ) && '62 people to link' === ( $plOut['c2'] ?? '' ) );
+check( 'people list: relPeopleLine joins the roles with " and ", then " · " and the Organization when there is one', 'Representative and Reviewer · Acme' === ( $plOut['l1'] ?? '' ) && 'Panelist' === ( $plOut['l2'] ?? '' ) && 'Typed Co' === ( $plOut['l3'] ?? '' ) );
+check( 'people list: relPeopleSame matches two values ignoring case and spaces at the ends, never two empty ones', true === ( $plOut['s1'] ?? null ) && false === ( $plOut['s2'] ?? null ) && false === ( $plOut['s3'] ?? null ) && false === ( $plOut['s4'] ?? null ) );
+check( 'people list: relPeopleDone words the row\'s status after Link, Create and Not now', 'Linked to Dana Lee. Touchpoint logged.' === ( $plOut['d1'] ?? '' ) && 'Created a Contact for Sam Reyes. Touchpoint logged.' === ( $plOut['d2'] ?? '' ) && 'Not now. Priya Nand comes back after the next run.' === ( $plOut['d3'] ?? '' ) );
+check( 'people list: the script cic-relationships-people loads after the panel, depending on cic-relationships and cic-relationships-panel, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships-people', CIC_URL . 'assets/relationships-people.js', [ 'cic-relationships', 'cic-relationships-panel' ], CIC_VERSION, true )" ) && strpos( $rpA, "'cic-relationships-panel'" ) < strpos( $rpA, "'cic-relationships-people'" ) );
+check( 'people list: relationships.js has the To link segment, counts it from toLink, opens it from &seg=tolink and hands the list to cicRel.people.show()', false !== strpos( $rpJs, "contacts: [['all', 'All'], ['alumni', 'Alumni'], ['account', 'With an account'], ['tolink', 'To link']]" ) && false !== strpos( $rpJs, 'S.data.toLink' ) && false !== strpos( $rpJs, "toLink: d.toLink || 0" ) && false !== strpos( $rpJs, "get('seg')" ) && false !== strpos( $rpJs, 'R.people.show(listEl, countEl)' ) );
+check( 'people list: relationships-people.js defines cicRel.people with show, reads GET rel/people and posts to rel/people/{key}', false !== strpos( $plJs, 'R.people = { show: show };' ) && false !== strpos( $plJs, "R.api('rel/people')" ) && false !== strpos( $plJs, "R.api('rel/people/' + " ) );
+check( 'people list: the rows are worded as planned', ! array_filter( [ "'Might be:'", "'Link to '", "'Create a new Contact'", "'Not now'", "'Compare'", "' (same)'", "'Name'", "'Email'", "'Works at'", "'Job title'", 'role="status"', "'button button-primary'" ], fn( $w ) => false === strpos( $plJs, $w ) ) );
+check( 'people list: after an action the focus moves to the row\'s status line, which is a live region', false !== strpos( $plJs, 'role="status" tabindex="-1"' ) && false !== strpos( $plJs, 'said.focus()' ) );
+check( 'people list: relationships-people.js builds its markup with relEsc()', substr_count( $plJs, 'relEsc(' ) > 15 && false !== strpos( $plJs, '.innerHTML = ' ) );
+preg_match_all( "/'\\s*\\+\\s*(?!relEsc\\()[A-Za-z_$][\\w$]*\\.[A-Za-z_$]/", $plJs, $plRaw1 );
+preg_match_all( "/[A-Za-z_$][\\w$]*\\.[A-Za-z_$][\\w$]*\\s*\\+\\s*'/", $plJs, $plRaw2 );
+check( 'people list: no property is joined into a string without relEsc() (' . implode( ' | ', array_merge( $plRaw1[0], $plRaw2[0] ) ) . ')', '' !== $plJs && ! $plRaw1[0] && ! $plRaw2[0] );
+$plCss = (string) file_get_contents( "$ROOT/careers-industry-core/assets/relationships.css" );
+check( 'people list: the styles are under cic-rel-pl__, keep every control at least 24 px and stack the row below 782 px', false !== strpos( $plCss, '.cic-rel-pl__acts' ) && false !== strpos( $plCss, 'min-height: 24px' ) && (bool) preg_match( '/@media[^{]*max-width: 782px\)\s*\{[^}]*\.cic-rel-pl__acts/s', $plCss ) );
+
+/* People who took part on the Expo and Review Event screens: the section, the button and its handler. */
+$pxPost = fn_body( $psAdm, 'cic_people_run_post' );
+check( 'people screens: cic_people_run_post is the admin-post handler, checks the cic_people_run nonce before cic_rel_can(), and both before it runs', false !== strpos( $psAdSrc, "add_action( 'admin_post_cic_people_run', 'cic_people_run_post' );" ) && in_order( strpos( $pxPost, "check_admin_referer( 'cic_people_run' );" ), strpos( $pxPost, 'cic_rel_can()' ), strpos( $pxPost, 'cic_people_run( $kind, $id )' ) ) );
+check( 'people screens: the handler refuses an event that is not over, cancelled or gone before it runs, and says what the run did', in_order( strpos( $pxPost, 'cic_expo_is_over( $e )' ), strpos( $pxPost, 'cic_rev_timing( $e, time() )[\'past\']' ), strpos( $pxPost, 'cic_people_run( $kind, $id )' ) ) && false !== strpos( $pxPost, "'Logged who took part: '" ) && false !== strpos( $pxPost, "'#people-h'" ) );
+$pxSec = fn_body( $psAdm, 'cic_people_section' );
+check( 'people screens: the section prints nothing without cic_rel_can(), and has the heading, the waiting sentence, the To link link and the button', before( $pxSec, 'if ( ! cic_rel_can() ) {', 'echo' ) && false !== strpos( $pxSec, '>People who took part</h3>' ) && false !== strpos( $pxSec, 'Once this event is over, the people who took part are linked to Contacts and logged as touchpoints.' ) && false !== strpos( $pxSec, 'admin.php?page=cic-relationships&tab=contacts&seg=tolink' ) && false !== strpos( $pxSec, 'Link them on the Relationships page' ) && false !== strpos( $pxSec, 'Log who took part now' ) && false !== strpos( $pxSec, "wp_nonce_field( 'cic_people_run' )" ) );
+check( 'people screens: the Expo section skips a cancelled Expo, the Review Event section the Expo\'s own Review Event and a cancelled one', false !== strpos( fn_body( $psAdm, 'cic_people_expo_section' ), "'cancelled' ===" ) && false !== strpos( fn_body( $psAdm, 'cic_people_rev_section' ), 'cic_rev_is_expo_uid(' ) && false !== strpos( fn_body( $psAdm, 'cic_people_rev_section' ), 'cic_rev_is_cancelled(' ) );
+check( 'people screens: the Expo screen calls the section after the Plan and before the portfolio review, guarded by function_exists', in_order( strpos( $psExpo, "cic_plan_expo_section( \$e );" ), strpos( $psExpo, "if ( function_exists( 'cic_people_expo_section' ) ) {\n\t\tcic_people_expo_section( \$e );\n\t}" ), strpos( $psExpo, 'cic_expo_admin_review( $e );' ) ) );
+$pxRev = fn_body( "$core/reviews/admin.php", 'cic_rev_admin_event' );
+check( 'people screens: the Review Event screen calls the section after the Reviewers and before the grid, guarded by function_exists', in_order( strpos( $pxRev, 'cic_rev_admin_reviewers( $row );' ), strpos( $pxRev, "if ( function_exists( 'cic_people_rev_section' ) ) {\n\t\tcic_people_rev_section( \$row );\n\t}" ), strpos( $pxRev, 'cic_rev_admin_grid( $row );' ) ) );
 
 /* The one-time copy migration (1.55.0): saved wording that still equals an old default moves to the new one; anything edited by hand stays. */
 $cmFile = "$theme/copy-migration.php";

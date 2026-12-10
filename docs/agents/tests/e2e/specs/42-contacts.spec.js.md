@@ -52,7 +52,7 @@ The input or select in the Contact box for one field, found by the name the box 
 - Id: `tests/e2e/specs/42-contacts.spec.js#save`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-save` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
 
-Presses Publish or Update on a Contact's edit screen and waits for the page to reload.
+Presses Publish or Update on a Contact's edit screen and waits for the saved page to load.
 
 - Runs when:
   - test `tests/e2e/specs/42-contacts.spec.js`: the second and third tests

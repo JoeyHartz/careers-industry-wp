@@ -173,6 +173,7 @@ Makes a name comparable: lowercase, one space between words, trimmed.
   - `careers-industry-core/inc/relationships/import.php#cic_imp_task_key`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write_step`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_values`
 
 ## `cic_imp_merge`
 

@@ -5460,6 +5460,492 @@ add_action(
 				},
 			]
 		);
+		// Spec 47 (people the site already knows). Test records are named "E2E People …" or marked with post meta
+		// cic_e2e_people. people-reset POST: deletes the Expos named "E2E People …" with their Table Registrations,
+		// Representatives, Program Items and their people, Spaces, Schedule Entries and Review Event (Reviewers, sessions,
+		// waitlist and answers too); every touchpoint whose cic_tp_source names one of those Expos or that is about a Contact
+		// or Organization deleted here; the Contacts and Organizations named "E2E People …" or marked; the accounts
+		// "e2e-people-…" the seed made; and those Expos' rows in cic_people_held and cic_people_done. { deleted }.
+		// people-seed POST { reps: [ { name, email, org } ], panelists: [ { name, email } ], reviewers: [ { name, email, org,
+		// title } ], contacts: [ { name, email, org?, connect? } ], over? }: Organizations named by reps' and contacts' org (made with
+		// cic_org_create() and marked when none has that name), a published Expo "E2E People Expo {random}" 30 days out, one
+		// confirmed Table Registration per Representative's Organization (written straight to the table, as plan-reg writes
+		// one) with its Representatives, a published Panel (cic_expo_item_save()) with its Panelists accepted, the Expo's
+		// Review Event (cic_expo_review_create() as the admin) with the Reviewers signed up through cic_rev_signup() and
+		// approved through cic_rev_set_status(), and Contacts through cic_rel_contact_save(), marked; a Contact with connect
+		// gets an approved alum account "e2e-people-…" with its email and name, connected through cic_contact_connect(), so its
+		// name, email, phone and job title are locked (cic_contact_locked()). With over, the Expo and
+		// its Review Event then move to yesterday, 10 am to 4 pm. { expo, review, orgs: { name: id }, contacts: [ ids ] }.
+		// people-run POST { kind, id, drop? }: cic_people_run( kind, id ), the counts; with drop (a cic_tp_source), the
+		// touchpoint carrying it is first deleted for good, as staff delete one; { tick: true }: cic_people_tick( time() ).
+		// people-state GET ?emails=a,b: { held, done, touchpoints: [ { source, contact, org, summary, kind, date } ], contacts:
+		// { email: Contact ID or 0 } } for the E2E People Expos, touchpoints by source.
+		$people_expos = function () {
+			global $wpdb;
+			$et = cic_expo_tables();
+			return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$et['expos']} WHERE title LIKE %s", $wpdb->esc_like( 'E2E People' ) . '%' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		};
+		$people_ofkeys = fn( array $expos ) => array_map( fn( $id ) => 'expo-' . $id . '-', $expos );
+		$people_mine   = fn( string $key, array $pre ) => (bool) array_filter( $pre, fn( $p ) => 0 === strpos( preg_replace( '/^o:/', '', $key ), $p ) );
+		$people_tps    = function ( array $pre ) use ( $people_mine ) {
+			$out = [];
+			foreach ( get_posts(
+				[
+					'post_type'   => 'ci_touchpoint',
+					'post_status' => array_keys( get_post_stati() ),
+					'numberposts' => -1,
+					'meta_key'    => 'cic_tp_source', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				]
+			) as $p ) {
+				$src = (string) get_post_meta( $p->ID, 'cic_tp_source', true );
+				if ( $people_mine( substr( $src, 2 ), $pre ) ) {
+					$out[] = [
+						'id'      => (int) $p->ID,
+						'source'  => $src,
+						'contact' => (int) get_post_meta( $p->ID, 'cic_tp_contact', true ),
+						'org'     => (int) get_post_meta( $p->ID, 'cic_tp_org', true ),
+						'summary' => (string) $p->post_content,
+						'kind'    => (string) get_post_meta( $p->ID, 'cic_tp_kind', true ),
+						'date'    => (string) get_post_meta( $p->ID, 'cic_tp_date', true ),
+					];
+				}
+			}
+			usort( $out, fn( $a, $b ) => strcmp( $a['source'], $b['source'] ) );
+			return $out;
+		};
+		register_rest_route(
+			'ci-e2e/v1',
+			'/people-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () use ( $people_expos, $people_ofkeys, $people_mine, $people_tps ) {
+					global $wpdb;
+					$et    = cic_expo_tables();
+					$rt    = cic_rev_tables();
+					$expos = $people_expos();
+					$pre   = $people_ofkeys( $expos );
+					$recs  = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type IN ( 'ci_contact', 'ci_org' ) AND post_title LIKE %s", $wpdb->esc_like( 'E2E People' ) . '%' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$recs  = array_values(
+						array_unique(
+							array_merge(
+								$recs,
+								get_posts(
+									[
+										'post_type'   => [ 'ci_contact', 'ci_org' ],
+										'post_status' => array_keys( get_post_stati() ),
+										'numberposts' => -1,
+										'fields'      => 'ids',
+										'meta_key'    => 'cic_e2e_people', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+									]
+								)
+							)
+						)
+					);
+					$tps   = array_column( $pre ? $people_tps( $pre ) : [], 'id' );
+					if ( $recs ) {
+						$tps = array_merge(
+							$tps,
+							get_posts(
+								[
+									'post_type'   => 'ci_touchpoint',
+									'post_status' => array_keys( get_post_stati() ),
+									'numberposts' => -1,
+									'fields'      => 'ids',
+									'meta_query'  => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+										'relation' => 'OR',
+										[
+											'key'     => 'cic_tp_org',
+											'value'   => $recs,
+											'compare' => 'IN',
+										],
+										[
+											'key'     => 'cic_tp_contact',
+											'value'   => $recs,
+											'compare' => 'IN',
+										],
+									],
+								]
+							)
+						);
+					}
+					$gone = array_values( array_unique( array_map( 'intval', array_merge( $tps, $recs ) ) ) );
+					foreach ( $gone as $id ) {
+						wp_delete_post( $id, true );
+					}
+					foreach ( $expos as $id ) {
+						$uid = cic_expo_review_uid( $id );
+						// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						foreach ( [ 'reviewers', 'sessions', 'waitlist', 'answers' ] as $k ) {
+							$wpdb->query( $wpdb->prepare( "DELETE x FROM {$rt[ $k ]} x JOIN {$rt['events']} e ON e.id = x.event_id WHERE e.uid = %s", $uid ) );
+						}
+						$wpdb->delete( $rt['events'], [ 'uid' => $uid ] );
+						$wpdb->query( $wpdb->prepare( "DELETE p FROM {$et['reps']} p JOIN {$et['regs']} g ON g.id = p.reg_id WHERE g.expo_id = %d", $id ) );
+						$wpdb->query( $wpdb->prepare( "DELETE p FROM {$et['people']} p JOIN {$et['items']} i ON i.id = p.item_id WHERE i.expo_id = %d", $id ) );
+						foreach ( [ 'regs', 'items', 'packages', 'spaces', 'entries' ] as $k ) {
+							$wpdb->delete( $et[ $k ], [ 'expo_id' => $id ] );
+						}
+						$wpdb->delete( $et['expos'], [ 'id' => $id ] );
+						// phpcs:enable
+					}
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					foreach ( [ 'reviewers', 'sessions', 'waitlist', 'answers' ] as $k ) {
+						$wpdb->query( "DELETE x FROM {$rt[ $k ]} x JOIN {$rt['events']} e ON e.id = x.event_id WHERE e.uid = 'e2e-people-rev@e2e'" );
+					}
+					$wpdb->delete( $rt['events'], [ 'uid' => 'e2e-people-rev@e2e' ] );
+					// phpcs:enable
+					require_once ABSPATH . 'wp-admin/includes/user.php';
+					foreach ( get_users(
+						[
+							'search'         => 'e2e-people-*',
+							'search_columns' => [ 'user_login' ],
+							'fields'         => 'ID',
+						]
+					) as $uid ) {
+						wp_delete_user( (int) $uid );
+					}
+					foreach ( [ 'cic_people_held', 'cic_people_done' ] as $opt ) {
+						$rows = (array) get_option( $opt, [] );
+						$keep = array_filter( $rows, fn( $k ) => ! $people_mine( (string) $k, $pre ), ARRAY_FILTER_USE_KEY );
+						if ( count( $keep ) !== count( $rows ) ) {
+							update_option( $opt, $keep, false );
+						}
+					}
+					if ( $expos ) {
+						cic_expo_memo_reset();
+						cic_expo_front_bust();
+					}
+					return new WP_REST_Response( [ 'deleted' => count( $gone ) + count( $expos ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/people-seed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$et    = cic_expo_tables();
+					$rt    = cic_rev_tables();
+					$admin = get_user_by( 'login', 'admin' );
+					$orgs  = [];
+					$org   = function ( string $name ) use ( &$orgs, $wpdb ) {
+						if ( '' === $name ) {
+							return 0;
+						}
+						if ( ! isset( $orgs[ $name ] ) ) {
+							$had = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'ci_org' AND post_status <> 'trash' AND post_title = %s ORDER BY ID LIMIT 1", $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+							if ( ! $had ) {
+								$had = (int) cic_org_create( $name, 'employer' );
+								update_post_meta( $had, 'cic_e2e_people', 1 );
+							}
+							$orgs[ $name ] = $had;
+						}
+						return $orgs[ $name ];
+					};
+					$day   = wp_date( 'Y-m-d', time() + 30 * DAY_IN_SECONDS, cic_ev_tz() );
+					$start = ( new DateTimeImmutable( $day . ' 10:00', cic_ev_tz() ) )->getTimestamp();
+					$expo  = cic_expo_save(
+						[
+							'title'    => 'E2E People Expo ' . wp_generate_password( 6, false ),
+							'start_ts' => $start,
+							'end_ts'   => $start + 6 * HOUR_IN_SECONDS,
+							'status'   => 'published',
+						]
+					);
+					if ( is_wp_error( $expo ) ) {
+						return $expo;
+					}
+					$now  = current_time( 'mysql', true );
+					$regs = [];
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery
+					foreach ( (array) $r['reps'] as $p ) {
+						$o = $org( (string) ( $p['org'] ?? '' ) );
+						if ( ! isset( $regs[ $o ] ) ) {
+							$wpdb->insert(
+								$et['regs'],
+								[
+									'expo_id' => $expo,
+									'org_id'  => $o,
+									'status'  => 'confirmed',
+									'note'    => '',
+									'created' => $now,
+									'updated' => $now,
+								]
+							);
+							$regs[ $o ] = (int) $wpdb->insert_id;
+						}
+						$wpdb->insert(
+							$et['reps'],
+							[
+								'reg_id' => $regs[ $o ],
+								'name'   => (string) $p['name'],
+								'email'  => strtolower( (string) $p['email'] ),
+							]
+						);
+					}
+					if ( $r['panelists'] ) {
+						$item = cic_expo_item_save(
+							$expo,
+							[
+								'format' => 'panel',
+								'title'  => 'E2E People Panel',
+								'descr'  => 'About it.',
+								'status' => 'published',
+							]
+						);
+						if ( is_wp_error( $item ) ) {
+							return $item;
+						}
+						foreach ( (array) $r['panelists'] as $p ) {
+							$wpdb->insert(
+								$et['people'],
+								[
+									'item_id' => $item,
+									'name'    => (string) $p['name'],
+									'email'   => strtolower( (string) $p['email'] ),
+									'role'    => 'panelist',
+									'status'  => 'accepted',
+								]
+							);
+						}
+					}
+					// phpcs:enable
+					$review = '';
+					if ( $r['reviewers'] ) {
+						$was = get_current_user_id();
+						wp_set_current_user( $admin->ID );
+						$row = cic_expo_review_create( $expo );
+						wp_set_current_user( $was );
+						if ( is_wp_error( $row ) ) {
+							return $row;
+						}
+						$review = (string) $row['id'];
+						foreach ( (array) $r['reviewers'] as $p ) {
+							$rid = cic_rev_signup(
+								$review,
+								[
+									'name'   => (string) $p['name'],
+									'email'  => strtolower( (string) $p['email'] ),
+									'org'    => (string) ( $p['org'] ?? '' ),
+									'title'  => (string) ( $p['title'] ?? '' ),
+									'bio'    => '',
+									'areas'  => [],
+									'mode'   => 'room',
+									'public' => false,
+								],
+								0
+							);
+							$ok = is_wp_error( $rid ) ? $rid : cic_rev_set_status( $rid, 'approved' );
+							if ( is_wp_error( $ok ) ) {
+								return $ok;
+							}
+						}
+					}
+					$contacts = [];
+					foreach ( (array) $r['contacts'] as $c ) {
+						$o   = $org( (string) ( $c['org'] ?? '' ) );
+						$cid = cic_rel_contact_save(
+							0,
+							[
+								'name'  => (string) $c['name'],
+								'email' => (string) $c['email'],
+								'org'   => (string) $o,
+							],
+							true
+						);
+						if ( is_wp_error( $cid ) ) {
+							return $cid;
+						}
+						update_post_meta( $cid, 'cic_e2e_people', 1 );
+						if ( ! empty( $c['connect'] ) ) { // an approved alum account with the Contact's email and name, no job title and no Organization, connected to it
+							$uid = wp_insert_user(
+								[
+									'user_login'   => 'e2e-people-' . substr( md5( strtolower( (string) $c['email'] ) ), 0, 8 ),
+									'user_email'   => (string) $c['email'],
+									'user_pass'    => wp_generate_password( 24 ),
+									'display_name' => (string) $c['name'],
+									'role'         => 'ci_alumni',
+								]
+							);
+							if ( is_wp_error( $uid ) ) {
+								return $uid;
+							}
+							update_user_meta( $uid, 'cic_status', 'approved' );
+							if ( ! cic_contact_get( (int) $cid )['user'] ) {
+								$ok = cic_contact_connect( (int) $cid, (int) $uid, 'email', (int) $admin->ID );
+								if ( is_wp_error( $ok ) ) {
+									return $ok;
+								}
+							}
+						}
+						$contacts[] = (int) $cid;
+					}
+					if ( $r['over'] ) {
+						$y = ( new DateTimeImmutable( wp_date( 'Y-m-d', time() - DAY_IN_SECONDS, cic_ev_tz() ) . ' 10:00', cic_ev_tz() ) )->getTimestamp();
+						$t = [
+							'start_ts' => $y,
+							'end_ts'   => $y + 6 * HOUR_IN_SECONDS,
+						];
+						$wpdb->update( $et['expos'], $t, [ 'id' => $expo ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						$wpdb->update( $rt['events'], $t, [ 'uid' => cic_expo_review_uid( (int) $expo ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						cic_expo_memo_reset();
+						cic_expo_front_bust();
+					}
+					if ( $r['cancel'] ) { // a cancelled Expo, over or not
+						$wpdb->update( $et['expos'], [ 'status' => 'cancelled' ], [ 'id' => $expo ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						cic_expo_memo_reset();
+					}
+					return new WP_REST_Response(
+						[
+							'expo'     => (int) $expo,
+							'review'   => $review,
+							'orgs'     => (object) $orgs,
+							'contacts' => $contacts,
+						]
+					);
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/people-run',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $people_expos, $people_ofkeys, $people_tps ) {
+					if ( $r['drop'] ) {
+						foreach ( $people_tps( $people_ofkeys( $people_expos() ) ) as $t ) {
+							if ( (string) $r['drop'] === $t['source'] ) {
+								wp_delete_post( $t['id'], true );
+							}
+						}
+					}
+					return rest_ensure_response( $r['tick'] ? cic_people_tick( time() ) : cic_people_run( (string) $r['kind'], (string) $r['id'] ) );
+				},
+			]
+		);
+		// Hold the people lock for a few seconds, the way a run or staff's Link in progress does: POST ?secs=<n>. GET says
+		// whether it's held now (by anyone), so a test can wait for the hold to start instead of sleeping.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/people-hold',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					if ( 'GET' === $r->get_method() ) { // asks without taking it, so it never gets in the hold's way
+						global $wpdb;
+						return new WP_REST_Response( [ 'held' => null !== $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK(%s)', cic_lock_name( 'people' ) ) ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					}
+					if ( ! cic_lock( 'people', 0 ) ) {
+						return new WP_REST_Response( [ 'held' => false ] );
+					}
+					sleep( min( 25, max( 1, (int) $r['secs'] ) ) );
+					cic_unlock( 'people' );
+					return new WP_REST_Response( [ 'held' => true ] );
+				},
+			]
+		);
+		// people-race POST { first, then, unheld, done }: in one request, as the daily run does, runs the Expo first; then
+		// writes the option rows straight to the database, as another request (staff's Link or an Erasure) would between two
+		// events: the held row unheld taken away and the done key done (→ 1) added; then runs the Expo then. { held, done }:
+		// the two option rows as the database has them afterwards.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/people-race',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$row = fn( string $name ) => (array) maybe_unserialize( (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$put = fn( string $name, array $v ) => $wpdb->update( $wpdb->options, [ 'option_value' => maybe_serialize( $v ) ], [ 'option_name' => $name ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					cic_people_run( 'expo', (string) $r['first'] );
+					$held = $row( 'cic_people_held' );
+					unset( $held[ (string) $r['unheld'] ] );
+					$put( 'cic_people_held', $held );
+					$put( 'cic_people_done', $row( 'cic_people_done' ) + [ (string) $r['done'] => 1 ] );
+					cic_people_run( 'expo', (string) $r['then'] );
+					return new WP_REST_Response(
+						[
+							'held' => (object) $row( 'cic_people_held' ),
+							'done' => (object) $row( 'cic_people_done' ),
+						]
+					);
+				},
+			]
+		);
+		// A Portfolio Reviews Event's Review Event that ended yesterday ("E2E People Review"), for the screen's section; people-reset deletes it.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/people-rev',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$t     = cic_rev_tables()['events'];
+					$tz    = cic_ev_tz();
+					$start = ( new DateTimeImmutable( wp_date( 'Y-m-d', time() - DAY_IN_SECONDS, $tz ) . ' 10:00', $tz ) )->getTimestamp();
+					$id    = cic_rev_id( 'e2e-people-rev@e2e', $start, $tz );
+					$stamp = current_time( 'mysql', true );
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					if ( ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE id = %s", $id ) ) ) {
+						$wpdb->insert(
+							$t,
+							[
+								'id'       => $id,
+								'uid'      => 'e2e-people-rev@e2e',
+								'slug'     => cic_rev_slug( 'E2E People Review', $start, $tz, (array) $wpdb->get_col( "SELECT slug FROM $t" ) ),
+								'title'    => 'E2E People Review',
+								'loc'      => 'Room 1',
+								'descr'    => 'Past.',
+								'url'      => '',
+								'start_ts' => $start,
+								'end_ts'   => $start + 2 * HOUR_IN_SECONDS,
+								'allday'   => 0,
+								'status'   => 'active',
+								'settings' => '{}',
+								'zoom'     => '',
+								'created'  => $stamp,
+								'updated'  => $stamp,
+							]
+						);
+					}
+					$wpdb->update( $t, [ 'status' => $r['cancel'] ? 'cancelled' : 'active' ], [ 'id' => $id ] ); // with cancel: a cancelled one
+					// phpcs:enable
+					return new WP_REST_Response( [ 'id' => $id ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/people-state',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $people_expos, $people_ofkeys, $people_mine, $people_tps ) {
+					$pre  = $people_ofkeys( $people_expos() );
+					$mine = fn( $rows ) => (object) array_filter( (array) $rows, fn( $k ) => $people_mine( (string) $k, $pre ), ARRAY_FILTER_USE_KEY );
+					$tps  = array_map( fn( $t ) => array_diff_key( $t, [ 'id' => 1 ] ), $pre ? $people_tps( $pre ) : [] );
+					$cs   = [];
+					foreach ( array_filter( array_map( 'trim', explode( ',', (string) $r['emails'] ) ) ) as $e ) {
+						$cs[ strtolower( $e ) ] = cic_contact_by_email( $e );
+					}
+					return new WP_REST_Response(
+						[
+							'held'        => $mine( get_option( 'cic_people_held', [] ) ),
+							'done'        => $mine( get_option( 'cic_people_done', [] ) ),
+							'touchpoints' => $tps,
+							'contacts'    => (object) $cs,
+						]
+					);
+				},
+			]
+		);
 		// Remove a partner from their organization, the way staff or a colleague does: ?login=<login>
 		register_rest_route(
 			'ci-e2e/v1',

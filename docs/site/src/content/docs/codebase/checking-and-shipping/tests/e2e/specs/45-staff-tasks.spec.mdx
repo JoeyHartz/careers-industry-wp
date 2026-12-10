@@ -161,6 +161,12 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 3. Choosing the title opens the edit form in place. Renaming the task and "Save task" says "Saved."
 4. "Mark done" on the repeating task says "Done. The next one is due \{date\}." The next task is in the list; its edit form is opened, "Delete task" is chosen, and the dialog says "Delete this task? This can’t be undone." and is accepted. "Task deleted." and the row is gone.
 
+**My tasks says a task is done only after the list is redrawn.**
+
+1. With the permission, a task "E2E Task redraw first" due in 2 days is added from the tab.
+2. The browser's request for the task list (`rel/tasks`, GET) is held. "Mark “E2E Task redraw first” done" is chosen and, half a second later, the status does not say "Done" yet.
+3. Once the request is let go, the status says "Done." This is the order that keeps a person from choosing the finished task's old button in the gap.
+
 **Add a task for an Event from its edit screen's link.**
 
 1. With the permission, `task-event` makes the Event "E2E Task Event Portfolio night". [`box`](#fn-box) opens its edit screen in the block editor and finds the Plan box, which lists no "Other tasks" yet.

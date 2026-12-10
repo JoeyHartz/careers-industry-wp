@@ -1,4 +1,4 @@
-/*! Careers & Industry Core: the Relationships page's lists and search. Its data comes from ci/v1/rel/index (inc/relationships/rest.php); the side panel is relationships-panel.js. */
+/*! Careers & Industry Core: the Relationships page's lists and search. Its data comes from ci/v1/rel/index (inc/relationships/rest.php); the side panel is relationships-panel.js, and the Contacts tab's To link list relationships-people.js. */
 
 /* The shared helpers. They are top-level so relationships-panel.js can use them and dev/checks.php can lift and run them. */
 
@@ -105,7 +105,7 @@ function relClassLine(c) {
   var PAGE = 100;
   var SEGS = {
     orgs: [['active', 'Active'], ['partners', 'Partners'], ['prospects', 'Prospects'], ['quiet', 'Quiet 90+ days'], ['tasks', 'Open tasks'], ['dormant', 'Dormant'], ['all', 'All']],
-    contacts: [['all', 'All'], ['alumni', 'Alumni'], ['account', 'With an account']]
+    contacts: [['all', 'All'], ['alumni', 'Alumni'], ['account', 'With an account'], ['tolink', 'To link']]
   };
   var TYPES = [['all', 'All types'], ['employer', 'Employers'], ['community', 'Community']];
   var EMPTY = {
@@ -118,9 +118,10 @@ function relClassLine(c) {
   var qEl = $('#cic-rel-q'), barsEl = $('#cic-rel-bars'), countEl = $('#cic-rel-count'), listEl = $('#cic-rel-list'), bodyEl = $('#cic-rel-body'), ioEl = $('#cic-rel-io'), tasksEl = $('#cic-rel-tasks'), plansEl = $('#cic-rel-plans');
   var TABS = ['tasks', 'orgs', 'contacts', 'io', 'plans'];
 
-  /** Whether a record is in a segment. */
+  /** Whether a record is in a segment. To link holds people, not Contacts: relationships-people.js draws it. */
   function inSeg(kind, seg, x) {
     if (seg === 'all') return true;
+    if (seg === 'tolink') return false;
     if (kind === 'contacts') return seg === 'alumni' ? !!x.classYear : seg === 'account' ? !!x.connected : false;
     if (seg === 'active') return x.rel === 'partner' || x.rel === 'engaged';
     if (seg === 'quiet') return relQuiet(x, TODAY);
@@ -196,15 +197,19 @@ function relClassLine(c) {
     barsEl.innerHTML = html;
   }
 
-  /** Sets the segment counts and which segment and type are pressed. While searching, the bars show as inactive. */
+  /**
+   * Sets the segment counts and which segment and type are pressed. While searching, the bars show as inactive. To link is
+   * counted from the index's toLink, with no count when nobody is held; its list has no use for the tag and class year filters.
+   */
   function syncBars() {
     var kind = S.tab, list = filtered(kind);
     $$('[data-seg]', barsEl).forEach(function (b) {
       var seg = b.getAttribute('data-seg');
       b.setAttribute('aria-pressed', String(seg === S.seg[kind]));
       b.classList.toggle('button-primary', seg === S.seg[kind]);
-      $('.cic-rel__n', b).textContent = String(list.filter(function (x) { return inSeg(kind, seg, x); }).length);
+      $('.cic-rel__n', b).textContent = seg === 'tolink' ? (S.data && S.data.toLink ? String(S.data.toLink) : '') : String(list.filter(function (x) { return inSeg(kind, seg, x); }).length);
     });
+    $$('.cic-rel__filters', barsEl).forEach(function (f) { f.hidden = kind === 'contacts' && S.seg.contacts === 'tolink'; });
     $$('[data-type]', barsEl).forEach(function (b) {
       var on = b.getAttribute('data-type') === S.type;
       b.setAttribute('aria-pressed', String(on));
@@ -213,11 +218,18 @@ function relClassLine(c) {
     barsEl.classList.toggle('is-idle', !!S.q.trim());
   }
 
-  /** Draws the count line and the list from the state: one search over both lists, or the open tab's segment and filters. */
+  /**
+   * Draws the count line and the list from the state: one search over both lists, or the open tab's segment and filters.
+   * The Contacts tab's To link segment is handed to cicRel.people.show() (relationships-people.js), which draws both.
+   */
   function render() {
     if (!S.data || S.tab === 'io' || S.tab === 'tasks' || S.tab === 'plans') return;
     syncBars();
     var q = S.q.trim(), html, count;
+    if (!q && S.tab === 'contacts' && S.seg.contacts === 'tolink') {
+      if (R.people && typeof R.people.show === 'function') R.people.show(listEl, countEl);
+      return;
+    }
     if (q) {
       var os = S.data.orgs.filter(function (x) { return relMatch(x.find, q); });
       var cs = S.data.contacts.filter(function (x) { return relMatch(x.find, q); }), n = os.length + cs.length;
@@ -283,7 +295,7 @@ function relClassLine(c) {
    */
   R.load = function () {
     return R.api('rel/index').then(function (d) {
-      S.data = { orgs: d.orgs || [], contacts: d.contacts || [], tags: d.tags || [], years: d.years || [] };
+      S.data = { orgs: d.orgs || [], contacts: d.contacts || [], tags: d.tags || [], years: d.years || [], toLink: d.toLink || 0 };
       R.data = S.data; // the panel's Organization select reads the list of Organizations from here
       S.byOrg = {};
       S.data.orgs.forEach(function (o) { S.byOrg[o.id] = o; });
@@ -362,8 +374,11 @@ function relClassLine(c) {
 
   window.addEventListener('hashchange', fromHash);
 
-  var start = null;
-  try { start = new URLSearchParams(location.search).get('tab'); } catch (e) { start = null; }
+  // the address can name the tab (&tab=contacts) and, on the Contacts tab, a segment (&seg=tolink), so a link can open the
+  // To link list
+  var start = null, startSeg = null;
+  try { var sp = new URLSearchParams(location.search); start = sp.get('tab'); startSeg = sp.get('seg'); } catch (e) { start = null; }
+  if (start === 'contacts' && SEGS.contacts.some(function (s) { return s[0] === startSeg; })) S.seg.contacts = startSeg;
   setTab(start);
   R.load();
   // relationships-panel.js runs after this file, so a panel named in the address opens once both have run

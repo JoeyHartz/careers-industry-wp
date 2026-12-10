@@ -55,6 +55,10 @@ Says whether a Review Event's `uid` is the kind the site makes for the Expo: `ex
   - test `dev/checks.php`: lifted and run by the checks
 - Called by:
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_expo_id`
+  - `careers-industry-core/inc/relationships/admin.php#cic_people_rev_section`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_events`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_of_review`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_run`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert`
 - Assumes:
   - Only `expo-<digits>` counts, in any case and with spaces around it.
@@ -122,6 +126,7 @@ Reads one Review Event from the database, by its ID or its address, with its set
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_booked`
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_run`
   - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_on_reviewer_status`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page`

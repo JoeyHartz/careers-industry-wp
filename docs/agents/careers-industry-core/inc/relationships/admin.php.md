@@ -6,7 +6,7 @@ This file draws and saves the places staff control Relationships:
 
 Page: `/codebase/careers-industry-core/inc/relationships/admin/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Documented: 18. With facts: 18.
+Documented: 22. With facts: 22.
 
 ## `cic_rel_settings_save`
 
@@ -346,6 +346,91 @@ Adds the Relationship box to the Organization edit screen, for people with Manag
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - output `the Relationship box`: side column of the Organization screen; only for people with Manage relationships
+
+## `cic_people_section`
+
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_people_section`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_section` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+
+Draws the People who took part section of an Expo's or a Review Event's screen: what will happen before the event is over, and after it how many people wait under To link, with the button that logs who took part now.
+
+- Runs when:
+  - call `careers-industry-core/inc/relationships/admin.php`: cic_people_expo_section and cic_people_rev_section
+  - test `tests/e2e/specs/47-people-known.spec.js`: the section on an Expo's and a Review Event's screen
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_held_count`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_event_key`
+- Called by:
+  - `careers-industry-core/inc/relationships/admin.php#cic_people_expo_section`
+  - `careers-industry-core/inc/relationships/admin.php#cic_people_rev_section`
+- Sends:
+  - output `the People who took part section`: #people-h and #people; nothing without Manage relationships
+  - output `the form "Log who took part now"`: to admin-post.php, action cic_people_run, nonce cic_people_run, cic_people_kind and cic_people_id
+
+## `cic_people_expo_section`
+
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_people_expo_section`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_expo_section` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+
+The People who took part section of an Expo's screen: nothing for a Cancelled Expo, else `cic_people_section` with whether the Expo is over.
+
+- Runs when:
+  - call `careers-industry-core/inc/expo/admin.php`: cic_expo_admin_expo, right after the Plan section
+  - test `tests/e2e/specs/47-people-known.spec.js`: an Expo not yet over, and one that is over
+- Calls:
+  - `careers-industry-core/inc/relationships/admin.php#cic_people_section`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_is_over`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - output `the People who took part section`: nothing for a Cancelled Expo
+
+## `cic_people_rev_section`
+
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_people_rev_section`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_rev_section` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+
+The People who took part section of a Review Event's screen: nothing for the Expo's own Review Event or a Cancelled one, else `cic_people_section` with whether the event is past.
+
+- Runs when:
+  - call `careers-industry-core/inc/reviews/admin.php`: cic_rev_admin_event, right after the Reviewers
+  - test `tests/e2e/specs/47-people-known.spec.js`: a Review Event that ended yesterday, and one that is coming
+- Calls:
+  - `careers-industry-core/inc/relationships/admin.php#cic_people_section`
+  - `careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid`
+  - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled`
+  - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_timing`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - output `the People who took part section`: nothing for the Expo's own Review Event or a Cancelled one
+
+## `cic_people_run_post`
+
+- Id: `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
+- Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_run_post` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
+
+Takes "Log who took part now": runs that one event as the signed-in staff member, says how many were linked, created and held (or that someone else is linking people right now), and goes back to the screen.
+
+- Runs when:
+  - hook `admin_post_cic_people_run`
+  - test `tests/e2e/specs/47-people-known.spec.js`: "Log who took part now" on an Expo and a Review Event, and while the `people-hold` helper route holds the lock
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_run`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_counts`
+  - `careers-industry-core/inc/helpers.php#cic_flash`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
+  - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `_wpnonce`: cic_people_run
+  - request `cic_people_kind, cic_people_id`
+- Writes:
+  - post `ci_contact, ci_touchpoint and the options cic_people_held and cic_people_done`: through cic_people_run
+  - other `the activity log: people_logged`: with the staff member as the actor
+- Sends:
+  - output `a notice`: "Logged who took part: {linked} linked, {created} new Contacts, {held} to link." ("1 new Contact" for one), an error notice with the busy refusal's words when the lock stayed busy, or a refusal for an event that isn't over
+  - redirect `the Expo's or Review Event's screen at #people-h`
 
 ## `cic_rel_box`
 

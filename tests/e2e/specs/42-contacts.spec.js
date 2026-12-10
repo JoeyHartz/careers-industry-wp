@@ -111,7 +111,13 @@ async function formNonce(page, action) {
 
 /** Publish or update the Contact on its edit screen. */
 async function save(page) {
-  await Promise.all([page.waitForNavigation(), page.locator('#publish').click()]);
+  // Not waitForNavigation: on the first Publish WordPress swaps the address to post-new.php?...wp-post-new-reload
+  // (same document) before the saved page loads, so wait for the saved page itself.
+  // A click that lands while WordPress is saving the draft in the background is swallowed (no POST is sent), so click again.
+  await expect(async () => {
+    await page.locator('#publish').click();
+    await page.waitForURL(/\/wp-admin\/post\.php\?post=\d+.*message=\d+/, { timeout: 8000 });
+  }).toPass({ timeout: 45000 });
 }
 
 test('staff add and edit a Contact', async ({ page, request }) => {

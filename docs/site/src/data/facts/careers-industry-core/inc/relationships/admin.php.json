@@ -638,5 +638,143 @@
         "note": "or the Event's edit screen"
       }
     ]
+  },
+  "cic_people_section": {
+    "triggers": [
+      {
+        "kind": "call",
+        "name": "careers-industry-core/inc/relationships/admin.php",
+        "note": "cic_people_expo_section and cic_people_rev_section"
+      },
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/47-people-known.spec.js",
+        "note": "the section on an Expo's and a Review Event's screen"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+      "careers-industry-core/inc/relationships/people.php#cic_people_held_count",
+      "careers-industry-core/inc/relationships/people.php#cic_people_event_key"
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the People who took part section",
+        "note": "#people-h and #people; nothing without Manage relationships"
+      },
+      {
+        "kind": "output",
+        "name": "the form \"Log who took part now\"",
+        "note": "to admin-post.php, action cic_people_run, nonce cic_people_run, cic_people_kind and cic_people_id"
+      }
+    ]
+  },
+  "cic_people_expo_section": {
+    "triggers": [
+      {
+        "kind": "call",
+        "name": "careers-industry-core/inc/expo/admin.php",
+        "note": "cic_expo_admin_expo, right after the Plan section"
+      },
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/47-people-known.spec.js",
+        "note": "an Expo not yet over, and one that is over"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/admin.php#cic_people_section",
+      "careers-industry-core/inc/expo/admin.php#cic_expo_is_over"
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the People who took part section",
+        "note": "nothing for a Cancelled Expo"
+      }
+    ]
+  },
+  "cic_people_rev_section": {
+    "triggers": [
+      {
+        "kind": "call",
+        "name": "careers-industry-core/inc/reviews/admin.php",
+        "note": "cic_rev_admin_event, right after the Reviewers"
+      },
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/47-people-known.spec.js",
+        "note": "a Review Event that ended yesterday, and one that is coming"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/admin.php#cic_people_section",
+      "careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid",
+      "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+      "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_timing"
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the People who took part section",
+        "note": "nothing for the Expo's own Review Event or a Cancelled one"
+      }
+    ]
+  },
+  "cic_people_run_post": {
+    "triggers": [
+      {
+        "kind": "hook",
+        "name": "admin_post_cic_people_run"
+      },
+      {
+        "kind": "test",
+        "name": "tests/e2e/specs/47-people-known.spec.js",
+        "note": "\"Log who took part now\" on an Expo and a Review Event, and while the `people-hold` helper route holds the lock"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+      "careers-industry-core/inc/relationships/people.php#cic_people_run",
+      "careers-industry-core/inc/relationships/people.php#cic_people_counts",
+      "careers-industry-core/inc/helpers.php#cic_flash",
+      "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
+      "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url"
+    ],
+    "reads": [
+      {
+        "kind": "request",
+        "name": "_wpnonce",
+        "note": "cic_people_run"
+      },
+      {
+        "kind": "request",
+        "name": "cic_people_kind, cic_people_id"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "post",
+        "name": "ci_contact, ci_touchpoint and the options cic_people_held and cic_people_done",
+        "note": "through cic_people_run"
+      },
+      {
+        "kind": "other",
+        "name": "the activity log: people_logged",
+        "note": "with the staff member as the actor"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "a notice",
+        "note": "\"Logged who took part: {linked} linked, {created} new Contacts, {held} to link.\" (\"1 new Contact\" for one), an error notice with the busy refusal's words when the lock stayed busy, or a refusal for an event that isn't over"
+      },
+      {
+        "kind": "redirect",
+        "name": "the Expo's or Review Event's screen at #people-h"
+      }
+    ]
   }
 }

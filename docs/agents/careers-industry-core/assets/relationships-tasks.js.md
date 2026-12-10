@@ -417,7 +417,7 @@ Closes the edit form without saving, and puts the focus back on the task's title
 - Id: `careers-industry-core/assets/relationships-tasks.js#done`
 - Page: `/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-done` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-tasks-js.mdx`)
 
-Marks a task done, says when the next one is due if it repeats, and loads the list again.
+Marks a task done, loads the list again, then says when the next one is due if it repeats.
 
 - Runs when:
   - js-event `Mark done`

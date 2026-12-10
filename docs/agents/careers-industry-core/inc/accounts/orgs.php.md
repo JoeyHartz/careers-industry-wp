@@ -58,6 +58,7 @@ Reads every Organization, A to Z by name.
   - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_ids`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_lookups`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_values`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
 - Reads:
   - post `ci_org`: every one, `post_status` `any` (which leaves out the Trash and auto-drafts), by title A to Z; WordPress loads all their meta in one more query

@@ -38,6 +38,8 @@ Gives the full names of the five Portfolio reviews tables, each under a short la
   - `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_people`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
   - `careers-industry-core/inc/privacy.php#cic_priv_rev_sessions`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_events`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_reviewers`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_booked_count`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_checkin`

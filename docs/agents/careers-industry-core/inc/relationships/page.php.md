@@ -45,7 +45,7 @@ Gathers the settings the page's scripts need: where the routes are, a security c
 - Id: `careers-industry-core/inc/relationships/page.php#cic_rel_page_assets`
 - Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Loads the page's styles and its five scripts (the lists, the side panel, My tasks, the Import and export tab, then Plan templates), and the settings before them, on the Relationships page and nowhere else.
+Loads the page's styles and its six scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, then the "To link" list), and the settings before them, on the Relationships page and nowhere else.
 
 - Runs when:
   - hook `admin_enqueue_scripts`

@@ -6,7 +6,7 @@ The Relationships page is a staff screen built in JavaScript. It doesn't get its
 
 Page: `/codebase/careers-industry-core/inc/relationships/rest/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Documented: 47. With facts: 47.
+Documented: 49. With facts: 49.
 
 ## `cic_rel_rest_can`
 
@@ -44,6 +44,8 @@ Turns an answer, or an error, into the route's response, and tells every browser
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_plan_start`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete`
@@ -69,6 +71,9 @@ The error for a record that isn't there any more: 404, "That record isn’t ther
 
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write_step`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_create`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_later`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_link`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_delete`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_gone`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_save`
@@ -108,6 +113,10 @@ Says whether an ID is a record of the given post type that the page shows: not i
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_held_rows`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_link`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_org_tp`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_values`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_template`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_upcoming`
@@ -151,7 +160,7 @@ A moment as a day, `Y-m-d`, in the site's time zone; empty for none.
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Builds the page's two lists, every Organization and every Contact, each with the line search matches against and its count of open tasks, plus every tag and class year.
+Builds the page's two lists, every Organization and every Contact, each with the line search matches against and its count of open tasks, plus every tag and class year and how many people are held to link.
 
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_last_dates`
@@ -161,6 +170,7 @@ Builds the page's two lists, every Organization and every Contact, each with the
   - `careers-industry-core/inc/relationships/relationship.php#cic_org_relationship`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_stati`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_find`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_held_count`
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
 - Reads:
@@ -299,6 +309,8 @@ Saves a Contact edited from a panel, or makes a new one, in the Contact box's or
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_create_contact`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_fill`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
 - Reads:
@@ -365,7 +377,7 @@ Answers `GET /ci/v1/rel/index` with the page's two lists.
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - response `200 { orgs, contacts, tags, years }`
+  - response `200 { orgs, contacts, tags, years, toLink }`
 
 ## `cic_rel_rest_org`
 
@@ -836,6 +848,51 @@ Answers `POST /ci/v1/rel/plans`: starts the plan of an Event or an Expo from a t
 - Sends:
   - response `201 { tasks }; 404 cic_rel_missing (with fields.template for a gone template); or 400 with fields.template (a template with no steps) or fields.plan`
 
+## `cic_rel_rest_people`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_people` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `GET /ci/v1/rel/people` with the people held to link, grouped by event, each with the Contacts they might be.
+
+- Runs when:
+  - rest `GET /ci/v1/rel/people`
+- Calls:
+  - `careers-industry-core/inc/relationships/people.php#cic_people_held_rows`
+  - `careers-industry-core/inc/relationships/contacts.php#cic_contact_get`
+  - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - option `cic_people_held`: through cic_people_held_rows
+  - post `ci_contact`: each suggestion's name, email, job title and Organization
+- Sends:
+  - response `200 { events: [ { key, title, day, people: [ { key, name, email, roles, org, title, sugg } ] } ] }`
+
+## `cic_rel_rest_people_act`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_people_act` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/people/{key}`: links a held person to one of their suggestions, makes a new Contact for them, or sets them aside until the next run.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/people/{key}`
+- Calls:
+  - `careers-industry-core/inc/relationships/people.php#cic_people_link`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_create`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_later`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_answer`
+  - `careers-industry-core/inc/accounts/rest.php#cic_bad`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - option `cic_people_held`: the row goes on link, create and later
+  - option `cic_people_done`: the key, on link and create
+  - post `ci_touchpoint`: one for the person and one for the Contact's Organization, on link and create
+- Sends:
+  - response `200 { done, contact, name, toLink }; 404 cic_rel_missing; 400 with fields.contact (not a suggestion) or fields.action; 409 cic_rel_busy; 500 cic_rel_people`
+
 ## `cic_rel_rest_export`
 
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_export`
@@ -921,7 +978,7 @@ Describes a route's fields for WordPress: each text a string, each ID a whole nu
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Registers the eighteen `ci/v1/rel/` routes, each with the one permission check.
+Registers the twenty `ci/v1/rel/` routes, each with the one permission check.
 
 - Runs when:
   - hook `rest_api_init`

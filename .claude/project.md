@@ -34,6 +34,9 @@ Cheapest first. Each row says what the check proves and which changes it is enou
 - Voice and tone: docs/voice.md
 - Copy lives in: keyed defaults, `T('Group|Label', 'Text')`, `TD()` and `TR()` in `careers-industry/assets/js/site.js` and `assets/js/sections/*.js`, `ci_t()` in PHP, the guides in `assets/js/guides.js` and `assets/data/pg-examples.json`; all listed in `careers-industry/inc/site-text.json` (rebuilt by `node tools/site-text.js`). Patterns and emails hold their own wording in PHP.
 - Voice check: `php dev/checks.php` (runs `dev/voice.php` over `site-text.json`; known problems not yet fixed are in the shrink-only `dev/voice-baseline.json`)
+- Design file: docs/design.md
+- Accessibility target: WCAG 2.2 AA
+- Accessibility check: npx playwright test --config tests/e2e/playwright.config.js 07-accessibility
 - Decision records: docs/adr/ (amended in place with dated banners)
 - Review standards: docs/review-standards.md (judgment rules reviewers hold every change to)
 - Invariants: none
@@ -87,11 +90,11 @@ Draft map, confirmed by the owner as a draft on 2026-12-08; the audit skill chec
 
 | Feature | Source paths | Specs | Version |
 | --- | --- | --- | --- |
-| Accounts | careers-industry-core/inc/accounts/** | 04-accounts, 05-permissions | 1.0.0 |
+| Accounts | careers-industry-core/inc/accounts/** | 04-accounts, 05-permissions | 1.0.1 |
 | Events | careers-industry-core/inc/events/**, careers-industry-core/inc/{events,ics}.php, careers-industry/inc/event-page.php | 33-site-events, 34-event-sign-ups, 36-series-and-site-calendar, 46-event-plans | 1.0.0 |
-| Portfolio reviews | careers-industry-core/inc/reviews/** | 22-portfolio-reviews, 35-review-events-on-events | 1.0.1 |
-| Expo | careers-industry-core/inc/expo/**, careers-industry/inc/expo-pages.php | 24-expo-registrations through 31-expo-return | 1.0.1 |
-| Relationships | careers-industry-core/inc/relationships/** | 32-partner-orgs, 41-relationships, 42-contacts, 43-relationships-page, 44-relationships-import, 45-staff-tasks | 1.0.0 |
+| Portfolio reviews | careers-industry-core/inc/reviews/** | 22-portfolio-reviews, 35-review-events-on-events | 1.0.2 |
+| Expo | careers-industry-core/inc/expo/**, careers-industry/inc/expo-pages.php | 24-expo-registrations through 31-expo-return | 1.0.2 |
+| Relationships | careers-industry-core/inc/relationships/** | 32-partner-orgs, 41-relationships, 42-contacts, 43-relationships-page, 44-relationships-import, 45-staff-tasks | 1.1.0 |
 | Pathways | careers-industry-core/inc/{pathways,pathway-pages}.php, careers-industry/inc/pathway-page.php | 37-pathways, 38-career-interests, 39-pathway-pages | 1.0.0 |
 | Jobs | careers-industry-core/inc/jobs.php | 40-job-pay | 1.0.0 |
 | Advising | careers-industry-core/inc/advising.php | 23-meetings | 1.0.1 |

@@ -123,6 +123,8 @@ Gives the full names of the fourteen Expo tables, each under a short label like 
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_exhibitors`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_of_expo`
 - Reads:
   - global `$wpdb`: its table prefix
 - Assumes:

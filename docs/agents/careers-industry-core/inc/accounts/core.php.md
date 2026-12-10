@@ -564,6 +564,7 @@ Writes one line in the activity log: what happened, to whom, by whom and the det
   - `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_export`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_run`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_apply`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_delete`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_set`

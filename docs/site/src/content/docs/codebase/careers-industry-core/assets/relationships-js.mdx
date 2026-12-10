@@ -15,8 +15,8 @@ import Step from '../../../../../components/Step.astro';
 The Relationships page arrives from the <Term k="server">server</Term> as an empty frame (see [`page.php`](/codebase/careers-industry-core/inc/relationships/page/)). This <Term k="file">file</Term> fills it in the <Term k="browser">browser</Term>. It asks the site once for every [Organization](/domain-words/#organization) and [Contact](/domain-words/#contact), then does the rest itself, without asking again:
 
 - **Two lists**, under the tabs "Organizations" and "Contacts". Three more tabs hide them and show a panel another script draws: "My tasks", the first tab, is [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/), "Import and export" is [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/), and "Plan templates", the last, is [`relationships-plans.js`](/codebase/careers-industry-core/assets/relationships-plans-js/). [`setTab`](#fn-setTab) opens them and asks them to draw themselves. The page still opens on Organizations unless the address says `&tab=tasks` (or `&tab=io`, `&tab=plans`).
-- **Segments**, buttons with a live count each. For Organizations: "Active" (Partner or Engaged, the one shown first), "Partners", "Prospects", "Quiet 90+ days", "Open tasks" (at least one open task about it), "Dormant" and "All". For Contacts: "All", "Alumni" (has a class year) and "With an account".
-- **Filters.** Organizations by type ("All types", "Employers", "Community"); Contacts by a tag and a class year, each a select.
+- **Segments**, buttons with a live count each. For Organizations: "Active" (Partner or Engaged, the one shown first), "Partners", "Prospects", "Quiet 90+ days", "Open tasks" (at least one open task about it), "Dormant" and "All". For Contacts: "All", "Alumni" (has a class year), "With an account" and "To link". "To link" holds people, not Contacts: the people who took part in a Review Event or Expo and might be a Contact the site already has. Its count is the index's `toLink`, with no number when nobody is waiting, and [`relationships-people.js`](/codebase/careers-industry-core/assets/relationships-people-js/) draws its list and count line.
+- **Filters.** Organizations by type ("All types", "Employers", "Community"); Contacts by a tag and a class year, each a select. The Contacts filters hide while "To link" is chosen, as they don't apply to it.
 - **One search** across both lists, by name, email or employer, as staff type. While there is a search, the list shows "Organizations" and "Contacts" headings with every match, whatever the tab, segment or filters, and the segment bar is greyed. Choosing a segment or filter then ends the search.
 - **A count line**: "11 of 13 Organizations", or "2 matches for “acme”". It is the list's live region (`role="status"` in the frame; the panel has its own status line, `#cic-rel-p-status`), so a screen reader says the new count after each search or click; the list itself is not announced.
 - **Paging**: the first 100 rows, then a button "Show 100 more" (or however many are left).
@@ -54,7 +54,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
    - **A change** of the tag or class year select does the same with `S.tag` or `S.year`.
    - **Keys on the tabs.** The left and right arrows move to the other tab, Home to Organizations and End to Contacts, as a tab list should.
    - **A change of the address's `#…`** calls [`fromHash`](#fn-fromHash).
-5. It starts: the tab named in the address (`&tab=contacts`), or Organizations, through [`setTab`](#fn-setTab); then [`R.load`](#fn-R-load). It keeps [`fromHash`](#fn-fromHash) as `R.fromHash`, and runs it once the page has finished loading, after the panel's script has run, so a link to `#org-12` opens that panel.
+5. It starts: the tab named in the address (`&tab=contacts`), or Organizations, through [`setTab`](#fn-setTab); then [`R.load`](#fn-R-load). On the Contacts tab the address can name a segment too: `&tab=contacts&seg=tolink` opens "To link", so a link from another screen can go straight to it. Any other `seg`, or one on another tab, is ignored. It keeps [`fromHash`](#fn-fromHash) as `R.fromHash`, and runs it once the page has finished loading, after the panel's script has run, so a link to `#org-12` opens that panel.
 
 ## Functions
 
@@ -279,7 +279,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** [`$`](#fn-$) finds one.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="inSeg" hash="e5badbfc0c">
+<Function file="careers-industry-core/assets/relationships.js" name="inSeg" hash="f49128da00">
 <Summary>Says whether a record is in a segment, such as "Active" or "Alumni".</Summary>
 
 **When it runs.** In [`render`](#fn-render), for the rows of the chosen segment, and in [`syncBars`](#fn-syncBars), for each segment's count.
@@ -288,11 +288,12 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 <Walkthrough file="careers-industry-core/assets/relationships.js" name="inSeg">
   <Step lines="1-2">The name. "All" holds everything.</Step>
-  <Step lines="3">For Contacts: "Alumni" holds those with a class year, "With an account" those connected to an account.</Step>
-  <Step lines="4">"Active" holds Partners and Engaged Organizations.</Step>
-  <Step lines="5">"Quiet 90+ days" asks [`relQuiet`](#fn-relQuiet).</Step>
-  <Step lines="6">"Open tasks" holds Organizations with an open task about them: the index row's `tasks`, the count [`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data) fills in.</Step>
-  <Step lines="7-8">"Partners", "Prospects" and "Dormant" each hold one Relationship. Then the end of the function.</Step>
+  <Step lines="3">"To link" holds no Contact: its rows are people, drawn by [`relationships-people.js`](/codebase/careers-industry-core/assets/relationships-people-js/), and its count comes from the index's `toLink`, not from here.</Step>
+  <Step lines="4">For Contacts: "Alumni" holds those with a class year, "With an account" those connected to an account.</Step>
+  <Step lines="5">"Active" holds Partners and Engaged Organizations.</Step>
+  <Step lines="6">"Quiet 90+ days" asks [`relQuiet`](#fn-relQuiet).</Step>
+  <Step lines="7">"Open tasks" holds Organizations with an open task about them: the index row's `tasks`, the count [`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data) fills in.</Step>
+  <Step lines="8-9">"Partners", "Prospects" and "Dormant" each hold one Relationship. Then the end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The segments and their counts would follow. Spec 43 checks that Acme is in Active and Quiet, the Prospect only in Prospects (and All), and that each count matches the rows shown; spec 45 checks that an Organization with an open task is in "Open tasks" and one with only a done task is not.
@@ -419,8 +420,8 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Inside [`drawBars`](#fn-drawBars).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="syncBars" hash="778b02f962">
-<Summary>Updates the segment and type buttons: each segment's count, which one is pressed, and the greyed look while there is a search.</Summary>
+<Function file="careers-industry-core/assets/relationships.js" name="syncBars" hash="ab707df5fb">
+<Summary>Updates the segment and type buttons: each segment's count, which one is pressed, whether the Contacts filters show, and the greyed look while there is a search.</Summary>
 
 **When it runs.** At the start of every [`render`](#fn-render).
 
@@ -428,19 +429,21 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 <Walkthrough file="careers-industry-core/assets/relationships.js" name="syncBars">
   <Step lines="1-2">The name. `list` is the tab's records after its filters ([`filtered`](#fn-filtered)).</Step>
-  <Step lines="3-8">For each segment button: `aria-pressed` and WordPress's `button-primary` look on the chosen one, and its count, how many of `list` are in it ([`inSeg`](#fn-inSeg)).</Step>
-  <Step lines="9-13">For each type button: `aria-pressed` and `button-primary` on the chosen type.</Step>
-  <Step lines="14">The class `is-idle` while there is a search, which greys the buttons and selects.</Step>
-  <Step lines="15">The end of the function.</Step>
+  <Step lines="3-6">For each segment button: `aria-pressed` and WordPress's `button-primary` look on the chosen one.</Step>
+  <Step lines="7-8">Its count: for "To link", the index's `toLink`, or nothing at all when it is 0, so the button reads "To link"; for any other segment, how many of `list` are in it ([`inSeg`](#fn-inSeg)).</Step>
+  <Step lines="9">Hides the tag and class year selects while the Contacts tab shows "To link", which they don't filter.</Step>
+  <Step lines="10-14">For each type button: `aria-pressed` and `button-primary` on the chosen type.</Step>
+  <Step lines="15">The class `is-idle` while there is a search, which greys the buttons and selects.</Step>
+  <Step lines="16">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 43 clicks each segment and checks that its count matches the count line and the rows.
+**If you changed this.** Spec 43 clicks each segment and checks that its count matches the count line and the rows, and that the Contacts tab's last segment is "To link". Spec 47 checks "To link 3", then "To link 2" after a Link, and plain "To link" once nobody is left.
 
 **Related.** Uses [`filtered`](#fn-filtered) and [`inSeg`](#fn-inSeg).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="render" hash="531b3e16b2">
-<Summary>Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters.</Summary>
+<Function file="careers-industry-core/assets/relationships.js" name="render" hash="ddebbfb0e4">
+<Summary>Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters. The Contacts tab's "To link" segment it hands to `cicRel.people.show()`.</Summary>
 
 **When it runs.** After every change: typing (after the wait), a click on a segment, type or "Show … more", a select, a tab, and each load. It is `cicRel.render` too.
 
@@ -448,18 +451,20 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 <Walkthrough file="careers-industry-core/assets/relationships.js" name="render">
   <Step lines="1-3">The name. Before the data has loaded, or while the My tasks, Import and export or Plan templates tab is open, it does nothing. It updates the buttons first ([`syncBars`](#fn-syncBars)).</Step>
-  <Step lines="4-7">With a search: every Organization and every Contact [`relMatch`](#fn-relMatch) says matches, whatever the tab, segment or filters.</Step>
-  <Step lines="8">The count line: "\{n\} matches for “\{search\}”", or "1 match".</Step>
-  <Step lines="9-10">The heading "Organizations" with its rows and "Contacts" with its rows, each only when it has a match; with none, "No Organization or Contact matches that search. Check the spelling, or search by email or employer."</Step>
-  <Step lines="11-15">Without a search: the tab's records after its filters, in its segment. The count line is "\{n\} of \{total\} Organizations" (or Contacts), where the total is every record of the tab. With none, "No Organizations here. Choose All to see every one." or the same for Contacts.</Step>
-  <Step lines="16">The end of the two cases.</Step>
-  <Step lines="17-18">Puts the count line in as text and the list in as HTML. The search goes into the count line with `textContent`, which never reads it as markup.</Step>
-  <Step lines="19">The end of the function.</Step>
+  <Step lines="4">The search, without spaces at either end.</Step>
+  <Step lines="5-8">Without a search, on the Contacts tab's "To link": it passes the list and the count line to [`show`](/codebase/careers-industry-core/assets/relationships-people-js/#fn-show) in [`relationships-people.js`](/codebase/careers-industry-core/assets/relationships-people-js/), which draws both, and stops. A search still searches both lists, as below.</Step>
+  <Step lines="9-11">With a search: every Organization and every Contact [`relMatch`](#fn-relMatch) says matches, whatever the tab, segment or filters.</Step>
+  <Step lines="12">The count line: "\{n\} matches for “\{search\}”", or "1 match".</Step>
+  <Step lines="13-14">The heading "Organizations" with its rows and "Contacts" with its rows, each only when it has a match; with none, "No Organization or Contact matches that search. Check the spelling, or search by email or employer."</Step>
+  <Step lines="15-19">Without a search: the tab's records after its filters, in its segment. The count line is "\{n\} of \{total\} Organizations" (or Contacts), where the total is every record of the tab. With none, "No Organizations here. Choose All to see every one." or the same for Contacts.</Step>
+  <Step lines="20">The end of the two cases.</Step>
+  <Step lines="21-22">Puts the count line in as text and the list in as HTML. The search goes into the count line with `textContent`, which never reads it as markup.</Step>
+  <Step lines="23">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 43's search test checks the headings, the count line and the empty text; its segments test checks the counts.
+**If you changed this.** Spec 43's search test checks the headings, the count line and the empty text; its segments test checks the counts. Spec 47 opens "To link" and checks its rows and count line.
 
-**Related.** Uses [`syncBars`](#fn-syncBars), [`relMatch`](#fn-relMatch), [`filtered`](#fn-filtered), [`inSeg`](#fn-inSeg) and [`rows`](#fn-rows).
+**Related.** Uses [`syncBars`](#fn-syncBars), [`relMatch`](#fn-relMatch), [`filtered`](#fn-filtered), [`inSeg`](#fn-inSeg), [`rows`](#fn-rows) and, for "To link", [`show`](/codebase/careers-industry-core/assets/relationships-people-js/#fn-show).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships.js" name="setTab" hash="e3fb7bc600">
@@ -504,7 +509,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Called by [`R.open`](#fn-R-open). Kept as `cicRel.fromHash`.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="R.load" hash="6bbcdbb451">
+<Function file="careers-industry-core/assets/relationships.js" name="R.load" hash="5868c4b2a4">
 <Summary>Asks the site for every Organization and Contact, keeps them (also as `cicRel.data`, for the panel), draws the page, and has an open panel drawn again when the Organizations changed.</Summary>
 
 **When it runs.** As the script starts, and from [`R.refresh`](#fn-R-refresh).
@@ -513,7 +518,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 <Walkthrough file="careers-industry-core/assets/relationships.js" name="R.load">
   <Step lines="1-2">The name. Asks `rel/index` through [`R.api`](#fn-R-api).</Step>
-  <Step lines="3">Keeps the four lists, each an empty list when missing.</Step>
+  <Step lines="3">Keeps the four lists, each an empty list when missing, and `toLink`, how many people wait in "To link" (0 when missing), which [`syncBars`](#fn-syncBars) shows on that segment.</Step>
   <Step lines="4">Shares them as `cicRel.data`. The panel's script reads every Organization from it for a Contact's "Organization" select, and to know which past Organizations it can link to.</Step>
   <Step lines="5-6">`S.byOrg`: each Organization by its ID, so [`contactRow`](#fn-contactRow) can tell whether a Contact's Organization is in the index.</Step>
   <Step lines="7-8">Draws the bars ([`drawBars`](#fn-drawBars)) and the list ([`render`](#fn-render)).</Step>

@@ -229,6 +229,7 @@ Makes the usual answer for a request with a mistake in it: status 400, a sentenc
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_bad_file`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_bad_kind`
+  - `careers-industry-core/inc/relationships/people.php#cic_people_link`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_save`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_about`
@@ -236,6 +237,7 @@ Makes the usual answer for a request with a mistake in it: status 400, a sentenc
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_add`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_update`
