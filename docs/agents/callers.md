@@ -13371,6 +13371,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
 
+## `careers-industry/inc/copy-migration.php#ci_copy_eyebrow`
+
+- `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
+
 ## `careers-industry/inc/copy-migration.php#ci_copy_html`
 
 - `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
@@ -14517,6 +14521,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `tools/copy-migration.js#build`
 
 ## `tools/copy-migration.js#flatten`
+
+- `tools/copy-migration.js#build`
+
+## `tools/copy-migration.js#inTheme`
 
 - `tools/copy-migration.js#build`
 

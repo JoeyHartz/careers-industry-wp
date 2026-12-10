@@ -92461,6 +92461,21 @@
     "careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks"
    ]
   },
+  "careers-industry/inc/copy-migration.php#ci_copy_eyebrow": {
+   "file": "careers-industry/inc/copy-migration.php",
+   "name": "ci_copy_eyebrow",
+   "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_eyebrow",
+   "pageHash": "5f549cb024",
+   "summary": "In an eyebrow paragraph, turns the em-dash after a section number, \"Illinois Design Expo\" or \"Events\" into a middle dot (\"01 — For students\" becomes \"01 · For students\"), and counts each change.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE, apart from adding to `$n`, which it takes by reference.",
+    "Only a `<p>` whose `class` attribute holds `is-style-eyebrow`, and only an em-dash (typed, `&mdash;` or `&#8212;`) right after a number such as `01` or `2.3`, \"Illinois Design Expo\" or \"Events\" at the start of its text."
+   ],
+   "calledBy": [
+    "careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks"
+   ]
+  },
   "careers-industry/inc/copy-migration.php#ci_copy_html": {
    "file": "careers-industry/inc/copy-migration.php",
    "name": "ci_copy_html",
@@ -92510,8 +92525,8 @@
    "file": "careers-industry/inc/copy-migration.php",
    "name": "ci_copy_migrate_blocks",
    "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_migrate_blocks",
-   "pageHash": "a8a9ab531e",
-   "summary": "Moves a page's saved wording from the old defaults to the new: section fields equal to their old default are removed, guide steps go through `ci_copy_step`, and the HTML of other blocks gets the map's string replacements. It hands back the new content and the number of changes.",
+   "pageHash": "8356854b0b",
+   "summary": "Moves a page's saved wording from the old defaults to the new: section fields equal to their old default are removed, guide steps go through `ci_copy_step`, and the HTML of other blocks gets the map's string replacements and the eyebrow rule (`ci_copy_eyebrow`). It hands back the new content and the number of changes.",
    "hasFacts": true,
    "triggers": [
     {
@@ -92523,6 +92538,7 @@
    "calls": [
     "careers-industry/inc/copy-migration.php#ci_copy_pairs",
     "careers-industry/inc/copy-migration.php#ci_copy_html",
+    "careers-industry/inc/copy-migration.php#ci_copy_eyebrow",
     "careers-industry/inc/copy-migration.php#ci_copy_same",
     "careers-industry/inc/copy-migration.php#ci_copy_step",
     "careers-industry/inc/copy-migration.php#ci_copy_attrs"
@@ -113346,7 +113362,7 @@
    "file": "tools/copy-migration.js",
    "name": "build",
    "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-build",
-   "pageHash": "25292ebb31",
+   "pageHash": "12f72327d0",
    "summary": "Works out the map: for each key whose default changed, its old and new default, and the strings safe to replace in converted pages, with their italic-free and flattened pairs. Hands it back as the text of the file, with the counts `--report` prints.",
    "hasFacts": true,
    "triggers": [
@@ -113363,6 +113379,7 @@
     "tools/copy-migration.js#flatten",
     "tools/copy-migration.js#changed",
     "tools/copy-migration.js#unique",
+    "tools/copy-migration.js#inTheme",
     "tools/copy-migration.js#count",
     "tools/copy-migration.js#byOld",
     "tools/copy-migration.js#pairSteps",
@@ -113382,9 +113399,9 @@
    ],
    "assumes": [
     "A key in only one of the two lists is left out: keys are never renamed.",
-    "A `text` pair's old string is 20 characters or more, is unique in the old defaults (once, or every occurrence a changed string moving to the same new one: `unique`), isn't held in its new string, and appears nowhere in the new defaults. A skipped pair is counted under the first of those reasons it fails.",
-    "A pair whose old string holds `<i>` or `<em>` also gives `[ unitalic(old), unitalic(new) ]` when unitalic(old) is 20 characters or more, differs from old and from unitalic(new), isn't held in unitalic(new), is unique in the unitalic old defaults and appears nowhere in the new defaults.",
-    "A pair whose old string holds `<br>` also gives `[ flatten(old), flatten(new) ]` (each `<br>` a space, other tags removed, as a converted page saves a plain field) under the same rules among the flattened old defaults, unless it equals the italic-free pair.",
+    "A `text` pair's old string is 20 characters or more, is unique in the old defaults (once, or every occurrence a changed string moving to the same new one: `unique`) and isn't wording the theme writes into pages itself (`inTheme`), isn't held in its new string, and appears nowhere in the new defaults. A skipped pair is counted under the first of those reasons it fails.",
+    "A pair whose old string holds `<i>` or `<em>` also gives `[ unitalic(old), unitalic(new) ]` when unitalic(old) is 20 characters or more, differs from old and from unitalic(new), isn't held in unitalic(new), is unique in the unitalic old defaults and appears nowhere in the new defaults; one the theme writes itself (`inTheme`) is counted as not unique instead.",
+    "A pair whose old string holds `<br>` also gives `[ flatten(old), flatten(new) ]` (each `<br>` a space, other tags removed, as a converted page saves a plain field) under the same rules among the flattened old defaults.",
     "A field's `text` is sorted by old string (then new), each pair once.",
     "A guide's list of steps without `k` gets `steps`, from `pairSteps`; when that throws, the tool prints the message and exits 1 without writing.",
     "The map's `final` is read from `CI_COPY_FINAL` in `copy-migration.php` (true since Phase 6 of the copy revision); the site runs only a final map."
@@ -113502,6 +113519,27 @@
    "hasFacts": true,
    "assumes": [
     "PURE. Each `<br>` with the spaces and tabs around it becomes one space, as `ci_text_plain()` does; every other tag is removed with its text kept; entities stay."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#build"
+   ]
+  },
+  "tools/copy-migration.js#inTheme": {
+   "file": "tools/copy-migration.js",
+   "name": "inTheme",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-inTheme",
+   "pageHash": "baf2003040",
+   "summary": "Says whether the theme writes a string into saved pages itself: whether it is in `THEME_TEXT`, the built-in pages' descriptions and the block patterns.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "file",
+     "name": "careers-industry/inc/pages.php",
+     "note": "with `inc/expo-pages.php` and `patterns/*.php`, read once into `THEME_TEXT` when the file loads"
+    }
+   ],
+   "assumes": [
+    "PURE over `THEME_TEXT`. A plain substring search over the whole PHP files, comments included."
    ],
    "calledBy": [
     "tools/copy-migration.js#build"

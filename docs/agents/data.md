@@ -1724,6 +1724,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `.github/workflows/ci.yml#jobs.site`, `.github/workflows/release.yml#jobs.release`, `careers-industry/inc/copy-migration.php#ci_copy_map`
 
+### `careers-industry/inc/pages.php`
+
+- Read by: `tools/copy-migration.js#inTheme`
+
 ### `careers-industry/inc/section-patterns.php`
 
 - Read by: `careers-industry/inc/section-patterns.php#ci_section_patterns`
