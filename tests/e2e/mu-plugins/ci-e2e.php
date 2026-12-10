@@ -5790,7 +5790,29 @@ add_action(
 							}
 						}
 					}
-					return new WP_REST_Response( $r['tick'] ? cic_people_tick( time() ) : cic_people_run( (string) $r['kind'], (string) $r['id'] ) );
+					return rest_ensure_response( $r['tick'] ? cic_people_tick( time() ) : cic_people_run( (string) $r['kind'], (string) $r['id'] ) );
+				},
+			]
+		);
+		// Hold the people lock for a few seconds, the way a run or staff's Link in progress does: POST ?secs=<n>. GET says
+		// whether it's held now (by anyone), so a test can wait for the hold to start instead of sleeping.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/people-hold',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					if ( 'GET' === $r->get_method() ) { // asks without taking it, so it never gets in the hold's way
+						global $wpdb;
+						return new WP_REST_Response( [ 'held' => null !== $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK(%s)', cic_lock_name( 'people' ) ) ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					}
+					if ( ! cic_lock( 'people', 0 ) ) {
+						return new WP_REST_Response( [ 'held' => false ] );
+					}
+					sleep( min( 25, max( 1, (int) $r['secs'] ) ) );
+					cic_unlock( 'people' );
+					return new WP_REST_Response( [ 'held' => true ] );
 				},
 			]
 		);

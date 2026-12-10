@@ -377,7 +377,8 @@ function cic_people_rev_section( array $row ) {
 /**
  * Handler for "Log who took part now" (fields cic_people_kind expo | rev and cic_people_id): runs that one event as the
  * signed-in staff member, says how many were linked, created and held, and goes back to the screen. An event that isn't
- * over (or is cancelled or gone) is refused.
+ * over (or is cancelled or gone) is refused; while another run or staff action holds the rows, the run's busy refusal
+ * is shown as an error, with nothing done.
  */
 function cic_people_run_post() {
 	check_admin_referer( 'cic_people_run' );
@@ -395,7 +396,11 @@ function cic_people_run_post() {
 		cic_flash( false, 'This event isn’t over yet, so there is nobody to log.' );
 	} else {
 		$n = cic_people_run( $kind, $id );
-		cic_flash( true, 'Logged who took part: ' . $n['linked'] . ' linked, ' . $n['created'] . ' new Contacts, ' . $n['held'] . ' to link.' );
+		if ( is_wp_error( $n ) ) {
+			cic_flash( false, $n->get_error_message() );
+		} else {
+			cic_flash( true, 'Logged who took part: ' . $n['linked'] . ' linked, ' . $n['created'] . ' new Contacts, ' . $n['held'] . ' to link.' );
+		}
 	}
 	wp_safe_redirect( $back . '#people-h' );
 	exit;

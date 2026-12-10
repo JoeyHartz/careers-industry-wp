@@ -564,9 +564,10 @@ function cic_people_resolve( array $person, int $now ): array {
  * whoever is signed in: 0 from the daily run). orgs counts the Organizations whose touchpoint for the event this run
  * wrote or found logged (by an earlier run too, even one staff deleted since).
  *
- * @return array { linked, created, held, skipped, orgs }
+ * @return array|WP_Error { linked, created, held, skipped, orgs }; cic_people_busy() (409) when another run or staff
+ *                        action holds the lock for 10 seconds, with nothing done.
  */
-function cic_people_run( string $kind, string $id, int $now = 0 ): array {
+function cic_people_run( string $kind, string $id, int $now = 0 ) {
 	$now   = $now ? $now : time();
 	$n     = [
 		'linked'  => 0,
@@ -598,7 +599,7 @@ function cic_people_run( string $kind, string $id, int $now = 0 ): array {
 	$key = cic_people_event_key( $kind, $id );
 	$day = wp_date( 'Y-m-d', $start, cic_ev_tz() );
 	if ( ! cic_people_lock() ) {
-		return $n;
+		return cic_people_busy();
 	}
 	$was  = (array) get_option( 'cic_people_held', [] );
 	$orgs = array_fill_keys( $exhib, true );
@@ -649,6 +650,9 @@ function cic_people_tick( int $now ): array {
 			continue;
 		}
 		$r = cic_people_run( $ev['kind'], $ev['id'], $now );
+		if ( is_wp_error( $r ) ) {
+			continue; // busy: tomorrow's run tries it again, while it is still in the window
+		}
 		++$out['events'];
 		foreach ( [ 'linked', 'created', 'held' ] as $k ) {
 			$out[ $k ] += $r[ $k ];

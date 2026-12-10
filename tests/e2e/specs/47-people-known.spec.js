@@ -611,6 +611,24 @@ test('an over Expo screen counts who is left to link, links to To link, and Log 
   await expect(page.locator('#people').getByRole('link', { name: 'Link them on the Relationships page' })).toHaveAttribute('href', /page=cic-relationships&tab=contacts&seg=tolink$/);
 });
 
+test('Log who took part now while someone else holds the rows says so as an error, not as counts, and runs nothing', async ({ page, request }) => {
+  await request.post(R + 'people-reset');
+  const { expo } = await (await request.post(R + 'people-seed', { data: { reps: [], panelists: [], reviewers: [{ name: 'E2E People Nearby', email: NEAR, org: '', title: '' }], contacts: [{ name: 'E2E People Near Contact', email: NEAR_CONTACT }], over: true } })).json();
+  await login(page, 'admin');
+  await givePermission(page);
+  await page.goto(EXPO_SCREEN + expo);
+  const before = await state(request);
+  // the run waits up to 10 seconds for the lock, so the hold outlasts that
+  const hold = request.post(R + 'people-hold?secs=14', { timeout: 30000 });
+  await expect.poll(async () => (await (await request.get(R + 'people-hold')).json()).held, { timeout: 5000 }).toBe(true);
+  await page.getByRole('button', { name: 'Log who took part now' }).click({ timeout: 20000 });
+  await expect(page.locator('.notice-error')).toHaveText('Someone else is linking people right now. Try again in a moment.', { timeout: 20000 });
+  await expect(page.locator('.notice-success')).toHaveCount(0);
+  await expect(page).toHaveURL(/#people-h$/);
+  expect((await hold).ok()).toBeTruthy();
+  expect(await state(request)).toEqual(before);
+});
+
 test('without Manage relationships neither screen has the section, and a valid form post is refused with nothing changed', async ({ page, request }) => {
   await request.post(R + 'people-reset');
   const { expo } = await (await request.post(R + 'people-seed', { data: { reps: [], panelists: [], reviewers: [{ name: 'E2E People Nearby', email: NEAR, org: '', title: '' }], contacts: [{ name: 'E2E People Near Contact', email: NEAR_CONTACT }], over: true } })).json();
