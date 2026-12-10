@@ -961,7 +961,7 @@
   },
   {
    "k": "Text section|Heading",
-   "d": "A new <i>section</i>"
+   "d": "A new section"
   },
   {
    "k": "Text section|Text",
@@ -3876,11 +3876,11 @@
   },
   {
    "k": "Illinois Design Expo|Sign-up › Cancel confirm",
-   "d": "Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is cancelled too."
+   "d": "Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is canceled too."
   },
   {
    "k": "Illinois Design Expo|Sign-up › Review kept",
-   "d": "Your sign-up is cancelled, but your portfolio review at"
+   "d": "Your sign-up is canceled, but your portfolio review at"
   },
   {
    "k": "Illinois Design Expo|Sign-up › Review kept, end",
@@ -3888,7 +3888,7 @@
   },
   {
    "k": "Illinois Design Expo|Sign-up › Cancelled",
-   "d": "Your sign-up is cancelled."
+   "d": "Your sign-up is canceled."
   },
   {
    "k": "Illinois Design Expo|Sign-up › Done",

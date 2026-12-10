@@ -5417,7 +5417,7 @@ check( 'rel plans: no property is joined into a string without relEsc() (' . imp
 
 /* The one-time copy migration (1.55.0): saved wording that still equals an old default moves to the new one; anything edited by hand stays. */
 $cmFile = "$theme/copy-migration.php";
-foreach ( [ 'ci_copy_same', 'ci_copy_attrs', 'ci_copy_pairs', 'ci_copy_html', 'ci_copy_step', 'ci_copy_migrate_blocks', 'ci_copy_migrate_option', 'ci_copy_should_run' ] as $cmFn ) lift( $cmFile, $cmFn );
+foreach ( [ 'ci_copy_same', 'ci_copy_attrs', 'ci_copy_pairs', 'ci_copy_html', 'ci_copy_eyebrow', 'ci_copy_eyebrow_labels', 'ci_copy_step', 'ci_copy_migrate_blocks', 'ci_copy_migrate_option', 'ci_copy_should_run' ] as $cmFn ) lift( $cmFile, $cmFn );
 $cmOld = [ [ 'n' => 'Start', 'h' => 'Crafting an <i>effective</i> resume', 'secs' => [], 'body' => [ '<p>Old start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Introducing <i>yourself</i>', 'secs' => [ 'header' ], 'body' => [ '<p>Old intro advice.</p>' ] ] ];
 $cmNew = [ [ 'n' => 'Start', 'h' => 'Writing your resume', 'secs' => [], 'body' => [ '<p>New start advice.</p>' ] ], [ 'n' => 'Introduce yourself', 'h' => 'Your name and contact information', 'secs' => [ 'header' ], 'body' => [ '<p>New intro advice.</p>' ] ] ];
 $cmMap = [
@@ -5469,6 +5469,16 @@ $cmAll = $cmSec( [ 'Text section|Heading' => 'A new <i>section</i>' ] ) . "\n\n"
 [ $cmOnce, $cmNOnce ] = ci_copy_migrate_blocks( $cmAll, $cmMap );
 [ $cmTwice, $cmNTwice ] = ci_copy_migrate_blocks( $cmOnce, $cmMap );
 check( 'copy migration: running it twice changes nothing the second time', $cmNOnce === 3 && $cmTwice === $cmOnce && 0 === $cmNTwice );
+$cmEye = fn( $x ) => "<!-- wp:paragraph {\"className\":\"is-style-eyebrow\"} -->\n<p class=\"is-style-eyebrow\">$x</p>\n<!-- /wp:paragraph -->";
+[ $cmE1, $cmNE1 ] = ci_copy_migrate_blocks( $cmEye( '01 — For students' ) . "\n" . $cmEye( '2.3 — Resume' ), [ 'version' => 'test', 'fields' => [] ] );
+check( 'copy migration: a converted eyebrow\'s em-dash after a section number ("01 — For students") becomes a middle dot', $cmEye( '01 · For students' ) . "\n" . $cmEye( '2.3 · Resume' ) === $cmE1 && 2 === $cmNE1 );
+[ $cmE2, $cmNE2 ] = ci_copy_migrate_blocks( $cmEye( 'Illinois Design Expo — Exhibitors' ) . "\n" . $cmEye( 'Events — Illinois Design Expo' ), $cmMap );
+check( 'copy migration: an Expo page\'s eyebrow ("Illinois Design Expo — Exhibitors") and the Expo pattern\'s ("Events — Illinois Design Expo") take the middle dot too', $cmEye( 'Illinois Design Expo · Exhibitors' ) . "\n" . $cmEye( 'Events · Illinois Design Expo' ) === $cmE2 && 2 === $cmNE2 );
+$cmNotEye = $cmPara( '01 — For students' ) . "\n" . $cmEye( 'Spring — Chicago' ) . "\n" . $cmSec( [ 'Text section|Eyebrow' => '01 — Mine' ] );
+[ $cmE3, $cmNE3 ] = ci_copy_migrate_blocks( $cmNotEye, $cmMap );
+check( 'copy migration: an em-dash in a paragraph that isn\'t an eyebrow, after other words in an eyebrow, or in a section block is left alone', $cmNotEye === $cmE3 && 0 === $cmNE3 );
+[ $cmE4, $cmNE4 ] = ci_copy_migrate_blocks( $cmE1 . "\n" . $cmE2, $cmMap );
+check( 'copy migration: the eyebrow rule changes nothing the second time', $cmE1 . "\n" . $cmE2 === $cmE4 && 0 === $cmNE4 );
 check( 'copy migration: core-block pairs are old => new, without short ones or a new string that holds its old one (it would grow on every run)', [ 'another twenty chars' => 'x' ] === ci_copy_pairs( [ 'fields' => [ 'A|B' => [ 'old' => 'a', 'new' => 'b', 'text' => [ [ 'twenty characters!!!', 'twenty characters!!! and more' ], [ 'Short', 'Brief' ] ] ], 'A|C' => [ 'old' => 'c', 'new' => 'd', 'text' => [ [ 'another twenty chars', 'x' ] ] ] ] ] ) );
 check( 'copy migration: the ci_site_text option loses wording equal to its old default and keeps the rest', [ 'Text section|Eyebrow' => 'Mine', 'Buttons|Remove' => 'Take out' ] === ci_copy_migrate_option( [ 'Text section|Heading' => 'A new <i>section</i>', 'Text section|Eyebrow' => 'Mine', 'Buttons|Remove' => 'Take out', 'Resume guide|Steps' => $cmOld ], $cmMap ) );
 check( 'copy migration: deep equality ignores the order of an object\'s keys, not of a list', ci_copy_same( [ 'a' => 1, 'b' => [ 2, 3 ] ], [ 'b' => [ 2, 3 ], 'a' => 1 ] ) && ! ci_copy_same( [ 2, 3 ], [ 3, 2 ] ) && ! ci_copy_same( '1', 1 ) );
@@ -5489,6 +5499,53 @@ check( 'copy migration: a list of tiles pairs old and new tiles by headline (t),
 check( 'copy migration: the tool pairs a list\'s items by their t when every item carries one and they are unique on both sides, else by place', false !== strpos( $cmTool, 'byHeadline' ) );
 check( 'copy migration: the tool reads final from CI_COPY_FINAL in the PHP (it has no flag of its own) and writes it, and its --check compares CI_COPY_VERSION with the map\'s version', 1 === preg_match( '~^const CI_COPY_FINAL = (true|false);~m', $cmSrc ) && false === strpos( $cmTool, 'FINAL_MAP' ) && false !== strpos( $cmTool, 'CI_COPY_FINAL' ) && false !== strpos( $cmTool, 'final: FINAL' ) && false !== strpos( $cmTool, 'CI_COPY_VERSION' ) );
 check( 'copy migration: on init, a site whose map is not final returns before the map is read (CI_COPY_FINAL is tested before ci_copy_map())', false !== strpos( $cmHook, '! CI_COPY_FINAL' ) && before( $cmHook, '! CI_COPY_FINAL', 'ci_copy_map()' ) );
+check( 'copy migration: the map is final (CI_COPY_FINAL is true and the map says "final": true)', 1 === preg_match( '~^const CI_COPY_FINAL = true;~m', $cmSrc ) && true === ( $cmJson['final'] ?? null ) );
+$cmBanner = $cmJson['fields']['Illinois Design Expo|Banner › Headline'] ?? [];
+check( 'copy migration: a converted page\'s italic-free heading has a pair', is_string( $cmBanner['new'] ?? null ) && in_array( [ 'One day in Chicago. Every door.', $cmBanner['new'] ], (array) ( $cmBanner['text'] ?? [] ), true ) );
+$cmPath = $cmJson['fields']['Home|The path, year by year › Heading'] ?? [];
+check( 'copy migration: a heading with a line break has its flattened pair, as a converted page saves a plain field (<br> a space, tags removed)', is_string( $cmPath['new'] ?? null ) && in_array( [ 'The path, year by year.', $cmPath['new'] ], (array) ( $cmPath['text'] ?? [] ), true ) && false !== strpos( $cmTool, "'flattened pairs: '" ) );
+$cmSharedNew = [ $cmJson['fields']['Partner with us|Sponsored studios › Eyebrow (dates)']['new'] ?? null ];
+foreach ( (array) ( $cmJson['fields']['Employers|Ways to hire › Tiles']['new'] ?? [] ) as $cmTile ) {
+	if ( false !== strpos( (string) ( $cmTile['k'] ?? '' ), 'Proposals due' ) ) {
+		$cmSharedNew[] = $cmTile['k'];
+	}
+}
+$cmHasShared = false;
+foreach ( $cmJson['fields'] ?? [] as $cmF ) {
+	$cmHasShared = $cmHasShared || in_array( [ 'Proposals due Apr 1 / Nov 1', 'Proposals due Apr. 1 / Nov. 1' ], (array) ( $cmF['text'] ?? [] ), true );
+}
+check( 'copy migration: an old string two fields share moves when both fields move it to the same new text', [ 'Proposals due Apr. 1 / Nov. 1', 'Proposals due Apr. 1 / Nov. 1' ] === $cmSharedNew && $cmHasShared );
+$cmLabels = ci_copy_eyebrow_labels( [ 'eyebrows' => [ 'Partners', 3 ] ], [ 'Employers|Page label › Group' => 'Friends & partners', 'Employers|Page label' => 'Not a group' ] );
+check( 'copy migration: the eyebrow labels are the map\'s "eyebrows" and any "› Group" value saved in ci_site_text, nothing else', [ 'Partners', 'Friends & partners' ] === $cmLabels );
+[ $cmE5, $cmNE5 ] = ci_copy_migrate_blocks( $cmEye( 'Partners — For employers' ) . "\n" . $cmEye( 'Friends &amp; partners — For employers' ) . "\n" . $cmEye( 'Mine — For employers' ), [ 'version' => 'test', 'eyebrows' => $cmLabels, 'fields' => [] ] );
+check( 'copy migration: a converted Employers, Community or Alumni eyebrow ("Partners — For employers") takes the middle dot after its group label, as typed or escaped; an eyebrow starting with other words keeps its dash', $cmEye( 'Partners · For employers' ) . "\n" . $cmEye( 'Friends &amp; partners · For employers' ) . "\n" . $cmEye( 'Mine — For employers' ) === $cmE5 && 2 === $cmNE5 );
+check( 'copy migration: the map lists "Partners" in "eyebrows" (the old default of the "› Group" keys)', [ 'Partners' ] === ( $cmJson['eyebrows'] ?? null ) );
+$cmBad   = '<p class="is-style-eyebrow">01 — For students ' . chr( 255 ) . '</p>';
+$cmNBad  = 0;
+$cmEBad  = ci_copy_eyebrow( $cmBad, $cmNBad );
+$cmNBad2 = 0;
+$cmLimit = ini_get( 'pcre.backtrack_limit' );
+ini_set( 'pcre.backtrack_limit', '1' ); // the pattern fails (preg_replace_callback() returns null)
+$cmEBad2 = ci_copy_eyebrow( $cmBad, $cmNBad2 );
+ini_set( 'pcre.backtrack_limit', (string) $cmLimit );
+check( 'copy migration: the eyebrow rule never erases HTML: a piece with invalid UTF-8 still moves its dash, and when the pattern fails the piece comes back as it was, uncounted', '<p class="is-style-eyebrow">01 · For students ' . chr( 255 ) . '</p>' === $cmEBad && 1 === $cmNBad && $cmBad === $cmEBad2 && 0 === $cmNBad2 );
+$cmMeet = false;
+foreach ( $cmJson['fields'] ?? [] as $cmF ) {
+	foreach ( (array) ( $cmF['text'] ?? [] ) as $cmP ) {
+		$cmMeet = $cmMeet || 'Meet Illinois designers' === ( $cmP[0] ?? null );
+	}
+}
+check( 'copy migration: the map holds no pair whose old string is "Meet Illinois designers" (the For partners page\'s own intro, inc/pages.php, starts with it), and the tool skips an old string the theme writes into pages itself', ! $cmMeet && false !== strpos( $cmTool, 'inTheme(a)' ) && false !== strpos( $cmTool, "'careers-industry/inc/pages.php'" ) );
+$cmPairs   = ci_copy_pairs( (array) $cmJson );
+$cmAllRun  = true;
+$cmPairN   = 0;
+foreach ( $cmJson['fields'] ?? [] as $cmF ) {
+	foreach ( (array) ( $cmF['text'] ?? [] ) as $cmP ) {
+		$cmPairN++;
+		$cmAllRun = $cmAllRun && is_array( $cmP ) && isset( $cmP[0], $cmP[1] ) && ( $cmPairs[ $cmP[0] ] ?? null ) === $cmP[1];
+	}
+}
+check( 'copy migration: every text pair runs', $cmPairN > 0 && $cmAllRun );
 
 /* The voice check: wording defaults that break docs/voice.md fail, except the ones dev/voice-baseline.json lists (each task that fixes one removes it there). */
 require_once __DIR__ . '/voice.php';
@@ -5519,6 +5576,7 @@ $vb = json_decode( (string) file_get_contents( __DIR__ . '/voice-baseline.json' 
 $vp = ci_voice_problems( $vf );
 foreach ( $vp as $vk => $vrs ) foreach ( $vrs as $vr ) check( "new voice problem: $vk $vr", in_array( $vk, $vb[ $vr ] ?? [], true ) );
 foreach ( $vb as $vr => $vks ) foreach ( $vks as $vk ) check( "fixed, remove from dev/voice-baseline.json: $vk $vr", in_array( $vr, $vp[ $vk ] ?? [], true ) );
+check( 'voice baseline: dev/voice-baseline.json lists nothing (every rule\'s list is empty)', [] === array_merge( [], ...array_values( array_map( 'array_values', $vb ) ) ) );
 
 /* Copy expectations: each page's copy revision pins the defaults it applies, read from site-text.json by key and path. */
 function ci_copy_expect_at( $d, array $path ) {
@@ -6007,6 +6065,31 @@ $ci_copy_expect( 'messages', [
 ] );
 $ciAdvisingSrc = (string) file_get_contents( "$core/advising.php" );
 check( 'messages: the advising topic error is "Choose a topic to continue."', false !== strpos( $ciAdvisingSrc, "\$errs['topic'] = 'Choose a topic to continue.';" ) && false === strpos( $ciAdvisingSrc, "'Pick a topic.'" ) );
+$ci_copy_expect( 'text-section', [
+	[ 'Text section|Heading', [], 'A new section' ],
+] );
+// a section-number eyebrow joins the number and the words with " · ", never an em-dash (drawn, converted and the Expo pattern)
+$ciEyeSrc = [ 'careers-industry/assets/js/site.js', 'careers-industry/assets/js/sections/home.js', 'careers-industry/inc/convert.php', 'careers-industry/inc/convert-drawn.php', 'careers-industry/inc/convert-features.php', 'tools/patterns.py' ];
+$ciEyeBad = [];
+foreach ( $ciEyeSrc as $ciEyeF ) {
+	if ( preg_match( "/(?:num|HN\(\)|\\\$num|ci_conv_e\( \\\$num \)) \. ?\+? ?' \u{2014} '|(?:num|HN\(\)) \+ ' \u{2014} '|\\\$num \. ' \u{2014} '|ci_conv_e\( \\\$num \) \. ' \u{2014} '|Events \u{2014} Illinois Design Expo|\d\d \u{2014} For everyone/u", (string) file_get_contents( "$ROOT/$ciEyeF" ) ) ) $ciEyeBad[] = $ciEyeF;
+}
+check( 'eyebrows: no section-number eyebrow or the Expo pattern eyebrow uses an em-dash' . ( $ciEyeBad ? ': ' . implode( ', ', $ciEyeBad ) : '' ), [] === $ciEyeBad );
+// visitor wording is capitalised by CSS (text-transform), not by toUpperCase() in the code (initials, a major's short code and editor labels stay)
+$ciCapBad = [];
+$ciCapHome = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/home.js" );
+if ( false !== strpos( $ciCapHome, '>FIRST YEAR<' ) ) $ciCapBad[] = 'sections/home.js: FIRST YEAR';
+foreach ( [ 'sections/partners.js', 'sections/home.js', 'sections/event-pages.js', 'site.js' ] as $ciCapF ) {
+	foreach ( file( "$ROOT/careers-industry/assets/js/$ciCapF" ) as $ciCapN => $ciCapL ) {
+		if ( false !== strpos( $ciCapL, 'toUpperCase()' ) && false === strpos( $ciCapL, 'function initials(' ) ) $ciCapBad[] = "$ciCapF:" . ( $ciCapN + 1 );
+	}
+}
+check( 'caps: partners.js, home.js, event-pages.js and site.js call no toUpperCase() on wording' . ( $ciCapBad ? ': ' . implode( ', ', $ciCapBad ) : '' ), [] === $ciCapBad );
+$ci_copy_expect( 'expo-sign-up', [
+	[ 'Illinois Design Expo|Sign-up › Cancelled', [], 'Your sign-up is canceled.' ],
+	[ 'Illinois Design Expo|Sign-up › Cancel confirm', [], 'Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is canceled too.' ],
+	[ 'Illinois Design Expo|Sign-up › Review kept', [], 'Your sign-up is canceled, but your portfolio review at' ],
+] );
 // each page's copy expectations are described on the checks page (docs/review-standards.md: a new check gets its paragraph), named there as `$ci_copy_expect( '<page>', … )`
 $ciCopyDoc = (string) file_get_contents( "$ROOT/docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/scripts-and-pathways.mdx" );
 preg_match_all( "/^\\\$ci_copy_expect\\( '([a-z-]+)'/m", (string) file_get_contents( __FILE__ ), $ciCopyCalls );

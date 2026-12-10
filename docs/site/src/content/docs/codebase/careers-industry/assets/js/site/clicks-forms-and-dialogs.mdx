@@ -235,7 +235,7 @@ Read [Lists and widgets](/codebase/careers-industry/assets/js/site/page-widgets/
 **Related.** Calls [`tsToken`](#fn-window-CI_SITE-tsToken) and [`bad`](#fn-window-CI_SITE-bad).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.openDrawer" hash="925dc7181c">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.openDrawer" hash="3996183116">
 <Summary>Opens the job details drawer for a role: its details, a note, the internship credit note, and its buttons.</Summary>
 
 **When it runs.** When a role's title or Details button is pressed (`data-action="job"`), and when a role is chosen in Quick find on the job board page.
@@ -248,7 +248,7 @@ Read [Lists and widgets](/codebase/careers-industry/assets/js/site/page-widgets/
   <Step lines="3">Whether it is saved, and whether it is an internship or co-op.</Step>
   <Step lines="4">The rows: program, type, where, term, pay, benefits, apply by (with days left), and when it was posted. Empty ones are dropped.</Step>
   <Step lines="5">The close button.</Step>
-  <Step lines="6">The [`tag`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-tag), NEW, and where it came from.</Step>
+  <Step lines="6">The [`tag`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-tag), a "New" badge when it is, and where it came from.</Step>
   <Step lines="7">The title (`dr-title`, which names the dialog), the company and the place.</Step>
   <Step lines="8">The rows, escaped.</Step>
   <Step lines="9">The role's note.</Step>
@@ -313,7 +313,7 @@ Read [Lists and widgets](/codebase/careers-industry/assets/js/site/page-widgets/
 **Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal" hash="b6663755f6">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal" hash="a6ed1e53fa">
 <Summary>Draws Quick find's results for what's typed, in four groups: things to do, pages, roles and Events.</Summary>
 
 **When it runs.** From [`openPal`](#fn-window-CI_SITE-openPal), and each time someone types in `#pal-q`.
@@ -365,7 +365,7 @@ Read [Lists and widgets](/codebase/careers-industry/assets/js/site/page-widgets/
 **Related.** Called by [`renderPal`](#fn-window-CI_SITE-renderPal).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go" hash="e34b85125e">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go" hash="68e96c45f9">
 <Summary>A "Do something" result: goes to its page, with its contact-form interest.</Summary>
 
 **When it runs.** When that result is chosen, by click or Enter.

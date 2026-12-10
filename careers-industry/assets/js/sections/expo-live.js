@@ -1081,11 +1081,11 @@
     }
     else if (a === 'expo-attend' || a === 'expo-unattend') {
       var off = a === 'expo-unattend';
-      if (off && !window.confirm(T('Illinois Design Expo|Sign-up › Cancel confirm', 'Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is cancelled too.'))) return;
+      if (off && !window.confirm(T('Illinois Design Expo|Sign-up › Cancel confirm', 'Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is canceled too.'))) return;
       X.attBusy = true; X.attErr = ''; X.attNote = ''; drawAll();
       rest('expo/attend', { method: off ? 'DELETE' : 'POST' }).then(function (d) {
         X.attBusy = false;
-        X.attNote = off ? (d.review_kept && d.review_kept.when ? T('Illinois Design Expo|Sign-up › Review kept', 'Your sign-up is cancelled, but your portfolio review at') + ' ' + esc(d.review_kept.when) + ' ' + T('Illinois Design Expo|Sign-up › Review kept, end', 'is still booked. Contact Industry Relations to cancel it.') : T('Illinois Design Expo|Sign-up › Cancelled', 'Your sign-up is cancelled.'))
+        X.attNote = off ? (d.review_kept && d.review_kept.when ? T('Illinois Design Expo|Sign-up › Review kept', 'Your sign-up is canceled, but your portfolio review at') + ' ' + esc(d.review_kept.when) + ' ' + T('Illinois Design Expo|Sign-up › Review kept, end', 'is still booked. Contact Industry Relations to cancel it.') : T('Illinois Design Expo|Sign-up › Cancelled', 'Your sign-up is canceled.'))
           : T('Illinois Design Expo|Sign-up › Done', 'You’re signed up. We emailed you the details.');
         X.me = null; X.failed = false; X.again = true; loadMe(); drawAll();
       }).catch(function (er) { X.attBusy = false; X.attErr = er.message || 'Please try again.'; drawAll(); });

@@ -100,7 +100,7 @@ def pattern(slug, title, desc, cats, content, keywords='', block_types='', inser
 
 PH=group([
  '<!-- wp:ci/breadcrumbs /-->',
- p('01 — For everyone','eyebrow'),
+ p('01 · For everyone','eyebrow'),
  '<!-- wp:post-title {"level":1} /-->',
  p('One or two sentences about what this page is for and who it helps.','lede'),
  '<!-- wp:separator {"className":"is-style-default"} -->\n<hr class="wp-block-separator has-alpha-channel-opacity is-style-default"/>\n<!-- /wp:separator -->' if False else '<!-- wp:separator -->\n<hr class="wp-block-separator has-alpha-channel-opacity"/>\n<!-- /wp:separator -->',
@@ -180,7 +180,7 @@ def feature(s): return '<!-- wp:ci/section {"s":"%s","c":true} /-->' % s
 def show(who, inner): return group(inner, align='wide', layout={'type':'constrained'}, extra={'ciShowTo':who})
 def fsplit(eyebrow, heading, s): return split(eyebrow, heading, [feature(s)])
 def plain_fact(k, v, t): return group([p(k,'eyebrow'), p(v,'big-number'), p(t,'muted')])
-EXPO_HEAD=group(['<!-- wp:ci/breadcrumbs /-->', p('Events — Illinois Design Expo','eyebrow'), '<!-- wp:post-title {"level":1} /-->', p('A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening.','lede')], align='wide')
+EXPO_HEAD=group(['<!-- wp:ci/breadcrumbs /-->', p('Events · Illinois Design Expo','eyebrow'), '<!-- wp:post-title {"level":1} /-->', p('A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening.','lede')], align='wide')
 EXPO_HERO=cover([p('Spring · Chicago','eyebrow'), h('Meet design employers in Chicago',2,'display'), cols([[feature('expo.when')],[feature('expo.status')]]),
   group([plain_fact('Where','Chicago','The venue is announced with the date.'), plain_fact('Employers','20–35','Studios, brands and companies'), plain_fact('Students','ID + GD','Industrial Design and Graphic Design')], style='facts')], 'photo-hero')
 EXPO_DAY=split('The day','The day',[lst(['<strong>Employer fair</strong> By day. Employers host tables to meet and recruit students for internships and full-time roles.','<strong>Portfolio reviews</strong> Through the day. Visiting designers review student portfolios and give feedback on the spot.','<strong>Reception</strong> By evening. A relaxed evening of conversation between students, alumni and employers.'],'steps',True)])

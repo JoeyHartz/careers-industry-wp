@@ -1588,6 +1588,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/uninstall-wipe.php#cic_wipe_private_dirs`
 
+### `<path>`
+
+- Read by: `tests/e2e/specs/40-copy-migration.spec.js#json`
+
 ### `<private folder>/.cic-private`
 
 - Read by: `careers-industry-core/inc/accounts/files.php#cic_private_dir`
@@ -1720,13 +1724,17 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `.github/workflows/ci.yml#jobs.site`, `.github/workflows/release.yml#jobs.release`, `careers-industry/inc/copy-migration.php#ci_copy_map`
 
+### `careers-industry/inc/pages.php`
+
+- Read by: `tools/copy-migration.js#inTheme`
+
 ### `careers-industry/inc/section-patterns.php`
 
 - Read by: `careers-industry/inc/section-patterns.php#ci_section_patterns`
 
 ### `careers-industry/inc/site-text.json`
 
-- Read by: `.github/workflows/ci.yml#jobs.site`, `.github/workflows/release.yml#jobs.release`, `careers-industry/inc/convert-admin.php#ci_conv_screen`, `careers-industry/inc/convert-features.php#ci_conv_feature_framing`, `careers-industry/inc/convert.php#ci_conv_wording`, `careers-industry/inc/expo-pages.php#ci_page_blocks_for`, `careers-industry/inc/section-patterns.php#ci_section_patterns`, `careers-industry/inc/sections.php#ci_page_blocks`, `careers-industry/inc/sections.php#ci_page_sections`, `careers-industry/inc/sections.php#ci_section_keys`, `careers-industry/inc/sections.php#ci_sections_json`, `careers-industry/inc/site-text.php#ci_text_fields`, `tests/e2e/specs/09-editing.spec.js#def`, `tools/copy-migration.js#defaults`
+- Read by: `.github/workflows/ci.yml#jobs.site`, `.github/workflows/release.yml#jobs.release`, `careers-industry/inc/convert-admin.php#ci_conv_screen`, `careers-industry/inc/convert-features.php#ci_conv_feature_framing`, `careers-industry/inc/convert.php#ci_conv_wording`, `careers-industry/inc/expo-pages.php#ci_page_blocks_for`, `careers-industry/inc/section-patterns.php#ci_section_patterns`, `careers-industry/inc/sections.php#ci_page_blocks`, `careers-industry/inc/sections.php#ci_page_sections`, `careers-industry/inc/sections.php#ci_section_keys`, `careers-industry/inc/sections.php#ci_sections_json`, `careers-industry/inc/site-text.php#ci_text_fields`, `tests/e2e/specs/09-editing.spec.js#def`, `tests/e2e/specs/40-copy-migration.spec.js#oldStrings`, `tools/copy-migration.js#defaults`
 
 ### `careers-industry/inc/updater.php`
 
@@ -1853,7 +1861,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `tools/data/site-text-before-copy-2026-12.json`
 
-- Read by: `tools/copy-migration.js#defaults`
+- Read by: `tests/e2e/specs/40-copy-migration.spec.js#oldStrings`, `tools/copy-migration.js#defaults`
 
 ### `wordpress-<shard>.log`
 
@@ -4483,7 +4491,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `ci_site_text`
 
-- Read by: `careers-industry/inc/blocks.php#ci_render_page_area`, `careers-industry/inc/copy-migration.php#ci_copy_migrate_run`, `careers-industry/inc/parts.php#ci_part_text`, `careers-industry/inc/parts.php#ci_parts_migrate`, `careers-industry/inc/sections.php#ci_migrate_sections`, `careers-industry/inc/sections.php#ci_view_to_sections`, `careers-industry/inc/site-text.php#ci_t`, `careers-industry/inc/site-text.php#ci_text_save`, `careers-industry/inc/site-text.php#ci_text_saved`
+- Read by: `careers-industry/inc/blocks.php#ci_render_page_area`, `careers-industry/inc/copy-migration.php#ci_copy_eyebrow_labels`, `careers-industry/inc/copy-migration.php#ci_copy_migrate_run`, `careers-industry/inc/parts.php#ci_part_text`, `careers-industry/inc/parts.php#ci_parts_migrate`, `careers-industry/inc/sections.php#ci_migrate_sections`, `careers-industry/inc/sections.php#ci_view_to_sections`, `careers-industry/inc/site-text.php#ci_t`, `careers-industry/inc/site-text.php#ci_text_save`, `careers-industry/inc/site-text.php#ci_text_saved`
 - Written by: `careers-industry/inc/copy-migration.php#ci_copy_migrate_run`, `careers-industry/inc/sections.php#ci_migrate_sections`, `careers-industry/inc/site-text.php#ci_text_save`
 
 ### `ci_site_text_hist`

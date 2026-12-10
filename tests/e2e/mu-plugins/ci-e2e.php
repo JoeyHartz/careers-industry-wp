@@ -508,6 +508,174 @@ add_action(
 				},
 			]
 		);
+		// The proof of the release's copy migration (phase 6 of the copy revision). POST builds, for every view in ci_pages
+		// whose page holds ci/section blocks, "Copy migration proof: <view>": the page with every ci/section block's t
+		// holding the old default (the map's fields[k].old) of every map key the section reads (ci_section_reads()),
+		// except one hand edit, "Edited by hand for the copy migration proof (<view>)". The edit goes on the first key with
+		// a string old default that the converted copy still shows, trying first the keys whose edit hides no old string
+		// the spec looks for: those whose old default is under 20 characters, then those whose old default, read as the
+		// spec reads it (tags a space, entities decoded, whitespace collapsed), holds none of the strings the request's
+		// "avoid" lists (the spec sends its old strings, less the KNOWN ones); then the rest. Within each, section blocks
+		// in page order, keys in map order. When the conversion shows none of them, the edit goes on the first one tried.
+		// ci/guide-step blocks are left as they are.
+		// It also saves "Copy migration proof: <view> (converted)", ci_conv_page()'s content for that copy as if it were the
+		// view's page (so its section numbers and the Expo's landing order are the real ones), then runs
+		// ci_copy_migrate_run( ci_copy_map() ) and returns every proof page:
+		// { pages: [ { view, form: sections|converted, id, link, before, content, changes, edit } ] }, before being the
+		// content as saved, before the migration, and edit being '' on a page none of whose sections reads a key with a
+		// string old default (nothing to edit there), or on a converted page whose conversion shows none of them.
+		// POST { again: true } runs the migration again over the proof pages already there, without building them.
+		// DELETE removes the proof pages.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/copy-migrate/proof',
+			[
+				'methods'             => 'POST, DELETE',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$title = 'Copy migration proof: ';
+					$was   = array_filter(
+						get_posts(
+							[
+								'post_type'   => 'page',
+								'post_status' => 'any',
+								'numberposts' => -1,
+							]
+						),
+						fn( $p ) => 0 === strpos( $p->post_title, $title )
+					);
+					$found = function () use ( $title ) {
+						$out = [];
+						foreach ( get_posts(
+							[
+								'post_type'   => 'page',
+								'post_status' => 'any',
+								'numberposts' => -1,
+								'orderby'     => 'ID',
+								'order'       => 'ASC',
+							]
+						) as $p ) {
+							if ( preg_match( '/^' . preg_quote( $title, '/' ) . '([a-z-]+)( \(converted\))?$/', $p->post_title, $m ) ) {
+								$out[] = [ $p->ID, $m[1], empty( $m[2] ) ? 'sections' : 'converted' ];
+							}
+						}
+						return $out;
+					};
+					if ( 'DELETE' === $r->get_method() ) {
+						foreach ( $was as $p ) {
+							wp_delete_post( $p->ID, true );
+						}
+						return new WP_REST_Response( [ 'deleted' => count( $was ) ] );
+					}
+					$map = ci_copy_map();
+					if ( ! $r['again'] ) {
+						foreach ( $was as $p ) {
+							wp_delete_post( $p->ID, true );
+						}
+						$fields = (array) ( $map['fields'] ?? [] );
+						$avoid  = array_values( array_filter( array_map( 'strval', (array) ( $r['avoid'] ?? [] ) ), 'strlen' ) );
+						// wording as the spec's norm() reads it: each tag a space, entities decoded, whitespace collapsed
+						$read = fn( $x ) => trim( (string) preg_replace( '~\s+~u', ' ', html_entity_decode( (string) preg_replace( '~<[^>]*>~', ' ', (string) $x ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) );
+						$save = function ( $t, $content, $edit ) {
+							$had = has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+							kses_remove_filters(); // saved as the site's own pages are, so the migration reads it as it would theirs
+							$id = wp_insert_post(
+								[
+									'post_type'    => 'page',
+									'post_title'   => $t,
+									'post_status'  => 'publish',
+									'post_content' => wp_slash( $content ),
+									'meta_input'   => [
+										'_ci_e2e_proof_edit'   => $edit,
+										'_ci_e2e_proof_before' => wp_slash( $content ),
+									],
+								],
+								true
+							);
+							if ( $had ) {
+								kses_init_filters();
+							}
+							return $id;
+						};
+						// The page's blocks with the old defaults in every section's t, and the edit on the $at-th key with a
+						// string old default (-1: none). $n counts those keys; $olds lists their old defaults.
+						$build = function ( array $blocks, $edit, $at, &$n, &$olds = [] ) use ( &$build, $fields ) {
+							foreach ( $blocks as $i => $b ) {
+								if ( 'ci/section' === ( $b['blockName'] ?? '' ) ) {
+									$s = (string) ( $b['attrs']['s'] ?? 'any.text' );
+									$t = [];
+									foreach ( $fields as $k => $f ) {
+										if ( is_array( $f ) && array_key_exists( 'old', $f ) && ci_section_reads( $s, (string) $k ) ) {
+											$t[ $k ] = $f['old'];
+											if ( is_string( $f['old'] ) ) {
+												$olds[] = $f['old'];
+												if ( $n++ === $at ) {
+													$t[ $k ] = $edit;
+												}
+											}
+										}
+									}
+									if ( $t ) {
+										$blocks[ $i ]['attrs']['t'] = array_merge( (array) ( $b['attrs']['t'] ?? [] ), $t );
+									}
+								} elseif ( ! empty( $b['innerBlocks'] ) ) {
+									$blocks[ $i ]['innerBlocks'] = $build( $b['innerBlocks'], $edit, $at, $n, $olds );
+								}
+							}
+							return $blocks;
+						};
+						foreach ( (array) get_option( 'ci_pages', [] ) as $view => $pid ) {
+							$orig = get_post( (int) $pid );
+							if ( ! $orig || ! ci_section_blocks( parse_blocks( (string) $orig->post_content ) ) ) {
+								continue;
+							}
+							$edit = 'Edited by hand for the copy migration proof (' . $view . ')';
+							$keys = 0;
+							$olds = [];
+							$build( parse_blocks( (string) $orig->post_content ), $edit, -1, $keys, $olds );
+							// keys whose edit hides no old string the spec checks first: under 20 characters, then holding none of $avoid
+							$short = array_keys( array_filter( $olds, fn( $o ) => mb_strlen( $o ) < 20 ) );
+							$free  = array_keys( array_filter( $olds, fn( $o ) => mb_strlen( $o ) >= 20 && ! array_filter( $avoid, fn( $a ) => false !== strpos( $read( $o ), $a ) ) ) );
+							$order = array_merge( $short, $free, array_diff( array_keys( $olds ), $short, $free ) );
+							$as    = clone $orig; // converted as the view's own page
+							$pick  = null; // [ sections content, converted content ], the edit on a key the conversion shows
+							$tries = [];
+							foreach ( $keys ? $order : [ -1 ] as $at ) {
+								$n                = 0;
+								$as->post_content = serialize_blocks( $build( parse_blocks( (string) $orig->post_content ), $edit, $at, $n ) );
+								$tries[]          = [ $as->post_content, (string) ci_conv_page( $as )['content'] ];
+								if ( $keys && false !== strpos( end( $tries )[1], $edit ) ) {
+									$pick = end( $tries );
+									break;
+								}
+							}
+							[ $content, $conv ] = $pick ?? $tries[0];
+							foreach ( [ [ $title . $view, $content, $keys ? $edit : '' ], [ $title . $view . ' (converted)', $conv, $pick ? $edit : '' ] ] as [ $t, $c, $e ] ) {
+								$id = $save( $t, $c, $e );
+								if ( is_wp_error( $id ) ) {
+									return $id;
+								}
+							}
+						}
+					}
+					$changed = ci_copy_migrate_run( $map );
+					$out     = [];
+					foreach ( $found() as [ $id, $view, $form ] ) {
+						$out[] = [
+							'view'    => $view,
+							'form'    => $form,
+							'id'      => (int) $id,
+							'link'    => get_permalink( $id ),
+							'before'  => (string) get_post_meta( $id, '_ci_e2e_proof_before', true ),
+							'content' => (string) get_post( $id )->post_content,
+							'changes' => (int) ( $changed[ $id ] ?? 0 ),
+							'edit'    => (string) get_post_meta( $id, '_ci_e2e_proof_edit', true ),
+						];
+					}
+					return new WP_REST_Response( [ 'pages' => $out ] );
+				},
+			]
+		);
 		// A page converted to blocks (convert.php), without saving it: its content and what was converted or kept.
 		register_rest_route(
 			'ci-e2e/v1',

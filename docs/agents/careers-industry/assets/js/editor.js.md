@@ -1892,7 +1892,7 @@ Says whether a section shows a number in its small heading (its eyebrow), like "
 - Writes:
   - global `NUMBERED`
 - Assumes:
-  - Draws the section once with number 1 and looks for an eyebrow numbered `N.1` or `01 — `; a section that fails to draw counts as not numbered.
+  - Draws the section once with number 1 and looks for an eyebrow numbered `N.1` or `01 · `; a section that fails to draw counts as not numbered.
 
 ## `secTitle`
 

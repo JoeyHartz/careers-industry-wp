@@ -99,14 +99,14 @@ function ci_conv_drawn_generators() {
 			);
 		}
 		// year by year (1.32.0): the left column gets the sticky meter, built from each chapter's eyebrow
-		return ci_b_group( [ ci_b_cols( [ [ ci_b_p( $num . ' — ' . $w( 'Home|The path, year by year › Eyebrow', 'html' ), 'eyebrow' ), ci_b_h( $w( 'Home|The path, year by year › Heading', 'html' ), 2, 'aside' ) ], $ch ], 'path', 'wide' ) ], 'section', 'wide' );
+		return ci_b_group( [ ci_b_cols( [ [ ci_b_p( $num . ' · ' . $w( 'Home|The path, year by year › Eyebrow', 'html' ), 'eyebrow' ), ci_b_h( $w( 'Home|The path, year by year › Heading', 'html' ), 2, 'aside' ) ], $ch ], 'path', 'wide' ) ], 'section', 'wide' );
 	};
 	// the partner cards: the ways in stacking on a navy band under the heading, as on the site (1.32.1)
 	$g['home.partners'] = fn( $w, $num ) => ci_b_group(
 		[
 			ci_b_group(
 				[
-					ci_b_p( $num . ' — ' . $w( 'Home|For partners › Eyebrow', 'html' ), 'eyebrow' ),
+					ci_b_p( $num . ' · ' . $w( 'Home|For partners › Eyebrow', 'html' ), 'eyebrow' ),
 					ci_b_h( $w( 'Home|For partners › Heading', 'html' ) ),
 					ci_conv_ways( $w( 'Partner with us|Every way in, by time' ) ),
 				],

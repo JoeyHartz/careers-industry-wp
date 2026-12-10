@@ -1,6 +1,9 @@
 {
   "version": "2026-12",
-  "final": false,
+  "final": true,
+  "eyebrows": [
+    "Partners"
+  ],
   "fields": {
     "Alumni|Come back › Heading": {
       "new": "Alumni events",
@@ -180,7 +183,13 @@
     },
     "Career advising|Request sent › Heading": {
       "new": "Request sent",
-      "old": "Request <i>sent.</i>"
+      "old": "Request <i>sent.</i>",
+      "text": [
+        [
+          "Request <i>sent.</i>",
+          "Request sent"
+        ]
+      ]
     },
     "Career advising|Request sent › What happens next": {
       "new": "You’ll get a calendar invite at your illinois.edu email when it’s confirmed, usually within one business day.",
@@ -302,7 +311,13 @@
     },
     "Community|Partners › Heading": {
       "new": "Organizations we work with",
-      "old": "Who we <i>work with</i>"
+      "old": "Who we <i>work with</i>",
+      "text": [
+        [
+          "Who we <i>work with</i>",
+          "Organizations we work with"
+        ]
+      ]
     },
     "Community|Recent work › Heading": {
       "new": "Recent work",
@@ -404,7 +419,13 @@
     },
     "Contact|For faculty › Heading": {
       "new": "This form is for partners and alumni",
-      "old": "Inquiries are for partners and alumni"
+      "old": "Inquiries are for partners and alumni",
+      "text": [
+        [
+          "Inquiries are for partners and alumni",
+          "This form is for partners and alumni"
+        ]
+      ]
     },
     "Contact|For faculty › Label": {
       "new": "For faculty",
@@ -422,7 +443,13 @@
     },
     "Contact|For students › Heading": {
       "new": "This form is for partners and alumni",
-      "old": "Inquiries are for partners and alumni"
+      "old": "Inquiries are for partners and alumni",
+      "text": [
+        [
+          "Inquiries are for partners and alumni",
+          "This form is for partners and alumni"
+        ]
+      ]
     },
     "Contact|For students › Text": {
       "new": "Book a career advising appointment for help with your resume, portfolio, internship credit, job search or an offer.",
@@ -446,7 +473,13 @@
     },
     "Contact|Meeting sent › Heading": {
       "new": "Request sent",
-      "old": "Request <i>sent.</i>"
+      "old": "Request <i>sent.</i>",
+      "text": [
+        [
+          "Request <i>sent.</i>",
+          "Request sent"
+        ]
+      ]
     },
     "Contact|Meeting sent › What happens next": {
       "new": "You’ll get a calendar invite by email when it’s confirmed, usually within one business day.",
@@ -532,7 +565,13 @@
     },
     "Employers|Partners › Heading": {
       "new": "Organizations we work with",
-      "old": "Who we <i>work with</i>"
+      "old": "Who we <i>work with</i>",
+      "text": [
+        [
+          "Who we <i>work with</i>",
+          "Organizations we work with"
+        ]
+      ]
     },
     "Employers|Ways to hire › Heading": {
       "new": "Ways to hire Illinois design students",
@@ -615,6 +654,10 @@
         [
           "Feb 10, 2027 · Campus",
           "Each spring · Campus"
+        ],
+        [
+          "Proposals due Apr 1 / Nov 1",
+          "Proposals due Apr. 1 / Nov. 1"
         ],
         [
           "Send a job or internship and we’ll get it in front of Graphic Design and Industrial Design students.",
@@ -1150,6 +1193,10 @@
       "old": "Start small.<br><b>Stay for years.</b>",
       "text": [
         [
+          "Start small. Stay for years.",
+          "Ways to work with our students"
+        ],
+        [
           "Start small.<br><b>Stay for years.</b>",
           "Ways to work with our students"
         ]
@@ -1194,7 +1241,15 @@
       "old": "The path,<br><i>year by year.</i>",
       "text": [
         [
+          "The path, year by year.",
+          "Your path, year by year"
+        ],
+        [
           "The path,<br><i>year by year.</i>",
+          "Your path, year by year"
+        ],
+        [
+          "The path,<br>year by year.",
           "Your path, year by year"
         ]
       ]
@@ -1404,6 +1459,10 @@
         [
           "One day in Chicago. <i>Every door.</i>",
           "Meet design employers in Chicago"
+        ],
+        [
+          "One day in Chicago. Every door.",
+          "Meet design employers in Chicago"
         ]
       ]
     },
@@ -1495,7 +1554,13 @@
     },
     "Illinois Design Expo|Expo Survey › Bad link": {
       "new": "This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations.",
-      "old": "This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help."
+      "old": "This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help.",
+      "text": [
+        [
+          "This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help.",
+          "This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations."
+        ]
+      ]
     },
     "Illinois Design Expo|Expo Survey › Heading": {
       "new": "How did the Expo go?",
@@ -1539,6 +1604,10 @@
       "text": [
         [
           "Sponsorship <i>packages</i>",
+          "Sponsorship Packages"
+        ],
+        [
+          "Sponsorship packages",
           "Sponsorship Packages"
         ]
       ]
@@ -1597,6 +1666,26 @@
         ]
       ]
     },
+    "Illinois Design Expo|Sign-up › Cancel confirm": {
+      "new": "Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is canceled too.",
+      "old": "Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is cancelled too.",
+      "text": [
+        [
+          "Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is cancelled too.",
+          "Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is canceled too."
+        ]
+      ]
+    },
+    "Illinois Design Expo|Sign-up › Cancelled": {
+      "new": "Your sign-up is canceled.",
+      "old": "Your sign-up is cancelled.",
+      "text": [
+        [
+          "Your sign-up is cancelled.",
+          "Your sign-up is canceled."
+        ]
+      ]
+    },
     "Illinois Design Expo|Sign-up › Closed": {
       "new": "Sign-up has closed. Contact Industry Relations to be added.",
       "old": "Sign-up has closed. Contact us and we’ll add you.",
@@ -1618,6 +1707,16 @@
         [
           "Sign up to <i>attend</i>",
           "Sign up to attend"
+        ]
+      ]
+    },
+    "Illinois Design Expo|Sign-up › Review kept": {
+      "new": "Your sign-up is canceled, but your portfolio review at",
+      "old": "Your sign-up is cancelled, but your portfolio review at",
+      "text": [
+        [
+          "Your sign-up is cancelled, but your portfolio review at",
+          "Your sign-up is canceled, but your portfolio review at"
         ]
       ]
     },
@@ -2352,6 +2451,10 @@
         [
           "Every way in, <i>by time</i>",
           "Ways to work with us"
+        ],
+        [
+          "Every way in, by time",
+          "Ways to work with us"
         ]
       ]
     },
@@ -2481,7 +2584,13 @@
     },
     "Partner with us|Sponsored studios › Eyebrow (dates)": {
       "new": "Proposals due Apr. 1 / Nov. 1",
-      "old": "Proposals due Apr 1 / Nov 1"
+      "old": "Proposals due Apr 1 / Nov 1",
+      "text": [
+        [
+          "Proposals due Apr 1 / Nov 1",
+          "Proposals due Apr. 1 / Nov. 1"
+        ]
+      ]
     },
     "Partner with us|Sponsored studios › Heading": {
       "new": "Sponsored studio projects",
@@ -3400,6 +3509,10 @@
         [
           "Show the <i>directions</i>",
           "Show the directions"
+        ],
+        [
+          "Show your <i>research</i>",
+          "Show your research"
         ],
         [
           "Start with the <i>brief</i>",
@@ -4572,6 +4685,10 @@
         [
           "Tell them who’s <i>behind it</i>",
           "Introduce yourself"
+        ],
+        [
+          "Tell them who’s behind it",
+          "Introduce yourself"
         ]
       ]
     },
@@ -4582,6 +4699,10 @@
         [
           "See more at <b>yourname.com</b><br>yourname@illinois.edu<br>(123) 456-7890",
           "See more at <b>yourname.com</b><br>yourname@illinois.edu<br>123-456-7890"
+        ],
+        [
+          "See more at yourname.com yourname@illinois.edu (123) 456-7890",
+          "See more at yourname.com yourname@illinois.edu 123-456-7890"
         ]
       ]
     },
@@ -5703,6 +5824,10 @@
         ],
         [
           "Lead with the <i>headline</i>",
+          "Open each project with a summary"
+        ],
+        [
+          "Lead with the headline",
           "Open each project with a summary"
         ],
         [
@@ -6900,6 +7025,10 @@
           "Residence hall desks are small, and everything lands on them: laptop, chargers, keys, pens and snacks."
         ],
         [
+          "Frame the <i>opportunity</i>",
+          "Frame the opportunity"
+        ],
+        [
           "In context: a dorm desk",
           "In context: a residence hall desk"
         ],
@@ -6918,6 +7047,10 @@
         [
           "Show the <i>range</i> of ideas",
           "Show the range of ideas"
+        ],
+        [
+          "Show your <i>research</i>",
+          "Show your research"
         ]
       ]
     },
@@ -7666,6 +7799,10 @@
         [
           "Design <i>with</i> people",
           "Design with people"
+        ],
+        [
+          "Frame the <i>opportunity</i>",
+          "Frame the opportunity"
         ],
         [
           "Frame the <i>question</i>",
@@ -8567,6 +8704,10 @@
       "text": [
         [
           "Get eyes on <i>your work.</i>",
+          "Get feedback on your portfolio"
+        ],
+        [
+          "Get eyes on your work.",
           "Get feedback on your portfolio"
         ]
       ]
@@ -9587,7 +9728,13 @@
         ],
         "skillsTip": "SolidWorks, Rhino and KeyShot next to sketching, model making and CMF",
         "verbs": "concepted, sketched, modeled, prototyped, iterated, presented"
-      }
+      },
+      "text": [
+        [
+          "Designed and manufactured a modular desk caddy for dorm rooms",
+          "Designed and manufactured a modular desk caddy for residence hall rooms"
+        ]
+      ]
     },
     "Resume guide|Steps": {
       "new": [
@@ -10216,6 +10363,10 @@
           "Writing your resume"
         ],
         [
+          "Crafting an effective resume",
+          "Writing your resume"
+        ],
+        [
           "Education &amp; <i>certifications</i>",
           "Education &amp; certifications"
         ],
@@ -10228,7 +10379,15 @@
           "Your name and contact information"
         ],
         [
+          "Introducing yourself",
+          "Your name and contact information"
+        ],
+        [
           "Leadership &amp; <i>volunteer</i>",
+          "Leadership and volunteer work"
+        ],
+        [
+          "Leadership &amp; volunteer",
           "Leadership and volunteer work"
         ],
         [
@@ -10473,7 +10632,13 @@
     },
     "Survey|Bad link": {
       "new": "This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations.",
-      "old": "This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help."
+      "old": "This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help.",
+      "text": [
+        [
+          "This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help.",
+          "This survey link doesn’t work. Open the full link from your email again. If it still doesn’t work, contact Industry Relations."
+        ]
+      ]
     },
     "Survey|Eyebrow": {
       "new": "Review survey",
@@ -10496,6 +10661,16 @@
         [
           "How did it <i>go?</i>",
           "How did your review go?"
+        ]
+      ]
+    },
+    "Text section|Heading": {
+      "new": "A new section",
+      "old": "A new <i>section</i>",
+      "text": [
+        [
+          "A new <i>section</i>",
+          "A new section"
         ]
       ]
     }

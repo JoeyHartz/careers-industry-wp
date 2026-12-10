@@ -1,8 +1,66 @@
 {
  "attrs": {
   "triggers": [
-   { "kind": "test", "name": "tests/e2e/specs/40-copy-migration.spec.js", "note": "once, building `CONTENT`" }
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/40-copy-migration.spec.js",
+    "note": "once, building `CONTENT`"
+   }
   ],
-  "assumes": ["PURE."]
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "json": {
+  "reads": [
+   {
+    "kind": "file",
+    "name": "<path>",
+    "note": "a file of the repository, from `ROOT`"
+   }
+  ]
+ },
+ "strings": {
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "norm": {
+  "calls": [
+   "strings"
+  ],
+  "assumes": [
+   "PURE.",
+   "Block comments are WordPress's, with attributes that end right before `-->` or `/-->`."
+  ]
+ },
+ "oldStrings": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/40-copy-migration.spec.js",
+    "note": "the test \"every page built from the old defaults shows no old wording after the migration; hand edits stay\", once at its start"
+   }
+  ],
+  "calls": [
+   "json",
+   "strings",
+   "norm"
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "tools/data/site-text-before-copy-2026-12.json",
+    "note": "through `json`"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/inc/site-text.json",
+    "note": "through `json`"
+   }
+  ],
+  "assumes": [
+   "Both files list fields as `{ k, d }`, each key once."
+  ]
  }
 }

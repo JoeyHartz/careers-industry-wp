@@ -201,3 +201,51 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - `copy-migration.json` now pairs the Community tiles by headline; regenerate it with `npm run copy-map` after any change, and diff it: only the fields you changed should move.
 - The italic-heading checks in `dev/checks.php` run on `_fx` copies of `ci_text_fields`, `ci_text_saved`, `ci_text_save` and `ci_conv_wording` fed a fixture field list, so emptying the italic defaults won't break them.
 - Restart the e2e site (`npm run e2e:stop && npm run e2e:start`) after a full run before running specs again: leftover Events fail `07-accessibility` on `/events/` and can fail `15-convert`.
+
+## Phase 6: Migration and final checks
+
+- Date: 2026-12-10
+- Pull request: #76
+- Status: DONE
+
+### Shipped
+
+- The one-time copy migration is on: `CI_COPY_FINAL` is true and `careers-industry/inc/copy-migration.json` is the final map. A site that updates moves saved wording that still equals an old default to the new one, in section blocks, guide steps, pages converted to core blocks and the `ci_site_text` option; wording Joey edited stays.
+- The map also pairs what converted pages actually saved: headings without their old italics (10 italic-free pairs), headings whose `<br>` the converter turned into a space (3 flattened pairs), and an old string two fields share when both move to the same new text. It skips any old string the theme also writes into pages itself (built-in page descriptions, Expo pages, patterns).
+- Saved eyebrows lose their em-dash: in an `is-style-eyebrow` paragraph, " — " after a section number, "Illinois Design Expo", "Events" or a page's group label ("Partners") becomes " · " (`ci_copy_eyebrow()`), for pages converted, made from patterns or created as Expo pages before the release.
+- `node tools/copy-migration.js --report`: 234 changed defaults, 277 text pairs, 10 italic-free, 3 flattened; skipped: 91 under 20 characters, 6 not unique, **2 because the new text only adds to the old**, 1 whose old text is still in the new defaults.
+- The proof, `40-copy-migration`'s "every page built from the old defaults shows no old wording after the migration; hand edits stay": 24 views built from the old defaults, each as sections and converted (48 pages), with a hand edit on each. 194 old strings worked out from the two default files (not the map), 169 of them on some page before the run; after it, none is left except the 13 `KNOWN` entries, every hand edit stays, and a second run changes nothing.
+- `dev/voice-baseline.json` is empty (`Text section|Heading` is "A new section"), and a check keeps it empty.
+- Section-number eyebrows read "01 · For students" on drawn and converted pages and in every pattern; code-drawn capitals (the ways' time labels, event months, weekdays and times, the path's "First year", Quick find's groups, the job drawer's labels and NEW badge) are sentence case with capitals from CSS; the Expo sign-up messages say "canceled".
+- The docs sweep found no doc quoting old wording as current. The "Copy migration (1.55.0)" heading in `docs/developing.md` matches the release (a minor version, Ruling below).
+- Plan: `docs/superpowers/plans/2026-12-10-copy-revision-phase-6-migration.md`.
+
+### Rulings
+
+- Ruling: the plan's Rulings 1–7 (1.55.0 as a minor release, the " · " eyebrow separator, code-drawn capitals to CSS, "canceled" in the Expo sign-up messages, guide steps and the option out of the proof, extra pairs added by the tool, short strings on converted pages left) — see the plan — as written there, except Ruling 6 as amended below.
+- Ruling: `editor.js`'s `isNumbered` matches "01 · " — the editor finds numbered eyebrows by the separator — cost if wrong: none.
+- Ruling: every pattern's numbered eyebrow ("01 — For everyone" in page-basic, page-heading, page-landing) takes " · " — constraint 3 bans em-dashes in every default — cost if wrong: three pattern eyebrows change.
+- Ruling: the job drawer labels and the NEW badge are sentence case with CSS capitals — constraint 3 — cost if wrong: none visible.
+- Ruling: `--report`'s "text pairs" counts changed pairs kept (277), not the map's entries — the skip counts are in changed pairs too — cost if wrong: a reader comparing it with the map is off by the extra pair forms.
+- Ruling: the proof measures 20 characters on the raw default, and an old string that can't move on converted pages is a `KNOWN` entry exempt on converted pages only; section pages check every old string — cost if wrong: none.
+- Ruling: `KNOWN` holds 13 strings: 11 italic headings under 20 characters once a converted page drops the italics ("Mark the dates.", "Section by section", "Get a second look.", "Sponsored studios", "Who we work with", "Good for both sides", "Work together", "Where they are now", "The spring fair", and the rest listed in the spec); "Get a second look", which `inc/expo-pages.php` and the promo pattern type themselves (exempt on expo-students); and "Meet Illinois designers", which the For partners page's own intro holds (exempt on expo-partners) — cost if wrong: those headings keep old wording on converted pages until Joey edits them.
+- Ruling: the proof route returns each page's content before the migration, and the spec asserts more than 100 old strings were present — otherwise the proof could pass with nothing to move — cost if wrong: none.
+- Ruling: the proof's hand edit goes on a key whose old string the proof doesn't check, falling back only when a page has none; it is checked in the saved content, and the drawn text is read with `textContent` with each `<br>` as a space — cost if wrong: none seen.
+- Ruling: the migration rewrites the em-dash in saved eyebrow paragraphs (a targeted rule in the engine, amending plan Ruling 6), anchored on a section number, "Illinois Design Expo", "Events" or a group label as the converter wrote it (the old "› Group" defaults and any saved in `ci_site_text`), never on arbitrary text — Decision 8: an eyebrow Joey typed keeps its dash — cost if wrong: a group label a page saved only in a section's `t` keeps its dash.
+- Ruling: the tool skips an old string that also occurs in wording the theme writes into pages itself (`inc/pages.php`, `inc/expo-pages.php`, `patterns/*.php`) — "Meet Illinois designers" would otherwise rewrite the For partners intro, which isn't a default — cost if wrong: that Expo heading keeps old wording on converted pages.
+- Ruling: an editor tab left open across the update can save a page back with old wording, and `ci_copy_v` stops a second run; not fixed in code, the docs and the pull request tell Joey to close editor tabs before updating — he is the only editor and the site isn't public — cost if wrong: a page keeps old defaults until edited.
+- Ruling: two first requests at once can both run the migration (two revisions and log lines, the same content), and a run that dies partway isn't resumed — the same content results, and the site has a few dozen pages — cost if wrong: duplicate revisions.
+- Ruling: the whole-branch review ran three lens reviewers (Spec; Correctness with Security and Reliability; Standards and lean) — wording, a test and the map, with no new route or permission outside the test site — cost if wrong: a security or load problem goes unseen.
+- Ruling: Docker ran in the cloud container; the full end-to-end suite ran twice on a restarted site (the first, 745 of 746, failed only on the proof while the review fixes were half applied), and the specs the fixes touched passed on the final code — cost if wrong: none seen.
+
+### Parked or left over
+
+- For Joey: "Get a second look" is typed in `careers-industry/inc/expo-pages.php` and `tools/patterns.py`'s promo pattern (which also says "Thursday, 5 pm"); `expo-pages.php` types "20–35" on the For partners page while the defaults say "20 to 35"; `careers-industry/screenshot.png` shows the old home hero.
+- Account screens and emails (Anti-goal 1): `account.js` and `accounts/directory.php`'s "Tick the box to agree.", "Sign-up cancelled.", "Waiting for staff", the Expo emails' "cancelled".
+- Small test gaps: `40-job-pay` still finds `BENEFITS` case-insensitively; the capitals source check reads `toUpperCase()` and `FIRST YEAR`, not every typed all-caps string; `unitalic`/`flatten` in the tool mirror `ci_text_unitalic()`/`ci_text_plain()` with no check tying them; 25 old strings (site messages, Review event pages, the survey, Not found) are on no proof page.
+
+### For the next phase
+
+- The copy revision is done; the Relationships program can resume (brief Decision 10).
+- A site migrates once on `init` after updating (`ci_copy_v` = `2026-12`); a later wording change needs a new map version and snapshot, not an edit to this map.
+- Restart the e2e site (`npm run e2e:stop && npm run e2e:start`) before a full run; leftover Events fail `07-accessibility` and `15-convert` on contrast.

@@ -9,15 +9,23 @@
  * and, when there are any, "text": [ [ old, new ], … ], the strings to replace in pages converted to core blocks: each
  * text that changed (a string, or a string inside a list or object, at the same place in both; the items of a list of
  * tiles, objects that each carry a unique t, pair by that t instead, see byHeadline), when the old string is
- * 20 characters or more, occurs once in all the old defaults and nowhere in the new ones (so a second run finds nothing).
+ * 20 characters or more, occurs once in all the old defaults (or, where it occurs more than once, every occurrence is a
+ * changed string moving to the same new one: unique), isn't wording the theme writes into saved pages itself (inTheme),
+ * isn't held in its new string and occurs nowhere in the new defaults (so a second run finds nothing). A pair whose old string holds <i> or <em> also gives its italic-free pair, for a page
+ * converted while headings drew without italics, and one whose old string holds <br> its flattened pair, for a plain
+ * field a converted page saved with the line break as a space (see build).
+ * "eyebrows" lists the old defaults of the "› Group" keys ("Partners"): a converted Employers, Community or Alumni page
+ * wrote that label first in its eyebrow ("Partners — For employers"), so the site turns the em-dash after it into " · ".
  * Keys only in one of the two files are left out: a key is never renamed. A list of guide steps without k also gets
  * "steps": for each old step, the place of its new step (see STEP_MATCH); the tool stops when one can't be paired.
- * "final" is CI_COPY_FINAL in inc/copy-migration.php (read from it, so there is one flag): only a final map runs on a site (inc/copy-migration.php), so the partial maps each phase of the
- * copy revision commits never mark a site migrated. The version is also CI_COPY_VERSION in inc/copy-migration.php, which
+ * "final" is CI_COPY_FINAL in inc/copy-migration.php (read from it, so there is one flag): only a final map runs on a site
+ * (inc/copy-migration.php). Phase 6 of the copy revision set it to true, so this is the release's map; the partial maps
+ * earlier phases committed were false and never marked a site migrated. The version is also CI_COPY_VERSION in inc/copy-migration.php, which
  * a migrated site compares instead of reading this file; --check fails when the two differ.
  *
  *   node tools/copy-migration.js          rebuild the file (npm run copy-map)
  *   node tools/copy-migration.js --check  fail if the file is out of date (CI and the release workflow run this)
+ *   node tools/copy-migration.js --report print how many pairs the map holds and how many were skipped, and why; writes nothing
  */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -36,6 +44,20 @@ if (FINAL_FLAG === undefined) {
 }
 const FINAL = FINAL_FLAG === 'true';
 const MIN = 20;
+/*
+ * The wording the theme writes into saved pages itself, not as a default: the built-in pages' descriptions (inc/pages.php,
+ * inc/expo-pages.php) and the block patterns (patterns/*.php), read as text. An old string found there is skipped (counted
+ * as not unique): replacing it would also rewrite that wording, which isn't a default (the For partners page's intro
+ * "Meet Illinois designers in Chicago: …" holds the old Expo heading "Meet Illinois designers").
+ */
+const THEME_FILES = ['careers-industry/inc/pages.php', 'careers-industry/inc/expo-pages.php']
+  .concat(fs.readdirSync(path.join(ROOT, 'careers-industry/patterns')).filter((f) => f.endsWith('.php')).sort().map((f) => 'careers-industry/patterns/' + f));
+const THEME_TEXT = THEME_FILES.map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+/** Whether the theme writes this string into saved pages itself (THEME_TEXT), as typed or with its entities written out. */
+const inTheme = (s) => {
+  const plain = s.replace(/&amp;/g, '&').replace(/&#0?39;|&#x27;/g, "'").replace(/&quot;/g, '"');
+  return THEME_TEXT.includes(s) || THEME_TEXT.includes(plain);
+};
 /*
  * Guide steps without a k (the Resume guide's) are paired old to new by their name (n), or by place when the two lists are
  * as long. When a step was renamed in a list whose length changed, or removed, say here what became of it, by old name:
@@ -96,30 +118,92 @@ const count = (texts, s) => texts.reduce((n, t) => n + t.split(s).length - 1, 0)
 /** The same value, with every object's keys in order, so the file is the same however the defaults were read. */
 const sorted = (v) => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
 
+/** Wording without italic tags (<i>, <em>, with any attributes): their text stays, as ci_text_unitalic() in inc/site-text.php. */
+const unitalic = (s) => s.replace(/<\/?(?:i|em)(?:\s[^>]*)?>/gi, '');
+/*
+ * Wording with a line break as a converted page saves a field that takes plain text (ci_text_plain() in inc/site-text.php,
+ * through ci_clean_t()): each <br>, with the spaces and tabs around it, becomes one space, and every other tag is removed
+ * with its text kept (<i>, <em>, <b> alike). "The path,<br><i>year by year.</i>" is saved as "The path, year by year.".
+ * Entities stay as they are: ci_copy_html() replaces a string without tags as typed and escaped.
+ */
+const flatten = (s) => s.replace(/[ \t]*<br\s*\/?>[ \t]*/gi, ' ').replace(/<[^>]*>/g, '');
+const byOld = (x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0);
+/*
+ * Whether an old string occurs once in the old defaults (texts), or passes the duplicate rule: every occurrence of it is a
+ * whole changed string (all: every changed [ old, new ] pair of every key) and all those pairs have the same new string.
+ */
+const unique = (texts, all, a) => {
+  const n = count(texts, a);
+  if (n === 1) return true;
+  const same = all.filter(([o]) => o === a);
+  return same.length === n && same.every(([, b]) => b === same[0][1]);
+};
+/*
+ * The map's fields, and the counts --report prints. A changed pair is skipped, for the first reason that applies, when its
+ * old string is under 20 characters, isn't unique (above) or is wording the theme writes into pages itself (inTheme), is
+ * held in its new string (ci_copy_pairs() would add to it on every run), or is still somewhere in the new defaults. A pair
+ * whose old string holds <i> or <em> also gives an italic-free pair, [ unitalic(old), unitalic(new) ], for a page
+ * converted while headings drew without italics: when unitalic(old) is 20 characters or more, differs from old and from
+ * unitalic(new), is unique in the unitalic old defaults and occurs nowhere in the new defaults. A pair whose old string
+ * holds <br> also gives a flattened pair, [ flatten(old), flatten(new) ], under the same rules among the flattened old
+ * defaults. An italic-free or flattened string the theme writes itself (inTheme) is skipped and counted as not unique.
+ */
 function build() {
   const before = defaults(BEFORE), now = defaults(NOW);
   const oldTexts = [...before.values()].flatMap((d) => strings(d)), newTexts = [...now.values()].flatMap((d) => strings(d));
+  const plainOld = oldTexts.map(unitalic), flatOld = oldTexts.map(flatten);
+  const keys = [...before.keys()].sort().filter((k) => now.has(k) && JSON.stringify(sorted(before.get(k))) !== JSON.stringify(sorted(now.get(k))));
+  const pairsOf = new Map(keys.map((k) => [k, changed(before.get(k), now.get(k))]));
+  const all = [...pairsOf.values()].flat();
+  const allPlain = all.map(([a, b]) => [unitalic(a), unitalic(b)]), allFlat = all.map(([a, b]) => [flatten(a), flatten(b)]);
+  const report = { keys: keys.length, text: 0, italic: 0, flat: 0, short: 0, notUnique: 0, adds: 0, inNew: 0 };
   const fields = {};
-  for (const k of [...before.keys()].sort()) {
-    if (!now.has(k)) continue;
-    const o = before.get(k), n = now.get(k);
-    if (JSON.stringify(sorted(o)) === JSON.stringify(sorted(n))) continue;
-    const text = changed(o, n).filter(([a]) => a.length >= MIN && count(oldTexts, a) === 1 && count(newTexts, a) === 0)
-      .sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+  for (const k of keys) {
+    const o = before.get(k), n = now.get(k), text = [];
+    for (const [a, b] of pairsOf.get(k)) {
+      if (a.length < MIN) report.short++;
+      else if (!unique(oldTexts, all, a) || inTheme(a)) report.notUnique++;
+      else if (b.includes(a)) report.adds++;
+      else if (count(newTexts, a) > 0) report.inNew++;
+      else { text.push([a, b]); report.text++; }
+      const pa = unitalic(a), pb = unitalic(b);
+      if (pa !== a && pa.length >= MIN && pa !== pb && !pb.includes(pa) && unique(plainOld, allPlain, pa) && count(newTexts, pa) === 0) {
+        if (inTheme(pa)) report.notUnique++; else { text.push([pa, pb]); report.italic++; }
+      }
+      const fa = flatten(a), fb = flatten(b);
+      if (/<br\s*\/?>/i.test(a) && fa.length >= MIN && fa !== fb && !fb.includes(fa) && unique(flatOld, allFlat, fa) && count(newTexts, fa) === 0) {
+        if (inTheme(fa)) report.notUnique++; else { text.push([fa, fb]); report.flat++; }
+      }
+    }
+    text.sort(byOld);
+    const once = text.filter((p, i) => !i || byOld(p, text[i - 1]) !== 0); // a field holding the same pair twice lists it once
     const steps = pairSteps(k, o, n);
-    fields[k] = Object.assign({ old: o, new: n }, steps ? { steps } : {}, text.length ? { text } : {});
+    fields[k] = Object.assign({ old: o, new: n }, steps ? { steps } : {}, once.length ? { text: once } : {});
   }
-  return JSON.stringify({ version: VERSION, final: FINAL, fields: sorted(fields) }, null, 2) + '\n';
+  // the group labels converted pages wrote first in an eyebrow ("Partners — For employers"): the old "› Group" defaults
+  const eyebrows = [...new Set([...before].filter(([k, d]) => / › Group$/.test(k) && typeof d === 'string' && d.trim()).map(([, d]) => d))].sort();
+  return { json: JSON.stringify({ version: VERSION, final: FINAL, eyebrows, fields: sorted(fields) }, null, 2) + '\n', report };
 }
 
-let out;
-try { out = build(); } catch (e) { console.error(e.message); process.exit(1); }
+let out, report;
+try { ({ json: out, report } = build()); } catch (e) { console.error(e.message); process.exit(1); }
 const php = (PHP_SRC.match(/^const CI_COPY_VERSION = '([^']*)';/m) || [])[1];
 if (php !== VERSION) {
   console.error('CI_COPY_VERSION in careers-industry/inc/copy-migration.php is ' + JSON.stringify(php) + ', not the map\'s version ' + JSON.stringify(VERSION) + ': make them the same');
   process.exit(1);
 }
-if (process.argv.includes('--check')) {
+if (process.argv.includes('--report')) {
+  console.log([
+    'changed defaults: ' + report.keys,
+    'text pairs: ' + report.text,
+    'italic-free pairs: ' + report.italic,
+    'flattened pairs: ' + report.flat,
+    'skipped, under 20 characters: ' + report.short,
+    'skipped, not unique in the old defaults: ' + report.notUnique,
+    'skipped, the new text only adds to the old: ' + report.adds,
+    'skipped, the old text is still in the new defaults: ' + report.inNew,
+  ].join('\n'));
+} else if (process.argv.includes('--check')) {
   const have = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
   if (have !== out) {
     console.error('careers-industry/inc/copy-migration.json is out of date: run node tools/copy-migration.js (npm run copy-map)');

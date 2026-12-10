@@ -388,6 +388,7 @@ Writes a whole page as blocks: each section with a generator becomes ordinary bl
 - Runs when:
   - hook `wp`: the Preview: an anonymous function in `convert-admin.php`, priority 1
   - test `tests/e2e/specs/15-convert.spec.js`: through the test-only route `GET /ci-e2e/v1/convert/<view>` in `tests/e2e/mu-plugins/ci-e2e.php`
+  - test `tests/e2e/specs/40-copy-migration.spec.js`: through the test-only route `POST /ci-e2e/v1/copy-migrate/proof` in `tests/e2e/mu-plugins/ci-e2e.php`, for a copy of a page given the view's page ID
 - Calls:
   - `careers-industry/inc/convert.php#ci_conv_wording`
   - `careers-industry/inc/menus.php#ci_view_for_page`
@@ -448,7 +449,7 @@ Gives the list of every generator, keyed by section name, built once per request
 - Id: `careers-industry/inc/convert.php#ci_conv_head`
 - Page: `/codebase/careers-industry/inc/convert/#fn-ci_conv_head` (`docs/site/src/content/docs/codebase/careers-industry/inc/convert.mdx`)
 
-Writes a page's heading: the breadcrumbs, an eyebrow like "02 — For students", the page's title, its intro, a second intro paragraph when there is one, and any blocks the page adds under them, such as Community's button.
+Writes a page's heading: the breadcrumbs, an eyebrow like "02 · For students", the page's title, its intro, a second intro paragraph when there is one, and any blocks the page adds under them, such as Community's button.
 
 - Calls:
   - `careers-industry/inc/convert.php#ci_b_group`

@@ -171,7 +171,7 @@ Read [The job feed and accounts](/codebase/careers-industry/assets/js/site/jobs-
 **Related.** Called by [`renderJobs`](#fn-window-CI_SITE-renderJobs).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderJobs" hash="f713518ff6">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderJobs" hash="edc8e42191">
 <Summary>Draws the job board: the status line, the count, this page of roles that pass the filters, and the pager.</Summary>
 
 **When it runs.** From [`onFeed`](#fn-window-CI_SITE-onFeed) when the feed arrives, from [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), and again when a filter chip, a page button or the page size changes, when "Saved only" is ticked, when a role is saved or unsaved with "Saved only" on, and 150 milliseconds after typing in the search box stops.
@@ -194,7 +194,7 @@ Read [The job feed and accounts](/codebase/careers-industry/assets/js/site/jobs-
   <Step lines="13">For each role on this page:</Step>
   <Step lines="14">Whether it is saved.</Step>
   <Step lines="15">The term and pay, joined with `·`.</Step>
-  <Step lines="16">Its first line: the program [`tag`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-tag), the type, NEW when posted this week, and the date it was posted. `--i` staggers each row's fade-in.</Step>
+  <Step lines="16">Its first line: the program [`tag`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-tag), the type, a "New" badge when posted this week, and the date it was posted. `--i` staggers each row's fade-in.</Step>
   <Step lines="17">The title is a button that opens the details drawer (`data-action="job"`).</Step>
   <Step lines="18">The term and pay, and the note.</Step>
   <Step lines="19">The company and place, and the deadline ([`dlText`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-dlText)), orange when [`urgent`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-urgent).</Step>
@@ -307,7 +307,7 @@ Read [The job feed and accounts](/codebase/careers-industry/assets/js/site/jobs-
 **Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`TD`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TD), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc), [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T), [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$) and [`moveInd`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-moveInd).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderEvents" hash="1dce189a84">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderEvents" hash="17e4c53be6">
 <Summary>Draws the Fairs & Events page's list of Events for the chosen audience, grouped by month, with past ones faded.</Summary>
 
 **When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), and when an audience chip is pressed (`data-action="ev-aud"`).

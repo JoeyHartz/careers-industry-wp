@@ -13371,6 +13371,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
 
+## `careers-industry/inc/copy-migration.php#ci_copy_eyebrow`
+
+- `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
+
+## `careers-industry/inc/copy-migration.php#ci_copy_eyebrow_labels`
+
+- `careers-industry/inc/copy-migration.php#ci_copy_migrate_run`
+
 ## `careers-industry/inc/copy-migration.php#ci_copy_html`
 
 - `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
@@ -14420,6 +14428,19 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `tests/e2e/specs/39-pathway-pages.spec.js#firstIndustry`
 - `tests/e2e/specs/39-pathway-pages.spec.js#row`
 
+## `tests/e2e/specs/40-copy-migration.spec.js#json`
+
+- `tests/e2e/specs/40-copy-migration.spec.js#oldStrings`
+
+## `tests/e2e/specs/40-copy-migration.spec.js#norm`
+
+- `tests/e2e/specs/40-copy-migration.spec.js#oldStrings`
+
+## `tests/e2e/specs/40-copy-migration.spec.js#strings`
+
+- `tests/e2e/specs/40-copy-migration.spec.js#norm`
+- `tests/e2e/specs/40-copy-migration.spec.js#oldStrings`
+
 ## `tests/e2e/specs/42-contacts.spec.js#formNonce`
 
 - `tests/e2e/specs/42-contacts.spec.js#postAction`
@@ -14486,6 +14507,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `tools/copy-migration.js#byHeadline`
 
+## `tools/copy-migration.js#byOld`
+
+- `tools/copy-migration.js#build`
+
 ## `tools/copy-migration.js#changed`
 
 - `tools/copy-migration.js#build`
@@ -14493,8 +14518,17 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tools/copy-migration.js#count`
 
 - `tools/copy-migration.js#build`
+- `tools/copy-migration.js#unique`
 
 ## `tools/copy-migration.js#defaults`
+
+- `tools/copy-migration.js#build`
+
+## `tools/copy-migration.js#flatten`
+
+- `tools/copy-migration.js#build`
+
+## `tools/copy-migration.js#inTheme`
 
 - `tools/copy-migration.js#build`
 
@@ -14511,6 +14545,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `tools/copy-migration.js#build`
 
 ## `tools/copy-migration.js#strings`
+
+- `tools/copy-migration.js#build`
+
+## `tools/copy-migration.js#unique`
+
+- `tools/copy-migration.js#build`
+
+## `tools/copy-migration.js#unitalic`
 
 - `tools/copy-migration.js#build`
 

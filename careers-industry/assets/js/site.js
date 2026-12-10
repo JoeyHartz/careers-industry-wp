@@ -167,7 +167,7 @@ window.CI_SITE = function (CI_IN) {
   ]).map(function (r, i) {
     var dt = new Date(r[0] + 'T12:00:00');
     return { id: i, dt: dt, time: r[1], t: r[2], loc: r[3], aud: r[4], desc: r[5], kind: r[6] || '', url: r[7] || '', type: r[8] || '', ekey: r[9] || '', ts: r[10] || 0, signup: !!r[11], rev: r[12] || '', dates: r[13] || [], more: r[14] || 0,
-      mon: dt.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(), day: dt.getDate(),
+      mon: dt.toLocaleDateString('en-US', { month: 'short' }), day: dt.getDate(),
       monthLong: dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
       dow: dt.toLocaleDateString('en-US', { weekday: 'long' }) };
   });
@@ -336,7 +336,7 @@ window.CI_SITE = function (CI_IN) {
     if (/^\d+$/.test(num)) { PAGE_NUM = num; SEC_N = 0; }
     if (CI.page) { if (CI.page.title) title = CI.page.title; if (CI.page.lede && !BLOCKS) lede = CI.page.lede; }
     return '<section class="wrap phead"><div class="crumbs"><a href="#home">Home</a><span aria-hidden="true">/</span><span>' + esc(title) + '</span></div>' +
-      '<p class="eyebrow">' + num + ' — ' + esc(aud) + '</p><h1><span class="ovf"><span>' + esc(title) + '</span></span></h1><p class="lede">' + esc(lede) + '</p>' + (lede2 ? '<p class="lede">' + esc(lede2) + '</p>' : '') + (after || '') + '</section>';
+      '<p class="eyebrow">' + num + ' · ' + esc(aud) + '</p><h1><span class="ovf"><span>' + esc(title) + '</span></span></h1><p class="lede">' + esc(lede) + '</p>' + (lede2 ? '<p class="lede">' + esc(lede2) + '</p>' : '') + (after || '') + '</section>';
   }
   // a section set to leave out its heading (it sits under heading blocks on a page built from blocks) draws only its body
   var BODY_ONLY = false;
@@ -408,7 +408,7 @@ window.CI_SITE = function (CI_IN) {
   function blockSteps(id) { var b = BLOCKS && BLOCKS.filter(function (x) { return x.s === id; })[0]; return b && Array.isArray(b.steps) && b.steps.length ? b.steps : null; }
   SECTION('any.text', 'Text section', function () {
     var bl = T('Text section|Button label', ''), bh = TR('Text section|Button link', '');
-    return split(T('Text section|Eyebrow', 'Section'), T('Text section|Heading', 'A new <i>section</i>'),
+    return split(T('Text section|Eyebrow', 'Section'), T('Text section|Heading', 'A new section'),
       '<div class="lead-p">' + T('Text section|Text', '<p>Write the section’s text here.</p>') + '</div>' +
       (bl ? '<a class="btn solid magnetic" href="' + attr(safeUrl(bh) || '#contact') + '">' + bl + ' ' + ARR + '</a>' : ''));
   }, { multiple: true, extra: true });
@@ -548,7 +548,7 @@ window.CI_SITE = function (CI_IN) {
     list.innerHTML = rows.length ? rows.slice(start, end).map(function (j, i) {
       var saved = S.saved.indexOf(j.key) > -1;
       var extra = [j.term, j.pay].filter(Boolean).join(' · ');
-      return '<article class="job" style="--i:' + i + '"><div class="meta">' + tag(j.disc) + '<b>' + esc(j.type) + '</b>' + (j.isNew ? '<span class="newb">NEW</span>' : '') + (j.found ? '<span class="muted">Posted here ' + fmtD(j.found) + '</span>' : '') + '</div>' +
+      return '<article class="job" style="--i:' + i + '"><div class="meta">' + tag(j.disc) + '<b>' + esc(j.type) + '</b>' + (j.isNew ? '<span class="newb">New</span>' : '') + (j.found ? '<span class="muted">Posted here ' + fmtD(j.found) + '</span>' : '') + '</div>' +
         '<h3><button type="button" data-action="job" data-id="' + j.id + '">' + esc(j.title) + '</button></h3>' +
         (extra ? '<span class="jterm">' + esc(extra) + '</span>' : '') + (j.note ? '<p class="jnote">' + esc(j.note) + '</p>' : '') +
         '<div class="jfoot"><span>' + esc([j.company, j.location].filter(Boolean).join(' · ')) + '</span><span class="acts"><b class="small" style="color:' + (urgent(j) ? 'var(--orange-ink)' : 'var(--slate)') + '">' + dlText(j) + '</b>' +
@@ -602,9 +602,9 @@ window.CI_SITE = function (CI_IN) {
     var rows = EVENTS.filter(function (e) { return S.evAud === 'All' || (S.evAud === 'Students' ? e.aud.indexOf('S') > -1 : e.aud.indexOf('P') > -1); });
     var last = '', html = '';
     rows.forEach(function (e, i) {
-      if (e.monthLong !== last) { html += '<div class="month">' + esc(e.monthLong.toUpperCase()) + '</div>'; last = e.monthLong; }
+      if (e.monthLong !== last) { html += '<div class="month">' + esc(e.monthLong) + '</div>'; last = e.monthLong; }
       var on = S.remind.indexOf(e.id) > -1, past = e.dt < today;
-      html += '<article class="ev" style="--i:' + i + (past ? ';opacity:.5' : '') + '"><span class="day' + (e.aud !== 'S' ? ' p' : '') + '">' + e.day + '</span><div><span class="eyebrow">' + esc(e.dow.toUpperCase()) + ' · ' + esc(e.time.toUpperCase()) + '</span><h3>' + esc(e.t) + '</h3>' + evDates(e) + '<span>' + esc(e.loc) + ' · ' + AUDL[e.aud] + '</span><p class="muted" style="margin:6px 0 0">' + esc(e.desc) + '</p></div>' +
+      html += '<article class="ev" style="--i:' + i + (past ? ';opacity:.5' : '') + '"><span class="day' + (e.aud !== 'S' ? ' p' : '') + '">' + e.day + '</span><div><span class="eyebrow">' + esc(e.dow) + ' · ' + esc(e.time) + '</span><h3>' + esc(e.t) + '</h3>' + evDates(e) + '<span>' + esc(e.loc) + ' · ' + AUDL[e.aud] + '</span><p class="muted" style="margin:6px 0 0">' + esc(e.desc) + '</p></div>' +
         (past ? '<span class="small muted">' + T('Event pages|Shared › Past label', 'Past') + '</span>' : evLink(e, 'remind')) + '</article>';
     });
     box.innerHTML = html || '<p class="empty">' + T('Fairs & events|The season › No events', 'No events for this audience yet. New ones are added through the year.') + '</p>';
@@ -777,7 +777,7 @@ window.CI_SITE = function (CI_IN) {
     if (!list.length) return '<p class="empty" style="margin:0">' + T('Event pages|Shared › No more dates', 'More dates to be announced') + ' <span class="muted">[TBA]</span>.</p>';
     return list.map(function (e, i) {
       var on = S.remind.indexOf(e.id) > -1, past = e.dt < today;
-      return '<article class="ev' + (past ? ' past' : '') + '" style="--i:' + i + '"><span class="day' + (e.aud !== 'S' ? ' p' : '') + '">' + e.day + '</span><div><span class="eyebrow">' + esc(e.mon) + ' · ' + esc(e.dow.toUpperCase()) + ' · ' + esc(e.time.toUpperCase()) + '</span><h3>' + esc(e.t) + '</h3>' + evDates(e) + '<span>' + esc(e.loc) + ' · ' + AUDL[e.aud] + '</span><p class="muted" style="margin:6px 0 0">' + esc(e.desc) + '</p></div>' +
+      return '<article class="ev' + (past ? ' past' : '') + '" style="--i:' + i + '"><span class="day' + (e.aud !== 'S' ? ' p' : '') + '">' + e.day + '</span><div><span class="eyebrow">' + esc(e.mon) + ' · ' + esc(e.dow) + ' · ' + esc(e.time) + '</span><h3>' + esc(e.t) + '</h3>' + evDates(e) + '<span>' + esc(e.loc) + ' · ' + AUDL[e.aud] + '</span><p class="muted" style="margin:6px 0 0">' + esc(e.desc) + '</p></div>' +
         (past ? '<span class="small muted">' + T('Event pages|Shared › Past label', 'Past') + '</span>' : evLink(e, 'remind')) + '</article>';
     }).join('');
   }
@@ -1032,7 +1032,7 @@ window.CI_SITE = function (CI_IN) {
     var n = $('#pnum'), w = $('#pwhen');
     if (n) { n.textContent = String(i + 1).padStart(2, '0'); n.classList.remove('flip'); void n.offsetWidth; n.classList.add('flip'); }
     var chEl = $$('.chapter')[i];
-    if (w) w.textContent = String((chEl && chEl.getAttribute('data-when')) || (PATH[i] || [''])[0]).toUpperCase();
+    if (w) w.textContent = String((chEl && chEl.getAttribute('data-when')) || (PATH[i] || [''])[0]);
     $$('.chapter').forEach(function (c) { c.classList.toggle('dim', +c.dataset.i !== i); });
     $$('.ticks button').forEach(function (b) { if (+b.dataset.i === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
   }
@@ -1261,7 +1261,7 @@ window.CI_SITE = function (CI_IN) {
       var when = chs.map(function (g) { var e = $('.is-style-eyebrow', g); return e ? e.textContent.replace(/^\s*\d+\s*·\s*/, '').trim() : ''; });
       cols.classList.add('path'); c[0].classList.add('path-aside'); c[1].classList.add('path-list'); c[1].id = 'path-list';
       chs.forEach(function (g, i) { g.classList.add('chapter'); g.setAttribute('data-i', i); g.setAttribute('data-when', when[i]); var e = $('.is-style-eyebrow', g); if (e) e.classList.add('when'); });
-      c[0].insertAdjacentHTML('beforeend', '<div class="meter"><span class="pnum" id="pnum" aria-hidden="true">01</span><span class="pwhen" id="pwhen" aria-hidden="true">' + esc((when[0] || '').toUpperCase()) + '</span><div class="rail" aria-hidden="true"><span id="rail"></span></div><nav class="ticks" aria-label="Jump to a step">' +
+      c[0].insertAdjacentHTML('beforeend', '<div class="meter"><span class="pnum" id="pnum" aria-hidden="true">01</span><span class="pwhen" id="pwhen" aria-hidden="true">' + esc(when[0] || '') + '</span><div class="rail" aria-hidden="true"><span id="rail"></span></div><nav class="ticks" aria-label="Jump to a step">' +
         when.map(function (w, i) { return '<button type="button" data-action="path-go" data-i="' + i + '" aria-label="' + esc(w) + '">' + esc(w.split(/\s+/)[0]) + '</button>'; }).join('') + '</nav></div>');
     });
     // stack on scroll: the cards stick and stack, smallest first; "commitment N of 5" draws its bar
@@ -1589,9 +1589,9 @@ window.CI_SITE = function (CI_IN) {
   function openDrawer(id, from) {
     var j = JOBS[id]; if (!j) return; lastFocus = from;
     var saved = S.saved.indexOf(j.key) > -1, intern = j.type === 'Internship' || j.type === 'Co-op';
-    var rows = [['PROGRAM', j.program], ['TYPE', j.type], ['WHERE', [j.location, j.region].filter(Boolean).join(' · ')], ['TERM', j.term], ['PAY', j.pay], ['BENEFITS', j.benefits], ['APPLY BY', j.applyBy ? fmtD(j.applyBy) + (j.daysLeft != null ? ' (' + (j.daysLeft === 0 ? 'today' : j.daysLeft + ' days left') + ')' : '') : 'Rolling'], ['POSTED HERE', j.found ? fmtD(j.found) : '']].filter(function (r) { return r[1]; });
+    var rows = [['Program', j.program], ['Type', j.type], ['Where', [j.location, j.region].filter(Boolean).join(' · ')], ['Term', j.term], ['Pay', j.pay], ['Benefits', j.benefits], ['Apply by', j.applyBy ? fmtD(j.applyBy) + (j.daysLeft != null ? ' (' + (j.daysLeft === 0 ? 'today' : j.daysLeft + ' days left') + ')' : '') : 'Rolling'], ['Posted here', j.found ? fmtD(j.found) : '']].filter(function (r) { return r[1]; });
     $('#drawer-panel').innerHTML = '<button class="x" type="button" data-action="close-drawer" aria-label="Close">×</button>' +
-      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + tag(j.disc) + (j.isNew ? '<span class="newb">NEW</span>' : '') + '<span class="small muted">' + (FEED_STATE === 'live' ? 'From the live job feed' : 'Sample listing') + '</span></div>' +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + tag(j.disc) + (j.isNew ? '<span class="newb">New</span>' : '') + '<span class="small muted">' + (FEED_STATE === 'live' ? 'From the live job feed' : 'Sample listing') + '</span></div>' +
       '<h2 id="dr-title">' + esc(j.title) + '</h2><p style="margin:0;font-size:19px">' + esc([j.company, j.location].filter(Boolean).join(' · ')) + '</p>' +
       '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' +
       (j.note ? '<p style="margin:0;padding:14px;background:var(--tint);color:var(--on-bright)"><b>Note:</b> ' + esc(j.note) + '</p>' : '') +
@@ -1615,7 +1615,7 @@ window.CI_SITE = function (CI_IN) {
     var has = function (s) { return !q || q.split(/\s+/).every(function (w) { return s.toLowerCase().indexOf(w) > -1; }); };
     palItems = [];
     var groups = [
-      ['Do something', matchIntents(q).slice(0, q ? 6 : 5).map(function (it) { return { t: it[0], k: it[2].toUpperCase(), go: function () { go(it[1], it[3] || ''); } }; })],
+      ['Do something', matchIntents(q).slice(0, q ? 6 : 5).map(function (it) { return { t: it[0], k: it[2], go: function () { go(it[1], it[3] || ''); } }; })],
       ['Pages', pages.filter(function (p) { return has(p[0]); }).slice(0, q ? 5 : 0).map(function (p) { return { t: p[0], k: 'PAGE', go: function () { if (p[1]) go(p[1]); else location.href = p[2]; } }; })],
       ['Open roles', q ? JOBS.filter(function (j) { return has(j.title + ' ' + j.company + ' ' + j.location); }).slice(0, 4).map(function (j) { return { t: j.title + ' · ' + j.company, k: TAGL[j.disc], go: function () { if (current === 'jobs' || $('#job-list')) openDrawer(j.id); else location.href = routeUrl('jobs') + '?q=' + encodeURIComponent(j.title); } }; }) : []],
       ['Events', q && (CI.events || CI.demo) ? EVENTS.filter(function (e) { return has(e.t + ' ' + e.loc); }).slice(0, 3).map(function (e) { return { t: e.t, k: e.mon + ' ' + e.day, go: function () { go('events'); } }; }) : []] // only a page whose data lists the Events (or the preview) searches them, never the samples
@@ -1623,7 +1623,7 @@ window.CI_SITE = function (CI_IN) {
     var html = '';
     groups.forEach(function (g) {
       if (!g[1].length) return;
-      html += '<li class="grp" role="presentation">' + g[0].toUpperCase() + '</li>';
+      html += '<li class="grp" role="presentation">' + g[0] + '</li>';
       g[1].forEach(function (it) { var i = palItems.length; palItems.push(it); html += '<li role="presentation"><button type="button" role="option" tabindex="-1" id="pal-o-' + i + '" data-pi="' + i + '"><span>' + esc(it.t) + '</span><span class="kind">' + esc(it.k) + '</span></button></li>'; });
     });
     $('#pal-list').innerHTML = html || '<li class="grp" style="color:var(--slate)">No results. Try “credit”, “fair” or a company name.</li>';

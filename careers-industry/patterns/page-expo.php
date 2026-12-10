@@ -11,7 +11,7 @@
 ?>
 <!-- wp:group {"align":"wide"} -->
 <div class="wp-block-group alignwide"><!-- wp:ci/breadcrumbs /--><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
-<p class="is-style-eyebrow">Events — Illinois Design Expo</p>
+<p class="is-style-eyebrow">Events · Illinois Design Expo</p>
 <!-- /wp:paragraph --><!-- wp:post-title {"level":1} /--><!-- wp:paragraph {"className":"is-style-lede"} -->
 <p class="is-style-lede">A one-day employer fair and networking event in Chicago for Industrial Design and Graphic Design students, with portfolio reviews during the day and a reception in the evening.</p>
 <!-- /wp:paragraph --></div>

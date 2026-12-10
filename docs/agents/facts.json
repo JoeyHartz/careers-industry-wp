@@ -69390,7 +69390,7 @@
    "file": "careers-industry/assets/js/editor.js",
    "name": "isNumbered",
    "page": "/codebase/careers-industry/assets/js/editor/setup/#fn-isNumbered",
-   "pageHash": "64fd22fa1a",
+   "pageHash": "bcc8c61869",
    "summary": "Says whether a section shows a number in its small heading (its eyebrow), like \"2.1\", so the editor can number the page's sections the way the site does.",
    "hasFacts": true,
    "calls": [
@@ -69414,7 +69414,7 @@
     }
    ],
    "assumes": [
-    "Draws the section once with number 1 and looks for an eyebrow numbered `N.1` or `01 — `; a section that fails to draw counts as not numbered."
+    "Draws the section once with number 1 and looks for an eyebrow numbered `N.1` or `01 · `; a section that fails to draw counts as not numbered."
    ],
    "calledBy": [
     "careers-industry/assets/js/editor.js#useEditorInfo"
@@ -77909,7 +77909,7 @@
    "file": "careers-industry/assets/js/sections/event-pages.js",
    "name": "revRows",
    "page": "/codebase/careers-industry/assets/js/sections/event-pages/#fn-revRows",
-   "pageHash": "d9e44fe9d9",
+   "pageHash": "fbc8c053ab",
    "summary": "Writes the Portfolio Reviews page's rows for Review Events: each date, time, title, place and description, with a button to the Review Event's own page.",
    "hasFacts": true,
    "triggers": [
@@ -77949,7 +77949,7 @@
     }
    ],
    "assumes": [
-    "Each row has `date` as `Y-m-d`, and `time`, `t`, `loc`, `desc` and `rev` as strings: `r.time.toUpperCase()` throws on a row without `time`.",
+    "Each row has `date` as `Y-m-d`, and `time`, `t`, `loc`, `desc` and `rev` as strings: a row without `time` is drawn with an empty time.",
     "The date is read at noon in the visitor's own time zone, so the day shown is the row's `date` whatever the zone.",
     "Every row value goes through `esc` (the `rev` address too, with no `safeUrl` check); `revLabel()`'s answer is put in the `aria-label` with its tags stripped but not escaped, and in the link as it is."
    ]
@@ -84139,7 +84139,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "70496f0155",
+   "pageHash": "b65bcf0989",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -86613,7 +86613,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.evRows",
    "page": "/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-evRows",
-   "pageHash": "4ac5df9215",
+   "pageHash": "539979539a",
    "summary": "Draws a list of Events, each with its date, title, place, audience and buttons, or \"More dates to be announced\".",
    "hasFacts": true,
    "calls": [
@@ -87865,7 +87865,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.openDrawer",
    "page": "/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openDrawer",
-   "pageHash": "925dc7181c",
+   "pageHash": "3996183116",
    "summary": "Opens the job details drawer for a role: its details, a note, the internship credit note, and its buttons.",
    "hasFacts": true,
    "triggers": [
@@ -88012,7 +88012,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.pageHead",
    "page": "/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-pageHead",
-   "pageHash": "7dac817c90",
+   "pageHash": "0f1395378b",
    "summary": "Draws a page's heading area: the breadcrumb, the eyebrow with the page's number and audience, the big title, the lede, a second lede paragraph when there is one, and anything else the section adds under them, such as Community's button.",
    "hasFacts": true,
    "calls": [
@@ -88437,7 +88437,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderEvents",
    "page": "/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderEvents",
-   "pageHash": "1dce189a84",
+   "pageHash": "17e4c53be6",
    "summary": "Draws the Fairs & Events page's list of Events for the chosen audience, grouped by month, with past ones faded.",
    "hasFacts": true,
    "triggers": [
@@ -88588,7 +88588,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderJobs",
    "page": "/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs",
-   "pageHash": "f713518ff6",
+   "pageHash": "edc8e42191",
    "summary": "Draws the job board: the status line, the count, this page of roles that pass the filters, and the pager.",
    "hasFacts": true,
    "triggers": [
@@ -88670,7 +88670,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderPal",
    "page": "/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-renderPal",
-   "pageHash": "b6663755f6",
+   "pageHash": "a6ed1e53fa",
    "summary": "Draws Quick find's results for what's typed, in four groups: things to do, pages, roles and Events.",
    "hasFacts": true,
    "triggers": [
@@ -88740,7 +88740,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.renderPal.go",
    "page": "/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-renderPal-go",
-   "pageHash": "e34b85125e",
+   "pageHash": "68e96c45f9",
    "summary": "A \"Do something\" result: goes to its page, with its contact-form interest.",
    "hasFacts": true,
    "triggers": [
@@ -89390,7 +89390,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.setChapter",
    "page": "/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setChapter",
-   "pageHash": "20e178e425",
+   "pageHash": "da1ae3dfca",
    "summary": "Shows a year of the path as the current one: its number flips, its name shows, the other years dim, and its tick is marked.",
    "hasFacts": true,
    "calls": [
@@ -89457,7 +89457,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.setupMotion",
    "page": "/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion",
-   "pageHash": "4cf6e306f6",
+   "pageHash": "864fccf576",
    "summary": "Gives the blocks of a page built from blocks the site's motion: rising headlines, the year-by-year path, stacking cards, timelines, steps, a names strip, counting figures, shapes, drawn pictures, and buttons that lean.",
    "hasFacts": true,
    "calls": [
@@ -91485,7 +91485,7 @@
    "file": "careers-industry/inc/convert-drawn.php",
    "name": "ci_conv_drawn_generators",
    "page": "/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators",
-   "pageHash": "6ecaa81159",
+   "pageHash": "1667b4107b",
    "summary": "Builds the generators for the sections that were animated or drawn, each writing its section as still blocks.",
    "hasFacts": true,
    "calls": [
@@ -91651,7 +91651,7 @@
    "file": "careers-industry/inc/convert-features.php",
    "name": "ci_conv_feature_generators",
    "page": "/codebase/careers-industry/inc/convert-features/#fn-ci_conv_feature_generators",
-   "pageHash": "11cf1fdbe8",
+   "pageHash": "1e02d2b102",
    "summary": "Builds the generators for every section with a live part: the section's eyebrow, heading and intro as blocks, and the live part as a feature.",
    "hasFacts": true,
    "calls": [
@@ -92233,8 +92233,8 @@
    "file": "careers-industry/inc/convert.php",
    "name": "ci_conv_head",
    "page": "/codebase/careers-industry/inc/convert/#fn-ci_conv_head",
-   "pageHash": "046714e2a6",
-   "summary": "Writes a page's heading: the breadcrumbs, an eyebrow like \"02 — For students\", the page's title, its intro, a second intro paragraph when there is one, and any blocks the page adds under them, such as Community's button.",
+   "pageHash": "3ef4b768d9",
+   "summary": "Writes a page's heading: the breadcrumbs, an eyebrow like \"02 · For students\", the page's title, its intro, a second intro paragraph when there is one, and any blocks the page adds under them, such as Community's button.",
    "hasFacts": true,
    "calls": [
     "careers-industry/inc/convert.php#ci_b_group",
@@ -92310,6 +92310,11 @@
      "kind": "test",
      "name": "tests/e2e/specs/15-convert.spec.js",
      "note": "through the test-only route `GET /ci-e2e/v1/convert/<view>` in `tests/e2e/mu-plugins/ci-e2e.php`"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/40-copy-migration.spec.js",
+     "note": "through the test-only route `POST /ci-e2e/v1/copy-migrate/proof` in `tests/e2e/mu-plugins/ci-e2e.php`, for a copy of a page given the view's page ID"
     }
    ],
    "calls": [
@@ -92456,6 +92461,43 @@
     "careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks"
    ]
   },
+  "careers-industry/inc/copy-migration.php#ci_copy_eyebrow": {
+   "file": "careers-industry/inc/copy-migration.php",
+   "name": "ci_copy_eyebrow",
+   "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_eyebrow",
+   "pageHash": "1d73ca4140",
+   "summary": "In an eyebrow paragraph, turns the em-dash after what a converter wrote first (a section number, \"Illinois Design Expo\", \"Events\" or a page's group label such as \"Partners\") into a middle dot (\"01 — For students\" becomes \"01 · For students\"), and counts each change.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE, apart from adding to `$n`, which it takes by reference.",
+    "Only a `<p>` whose `class` attribute holds `is-style-eyebrow`, and only an em-dash (typed, `&mdash;` or `&#8212;`) right after, at the start of its text, a number such as `01` or `2.3`, \"Illinois Design Expo\", \"Events\" or one of `$labels` (as given, decoded, or escaped with or without quotes).",
+    "When `preg_replace_callback` fails it hands back the HTML unchanged and counts nothing; the pattern has no `u` flag, so invalid UTF-8 doesn't make it fail."
+   ],
+   "calledBy": [
+    "careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks"
+   ]
+  },
+  "careers-industry/inc/copy-migration.php#ci_copy_eyebrow_labels": {
+   "file": "careers-industry/inc/copy-migration.php",
+   "name": "ci_copy_eyebrow_labels",
+   "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_eyebrow_labels",
+   "pageHash": "2e1ff324b3",
+   "summary": "The group labels a converted page may have written first in its eyebrow: the map's `eyebrows` and any \"› Group\" label saved in the `ci_site_text` option.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "option",
+     "name": "ci_site_text",
+     "note": "passed in by the caller as `$saved`, its values for keys ending in ` › Group`"
+    }
+   ],
+   "assumes": [
+    "PURE. Only the map's `eyebrows` and saved ` › Group` values are labels; nothing else becomes an anchor."
+   ],
+   "calledBy": [
+    "careers-industry/inc/copy-migration.php#ci_copy_migrate_run"
+   ]
+  },
   "careers-industry/inc/copy-migration.php#ci_copy_html": {
    "file": "careers-industry/inc/copy-migration.php",
    "name": "ci_copy_html",
@@ -92483,6 +92525,11 @@
      "kind": "hook",
      "name": "init",
      "note": "the file's anonymous function, at priority 40, only while `CI_COPY_FINAL` is true and `ci_copy_v` differs from `CI_COPY_VERSION`"
+    },
+    {
+     "kind": "rest",
+     "name": "POST /ci-e2e/v1/copy-migrate/proof",
+     "note": "the test site's proof route: the old defaults it saves on the proof pages, and the map it runs"
     }
    ],
    "reads": [
@@ -92500,8 +92547,8 @@
    "file": "careers-industry/inc/copy-migration.php",
    "name": "ci_copy_migrate_blocks",
    "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_migrate_blocks",
-   "pageHash": "a8a9ab531e",
-   "summary": "Moves a page's saved wording from the old defaults to the new: section fields equal to their old default are removed, guide steps go through `ci_copy_step`, and the HTML of other blocks gets the map's string replacements. It hands back the new content and the number of changes.",
+   "pageHash": "d9ce955701",
+   "summary": "Moves a page's saved wording from the old defaults to the new: section fields equal to their old default are removed, guide steps go through `ci_copy_step`, and the HTML of other blocks gets the map's string replacements and the eyebrow rule (`ci_copy_eyebrow`). It hands back the new content and the number of changes.",
    "hasFacts": true,
    "triggers": [
     {
@@ -92513,6 +92560,7 @@
    "calls": [
     "careers-industry/inc/copy-migration.php#ci_copy_pairs",
     "careers-industry/inc/copy-migration.php#ci_copy_html",
+    "careers-industry/inc/copy-migration.php#ci_copy_eyebrow",
     "careers-industry/inc/copy-migration.php#ci_copy_same",
     "careers-industry/inc/copy-migration.php#ci_copy_step",
     "careers-industry/inc/copy-migration.php#ci_copy_attrs"
@@ -92554,7 +92602,7 @@
    "file": "careers-industry/inc/copy-migration.php",
    "name": "ci_copy_migrate_run",
    "page": "/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_migrate_run",
-   "pageHash": "761e5e9b8f",
+   "pageHash": "8804b8df15",
    "summary": "Runs the migration with a map: over the `ci_site_text` option, and over every page, in any status. It saves each page that changed and writes one line for it in the activity log.",
    "hasFacts": true,
    "triggers": [
@@ -92567,10 +92615,16 @@
      "kind": "rest",
      "name": "POST /ci-e2e/v1/copy-migrate",
      "note": "the test site's route, with a test's map, whatever its `final`"
+    },
+    {
+     "kind": "rest",
+     "name": "POST /ci-e2e/v1/copy-migrate/proof",
+     "note": "the test site's proof route, with the real map, over every page (the proof pages among them)"
     }
    ],
    "calls": [
     "careers-industry/inc/copy-migration.php#ci_copy_migrate_option",
+    "careers-industry/inc/copy-migration.php#ci_copy_eyebrow_labels",
     "careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks",
     "careers-industry-core/inc/accounts/core.php#cic_log"
    ],
@@ -111381,6 +111435,92 @@
     "PURE."
    ]
   },
+  "tests/e2e/specs/40-copy-migration.spec.js#json": {
+   "file": "tests/e2e/specs/40-copy-migration.spec.js",
+   "name": "json",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/#fn-json",
+   "pageHash": "2e894cec7c",
+   "summary": "Reads a JSON file of the repository.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "file",
+     "name": "<path>",
+     "note": "a file of the repository, from `ROOT`"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/40-copy-migration.spec.js#oldStrings"
+   ]
+  },
+  "tests/e2e/specs/40-copy-migration.spec.js#norm": {
+   "file": "tests/e2e/specs/40-copy-migration.spec.js",
+   "name": "norm",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/#fn-norm",
+   "pageHash": "0ffc2ededf",
+   "summary": "Turns saved wording, a page's content or a page's text into the words a visitor reads, so the same words compare equal however they were saved.",
+   "hasFacts": true,
+   "calls": [
+    "tests/e2e/specs/40-copy-migration.spec.js#strings"
+   ],
+   "assumes": [
+    "PURE.",
+    "Block comments are WordPress's, with attributes that end right before `-->` or `/-->`."
+   ],
+   "calledBy": [
+    "tests/e2e/specs/40-copy-migration.spec.js#oldStrings"
+   ]
+  },
+  "tests/e2e/specs/40-copy-migration.spec.js#oldStrings": {
+   "file": "tests/e2e/specs/40-copy-migration.spec.js",
+   "name": "oldStrings",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/#fn-oldStrings",
+   "pageHash": "83c009e23e",
+   "summary": "Works out the old wording the proof looks for, from the defaults before the copy revision and today's, without the map.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/40-copy-migration.spec.js",
+     "note": "the test \"every page built from the old defaults shows no old wording after the migration; hand edits stay\", once at its start"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/40-copy-migration.spec.js#json",
+    "tests/e2e/specs/40-copy-migration.spec.js#strings",
+    "tests/e2e/specs/40-copy-migration.spec.js#norm"
+   ],
+   "reads": [
+    {
+     "kind": "file",
+     "name": "tools/data/site-text-before-copy-2026-12.json",
+     "note": "through `json`"
+    },
+    {
+     "kind": "file",
+     "name": "careers-industry/inc/site-text.json",
+     "note": "through `json`"
+    }
+   ],
+   "assumes": [
+    "Both files list fields as `{ k, d }`, each key once."
+   ]
+  },
+  "tests/e2e/specs/40-copy-migration.spec.js#strings": {
+   "file": "tests/e2e/specs/40-copy-migration.spec.js",
+   "name": "strings",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-copy-migrationspec/#fn-strings",
+   "pageHash": "ec561ee24e",
+   "summary": "Every string in a default: the default itself when it's a string, or every string in its lists and objects, at any depth.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE."
+   ],
+   "calledBy": [
+    "tests/e2e/specs/40-copy-migration.spec.js#norm",
+    "tests/e2e/specs/40-copy-migration.spec.js#oldStrings"
+   ]
+  },
   "tests/e2e/specs/40-job-pay.spec.js#feed": {
    "file": "tests/e2e/specs/40-job-pay.spec.js",
    "name": "feed",
@@ -113245,21 +113385,26 @@
    "file": "tools/copy-migration.js",
    "name": "build",
    "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-build",
-   "pageHash": "b41c5c0c08",
-   "summary": "Works out the map: for each key whose default changed, its old and new default, and the strings safe to replace in converted pages. Hands it back as the text of the file.",
+   "pageHash": "418744566c",
+   "summary": "Works out the map: for each key whose default changed, its old and new default, and the strings safe to replace in converted pages, with their italic-free and flattened pairs. Hands it back as the text of the file, with the counts `--report` prints.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "cli",
      "name": "node tools/copy-migration.js",
-     "note": "also `npm run copy-map`; with `--check` in the Checks and Release workflows"
+     "note": "also `npm run copy-map`; with `--check` in the Checks and Release workflows; with `--report` by a developer, to print the counts"
     }
    ],
    "calls": [
     "tools/copy-migration.js#defaults",
     "tools/copy-migration.js#strings",
+    "tools/copy-migration.js#unitalic",
+    "tools/copy-migration.js#flatten",
     "tools/copy-migration.js#changed",
+    "tools/copy-migration.js#unique",
+    "tools/copy-migration.js#inTheme",
     "tools/copy-migration.js#count",
+    "tools/copy-migration.js#byOld",
     "tools/copy-migration.js#pairSteps",
     "tools/copy-migration.js#sorted"
    ],
@@ -113268,13 +113413,22 @@
      "kind": "output",
      "name": "careers-industry/inc/copy-migration.json",
      "note": "the text the top-level code writes, or compares with `--check`"
+    },
+    {
+     "kind": "output",
+     "name": "the --report counts",
+     "note": "eight lines on stdout, printed by the top-level code with `--report`, which writes nothing"
     }
    ],
    "assumes": [
     "A key in only one of the two lists is left out: keys are never renamed.",
-    "A `text` pair's old string is 20 characters or more, appears once in all the old defaults and nowhere in the new ones.",
+    "A `text` pair's old string is 20 characters or more, is unique in the old defaults (once, or every occurrence a changed string moving to the same new one: `unique`) and isn't wording the theme writes into pages itself (`inTheme`), isn't held in its new string, and appears nowhere in the new defaults. A skipped pair is counted under the first of those reasons it fails.",
+    "A pair whose old string holds `<i>` or `<em>` also gives `[ unitalic(old), unitalic(new) ]` when unitalic(old) is 20 characters or more, differs from old and from unitalic(new), isn't held in unitalic(new), is unique in the unitalic old defaults and appears nowhere in the new defaults; one the theme writes itself (`inTheme`) is counted as not unique instead.",
+    "A pair whose old string holds `<br>` also gives `[ flatten(old), flatten(new) ]` (each `<br>` a space, other tags removed, as a converted page saves a plain field) under the same rules among the flattened old defaults.",
+    "A field's `text` is sorted by old string (then new), each pair once.",
     "A guide's list of steps without `k` gets `steps`, from `pairSteps`; when that throws, the tool prints the message and exits 1 without writing.",
-    "The map's `final` is read from `CI_COPY_FINAL` in `copy-migration.php` (false until Phase 6 of the copy revision); the site runs only a final map."
+    "The map's `final` is read from `CI_COPY_FINAL` in `copy-migration.php` (true since Phase 6 of the copy revision); the site runs only a final map.",
+    "The map's `eyebrows` is the sorted list of the old defaults (text, not blank) of every key ending in ` › Group`, each once."
    ]
   },
   "tools/copy-migration.js#byHeadline": {
@@ -113309,6 +113463,20 @@
     "tools/copy-migration.js#byHeadline"
    ]
   },
+  "tools/copy-migration.js#byOld": {
+   "file": "tools/copy-migration.js",
+   "name": "byOld",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-byOld",
+   "pageHash": "d180cdade8",
+   "summary": "Orders two `[ old, new ]` pairs: by the old string, then by the new one.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. Orders `[ old, new ]` pairs by old string, then by new, by code unit (not by locale)."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#build"
+   ]
+  },
   "tools/copy-migration.js#changed": {
    "file": "tools/copy-migration.js",
    "name": "changed",
@@ -113338,7 +113506,8 @@
     "PURE. Counts appearances that don't overlap."
    ],
    "calledBy": [
-    "tools/copy-migration.js#build"
+    "tools/copy-migration.js#build",
+    "tools/copy-migration.js#unique"
    ]
   },
   "tools/copy-migration.js#defaults": {
@@ -113360,6 +113529,41 @@
    ],
    "assumes": [
     "The file has a `fields` list of `{ k, d }`; anything else throws."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#build"
+   ]
+  },
+  "tools/copy-migration.js#flatten": {
+   "file": "tools/copy-migration.js",
+   "name": "flatten",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-flatten",
+   "pageHash": "e6e42fb7ae",
+   "summary": "Hands back a piece of text as a converted page saves a plain field: each line break a space, every other tag removed, its text kept.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. Each `<br>` with the spaces and tabs around it becomes one space, as `ci_text_plain()` does; every other tag is removed with its text kept; entities stay."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#build"
+   ]
+  },
+  "tools/copy-migration.js#inTheme": {
+   "file": "tools/copy-migration.js",
+   "name": "inTheme",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-inTheme",
+   "pageHash": "baf2003040",
+   "summary": "Says whether the theme writes a string into saved pages itself: whether it is in `THEME_TEXT`, the built-in pages' descriptions and the block patterns.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "file",
+     "name": "careers-industry/inc/pages.php",
+     "note": "with `inc/expo-pages.php` and `patterns/*.php`, read once into `THEME_TEXT` when the file loads"
+    }
+   ],
+   "assumes": [
+    "PURE over `THEME_TEXT`. A plain substring search over the whole PHP files, comments included."
    ],
    "calledBy": [
     "tools/copy-migration.js#build"
@@ -113428,6 +113632,37 @@
    "hasFacts": true,
    "assumes": [
     "PURE. An object's keys are left out: only its values are wording."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#build"
+   ]
+  },
+  "tools/copy-migration.js#unique": {
+   "file": "tools/copy-migration.js",
+   "name": "unique",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-unique",
+   "pageHash": "bc1d030aa5",
+   "summary": "Says whether an old string can only be one field's wording: it occurs once in the old defaults, or every time it occurs it is a whole changed string, and all of those move to the same new string.",
+   "hasFacts": true,
+   "calls": [
+    "tools/copy-migration.js#count"
+   ],
+   "assumes": [
+    "PURE. Counts with `count`, so an occurrence inside a longer string counts too: a string that also appears inside another default is never unique."
+   ],
+   "calledBy": [
+    "tools/copy-migration.js#build"
+   ]
+  },
+  "tools/copy-migration.js#unitalic": {
+   "file": "tools/copy-migration.js",
+   "name": "unitalic",
+   "page": "/codebase/checking-and-shipping/tools/copy-migration/#fn-unitalic",
+   "pageHash": "d53966065c",
+   "summary": "Hands back a piece of text without its italic tags (`<i>`, `<em>`); their text stays.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE. Removes `<i>`, `</i>`, `<em>`, `</em>`, with any attributes and in any case, as `ci_text_unitalic()` does; their text stays."
    ],
    "calledBy": [
     "tools/copy-migration.js#build"
@@ -115900,7 +116135,7 @@
   {
    "id": "event-pages-rev-label-not-escaped",
    "unit": "careers-industry/assets/js/sections/event-pages.js#revRows",
-   "hash": "d9e44fe9d9",
+   "hash": "fbc8c053ab",
    "kind": "security",
    "status": "fixed",
    "summary": "The button's `aria-label` takes `A.revLabel()` with its tags stripped but not escaped, so a label staff change to hold a `\"` ends the attribute early and the rest of the label becomes attributes of the link (for example `x\" onfocus=\"…`).",
@@ -115910,7 +116145,7 @@
   {
    "id": "event-pages-rev-rows-empty-branch-unused",
    "unit": "careers-industry/assets/js/sections/event-pages.js#revRows",
-   "hash": "d9e44fe9d9",
+   "hash": "fbc8c053ab",
    "kind": "dead-code",
    "status": "open",
    "summary": "The empty-list branch (`if (!list.length) return evRows([])`) never runs, because its only caller, the `reviews.dates` section, calls `revRows` only when `revs.length` is non-zero.",
@@ -118930,7 +119165,7 @@
   {
    "id": "site-css-unused-selectors",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderJobs",
-   "hash": "f713518ff6",
+   "hash": "edc8e42191",
    "kind": "dead-code",
    "status": "open",
    "summary": "`site.css` keeps rules for classes that no theme or plugin file prints: `.badge`, `.job.closed`, `.note-box`, `.ptabs`, `.guide` (`.gl`, `ol`, `li`), `.checklist`/`.check`/`.bx`, `.ring`, `.adv-cards`/`.adv`, the outcomes `.prog` block (`.pl`, `.roles`), `.xyz-f`, and `.school .btn.light:hover`.",
@@ -119010,7 +119245,7 @@
   {
    "id": "site-quick-find-searches-sample-events",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderPal",
-   "hash": "b6663755f6",
+   "hash": "a6ed1e53fa",
    "kind": "bug",
    "status": "fixed",
    "summary": "Quick find's Events group searches the ten sample Events on pages whose facts carry no Events list. ci_front_data sends `events` only for the Event-showing views (home, events, workshops, speakers, exhibitions, reviews, field-trips, expo, alumni) and some section pages. On the jobs, credit or advising pages, EVENTS falls back to the hard-coded samples, so visitors can find Events that don't exist.",
@@ -119040,7 +119275,7 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "70496f0155",
+   "hash": "b65bcf0989",
    "kind": "dead-code",
    "status": "fixed",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -119130,7 +119365,7 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "70496f0155",
+   "hash": "b65bcf0989",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",

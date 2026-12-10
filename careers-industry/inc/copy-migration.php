@@ -9,11 +9,18 @@
  *
  * The map is inc/copy-migration.json, built by tools/copy-migration.js from tools/data/site-text-before-copy-2026-12.json
  * (the defaults before the copy revision) and inc/site-text.json:
- *   { "version": "2026-12", "final": false, "fields": { key: { "old": <default>, "new": <default>, "text": [ [ old, new ], … ] } } }
- * "final" is true only in the release's map (CI_COPY_FINAL below, which the tool writes into the map): each phase of the copy revision commits a map with
- * the defaults changed so far, and a site must not run one of those and count itself migrated.
+ *   { "version": "2026-12", "final": true, "eyebrows": [ … ], "fields": { key: { "old": <default>, "new": <default>, "text": [ [ old, new ], … ] } } }
+ * "final" is CI_COPY_FINAL below, which the tool writes into the map: this is the release's map, so it is true. The maps
+ * earlier phases of the copy revision committed held only the defaults changed so far and were false, so a site never ran
+ * one of those and counted itself migrated.
  * "text" lists the strings a converted page may hold: only those of 20 characters or more that occur once in the old
- * defaults, so a short word such as "Remove" is never replaced across a page.
+ * defaults (or more than once, when every copy moves to the same new string), so a short word such as "Remove" is never
+ * replaced across a page. An old string with italics also has its italic-free pair, for a heading a page saved without
+ * them, and one with a line break its flattened pair (the break a space, tags removed), for a plain field a converted
+ * page saved that way. The tool adds those pairs; this file only replaces strings, plus one rule of its own: the em-dash
+ * an eyebrow paragraph saved after a section number, "Illinois Design Expo", "Events" or a page's group label becomes
+ * " · " (ci_copy_eyebrow()). The group labels are the map's "eyebrows" (the old defaults of the "› Group" keys, such as
+ * "Partners", which converted Employers, Community and Alumni pages wrote first) and any saved in ci_site_text.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -23,10 +30,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 const CI_COPY_VERSION = '2026-12';
 
 /**
- * False until the release: Phase 6 of the copy revision sets it to true, then runs npm run copy-map, which writes it into the map's "final".
- * While false the init hook returns before reading the map, so a site on a partial map costs nothing per request.
+ * True: this is the release's map. Phase 6 of the copy revision set it, then ran npm run copy-map, which writes it into the map's "final".
+ * While it was false the init hook returned before reading the map, so a site on a partial map cost nothing per request.
  */
-const CI_COPY_FINAL = false;
+const CI_COPY_FINAL = true;
 
 /** The map in inc/copy-migration.json ([] when it's missing or unreadable). */
 function ci_copy_map() {
@@ -90,6 +97,57 @@ function ci_copy_html( $html, array $pairs, &$n ) {
 		}
 	}
 	return $html;
+}
+/**
+ * The eyebrow separator: in a paragraph whose class holds is-style-eyebrow, an em-dash right after what the converters
+ * wrote first at the start of its text becomes a middle dot ("01 · For students"), as the converters, the Expo pages and
+ * the patterns now write it. That first part is a section number ("01 — ", "2.3 — "), "Illinois Design Expo", "Events",
+ * or one of $labels: the group labels converted Employers, Community and Alumni pages wrote first ("Partners — For
+ * employers"), as typed or escaped. A page converted, made from a pattern or created as an Expo page before 1.55.0 saved
+ * the dash. Other paragraphs, other eyebrows and an em-dash anywhere else are left alone (an eyebrow typed by hand keeps
+ * its dash). HTML the pattern can't be run on comes back unchanged. Adds the number of changes to $n.
+ */
+function ci_copy_eyebrow( $html, &$n, array $labels = [] ) {
+	if ( false === strpos( $html, 'is-style-eyebrow' ) ) {
+		return $html;
+	}
+	$first = [ '\d+(?:\.\d+)*', 'Illinois Design Expo', 'Events' ];
+	foreach ( $labels as $l ) {
+		if ( is_string( $l ) && '' !== trim( $l ) ) {
+			$plain = htmlspecialchars_decode( $l, ENT_QUOTES );
+			foreach ( [ $l, $plain, htmlspecialchars( $plain, ENT_QUOTES ), htmlspecialchars( $plain, ENT_NOQUOTES ) ] as $form ) {
+				$first[] = preg_quote( $form, '~' );
+			}
+		}
+	}
+	$c   = 0;
+	$out = preg_replace_callback(
+		'~(<p\b[^>]*\bclass="[^"]*\bis-style-eyebrow\b[^"]*"[^>]*>\s*)(' . implode( '|', array_unique( $first ) ) . ') (?:—|&mdash;|&#8212;) ~',
+		function ( $m ) use ( &$c ) {
+			++$c;
+			return $m[1] . $m[2] . ' · ';
+		},
+		$html
+	);
+	if ( null === $out ) {
+		return $html;
+	}
+	$n += $c;
+	return $out;
+}
+/**
+ * The group labels a converted page may have written first in its eyebrow: the map's "eyebrows" (the old defaults of the
+ * "› Group" keys, which tools/copy-migration.js writes) and any value saved for a "› Group" key in the ci_site_text
+ * option ($saved), which the converter wrote in their place.
+ */
+function ci_copy_eyebrow_labels( array $map, array $saved ): array {
+	$out = array_values( array_filter( (array) ( $map['eyebrows'] ?? [] ), 'is_string' ) );
+	foreach ( $saved as $k => $v ) {
+		if ( is_string( $v ) && preg_match( '~ › Group$~', (string) $k ) ) {
+			$out[] = $v;
+		}
+	}
+	return array_values( array_unique( $out ) );
 }
 /**
  * A guide step with its old wording moved to the new. The matching old step is the one with the same k (the portfolio
@@ -171,19 +229,21 @@ function ci_copy_step( array $step, $kind, array $map, &$n ) {
 /**
  * A page's content with its old wording moved to the new: [ content, number of changes ]. In ci/section blocks a t value
  * equal to its key's old default is removed, so the new default shows; ci/guide-step blocks go through ci_copy_step();
- * in other blocks' HTML each of the map's text pairs is replaced (ci_copy_html()). Block comments are rewritten only
- * when they change, and other blocks' attributes are never touched.
+ * in other blocks' HTML each of the map's text pairs is replaced (ci_copy_html()) and an eyebrow's em-dash separator
+ * becomes a middle dot (ci_copy_eyebrow()). Block comments are rewritten only when they change, and other blocks'
+ * attributes are never touched.
  */
 function ci_copy_migrate_blocks( string $content, array $map ): array {
 	$n      = 0;
 	$fields = (array) ( $map['fields'] ?? [] );
 	$pairs  = ci_copy_pairs( $map );
+	$labels = (array) ( $map['eyebrows'] ?? [] );
 	$parts  = preg_split( '~(<!--.*?-->)~s', $content, -1, PREG_SPLIT_DELIM_CAPTURE );
 	$in     = 0; // inside a ci/section block (its inner HTML is the section's, not a core block's)
 	foreach ( $parts as $i => $part ) {
 		if ( 0 === $i % 2 ) {
-			if ( ! $in && '' !== $part && $pairs ) {
-				$parts[ $i ] = ci_copy_html( $part, $pairs, $n );
+			if ( ! $in && '' !== $part ) {
+				$parts[ $i ] = ci_copy_eyebrow( $pairs ? ci_copy_html( $part, $pairs, $n ) : $part, $n, $labels );
 			}
 			continue;
 		}
@@ -241,7 +301,8 @@ function ci_copy_migrate_run( array $map ): array {
 	if ( $now !== $saved ) {
 		update_option( CI_TEXT_OPT, $now, true );
 	}
-	$out = [];
+	$map['eyebrows'] = ci_copy_eyebrow_labels( $map, $saved ); // read before the option loses its old defaults
+	$out             = [];
 	foreach ( get_posts(
 		[
 			'post_type'   => 'page',

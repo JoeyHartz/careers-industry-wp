@@ -6,7 +6,7 @@ Most of the site's wording has a default in the code, and a page shows the defau
 
 Page: `/codebase/careers-industry/inc/copy-migration-php/` (`docs/site/src/content/docs/codebase/careers-industry/inc/copy-migration-php.mdx`)
 
-Documented: 10. With facts: 10.
+Documented: 12. With facts: 12.
 
 ## `ci_copy_map`
 
@@ -17,6 +17,7 @@ Reads the map, `inc/copy-migration.json`, and hands it back as an array, or an e
 
 - Runs when:
   - hook `init`: the file's anonymous function, at priority 40, only while `CI_COPY_FINAL` is true and `ci_copy_v` differs from `CI_COPY_VERSION`
+  - rest `POST /ci-e2e/v1/copy-migrate/proof`: the test site's proof route: the old defaults it saves on the proof pages, and the map it runs
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - file `careers-industry/inc/copy-migration.json`
@@ -77,6 +78,34 @@ Replaces each old string in a piece of a page's HTML with its new one, both as i
   - PURE, apart from adding to `$n`, which it takes by reference.
   - For an old string without `<`, also replaces its escaped forms (`htmlspecialchars` with and without quotes), as `convert.php` writes plain wording; a new string with `<` goes in as written.
 
+## `ci_copy_eyebrow`
+
+- Id: `careers-industry/inc/copy-migration.php#ci_copy_eyebrow`
+- Page: `/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_eyebrow` (`docs/site/src/content/docs/codebase/careers-industry/inc/copy-migration-php.mdx`)
+
+In an eyebrow paragraph, turns the em-dash after what a converter wrote first (a section number, "Illinois Design Expo", "Events" or a page's group label such as "Partners") into a middle dot ("01 — For students" becomes "01 · For students"), and counts each change.
+
+- Called by:
+  - `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
+- Assumes:
+  - PURE, apart from adding to `$n`, which it takes by reference.
+  - Only a `<p>` whose `class` attribute holds `is-style-eyebrow`, and only an em-dash (typed, `&mdash;` or `&#8212;`) right after, at the start of its text, a number such as `01` or `2.3`, "Illinois Design Expo", "Events" or one of `$labels` (as given, decoded, or escaped with or without quotes).
+  - When `preg_replace_callback` fails it hands back the HTML unchanged and counts nothing; the pattern has no `u` flag, so invalid UTF-8 doesn't make it fail.
+
+## `ci_copy_eyebrow_labels`
+
+- Id: `careers-industry/inc/copy-migration.php#ci_copy_eyebrow_labels`
+- Page: `/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_eyebrow_labels` (`docs/site/src/content/docs/codebase/careers-industry/inc/copy-migration-php.mdx`)
+
+The group labels a converted page may have written first in its eyebrow: the map's `eyebrows` and any "› Group" label saved in the `ci_site_text` option.
+
+- Called by:
+  - `careers-industry/inc/copy-migration.php#ci_copy_migrate_run`
+- Reads:
+  - option `ci_site_text`: passed in by the caller as `$saved`, its values for keys ending in ` › Group`
+- Assumes:
+  - PURE. Only the map's `eyebrows` and saved ` › Group` values are labels; nothing else becomes an anchor.
+
 ## `ci_copy_step`
 
 - Id: `careers-industry/inc/copy-migration.php#ci_copy_step`
@@ -99,13 +128,14 @@ Moves one guide step's old wording to the new. It finds the old step this one ca
 - Id: `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
 - Page: `/codebase/careers-industry/inc/copy-migration-php/#fn-ci_copy_migrate_blocks` (`docs/site/src/content/docs/codebase/careers-industry/inc/copy-migration-php.mdx`)
 
-Moves a page's saved wording from the old defaults to the new: section fields equal to their old default are removed, guide steps go through `ci_copy_step`, and the HTML of other blocks gets the map's string replacements. It hands back the new content and the number of changes.
+Moves a page's saved wording from the old defaults to the new: section fields equal to their old default are removed, guide steps go through `ci_copy_step`, and the HTML of other blocks gets the map's string replacements and the eyebrow rule (`ci_copy_eyebrow`). It hands back the new content and the number of changes.
 
 - Runs when:
   - test `dev/checks.php`: the `copy migration` checks
 - Calls:
   - `careers-industry/inc/copy-migration.php#ci_copy_pairs`
   - `careers-industry/inc/copy-migration.php#ci_copy_html`
+  - `careers-industry/inc/copy-migration.php#ci_copy_eyebrow`
   - `careers-industry/inc/copy-migration.php#ci_copy_same`
   - `careers-industry/inc/copy-migration.php#ci_copy_step`
   - `careers-industry/inc/copy-migration.php#ci_copy_attrs`
@@ -158,8 +188,10 @@ Runs the migration with a map: over the `ci_site_text` option, and over every pa
 - Runs when:
   - hook `init`: the file's anonymous function, once per map `version`, when `ci_copy_should_run()` says so (a final map with fields; `ci_copy_v` differs); it sets `ci_copy_v` first
   - rest `POST /ci-e2e/v1/copy-migrate`: the test site's route, with a test's map, whatever its `final`
+  - rest `POST /ci-e2e/v1/copy-migrate/proof`: the test site's proof route, with the real map, over every page (the proof pages among them)
 - Calls:
   - `careers-industry/inc/copy-migration.php#ci_copy_migrate_option`
+  - `careers-industry/inc/copy-migration.php#ci_copy_eyebrow_labels`
   - `careers-industry/inc/copy-migration.php#ci_copy_migrate_blocks`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)

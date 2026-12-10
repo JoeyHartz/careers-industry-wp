@@ -127,7 +127,7 @@ The whole file is wrapped in a function that runs at once, with `window.wp` as `
 **Related.** Set up by [`loadGuideEditor`](#fn-loadGuideEditor).
 </Function>
 
-<Function file="careers-industry/assets/js/editor.js" name="isNumbered" hash="64fd22fa1a">
+<Function file="careers-industry/assets/js/editor.js" name="isNumbered" hash="bcc8c61869">
 <Summary>Says whether a section shows a number in its small heading (its eyebrow), like "2.1", so the editor can number the page's sections the way the site does.</Summary>
 
 **When it runs.** When [`useEditorInfo`](/codebase/careers-industry/assets/js/editor/section-block/#fn-useEditorInfo) works out a section block's number: it asks about every section block before it on the page. Each answer is worked out once and kept.
@@ -136,7 +136,7 @@ The whole file is wrapped in a function that runs at once, with `window.wp` as `
 
 <Walkthrough file="careers-industry/assets/js/editor.js" name="isNumbered">
   <Step lines="1">The name and the section's ID.</Step>
-  <Step lines="2">If the answer isn't kept yet, it draws the section with `META`, as section number 1, and looks at the <Term k="html">HTML</Term>: an eyebrow that starts with a number and `.1`, or with `01 — `, means numbered. If drawing fails, the answer is `false`. The answer is kept in `NUMBERED`.</Step>
+  <Step lines="2">If the answer isn't kept yet, it draws the section with `META`, as section number 1, and looks at the <Term k="html">HTML</Term>: an eyebrow that starts with a number and `.1`, or with `01 · `, means numbered. If drawing fails, the answer is `false`. The answer is kept in `NUMBERED`.</Step>
   <Step lines="3-4">Hands back the kept answer.</Step>
 </Walkthrough>
 

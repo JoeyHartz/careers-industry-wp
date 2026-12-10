@@ -34,7 +34,7 @@ The whole file is one <Term k="anonymous-function">anonymous function</Term>, ad
 
 Then it registers six sections with `SECTION`. Each function inside is anonymous, so none of them has a name of its own to explain here:
 
-- **`expo.head`, Page heading.** The breadcrumbs, the eyebrow "Events — Students & employers", the title "Illinois Design Expo" and the intro. `pageHead` uses the page's own title instead of the default when the page has one, and its own lede (the page's excerpt) when the page isn't built from blocks.
+- **`expo.head`, Page heading.** The breadcrumbs, the eyebrow "Events · Students & employers", the title "Illinois Design Expo" and the intro. `pageHead` uses the page's own title instead of the default when the page has one, and its own lede (the page's excerpt) when the page isn't built from blocks.
 - **`expo.banner`, Banner.** A navy card with the eyebrow "Spring 2027 · Chicago", the headline "Meet design employers in Chicago", and four facts at a glance: When, Where, Employers and Students. Each fact is a label, a big text and a detail, from the table `Illinois Design Expo|At a glance`. The two decorative shapes have `aria-hidden="true"`, so a <Term k="screen-reader">screen reader</Term> skips them.
 - **`expo.day`, The day.** A numbered list of the three parts of the day: the employer fair, portfolio reviews, and the reception. Each number is written with two digits (`01`, `02`) by `padStart`, and each part gets the note " · Times to be announced".
 - **`expo.students`, Students.** "Prepare for the Expo": a paragraph, four rows of advice (the first two link to the Portfolio and Portfolio Reviews pages, the last is about work authorization for international students), and two buttons to the same pages.
