@@ -1014,3 +1014,25 @@ From the session (as written in the ledger):
   - Spec 46's `plan-reset` deletes "E2E Plan …" templates, Events and Expos.
   - Rebuild the site before a full run, which takes about 45 minutes here.
   - The container restarted twice during this session. Docker didn't come back on its own: start it with `setsid -f sh -c 'dockerd > /tmp/dockerd.log 2>&1'`, then `npm run e2e:start`. Commit after each step, because uncommitted work was lost once.
+
+## Phase 8: People the site already knows
+
+- Date: 2026-12-10
+- Pull request: none
+- Status: NEEDS_OWNER
+
+### Shipped
+
+- Nothing: plan stopped before writing a plan.
+
+### Rulings
+
+- none
+
+### Parked or left over
+
+- Phase 8: People the site already knows has no prototype answer. Files people see that the phase changes: the staff screens that list Reviewers (`careers-industry-core/inc/reviews/admin.php`), Panelists (`careers-industry-core/inc/expo/admin.php`, `program.php`) and Table Registration Representatives (`careers-industry-core/inc/expo/admin.php`, `reps.php`), which would gain a linked Contact, a suggested match to confirm and "create a Contact"; and the Relationships page's side panel (`careers-industry-core/inc/relationships/assets/relationships-panel.js`, `relationships.css`), which would show the new touchpoints and any suggestions. The brief has no `## Design` section.
+
+### For the next phase
+
+- Run shape's design part for Phase 8: People the site already knows of docs/superpowers/specs/2026-12-06-relationships-design.md (Set up when needed, Explore, prototype, Critique): it writes the Design section into that brief's ## Design and commits it. Then plan again.
