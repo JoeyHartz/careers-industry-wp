@@ -45,7 +45,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 | `cic_rev_reviewer_status` (priority 20, 2 arguments) | [`cic_plan_on_reviewer_status`](#fn-cic_plan_on_reviewer_status) | A Reviewer was approved, declined or set back to waiting: the steps of the Event or Expo the Review Event belongs to are checked. |
 | `transition_post_status` (priority 30, 3 arguments) | [`cic_plan_on_event_status`](#fn-cic_plan_on_event_status) | An Event became Published with no first-publish check pending (scheduled, restored from the Trash): its steps are checked. |
 
-The plugin loads it with the other relationships files, right after [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/) and before `csv.php`. It calls the Events, Expo and Reviews files only while a request runs, never as the file loads, so it doesn't matter that those load after it.
+The plugin loads it with the other relationships files, right after [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/) and before [`people.php`](/codebase/careers-industry-core/inc/relationships/people/). It calls the Events, Expo and Reviews files only while a request runs, never as the file loads, so it doesn't matter that those load after it.
 
 ## Functions
 

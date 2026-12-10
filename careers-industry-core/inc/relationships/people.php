@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** How many days back the daily run looks for events that are over. */
 const CIC_PEOPLE_DAYS = 30;
 
-/** The roles a person took part in, as staff read them, in the order a summary names them. */
+/** The roles a person took part in, by key, with the words staff read. */
 const CIC_PEOPLE_ROLES = [
 	'reviewer'  => 'Reviewer',
 	'panelist'  => 'Panelist',

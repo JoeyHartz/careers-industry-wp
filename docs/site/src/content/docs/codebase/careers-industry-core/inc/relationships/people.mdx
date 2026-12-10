@@ -16,7 +16,7 @@ After a [Review Event](/domain-words/#review-event) or an [Expo](/domain-words/#
 
 Later parts of the program link each person to a [Contact](/domain-words/#contact) and log a [Touchpoint](/domain-words/#touchpoint). This file only reads. It writes nothing and prints nothing, so it shows nothing to anyone.
 
-Presenters at the Expo are never included: the Panelists, moderators, Representatives and Reviewers are the people the program has a relationship with, and pitch presenters are students.
+Presenters on the Expo's Program Items are never included. That is a ruling of the plan for this part of the program (ruling 8), not something the data decides: a presenter can be a partner or an alum.
 
 ## Where it fits
 
@@ -249,7 +249,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
   <Step lines="29-30">Hands them back. Someone in two of these lists is one person with both roles.</Step>
 </Walkthrough>
 
-**If you changed this.** People who never took part (a pending registration's Representatives, invited Panelists, students presenting) could become Contacts. The people checks in `dev/checks.php` read each condition and that `presenter` is never in the function.
+**If you changed this.** People who never took part (a pending registration's Representatives, invited Panelists), or presenters, whom ruling 8 leaves out, could become Contacts. The people checks in `dev/checks.php` read each condition and that `presenter` is never in the function.
 
 **Related.** Calls [`cic_people_event_key`](#fn-cic_people_event_key), [`cic_people_put`](#fn-cic_people_put), [`cic_people_reviewers`](#fn-cic_people_reviewers), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over), [`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review) and [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled).
 </Function>
