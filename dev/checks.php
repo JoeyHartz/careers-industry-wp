@@ -5504,7 +5504,28 @@ $cmBanner = $cmJson['fields']['Illinois Design Expo|Banner › Headline'] ?? [];
 check( 'copy migration: a converted page\'s italic-free heading has a pair', is_string( $cmBanner['new'] ?? null ) && in_array( [ 'One day in Chicago. Every door.', $cmBanner['new'] ], (array) ( $cmBanner['text'] ?? [] ), true ) );
 $cmPath = $cmJson['fields']['Home|The path, year by year › Heading'] ?? [];
 check( 'copy migration: a heading with a line break has its flattened pair, as a converted page saves a plain field (<br> a space, tags removed)', is_string( $cmPath['new'] ?? null ) && in_array( [ 'The path, year by year.', $cmPath['new'] ], (array) ( $cmPath['text'] ?? [] ), true ) && false !== strpos( $cmTool, "'flattened pairs: '" ) );
-$cmSharedNew = [ $cmJson['fields']['Partner with us|Sponsored studios › Eyebrow (dates)']['new'] ?? null ];
+// the tool's unitalic() and flatten() give what ci_text_unitalic() and ci_text_plain() save, for every old default string with a tag and no entity (flatten keeps entities as typed); a pair the PHP never saves would never move
+$cmTags = [];
+$cmOldFields = array_column( (array) ( json_decode( (string) file_get_contents( "$ROOT/tools/data/site-text-before-copy-2026-12.json" ), true )['fields'] ?? [] ), 'd', 'k' );
+array_walk_recursive( $cmOldFields, function ( $s ) use ( &$cmTags ) {
+	if ( is_string( $s ) && false !== strpos( $s, '<' ) && false === strpos( $s, '&' ) ) {
+		$cmTags[] = $s;
+	}
+} );
+$cmMirror = [];
+foreach ( [ 'unitalic', 'flatten' ] as $cmFn ) {
+	$cmMirror[ $cmFn ] = preg_match( '~^const ' . $cmFn . ' = \(s\) => .*;$~m', $cmTool, $cmM ) ? $cmM[0] : '';
+}
+$cmJsOut = ( '' !== $cmMirror['unitalic'] && '' !== $cmMirror['flatten'] ) ? js_run( $cmMirror['unitalic'] . "\n" . $cmMirror['flatten'] . "\nconst t = " . json_encode( $cmTags ) . ";\nprocess.stdout.write(JSON.stringify(t.map((s) => [unitalic(s), flatten(s)])));" ) : null;
+check( 'copy migration: node ran the tool\'s unitalic() and flatten() on the old defaults\' tagged strings (node is needed for this check)', count( $cmTags ) > 10 && is_array( $cmJsOut ) && count( $cmJsOut ) === count( $cmTags ) );
+$cmDrift = [];
+foreach ( $cmTags as $cmI => $cmS ) {
+	if ( ( $cmJsOut[ $cmI ][0] ?? null ) !== ci_text_unitalic( $cmS ) || ( $cmJsOut[ $cmI ][1] ?? null ) !== ci_text_plain( $cmS ) ) {
+		$cmDrift[] = $cmS;
+	}
+}
+check( 'copy migration: the tool\'s unitalic() matches ci_text_unitalic() and its flatten() matches ci_text_plain() on every tagged old default' . ( $cmDrift ? ' (differs on: ' . implode( ' | ', array_slice( $cmDrift, 0, 3 ) ) . ')' : '' ), is_array( $cmJsOut ) && [] === $cmDrift );
+$cmSharedNew =[ $cmJson['fields']['Partner with us|Sponsored studios › Eyebrow (dates)']['new'] ?? null ];
 foreach ( (array) ( $cmJson['fields']['Employers|Ways to hire › Tiles']['new'] ?? [] ) as $cmTile ) {
 	if ( false !== strpos( (string) ( $cmTile['k'] ?? '' ), 'Proposals due' ) ) {
 		$cmSharedNew[] = $cmTile['k'];
