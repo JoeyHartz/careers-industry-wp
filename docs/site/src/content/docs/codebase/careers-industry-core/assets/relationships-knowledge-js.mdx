@@ -54,7 +54,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 ## Functions
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpFormat" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpFormat" hash="bac62eacd4">
 <Summary>Turns a page's text into its HTML with the light formatting: paragraphs split on blank lines, `## ` headings, `- ` lists and web addresses as links, every piece of the text escaped.</Summary>
 
 **When it runs.** In [`openPage`](#fn-openPage), for the text of the page shown.
@@ -80,7 +80,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`openPage`](#fn-openPage). Uses [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpFormat.inline" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpFormat.inline" hash="cb560016f0">
 <Summary>Escapes one line of a page's text and makes each `http://` or `https://` address in it a link that opens in a new tab.</Summary>
 
 **When it runs.** In [`relKpFormat`](#fn-relKpFormat), for each heading, list item and paragraph line.
@@ -100,7 +100,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`relKpFormat`](#fn-relKpFormat) and its [`flush`](#fn-relKpFormat-flush).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpFormat.flush" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpFormat.flush" hash="ba2a681931">
 <Summary>Writes out the paragraph and the list being collected in a block, then starts both again.</Summary>
 
 **When it runs.** In [`relKpFormat`](#fn-relKpFormat), before a heading, when a paragraph meets a list or a list a paragraph, and at the end of each block.
@@ -118,7 +118,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`relKpFormat`](#fn-relKpFormat).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpLinkLine" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpLinkLine" hash="0377545996">
 <Summary>Writes what a page is linked to as one line of text: its Events, then Expos, then Organizations, a deleted one as "a deleted Event", "a deleted Expo" or "a deleted Organization".</Summary>
 
 **When it runs.** In [`row`](#fn-row), for the line under each row's title, and in [`relKpMatch`](#fn-relKpMatch), so the search finds a page by what it is linked to.
@@ -136,7 +136,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`row`](#fn-row) and [`relKpMatch`](#fn-relKpMatch).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpLinkLine.list" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpLinkLine.list" hash="c4559b4621">
 <Summary>Reads one of a page's lists of links, or an empty list when it isn't one.</Summary>
 
 **When it runs.** In [`relKpLinkLine`](#fn-relKpLinkLine), for each of the three lists.
@@ -152,7 +152,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`relKpLinkLine`](#fn-relKpLinkLine).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpUpdated" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpUpdated" hash="4337f2cb16">
 <Summary>Writes a page's updated line: "Updated May 2, 2026 by Dana Lee".</Summary>
 
 **When it runs.** In [`row`](#fn-row) and [`openPage`](#fn-openPage).
@@ -169,7 +169,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate). Used by [`row`](#fn-row) and [`openPage`](#fn-openPage).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpCount" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpCount" hash="6a9e8e06d9">
 <Summary>Writes the list's count line: "1 knowledge page." or "12 knowledge pages."; with a search, "1 page matches “atrium”." or "3 pages match “atrium”.".</Summary>
 
 **When it runs.** In [`drawList`](#fn-drawList).
@@ -187,7 +187,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`drawList`](#fn-drawList).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpMatch" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpMatch" hash="327e63d5f4">
 <Summary>Says whether a page matches the search: every word is somewhere in its title, its text or what it is linked to, capitals aside.</Summary>
 
 **When it runs.** In [`found`](#fn-found), for each page.
@@ -204,7 +204,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`relKpLinkLine`](#fn-relKpLinkLine). Used by [`found`](#fn-found).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="$" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="$" hash="27b60e29fd">
 <Summary>Finds the first element matching a selector, in the tab or in the element given.</Summary>
 
 **When it runs.** All through the file.
@@ -220,7 +220,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** [`$$`](#fn-$$) finds all of them.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="$$" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="$$" hash="ec40f09ca5">
 <Summary>Finds every element matching a selector, as a list.</Summary>
 
 **When it runs.** In [`bars`](#fn-bars), [`save`](#fn-save) and after "Show … more".
@@ -236,7 +236,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** [`$`](#fn-$) finds one.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="words" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="words" hash="12f9f5ab21">
 <Summary>The search's words, lowercased, without empty ones.</Summary>
 
 **When it runs.** In [`found`](#fn-found).
@@ -252,7 +252,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`found`](#fn-found).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="pageOf" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="pageOf" hash="5673b11a47">
 <Summary>Finds a loaded page by its ID.</Summary>
 
 **When it runs.** In [`openPage`](#fn-openPage), [`remove`](#fn-remove), [`edit`](#fn-edit) and [`cancel`](#fn-cancel).
@@ -268,7 +268,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`openPage`](#fn-openPage), [`remove`](#fn-remove), [`edit`](#fn-edit) and [`cancel`](#fn-cancel).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="address" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="address" hash="d3a61c35ff">
 <Summary>Keeps the address in step with what shows: `#kn-{id}` while a page is open, nothing after `#` otherwise; with `drop`, it also takes out the `&event`, `&expo` and `&org` the page was loaded with.</Summary>
 
 **When it runs.** In [`openPage`](#fn-openPage) and [`showList`](#fn-showList), and in [`route`](#fn-route) when it has read an Add's choices.
@@ -288,7 +288,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`openPage`](#fn-openPage), [`showList`](#fn-showList) and [`route`](#fn-route).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="say" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="say" hash="e6b5d340cc">
 <Summary>Writes the status line over a page or the form: "Saving…", "Saved.", "Deleting…" or why it didn't work.</Summary>
 
 **When it runs.** In [`save`](#fn-save), [`remove`](#fn-remove), [`openForm`](#fn-openForm) and the [`open`](#fn-open) action.
@@ -304,7 +304,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`save`](#fn-save), [`remove`](#fn-remove) and [`openForm`](#fn-openForm).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="segs" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="segs" hash="0fe05d7975">
 <Summary>Builds the segment buttons: All, then each kind, each with an empty place for its count.</Summary>
 
 **When it runs.** In [`frame`](#fn-frame).
@@ -322,7 +322,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`frame`](#fn-frame). Set by [`bars`](#fn-bars).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="frame" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="frame" hash="ae6cc72859">
 <Summary>Draws the tab's frame: the list's view (search, segments and Add a page, the count line and the list) and the view of one page or the form (All knowledge pages, the status line and the place for the page or form).</Summary>
 
 **When it runs.** In [`show`](#fn-show), each time the tab opens.
@@ -346,7 +346,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`segs`](#fn-segs). Called by [`show`](#fn-show).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="found" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="found" hash="9838173442">
 <Summary>The loaded pages the search matches, in the route's order (updated last first).</Summary>
 
 **When it runs.** In [`bars`](#fn-bars), [`drawList`](#fn-drawList) and [`showList`](#fn-showList).
@@ -363,7 +363,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`words`](#fn-words) and [`relKpMatch`](#fn-relKpMatch).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="row" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="row" hash="e2f11ec2cb">
 <Summary>Builds one page's row: its title (a button that opens it), its kind, its link line and, on the right, its updated line; the row last opened is marked.</Summary>
 
 **When it runs.** In [`drawList`](#fn-drawList), for each page shown.
@@ -384,7 +384,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`relKpLinkLine`](#fn-relKpLinkLine) and [`relKpUpdated`](#fn-relKpUpdated). Used by [`drawList`](#fn-drawList).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="more" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="more" hash="880e05ea01">
 <Summary>Builds "Show \{n\} more" under a list with rows left to show, at most 25.</Summary>
 
 **When it runs.** In [`drawList`](#fn-drawList).
@@ -400,7 +400,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`drawList`](#fn-drawList). Its button runs [`more`](#fn-more~2).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="bars" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="bars" hash="c26e5ce604">
 <Summary>Sets the segments: which one is pressed, and each one's count over the pages the search matches.</Summary>
 
 **When it runs.** In [`drawList`](#fn-drawList) and [`show`](#fn-show).
@@ -420,7 +420,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`found`](#fn-found). Used by [`drawList`](#fn-drawList) and [`show`](#fn-show).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="drawList" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="drawList" hash="533c914c4a">
 <Summary>Draws the count line and the list: the chosen segment's pages that the search matches, the first 25 (or more), with "Show \{n\} more".</Summary>
 
 **When it runs.** After a load, a search, a segment chosen, "Show … more", and whenever the list shows again ([`showList`](#fn-showList)).
@@ -441,7 +441,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`bars`](#fn-bars), [`found`](#fn-found), [`row`](#fn-row), [`more`](#fn-more) and [`relKpCount`](#fn-relKpCount).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="view" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="view" hash="1bd8ca1235">
 <Summary>Shows the list's view, or the view of a page or the form, and hides the other.</Summary>
 
 **When it runs.** In [`openPage`](#fn-openPage), [`showList`](#fn-showList), [`openForm`](#fn-openForm) and [`show`](#fn-show).
@@ -458,7 +458,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`openPage`](#fn-openPage), [`showList`](#fn-showList), [`openForm`](#fn-openForm) and [`show`](#fn-show).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="links" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="links" hash="6aec95c41b">
 <Summary>Builds a page's Linked to list: "Event: \{title\}", "Expo: \{title\}" and "Organization: \{name\}", the name a button that opens its panel; or "Not linked to an Event, Expo or Organization."</Summary>
 
 **When it runs.** In [`openPage`](#fn-openPage).
@@ -478,7 +478,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`openPage`](#fn-openPage).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="openPage" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="openPage" hash="9880c84c3d">
 <Summary>Shows one page in place of the list: its heading (which takes the focus), kind and updated line, Edit and Delete, its text and Linked to, with `#kn-{id}` in the address.</Summary>
 
 **When it runs.** When staff open a row, after a save, after Cancel on Edit, from the address on a visit ([`route`](#fn-route)), and when the address changes to `#kn-{id}`.
@@ -501,7 +501,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`pageOf`](#fn-pageOf), [`showList`](#fn-showList), [`view`](#fn-view), [`relKpUpdated`](#fn-relKpUpdated), [`relKpFormat`](#fn-relKpFormat), [`links`](#fn-links) and [`address`](#fn-address).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="showList" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="showList" hash="80d17f8372">
 <Summary>Shows the list again; with an ID, the focus goes to that page's row, which is drawn even when it was past "Show … more". Says whether a row took the focus.</Summary>
 
 **When it runs.** On "All knowledge pages", after Cancel on a new page, after a delete, when a page isn't found, and on a visit with nothing to open ([`route`](#fn-route)).
@@ -523,7 +523,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`view`](#fn-view), [`address`](#fn-address), [`found`](#fn-found) and [`drawList`](#fn-drawList).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="choices" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="choices" hash="d0f0240b78">
 <Summary>The choices of one picker, as `[ id, label ]`: the Organizations of the page's index by name, or the Events and Expos from `cicRel.kp` as "\{title\}, \{date\}".</Summary>
 
 **When it runs.** In [`picker`](#fn-picker), [`nameOf`](#fn-nameOf) and [`route`](#fn-route).
@@ -541,7 +541,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate). Used by [`picker`](#fn-picker), [`nameOf`](#fn-nameOf) and [`route`](#fn-route).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="nameOf" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="nameOf" hash="e899ae2f98">
 <Summary>A chosen record's name for its chip: its picker's label, else the name the page had for it, else "a deleted Event", "a deleted Expo" or "a deleted Organization".</Summary>
 
 **When it runs.** In [`picker`](#fn-picker), for each chip.
@@ -558,7 +558,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`choices`](#fn-choices). Used by [`picker`](#fn-picker).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="opt" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="opt" hash="824fee96e4">
 <Summary>Builds one option of a select, chosen or not.</Summary>
 
 **When it runs.** In [`picker`](#fn-picker) and [`openForm`](#fn-openForm).
@@ -574,7 +574,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`picker`](#fn-picker) and [`openForm`](#fn-openForm).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="picker" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="picker" hash="528c57946d">
 <Summary>Builds one picker of the form: a select of what isn't chosen yet ("Choose…" first) with Add, then each choice as a chip with Remove.</Summary>
 
 **When it runs.** In [`openForm`](#fn-openForm) and [`redrawPicker`](#fn-redrawPicker).
@@ -595,7 +595,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`choices`](#fn-choices), [`opt`](#fn-opt) and [`nameOf`](#fn-nameOf). Used by [`openForm`](#fn-openForm) and [`redrawPicker`](#fn-redrawPicker).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="values" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="values" hash="d4db8a3d26">
 <Summary>What the form holds: title, kind, text and the three lists of choices.</Summary>
 
 **When it runs.** In [`openForm`](#fn-openForm) (as drawn), [`typed`](#fn-typed) and [`save`](#fn-save).
@@ -612,7 +612,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`openForm`](#fn-openForm), [`typed`](#fn-typed) and [`save`](#fn-save).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="typed" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="typed" hash="ec0d9b804a">
 <Summary>Says whether the form shows with changes not saved.</Summary>
 
 **When it runs.** In [`leave`](#fn-leave).
@@ -628,7 +628,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`values`](#fn-values). Used by [`leave`](#fn-leave).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="leave" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="leave" hash="990258b80a">
 <Summary>Says whether it is fine to put the form away: nothing typed, or staff agree to "Leave without saving? What you typed will be lost."</Summary>
 
 **When it runs.** On Cancel and "All knowledge pages", when the address changes to another page, and from [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab), as `cicRel.kp.leave`, before another tab opens.
@@ -644,7 +644,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`typed`](#fn-typed). Called by [`back`](#fn-back), [`cancel`](#fn-cancel), the `hashchange` listener and [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="openForm" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="openForm" hash="cf30e18ac9">
 <Summary>Opens the form in place of the list or page: for the open page (Edit) or a new one, chosen records filled in from a link; the Title field takes the focus.</Summary>
 
 **When it runs.** On "Add a page" ([`add`](#fn-add)) and Edit ([`edit`](#fn-edit)), and from a link with `&event`, `&expo` or `&org` ([`route`](#fn-route)).
@@ -671,7 +671,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`view`](#fn-view), [`say`](#fn-say), [`opt`](#fn-opt), [`field`](#fn-field), [`picker`](#fn-picker) and [`values`](#fn-values).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="field" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="field" hash="d2e5b37447">
 <Summary>Builds a labeled field of the form, in a box named for the refusals.</Summary>
 
 **When it runs.** In [`openForm`](#fn-openForm), for Title, Kind and Text.
@@ -687,7 +687,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`openForm`](#fn-openForm).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="redrawPicker" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="redrawPicker" hash="9e8a71f9a9">
 <Summary>Draws one picker again after Add or Remove, the focus on its select.</Summary>
 
 **When it runs.** In [`pick`](#fn-pick) and [`unpick`](#fn-unpick).
@@ -705,7 +705,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`picker`](#fn-picker).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="load" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="load" hash="8331ebf334">
 <Summary>Loads every page from `GET rel/knowledge` and draws the list; only the latest load draws. It hands back whether it loaded.</Summary>
 
 **When it runs.** In [`show`](#fn-show), each time the tab opens, and after a save or a delete.
@@ -725,7 +725,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) and [`drawList`](#fn-drawList). The site's side is [`cic_rel_rest_kp_list`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_list).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="keep" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="keep" hash="0c6fcfd509">
 <Summary>Puts a saved page into the loaded pages, in the route's order: updated last first, then by title, then by ID.</Summary>
 
 **When it runs.** In [`save`](#fn-save), when a save is answered.
@@ -742,7 +742,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`save`](#fn-save). The same order as [`cic_kp_sort`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_sort).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="save" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="save" hash="abaca66a0a">
 <Summary>Saves the form, a new page or a change; on success shows the page with "Saved.", on a refusal marks the fields, and on any other failure says so with the focus back on its button.</Summary>
 
 **When it runs.** When the form is sent ("Save page", or Enter in Title).
@@ -765,7 +765,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`values`](#fn-values), [`say`](#fn-say), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`keep`](#fn-keep), [`openPage`](#fn-openPage) and [`load`](#fn-load). The site's side is [`cic_rel_rest_kp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add) and [`cic_rel_rest_kp_update`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="drop" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="drop" hash="6cac502de1">
 <Summary>Takes a page off the list of pages: one deleted, or one found gone.</Summary>
 
 **When it runs.** In [`remove`](#fn-remove)'s [`gone`](#fn-remove-gone), when the page was deleted or found gone.
@@ -782,7 +782,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`gone`](#fn-remove-gone).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="remove" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="remove" hash="289c005cf0">
 <Summary>Deletes the open page after "Delete “\{title\}”? This can’t be undone.", then shows the list with "Page deleted." and the focus on "Add a page"; a page already gone shows the list the same way, saying so.</Summary>
 
 **When it runs.** When staff press Delete on a page.
@@ -803,7 +803,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`pageOf`](#fn-pageOf), [`say`](#fn-say), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) and [`gone`](#fn-remove-gone). The site's side is [`cic_rel_rest_kp_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_delete).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="remove.gone" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="remove.gone" hash="f41108fe46">
 <Summary>Shows the list once the open page is gone, with a line saying so and the focus on "Add a page".</Summary>
 
 **When it runs.** In [`remove`](#fn-remove), when the delete worked ("Page deleted.") or the page was already gone ("That page isn’t there any more.").
@@ -821,7 +821,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`drop`](#fn-drop), [`say`](#fn-say), [`showList`](#fn-showList) and [`load`](#fn-load).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="route" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="route" hash="3ca13ef504">
 <Summary>Shows what the address asks for, once the pages and the index are in: Add a page with a record chosen (`&event`, `&expo` or `&org`, on the visit the page was loaded with), a page (`#kn-{id}`), or the list.</Summary>
 
 **When it runs.** In [`show`](#fn-show), when the pages loaded.
@@ -842,7 +842,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`choices`](#fn-choices), [`address`](#fn-address), [`openForm`](#fn-openForm), [`openPage`](#fn-openPage) and [`showList`](#fn-showList).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="show" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="show" hash="032759ebea">
 <Summary>Shows the tab: draws its frame, starts the state again, shows "Loading…", then loads the pages and waits for the index before doing what the address asks.</Summary>
 
 **When it runs.** From [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) in `relationships.js`, as `cicRel.kp.show`, each time staff open the tab, and when the file loads with the tab already open.
@@ -861,7 +861,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`frame`](#fn-frame), [`view`](#fn-view), [`bars`](#fn-bars), [`load`](#fn-load) and [`route`](#fn-route). Called by [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="open" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="open" hash="db5839d9d0">
 <Summary>The `open` action: a row's title opens its page.</Summary>
 
 **When it runs.** On a click on a title in the list.
@@ -877,7 +877,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`say`](#fn-say) and [`openPage`](#fn-openPage).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="back" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="back" hash="15e87aacdc">
 <Summary>The `back` action: "All knowledge pages" shows the list, the focus on the row last opened, or on "Add a page" when there is no such row.</Summary>
 
 **When it runs.** On a click on "All knowledge pages".
@@ -894,7 +894,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`leave`](#fn-leave) and [`showList`](#fn-showList).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="add" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="add" hash="ab4fb47277">
 <Summary>The `add` action: "Add a page" opens an empty form.</Summary>
 
 **When it runs.** On a click on "Add a page".
@@ -910,7 +910,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`openForm`](#fn-openForm).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="edit" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="edit" hash="ea3dd3462a">
 <Summary>The `edit` action: Edit opens the form for the open page.</Summary>
 
 **When it runs.** On a click on Edit.
@@ -926,7 +926,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`pageOf`](#fn-pageOf) and [`openForm`](#fn-openForm).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="cancel" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="cancel" hash="5e86dce7e8">
 <Summary>The `cancel` action: Cancel puts the form away, back to the page it was editing, or to the list with the focus on "Add a page".</Summary>
 
 **When it runs.** On a click on Cancel.
@@ -944,7 +944,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`leave`](#fn-leave), [`pageOf`](#fn-pageOf), [`openPage`](#fn-openPage) and [`showList`](#fn-showList).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="more~2" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="more~2" hash="45ef2e5703">
 <Summary>The `more` action: "Show … more" shows 25 rows more and puts the focus on the first new one.</Summary>
 
 **When it runs.** On a click on "Show … more".
@@ -961,7 +961,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`drawList`](#fn-drawList). Its button is drawn by [`more`](#fn-more).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="pick" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="pick" hash="1215de285b">
 <Summary>The `pick` action: a picker's Add adds the choice in its select as a chip.</Summary>
 
 **When it runs.** On a click on a picker's Add.
@@ -979,7 +979,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`redrawPicker`](#fn-redrawPicker).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="unpick" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="unpick" hash="a352e855f8">
 <Summary>The `unpick` action: a chip's Remove takes the choice out.</Summary>
 
 **When it runs.** On a click on a chip's Remove.
@@ -996,7 +996,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`redrawPicker`](#fn-redrawPicker).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="hash" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="hash" hash="185b4d1745">
 <Summary>The address's `#` for what the tab shows: `#kn-{id}` while a page is open or being changed, otherwise nothing.</Summary>
 
 **When it runs.** When the Organization side panel closes ([`close`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close)), as `cicRel.kp.hash()`.

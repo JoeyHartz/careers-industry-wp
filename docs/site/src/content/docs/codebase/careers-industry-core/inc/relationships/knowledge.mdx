@@ -173,7 +173,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 **Related.** [`cic_task_events`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_events) is the Staff task picker's narrower list.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_expos" hash="3d9bf0798d">
+<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_expos" hash="22090247e5">
 <Summary>Lists the Expos a page can be linked to: every Expo, a Cancelled one marked "(cancelled)", newest first.</Summary>
 
 **When it runs.** [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config) runs it as the Relationships page loads, for the Knowledge tab's Expos picker (`cicRel.kp.expos`).
@@ -242,7 +242,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
   <Step lines="23-28">Hands back WordPress's error if the save failed; otherwise saves the links with [`cic_kp_set_links`](#fn-cic_kp_set_links) and hands back the ID.</Step>
 </Walkthrough>
 
-**If you changed this.** Saving with any status but `private` loses the second lock: a query that names the post type would then find pages for people without Manage relationships. The checks in `dev/checks.php` look for `'private'` here and for no `'publish'` in the file.
+**If you changed this.** Saving with any status but `private` would make WordPress treat a page as published. The status is not what keeps pages from other people: WordPress limits private posts to people who can read them only for a query with `perm` set to `readable`, so a query that names the type and the status `private` returns every page whatever the viewer. What keeps them out is that the post type has no public door (not public or queryable, no query variable, not in the REST API, no screens) and every route checks Manage relationships; spec 49 tries each door. The checks in `dev/checks.php` look for `'private'` here and for no `'publish'` in the file.
 
 **Related.** [`cic_kp_update`](#fn-cic_kp_update) changes a page.
 </Function>
@@ -323,7 +323,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
   <Step lines="25-26">Builds each row, drops any empty one, and sorts them.</Step>
 </Walkthrough>
 
-**If you changed this.** The tab loads every page at once, so a site with many pages loads a long list. Leaving out `'private'` would find nothing, since WordPress looks for published posts by default.
+**If you changed this.** The tab loads every page at once, so a site with many pages loads a long list. Leaving out `'private'` would find nothing for most people, since a query that names no status looks for published posts, and for anyone else only the private pages they wrote themselves.
 
 **Related.** [`cic_kp_for`](#fn-cic_kp_for) lists the pages of one record.
 </Function>
@@ -348,7 +348,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 **Related.** [`cic_kp_list`](#fn-cic_kp_list) lists every page.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_box_list" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_box_list" hash="45b1ba93f0">
 <Summary>The list of an Event's or an Expo's knowledge pages, as the Event box and the Expo section show it.</Summary>
 
 **When it runs.** [`cic_kp_event_box`](#fn-cic_kp_event_box) and [`cic_kp_expo_section`](#fn-cic_kp_expo_section) run it, after checking the person has Manage relationships.
@@ -368,7 +368,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 **Related.** The Knowledge tab ([`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)) opens the page named by `#kn-`, and its [`route`](/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-route) opens Add a page with the Event or Expo chosen for `event=` or `expo=` when its picker lists it: [`cic_kp_expos`](#fn-cic_kp_expos) lists every Expo, a Cancelled one included, and [`cic_kp_event_box`](#fn-cic_kp_event_box) leaves the link out for an Event not saved yet, which [`cic_kp_events`](#fn-cic_kp_events) doesn't list.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_event_box_add" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_event_box_add" hash="11ac35b853">
 <Summary>Adds the Knowledge pages box to an Event's edit screen, for staff only.</Summary>
 
 **When it runs.** On WordPress's `add_meta_boxes_ci_event` hook, when an Event's edit screen is drawn.
@@ -385,7 +385,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 **Related.** [`cic_task_event_box_add`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_task_event_box_add) adds the Event's Plan box the same way.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_event_box" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_event_box" hash="0308be90da">
 <Summary>Draws the Knowledge pages box: the Event's pages and, once the Event has been saved, an Add a page link.</Summary>
 
 **When it runs.** When WordPress draws the box [`cic_kp_event_box_add`](#fn-cic_kp_event_box_add) added.
@@ -402,7 +402,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 **Related.** [`cic_kp_expo_section`](#fn-cic_kp_expo_section) is the Expo's version.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_expo_section" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_expo_section" hash="a9fd22e76b">
 <Summary>Draws the Knowledge pages section of an Expo's screen, for staff only.</Summary>
 
 **When it runs.** [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo) runs it right after the People who took part section, when that function exists.

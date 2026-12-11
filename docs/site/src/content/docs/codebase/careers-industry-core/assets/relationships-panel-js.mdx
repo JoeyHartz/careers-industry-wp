@@ -104,7 +104,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** The names come from [`cic_tp_row`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_row), which writes "a deleted Contact" for one that is gone.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="relFoldSummary" hash="9b2aac860e">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relFoldSummary" hash="02cb2cc8c5">
 <Summary>The text a closed fold shows on its right.</Summary>
 
 **When it runs.** For every fold, each time the panel is drawn ([`fold`](#fn-fold)).
@@ -586,7 +586,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Read back through [`relFoldOpen`](#fn-relFoldOpen).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="dflt" hash="b55dcec0ca">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="dflt" hash="55b07cc945">
 <Summary>Each fold's default when staff haven't chosen.</Summary>
 
 **When it runs.** In [`open`](#fn-open), for each fold.
@@ -947,7 +947,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Uses [`relSjPostings`](/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjPostings). [`relFoldSummary`](#fn-relFoldSummary) writes its closed summary.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="knowledge" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="knowledge" hash="58a121de5f">
 <Summary>The body of an Organization's "Knowledge pages": each knowledge page linked to it, a link to the page on the Knowledge tab with its kind and updated line, then "Add a page".</Summary>
 
 **When it runs.** When an Organization's panel is drawn (`BODY.knowledge`). A Contact's panel has no Knowledge pages fold.
@@ -1605,7 +1605,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** [`close`](#fn-close) undoes it.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="close" hash="26fb43d43c">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="close" hash="b2b6f70263">
 <Summary>Closes the panel, takes the record off the address (putting back the Knowledge tab's open page) and gives the focus back to the row that opened it.</Summary>
 
 **When it runs.** From [`leave`](#fn-leave) on Escape, the × or a click on the scrim, and straight away on an address that names no record.

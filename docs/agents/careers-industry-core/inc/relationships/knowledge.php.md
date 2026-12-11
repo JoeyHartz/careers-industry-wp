@@ -114,6 +114,14 @@ Lists the Events a page can be linked to: every Event not in the Trash, newest f
   - post `ci_event`: every status but `trash` and `auto-draft`
   - post-meta `cic_ev_start`
 
+Known quirks:
+
+- **performance, open** (`knowledge-event-picker-loads-all-events`, found relationships phase 10, Task 4): `cic_kp_events()` loads every Event (`numberposts` -1) and sorts them all before keeping the first 500, so a site with many Events loads them all on each Relationships page load.
+
+  The 500 limit (Ruling 7) is applied after the sort, which is what puts the newest first, so a query-level limit would need the sort in the query (by `cic_ev_start` meta). The Events are loaded with their term cache off, but every post and its start meta is still read.
+
+  Evidence: careers-industry-core/inc/relationships/knowledge.php, `cic_kp_events` (`get_posts` with `numberposts` -1, then `array_slice( $out, 0, 500 )`).
+
 ## `cic_kp_expos`
 
 - Id: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos`
@@ -362,6 +370,14 @@ Draws the Knowledge pages box: the Event's pages and, once the Event has been sa
   - output `the Knowledge pages box's list`
 - Assumes:
   - An auto-draft Event (Events › Add New) gets no Add a page: the tab's Events picker leaves auto-drafts out.
+
+Known quirks:
+
+- **question, open** (`knowledge-event-box-stale-after-first-save`, found relationships phase 10, Task 4): In the block editor, a new Event's Knowledge pages box keeps the auto-draft version (no Add a page) after the first save, until the screen is reloaded.
+
+  The box is drawn by PHP when the edit screen loads, from the post's status then (`auto-draft`). The block editor saves without reloading, so the box isn't drawn again and the missing Add a page stays until a reload. Nothing wrong is shown, but staff may not see why the link is missing.
+
+  Evidence: careers-industry-core/inc/relationships/knowledge.php, `cic_kp_event_box` (the `auto-draft` test).
 
 ## `cic_kp_expo_section`
 

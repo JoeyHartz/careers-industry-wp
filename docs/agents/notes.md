@@ -38,6 +38,29 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: .github/workflows/release.yml:8 `workflow_dispatch:` with no branch check anywhere in the file; :161 `gh release create "v$V" ... --target "$GITHUB_SHA"` (the tip of whichever branch was run); careers-industry/inc/updater.php:64 sites install from `/releases/latest`.
 
+### careers-industry-core/assets/relationships-knowledge.js
+
+- `drawList`, **question, open** (`knowledge-search-lost-on-reload`, found relationships phase 10, Task 4): The Knowledge tab keeps the search and the segment only in memory, so a reload (or leaving the tab and coming back) starts again with All and no search.
+
+  The search words, the segment and how many rows show are in the script's state, not in the address or the browser's storage. Only an open page (`#kn-{id}`) survives a reload. Decide whether the search should be kept the way the tab's other state is, or left as is.
+
+  Evidence: careers-industry-core/assets/relationships-knowledge.js, `drawList`, `show` and `address` (the address carries only `#kn-{id}`).
+- `openPage`, **question, open** (`knowledge-open-missing-page-moves-no-focus`, found relationships phase 10, Task 4): `openPage()` with an ID that isn't in the loaded list shows the list and the line "That page isn’t there any more." but moves no focus.
+
+  A `#kn-{id}` in the address for a page that has gone, or a link to one, lands on the list with the line set in the count and the focus wherever it was. The callers that need a focus (back, delete) set it themselves; this path doesn't.
+
+  Evidence: careers-industry-core/assets/relationships-knowledge.js, `openPage` (the `!p` branch).
+- `relKpFormat`, **bug, open** (`knowledge-text-empty-heading-or-item`, found relationships phase 10, Task 4): A line of just "## " or "- " in a knowledge page's text draws an empty heading or list item.
+
+  `relKpFormat()` tests a line with `/^## /` and `/^- /` and cuts the marker, so a line of only the marker and nothing after it gives an empty `<h3></h3>` or `<li></li>`. Nothing unsafe: it is only a gap in the reading view, and a screen reader may announce an empty heading.
+
+  Evidence: careers-industry-core/assets/relationships-knowledge.js, `relKpFormat` (the `/^## /` and `/^- /` tests).
+- `segs`, **bug, open** (`knowledge-segment-count-contrast`, found relationships phase 10, Task 4): The count in each segment button ("How-to 3") is drawn with `.cic-rel__n` at reduced opacity, which gives about 3.8:1 under the test admin colour scheme, below the 4.5:1 WCAG 2.2 AA asks for text.
+
+  The same class is used for counts elsewhere on the Relationships page. The ratio depends on the admin colour scheme in use; 3.8:1 is what the end-to-end site's scheme gives.
+
+  Evidence: careers-industry-core/assets/relationships.css (`.cic-rel__n`); careers-industry-core/assets/relationships-knowledge.js, `segs`.
+
 ### careers-industry-core/careers-industry-core.php
 
 - `cic_activate`, **question, open** (`activate-flush-drops-plugin-rewrites`, found batch 4 (rest of the plugin)): `flush_rewrite_rules()` in `cic_activate` saves WordPress's address rules without the plugin's own (Event pages, Pathway and Industry pages, Review Event pages, `/site-calendar.ics`), and on a re-activation nothing in the plugin saves them again, so those addresses appear to stop working until a permalink save or a base change.
@@ -879,11 +902,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/relationships/admin.php
 
-- `cic_plan_lines`, **bug, open** (`plan-box-esc-html-entity-in-title`, found relationships phase 10, Task 2 review): The Plan box and the Expo's Plan section print each task title and the template's name with `esc_html`, which doesn't encode an entity again, so a title typed as `Book A &amp; B` shows as "Book A & B", not as typed.
+- `cic_plan_lines`, **bug, open** (`plan-box-esc-html-entity-in-title`, found relationships phase 10, Task 2 review): The Plan box, the Expo's Plan section and the task pickers print each task title and the template's name with `esc_html`, which doesn't encode an entity again, so a title typed as `Book A &amp; B` shows as "Book A & B", not as typed.
 
-  Task titles and template names are kept as written (`cic_tp_text`), so `&amp;` is stored as those five characters. `esc_html` (`_wp_specialchars` with double encoding off) leaves an existing entity as it is, and the browser then reads it as `&`. My tasks draws the same title with `relEsc` (`relationships.js`), which encodes every `&`, so it shows as typed there and not in the box. Only the display is wrong: nothing unsafe gets through. `cic_kp_box_list` in `knowledge.php` had the same pattern and now uses `htmlspecialchars( …, ENT_QUOTES, 'UTF-8', true )`; doing the same in `cic_plan_lines` would close it.
+  Task titles and template names are kept as written (`cic_tp_text`), so `&amp;` is stored as those five characters. `esc_html` (`_wp_specialchars` with double encoding off) leaves an existing entity as it is, and the browser then reads it as `&`. My tasks draws the same title with `relEsc` (`relationships.js`), which encodes every `&`, so it shows as typed there and not in the box. Only the display is wrong: nothing unsafe gets through. `cic_kp_box_list` in `knowledge.php` had the same pattern and now uses `htmlspecialchars( …, ENT_QUOTES, 'UTF-8', true )`; doing the same in `cic_plan_lines` would close it. Two more places print a task's title in an `<option>` with `esc_html( $t['title'] )` and decode the same way: `cic_plan_select` (admin.php:185, the Plan box's task select) and `cic_plan_new_expo_field` (admin.php:286, the new Expo's task field).
 
-  Evidence: careers-industry-core/inc/relationships/admin.php, `cic_plan_lines` (`esc_html( $t['title'] )` and `esc_html( 'Plan from ' . $steps[0]['plan']['templateName'] )`); careers-industry-core/inc/relationships/tasks.php, `cic_task_clean` (`cic_tp_text`); careers-industry-core/assets/relationships-tasks.js (`relEsc( t.title )`).
+  Evidence: careers-industry-core/inc/relationships/admin.php, `cic_plan_lines`, and :185 and :286 (`esc_html( $t['title'] )` in an `<option>`) (`esc_html( $t['title'] )` and `esc_html( 'Plan from ' . $steps[0]['plan']['templateName'] )`); careers-industry-core/inc/relationships/tasks.php, `cic_task_clean` (`cic_tp_text`); careers-industry-core/assets/relationships-tasks.js (`relEsc( t.title )`).
 
 ### careers-industry-core/inc/relationships/import.php
 
@@ -897,6 +920,19 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The plan's ruling 9 chose semicolons because Organization names can hold commas. A name like "Smith; Jones" is still allowed by `cic_org_create` and the edit screen, and a tag like "Board, alumni" by the Tags screen. Rare at this site's size; the import reports the pieces of such a past Organization as Organizations it can't find (a problem on the row), and adds such a tag as two tags. Escaping the separator, or refusing it in names and tags, would close it.
 
   Evidence: careers-industry-core/inc/relationships/import.php, `cic_imp_values` (`implode( '; ', ... )` for `past_organizations` and `tags`); careers-industry-core/inc/relationships/csv.php, `cic_imp_list` (splits on `;`, and on `,` when asked); import.php, `cic_imp_plan_contact` (past Organizations on semicolons only, tags on both); import.php, `cic_imp_values` and `cic_imp_link_cell` (a step's `checklist` and `links`), read back by `cic_imp_plan_step` on semicolons. `docs/editing.md` names the step case under Limits.
+
+### careers-industry-core/inc/relationships/knowledge.php
+
+- `cic_kp_event_box`, **question, open** (`knowledge-event-box-stale-after-first-save`, found relationships phase 10, Task 4): In the block editor, a new Event's Knowledge pages box keeps the auto-draft version (no Add a page) after the first save, until the screen is reloaded.
+
+  The box is drawn by PHP when the edit screen loads, from the post's status then (`auto-draft`). The block editor saves without reloading, so the box isn't drawn again and the missing Add a page stays until a reload. Nothing wrong is shown, but staff may not see why the link is missing.
+
+  Evidence: careers-industry-core/inc/relationships/knowledge.php, `cic_kp_event_box` (the `auto-draft` test).
+- `cic_kp_events`, **performance, open** (`knowledge-event-picker-loads-all-events`, found relationships phase 10, Task 4): `cic_kp_events()` loads every Event (`numberposts` -1) and sorts them all before keeping the first 500, so a site with many Events loads them all on each Relationships page load.
+
+  The 500 limit (Ruling 7) is applied after the sort, which is what puts the newest first, so a query-level limit would need the sort in the query (by `cic_ev_start` meta). The Events are loaded with their term cache off, but every post and its start meta is still read.
+
+  Evidence: careers-industry-core/inc/relationships/knowledge.php, `cic_kp_events` (`get_posts` with `numberposts` -1, then `array_slice( $out, 0, 500 )`).
 
 ### careers-industry-core/inc/relationships/plan-follow.php
 

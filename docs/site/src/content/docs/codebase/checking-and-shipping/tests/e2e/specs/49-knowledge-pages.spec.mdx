@@ -113,7 +113,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 
 ## Functions
 
-<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="myName" hash="0000000000">
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="myName" hash="0ccd31488d">
 <Summary>The signed-in staff member's display name, as a page's "Updated … by" line has it.</Summary>
 
 **When it runs.** At the start of the Knowledge tab's list test.
@@ -129,7 +129,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** Uses `restNonce` from the helpers.
 </Function>
 
-<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="openTab" hash="0000000000">
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="openTab" hash="2e92639adb">
 <Summary>Opens the Relationships page on the Knowledge tab, with anything more in its address, and hands back the tab's panel.</Summary>
 
 **When it runs.** In each of the Knowledge tab's tests.
@@ -147,7 +147,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** Used by the five Knowledge tab tests.
 </Function>
 
-<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="width" hash="0000000000">
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="width" hash="3375d88959">
 <Summary>How wide the page is, in pixels, scroll included.</Summary>
 
 **When it runs.** In the 320 px test, on the list, the page and the form.
@@ -163,7 +163,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** None.
 </Function>
 
-<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="givePermission" hash="0000000000">
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="givePermission" hash="1a504267bd">
 <Summary>Ticks Manage relationships for the signed-in `admin` on Settings › Permissions.</Summary>
 
 **When it runs.** At the start of the route test and the screens test, after `admin` signs in.
@@ -180,7 +180,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** Specs 45, 46 and 48 have the same function.
 </Function>
 
-<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="rel" hash="0000000000">
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="rel" hash="cbfb13659d">
 <Summary>Sends a request to a `ci/v1/rel/` route as whoever the page is signed in as.</Summary>
 
 **When it runs.** For every staff route the tests call as a signed-in person.
@@ -196,7 +196,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** [`relOk`](#fn-relOk) checks the status too.
 </Function>
 
-<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="relOk" hash="0000000000">
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="relOk" hash="80ba578dcc">
 <Summary>A staff route's answer, after checking its status.</Summary>
 
 **When it runs.** In the route test, for each call that should work.
@@ -212,7 +212,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** [`rel`](#fn-rel).
 </Function>
 
-<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="helper" hash="0000000000">
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="helper" hash="4d5a44d1b1">
 <Summary>Posts to a test helper route and hands back its JSON, after checking it worked.</Summary>
 
 **When it runs.** For `kp-seed`, `plan-event`, `plan-expo`, `relp-seed`, `relp-switch` and `task-event-trash`.
@@ -228,7 +228,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** [`seed`](#fn-seed), [`makeEvent`](#fn-makeEvent) and [`makeExpo`](#fn-makeExpo) call it.
 </Function>
 
-<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="seed" hash="0000000000">
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="seed" hash="a314373afc">
 <Summary>Makes knowledge pages through `kp-seed` and hands back their IDs.</Summary>
 
 **When it runs.** In each test, to make its pages.
@@ -244,7 +244,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** [`helper`](#fn-helper).
 </Function>
 
-<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="makeEvent" hash="0000000000">
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="makeEvent" hash="89f2f1447e">
 <Summary>Makes an Event through spec 46's `plan-event` and hands back its ID.</Summary>
 
 **When it runs.** In the route test and the screens test.
@@ -260,7 +260,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** [`makeExpo`](#fn-makeExpo).
 </Function>
 
-<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="makeExpo" hash="0000000000">
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="makeExpo" hash="19fd89111f">
 <Summary>Makes an Expo through spec 46's `plan-expo` and hands back its ID.</Summary>
 
 **When it runs.** In the route test and the screens test.
@@ -276,7 +276,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** [`makeEvent`](#fn-makeEvent).
 </Function>
 
-<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="eventEditor" hash="0000000000">
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="eventEditor" hash="cb3f4c2feb">
 <Summary>Opens an Event's edit screen, or Events › Add New, with its boxes showing, as spec 46 does.</Summary>
 
 **When it runs.** In the screens test, for each look at the Event box.
@@ -293,7 +293,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** Spec 46's `eventEditor`.
 </Function>
 
-<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="uniq" hash="0000000000">
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="uniq" hash="790fce9085">
 <Summary>Six random letters and digits, to make the words a test looks for unique.</Summary>
 
 **When it runs.** At the start of the doors test.
@@ -309,7 +309,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** None.
 </Function>
 
-<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="tryDoors" hash="0000000000">
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="tryDoors" hash="76abd40b58">
 <Summary>Tries every door as one person and checks none shows the page.</Summary>
 
 **When it runs.** In the doors test, signed out, as `student`, and as `admin` without Manage relationships.

@@ -28,6 +28,14 @@ Turns a page's text into its HTML with the light formatting: paragraphs split on
 - Assumes:
   - Only http:// and https:// addresses become links.
 
+Known quirks:
+
+- **bug, open** (`knowledge-text-empty-heading-or-item`, found relationships phase 10, Task 4): A line of just "## " or "- " in a knowledge page's text draws an empty heading or list item.
+
+  `relKpFormat()` tests a line with `/^## /` and `/^- /` and cuts the marker, so a line of only the marker and nothing after it gives an empty `<h3></h3>` or `<li></li>`. Nothing unsafe: it is only a gap in the reading view, and a screen reader may announce an empty heading.
+
+  Evidence: careers-industry-core/assets/relationships-knowledge.js, `relKpFormat` (the `/^## /` and `/^- /` tests).
+
 ## `relKpFormat.inline`
 
 - Id: `careers-industry-core/assets/relationships-knowledge.js#relKpFormat.inline`
@@ -233,6 +241,14 @@ Builds the segment buttons: All, then each kind, each with an empty place for it
 - Called by:
   - `careers-industry-core/assets/relationships-knowledge.js#frame`
 
+Known quirks:
+
+- **bug, open** (`knowledge-segment-count-contrast`, found relationships phase 10, Task 4): The count in each segment button ("How-to 3") is drawn with `.cic-rel__n` at reduced opacity, which gives about 3.8:1 under the test admin colour scheme, below the 4.5:1 WCAG 2.2 AA asks for text.
+
+  The same class is used for counts elsewhere on the Relationships page. The ratio depends on the admin colour scheme in use; 3.8:1 is what the end-to-end site's scheme gives.
+
+  Evidence: careers-industry-core/assets/relationships.css (`.cic-rel__n`); careers-industry-core/assets/relationships-knowledge.js, `segs`.
+
 ## `frame`
 
 - Id: `careers-industry-core/assets/relationships-knowledge.js#frame`
@@ -329,6 +345,14 @@ Draws the count line and the list: the chosen segment's pages that the search ma
 - Writes:
   - dom `#cic-rel-kp-count and #cic-rel-kp-list`
 
+Known quirks:
+
+- **question, open** (`knowledge-search-lost-on-reload`, found relationships phase 10, Task 4): The Knowledge tab keeps the search and the segment only in memory, so a reload (or leaving the tab and coming back) starts again with All and no search.
+
+  The search words, the segment and how many rows show are in the script's state, not in the address or the browser's storage. Only an open page (`#kn-{id}`) survives a reload. Decide whether the search should be kept the way the tab's other state is, or left as is.
+
+  Evidence: careers-industry-core/assets/relationships-knowledge.js, `drawList`, `show` and `address` (the address carries only `#kn-{id}`).
+
 ## `view`
 
 - Id: `careers-industry-core/assets/relationships-knowledge.js#view`
@@ -384,6 +408,14 @@ Shows one page in place of the list: its heading (which takes the focus), kind a
   - `careers-industry-core/assets/relationships-knowledge.js#save`
 - Writes:
   - dom `#cic-rel-kp-main`: the page; the focus to its heading
+
+Known quirks:
+
+- **question, open** (`knowledge-open-missing-page-moves-no-focus`, found relationships phase 10, Task 4): `openPage()` with an ID that isn't in the loaded list shows the list and the line "That page isn’t there any more." but moves no focus.
+
+  A `#kn-{id}` in the address for a page that has gone, or a link to one, lands on the list with the line set in the count and the focus wherever it was. The callers that need a focus (back, delete) set it themselves; this path doesn't.
+
+  Evidence: careers-industry-core/assets/relationships-knowledge.js, `openPage` (the `!p` branch).
 
 ## `showList`
 

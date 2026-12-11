@@ -1342,7 +1342,7 @@
  {
   "id": "activity-filter-misses-actions",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
-  "hash": "2562408730",
+  "hash": "14efa8e105",
   "kind": "question",
   "status": "open",
   "summary": "The Activity log's filter lists 58 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, rel_import and rel_export, plan_template_deleted and plan_template_applied, people_logged, saved_export and knowledge_deleted were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
@@ -1452,7 +1452,7 @@
  {
   "id": "log-actions-without-labels",
   "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-  "hash": "3ef6c14406",
+  "hash": "94df6f4006",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
@@ -5305,8 +5305,68 @@
   "hash": "329c8077ed",
   "kind": "bug",
   "status": "open",
-  "summary": "The Plan box and the Expo's Plan section print each task title and the template's name with `esc_html`, which doesn't encode an entity again, so a title typed as `Book A &amp; B` shows as \"Book A & B\", not as typed.",
-  "detail": "Task titles and template names are kept as written (`cic_tp_text`), so `&amp;` is stored as those five characters. `esc_html` (`_wp_specialchars` with double encoding off) leaves an existing entity as it is, and the browser then reads it as `&`. My tasks draws the same title with `relEsc` (`relationships.js`), which encodes every `&`, so it shows as typed there and not in the box. Only the display is wrong: nothing unsafe gets through. `cic_kp_box_list` in `knowledge.php` had the same pattern and now uses `htmlspecialchars( …, ENT_QUOTES, 'UTF-8', true )`; doing the same in `cic_plan_lines` would close it.\n\nEvidence: careers-industry-core/inc/relationships/admin.php, `cic_plan_lines` (`esc_html( $t['title'] )` and `esc_html( 'Plan from ' . $steps[0]['plan']['templateName'] )`); careers-industry-core/inc/relationships/tasks.php, `cic_task_clean` (`cic_tp_text`); careers-industry-core/assets/relationships-tasks.js (`relEsc( t.title )`).",
+  "summary": "The Plan box, the Expo's Plan section and the task pickers print each task title and the template's name with `esc_html`, which doesn't encode an entity again, so a title typed as `Book A &amp; B` shows as \"Book A & B\", not as typed.",
+  "detail": "Task titles and template names are kept as written (`cic_tp_text`), so `&amp;` is stored as those five characters. `esc_html` (`_wp_specialchars` with double encoding off) leaves an existing entity as it is, and the browser then reads it as `&`. My tasks draws the same title with `relEsc` (`relationships.js`), which encodes every `&`, so it shows as typed there and not in the box. Only the display is wrong: nothing unsafe gets through. `cic_kp_box_list` in `knowledge.php` had the same pattern and now uses `htmlspecialchars( …, ENT_QUOTES, 'UTF-8', true )`; doing the same in `cic_plan_lines` would close it. Two more places print a task's title in an `<option>` with `esc_html( $t['title'] )` and decode the same way: `cic_plan_select` (admin.php:185, the Plan box's task select) and `cic_plan_new_expo_field` (admin.php:286, the new Expo's task field).\n\nEvidence: careers-industry-core/inc/relationships/admin.php, `cic_plan_lines`, and :185 and :286 (`esc_html( $t['title'] )` in an `<option>`) (`esc_html( $t['title'] )` and `esc_html( 'Plan from ' . $steps[0]['plan']['templateName'] )`); careers-industry-core/inc/relationships/tasks.php, `cic_task_clean` (`cic_tp_text`); careers-industry-core/assets/relationships-tasks.js (`relEsc( t.title )`).",
   "found": "relationships phase 10, Task 2 review"
+ },
+ {
+  "id": "knowledge-text-empty-heading-or-item",
+  "unit": "careers-industry-core/assets/relationships-knowledge.js#relKpFormat",
+  "hash": "bac62eacd4",
+  "kind": "bug",
+  "status": "open",
+  "summary": "A line of just \"## \" or \"- \" in a knowledge page's text draws an empty heading or list item.",
+  "detail": "`relKpFormat()` tests a line with `/^## /` and `/^- /` and cuts the marker, so a line of only the marker and nothing after it gives an empty `<h3></h3>` or `<li></li>`. Nothing unsafe: it is only a gap in the reading view, and a screen reader may announce an empty heading.\n\nEvidence: careers-industry-core/assets/relationships-knowledge.js, `relKpFormat` (the `/^## /` and `/^- /` tests).",
+  "found": "relationships phase 10, Task 4"
+ },
+ {
+  "id": "knowledge-search-lost-on-reload",
+  "unit": "careers-industry-core/assets/relationships-knowledge.js#drawList",
+  "hash": "533c914c4a",
+  "kind": "question",
+  "status": "open",
+  "summary": "The Knowledge tab keeps the search and the segment only in memory, so a reload (or leaving the tab and coming back) starts again with All and no search.",
+  "detail": "The search words, the segment and how many rows show are in the script's state, not in the address or the browser's storage. Only an open page (`#kn-{id}`) survives a reload. Decide whether the search should be kept the way the tab's other state is, or left as is.\n\nEvidence: careers-industry-core/assets/relationships-knowledge.js, `drawList`, `show` and `address` (the address carries only `#kn-{id}`).",
+  "found": "relationships phase 10, Task 4"
+ },
+ {
+  "id": "knowledge-segment-count-contrast",
+  "unit": "careers-industry-core/assets/relationships-knowledge.js#segs",
+  "hash": "0fe05d7975",
+  "kind": "bug",
+  "status": "open",
+  "summary": "The count in each segment button (\"How-to 3\") is drawn with `.cic-rel__n` at reduced opacity, which gives about 3.8:1 under the test admin colour scheme, below the 4.5:1 WCAG 2.2 AA asks for text.",
+  "detail": "The same class is used for counts elsewhere on the Relationships page. The ratio depends on the admin colour scheme in use; 3.8:1 is what the end-to-end site's scheme gives.\n\nEvidence: careers-industry-core/assets/relationships.css (`.cic-rel__n`); careers-industry-core/assets/relationships-knowledge.js, `segs`.",
+  "found": "relationships phase 10, Task 4"
+ },
+ {
+  "id": "knowledge-event-box-stale-after-first-save",
+  "unit": "careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box",
+  "hash": "0308be90da",
+  "kind": "question",
+  "status": "open",
+  "summary": "In the block editor, a new Event's Knowledge pages box keeps the auto-draft version (no Add a page) after the first save, until the screen is reloaded.",
+  "detail": "The box is drawn by PHP when the edit screen loads, from the post's status then (`auto-draft`). The block editor saves without reloading, so the box isn't drawn again and the missing Add a page stays until a reload. Nothing wrong is shown, but staff may not see why the link is missing.\n\nEvidence: careers-industry-core/inc/relationships/knowledge.php, `cic_kp_event_box` (the `auto-draft` test).",
+  "found": "relationships phase 10, Task 4"
+ },
+ {
+  "id": "knowledge-open-missing-page-moves-no-focus",
+  "unit": "careers-industry-core/assets/relationships-knowledge.js#openPage",
+  "hash": "9880c84c3d",
+  "kind": "question",
+  "status": "open",
+  "summary": "`openPage()` with an ID that isn't in the loaded list shows the list and the line \"That page isn’t there any more.\" but moves no focus.",
+  "detail": "A `#kn-{id}` in the address for a page that has gone, or a link to one, lands on the list with the line set in the count and the focus wherever it was. The callers that need a focus (back, delete) set it themselves; this path doesn't.\n\nEvidence: careers-industry-core/assets/relationships-knowledge.js, `openPage` (the `!p` branch).",
+  "found": "relationships phase 10, Task 4"
+ },
+ {
+  "id": "knowledge-event-picker-loads-all-events",
+  "unit": "careers-industry-core/inc/relationships/knowledge.php#cic_kp_events",
+  "hash": "7acfb9b863",
+  "kind": "performance",
+  "status": "open",
+  "summary": "`cic_kp_events()` loads every Event (`numberposts` -1) and sorts them all before keeping the first 500, so a site with many Events loads them all on each Relationships page load.",
+  "detail": "The 500 limit (Ruling 7) is applied after the sort, which is what puts the newest first, so a query-level limit would need the sort in the query (by `cic_ev_start` meta). The Events are loaded with their term cache off, but every post and its start meta is still read.\n\nEvidence: careers-industry-core/inc/relationships/knowledge.php, `cic_kp_events` (`get_posts` with `numberposts` -1, then `array_slice( $out, 0, 500 )`).",
+  "found": "relationships phase 10, Task 4"
  }
 ]

@@ -228,7 +228,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** Calls [`cic_tp_last_dates`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates), [`cic_task_open_counts`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_open_counts), [`cic_tp_name`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_name), [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship) and [`cic_rel_find`](#fn-cic_rel_find).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_panel" hash="c0ba031575">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_panel" hash="ef3e3dafcb">
 <Summary>Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks, saved jobs and knowledge pages.</Summary>
 
 **When it runs.** The Organization routes, and the touchpoint and note routes when they answer with the panel they were sent from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)).
@@ -933,7 +933,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** [`cic_rel_org_save`](#fn-cic_rel_org_save) makes it a Prospect.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_list" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_list" hash="221864b423">
 <Summary>Answers `GET /ci/v1/rel/knowledge`: every knowledge page, for the Knowledge tab.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes: the Knowledge tab loads it each time it opens, and again after a save or a delete.
@@ -949,7 +949,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** [`cic_rel_rest_kp_add`](#fn-cic_rel_rest_kp_add) and [`cic_rel_rest_kp_update`](#fn-cic_rel_rest_kp_update) answer with one row.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_add" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_add" hash="5ec2ff3eea">
 <Summary>Answers `POST /ci/v1/rel/knowledge`: adds a knowledge page as the signed-in staff member.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes: **Save page** on the Knowledge tab's Add a page form.
@@ -966,12 +966,12 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** [`cic_rel_rest_kp_update`](#fn-cic_rel_rest_kp_update).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_update" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_update" hash="8cfb31bfac">
 <Summary>Answers `POST /ci/v1/rel/knowledge/{id}`: changes the fields of a knowledge page that the request sends.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes: **Save page** on the Knowledge tab's Edit form.
 
-**What goes in / what comes out.** `$r`, the request, with the page's `id` in the address and any of the six fields [`cic_rel_rest_kp_add`](#fn-cic_rel_rest_kp_add) takes. A field the request leaves out keeps what is stored; a list sent empty removes its links. It hands back `{ page }`, the page's row. A refusal is the same 400 as adding one, for the fields sent; a page that isn't there, or a new link to a record that isn't there, is a 404.
+**What goes in / what comes out.** `$r`, the request, with the page's `id` in the address and any of the six fields [`cic_rel_rest_kp_add`](#fn-cic_rel_rest_kp_add) takes. A field the request leaves out keeps what is stored; a list sent empty removes its links. It hands back `{ page }`, the page's row. A refusal is the same 400 as adding one, for the fields sent; a page that isn't there, or a new link to a record that isn't there, is a 404; the Knowledge tab answers a 404 by loading the list again, since it can't tell which of the two it was.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_update">
   <Step lines="1-2">The name. Only the fields the request has go to [`cic_kp_update`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_update), as the signed-in staff member, who becomes the last editor. A link already stored is kept even when its record has since gone, so a page about a deleted Event can still be saved.</Step>
@@ -983,7 +983,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** [`cic_rel_body`](#fn-cic_rel_body) picks the fields.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_delete" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_delete" hash="73b1805674">
 <Summary>Answers `DELETE /ci/v1/rel/knowledge/{id}`: deletes a knowledge page for good, logged.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes: **Delete** on a page in the Knowledge tab, after staff confirm.
@@ -1052,7 +1052,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="41ed82e7b5">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="7228f53bf6">
 <Summary>Registers the twenty-five `ci/v1/rel/` routes, each with the one permission check.</Summary>
 
 **When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.

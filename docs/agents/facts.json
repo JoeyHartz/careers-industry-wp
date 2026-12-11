@@ -1602,7 +1602,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "$",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-$",
-   "pageHash": "0000000000",
+   "pageHash": "27b60e29fd",
    "summary": "Finds the first element matching a selector, in the tab or in the element given.",
    "hasFacts": true,
    "calledBy": [
@@ -1627,7 +1627,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "$$",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-$$",
-   "pageHash": "0000000000",
+   "pageHash": "ec40f09ca5",
    "summary": "Finds every element matching a selector, as a list.",
    "hasFacts": true,
    "calledBy": [
@@ -1640,7 +1640,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "add",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-add",
-   "pageHash": "0000000000",
+   "pageHash": "ab4fb47277",
    "summary": "The `add` action: \"Add a page\" opens an empty form.",
    "hasFacts": true,
    "triggers": [
@@ -1657,7 +1657,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "address",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-address",
-   "pageHash": "0000000000",
+   "pageHash": "d3a61c35ff",
    "summary": "Keeps the address in step with what shows: `#kn-{id}` while a page is open, nothing after `#` otherwise; with `drop`, it also takes out the `&event`, `&expo` and `&org` the page was loaded with.",
    "hasFacts": true,
    "writes": [
@@ -1677,7 +1677,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "back",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-back",
-   "pageHash": "0000000000",
+   "pageHash": "15e87aacdc",
    "summary": "The `back` action: \"All knowledge pages\" shows the list, the focus on the row last opened, or on \"Add a page\" when there is no such row.",
    "hasFacts": true,
    "triggers": [
@@ -1696,7 +1696,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "bars",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-bars",
-   "pageHash": "0000000000",
+   "pageHash": "c26e5ce604",
    "summary": "Sets the segments: which one is pressed, and each one's count over the pages the search matches.",
    "hasFacts": true,
    "calls": [
@@ -1720,7 +1720,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "cancel",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-cancel",
-   "pageHash": "0000000000",
+   "pageHash": "5e86dce7e8",
    "summary": "The `cancel` action: Cancel puts the form away, back to the page it was editing, or to the list with the focus on \"Add a page\".",
    "hasFacts": true,
    "triggers": [
@@ -1741,7 +1741,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "choices",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-choices",
-   "pageHash": "0000000000",
+   "pageHash": "d0f0240b78",
    "summary": "The choices of one picker, as `[ id, label ]`: the Organizations of the page's index by name, or the Events and Expos from `cicRel.kp` as \"\\{title\\}, \\{date\\}\".",
    "hasFacts": true,
    "calls": [
@@ -1768,7 +1768,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "drawList",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-drawList",
-   "pageHash": "0000000000",
+   "pageHash": "533c914c4a",
    "summary": "Draws the count line and the list: the chosen segment's pages that the search matches, the first 25 (or more), with \"Show \\{n\\} more\".",
    "hasFacts": true,
    "calls": [
@@ -1795,7 +1795,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "drop",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-drop",
-   "pageHash": "0000000000",
+   "pageHash": "6cac502de1",
    "summary": "Takes a page off the list of pages: one deleted, or one found gone.",
    "hasFacts": true,
    "triggers": [
@@ -1819,7 +1819,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "edit",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-edit",
-   "pageHash": "0000000000",
+   "pageHash": "ea3dd3462a",
    "summary": "The `edit` action: Edit opens the form for the open page.",
    "hasFacts": true,
    "triggers": [
@@ -1837,7 +1837,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "field",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-field",
-   "pageHash": "0000000000",
+   "pageHash": "d2e5b37447",
    "summary": "Builds a labeled field of the form, in a box named for the refusals.",
    "hasFacts": true,
    "calls": [
@@ -1851,7 +1851,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "found",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-found",
-   "pageHash": "0000000000",
+   "pageHash": "9838173442",
    "summary": "The loaded pages the search matches, in the route's order (updated last first).",
    "hasFacts": true,
    "calls": [
@@ -1868,7 +1868,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "frame",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-frame",
-   "pageHash": "0000000000",
+   "pageHash": "ae6cc72859",
    "summary": "Draws the tab's frame: the list's view (search, segments and Add a page, the count line and the list) and the view of one page or the form (All knowledge pages, the status line and the place for the page or form).",
    "hasFacts": true,
    "calls": [
@@ -1890,7 +1890,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "hash",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-hash",
-   "pageHash": "0000000000",
+   "pageHash": "185b4d1745",
    "summary": "The address's `#` for what the tab shows: `#kn-{id}` while a page is open or being changed, otherwise nothing.",
    "hasFacts": true,
    "triggers": [
@@ -1913,7 +1913,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "keep",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-keep",
-   "pageHash": "0000000000",
+   "pageHash": "0c6fcfd509",
    "summary": "Puts a saved page into the loaded pages, in the route's order: updated last first, then by title, then by ID.",
    "hasFacts": true,
    "writes": [
@@ -1930,7 +1930,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "leave",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-leave",
-   "pageHash": "0000000000",
+   "pageHash": "990258b80a",
    "summary": "Says whether it is fine to put the form away: nothing typed, or staff agree to \"Leave without saving? What you typed will be lost.\"",
    "hasFacts": true,
    "triggers": [
@@ -1953,7 +1953,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "links",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-links",
-   "pageHash": "0000000000",
+   "pageHash": "6aec95c41b",
    "summary": "Builds a page's Linked to list: \"Event: \\{title\\}\", \"Expo: \\{title\\}\" and \"Organization: \\{name\\}\", the name a button that opens its panel; or \"Not linked to an Event, Expo or Organization.\"",
    "hasFacts": true,
    "calls": [
@@ -1974,7 +1974,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "load",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-load",
-   "pageHash": "0000000000",
+   "pageHash": "8331ebf334",
    "summary": "Loads every page from `GET rel/knowledge` and draws the list; only the latest load draws. It hands back whether it loaded.",
    "hasFacts": true,
    "calls": [
@@ -2005,7 +2005,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "more",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-more",
-   "pageHash": "0000000000",
+   "pageHash": "880e05ea01",
    "summary": "Builds \"Show \\{n\\} more\" under a list with rows left to show, at most 25.",
    "hasFacts": true,
    "calls": [
@@ -2019,7 +2019,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "more~2",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-more~2",
-   "pageHash": "0000000000",
+   "pageHash": "45ef2e5703",
    "summary": "The `more` action: \"Show … more\" shows 25 rows more and puts the focus on the first new one.",
    "hasFacts": true,
    "triggers": [
@@ -2037,7 +2037,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "nameOf",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-nameOf",
-   "pageHash": "0000000000",
+   "pageHash": "e899ae2f98",
    "summary": "A chosen record's name for its chip: its picker's label, else the name the page had for it, else \"a deleted Event\", \"a deleted Expo\" or \"a deleted Organization\".",
    "hasFacts": true,
    "calls": [
@@ -2057,7 +2057,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "open",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-open",
-   "pageHash": "0000000000",
+   "pageHash": "db5839d9d0",
    "summary": "The `open` action: a row's title opens its page.",
    "hasFacts": true,
    "triggers": [
@@ -2075,7 +2075,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "openForm",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-openForm",
-   "pageHash": "0000000000",
+   "pageHash": "cf30e18ac9",
    "summary": "Opens the form in place of the list or page: for the open page (Edit) or a new one, chosen records filled in from a link; the Title field takes the focus.",
    "hasFacts": true,
    "calls": [
@@ -2109,7 +2109,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "openPage",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-openPage",
-   "pageHash": "0000000000",
+   "pageHash": "9880c84c3d",
    "summary": "Shows one page in place of the list: its heading (which takes the focus), kind and updated line, Edit and Delete, its text and Linked to, with `#kn-{id}` in the address.",
    "hasFacts": true,
    "triggers": [
@@ -2147,7 +2147,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "opt",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-opt",
-   "pageHash": "0000000000",
+   "pageHash": "824fee96e4",
    "summary": "Builds one option of a select, chosen or not.",
    "hasFacts": true,
    "calls": [
@@ -2162,7 +2162,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "pageOf",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-pageOf",
-   "pageHash": "0000000000",
+   "pageHash": "5673b11a47",
    "summary": "Finds a loaded page by its ID.",
    "hasFacts": true,
    "reads": [
@@ -2182,7 +2182,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "pick",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-pick",
-   "pageHash": "0000000000",
+   "pageHash": "1215de285b",
    "summary": "The `pick` action: a picker's Add adds the choice in its select as a chip.",
    "hasFacts": true,
    "triggers": [
@@ -2200,7 +2200,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "picker",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-picker",
-   "pageHash": "0000000000",
+   "pageHash": "528c57946d",
    "summary": "Builds one picker of the form: a select of what isn't chosen yet (\"Choose…\" first) with Add, then each choice as a chip with Remove.",
    "hasFacts": true,
    "calls": [
@@ -2224,7 +2224,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "redrawPicker",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-redrawPicker",
-   "pageHash": "0000000000",
+   "pageHash": "9e8a71f9a9",
    "summary": "Draws one picker again after Add or Remove, the focus on its select.",
    "hasFacts": true,
    "calls": [
@@ -2240,7 +2240,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "relKpCount",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpCount",
-   "pageHash": "0000000000",
+   "pageHash": "6a9e8e06d9",
    "summary": "Writes the list's count line: \"1 knowledge page.\" or \"12 knowledge pages.\"; with a search, \"1 page matches “atrium”.\" or \"3 pages match “atrium”.\".",
    "hasFacts": true,
    "triggers": [
@@ -2258,7 +2258,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "relKpFormat",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpFormat",
-   "pageHash": "0000000000",
+   "pageHash": "bac62eacd4",
    "summary": "Turns a page's text into its HTML with the light formatting: paragraphs split on blank lines, `## ` headings, `- ` lists and web addresses as links, every piece of the text escaped.",
    "hasFacts": true,
    "triggers": [
@@ -2291,7 +2291,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "relKpFormat.flush",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpFormat-flush",
-   "pageHash": "0000000000",
+   "pageHash": "ba2a681931",
    "summary": "Writes out the paragraph and the list being collected in a block, then starts both again.",
    "hasFacts": true,
    "calls": [
@@ -2305,7 +2305,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "relKpFormat.inline",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpFormat-inline",
-   "pageHash": "0000000000",
+   "pageHash": "cb560016f0",
    "summary": "Escapes one line of a page's text and makes each `http://` or `https://` address in it a link that opens in a new tab.",
    "hasFacts": true,
    "calls": [
@@ -2323,7 +2323,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "relKpLinkLine",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpLinkLine",
-   "pageHash": "0000000000",
+   "pageHash": "0377545996",
    "summary": "Writes what a page is linked to as one line of text: its Events, then Expos, then Organizations, a deleted one as \"a deleted Event\", \"a deleted Expo\" or \"a deleted Organization\".",
    "hasFacts": true,
    "triggers": [
@@ -2348,7 +2348,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "relKpLinkLine.list",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpLinkLine-list",
-   "pageHash": "0000000000",
+   "pageHash": "c4559b4621",
    "summary": "Reads one of a page's lists of links, or an empty list when it isn't one.",
    "hasFacts": true,
    "calledBy": [
@@ -2359,7 +2359,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "relKpMatch",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpMatch",
-   "pageHash": "0000000000",
+   "pageHash": "327e63d5f4",
    "summary": "Says whether a page matches the search: every word is somewhere in its title, its text or what it is linked to, capitals aside.",
    "hasFacts": true,
    "triggers": [
@@ -2380,7 +2380,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "relKpUpdated",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpUpdated",
-   "pageHash": "0000000000",
+   "pageHash": "4337f2cb16",
    "summary": "Writes a page's updated line: \"Updated May 2, 2026 by Dana Lee\".",
    "hasFacts": true,
    "triggers": [
@@ -2402,7 +2402,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "remove",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-remove",
-   "pageHash": "0000000000",
+   "pageHash": "289c005cf0",
    "summary": "Deletes the open page after \"Delete “\\{title\\}”? This can’t be undone.\", then shows the list with \"Page deleted.\" and the focus on \"Add a page\"; a page already gone shows the list the same way, saying so.",
    "hasFacts": true,
    "triggers": [
@@ -2433,7 +2433,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "remove.gone",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-remove-gone",
-   "pageHash": "0000000000",
+   "pageHash": "f41108fe46",
    "summary": "Shows the list once the open page is gone, with a line saying so and the focus on \"Add a page\".",
    "hasFacts": true,
    "triggers": [
@@ -2458,7 +2458,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "route",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-route",
-   "pageHash": "0000000000",
+   "pageHash": "3ca13ef504",
    "summary": "Shows what the address asks for, once the pages and the index are in: Add a page with a record chosen (`&event`, `&expo` or `&org`, on the visit the page was loaded with), a page (`#kn-{id}`), or the list.",
    "hasFacts": true,
    "calls": [
@@ -2488,7 +2488,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "row",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-row",
-   "pageHash": "0000000000",
+   "pageHash": "e2f11ec2cb",
    "summary": "Builds one page's row: its title (a button that opens it), its kind, its link line and, on the right, its updated line; the row last opened is marked.",
    "hasFacts": true,
    "calls": [
@@ -2511,7 +2511,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "save",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-save",
-   "pageHash": "0000000000",
+   "pageHash": "abaca66a0a",
    "summary": "Saves the form, a new page or a change; on success shows the page with \"Saved.\", on a refusal marks the fields, and on any other failure says so with the focus back on its button.",
    "hasFacts": true,
    "triggers": [
@@ -2546,7 +2546,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "say",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-say",
-   "pageHash": "0000000000",
+   "pageHash": "e6b5d340cc",
    "summary": "Writes the status line over a page or the form: \"Saving…\", \"Saved.\", \"Deleting…\" or why it didn't work.",
    "hasFacts": true,
    "calls": [
@@ -2571,7 +2571,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "segs",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-segs",
-   "pageHash": "0000000000",
+   "pageHash": "0fe05d7975",
    "summary": "Builds the segment buttons: All, then each kind, each with an empty place for its count.",
    "hasFacts": true,
    "calls": [
@@ -2585,7 +2585,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "show",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-show",
-   "pageHash": "0000000000",
+   "pageHash": "032759ebea",
    "summary": "Shows the tab: draws its frame, starts the state again, shows \"Loading…\", then loads the pages and waits for the index before doing what the address asks.",
    "hasFacts": true,
    "triggers": [
@@ -2623,7 +2623,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "showList",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-showList",
-   "pageHash": "0000000000",
+   "pageHash": "80d17f8372",
    "summary": "Shows the list again; with an ID, the focus goes to that page's row, which is drawn even when it was past \"Show … more\". Says whether a row took the focus.",
    "hasFacts": true,
    "calls": [
@@ -2645,7 +2645,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "typed",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-typed",
-   "pageHash": "0000000000",
+   "pageHash": "ec0d9b804a",
    "summary": "Says whether the form shows with changes not saved.",
    "hasFacts": true,
    "calls": [
@@ -2659,7 +2659,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "unpick",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-unpick",
-   "pageHash": "0000000000",
+   "pageHash": "a352e855f8",
    "summary": "The `unpick` action: a chip's Remove takes the choice out.",
    "hasFacts": true,
    "triggers": [
@@ -2676,7 +2676,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "values",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-values",
-   "pageHash": "0000000000",
+   "pageHash": "d4db8a3d26",
    "summary": "What the form holds: title, kind, text and the three lists of choices.",
    "hasFacts": true,
    "calls": [
@@ -2702,7 +2702,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "view",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-view",
-   "pageHash": "0000000000",
+   "pageHash": "1bd8ca1235",
    "summary": "Shows the list's view, or the view of a page or the form, and hides the other.",
    "hasFacts": true,
    "writes": [
@@ -2727,7 +2727,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "words",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-words",
-   "pageHash": "0000000000",
+   "pageHash": "12f9f5ab21",
    "summary": "The search's words, lowercased, without empty ones.",
    "hasFacts": true,
    "reads": [
@@ -2841,7 +2841,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "close",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close",
-   "pageHash": "26fb43d43c",
+   "pageHash": "b2b6f70263",
    "summary": "Closes the panel, takes the record off the address (putting back the Knowledge tab's open page) and gives the focus back to the row that opened it.",
    "hasFacts": true,
    "triggers": [
@@ -2990,7 +2990,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "dflt",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-dflt",
-   "pageHash": "b55dcec0ca",
+   "pageHash": "55b07cc945",
    "summary": "Each fold's default when staff haven't chosen.",
    "hasFacts": false,
    "calledBy": [
@@ -3132,7 +3132,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "knowledge",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge",
-   "pageHash": "0000000000",
+   "pageHash": "58a121de5f",
    "summary": "The body of an Organization's \"Knowledge pages\": each knowledge page linked to it, a link to the page on the Knowledge tab with its kind and updated line, then \"Add a page\".",
    "hasFacts": true,
    "calls": [
@@ -3481,7 +3481,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "relFoldSummary",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFoldSummary",
-   "pageHash": "9b2aac860e",
+   "pageHash": "02cb2cc8c5",
    "summary": "The text a closed fold shows on its right.",
    "hasFacts": true,
    "triggers": [
@@ -6879,7 +6879,7 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "own",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-own",
-   "pageHash": "f7bf0ab1d5",
+   "pageHash": "2228c5929f",
    "summary": "Says whether a tab has a panel of its own, drawn by another script, instead of the lists: My tasks, Import and export, Plan templates, Saved jobs and Knowledge.",
    "hasFacts": true,
    "calledBy": [
@@ -7190,7 +7190,7 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "setTab",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-setTab",
-   "pageHash": "1af26a0efb",
+   "pageHash": "37240be9bc",
    "summary": "Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates, Saved jobs or Knowledge, and keeps the choice in the page's address so a reload stays on it. Leaving Knowledge, or choosing it again, with typed changes in its form asks first.",
    "hasFacts": true,
    "triggers": [
@@ -7667,7 +7667,7 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_activity",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity",
-   "pageHash": "2562408730",
+   "pageHash": "14efa8e105",
    "summary": "Draws Reports › Activity log: a filter by kind of action and the log, newest first, 100 lines to a page.",
    "hasFacts": true,
    "triggers": [
@@ -10769,7 +10769,7 @@
    "file": "careers-industry-core/inc/accounts/core.php",
    "name": "cic_log_label",
    "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label",
-   "pageHash": "3ef6c14406",
+   "pageHash": "94df6f4006",
    "summary": "Turns an activity log key, like `approved`, into the words staff see, like \"Approved\".",
    "hasFacts": true,
    "triggers": [
@@ -28718,7 +28718,7 @@
    "file": "careers-industry-core/inc/expo/admin.php",
    "name": "cic_expo_admin_expo",
    "page": "/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo",
-   "pageHash": "32f941be48",
+   "pageHash": "2790c99b9d",
    "summary": "Draws one Expo's screen: its heading and buttons, the Report once the day has started, its details (a form, or read-only once it is closed) with Cancel this Expo, and then each section in turn.",
    "hasFacts": true,
    "calls": [
@@ -52045,7 +52045,7 @@
    "file": "careers-industry-core/inc/relationships/knowledge.php",
    "name": "cic_kp_box_list",
    "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_box_list",
-   "pageHash": "0000000000",
+   "pageHash": "45b1ba93f0",
    "summary": "The list of an Event's or an Expo's knowledge pages, as the Event box and the Expo section show it.",
    "hasFacts": true,
    "triggers": [
@@ -52165,7 +52165,7 @@
    "file": "careers-industry-core/inc/relationships/knowledge.php",
    "name": "cic_kp_event_box",
    "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_event_box",
-   "pageHash": "0000000000",
+   "pageHash": "0308be90da",
    "summary": "Draws the Knowledge pages box: the Event's pages and, once the Event has been saved, an Add a page link.",
    "hasFacts": true,
    "triggers": [
@@ -52198,7 +52198,7 @@
    "file": "careers-industry-core/inc/relationships/knowledge.php",
    "name": "cic_kp_event_box_add",
    "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_event_box_add",
-   "pageHash": "0000000000",
+   "pageHash": "11ac35b853",
    "summary": "Adds the Knowledge pages box to an Event's edit screen, for staff only.",
    "hasFacts": true,
    "triggers": [
@@ -52252,7 +52252,7 @@
    "file": "careers-industry-core/inc/relationships/knowledge.php",
    "name": "cic_kp_expo_section",
    "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_expo_section",
-   "pageHash": "0000000000",
+   "pageHash": "a9fd22e76b",
    "summary": "Draws the Knowledge pages section of an Expo's screen, for staff only.",
    "hasFacts": true,
    "triggers": [
@@ -52286,7 +52286,7 @@
    "file": "careers-industry-core/inc/relationships/knowledge.php",
    "name": "cic_kp_expos",
    "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_expos",
-   "pageHash": "3d9bf0798d",
+   "pageHash": "22090247e5",
    "summary": "Lists the Expos a page can be linked to: every Expo, a Cancelled one marked \"(cancelled)\", newest first.",
    "hasFacts": true,
    "calls": [
@@ -52646,7 +52646,7 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page",
-   "pageHash": "b5c792cc21",
+   "pageHash": "f46f608807",
    "summary": "Prints the page's frame: the heading, the seven tabs, the search box, empty places for the segments, the count line and the list, the My tasks, Import and export, Plan templates, Saved jobs and Knowledge panels, and the empty side panel.",
    "hasFacts": true,
    "triggers": [
@@ -52671,7 +52671,7 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page_assets",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets",
-   "pageHash": "58299f9a0e",
+   "pageHash": "a10e2009dc",
    "summary": "Loads the page's styles and its eight scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, the \"To link\" list, the Saved jobs tab, then the Knowledge tab), and the settings before them, on the Relationships page and nowhere else.",
    "hasFacts": true,
    "triggers": [
@@ -52708,7 +52708,7 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page_config",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config",
-   "pageHash": "e0d8c26e96",
+   "pageHash": "0e929de5e0",
    "summary": "Gathers the settings the page's scripts need: where the routes are, a security code, today's date, the fixed lists of words, and for tasks who is signed in, who can be assigned, which Events and Expos a task can be about, that the calendar link exists, and the Plan templates and self-ticking checks; for the Knowledge tab, the kinds of page and the Events and Expos a page can link to.",
    "hasFacts": true,
    "calls": [
@@ -55631,7 +55631,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_org_panel",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel",
-   "pageHash": "c0ba031575",
+   "pageHash": "ef3e3dafcb",
    "summary": "Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks, saved jobs and knowledge pages.",
    "hasFacts": true,
    "calls": [
@@ -56065,7 +56065,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_kp_add",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add",
-   "pageHash": "0000000000",
+   "pageHash": "5ec2ff3eea",
    "summary": "Answers `POST /ci/v1/rel/knowledge`: adds a knowledge page as the signed-in staff member.",
    "hasFacts": true,
    "triggers": [
@@ -56114,7 +56114,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_kp_delete",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_delete",
-   "pageHash": "0000000000",
+   "pageHash": "73b1805674",
    "summary": "Answers `DELETE /ci/v1/rel/knowledge/{id}`: deletes a knowledge page for good, logged.",
    "hasFacts": true,
    "triggers": [
@@ -56159,7 +56159,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_kp_list",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_list",
-   "pageHash": "0000000000",
+   "pageHash": "221864b423",
    "summary": "Answers `GET /ci/v1/rel/knowledge`: every knowledge page, for the Knowledge tab.",
    "hasFacts": true,
    "triggers": [
@@ -56184,7 +56184,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_kp_update",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update",
-   "pageHash": "0000000000",
+   "pageHash": "8cfb31bfac",
    "summary": "Answers `POST /ci/v1/rel/knowledge/{id}`: changes the fields of a knowledge page that the request sends.",
    "hasFacts": true,
    "triggers": [
@@ -56474,7 +56474,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_routes",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes",
-   "pageHash": "41ed82e7b5",
+   "pageHash": "7228f53bf6",
    "summary": "Registers the twenty-five `ci/v1/rel/` routes, each with the one permission check.",
    "hasFacts": true,
    "triggers": [
@@ -119172,7 +119172,7 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "eventEditor",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-eventEditor",
-   "pageHash": "0000000000",
+   "pageHash": "cb3f4c2feb",
    "summary": "Opens an Event's edit screen, or Events › Add New, with its boxes showing, as spec 46 does.",
    "hasFacts": true,
    "triggers": [
@@ -119187,7 +119187,7 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "givePermission",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-givePermission",
-   "pageHash": "0000000000",
+   "pageHash": "1a504267bd",
    "summary": "Ticks Manage relationships for the signed-in `admin` on Settings › Permissions.",
    "hasFacts": true,
    "triggers": [
@@ -119209,7 +119209,7 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "helper",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-helper",
-   "pageHash": "0000000000",
+   "pageHash": "4d5a44d1b1",
    "summary": "Posts to a test helper route and hands back its JSON, after checking it worked.",
    "hasFacts": true,
    "triggers": [
@@ -119235,7 +119235,7 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "makeEvent",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-makeEvent",
-   "pageHash": "0000000000",
+   "pageHash": "89f2f1447e",
    "summary": "Makes an Event through spec 46's `plan-event` and hands back its ID.",
    "hasFacts": true,
    "triggers": [
@@ -119259,7 +119259,7 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "makeExpo",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-makeExpo",
-   "pageHash": "0000000000",
+   "pageHash": "19fd89111f",
    "summary": "Makes an Expo through spec 46's `plan-expo` and hands back its ID.",
    "hasFacts": true,
    "triggers": [
@@ -119283,7 +119283,7 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "myName",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-myName",
-   "pageHash": "0000000000",
+   "pageHash": "0ccd31488d",
    "summary": "The signed-in staff member's display name, as a page's \"Updated … by\" line has it.",
    "hasFacts": true,
    "triggers": [
@@ -119305,7 +119305,7 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "openTab",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-openTab",
-   "pageHash": "0000000000",
+   "pageHash": "2e92639adb",
    "summary": "Opens the Relationships page on the Knowledge tab, with anything more in its address, and hands back the tab's panel.",
    "hasFacts": true,
    "triggers": [
@@ -119320,7 +119320,7 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "rel",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-rel",
-   "pageHash": "0000000000",
+   "pageHash": "cbfb13659d",
    "summary": "Sends a request to a `ci/v1/rel/` route as whoever the page is signed in as.",
    "hasFacts": true,
    "triggers": [
@@ -119345,7 +119345,7 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "relOk",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-relOk",
-   "pageHash": "0000000000",
+   "pageHash": "80ba578dcc",
    "summary": "A staff route's answer, after checking its status.",
    "hasFacts": true,
    "triggers": [
@@ -119363,7 +119363,7 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "seed",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-seed",
-   "pageHash": "0000000000",
+   "pageHash": "a314373afc",
    "summary": "Makes knowledge pages through `kp-seed` and hands back their IDs.",
    "hasFacts": true,
    "triggers": [
@@ -119387,7 +119387,7 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "tryDoors",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-tryDoors",
-   "pageHash": "0000000000",
+   "pageHash": "76abd40b58",
    "summary": "Tries every door as one person and checks none shows the page.",
    "hasFacts": true,
    "triggers": [
@@ -119402,7 +119402,7 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "uniq",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-uniq",
-   "pageHash": "0000000000",
+   "pageHash": "790fce9085",
    "summary": "Six random letters and digits, to make the words a test looks for unique.",
    "hasFacts": true,
    "triggers": [
@@ -119417,7 +119417,7 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "width",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-width",
-   "pageHash": "0000000000",
+   "pageHash": "3375d88959",
    "summary": "How wide the page is, in pixels, scroll included.",
    "hasFacts": true,
    "triggers": [
@@ -121202,7 +121202,7 @@
   {
    "id": "activity-filter-misses-actions",
    "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
-   "hash": "2562408730",
+   "hash": "14efa8e105",
    "kind": "question",
    "status": "open",
    "summary": "The Activity log's filter lists 58 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, rel_import and rel_export, plan_template_deleted and plan_template_applied, people_logged, saved_export and knowledge_deleted were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
@@ -123550,6 +123550,66 @@
    "found": "batch 3 (Accounts)"
   },
   {
+   "id": "knowledge-event-box-stale-after-first-save",
+   "unit": "careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box",
+   "hash": "0308be90da",
+   "kind": "question",
+   "status": "open",
+   "summary": "In the block editor, a new Event's Knowledge pages box keeps the auto-draft version (no Add a page) after the first save, until the screen is reloaded.",
+   "detail": "The box is drawn by PHP when the edit screen loads, from the post's status then (`auto-draft`). The block editor saves without reloading, so the box isn't drawn again and the missing Add a page stays until a reload. Nothing wrong is shown, but staff may not see why the link is missing.\n\nEvidence: careers-industry-core/inc/relationships/knowledge.php, `cic_kp_event_box` (the `auto-draft` test).",
+   "found": "relationships phase 10, Task 4"
+  },
+  {
+   "id": "knowledge-event-picker-loads-all-events",
+   "unit": "careers-industry-core/inc/relationships/knowledge.php#cic_kp_events",
+   "hash": "7acfb9b863",
+   "kind": "performance",
+   "status": "open",
+   "summary": "`cic_kp_events()` loads every Event (`numberposts` -1) and sorts them all before keeping the first 500, so a site with many Events loads them all on each Relationships page load.",
+   "detail": "The 500 limit (Ruling 7) is applied after the sort, which is what puts the newest first, so a query-level limit would need the sort in the query (by `cic_ev_start` meta). The Events are loaded with their term cache off, but every post and its start meta is still read.\n\nEvidence: careers-industry-core/inc/relationships/knowledge.php, `cic_kp_events` (`get_posts` with `numberposts` -1, then `array_slice( $out, 0, 500 )`).",
+   "found": "relationships phase 10, Task 4"
+  },
+  {
+   "id": "knowledge-open-missing-page-moves-no-focus",
+   "unit": "careers-industry-core/assets/relationships-knowledge.js#openPage",
+   "hash": "9880c84c3d",
+   "kind": "question",
+   "status": "open",
+   "summary": "`openPage()` with an ID that isn't in the loaded list shows the list and the line \"That page isn’t there any more.\" but moves no focus.",
+   "detail": "A `#kn-{id}` in the address for a page that has gone, or a link to one, lands on the list with the line set in the count and the focus wherever it was. The callers that need a focus (back, delete) set it themselves; this path doesn't.\n\nEvidence: careers-industry-core/assets/relationships-knowledge.js, `openPage` (the `!p` branch).",
+   "found": "relationships phase 10, Task 4"
+  },
+  {
+   "id": "knowledge-search-lost-on-reload",
+   "unit": "careers-industry-core/assets/relationships-knowledge.js#drawList",
+   "hash": "533c914c4a",
+   "kind": "question",
+   "status": "open",
+   "summary": "The Knowledge tab keeps the search and the segment only in memory, so a reload (or leaving the tab and coming back) starts again with All and no search.",
+   "detail": "The search words, the segment and how many rows show are in the script's state, not in the address or the browser's storage. Only an open page (`#kn-{id}`) survives a reload. Decide whether the search should be kept the way the tab's other state is, or left as is.\n\nEvidence: careers-industry-core/assets/relationships-knowledge.js, `drawList`, `show` and `address` (the address carries only `#kn-{id}`).",
+   "found": "relationships phase 10, Task 4"
+  },
+  {
+   "id": "knowledge-segment-count-contrast",
+   "unit": "careers-industry-core/assets/relationships-knowledge.js#segs",
+   "hash": "0fe05d7975",
+   "kind": "bug",
+   "status": "open",
+   "summary": "The count in each segment button (\"How-to 3\") is drawn with `.cic-rel__n` at reduced opacity, which gives about 3.8:1 under the test admin colour scheme, below the 4.5:1 WCAG 2.2 AA asks for text.",
+   "detail": "The same class is used for counts elsewhere on the Relationships page. The ratio depends on the admin colour scheme in use; 3.8:1 is what the end-to-end site's scheme gives.\n\nEvidence: careers-industry-core/assets/relationships.css (`.cic-rel__n`); careers-industry-core/assets/relationships-knowledge.js, `segs`.",
+   "found": "relationships phase 10, Task 4"
+  },
+  {
+   "id": "knowledge-text-empty-heading-or-item",
+   "unit": "careers-industry-core/assets/relationships-knowledge.js#relKpFormat",
+   "hash": "bac62eacd4",
+   "kind": "bug",
+   "status": "open",
+   "summary": "A line of just \"## \" or \"- \" in a knowledge page's text draws an empty heading or list item.",
+   "detail": "`relKpFormat()` tests a line with `/^## /` and `/^- /` and cuts the marker, so a line of only the marker and nothing after it gives an empty `<h3></h3>` or `<li></li>`. Nothing unsafe: it is only a gap in the reading view, and a screen reader may announce an empty heading.\n\nEvidence: careers-industry-core/assets/relationships-knowledge.js, `relKpFormat` (the `/^## /` and `/^- /` tests).",
+   "found": "relationships phase 10, Task 4"
+  },
+  {
    "id": "link-section-comment-reset-30-min",
    "unit": "careers-industry-core/inc/accounts/external.php#cic_link_make",
    "hash": "f71a0a0da0",
@@ -123602,7 +123662,7 @@
   {
    "id": "log-actions-without-labels",
    "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-   "hash": "3ef6c14406",
+   "hash": "94df6f4006",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
@@ -123995,8 +124055,8 @@
    "hash": "329c8077ed",
    "kind": "bug",
    "status": "open",
-   "summary": "The Plan box and the Expo's Plan section print each task title and the template's name with `esc_html`, which doesn't encode an entity again, so a title typed as `Book A &amp; B` shows as \"Book A & B\", not as typed.",
-   "detail": "Task titles and template names are kept as written (`cic_tp_text`), so `&amp;` is stored as those five characters. `esc_html` (`_wp_specialchars` with double encoding off) leaves an existing entity as it is, and the browser then reads it as `&`. My tasks draws the same title with `relEsc` (`relationships.js`), which encodes every `&`, so it shows as typed there and not in the box. Only the display is wrong: nothing unsafe gets through. `cic_kp_box_list` in `knowledge.php` had the same pattern and now uses `htmlspecialchars( …, ENT_QUOTES, 'UTF-8', true )`; doing the same in `cic_plan_lines` would close it.\n\nEvidence: careers-industry-core/inc/relationships/admin.php, `cic_plan_lines` (`esc_html( $t['title'] )` and `esc_html( 'Plan from ' . $steps[0]['plan']['templateName'] )`); careers-industry-core/inc/relationships/tasks.php, `cic_task_clean` (`cic_tp_text`); careers-industry-core/assets/relationships-tasks.js (`relEsc( t.title )`).",
+   "summary": "The Plan box, the Expo's Plan section and the task pickers print each task title and the template's name with `esc_html`, which doesn't encode an entity again, so a title typed as `Book A &amp; B` shows as \"Book A & B\", not as typed.",
+   "detail": "Task titles and template names are kept as written (`cic_tp_text`), so `&amp;` is stored as those five characters. `esc_html` (`_wp_specialchars` with double encoding off) leaves an existing entity as it is, and the browser then reads it as `&`. My tasks draws the same title with `relEsc` (`relationships.js`), which encodes every `&`, so it shows as typed there and not in the box. Only the display is wrong: nothing unsafe gets through. `cic_kp_box_list` in `knowledge.php` had the same pattern and now uses `htmlspecialchars( …, ENT_QUOTES, 'UTF-8', true )`; doing the same in `cic_plan_lines` would close it. Two more places print a task's title in an `<option>` with `esc_html( $t['title'] )` and decode the same way: `cic_plan_select` (admin.php:185, the Plan box's task select) and `cic_plan_new_expo_field` (admin.php:286, the new Expo's task field).\n\nEvidence: careers-industry-core/inc/relationships/admin.php, `cic_plan_lines`, and :185 and :286 (`esc_html( $t['title'] )` in an `<option>`) (`esc_html( $t['title'] )` and `esc_html( 'Plan from ' . $steps[0]['plan']['templateName'] )`); careers-industry-core/inc/relationships/tasks.php, `cic_task_clean` (`cic_tp_text`); careers-industry-core/assets/relationships-tasks.js (`relEsc( t.title )`).",
    "found": "relationships phase 10, Task 2 review"
   },
   {
