@@ -9509,6 +9509,7 @@
     "careers-industry-core/inc/relationships/core.php#cic_rel_set_permission",
     "careers-industry-core/inc/relationships/import.php#cic_imp_apply",
     "careers-industry-core/inc/relationships/import.php#cic_imp_export",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete",
     "careers-industry-core/inc/relationships/people.php#cic_people_run",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_apply",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_delete",
@@ -9798,6 +9799,7 @@
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_validate",
     "careers-industry-core/inc/relationships/import.php#cic_imp_event_name",
     "careers-industry-core/inc/relationships/import.php#cic_imp_org_name",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_row",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_template",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
@@ -16826,6 +16828,8 @@
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_save",
     "careers-industry-core/inc/relationships/import.php#cic_imp_bad_file",
     "careers-industry-core/inc/relationships/import.php#cic_imp_bad_kind",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_add",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_update",
     "careers-industry-core/inc/relationships/people.php#cic_people_link",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_save",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_start",
@@ -23111,6 +23115,9 @@
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_send",
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_status",
     "careers-industry-core/inc/privacy.php#cic_priv_groups",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_events",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_row",
     "careers-industry-core/inc/relationships/people.php#cic_people_of_expo",
     "careers-industry-core/inc/relationships/people.php#cic_people_of_review",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_event_day",
@@ -31076,6 +31083,7 @@
     "careers-industry-core/inc/expo/expos.php#cic_expo_front",
     "careers-industry-core/inc/expo/returns.php#cic_expo_previous",
     "careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos",
     "careers-industry-core/inc/relationships/people.php#cic_people_events",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_expos"
    ]
@@ -31611,6 +31619,8 @@
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_save",
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_view",
     "careers-industry-core/inc/privacy.php#cic_priv_groups",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_row",
     "careers-industry-core/inc/relationships/people.php#cic_people_run",
     "careers-industry-core/inc/relationships/plan-follow.php#cic_plan_facts",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_event_day",
@@ -49338,6 +49348,7 @@
     "careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post",
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can",
     "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
@@ -50781,6 +50792,452 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_write"
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_add": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_add",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_add",
+   "pageHash": "1e268f46f0",
+   "summary": "Adds a knowledge page, saved private, with its kind, links and who made it.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_set_links",
+    "careers-industry-core/inc/accounts/rest.php#cic_bad",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_knowledge",
+     "note": "private, the title as title, the text as content, `$by` as author"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_kind"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_by",
+     "note": "`$by`"
+    }
+   ],
+   "assumes": [
+    "The caller has checked that `$by` has Manage relationships."
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_by_name",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_by_name",
+   "pageHash": "b81aa9ad7f",
+   "summary": "Names who saved a page last: their display name, or \"a former staff member\".",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_rel_manage",
+     "note": "through `cic_rel_can()`"
+    }
+   ],
+   "assumes": [
+    "Whatever shows the name escapes it."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_for",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_row"
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_clean",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_clean",
+   "pageHash": "ab2e316483",
+   "summary": "Cleans a page's title, kind, text and lists of links as the routes send them, and gives back each refusal under the name of its field.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: staff knowledge pages\" checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_ids",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text"
+   ],
+   "assumes": [
+    "Every place that shows the title or text escapes it: nothing but invalid UTF-8 is taken out."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_add",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_update"
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_delete",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_delete",
+   "pageHash": "ab21c76ce4",
+   "summary": "Deletes a knowledge page for good, then writes it in the activity log.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_is",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted",
+    "careers-industry-core/inc/accounts/core.php#cic_log"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_knowledge",
+     "note": "deleted for good, with its meta"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "log",
+     "name": "knowledge_deleted",
+     "note": "subject 0, the title as detail, only once WordPress deleted the page"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_events": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_events",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_events",
+   "pageHash": "7acfb9b863",
+   "summary": "Lists the Events a page can be linked to: every Event not in the Trash, newest first, up to 500.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/events.php#cic_ev_tz"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_event",
+     "note": "every status but `trash` and `auto-draft`"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_ev_start"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_expos",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_expos",
+   "pageHash": "3d9bf0798d",
+   "summary": "Lists the Expos a page can be linked to: every Expo but the cancelled ones, newest first.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/expo/expos.php#cic_expo_all",
+    "careers-industry-core/inc/events.php#cic_ev_tz"
+   ],
+   "reads": [
+    {
+     "kind": "table",
+     "name": "cic_expo_expos",
+     "note": "through `cic_expo_all()`"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_for": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_for",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_for",
+   "pageHash": "872a53a60b",
+   "summary": "Lists the pages linked to one Event, Expo or Organization, as short rows.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_sort"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_knowledge",
+     "note": "status `private`, one meta query on `cic_kp_{kind}`"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_kind"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_by"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_ids": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_ids",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_ids",
+   "pageHash": "01acea4bc6",
+   "summary": "Reads a list of record IDs as the routes send it, keeping each whole number above 0 once.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: staff knowledge pages\" checks"
+    }
+   ],
+   "assumes": [
+    "The caller treats more than `$max` IDs as too many: the list stops at `$max + 1`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean"
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_is": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_is",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_is",
+   "pageHash": "978c949578",
+   "summary": "Says whether an ID is a knowledge page that is still there.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_knowledge",
+     "note": "its type and status"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_row",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_update"
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_links_ok",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_links_ok",
+   "pageHash": "a32dae2305",
+   "summary": "Checks that every newly added link points at a record that is still there, and lets links already saved stand.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_event"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_expo"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_org"
+    },
+    {
+     "kind": "table",
+     "name": "cic_expo_expos",
+     "note": "a new Expo link, through `cic_expo_get()`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_add",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_update"
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_list": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_list",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_list",
+   "pageHash": "546d06a799",
+   "summary": "Lists every knowledge page as rows, the most recently saved first.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_row",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_sort"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_knowledge",
+     "note": "status `private`"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_event"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_org"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_register": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_register",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_register",
+   "pageHash": "ad673acc67",
+   "summary": "Registers the post type `ci_knowledge`: private, with no screens, and only for people with the Contacts capability.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "init"
+    }
+   ],
+   "assumes": [
+    "Every capability of the post type, `read` included, maps to `cic_manage_relationships`, which only `cic_contact_grant_cap` grants.",
+    "Not public, not queryable, not in search, REST, menus or sitemaps, no rewrite or query variable, and no screens (`show_ui` false).",
+    "`delete_with_user` false and `can_export` false: deleting a staff account keeps its pages, and Tools › Export leaves them out."
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_row": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_row",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_row",
+   "pageHash": "e024feb884",
+   "summary": "Builds one page as the Knowledge tab and the list route show it, with its links named and its last save.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_is",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+    "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+    "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+    "careers-industry-core/inc/events.php#cic_ev_tz"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_knowledge"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_kind"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_by"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_event"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_expo"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_org"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_ev_start"
+    },
+    {
+     "kind": "table",
+     "name": "cic_expo_expos",
+     "note": "each linked Expo, through `cic_expo_get()`"
+    }
+   ],
+   "assumes": [
+    "Whatever shows the row escapes its title, text and names: they are as written."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_list"
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_set_links": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_set_links",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_set_links",
+   "pageHash": "af03ba4b62",
+   "summary": "Saves each list of links that was sent, one post meta row per link.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_event",
+     "note": "one row per Event, only when `events` was sent"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_expo",
+     "note": "one row per Expo, only when `expos` was sent"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_org",
+     "note": "one row per Organization, only when `orgs` was sent"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_add",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_update"
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_sort": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_sort",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_sort",
+   "pageHash": "9e881ffb93",
+   "summary": "Puts pages in the order every list shows them: the most recently saved first, then by title, then by ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: staff knowledge pages\" checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_for",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_list"
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_update": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_update",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_update",
+   "pageHash": "2e67c4ffd1",
+   "summary": "Changes a knowledge page: the fields sent, the links added or removed, and who saved it last.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_is",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_set_links",
+    "careers-industry-core/inc/accounts/rest.php#cic_bad",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_knowledge",
+     "note": "written on every save, so `post_modified` is the last save"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_kind",
+     "note": "only when sent"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_by",
+     "note": "`$by`, every save"
+    }
+   ],
+   "assumes": [
+    "The caller has checked that `$by` has Manage relationships."
    ]
   },
   "careers-industry-core/inc/relationships/page.php#cic_rel_page": {
@@ -53704,6 +54161,8 @@
    "calledBy": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_by_id",
     "careers-industry-core/inc/relationships/import.php#cic_imp_event_name",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_row",
     "careers-industry-core/inc/relationships/people.php#cic_people_held_rows",
     "careers-industry-core/inc/relationships/people.php#cic_people_link",
     "careers-industry-core/inc/relationships/people.php#cic_people_org_tp",
@@ -53735,6 +54194,9 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_write_step",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_update",
     "careers-industry-core/inc/relationships/people.php#cic_people_create",
     "careers-industry-core/inc/relationships/people.php#cic_people_later",
     "careers-industry-core/inc/relationships/people.php#cic_people_link",
@@ -57162,6 +57624,8 @@
     "The content is staff's text as `cic_tp_text` keeps it, escaped wherever it is shown."
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_add",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_update",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_save",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_add",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_spawn",
@@ -57258,6 +57722,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_delete",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_delete",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete",
@@ -57380,6 +57845,7 @@
     "Every place that shows the text escapes it: nothing but invalid UTF-8 is taken out."
    ],
    "calledBy": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_clean_steps",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_clean_title",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_clean",
@@ -118896,7 +119362,7 @@
    "hash": "2562408730",
    "kind": "question",
    "status": "open",
-   "summary": "The Activity log's filter lists 57 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, rel_import and rel_export, plan_template_deleted and plan_template_applied, people_logged and saved_export were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
+   "summary": "The Activity log's filter lists 58 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, rel_import and rel_export, plan_template_deleted and plan_template_applied, people_logged, saved_export and knowledge_deleted were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
    "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:883 (the list); :237, :243, :309 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:823 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
    "found": "batch 3 (Accounts)"
   },
@@ -121297,7 +121763,7 @@
    "kind": "text-mismatch",
    "status": "open",
    "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
-   "detail": "For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.\n\nEvidence: The labels are at careers-industry-core/inc/accounts/core.php:375-472, and the function falls back to the key at :473. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.",
+   "detail": "For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.\n\nEvidence: The labels are at careers-industry-core/inc/accounts/core.php:375-473, and the function falls back to the key at :474. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.",
    "found": "batch 3 (Accounts)"
   },
   {

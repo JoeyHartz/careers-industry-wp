@@ -688,6 +688,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `init`: `careers-industry-core/inc/pathway-pages.php#cic_pp_base` (this file's anonymous function (priority 22), for the address rules)
 - `init`: `careers-industry-core/inc/pathways.php#cic_pathways_convert` (priority 30, after the collections (10) and the majors (20); every request, until the option `cic_pathways_v` is `'1'`)
 - `init`: `careers-industry-core/inc/relationships/contacts.php#cic_contact_register`
+- `init`: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_register`
 - `init`: `careers-industry-core/inc/relationships/plans.php#cic_plan_register`
 - `init`: `careers-industry-core/inc/relationships/tasks.php#cic_task_register`
 - `init`: `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_register`
@@ -2032,6 +2033,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_imp_merge` (lifted and run by the "Relationships: CSV" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key` (lifted and run by the "Relationships: CSV" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/csv.php#cic_imp_offset_cell` (lifted and run by the "Relationships: CSV" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean` (lifted and run by the "Relationships: staff knowledge pages" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_ids` (lifted and run by the "Relationships: staff knowledge pages" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_sort` (lifted and run by the "Relationships: staff knowledge pages" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/people.php#cic_people_counts` (lifted and run by the "Relationships: people the site knows" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/people.php#cic_people_event_key` (lifted and run by the "Relationships: people the site knows" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/people.php#cic_people_in_window` (lifted and run by the "Relationships: people the site knows" checks)

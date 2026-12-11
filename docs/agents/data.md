@@ -5868,7 +5868,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `ci_event`
 
-- Read by: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_events`, `careers-industry-core/inc/accounts/manage.php#cic_me_open_events`, `careers-industry-core/inc/accounts/signups.php#cic_signup_cap`, `careers-industry-core/inc/accounts/signups.php#cic_signup_enabled`, `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`, `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders`, `careers-industry-core/inc/events.php#cic_events_for_site_build`, `careers-industry-core/inc/events/admin.php#cic_event_apply`, `careers-industry-core/inc/events/admin.php#cic_events_admin_page`, `careers-industry-core/inc/events/booking.php#cic_event_rev_ensure`, `careers-industry-core/inc/events/booking.php#cic_event_rev_follow`, `careers-industry-core/inc/events/booking.php#cic_event_rev_live`, `careers-industry-core/inc/events/calendar.php#cic_event_cal_events`, `careers-industry-core/inc/events/lifecycle.php#cic_event_after_save`, `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`, `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal`, `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`, `careers-industry-core/inc/events/routes.php#cic_event_id_by_old_slug`, `careers-industry-core/inc/events/routes.php#cic_event_id_by_slug`, `careers-industry-core/inc/events/routes.php#cic_event_url`, `careers-industry-core/inc/events/series.php#cic_event_duplicate`, `careers-industry-core/inc/events/series.php#cic_event_series_members`, `careers-industry-core/inc/events/store.php#cic_event_by_key`, `careers-industry-core/inc/events/store.php#cic_event_upkeep_slug`, `careers-industry-core/inc/events/store.php#cic_event_view`, `careers-industry-core/inc/events/store.php#cic_events_query`, `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`, `careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups`, `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_facts`, `careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok`, `careers-industry-core/inc/relationships/tasks.php#cic_task_events`, `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event_link`, `careers-industry-core/inc/reviews/events.php#cic_rev_front`, `careers-industry-core/inc/reviews/events.php#cic_rev_url`, `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_bookable`, `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_listed`, `careers-industry-core/inc/reviews/rest.php#cic_rev_rest_live`, `careers-industry-core/inc/reviews/reviewers.php#cic_rev_other_dates`, `careers-industry-core/inc/reviews/reviewers.php#cic_rev_viewer_data`, `careers-industry/inc/event-page.php#ci_render_event`, `careers-industry/inc/setup.php#ci_meta_description`
+- Read by: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_events`, `careers-industry-core/inc/accounts/manage.php#cic_me_open_events`, `careers-industry-core/inc/accounts/signups.php#cic_signup_cap`, `careers-industry-core/inc/accounts/signups.php#cic_signup_enabled`, `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`, `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders`, `careers-industry-core/inc/events.php#cic_events_for_site_build`, `careers-industry-core/inc/events/admin.php#cic_event_apply`, `careers-industry-core/inc/events/admin.php#cic_events_admin_page`, `careers-industry-core/inc/events/booking.php#cic_event_rev_ensure`, `careers-industry-core/inc/events/booking.php#cic_event_rev_follow`, `careers-industry-core/inc/events/booking.php#cic_event_rev_live`, `careers-industry-core/inc/events/calendar.php#cic_event_cal_events`, `careers-industry-core/inc/events/lifecycle.php#cic_event_after_save`, `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`, `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal`, `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`, `careers-industry-core/inc/events/routes.php#cic_event_id_by_old_slug`, `careers-industry-core/inc/events/routes.php#cic_event_id_by_slug`, `careers-industry-core/inc/events/routes.php#cic_event_url`, `careers-industry-core/inc/events/series.php#cic_event_duplicate`, `careers-industry-core/inc/events/series.php#cic_event_series_members`, `careers-industry-core/inc/events/store.php#cic_event_by_key`, `careers-industry-core/inc/events/store.php#cic_event_upkeep_slug`, `careers-industry-core/inc/events/store.php#cic_event_view`, `careers-industry-core/inc/events/store.php#cic_events_query`, `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`, `careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_events`, `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_facts`, `careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok`, `careers-industry-core/inc/relationships/tasks.php#cic_task_events`, `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event_link`, `careers-industry-core/inc/reviews/events.php#cic_rev_front`, `careers-industry-core/inc/reviews/events.php#cic_rev_url`, `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_bookable`, `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_listed`, `careers-industry-core/inc/reviews/rest.php#cic_rev_rest_live`, `careers-industry-core/inc/reviews/reviewers.php#cic_rev_other_dates`, `careers-industry-core/inc/reviews/reviewers.php#cic_rev_viewer_data`, `careers-industry/inc/event-page.php#ci_render_event`, `careers-industry/inc/setup.php#ci_meta_description`
 - Written by: `careers-industry-core/inc/events/series.php#cic_event_duplicate`
 
 ### `ci_industry`
@@ -5896,6 +5896,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `ci_job_sub, ci_proposal`
 
 - Read by: `careers-industry-core/inc/privacy.php#cic_priv_groups`
+
+### `ci_knowledge`
+
+- Read by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_for`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_is`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_list`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
+- Written by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
 
 ### `ci_org`
 
@@ -6480,7 +6485,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_ev_start`
 
-- Read by: `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`, `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders`, `careers-industry-core/inc/events/series.php#cic_event_series_members`, `careers-industry-core/inc/events/store.php#cic_events_query`, `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`, `careers-industry-core/inc/relationships/plans.php#cic_plan_upcoming`, `careers-industry-core/inc/relationships/tasks.php#cic_task_events`, `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
+- Read by: `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`, `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders`, `careers-industry-core/inc/events/series.php#cic_event_series_members`, `careers-industry-core/inc/events/store.php#cic_events_query`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_events`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`, `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`, `careers-industry-core/inc/relationships/plans.php#cic_plan_upcoming`, `careers-industry-core/inc/relationships/tasks.php#cic_task_events`, `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 - Written by: `careers-industry-core/inc/events/lifecycle.php#cic_event_put_time_back`, `careers-industry-core/inc/events/store.php#cic_event_save_facts`
 
 ### `cic_ev_type`
@@ -6496,6 +6501,31 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `cic_kind`
 
 - Read by: `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`, `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+
+### `cic_kp_by`
+
+- Read by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_for`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
+- Written by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
+
+### `cic_kp_event`
+
+- Read by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_list`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
+- Written by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_set_links`
+
+### `cic_kp_expo`
+
+- Read by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
+- Written by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_set_links`
+
+### `cic_kp_kind`
+
+- Read by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_for`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
+- Written by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
+
+### `cic_kp_org`
+
+- Read by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_list`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
+- Written by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_set_links`
 
 ### `cic_live_at`
 
@@ -7611,7 +7641,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_expo_expos`
 
-- Read by: `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`, `careers-industry-core/inc/relationships/plans.php#cic_plan_upcoming`, `careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok`, `careers-industry-core/inc/relationships/tasks.php#cic_task_expos`, `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
+- Read by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`, `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`, `careers-industry-core/inc/relationships/plans.php#cic_plan_upcoming`, `careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok`, `careers-industry-core/inc/relationships/tasks.php#cic_task_expos`, `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 
 ### `cic_expo_regs`
 
@@ -8310,7 +8340,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_rel_manage`
 
-- Read by: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`, `careers-industry-core/inc/relationships/core.php#cic_rel_can`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
+- Read by: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`, `careers-industry-core/inc/relationships/core.php#cic_rel_can`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name`
 - Written by: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
 
 ### `cic_req_role`

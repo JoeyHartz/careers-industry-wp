@@ -74,6 +74,9 @@ The error for a record that isn't there any more: 404, "That record isn’t ther
 
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write_step`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
   - `careers-industry-core/inc/relationships/people.php#cic_people_create`
   - `careers-industry-core/inc/relationships/people.php#cic_people_later`
   - `careers-industry-core/inc/relationships/people.php#cic_people_link`
@@ -116,6 +119,8 @@ Says whether an ID is a record of the given post type that the page shows: not i
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
   - `careers-industry-core/inc/relationships/people.php#cic_people_held_rows`
   - `careers-industry-core/inc/relationships/people.php#cic_people_link`
   - `careers-industry-core/inc/relationships/people.php#cic_people_org_tp`

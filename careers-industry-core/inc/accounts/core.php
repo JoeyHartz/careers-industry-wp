@@ -333,7 +333,7 @@ function cic_profile( $uid ) {
 /** Activity log actions whose subject is a post ID: an Organization or a Contact. */
 const CIC_LOG_ORG_ACTIONS = [ 'org_list_asked', 'org_unlisted', 'org_list_approved', 'org_list_declined', 'org_details_saved', 'org_public_saved', 'org_move_cut', 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted' ];
 /** Relationships actions: their details are staff-only (shown only with Manage relationships) and none is in a privacy export. */
-const CIC_LOG_REL_ACTIONS = [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted', 'rel_import', 'rel_export', 'plan_template_deleted', 'plan_template_applied', 'people_logged', 'saved_export' ];
+const CIC_LOG_REL_ACTIONS = [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted', 'rel_import', 'rel_export', 'plan_template_deleted', 'plan_template_applied', 'people_logged', 'saved_export', 'knowledge_deleted' ];
 /** SQL that keeps only the activity log rows whose subject_id is an account (the names are constants, so they're safe inline). */
 function cic_log_acct_sql() {
 	return "action NOT IN ('" . implode( "','", CIC_LOG_ORG_ACTIONS ) . "')";
@@ -453,6 +453,7 @@ function cic_log_label( $action ) {
 		'plan_template_applied' => 'Plan template applied',
 		'people_logged'         => 'Who took part logged',
 		'saved_export'          => 'Saved jobs exported',
+		'knowledge_deleted'     => 'Knowledge page deleted',
 		'acting_start'          => 'Administrator started acting for them',
 		'acting_end'            => 'Administrator stopped acting for them',
 		'converted'             => 'Became an Alumni account',

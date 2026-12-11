@@ -1,0 +1,321 @@
+{
+ "cic_kp_register": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "init"
+   }
+  ],
+  "assumes": [
+   "Every capability of the post type, `read` included, maps to `cic_manage_relationships`, which only `cic_contact_grant_cap` grants.",
+   "Not public, not queryable, not in search, REST, menus or sitemaps, no rewrite or query variable, and no screens (`show_ui` false).",
+   "`delete_with_user` false and `can_export` false: deleting a staff account keeps its pages, and Tools › Export leaves them out."
+  ]
+ },
+ "cic_kp_ids": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff knowledge pages\" checks"
+   }
+  ],
+  "assumes": [
+   "The caller treats more than `$max` IDs as too many: the list stops at `$max + 1`."
+  ]
+ },
+ "cic_kp_clean": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff knowledge pages\" checks"
+   }
+  ],
+  "calls": [
+   "cic_kp_ids",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text"
+  ],
+  "assumes": [
+   "Every place that shows the title or text escapes it: nothing but invalid UTF-8 is taken out."
+  ]
+ },
+ "cic_kp_sort": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff knowledge pages\" checks"
+   }
+  ]
+ },
+ "cic_kp_is": {
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_knowledge",
+    "note": "its type and status"
+   }
+  ]
+ },
+ "cic_kp_by_name": {
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_rel_manage",
+    "note": "through `cic_rel_can()`"
+   }
+  ],
+  "assumes": [
+   "Whatever shows the name escapes it."
+  ]
+ },
+ "cic_kp_events": {
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "every status but `trash` and `auto-draft`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_start"
+   }
+  ]
+ },
+ "cic_kp_expos": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_all",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "cic_expo_expos",
+    "note": "through `cic_expo_all()`"
+   }
+  ]
+ },
+ "cic_kp_links_ok": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_expo"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_org"
+   },
+   {
+    "kind": "table",
+    "name": "cic_expo_expos",
+    "note": "a new Expo link, through `cic_expo_get()`"
+   }
+  ]
+ },
+ "cic_kp_set_links": {
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_event",
+    "note": "one row per Event, only when `events` was sent"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_expo",
+    "note": "one row per Expo, only when `expos` was sent"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_org",
+    "note": "one row per Organization, only when `orgs` was sent"
+   }
+  ]
+ },
+ "cic_kp_add": {
+  "calls": [
+   "cic_kp_clean",
+   "cic_kp_links_ok",
+   "cic_kp_set_links",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_knowledge",
+    "note": "private, the title as title, the text as content, `$by` as author"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_kind"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_by",
+    "note": "`$by`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked that `$by` has Manage relationships."
+  ]
+ },
+ "cic_kp_update": {
+  "calls": [
+   "cic_kp_is",
+   "cic_kp_clean",
+   "cic_kp_links_ok",
+   "cic_kp_set_links",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_knowledge",
+    "note": "written on every save, so `post_modified` is the last save"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_kind",
+    "note": "only when sent"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_by",
+    "note": "`$by`, every save"
+   }
+  ],
+  "assumes": [
+   "The caller has checked that `$by` has Manage relationships."
+  ]
+ },
+ "cic_kp_delete": {
+  "calls": [
+   "cic_kp_is",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_knowledge",
+    "note": "deleted for good, with its meta"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "knowledge_deleted",
+    "note": "subject 0, the title as detail, only once WordPress deleted the page"
+   }
+  ]
+ },
+ "cic_kp_row": {
+  "calls": [
+   "cic_kp_is",
+   "cic_kp_by_name",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_knowledge"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_kind"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_by"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_expo"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_org"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_start"
+   },
+   {
+    "kind": "table",
+    "name": "cic_expo_expos",
+    "note": "each linked Expo, through `cic_expo_get()`"
+   }
+  ],
+  "assumes": [
+   "Whatever shows the row escapes its title, text and names: they are as written."
+  ]
+ },
+ "cic_kp_list": {
+  "calls": [
+   "cic_kp_row",
+   "cic_kp_sort"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_knowledge",
+    "note": "status `private`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_org"
+   }
+  ]
+ },
+ "cic_kp_for": {
+  "calls": [
+   "cic_kp_by_name",
+   "cic_kp_sort"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_knowledge",
+    "note": "status `private`, one meta query on `cic_kp_{kind}`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_kind"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_by"
+   }
+  ]
+ }
+}

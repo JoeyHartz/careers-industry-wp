@@ -1340,6 +1340,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_export`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`
 - `careers-industry-core/inc/relationships/people.php#cic_people_run`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_apply`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_delete`
@@ -1435,6 +1436,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_org_name`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_template`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
@@ -2275,6 +2277,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_bad_file`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_bad_kind`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
 - `careers-industry-core/inc/relationships/people.php#cic_people_link`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_save`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
@@ -3160,6 +3164,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_status`
 - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_events`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
 - `careers-industry-core/inc/relationships/people.php#cic_people_of_expo`
 - `careers-industry-core/inc/relationships/people.php#cic_people_of_review`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`
@@ -4261,6 +4268,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/expos.php#cic_expo_front`
 - `careers-industry-core/inc/expo/returns.php#cic_expo_previous`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos`
 - `careers-industry-core/inc/relationships/people.php#cic_people_events`
 - `careers-industry-core/inc/relationships/tasks.php#cic_task_expos`
 
@@ -4390,6 +4398,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_view`
 - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
 - `careers-industry-core/inc/relationships/people.php#cic_people_run`
 - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_facts`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`
@@ -6711,6 +6721,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can`
 - `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve`
 - `careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok`
@@ -6982,6 +6993,45 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/relationships/import.php#cic_imp_write_task`
 
 - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_for`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_ids`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_is`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_list`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_set_links`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_sort`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_for`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_list`
 
 ## `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
 
@@ -7436,6 +7486,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
 - `careers-industry-core/inc/relationships/people.php#cic_people_held_rows`
 - `careers-industry-core/inc/relationships/people.php#cic_people_link`
 - `careers-industry-core/inc/relationships/people.php#cic_people_org_tp`
@@ -7454,6 +7506,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
 
 - `careers-industry-core/inc/relationships/import.php#cic_imp_write_step`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
 - `careers-industry-core/inc/relationships/people.php#cic_people_create`
 - `careers-industry-core/inc/relationships/people.php#cic_people_later`
 - `careers-industry-core/inc/relationships/people.php#cic_people_link`
@@ -7847,6 +7902,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert`
 
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_save`
 - `careers-industry-core/inc/relationships/tasks.php#cic_task_add`
 - `careers-industry-core/inc/relationships/tasks.php#cic_task_spawn`
@@ -7875,6 +7932,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted`
 
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_delete`
 - `careers-industry-core/inc/relationships/tasks.php#cic_task_delete`
 - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
@@ -7899,6 +7957,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text`
 
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_clean_steps`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_clean_title`
 - `careers-industry-core/inc/relationships/tasks.php#cic_task_clean`

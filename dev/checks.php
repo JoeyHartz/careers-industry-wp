@@ -3792,7 +3792,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -3891,7 +3891,7 @@ check( 'relationships: the upgrade takes Organizations of every status', false =
 if ( ! defined( 'CIC_LOG_REL_ACTIONS' ) && preg_match( '/^const CIC_LOG_REL_ACTIONS = (\[.*?\]);/m', $core1, $crm ) ) {
 	define( 'CIC_LOG_REL_ACTIONS', eval( 'return ' . $crm[1] . ';' ) );
 }
-check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions, the three deletes from the Relationships page, imports and exports, deleting and applying a plan template, who took part logged, and saved jobs exported', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted', 'rel_import', 'rel_export', 'plan_template_deleted', 'plan_template_applied', 'people_logged', 'saved_export' ] === CIC_LOG_REL_ACTIONS );
+check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions, the three deletes from the Relationships page, imports and exports, deleting and applying a plan template, who took part logged, saved jobs exported and a knowledge page deleted', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted', 'rel_import', 'rel_export', 'plan_template_deleted', 'plan_template_applied', 'people_logged', 'saved_export', 'knowledge_deleted' ] === CIC_LOG_REL_ACTIONS );
 $conPriv = block( (string) file_get_contents( "$core/privacy.php" ), "cic-contacts'] =", '[' );
 check( 'relationships: cic_priv_groups has the cic-contacts group, labelled Contacts', false !== strpos( (string) file_get_contents( "$core/privacy.php" ), "\$g['cic-contacts'] = [\n\t\t'Contacts'," ) );
 check( 'relationships: the Contacts export names no staff-only field (tags, kept, maybe, not, invitation)', '' !== $conPriv && 0 === count( array_filter( [ 'cic_contact_kept', 'cic_contact_maybe', 'cic_contact_not', 'cic_contact_invite', 'ci_contact_tag', "'tags'", "'kept'", "'maybe'", "'not'", "'invite'", "'connected'" ], fn( $n ) => false !== strpos( $conPriv, $n ) ) ) );
@@ -4018,7 +4018,7 @@ if ( '' !== $ctSrc ) {
 			$ctCapIn[] = basename( (string) $cf );
 		}
 	}
-	check( 'contacts: cic_manage_relationships is named only in contacts.php, touchpoints.php, tasks.php, plans.php, the Tags menu item in admin-menu.php and the Relationships page (' . implode( ', ', $ctCapIn ) . ')', [ 'admin-menu.php', 'contacts.php', 'page.php', 'plans.php', 'tasks.php', 'touchpoints.php' ] === ( sort( $ctCapIn ) ? $ctCapIn : [] ) );
+	check( 'contacts: cic_manage_relationships is named only in contacts.php, touchpoints.php, tasks.php, plans.php, knowledge.php, the Tags menu item in admin-menu.php and the Relationships page (' . implode( ', ', $ctCapIn ) . ')', [ 'admin-menu.php', 'contacts.php', 'knowledge.php', 'page.php', 'plans.php', 'tasks.php', 'touchpoints.php' ] === ( sort( $ctCapIn ) ? $ctCapIn : [] ) );
 	check( 'contacts: in contacts.php only the registration and the grant name cic_manage_relationships', substr_count( $ctSrc, 'cic_manage_relationships' ) === substr_count( $ctReg, 'cic_manage_relationships' ) + substr_count( fn_body( $ctFile, 'cic_contact_grant_cap' ), 'cic_manage_relationships' ) );
 	// the log
 	foreach ( [ 'contact_connected' => 'Contact connected to an account', 'contact_invited' => 'Contact invited to sign up', 'contact_deleted' => 'Contact deleted', 'contact_erased' => 'Contact erased' ] as $ca => $cl ) {
@@ -5137,7 +5137,7 @@ $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
-check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
 check( 'rel page: the menu order has Relationships after Accounts and before Contacts', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
 $rpM = fn_body( $rpFile, 'cic_rel_page_menu' );
@@ -5627,7 +5627,7 @@ check( 'saved jobs: the report builds student rows once, for every student at on
 check( 'saved jobs: an Organization\'s panel builds only its own group and students: no employer list and no whole report', '' !== $sjOrg && false === strpos( $sjOrg, 'cic_sj_employers(' ) && false === strpos( $sjOrg, 'cic_sj_report(' ) && false === strpos( $sjOrg, 'cic_sj_data(' ) && false !== strpos( $sjOrg, 'cic_sj_students( cic_sj_ids( $o[\'postings\'] ) )' ) );
 $sjDec = "wp_specialchars_decode( (string) \$post->post_title, ENT_QUOTES )";
 check( 'saved jobs: an Organization title is decoded (WordPress may store & as &amp;) before its name key, in the lookups and in Add as prospect, and the report shows the decoded name', false !== strpos( '' !== $sjSrc ? fn_body( $sjFile, 'cic_sj_look' ) : '', "cic_imp_name_key( $sjDec )" ) && false !== strpos( '' !== $sjSrc ? fn_body( $sjFile, 'cic_sj_add_prospect' ) : '', "cic_imp_name_key( $sjDec )" ) && false !== strpos( $sjData, "'name'     => wp_specialchars_decode( cic_ptitle( \$o['id'] ), ENT_QUOTES )" ) && 0 === preg_match( '/cic_imp_name_key\( \(string\) \$post->post_title \)/', $sjSrc ) );
-check( 'saved jobs: the module loop loads saved right after people', (bool) preg_match( "/'people', 'saved', 'csv'/", (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" ) ) );
+check( 'saved jobs: the module loop loads saved right after people', (bool) preg_match( "/'people', 'saved', /", (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" ) ) );
 check( 'saved jobs: saved.php deletes nothing and writes no user meta', '' !== $sjSrc && ! array_filter( [ 'wp_delete_post', 'delete_post_meta', 'update_user_meta', 'delete_user_meta', 'wp_trash_post' ], fn( $f ) => false !== strpos( $sjSrc, $f ) ) );
 $sjSaves = '' !== $sjSrc ? fn_body( $sjFile, 'cic_sj_saves' ) : '';
 check( 'saved jobs: cic_sj_saves reads students with cic_saved in one get_users() and counts only those whose kind is student', false !== strpos( $sjSaves, "'role'     => 'ci_student'" ) && 1 === substr_count( $sjSaves, 'get_users(' ) && false !== strpos( $sjSaves, "'student' !== cic_user_kind(" ) && false !== strpos( $sjSaves, "cic_umeta_arr( \$uid, 'cic_saved' )" ) );
@@ -5711,6 +5711,55 @@ check( 'saved jobs fold: the panel\'s Organization folds have saved right after 
 $sjFold = js_run( js_fn_src( $rpJs, 'relDate' ) . "\n" . js_fn_src( $rsJs, 'relFoldSummary' ) . "\nconsole.log(JSON.stringify({ a: relFoldSummary('saved', { saved: { students: 3, postings: [ {}, {} ] } }), b: relFoldSummary('saved', { saved: { students: 1, postings: [ {} ] } }), c: relFoldSummary('saved', { saved: { students: 0, postings: [] } }), d: relFoldSummary('saved', {}) }));" );
 check( 'saved jobs fold: the closed summary is "{n} students, {m} postings" or "None yet"', '3 students, 2 postings' === ( $sjFold['a'] ?? '' ) && '1 student, 1 posting' === ( $sjFold['b'] ?? '' ) && 'None yet' === ( $sjFold['c'] ?? '' ) && 'None yet' === ( $sjFold['d'] ?? '' ) );
 check( 'saved jobs fold: the body says how many students saved how many postings and lists them with relSjPostings(), or the empty line', false !== strpos( $rsJs, "' saved ', m, ' of its postings.'" ) && false !== strpos( $rsJs, "relSjPostings(s.postings, 'cic-rel-p-sj')" ) && false !== strpos( $rsJs, 'No student has saved this Organization’s postings yet.' ) );
+
+// ---------- Relationships: staff knowledge pages (phase 10, task 1) ----------
+$kpFile = "$core/relationships/knowledge.php";
+$kpSrc  = is_file( $kpFile ) ? (string) file_get_contents( $kpFile ) : '';
+$kpBody = fn( $fn ) => preg_match( '/^function ' . preg_quote( $fn, '/' ) . '\s*\(.*?^}/ms', $kpSrc, $m ) ? $m[0] : '';
+check( 'knowledge: inc/relationships/knowledge.php exists', '' !== $kpSrc );
+if ( ! defined( 'CIC_KP_KINDS' ) && preg_match( '/^const CIC_KP_KINDS = (\[.*?\]);/ms', $kpSrc, $kpM ) ) {
+	define( 'CIC_KP_KINDS', eval( 'return ' . $kpM[1] . ';' ) );
+}
+check( 'knowledge: CIC_KP_KINDS is How-to, Policy and Event wrap-up, in that order', defined( 'CIC_KP_KINDS' ) && [ 'howto' => 'How-to', 'policy' => 'Policy', 'wrapup' => 'Event wrap-up' ] === CIC_KP_KINDS );
+lift( "$core/relationships/touchpoints.php", 'cic_tp_text' );
+foreach ( [ 'cic_kp_ids', 'cic_kp_clean', 'cic_kp_sort' ] as $kpFn ) {
+	if ( preg_match( '/^function ' . $kpFn . '\s*\(/m', $kpSrc ) ) { // a missing one fails the checks below
+		lift( $kpFile, $kpFn );
+	}
+}
+$kpHas = function_exists( 'cic_kp_ids' ) && function_exists( 'cic_kp_clean' ) && defined( 'CIC_KP_KINDS' );
+[ $kpF, $kpE ] = $kpHas ? cic_kp_clean( [ 'title' => '  Gifts  ', 'kind' => 'policy', 'text' => "a\r\nb" ], true ) : [ [], [ 'x' ] ];
+check( 'knowledge: cic_kp_clean trims the title, keeps the kind, makes line endings \n and gives three empty link lists, with no errors', [ 'title' => 'Gifts', 'kind' => 'policy', 'text' => "a\nb", 'events' => [], 'expos' => [], 'orgs' => [] ] === $kpF && [] === $kpE );
+$kpErr = fn( array $in ) => $kpHas ? cic_kp_clean( $in + [ 'title' => 'T', 'kind' => 'howto' ], true )[1] : [];
+check( 'knowledge: an empty title is "Title: give the page a title."', 'Title: give the page a title.' === ( $kpErr( [ 'title' => '   ' ] )['title'] ?? '' ) );
+check( 'knowledge: a kind not in CIC_KP_KINDS is "Kind: choose How-to, Policy or Event wrap-up."', 'Kind: choose How-to, Policy or Event wrap-up.' === ( $kpErr( [ 'kind' => 'faq' ] )['kind'] ?? '' ) && 'Kind: choose How-to, Policy or Event wrap-up.' === ( $kpErr( [ 'kind' => '' ] )['kind'] ?? '' ) );
+check( 'knowledge: a text of 50,001 characters is refused ("Text: keep it under 50,000 characters."), not cut; 50,000 passes', 'Text: keep it under 50,000 characters.' === ( $kpErr( [ 'text' => str_repeat( 'é', 50001 ) ] )['text'] ?? '' ) && [] === $kpErr( [ 'text' => str_repeat( 'é', 50000 ) ] ) );
+$kpRaw = '<script>x</script> & <b>y</b>';
+check( 'knowledge: the title and text are kept as written (cic_tp_text()): tags and & stay for the screens to escape', $kpHas && $kpRaw === cic_kp_clean( [ 'title' => $kpRaw, 'kind' => 'howto', 'text' => $kpRaw ], true )[0]['title'] && $kpRaw === cic_kp_clean( [ 'title' => 'T', 'kind' => 'howto', 'text' => $kpRaw ], true )[0]['text'] );
+check( 'knowledge: cic_kp_ids reads a comma-separated string, dropping repeats, non-numbers, 0 and negatives', $kpHas && [ 3, 7 ] === cic_kp_ids( '3, 3,x,0,-2,7', 50 ) );
+check( 'knowledge: cic_kp_ids reads a list of IDs, ints or strings, once each', $kpHas && [ 4, 9 ] === cic_kp_ids( [ 4, '4', 9 ], 50 ) && [] === cic_kp_ids( '', 50 ) && [] === cic_kp_ids( null, 50 ) && [ 5 ] === cic_kp_ids( [ [ 1 ], 5, 4.5, true ], 50 ) );
+check( 'knowledge: cic_kp_ids stops at $max + 1, so the caller can tell a list was too long', $kpHas && range( 1, 51 ) === cic_kp_ids( range( 1, 80 ), 50 ) );
+foreach ( [ 'events' => 'Events', 'expos' => 'Expos', 'orgs' => 'Organizations' ] as $kpK => $kpL ) {
+	check( "knowledge: 51 $kpK is \"$kpL: choose at most 50.\" and 50 pass", "$kpL: choose at most 50." === ( $kpErr( [ $kpK => range( 1, 51 ) ] )[ $kpK ] ?? '' ) && [] === $kpErr( [ $kpK => implode( ',', range( 1, 50 ) ) ] ) && $kpHas && range( 1, 50 ) === cic_kp_clean( [ 'title' => 'T', 'kind' => 'howto', $kpK => range( 1, 50 ) ], true )[0][ $kpK ] );
+}
+$kpSorted = function_exists( 'cic_kp_sort' ) ? cic_kp_sort( [ [ 'id' => 4, 'title' => 'b', 'at' => '2026-12-01' ], [ 'id' => 9, 'title' => 'A', 'at' => '2026-12-01' ], [ 'id' => 2, 'title' => 'A', 'at' => '2026-12-01' ], [ 'id' => 7, 'title' => 'z', 'at' => '2026-12-09' ] ] ) : [];
+check( 'knowledge: cic_kp_sort orders newest at first, then title ignoring case, then ID', [ 7, 2, 9, 4 ] === array_column( $kpSorted, 'id' ) );
+check( 'knowledge: with $create false cic_kp_clean cleans only the keys present', $kpHas && [ [ 'kind' => 'howto' ], [] ] === cic_kp_clean( [ 'kind' => 'howto' ], false ) && [ [ 'orgs' => [ 2 ] ], [] ] === cic_kp_clean( [ 'orgs' => '2' ], false ) );
+check( 'knowledge: cic_kp_clean and cic_kp_ids are pure (no WordPress reads or writes)', '' !== $kpBody( 'cic_kp_clean' ) && ! array_filter( [ 'get_post', 'get_option', 'update_', 'delete_', 'wp_insert', '$wpdb', 'sanitize_', 'wp_kses', 'strip_tags' ], fn( $f ) => false !== strpos( $kpBody( 'cic_kp_clean' ) . $kpBody( 'cic_kp_ids' ), $f ) ) );
+$kpReg = $kpBody( 'cic_kp_register' );
+check( 'knowledge: cic_kp_register registers ci_knowledge never public, not queryable, out of search, REST and exports, kept when its author is deleted', false !== strpos( $kpReg, "register_post_type(\n\t\t'ci_knowledge'," ) && ! array_filter( [ "'public'              => false,", "'publicly_queryable'  => false,", "'show_in_rest'        => false,", "'exclude_from_search' => true,", "'query_var'           => false,", "'can_export'          => false,", "'delete_with_user'    => false,", "'show_ui'             => false,", "'show_in_menu'        => false,", "'show_in_nav_menus'   => false,", "'has_archive'         => false,", "'rewrite'             => false,", "'map_meta_cap'        => true,", "'capability_type'     => [ 'cic_knowledge', 'cic_knowledges' ],", "'supports'            => [ 'title', 'editor', 'author' ]," ], fn( $s ) => false === strpos( $kpReg, $s ) ) );
+check( 'knowledge: every capability of ci_knowledge, read included, maps to cic_manage_relationships', false !== strpos( $kpReg, "foreach ( [ 'edit_posts', 'edit_others_posts', 'edit_private_posts', 'edit_published_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_others_posts', 'delete_private_posts', 'delete_published_posts', 'create_posts', 'read' ] as \$k ) {\n\t\t\$caps[ \$k ] = 'cic_manage_relationships';" ) && false !== strpos( $kpReg, "'capabilities'        => \$caps," ) && false !== strpos( $kpSrc, "add_action( 'init', 'cic_kp_register' );" ) );
+check( 'knowledge: a page is written private, never published', false !== strpos( $kpBody( 'cic_kp_add' ), "'post_status'  => 'private'," ) && false === strpos( $kpSrc, "'publish'" ) );
+check( 'knowledge: the readers query only private pages', false !== strpos( $kpBody( 'cic_kp_list' ), "'post_status' => 'private'," ) && false !== strpos( $kpBody( 'cic_kp_for' ), "'post_status' => 'private'," ) && false !== strpos( $kpBody( 'cic_kp_for' ), "'key'   => 'cic_kp_' . \$kind," ) );
+check( 'knowledge: the update writes the post every time, so Updated is the last save', false !== strpos( $kpBody( 'cic_kp_update' ), "cic_tp_insert( [ 'ID' => \$id ] + \$post )" ) && 0 === preg_match( '/if \( \$post \)/', $kpBody( 'cic_kp_update' ) ) );
+check( 'knowledge: cic_kp_delete deletes for good first, then logs knowledge_deleted with subject 0 and the title (Ruling 13)', in_order( strpos( $kpBody( 'cic_kp_delete' ), 'if ( ! wp_delete_post( $id, true ) ) {' ), strpos( $kpBody( 'cic_kp_delete' ), "cic_log( 'knowledge_deleted', 0, \$title, \$by );" ) ) );
+check( 'knowledge: nothing but cic_kp_delete deletes a page, and nothing trashes one', 1 === substr_count( $kpSrc, 'wp_delete_post(' ) && false === strpos( $kpSrc, 'wp_trash_post' ) );
+check( 'knowledge: knowledge_deleted is in CIC_LOG_REL_ACTIONS, not CIC_LOG_ORG_ACTIONS (its subject is 0), labelled "Knowledge page deleted", and in the activity log\'s Filter list', defined( 'CIC_LOG_REL_ACTIONS' ) && in_array( 'knowledge_deleted', CIC_LOG_REL_ACTIONS, true ) && ! in_array( 'knowledge_deleted', $org_log, true ) && 'Knowledge page deleted' === cic_log_label( 'knowledge_deleted' ) && false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_activity' ), "'saved_export', 'knowledge_deleted'" ) );
+check( 'knowledge: uninstalling removes knowledge pages', in_array( 'ci_knowledge', $list( 'CIC_WIPE_POST_TYPES' ), true ) );
+check( 'knowledge: privacy.php never names ci_knowledge (no export, no erasure: the School\'s record about no one)', false === strpos( (string) file_get_contents( "$core/privacy.php" ), 'ci_knowledge' ) );
+check( 'knowledge: the module loop loads knowledge right after saved', false !== strpos( $relMain, "'saved', 'knowledge'," ) );
+check( 'knowledge: links added are checked live; links already stored are kept as they are', false !== strpos( $kpBody( 'cic_kp_update' ), 'cic_kp_links_ok( $fields, $id )' ) && false !== strpos( $kpBody( 'cic_kp_add' ), 'cic_kp_links_ok( $fields, 0 )' ) && false !== strpos( $kpBody( 'cic_kp_links_ok' ), 'array_diff(' ) );
+check( 'knowledge: the readers prime the pages\' meta in one go', false !== strpos( $kpBody( 'cic_kp_list' ), "update_meta_cache( 'post', \$ids );" ) && false !== strpos( $kpBody( 'cic_kp_for' ), "update_meta_cache( 'post', \$ids );" ) );
 
 /* The one-time copy migration (1.55.0): saved wording that still equals an old default moves to the new one; anything edited by hand stays. */
 $cmFile = "$theme/copy-migration.php";
