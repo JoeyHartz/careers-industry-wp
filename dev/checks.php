@@ -5562,11 +5562,13 @@ check( 'saved jobs: inc/relationships/saved.php exists', '' !== $sjSrc );
 if ( ! defined( 'CIC_SJ_JOB_SITES' ) && preg_match( '/^const CIC_SJ_JOB_SITES = (.*?);$/ms', $sjSrc, $sjM ) ) {
 	define( 'CIC_SJ_JOB_SITES', eval( 'return ' . $sjM[1] . ';' ) );
 }
-check( 'saved jobs: CIC_SJ_JOB_SITES lists the 28 job-site hosts, Handshake first and illinois.edu last', defined( 'CIC_SJ_JOB_SITES' ) && 28 === count( CIC_SJ_JOB_SITES ) && 'joinhandshake.com' === CIC_SJ_JOB_SITES[0] && 'illinois.edu' === CIC_SJ_JOB_SITES[27] && ! array_diff( [ 'greenhouse.io', 'lever.co', 'myworkdayjobs.com', 'linkedin.com', 'indeed.com', 'breezy.hr', 'taleo.net', 'adp.com' ], CIC_SJ_JOB_SITES ) );
+check( 'saved jobs: CIC_SJ_JOB_SITES lists the 28 job-site hosts, Handshake first and illinois.edu 28th, then the 13 shared hosting and form hosts', defined( 'CIC_SJ_JOB_SITES' ) && 41 === count( CIC_SJ_JOB_SITES ) && 'joinhandshake.com' === CIC_SJ_JOB_SITES[0] && 'illinois.edu' === CIC_SJ_JOB_SITES[27] && [ 'google.com', 'forms.gle', 'github.io', 'office.com', 'microsoft.com', 'notion.site', 'wixsite.com', 'squarespace.com', 'typeform.com', 'airtable.com', 'jotform.com', 'dropbox.com', 'box.com' ] === array_slice( CIC_SJ_JOB_SITES, 28 ) && ! array_diff( [ 'greenhouse.io', 'lever.co', 'myworkdayjobs.com', 'linkedin.com', 'indeed.com', 'breezy.hr', 'taleo.net', 'adp.com' ], CIC_SJ_JOB_SITES ) );
 lift( "$core/relationships/csv.php", 'cic_imp_name_key' );
 if ( '' !== $sjSrc ) {
-	foreach ( [ 'cic_sj_key', 'cic_sj_parse_key', 'cic_sj_host', 'cic_sj_job_site', 'cic_sj_match', 'cic_sj_group', 'cic_sj_employers' ] as $sjFn ) {
-		lift( $sjFile, $sjFn );
+	foreach ( [ 'cic_sj_key', 'cic_sj_parse_key', 'cic_sj_host', 'cic_sj_job_site', 'cic_sj_match', 'cic_sj_group', 'cic_sj_employers', 'cic_sj_with_rows', 'cic_sj_ids' ] as $sjFn ) {
+		if ( preg_match( '/^function ' . $sjFn . '\s*\(/m', $sjSrc ) ) { // a missing one fails its own check below
+			lift( $sjFile, $sjFn );
+		}
 	}
 }
 $sjHas = function_exists( 'cic_sj_key' ) && function_exists( 'cic_sj_parse_key' ) && function_exists( 'cic_sj_host' ) && function_exists( 'cic_sj_job_site' ) && function_exists( 'cic_sj_match' ) && function_exists( 'cic_sj_group' ) && function_exists( 'cic_sj_employers' );
@@ -5583,6 +5585,7 @@ check( 'saved jobs: a partner job matches its own Organization', 5 === $sjM5( [ 
 check( 'saved jobs: an Organization not in the lookup (trashed, a draft) is not matched; the company\'s name key is', 5 === $sjM5( [ 'org' => 9, 'company' => 'Acme  Labs' ] ) && 0 === $sjM5( [ 'org' => 9, 'company' => 'Nobody' ] ) );
 check( 'saved jobs: a link host matches an Organization\'s domain, a subdomain its parent', 5 === $sjM5( [ 'company' => 'Other', 'link' => 'https://jobs.acme.com/1' ] ) && 5 === $sjM5( [ 'company' => 'Other', 'link' => 'https://www.acme.com/1' ] ) );
 check( 'saved jobs: a job site\'s host never matches', 0 === $sjM5( [ 'company' => 'Other', 'link' => 'https://boards.greenhouse.io/acme/1' ] ) && 0 === $sjM5( [ 'company' => 'Other', 'link' => 'https://acme.com.greenhouse.io/1' ] ) );
+check( 'saved jobs: a link on a shared hosting or form host (docs.google.com, a github.io site) never credits the Organization owning that domain', $sjHas && 0 === cic_sj_match( [ 'org' => 0, 'company' => 'Tiny Studio', 'link' => 'https://docs.google.com/forms/d/1/viewform' ], [ 'ids' => [ 8 => true ], 'name' => [ 'google' => [ 8 ] ], 'host' => [ 'google.com' => [ 8 ], 'github.io' => [ 8 ] ] ] ) && 0 === cic_sj_match( [ 'org' => 0, 'company' => 'Tiny Studio', 'link' => 'https://tiny.github.io/jobs' ], [ 'ids' => [ 8 => true ], 'name' => [], 'host' => [ 'github.io' => [ 8 ] ] ] ) );
 check( 'saved jobs: two Organizations with one name key or one host count as no match', 0 === $sjM5( [ 'company' => 'Twin Studio' ] ) && 0 === $sjM5( [ 'company' => 'Other', 'link' => 'https://shared.com/1' ] ) );
 $sjP = [
 	[ 'key' => 'k1', 'title' => 'Big', 'company' => 'Acme Labs', 'location' => '', 'link' => '', 'org' => 5, 'live' => true ],
@@ -5608,6 +5611,17 @@ $sjFeed = [
 $sjE = $sjHas ? cic_sj_employers( $sjFeed, [ 'e1' => [ 1, 2 ], 'e2' => [ 2, 3 ], 'e3' => [ 9 ] ], $sjLook ) : [];
 check( 'saved jobs: cic_sj_employers groups the feed by name key, takes a non-job-site host, counts open postings and distinct saves', [ 'name' => 'Kestrel Mobility', 'domain' => 'kestrel.com', 'open' => 2, 'saves' => 3 ] === ( $sjE[0] ?? null ) );
 check( 'saved jobs: cic_sj_employers leaves out matched employers, an empty company, postings no longer live and partner jobs, and orders by saves, then open, then name', [ 'Kestrel Mobility', 'Corvid', 'Bluebird' ] === array_column( $sjE, 'name' ) && [ 'name' => 'Bluebird', 'domain' => '', 'open' => 1, 'saves' => 0 ] === ( $sjE[2] ?? null ) );
+$sjRows = [ 4 => [ 'id' => 4, 'name' => 'Zoe' ], 2 => [ 'id' => 2, 'name' => 'ana' ], 3 => [ 'id' => 3, 'name' => 'Bo' ] ];
+$sjWr   = function_exists( 'cic_sj_with_rows' ) ? cic_sj_with_rows( [ [ 'title' => 'A', 'students' => [ 4, 2, 9 ] ], [ 'title' => 'B', 'students' => [ 3, 4 ] ] ], $sjRows ) : [];
+check( 'saved jobs: cic_sj_with_rows swaps each posting\'s student IDs for the rows built once, by name, leaving out an account that is gone', [ [ 2, 4 ], [ 3, 4 ] ] === array_map( fn( $p ) => array_column( $p['students'], 'id' ), $sjWr ) && $sjRows[4] === ( $sjWr[1]['students'][1] ?? null ) );
+check( 'saved jobs: cic_sj_ids lists every student in the postings once', function_exists( 'cic_sj_ids' ) && [ 4, 2, 9, 3 ] === cic_sj_ids( [ [ 'students' => [ 4, 2, 9 ] ], [ 'students' => [ 3, 4 ] ] ] ) );
+$sjData = '' !== $sjSrc ? fn_body( $sjFile, 'cic_sj_data' ) : '';
+$sjStu  = '' !== $sjSrc ? fn_body( $sjFile, 'cic_sj_students' ) : '';
+$sjOrg  = '' !== $sjSrc ? fn_body( $sjFile, 'cic_sj_for_org' ) : '';
+check( 'saved jobs: the report builds student rows once, for every student at once, primed with cache_users() and update_meta_cache()', 1 === substr_count( $sjData, 'cic_sj_students(' ) && false !== strpos( $sjData, 'cic_sj_students( cic_sj_ids( $all ) )' ) && in_order( strpos( $sjStu, 'cache_users( $ids );' ), strpos( $sjStu, "update_meta_cache( 'user', \$ids );" ), strpos( $sjStu, 'get_userdata(' ) ) );
+check( 'saved jobs: an Organization\'s panel builds only its own group and students: no employer list and no whole report', '' !== $sjOrg && false === strpos( $sjOrg, 'cic_sj_employers(' ) && false === strpos( $sjOrg, 'cic_sj_report(' ) && false === strpos( $sjOrg, 'cic_sj_data(' ) && false !== strpos( $sjOrg, 'cic_sj_students( cic_sj_ids( $o[\'postings\'] ) )' ) );
+$sjDec = "wp_specialchars_decode( (string) \$post->post_title, ENT_QUOTES )";
+check( 'saved jobs: an Organization title is decoded (WordPress may store & as &amp;) before its name key, in the lookups and in Add as prospect, and the report shows the decoded name', false !== strpos( '' !== $sjSrc ? fn_body( $sjFile, 'cic_sj_look' ) : '', "cic_imp_name_key( $sjDec )" ) && false !== strpos( '' !== $sjSrc ? fn_body( $sjFile, 'cic_sj_add_prospect' ) : '', "cic_imp_name_key( $sjDec )" ) && false !== strpos( $sjData, "'name'     => wp_specialchars_decode( cic_ptitle( \$o['id'] ), ENT_QUOTES )" ) && 0 === preg_match( '/cic_imp_name_key\( \(string\) \$post->post_title \)/', $sjSrc ) );
 check( 'saved jobs: the module loop loads saved right after people', (bool) preg_match( "/'people', 'saved', 'csv'/", (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" ) ) );
 check( 'saved jobs: saved.php deletes nothing and writes no user meta', '' !== $sjSrc && ! array_filter( [ 'wp_delete_post', 'delete_post_meta', 'update_user_meta', 'delete_user_meta', 'wp_trash_post' ], fn( $f ) => false !== strpos( $sjSrc, $f ) ) );
 $sjSaves = '' !== $sjSrc ? fn_body( $sjFile, 'cic_sj_saves' ) : '';

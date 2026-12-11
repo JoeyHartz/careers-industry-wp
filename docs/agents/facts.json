@@ -54147,7 +54147,7 @@
    "file": "careers-industry-core/inc/relationships/saved.php",
    "name": "cic_sj_add_prospect",
    "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_add_prospect",
-   "pageHash": "9e80316b99",
+   "pageHash": "09554df520",
    "summary": "Adds an employer from the job feed as an Organization that is a Prospect, with its website when the feed gives one.",
    "hasFacts": true,
    "calls": [
@@ -54227,7 +54227,7 @@
    "file": "careers-industry-core/inc/relationships/saved.php",
    "name": "cic_sj_data",
    "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_data",
-   "pageHash": "870cf3a2e6",
+   "pageHash": "3cfa9937fd",
    "summary": "Builds the whole report, with the list of unmatched postings the export needs.",
    "hasFacts": true,
    "calls": [
@@ -54235,7 +54235,9 @@
     "careers-industry-core/inc/relationships/saved.php#cic_sj_saves",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_look",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_group",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_ids",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_students",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_with_rows",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_employers",
     "careers-industry-core/inc/accounts/core.php#cic_ptitle",
     "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship"
@@ -54280,11 +54282,20 @@
    "file": "careers-industry-core/inc/relationships/saved.php",
    "name": "cic_sj_for_org",
    "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org",
-   "pageHash": "6e826dd253",
+   "pageHash": "09c93a5ca8",
    "summary": "One Organization's saved jobs, for its panel: how many students saved its postings, and the postings.",
    "hasFacts": true,
    "calls": [
-    "careers-industry-core/inc/relationships/saved.php#cic_sj_report"
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_postings",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_group",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_saves",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_look",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_with_rows",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_students",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_ids"
+   ],
+   "assumes": [
+    "The caller has checked Manage relationships: the postings name students."
    ]
   },
   "careers-industry-core/inc/relationships/saved.php#cic_sj_group": {
@@ -54310,7 +54321,8 @@
     "Each saved key's student IDs are the students to count; the caller has left out everyone who isn't a student."
    ],
    "calledBy": [
-    "careers-industry-core/inc/relationships/saved.php#cic_sj_data"
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
    ]
   },
   "careers-industry-core/inc/relationships/saved.php#cic_sj_host": {
@@ -54333,12 +54345,31 @@
     "careers-industry-core/inc/relationships/saved.php#cic_sj_match"
    ]
   },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_ids": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_ids",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_ids",
+   "pageHash": "650987aead",
+   "summary": "Lists every student in some postings, each once.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
+   ]
+  },
   "careers-industry-core/inc/relationships/saved.php#cic_sj_job_site": {
    "file": "careers-industry-core/inc/relationships/saved.php",
    "name": "cic_sj_job_site",
    "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_job_site",
    "pageHash": "6a2952549f",
-   "summary": "Says whether a host is a job site, whose links say nothing about the employer.",
+   "summary": "Says whether a host is a job site, or a shared hosting or form host, whose links say nothing about the employer.",
    "hasFacts": true,
    "triggers": [
     {
@@ -54383,7 +54414,7 @@
    "file": "careers-industry-core/inc/relationships/saved.php",
    "name": "cic_sj_look",
    "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_look",
-   "pageHash": "1bcf9b00f0",
+   "pageHash": "acd065b281",
    "summary": "Reads every published Organization's ID, name key and hosts, for matching postings to them.",
    "hasFacts": true,
    "calls": [
@@ -54405,9 +54436,13 @@
      "name": "cic_org_site"
     }
    ],
+   "assumes": [
+    "WordPress may store `&` in a title as `&amp;`, so titles are decoded before their name key, as the import does."
+   ],
    "calledBy": [
     "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
-    "careers-industry-core/inc/relationships/saved.php#cic_sj_data"
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
    ]
   },
   "careers-industry-core/inc/relationships/saved.php#cic_sj_match": {
@@ -54489,7 +54524,8 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
-    "careers-industry-core/inc/relationships/saved.php#cic_sj_data"
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
    ]
   },
   "careers-industry-core/inc/relationships/saved.php#cic_sj_report": {
@@ -54504,9 +54540,6 @@
    ],
    "assumes": [
     "The caller has checked Manage relationships: the report names students."
-   ],
-   "calledBy": [
-    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
    ]
   },
   "careers-industry-core/inc/relationships/saved.php#cic_sj_saves": {
@@ -54528,15 +54561,16 @@
     }
    ],
    "calledBy": [
-    "careers-industry-core/inc/relationships/saved.php#cic_sj_data"
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
    ]
   },
   "careers-industry-core/inc/relationships/saved.php#cic_sj_students": {
    "file": "careers-industry-core/inc/relationships/saved.php",
    "name": "cic_sj_students",
    "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_students",
-   "pageHash": "c071001598",
-   "summary": "Turns student IDs into the rows the report shows: name, program, class year and a link to the account. Never an email.",
+   "pageHash": "53350b3eec",
+   "summary": "Builds the row the report shows for each student, once per student: name, program, class year and a link to the account. Never an email.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/core.php#cic_user_major_label"
@@ -54548,10 +54582,31 @@
     }
    ],
    "assumes": [
-    "The rows are for staff only; no email is read."
+    "The rows are for staff only; no email is read.",
+    "Each student's row is built once per call; callers pass every ID they need at once."
    ],
    "calledBy": [
-    "careers-industry-core/inc/relationships/saved.php#cic_sj_data"
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_with_rows": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_with_rows",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_with_rows",
+   "pageHash": "964a0c32ee",
+   "summary": "Swaps each posting's student IDs for the students' rows, ordered by name.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
    ]
   },
   "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_entries": {

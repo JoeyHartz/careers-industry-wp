@@ -6,7 +6,7 @@ Students save postings on the job board. Each saved posting is kept in the stude
 
 Page: `/codebase/careers-industry-core/inc/relationships/saved/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/saved.mdx`)
 
-Documented: 16. With facts: 16.
+Documented: 18. With facts: 18.
 
 ## `cic_sj_key`
 
@@ -55,7 +55,7 @@ Finds the host of a web address: the part such as `acme.com`, lowercased, withou
 - Id: `careers-industry-core/inc/relationships/saved.php#cic_sj_job_site`
 - Page: `/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_job_site` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/saved.mdx`)
 
-Says whether a host is a job site, whose links say nothing about the employer.
+Says whether a host is a job site, or a shared hosting or form host, whose links say nothing about the employer.
 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the "Relationships: saved jobs" checks
@@ -99,6 +99,7 @@ Groups the saved postings by the Organization each matches, counts the ones that
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
 - Called by:
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
 - Assumes:
   - Each saved key's student IDs are the students to count; the caller has left out everyone who isn't a student.
 
@@ -136,6 +137,7 @@ Reads today's postings, the approved partner jobs and the job feed, and says whe
 - Called by:
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
 - Reads:
   - post-meta `cic_org`: on each approved `ci_job_sub`
   - option `cic_jobs_last_error`: set: a fetch failed since the last good one, so the state is `stale`
@@ -154,10 +156,13 @@ Reads every published Organization's ID, name key and hosts, for matching postin
 - Called by:
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
 - Reads:
   - post `ci_org`: published only
   - post-meta `cic_domains`
   - post-meta `cic_org_site`
+- Assumes:
+  - WordPress may store `&` in a title as `&amp;`, so titles are decoded before their name key, as the import does.
 
 ## `cic_sj_saves`
 
@@ -171,6 +176,7 @@ Reads which students saved which postings: each saved key with the IDs of the st
   - `careers-industry-core/inc/accounts/core.php#cic_umeta_arr`
 - Called by:
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
 - Reads:
   - user-meta `cic_saved`: accounts with the `ci_student` role
 
@@ -179,16 +185,44 @@ Reads which students saved which postings: each saved key with the IDs of the st
 - Id: `careers-industry-core/inc/relationships/saved.php#cic_sj_students`
 - Page: `/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_students` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/saved.mdx`)
 
-Turns student IDs into the rows the report shows: name, program, class year and a link to the account. Never an email.
+Builds the row the report shows for each student, once per student: name, program, class year and a link to the account. Never an email.
 
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_user_major_label`
 - Called by:
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
 - Reads:
   - user-meta `cic_grad_year`
 - Assumes:
   - The rows are for staff only; no email is read.
+  - Each student's row is built once per call; callers pass every ID they need at once.
+
+## `cic_sj_with_rows`
+
+- Id: `careers-industry-core/inc/relationships/saved.php#cic_sj_with_rows`
+- Page: `/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_with_rows` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/saved.mdx`)
+
+Swaps each posting's student IDs for the students' rows, ordered by name.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the "Relationships: saved jobs" checks
+- Called by:
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
+
+## `cic_sj_ids`
+
+- Id: `careers-industry-core/inc/relationships/saved.php#cic_sj_ids`
+- Page: `/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_ids` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/saved.mdx`)
+
+Lists every student in some postings, each once.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the "Relationships: saved jobs" checks
+- Called by:
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
 
 ## `cic_sj_data`
 
@@ -202,7 +236,9 @@ Builds the whole report, with the list of unmatched postings the export needs.
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_saves`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_look`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_group`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_ids`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_students`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_with_rows`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_employers`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
   - `careers-industry-core/inc/relationships/relationship.php#cic_org_relationship`
@@ -221,8 +257,7 @@ The saved jobs report as staff read it: each Organization's saved postings and s
 
 - Calls:
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
-- Called by:
-  - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
   - The caller has checked Manage relationships: the report names students.
 
@@ -234,8 +269,16 @@ The saved jobs report as staff read it: each Organization's saved postings and s
 One Organization's saved jobs, for its panel: how many students saved its postings, and the postings.
 
 - Calls:
-  - `careers-industry-core/inc/relationships/saved.php#cic_sj_report`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_group`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_saves`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_look`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_with_rows`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_students`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_ids`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - The caller has checked Manage relationships: the postings name students.
 
 ## `cic_sj_csv`
 

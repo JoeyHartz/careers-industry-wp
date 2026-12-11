@@ -14,7 +14,7 @@ import Step from '../../../../../../components/Step.astro';
 
 Students save postings on the job board. Each saved posting is kept in the student's account as a short line of text, its saved key. This <Term k="file">file</Term> reads every student's saved keys and tells staff which [Organizations](/domain-words/#organization) the students are interested in: for each Organization, which of its postings were saved, and by whom.
 
-A posting belongs to an Organization in one of three ways, tried in order. A partner job carries its own Organization. Otherwise the company's name is the Organization's name. Otherwise the apply link's address is on the Organization's own <Term k="website">website</Term>. A link on a job site (Handshake, Greenhouse, Workday and the like) says nothing about the employer, so it is never used.
+A posting belongs to an Organization in one of three ways, tried in order. A partner job carries its own Organization. Otherwise the company's name is the Organization's name. Otherwise the apply link's address is on the Organization's own <Term k="website">website</Term>. A link on a job site (Handshake, Greenhouse, Workday and the like), or on a site anyone can put a page or form on (Google Forms, GitHub Pages, Notion and the like), says nothing about the employer, so it is never used.
 
 The file also lists the employers in today's job feed that aren't Organizations yet, and holds Add as prospect, which makes one of them an Organization that is a [Prospect](/domain-words/#prospect). Everything here is staff-only. Only accounts that are students are counted, no email is ever read, and nothing is deleted.
 
@@ -33,7 +33,7 @@ The file also lists the employers in today's job feed that aren't Organizations 
 
 ## What runs when the file loads
 
-The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it defines one <Term k="constant">constant</Term>, `CIC_SJ_JOB_SITES`: the job sites whose links say nothing about the employer, such as `joinhandshake.com`, `greenhouse.io`, `myworkdayjobs.com`, `linkedin.com` and `illinois.edu`. It adds no <Term k="hook">hooks</Term>.
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it defines one <Term k="constant">constant</Term>, `CIC_SJ_JOB_SITES`: the hosts whose links say nothing about the employer. First the job sites, such as `joinhandshake.com`, `greenhouse.io`, `myworkdayjobs.com`, `linkedin.com` and `illinois.edu`. Then the shared hosting and form hosts, such as `google.com` (Google Forms and Docs), `forms.gle`, `github.io`, `notion.site`, `typeform.com` and `dropbox.com`, where anyone can put up a page: a link to `docs.google.com` is not a sign that the posting is Google's. It adds no <Term k="hook">hooks</Term>.
 
 ### A posting
 
@@ -107,7 +107,7 @@ The readers turn each posting into the same fields:
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_job_site" hash="6a2952549f">
-<Summary>Says whether a host is a job site, whose links say nothing about the employer.</Summary>
+<Summary>Says whether a host is a job site, or a shared hosting or form host, whose links say nothing about the employer.</Summary>
 
 **When it runs.** [`cic_sj_match`](#fn-cic_sj_match) and [`cic_sj_employers`](#fn-cic_sj_employers) ask it about a link's host.
 
@@ -115,11 +115,11 @@ The readers turn each posting into the same fields:
 
 <Walkthrough file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_job_site">
   <Step lines="1-5">The name. The host, lowercased; an empty one is not a job site.</Step>
-  <Step lines="6-10">Each job site in turn: the same host, or a host ending in a dot and it, is a job site. So `boards.greenhouse.io` and `acme.wd5.myworkdayjobs.com` are, and `notgreenhouse.io` is not, because the dot must be there.</Step>
+  <Step lines="6-10">Each job site in turn: the same host, or a host ending in a dot and it, is a job site. So `boards.greenhouse.io`, `acme.wd5.myworkdayjobs.com` and `docs.google.com` are, and `notgreenhouse.io` is not, because the dot must be there.</Step>
   <Step lines="11-12">None matched: false.</Step>
 </Walkthrough>
 
-**If you changed this.** A link on a job site could tie a posting to an Organization that has the job site's address, or a real employer's links could be ignored. The saved jobs checks in `dev/checks.php` check the four examples.
+**If you changed this.** A link on a job site or a shared host could tie a posting to an Organization that has that address (a Google Form link to an Organization named Google, with the domain `google.com`), or a real employer's links could be ignored. The saved jobs checks in `dev/checks.php` check the four examples, the list itself, and that `docs.google.com` and a `github.io` link never match.
 
 **Related.** Reads `CIC_SJ_JOB_SITES`. Called by [`cic_sj_match`](#fn-cic_sj_match) and [`cic_sj_employers`](#fn-cic_sj_employers).
 </Function>
@@ -135,7 +135,7 @@ The readers turn each posting into the same fields:
   <Step lines="1-5">The name. A partner job's Organization counts when it is in `$look`, which holds only published Organizations; one in the Trash or a draft is passed over.</Step>
   <Step lines="6-9">A small helper: a list of IDs, each once, gives its one ID, and anything but exactly one gives 0.</Step>
   <Step lines="10-16">The company's name key. When exactly one Organization has it, that is the match: "Acme  Labs" finds the Organization named Acme Labs. When two have it, this step finds nothing and the next is tried.</Step>
-  <Step lines="17-20">The link's host. No host, or a job site's, ends the search with 0.</Step>
+  <Step lines="17-20">The link's host. No host, or a job site's or shared host's, ends the search with 0.</Step>
   <Step lines="21-29">The host, then each shorter domain it ends with, down to two parts: `jobs.acme.com`, then `acme.com`. The first that any Organization has decides: its one Organization, or 0 when two have it. None of them: 0.</Step>
   <Step lines="30">The end.</Step>
 </Walkthrough>
@@ -215,7 +215,7 @@ The readers turn each posting into the same fields:
 **Related.** Calls [`cic_sj_key`](#fn-cic_sj_key), [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public), [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch). Called by [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_add_prospect`](#fn-cic_sj_add_prospect).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_look" hash="1bcf9b00f0">
+<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_look" hash="acd065b281">
 <Summary>Reads every published Organization's ID, name key and hosts, for matching postings to them.</Summary>
 
 **When it runs.** [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_add_prospect`](#fn-cic_sj_add_prospect) call it.
@@ -225,13 +225,13 @@ The readers turn each posting into the same fields:
 <Walkthrough file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_look">
   <Step lines="1-6">The name, and the three empty lists.</Step>
   <Step lines="7-14">Every published Organization, whatever its Relationship, Prospects too. Drafts and the Trash are left out. Whole <Term k="post">posts</Term> are read, so their post meta comes in one <Term k="query">query</Term>.</Step>
-  <Step lines="15-21">Each one's ID, and its name key when it has one.</Step>
+  <Step lines="15-21">Each one's ID, and its name key when it has one. The title is decoded first with WordPress's `wp_specialchars_decode`, because WordPress may store `&` as `&amp;`: "Smith &amp; Sons" has the same name key as the feed's "Smith & Sons", as in the import.</Step>
   <Step lines="22-28">Its email domains, from the post meta `cic_domains`, lowercased without a leading `www.`.</Step>
   <Step lines="29-32">Its website's host, from the post meta `cic_org_site`, through [`cic_sj_host`](#fn-cic_sj_host).</Step>
   <Step lines="33-38">Each host once, with the Organization's ID; then the lists handed back.</Step>
 </Walkthrough>
 
-**If you changed this.** Postings would match other Organizations. Reading drafts or the Trash would put students' saves on records staff don't see in the lists.
+**If you changed this.** Postings would match other Organizations. Without the decoding, an Organization with `&` in its name would never match its postings, and Add as prospect would offer it again. Reading drafts or the Trash would put students' saves on records staff don't see in the lists.
 
 **Related.** Calls [`cic_imp_name_key`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_name_key) and [`cic_sj_host`](#fn-cic_sj_host). Called by [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_add_prospect`](#fn-cic_sj_add_prospect).
 </Function>
@@ -256,25 +256,59 @@ The readers turn each posting into the same fields:
 **Related.** Calls [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) and [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr). Called by [`cic_sj_data`](#fn-cic_sj_data). The keys are the ones the job board saves through `POST /me/saved`.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_students" hash="c071001598">
-<Summary>Turns student IDs into the rows the report shows: name, program, class year and a link to the account. Never an email.</Summary>
+<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_students" hash="53350b3eec">
+<Summary>Builds the row the report shows for each student, once per student: name, program, class year and a link to the account. Never an email.</Summary>
 
-**When it runs.** [`cic_sj_data`](#fn-cic_sj_data) calls it for each posting's students.
+**When it runs.** [`cic_sj_data`](#fn-cic_sj_data) calls it once for every student in the report, and [`cic_sj_for_org`](#fn-cic_sj_for_org) once for one Organization's students.
 
-**What goes in / what comes out.** `$ids`. It hands back one row per account still there: `id`, `name` (the display name), `program` (from [`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label), `''` when none), `year` (the user meta `cic_grad_year`, 0 when none) and `edit` (the account's edit screen, `''` when the person reading may not edit accounts), ordered by name.
+**What goes in / what comes out.** `$ids`. It hands back each account still there, by its ID: `id`, `name` (the display name), `program` (from [`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label), `''` when none), `year` (the user meta `cic_grad_year`, 0 when none) and `edit` (the account's edit screen, `''` when the person reading may not edit accounts).
 
 <Walkthrough file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_students">
-  <Step lines="1-7">The name. Each ID's account; one deleted since is skipped.</Step>
-  <Step lines="8-15">Its row.</Step>
-  <Step lines="16-18">The rows by name, then by ID, handed back.</Step>
+  <Step lines="1-5">The name. The IDs as numbers, each once; none: nothing to hand back.</Step>
+  <Step lines="6-7">The accounts and their <Term k="user-meta">user meta</Term> are read into memory together, in a few queries, so the loop below asks the database nothing more.</Step>
+  <Step lines="8-13">Each ID's account; one deleted since is skipped.</Step>
+  <Step lines="14-23">Its row, by its ID, and the rows handed back.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see other details about each student. Adding the email would break a rule of this phase: the report never shows one.
+**If you changed this.** Staff would see other details about each student. Adding the email would break a rule of this phase: the report never shows one. A student who saved many postings has one row, used for each of them by [`cic_sj_with_rows`](#fn-cic_sj_with_rows), so the work grows with the students, not with the saves.
 
-**Related.** Calls [`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label). Called by [`cic_sj_data`](#fn-cic_sj_data).
+**Related.** Calls [`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label). Called by [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_for_org`](#fn-cic_sj_for_org).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_data" hash="870cf3a2e6">
+<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_with_rows" hash="964a0c32ee">
+<Summary>Swaps each posting's student IDs for the students' rows, ordered by name.</Summary>
+
+**When it runs.** [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_for_org`](#fn-cic_sj_for_org) call it on postings from [`cic_sj_group`](#fn-cic_sj_group).
+
+**What goes in / what comes out.** `$postings`, and `$rows`, from [`cic_sj_students`](#fn-cic_sj_students). It hands back the postings with `students` as rows. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_with_rows">
+  <Step lines="1-8">The name. For each posting, the row of each of its students; a student with no row (the account was deleted) is left out.</Step>
+  <Step lines="9-13">The rows by name, then by ID, put on the posting, and the postings handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** The students under each posting would show in another order. The saved jobs checks in `dev/checks.php` check the order, a missing account, and that a student's row is the same one under each posting.
+
+**Related.** Called by [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_for_org`](#fn-cic_sj_for_org).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_ids" hash="650987aead">
+<Summary>Lists every student in some postings, each once.</Summary>
+
+**When it runs.** [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_for_org`](#fn-cic_sj_for_org) call it to know whose rows to build.
+
+**What goes in / what comes out.** `$postings`, from [`cic_sj_group`](#fn-cic_sj_group). It hands back the student IDs. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_ids">
+  <Step lines="1-9">The name. Each posting's students, kept by ID so each is there once, then the IDs handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Some students could have no row, and would drop out of the report. The saved jobs checks in `dev/checks.php` check it.
+
+**Related.** Called by [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_for_org`](#fn-cic_sj_for_org).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_data" hash="3cfa9937fd">
 <Summary>Builds the whole report, with the list of unmatched postings the export needs.</Summary>
 
 **When it runs.** [`cic_sj_report`](#fn-cic_sj_report) and [`cic_sj_csv`](#fn-cic_sj_csv) call it.
@@ -283,22 +317,22 @@ The readers turn each posting into the same fields:
 
 <Walkthrough file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_data">
   <Step lines="1-5">The name. Today's postings, who saved what, and the Organizations to match, then the saves grouped by [`cic_sj_group`](#fn-cic_sj_group).</Step>
-  <Step lines="6-11">A small helper that turns each posting's student IDs into rows through [`cic_sj_students`](#fn-cic_sj_students).</Step>
-  <Step lines="12-21">Each Organization with its name, its Relationship (from [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship)), its count of students and its postings with student rows.</Step>
-  <Step lines="22">The Organizations by how many students, most first, then by name.</Step>
-  <Step lines="23-24">The unmatched postings get student rows too.</Step>
-  <Step lines="25-32">The parts handed back, with the feed's state and the employers from [`cic_sj_employers`](#fn-cic_sj_employers).</Step>
+  <Step lines="6-10">Every posting in the report, matched or not, and one row for each student in any of them, from [`cic_sj_ids`](#fn-cic_sj_ids) and [`cic_sj_students`](#fn-cic_sj_students). That is the only place rows are built.</Step>
+  <Step lines="11-20">Each Organization with its name (decoded, because WordPress may store `&` as `&amp;`), its Relationship (from [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship)), its count of students and its postings with those rows, through [`cic_sj_with_rows`](#fn-cic_sj_with_rows).</Step>
+  <Step lines="21">The Organizations by how many students, most first, then by name.</Step>
+  <Step lines="22-23">The unmatched postings get the same rows.</Step>
+  <Step lines="24-31">The parts handed back, with the feed's state and the employers from [`cic_sj_employers`](#fn-cic_sj_employers).</Step>
 </Walkthrough>
 
-**If you changed this.** The report and the export would both change.
+**If you changed this.** The report and the export would both change. The saved jobs checks in `dev/checks.php` check that it builds student rows once, and shows the decoded name.
 
-**Related.** Calls [`cic_sj_postings`](#fn-cic_sj_postings), [`cic_sj_saves`](#fn-cic_sj_saves), [`cic_sj_look`](#fn-cic_sj_look), [`cic_sj_group`](#fn-cic_sj_group), [`cic_sj_students`](#fn-cic_sj_students), [`cic_sj_employers`](#fn-cic_sj_employers), [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle) and [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship). Called by [`cic_sj_report`](#fn-cic_sj_report) and [`cic_sj_csv`](#fn-cic_sj_csv).
+**Related.** Calls [`cic_sj_postings`](#fn-cic_sj_postings), [`cic_sj_saves`](#fn-cic_sj_saves), [`cic_sj_look`](#fn-cic_sj_look), [`cic_sj_group`](#fn-cic_sj_group), [`cic_sj_ids`](#fn-cic_sj_ids), [`cic_sj_students`](#fn-cic_sj_students), [`cic_sj_with_rows`](#fn-cic_sj_with_rows), [`cic_sj_employers`](#fn-cic_sj_employers), [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle) and [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship). Called by [`cic_sj_report`](#fn-cic_sj_report) and [`cic_sj_csv`](#fn-cic_sj_csv).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_report" hash="7d43e7306d">
 <Summary>The saved jobs report as staff read it: each Organization's saved postings and students, the saves that match no Organization, the totals, the feed's state and the employers that aren't Organizations yet.</Summary>
 
-**When it runs.** [`cic_sj_for_org`](#fn-cic_sj_for_org) calls it. The next part of this phase answers `GET rel/saved` with it.
+**When it runs.** Nothing calls it yet. The next part of this phase answers `GET rel/saved` with it.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `orgs` (each with `id`, `name`, `rel`, `students` and `postings`), `none` (`students`, `postings` and `companies`), `total` (`students` and `postings`), `feed` (`state` and `asOf`) and `employers`.
 
@@ -306,12 +340,12 @@ The readers turn each posting into the same fields:
   <Step lines="1-5">The name. The report from [`cic_sj_data`](#fn-cic_sj_data) without the list of unmatched postings, which only the export needs.</Step>
 </Walkthrough>
 
-**If you changed this.** The Saved jobs tab and each Organization's panel read it.
+**If you changed this.** The Saved jobs tab reads it.
 
-**Related.** Calls [`cic_sj_data`](#fn-cic_sj_data). Called by [`cic_sj_for_org`](#fn-cic_sj_for_org).
+**Related.** Calls [`cic_sj_data`](#fn-cic_sj_data).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_for_org" hash="6e826dd253">
+<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_for_org" hash="09c93a5ca8">
 <Summary>One Organization's saved jobs, for its panel: how many students saved its postings, and the postings.</Summary>
 
 **When it runs.** Nothing calls it yet. The next part of this phase adds it to each Organization's panel.
@@ -319,13 +353,14 @@ The readers turn each posting into the same fields:
 **What goes in / what comes out.** `$oid`, the Organization's ID. It hands back `students` and `postings` as the report has them, or 0 and an empty list when no student saved its postings.
 
 <Walkthrough file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_for_org">
-  <Step lines="1-9">The name. The Organization's part of [`cic_sj_report`](#fn-cic_sj_report), when it has one.</Step>
-  <Step lines="10-14">None: 0 students and no postings.</Step>
+  <Step lines="1-3">The name. Today's postings, who saved what and the Organizations, grouped by [`cic_sj_group`](#fn-cic_sj_group). It doesn't build the list of employers or anyone's rows yet.</Step>
+  <Step lines="4-11">This Organization's group, when it has one, with rows built for its own students alone.</Step>
+  <Step lines="12-16">None: 0 students and no postings.</Step>
 </Walkthrough>
 
-**If you changed this.** The panel's Saved jobs section would show other counts. It builds the whole report to find one Organization, so a panel costs as much as the tab.
+**If you changed this.** The panel's Saved jobs section would show other counts. It still reads every student's saves, because a posting's student count needs them, but builds no other Organization's rows and no employer list. The saved jobs checks in `dev/checks.php` check that.
 
-**Related.** Calls [`cic_sj_report`](#fn-cic_sj_report).
+**Related.** Calls [`cic_sj_postings`](#fn-cic_sj_postings), [`cic_sj_group`](#fn-cic_sj_group), [`cic_sj_saves`](#fn-cic_sj_saves), [`cic_sj_look`](#fn-cic_sj_look), [`cic_sj_with_rows`](#fn-cic_sj_with_rows), [`cic_sj_students`](#fn-cic_sj_students) and [`cic_sj_ids`](#fn-cic_sj_ids).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_csv" hash="b60c331ddf">
@@ -348,7 +383,7 @@ The readers turn each posting into the same fields:
 **Related.** Calls [`cic_sj_data`](#fn-cic_sj_data), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) and [`cic_csv_write`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_write).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_add_prospect" hash="9e80316b99">
+<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_add_prospect" hash="09554df520">
 <Summary>Adds an employer from the job feed as an Organization that is a Prospect, with its website when the feed gives one.</Summary>
 
 **When it runs.** Nothing calls it yet. The next part of this phase answers `POST rel/saved/prospect` with it.
@@ -358,7 +393,7 @@ The readers turn each posting into the same fields:
 <Walkthrough file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_add_prospect">
   <Step lines="1-3">The name. The name, cleaned and turned into a name key, and a small helper that makes a refusal.</Step>
   <Step lines="4-12">Every Organization in any status but the Trash, as whole posts without their post meta, so their titles come in one query.</Step>
-  <Step lines="13-17">One with the same name key: "That employer is already an Organization." This comes first, so a second press after the first worked gets this answer.</Step>
+  <Step lines="13-17">One with the same name key, its title decoded as in [`cic_sj_look`](#fn-cic_sj_look) (WordPress may store `&` as `&amp;`): "That employer is already an Organization." This comes first, so a second press after the first worked gets this answer.</Step>
   <Step lines="18-25">The server's own list of employers that aren't Organizations yet, from [`cic_sj_employers`](#fn-cic_sj_employers), and the one with that name key.</Step>
   <Step lines="26-28">None: "That employer isn’t in the job feed any more."</Step>
   <Step lines="29-32">A new employer Organization with the employer's own name, through [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create). It logs `org_created`, and its own hook makes it Engaged. An error is handed back.</Step>

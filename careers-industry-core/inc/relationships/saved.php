@@ -10,7 +10,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Job sites: an apply link on one of these hosts (or a host ending in "." and one) says nothing about the employer. */
+/**
+ * Job sites, and shared hosting and form hosts: an apply link on one of these hosts (or a host ending in "." and one)
+ * says nothing about the employer, so it never matches an Organization by its domain.
+ */
 const CIC_SJ_JOB_SITES = [
 	'joinhandshake.com',
 	'handshake.com',
@@ -40,6 +43,19 @@ const CIC_SJ_JOB_SITES = [
 	'dayforcehcm.com',
 	'adp.com',
 	'illinois.edu',
+	'google.com',
+	'forms.gle',
+	'github.io',
+	'office.com',
+	'microsoft.com',
+	'notion.site',
+	'wixsite.com',
+	'squarespace.com',
+	'typeform.com',
+	'airtable.com',
+	'jotform.com',
+	'dropbox.com',
+	'box.com',
 ];
 
 /* ---------- The rules ---------- */
@@ -402,7 +418,7 @@ function cic_sj_look(): array {
 	foreach ( $posts as $post ) {
 		$id                 = (int) $post->ID;
 		$look['ids'][ $id ] = true;
-		$name               = cic_imp_name_key( (string) $post->post_title );
+		$name               = cic_imp_name_key( wp_specialchars_decode( (string) $post->post_title, ENT_QUOTES ) ); // WordPress may store & as &amp;
 		if ( '' !== $name ) {
 			$look['name'][ $name ][] = $id;
 		}
@@ -458,54 +474,87 @@ function cic_sj_saves(): array {
 	return $out;
 }
 
-/** Student rows for these IDs, by name: id, name (display name), program, year (0 when none), edit. Never an email. */
+/**
+ * Student rows for these IDs, each built once: id => { id, name (display name), program, year (0 when none), edit }.
+ * Never an email. The accounts and their user meta are read in one go first; an account deleted since is left out.
+ */
 function cic_sj_students( array $ids ): array {
+	$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+	if ( ! $ids ) {
+		return [];
+	}
+	cache_users( $ids );
+	update_meta_cache( 'user', $ids );
 	$rows = [];
 	foreach ( $ids as $id ) {
-		$u = get_userdata( (int) $id );
+		$u = get_userdata( $id );
 		if ( ! $u ) {
 			continue;
 		}
-		$rows[] = [
-			'id'      => (int) $u->ID,
+		$rows[ $id ] = [
+			'id'      => $id,
 			'name'    => (string) $u->display_name,
-			'program' => (string) cic_user_major_label( $u->ID ),
-			'year'    => (int) get_user_meta( $u->ID, 'cic_grad_year', true ),
-			'edit'    => (string) get_edit_user_link( $u->ID ),
+			'program' => (string) cic_user_major_label( $id ),
+			'year'    => (int) get_user_meta( $id, 'cic_grad_year', true ),
+			'edit'    => (string) get_edit_user_link( $id ),
 		];
 	}
-	usort( $rows, fn( $a, $b ) => strnatcasecmp( $a['name'], $b['name'] ) ?: $a['id'] <=> $b['id'] );
 	return $rows;
+}
+
+/** PURE. Postings from cic_sj_group() with each posting's student IDs swapped for their rows (from cic_sj_students()), by name. */
+function cic_sj_with_rows( array $postings, array $rows ): array {
+	foreach ( $postings as $i => $p ) {
+		$list = [];
+		foreach ( (array) $p['students'] as $id ) {
+			if ( isset( $rows[ (int) $id ] ) ) {
+				$list[] = $rows[ (int) $id ];
+			}
+		}
+		usort( $list, fn( $a, $b ) => strnatcasecmp( $a['name'], $b['name'] ) ?: $a['id'] <=> $b['id'] );
+		$postings[ $i ]['students'] = $list;
+	}
+	return $postings;
+}
+
+/** PURE. Every student ID in these postings from cic_sj_group(), each once. */
+function cic_sj_ids( array $postings ): array {
+	$ids = [];
+	foreach ( $postings as $p ) {
+		foreach ( (array) $p['students'] as $id ) {
+			$ids[ (int) $id ] = true;
+		}
+	}
+	return array_keys( $ids );
 }
 
 /**
  * The report with every list the export needs: cic_sj_report()'s shape, and none.list (the postings that match no
- * Organization, with student rows). Built on each call, with no cache (ruling 6).
+ * Organization, with student rows). Each student's row is built once. Built on each call, with no cache (ruling 6).
  */
 function cic_sj_data(): array {
 	$postings = cic_sj_postings();
 	$saves    = cic_sj_saves();
 	$look     = cic_sj_look();
 	$group    = cic_sj_group( $postings['postings'], $saves, $look );
-	$rows     = function ( array $list ): array {
-		foreach ( $list as $i => $p ) {
-			$list[ $i ]['students'] = cic_sj_students( $p['students'] );
-		}
-		return $list;
-	};
-	$orgs     = [];
+	$all      = $group['none']['list'];
+	foreach ( $group['orgs'] as $o ) {
+		$all = array_merge( $all, $o['postings'] );
+	}
+	$rows = cic_sj_students( cic_sj_ids( $all ) );
+	$orgs = [];
 	foreach ( $group['orgs'] as $o ) {
 		$orgs[] = [
 			'id'       => $o['id'],
-			'name'     => cic_ptitle( $o['id'] ),
+			'name'     => wp_specialchars_decode( cic_ptitle( $o['id'] ), ENT_QUOTES ), // WordPress may store & as &amp;
 			'rel'      => cic_org_relationship( $o['id'] ),
 			'students' => $o['students'],
-			'postings' => $rows( $o['postings'] ),
+			'postings' => cic_sj_with_rows( $o['postings'], $rows ),
 		];
 	}
 	usort( $orgs, fn( $a, $b ) => $b['students'] <=> $a['students'] ?: strnatcasecmp( $a['name'], $b['name'] ) );
 	$none         = $group['none'];
-	$none['list'] = $rows( $none['list'] );
+	$none['list'] = cic_sj_with_rows( $none['list'], $rows );
 	return [
 		'orgs'      => $orgs,
 		'none'      => $none,
@@ -526,13 +575,19 @@ function cic_sj_report(): array {
 	return $data;
 }
 
-/** One Organization's saved jobs, for its panel: students and postings, as the report has them (0 and [] when none). */
+/**
+ * One Organization's saved jobs, for its panel: students and postings, as the report has them (0 and [] when none).
+ * Builds only what the panel needs: the postings, the saves, the lookups and the grouping, then student rows for this
+ * Organization's students alone; no employer list.
+ */
 function cic_sj_for_org( int $oid ): array {
-	foreach ( cic_sj_report()['orgs'] as $o ) {
+	$postings = cic_sj_postings();
+	$group    = cic_sj_group( $postings['postings'], cic_sj_saves(), cic_sj_look() );
+	foreach ( $group['orgs'] as $o ) {
 		if ( (int) $o['id'] === $oid ) {
 			return [
 				'students' => $o['students'],
-				'postings' => $o['postings'],
+				'postings' => cic_sj_with_rows( $o['postings'], cic_sj_students( cic_sj_ids( $o['postings'] ) ) ),
 			];
 		}
 	}
@@ -598,7 +653,7 @@ function cic_sj_add_prospect( string $name, int $by ) {
 		]
 	); // full posts, so the titles come in one query
 	foreach ( $existing as $post ) {
-		if ( '' !== $key && cic_imp_name_key( (string) $post->post_title ) === $key ) {
+		if ( '' !== $key && cic_imp_name_key( wp_specialchars_decode( (string) $post->post_title, ENT_QUOTES ) ) === $key ) {
 			return $refuse( 'That employer is already an Organization.' );
 		}
 	}

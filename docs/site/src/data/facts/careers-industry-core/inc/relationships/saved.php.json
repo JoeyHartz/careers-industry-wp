@@ -142,6 +142,9 @@
     "kind": "post-meta",
     "name": "cic_org_site"
    }
+  ],
+  "assumes": [
+   "WordPress may store `&` in a title as `&amp;`, so titles are decoded before their name key, as the import does."
   ]
  },
  "cic_sj_saves": {
@@ -168,7 +171,26 @@
    }
   ],
   "assumes": [
-   "The rows are for staff only; no email is read."
+   "The rows are for staff only; no email is read.",
+   "Each student's row is built once per call; callers pass every ID they need at once."
+  ]
+ },
+ "cic_sj_with_rows": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+   }
+  ]
+ },
+ "cic_sj_ids": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+   }
   ]
  },
  "cic_sj_data": {
@@ -177,7 +199,9 @@
    "cic_sj_saves",
    "cic_sj_look",
    "cic_sj_group",
+   "cic_sj_ids",
    "cic_sj_students",
+   "cic_sj_with_rows",
    "cic_sj_employers",
    "careers-industry-core/inc/accounts/core.php#cic_ptitle",
    "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship"
@@ -196,7 +220,16 @@
  },
  "cic_sj_for_org": {
   "calls": [
-   "cic_sj_report"
+   "cic_sj_postings",
+   "cic_sj_group",
+   "cic_sj_saves",
+   "cic_sj_look",
+   "cic_sj_with_rows",
+   "cic_sj_students",
+   "cic_sj_ids"
+  ],
+  "assumes": [
+   "The caller has checked Manage relationships: the postings name students."
   ]
  },
  "cic_sj_csv": {
