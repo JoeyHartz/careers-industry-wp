@@ -202,14 +202,14 @@ Finds a loaded page by its ID.
 - Id: `careers-industry-core/assets/relationships-knowledge.js#address`
 - Page: `/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-address` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-knowledge-js.mdx`)
 
-Keeps the address in step with what shows: `#kn-{id}` while a page is open, nothing after `#` otherwise; with `drop`, it also takes out the `&event`, `&expo` and `&org` the page was loaded with.
+Keeps the address in step with what shows: `#kn-{id}` while a page is open, nothing after `#` otherwise; with `drop`, it also takes out the `&kp_event`, `&kp_expo` and `&kp_org` the page was loaded with, leaving My tasks' `&event` and `&expo`.
 
 - Called by:
   - `careers-industry-core/assets/relationships-knowledge.js#openPage`
   - `careers-industry-core/assets/relationships-knowledge.js#route`
   - `careers-industry-core/assets/relationships-knowledge.js#showList`
 - Writes:
-  - other `the address`: #kn-{id} or no hash, through history.replaceState; with drop, &event, &expo and &org taken out
+  - other `the address`: #kn-{id} or no hash, through history.replaceState; with drop, &kp_event, &kp_expo and &kp_org taken out (My tasks' &event and &expo stay)
 
 ## `say`
 
@@ -710,7 +710,7 @@ Shows the list once the open page is gone, with a line saying so and the focus o
 - Id: `careers-industry-core/assets/relationships-knowledge.js#route`
 - Page: `/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-route` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-knowledge-js.mdx`)
 
-Shows what the address asks for, once the pages and the index are in: Add a page with a record chosen (`&event`, `&expo` or `&org`, on the visit the page was loaded with), a page (`#kn-{id}`), or the list.
+Shows what the address asks for, once the pages and the index are in: Add a page with a record chosen (`&kp_event`, `&kp_expo` or `&kp_org`, on the visit the page was loaded with), a page (`#kn-{id}`), or the list.
 
 - Calls:
   - `careers-industry-core/assets/relationships-knowledge.js#choices`
@@ -721,7 +721,7 @@ Shows what the address asks for, once the pages and the index are in: Add a page
 - Called by:
   - `careers-industry-core/assets/relationships-knowledge.js#show`
 - Reads:
-  - request `event, expo and org`: only from the address the page was loaded with, when it named the tab
+  - request `kp_event, kp_expo and kp_org`: only from the address the page was loaded with, when it named the tab; never My tasks' event and expo
   - other `location.hash`: #kn-{id}
 
 ## `show`

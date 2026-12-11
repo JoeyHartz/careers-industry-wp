@@ -591,7 +591,7 @@ The body of an Organization's "Knowledge pages": each knowledge page linked to i
 - Reads:
   - global `cicRel.kp.kinds`: the kinds' names, from cic_rel_page_config()
 - Sends:
-  - output `the Knowledge pages fold's body`: each title a link to &tab=knowledge#kn-{id}, then Add a page to &tab=knowledge&org={id}; every value through relEsc
+  - output `the Knowledge pages fold's body`: each title a link to &tab=knowledge#kn-{id}, then Add a page to &tab=knowledge&kp_org={id}; every value through relEsc
 
 ## `members`
 

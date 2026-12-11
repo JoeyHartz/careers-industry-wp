@@ -1657,14 +1657,14 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "address",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-address",
-   "pageHash": "d3a61c35ff",
-   "summary": "Keeps the address in step with what shows: `#kn-{id}` while a page is open, nothing after `#` otherwise; with `drop`, it also takes out the `&event`, `&expo` and `&org` the page was loaded with.",
+   "pageHash": "208c72d1fc",
+   "summary": "Keeps the address in step with what shows: `#kn-{id}` while a page is open, nothing after `#` otherwise; with `drop`, it also takes out the `&kp_event`, `&kp_expo` and `&kp_org` the page was loaded with, leaving My tasks' `&event` and `&expo`.",
    "hasFacts": true,
    "writes": [
     {
      "kind": "other",
      "name": "the address",
-     "note": "#kn-{id} or no hash, through history.replaceState; with drop, &event, &expo and &org taken out"
+     "note": "#kn-{id} or no hash, through history.replaceState; with drop, &kp_event, &kp_expo and &kp_org taken out (My tasks' &event and &expo stay)"
     }
    ],
    "calledBy": [
@@ -2458,8 +2458,8 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "route",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-route",
-   "pageHash": "3ca13ef504",
-   "summary": "Shows what the address asks for, once the pages and the index are in: Add a page with a record chosen (`&event`, `&expo` or `&org`, on the visit the page was loaded with), a page (`#kn-{id}`), or the list.",
+   "pageHash": "38aec64c94",
+   "summary": "Shows what the address asks for, once the pages and the index are in: Add a page with a record chosen (`&kp_event`, `&kp_expo` or `&kp_org`, on the visit the page was loaded with), a page (`#kn-{id}`), or the list.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/assets/relationships-knowledge.js#choices",
@@ -2471,8 +2471,8 @@
    "reads": [
     {
      "kind": "request",
-     "name": "event, expo and org",
-     "note": "only from the address the page was loaded with, when it named the tab"
+     "name": "kp_event, kp_expo and kp_org",
+     "note": "only from the address the page was loaded with, when it named the tab; never My tasks' event and expo"
     },
     {
      "kind": "other",
@@ -3132,7 +3132,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "knowledge",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge",
-   "pageHash": "58a121de5f",
+   "pageHash": "e04537681c",
    "summary": "The body of an Organization's \"Knowledge pages\": each knowledge page linked to it, a link to the page on the Knowledge tab with its kind and updated line, then \"Add a page\".",
    "hasFacts": true,
    "calls": [
@@ -3152,7 +3152,7 @@
     {
      "kind": "output",
      "name": "the Knowledge pages fold's body",
-     "note": "each title a link to &tab=knowledge#kn-{id}, then Add a page to &tab=knowledge&org={id}; every value through relEsc"
+     "note": "each title a link to &tab=knowledge#kn-{id}, then Add a page to &tab=knowledge&kp_org={id}; every value through relEsc"
     }
    ]
   },
@@ -52045,7 +52045,7 @@
    "file": "careers-industry-core/inc/relationships/knowledge.php",
    "name": "cic_kp_box_list",
    "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_box_list",
-   "pageHash": "45b1ba93f0",
+   "pageHash": "ea7c217bf6",
    "summary": "The list of an Event's or an Expo's knowledge pages, as the Event box and the Expo section show it.",
    "hasFacts": true,
    "triggers": [

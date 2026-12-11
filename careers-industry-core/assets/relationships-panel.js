@@ -422,7 +422,7 @@ function relFormValues(form) {
         return '<li class="cic-rel-p__item"><div class="cic-rel-p__what"><a' + attr('href', [KP, '#kn-', k.id].join('')) + '>' + relEsc(k.title) + '</a>' +
           '<div class="cic-rel-p__muted">' + relEsc([KPK[k.kind] || k.kind, ', updated ', relDate(k.at), ' by ', k.by].join('')) + '</div></div></li>';
       }) : '<p class="cic-rel-p__empty">No knowledge pages about this Organization yet.</p>';
-      return h + '<p><a class="button"' + attr('href', [KP, '&org=', d.id].join('')) + '>Add a page</a></p>';
+      return h + '<p><a class="button"' + attr('href', [KP, '&kp_org=', d.id].join('')) + '>Add a page</a></p>';
     },
     members: function (d) {
       if (!d.members.length) return '<p class="cic-rel-p__empty">No one has signed up from this Organization yet.</p>';

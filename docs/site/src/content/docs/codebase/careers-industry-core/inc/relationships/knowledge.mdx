@@ -348,7 +348,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 **Related.** [`cic_kp_list`](#fn-cic_kp_list) lists every page.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_box_list" hash="45b1ba93f0">
+<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_box_list" hash="ea7c217bf6">
 <Summary>The list of an Event's or an Expo's knowledge pages, as the Event box and the Expo section show it.</Summary>
 
 **When it runs.** [`cic_kp_event_box`](#fn-cic_kp_event_box) and [`cic_kp_expo_section`](#fn-cic_kp_expo_section) run it, after checking the person has Manage relationships.
@@ -360,12 +360,12 @@ The plugin loads it with the other relationships files, right after [`saved.php`
   <Step lines="4-9">Some: a list of their titles, each a link to the Relationships page's Knowledge tab ending `#kn-` and the page's ID, so the tab can open that page. The title is escaped with PHP's `htmlspecialchars`, which encodes every `&`, so it is shown exactly as typed: markup in it as text, and an entity such as `&amp;` as those five characters. WordPress's `esc_html` would leave an entity as it is, and the browser would show `&`.</Step>
   <Step lines="10-12">None: "No knowledge pages about this Event yet." (or Expo).</Step>
   <Step lines="13-15">Without `$add`, that's all.</Step>
-  <Step lines="16-17">Otherwise an "Add a page" link to the Knowledge tab with `event=` or `expo=` and the ID, so the tab can open its form with this record linked. The end of the function.</Step>
+  <Step lines="16-17">Otherwise an "Add a page" link to the Knowledge tab with `kp_event=` or `kp_expo=` and the ID, so the tab can open its form with this record linked. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** It is the one place the box and the section are drawn, so both would change. It doesn't check the permission itself: a new caller has to.
+**If you changed this.** It is the one place the box and the section are drawn, so both would change. It doesn't check the permission itself: a new caller has to. The link's `kp_` names are the Knowledge tab's own: My tasks keeps `&event` and `&expo` in the same page's address for its filter, and a tab reading those would open a form on a reload.
 
-**Related.** The Knowledge tab ([`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)) opens the page named by `#kn-`, and its [`route`](/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-route) opens Add a page with the Event or Expo chosen for `event=` or `expo=` when its picker lists it: [`cic_kp_expos`](#fn-cic_kp_expos) lists every Expo, a Cancelled one included, and [`cic_kp_event_box`](#fn-cic_kp_event_box) leaves the link out for an Event not saved yet, which [`cic_kp_events`](#fn-cic_kp_events) doesn't list.
+**Related.** The Knowledge tab ([`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)) opens the page named by `#kn-`, and its [`route`](/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-route) opens Add a page with the Event or Expo chosen for `kp_event=` or `kp_expo=` when its picker lists it: [`cic_kp_expos`](#fn-cic_kp_expos) lists every Expo, a Cancelled one included, and [`cic_kp_event_box`](#fn-cic_kp_event_box) leaves the link out for an Event not saved yet, which [`cic_kp_events`](#fn-cic_kp_events) doesn't list.
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_event_box_add" hash="11ac35b853">

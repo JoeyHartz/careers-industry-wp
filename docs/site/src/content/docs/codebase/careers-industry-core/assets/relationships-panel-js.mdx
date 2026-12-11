@@ -947,7 +947,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Uses [`relSjPostings`](/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjPostings). [`relFoldSummary`](#fn-relFoldSummary) writes its closed summary.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="knowledge" hash="58a121de5f">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="knowledge" hash="e04537681c">
 <Summary>The body of an Organization's "Knowledge pages": each knowledge page linked to it, a link to the page on the Knowledge tab with its kind and updated line, then "Add a page".</Summary>
 
 **When it runs.** When an Organization's panel is drawn (`BODY.knowledge`). A Contact's panel has no Knowledge pages fold.
@@ -959,7 +959,7 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="3-4">Each page ([`items`](#fn-items)): its title, through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), as a link to `admin.php?page=cic-relationships&tab=knowledge#kn-{id}`, the page on the Knowledge tab.</Step>
   <Step lines="5">Under it, in grey, its kind's name (from `cicRel.kp.kinds`), ", updated", the date ([`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate)) and "by" and who saved it last: "Event wrap-up, updated May 2, 2026 by Dana Lee".</Step>
   <Step lines="6">None: "No knowledge pages about this Organization yet."</Step>
-  <Step lines="7-8">Then "Add a page", a button-styled link to the Knowledge tab with `&org=` and the Organization's ID, which opens Add a page with it chosen. The end of the function.</Step>
+  <Step lines="7-8">Then "Add a page", a button-styled link to the Knowledge tab with `&kp_org=` and the Organization's ID, which opens Add a page with it chosen. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The links are ordinary links, so they work from any tab: from the Knowledge tab only the part after `#` changes and [`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/) opens the page; from another tab the page loads on the Knowledge tab. Spec 49 opens the fold, checks the line and both links, and follows them.

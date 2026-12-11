@@ -96,7 +96,7 @@ function relKpMatch(page, words) {
   // view ('list', 'page' or 'form'), the page open or being edited (0 for a new one), the row last opened (marked
   // current), the form's picks ({ events, expos, orgs } of IDs), the form as drawn (to tell typed changes), the names
   // of linked records the pickers don't list, and the latest load's number
-  // the address the page was loaded with, when it named this tab: the only visit that reads &event, &expo and &org
+  // the address the page was loaded with, when it named this tab: the only visit that reads &kp_event, &kp_expo and &kp_org
   var START = null;
   try { START = new URLSearchParams(location.search); if (START.get('tab') !== 'knowledge') START = null; } catch (e) { START = null; }
   var S = { pages: null, seg: 'all', q: '', shown: PAGE, view: 'list', cur: 0, last: 0, picks: null, base: null, names: {}, seq: 0 };
@@ -109,11 +109,11 @@ function relKpMatch(page, words) {
   /** The page with this ID, or null. */
   function pageOf(id) { return (S.pages || []).filter(function (p) { return p.id === id; })[0] || null; }
 
-  /** Keeps the address in step: #kn-{id} while a page is open; with drop, the &event, &expo and &org the page was loaded with go. */
+  /** Keeps the address in step: #kn-{id} while a page is open; with drop, the &kp_event, &kp_expo and &kp_org the page was loaded with go. */
   function address(id, drop) {
     try {
       var u = new URL(location.href);
-      if (drop) ['event', 'expo', 'org'].forEach(function (k) { u.searchParams.delete(k); });
+      if (drop) ['kp_event', 'kp_expo', 'kp_org'].forEach(function (k) { u.searchParams.delete(k); });
       u.hash = id ? ['#kn-', id].join('') : '';
       history.replaceState(history.state, '', u.toString());
     } catch (e) { /* an old browser keeps the address as it was */ }
@@ -434,15 +434,16 @@ function relKpMatch(page, words) {
   }
 
   /**
-   * What the address asks for once the pages are in: on the visit the page was loaded with (&tab=knowledge), &event, &expo
-   * or &org opens Add a page with that record chosen (when the pickers list it) and leaves the address; #kn-{id} opens that
-   * page; otherwise the list. A later visit doesn't read &event or &expo, which My tasks keeps in the address for its own.
+   * What the address asks for once the pages are in: on the visit the page was loaded with (&tab=knowledge), &kp_event,
+   * &kp_expo or &kp_org opens Add a page with that record chosen (when the pickers list it) and leaves the address;
+   * #kn-{id} opens that page; otherwise the list. The names are the tab's own: My tasks keeps its &event and &expo filter
+   * in the address, and they stay there, untouched, for when staff go back to it. A later visit doesn't read them either.
    */
   function route() {
     var sp = START, m = /^#kn-(\d+)$/.exec(location.hash), pre = { events: [], expos: [], orgs: [] }, any = false;
     START = null;
     if (sp) {
-      [['event', 'events'], ['expo', 'expos'], ['org', 'orgs']].forEach(function (k) {
+      [['kp_event', 'events'], ['kp_expo', 'expos'], ['kp_org', 'orgs']].forEach(function (k) {
         var raw = sp.get(k[0]);
         if (raw === null) return;
         any = true;

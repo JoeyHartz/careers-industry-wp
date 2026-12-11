@@ -56,8 +56,8 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **The Event and Expo screens list their pages for staff only, and not with the module off.**
 
 1. With the permission given, the test makes two Events and two Expos, and seeds a wrap-up titled `E2E KP Box <b>bold</b> &amp; & more` linked to the first Event and the first Expo.
-2. On the first Event's edit screen ([`eventEditor`](#fn-eventEditor)), the box `#cic-knowledge` is titled "Knowledge pages". The page's title is a link, read exactly as typed (the tag as text and `&amp;` not turned into `&`) with no `b` element, to the Relationships page's `tab=knowledge#kn-` and the page's ID; "Add a page" links to `tab=knowledge&event=` and the Event's ID. The other Event's box says "No knowledge pages about this Event yet." and its Add a page link names that Event.
-3. On the first Expo's screen, the section `#expo-knowledge` has the heading "Knowledge pages" (`#expo-knowledge-h`), the same title link with no `b` element, and "Add a page" to `tab=knowledge&expo=` and the Expo's ID. The other Expo's says "No knowledge pages about this Expo yet."
+2. On the first Event's edit screen ([`eventEditor`](#fn-eventEditor)), the box `#cic-knowledge` is titled "Knowledge pages". The page's title is a link, read exactly as typed (the tag as text and `&amp;` not turned into `&`) with no `b` element, to the Relationships page's `tab=knowledge#kn-` and the page's ID; "Add a page" links to `tab=knowledge&kp_event=` and the Event's ID. The other Event's box says "No knowledge pages about this Event yet." and its Add a page link names that Event.
+3. On the first Expo's screen, the section `#expo-knowledge` has the heading "Knowledge pages" (`#expo-knowledge-h`), the same title link with no `b` element, and "Add a page" to `tab=knowledge&kp_expo=` and the Expo's ID. The other Expo's says "No knowledge pages about this Expo yet."
 4. Events › Add New (an auto-draft, [`eventEditor`](#fn-eventEditor) with no ID): the box says "No knowledge pages about this Event yet." and has no "Add a page", as the tab's Events picker can't list an Event not saved yet.
 5. With the module switched off (`relp-switch`), neither screen has the box, the heading or the section, and the Expo screen doesn't hold `kn-` and the page's ID. The module is switched back on even if a check fails.
 6. After `task-reset` takes the permission away, the same: no box on the Event's edit screen, no heading or section on the Expo's screen, and no `kn-` link on either.
@@ -70,7 +70,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 4. Typing "dock" finds the two pages with it in their title or text ("2 pages match “dock”."), How-to narrows that to one, "acme DOCK" finds the page linked to Acme whatever the capitals, and "zebra" none ("No knowledge pages match."). An empty search shows all four again.
 5. Opening the wrap-up shows it in place of the list, its heading focused and `#kn-{id}` at the end of the address. Its text has the heading, the two list items and a link with `rel="noopener noreferrer"`; Linked to lists "Event: …". A reload opens it again, focused.
 6. "All knowledge pages" shows the list, the focus on the wrap-up's title, marked `aria-current`, with no `#kn-` in the address. The Policy, linked to nothing, says "Not linked to an Event, Expo or Organization.", and going back marks it instead.
-7. From My tasks with `&event=` in the address, a click on the Knowledge tab shows the list, not the form: that `&event` is My tasks' own.
+7. From My tasks with `&event=` in the address, a click on the Knowledge tab shows the list, not the form: that `&event` is My tasks' own, and the tab reads only `&kp_event`. Opening the wrap-up there puts `#kn-{id}` after the `&event`; a reload opens the page, not a form, with `&event` still in the address; and the My tasks tab still says "Showing tasks for …" with `tab=tasks&event=` in the address.
 
 **Staff add a page, see a refusal without losing what they typed, edit it to link an Organization, and its panel lists it.**
 
@@ -78,8 +78,8 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 2. Saving with text but no title: "Title: give the page a title." under Title, which takes the focus and is marked invalid, "Not saved. Check the fields marked below." in the status line, and the text kept.
 3. With a title and the kind Policy, the save shows the page, its heading focused, and "Saved." in the same status element that was there before the save (so a screen reader, which listens to that element, says it). The address ends in `#kn-{id}`.
 4. Edit ("Edit" and the title) opens the form. The Organizations picker starts with "Choose…"; Acme is chosen and added as a chip with "Remove E2E KP Acme Labs", and leaves the select. Saved, Linked to lists "Organization: E2E KP Acme Labs".
-5. The Organization's name opens its panel. Its Knowledge pages fold, right after Notes, is open; the page's link goes to `tab=knowledge#kn-{id}`, its line reads "Policy, updated … by …", and "Add a page" goes to `tab=knowledge&org=` and Acme's ID. The link closes the panel and opens the page. Opened again from Linked to (the address now `#org-{id}`), Escape closes the panel: the address ends `tab=knowledge#kn-{id}` again, the focus is back on the Organization's name, and a reload opens the page. From the Organizations tab, the same link loads the page on the Knowledge tab with the page open.
-6. `&org=` and Acme's ID opens Add a page with Acme's chip, and the address loses `org`.
+5. The Organization's name opens its panel. Its Knowledge pages fold, right after Notes, is open; the page's link goes to `tab=knowledge#kn-{id}`, its line reads "Policy, updated … by …", and "Add a page" goes to `tab=knowledge&kp_org=` and Acme's ID. The link closes the panel and opens the page. Opened again from Linked to (the address now `#org-{id}`), Escape closes the panel: the address ends `tab=knowledge#kn-{id}` again, the focus is back on the Organization's name, and a reload opens the page. From the Organizations tab, the same link loads the page on the Knowledge tab with the page open.
+6. `&kp_org=` and Acme's ID opens Add a page with Acme's chip, and the address loses `kp_org`.
 7. With a title typed, Cancel, the Organizations tab, the Knowledge tab itself (which would draw the tab afresh) and "All knowledge pages" each ask "Leave without saving? What you typed will be lost.": no keeps the form (and the Knowledge tab, and what was typed), yes shows the list, with only the saved page in it.
 
 **Delete asks first, then the list says the page is gone.**
@@ -97,7 +97,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 
 **A Cancelled Expo is in the picker, marked, and Add a page from its screen opens with it chosen.**
 
-1. `plan-expo` makes a Cancelled Expo. Its screen's "Add a page" links to `tab=knowledge&expo=` and its ID.
+1. `plan-expo` makes a Cancelled Expo. Its screen's "Add a page" links to `tab=knowledge&kp_expo=` and its ID.
 2. Following it opens Add a page with the Expo's chip, its title followed by "(cancelled)", and the kind Event wrap-up.
 3. Removing the chip and choosing the Expo again from the picker adds it back.
 
@@ -134,7 +134,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 
 **When it runs.** In each of the Knowledge tab's tests.
 
-**What goes in / what comes out.** `page`, and `extra`, added to the address (`&org=12`, `#kn-34`). It hands back the panel, `#cic-rel-knowledge`.
+**What goes in / what comes out.** `page`, and `extra`, added to the address (`&kp_org=12`, `#kn-34`). It hands back the panel, `#cic-rel-knowledge`.
 
 <Walkthrough file="tests/e2e/specs/49-knowledge-pages.spec.js" name="openTab">
   <Step lines="1-2">Goes to the page with `&tab=knowledge` and `extra`.</Step>

@@ -7183,10 +7183,6 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tasks`
 
-### `event, expo and org`
-
-- Read by: `careers-industry-core/assets/relationships-knowledge.js#route`
-
 ### `expo`
 
 - Read by: `careers-industry-core/inc/expo/day.php#cic_expo_report_csv`, `careers-industry-core/inc/expo/survey.php#cic_expo_survey_csv`, `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tasks`
@@ -7262,6 +7258,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `kind`
 
 - Read by: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_export`, `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import`, `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview`
+
+### `kp_event, kp_expo and kp_org`
+
+- Read by: `careers-industry-core/assets/relationships-knowledge.js#route`
 
 ### `location.hash`
 

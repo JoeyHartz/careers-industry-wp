@@ -108,7 +108,7 @@
    {
     "kind": "other",
     "name": "the address",
-    "note": "#kn-{id} or no hash, through history.replaceState; with drop, &event, &expo and &org taken out"
+    "note": "#kn-{id} or no hash, through history.replaceState; with drop, &kp_event, &kp_expo and &kp_org taken out (My tasks' &event and &expo stay)"
    }
   ]
  },
@@ -462,8 +462,8 @@
   "reads": [
    {
     "kind": "request",
-    "name": "event, expo and org",
-    "note": "only from the address the page was loaded with, when it named the tab"
+    "name": "kp_event, kp_expo and kp_org",
+    "note": "only from the address the page was loaded with, when it named the tab; never My tasks' event and expo"
    },
    {
     "kind": "other",

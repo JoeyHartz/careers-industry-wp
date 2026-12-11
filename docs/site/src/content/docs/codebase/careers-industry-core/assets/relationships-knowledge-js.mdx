@@ -20,7 +20,7 @@ A [Knowledge page](/domain-words/#knowledge-page) is a page of the School's know
 
 The text has a light formatting ([`relKpFormat`](#fn-relKpFormat)): a blank line starts a paragraph, a line starting `## ` is a heading, a line starting `- ` is a list item, and a web address is a link. Nothing else in the text is markup: every title, name and line of text goes through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc) before it is put in the page, so `<img src=x onerror=…>` or `&amp;` in a title shows as those characters.
 
-Links from other screens open the tab ready to work: an Event's edit screen and an Expo's screen link to a page (`&tab=knowledge#kn-12`) and to Add a page with that record chosen (`&tab=knowledge&event=34`, `&expo=5`), and an Organization's Knowledge pages fold does the same with `&org=`. It is staff-only: only someone with Manage relationships has the page, and every <Term k="route">route</Term> it uses checks that too.
+Links from other screens open the tab ready to work: an Event's edit screen and an Expo's screen link to a page (`&tab=knowledge#kn-12`) and to Add a page with that record chosen (`&tab=knowledge&kp_event=34`, `&kp_expo=5`), and an Organization's Knowledge pages fold does the same with `&kp_org=`. These names are the tab's own: My tasks keeps `&event` and `&expo` in the address for its filter, and the tab leaves them there. It is staff-only: only someone with Manage relationships has the page, and every <Term k="route">route</Term> it uses checks that too.
 
 ## Where it fits
 
@@ -43,7 +43,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 1. `R` is `window.cicRel`, the page's settings and shared functions. It looks for `#cic-rel-knowledge`, the tab's panel, and stops if it isn't there.
 2. `KP` is `cicRel.kp`, the settings from `page.php`, and `KINDS` its kinds (`howto`, `policy`, `wrapup`, with their names). It keeps the page size `PAGE` (25); the words `SEARCH`, `HINT` (the line under Text), `LEAVE` (the question), `BAD` ("Not saved. Check the fields marked below."), `FAIL` ("Something went wrong. Reload the page and try again."), `NOLOAD` ("Couldn’t load knowledge pages. Reload the page to try again.") and `GONE` ("That page isn’t there any more."); and `LISTS`, the three lists of links with their names and what a deleted one is called.
-3. `START` is the address the page was loaded with, when it named this tab (`&tab=knowledge`), else `null`. Only that first visit reads `&event`, `&expo` and `&org`: My tasks keeps `&event` and `&expo` in the address for its own use, and a later visit to this tab mustn't read them as an Add.
+3. `START` is the address the page was loaded with, when it named this tab (`&tab=knowledge`), else `null`. Only that first visit reads `&kp_event`, `&kp_expo` and `&kp_org`, the tab's own names; My tasks' `&event` and `&expo`, which it keeps in the address for its filter, are never read here, and a later visit to this tab mustn't read them as an Add.
 4. `S`, the state: the pages (`null` until loaded), the segment, the search, how many rows show, the view (`list`, `page` or `form`), the page open or being edited (0 for a new one), the row last opened, the form's picks, the form as drawn (`base`, to tell typed changes), the names of linked records the pickers don't list, and the latest load's number. It declares the functions below and the table `actions`, what each `data-kp` button does: [`open`](#fn-open), [`back`](#fn-back), [`add`](#fn-add), [`edit`](#fn-edit), [`cancel`](#fn-cancel), `delete` ([`remove`](#fn-remove)), [`more`](#fn-more~2), [`pick`](#fn-pick) and [`unpick`](#fn-unpick).
 5. It adds four listeners:
    - **A click in the tab.** A segment button (`data-kp-seg`) chooses it, goes back to 25 rows and draws the list ([`drawList`](#fn-drawList)); a button with `data-kp` runs its action with the button's `data-id`. A button that is off does nothing.
@@ -268,8 +268,8 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`openPage`](#fn-openPage), [`remove`](#fn-remove), [`edit`](#fn-edit) and [`cancel`](#fn-cancel).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="address" hash="d3a61c35ff">
-<Summary>Keeps the address in step with what shows: `#kn-{id}` while a page is open, nothing after `#` otherwise; with `drop`, it also takes out the `&event`, `&expo` and `&org` the page was loaded with.</Summary>
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="address" hash="208c72d1fc">
+<Summary>Keeps the address in step with what shows: `#kn-{id}` while a page is open, nothing after `#` otherwise; with `drop`, it also takes out the `&kp_event`, `&kp_expo` and `&kp_org` the page was loaded with, leaving My tasks' `&event` and `&expo`.</Summary>
 
 **When it runs.** In [`openPage`](#fn-openPage) and [`showList`](#fn-showList), and in [`route`](#fn-route) when it has read an Add's choices.
 
@@ -283,7 +283,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="7-8">An old browser keeps the address as it was. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A reload or a shared link opens the same page because of this. Spec 49 reloads on a page and checks the address after an Add from `&org=`.
+**If you changed this.** A reload or a shared link opens the same page because of this. Spec 49 reloads on a page and checks the address after an Add from `&kp_org=`.
 
 **Related.** Used by [`openPage`](#fn-openPage), [`showList`](#fn-showList) and [`route`](#fn-route).
 </Function>
@@ -647,7 +647,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 <Function file="careers-industry-core/assets/relationships-knowledge.js" name="openForm" hash="cf30e18ac9">
 <Summary>Opens the form in place of the list or page: for the open page (Edit) or a new one, chosen records filled in from a link; the Title field takes the focus.</Summary>
 
-**When it runs.** On "Add a page" ([`add`](#fn-add)) and Edit ([`edit`](#fn-edit)), and from a link with `&event`, `&expo` or `&org` ([`route`](#fn-route)).
+**When it runs.** On "Add a page" ([`add`](#fn-add)) and Edit ([`edit`](#fn-edit)), and from a link with `&kp_event`, `&kp_expo` or `&kp_org` ([`route`](#fn-route)).
 
 **What goes in / what comes out.** `p`, the page to change, or `null` for a new one, and `prefill`, `{ events, expos, orgs, kind }` from a link, or `null`. Nothing comes back.
 
@@ -821,8 +821,8 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`drop`](#fn-drop), [`say`](#fn-say), [`showList`](#fn-showList) and [`load`](#fn-load).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="route" hash="3ca13ef504">
-<Summary>Shows what the address asks for, once the pages and the index are in: Add a page with a record chosen (`&event`, `&expo` or `&org`, on the visit the page was loaded with), a page (`#kn-{id}`), or the list.</Summary>
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="route" hash="38aec64c94">
+<Summary>Shows what the address asks for, once the pages and the index are in: Add a page with a record chosen (`&kp_event`, `&kp_expo` or `&kp_org`, on the visit the page was loaded with), a page (`#kn-{id}`), or the list.</Summary>
 
 **When it runs.** In [`show`](#fn-show), when the pages loaded.
 
@@ -830,14 +830,14 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 <Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="route">
   <Step lines="1-3">The name. The address the page was loaded with (`START`), which is then forgotten, so only the first visit reads it; the `#kn-{id}` in the address; and the choices to fill in.</Step>
-  <Step lines="4-8">For each of `event`, `expo` and `org` in that address, notes that the link asked for an Add.</Step>
+  <Step lines="4-8">For each of `kp_event`, `kp_expo` and `kp_org` in that address, notes that the link asked for an Add.</Step>
   <Step lines="9-12">Its ID is chosen only when its picker lists it ([`choices`](#fn-choices)): one that can't be linked, or a wrong one, is left out.</Step>
   <Step lines="13-17">With an Add asked for: the kind is Event wrap-up when an Event or Expo was given, else How-to; the three come out of the address ([`address`](#fn-address)), so a reload doesn't add again; and the form opens ([`openForm`](#fn-openForm)).</Step>
   <Step lines="18-19">Otherwise, with `#kn-{id}`, that page opens ([`openPage`](#fn-openPage)).</Step>
   <Step lines="20-21">Otherwise the list ([`showList`](#fn-showList)). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** My tasks keeps `&event` and `&expo` in the address for its own Add, so a later visit to this tab must not read them. Spec 49 opens a page from the address, Add a page from an Organization's link, and checks that going from `&tab=tasks&event=` to this tab shows the list.
+**If you changed this.** My tasks keeps `&event` and `&expo` in the address for its filter, and they stay there while staff visit this tab, so this tab must never read them: with those names, a reload of a page opened after My tasks would open an Add a page form instead, and taking them out of the address would lose My tasks' filter. Hence the tab's own `kp_` names, and reading them only on the first visit. Spec 49 opens a page from the address, Add a page from an Organization's link, and checks that going from `&tab=tasks&event=` to this tab shows the list, that a page opened there survives a reload, and that My tasks is still filtered.
 
 **Related.** Uses [`choices`](#fn-choices), [`address`](#fn-address), [`openForm`](#fn-openForm), [`openPage`](#fn-openPage) and [`showList`](#fn-showList).
 </Function>
