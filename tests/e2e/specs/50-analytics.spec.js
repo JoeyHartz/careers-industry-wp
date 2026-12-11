@@ -323,6 +323,15 @@ test.describe('Private screens', () => {
       expect(await cleanAuto(rev.page)).toBeNull();
       await rev.page.evaluate(() => { location.hash = 'overview'; });
       await expect.poll(() => paused(rev.page)).toBe(false);
+
+      // the same list on the Review Event's own page
+      await rev.page.goto('about:blank');
+      await rev.page.goto(ev.url);
+      await calls(rev.page);
+      await expect(rev.page.locator('.rev-booked .rev-session')).toHaveCount(1);
+      await expect(rev.page.locator('.rev-booked:not([data-ci-private])')).toHaveCount(0);
+      await expect.poll(() => paused(rev.page)).toBe(true);
+      expect(await cleanAuto(rev.page)).toBeNull();
     } finally {
       // cancel it, trash it, then delete it for good with its Reviewer and Review Session
       await request.post(E2E + 'event-cancel', { data: { id: made.id } });

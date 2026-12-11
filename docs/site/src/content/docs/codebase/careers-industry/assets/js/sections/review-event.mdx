@@ -261,7 +261,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 <Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="bookedHtml">
   <Step lines="1-3">The name and the list. With no grid, nothing.</Step>
   <Step lines="4-8">A Reviewer without an account who hasn't agreed to the student information terms sees the terms, a box to tick and an Agree and continue button, and no student. The terms' HTML comes from the plugin and goes in as it is.</Step>
-  <Step lines="9-10">The heading, and "No one has booked a time with you yet." when the list is empty.</Step>
+  <Step lines="9-10">The heading, and "No one has booked a time with you yet." when the list is empty. This box, unlike the terms box, is marked private for analytics (`data-ci-private` and `ph-no-capture`), so PostHog stops recording and autocapture while it is on the page.</Step>
   <Step lines="11-13">For each session: its time and the student's name, the areas they chose, and their note. Every piece is escaped.</Step>
   <Step lines="14-15">"Portfolio link" to the student's link, which opens in a new tab, and the portfolio PDF when the plugin has given its address.</Step>
   <Step lines="16">When the Reviewer must first agree to the terms in their account, a line says so.</Step>
