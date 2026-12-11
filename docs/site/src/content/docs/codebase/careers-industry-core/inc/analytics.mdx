@@ -235,7 +235,7 @@ The error, shown above the settings screen, says: "That doesn’t look like a Po
   <Step lines="30-33">The "Save analytics settings" button, and the end of the form and function.</Step>
 </Walkthrough>
 
-**If you changed this.** The field names `cic_analytics[key]` and `cic_analytics[project]` must stay as [`cic_analytics_clean`](#fn-cic_analytics_clean) reads them. The Erasure row must never show the personal API key. [`49-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/49-analyticsspec/) saves a key, a wrong key and an empty key on this tab and finds the fields by `#cic-ph-key`.
+**If you changed this.** The field names `cic_analytics[key]` and `cic_analytics[project]` must stay as [`cic_analytics_clean`](#fn-cic_analytics_clean) reads them. The Erasure row must never show the personal API key. [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) saves a key, a wrong key and an empty key on this tab and finds the fields by `#cic-ph-key`.
 
 **Related.** Uses [`cic_analytics_opts`](#fn-cic_analytics_opts), [`cic_analytics_on`](#fn-cic_analytics_on), [`cic_analytics_personal_ready`](#fn-cic_analytics_personal_ready) and [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line). Listed by [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub).
 </Function>

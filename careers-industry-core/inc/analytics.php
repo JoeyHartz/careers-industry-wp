@@ -154,8 +154,8 @@ function cic_analytics_settings_form(): void {
 		<table class="form-table" role="presentation">
 			<tr><th scope="row">Status</th><td><?php echo cic_status_line( $on, $on ? 'Analytics is on. Recordings and events go to PostHog’s US cloud.' : 'Analytics is off. The site loads nothing from PostHog.' ); // phpcs:ignore -- escaped in cic_status_line ?></td></tr>
 			<tr><th scope="row">Erasure</th><td><?php echo cic_status_line( $ready, $erase ); // phpcs:ignore -- escaped in cic_status_line ?></td></tr>
-			<tr><th scope="row"><label for="cic-ph-key">Project API key</label></th><td><input id="cic-ph-key" type="text" name="cic_analytics[key]" value="<?php echo esc_attr( $o['key'] ); ?>" class="regular-text" autocomplete="off"><p class="description">Starts with phc_ and is on your PostHog project’s settings page. Leave it empty to turn analytics off.</p></td></tr>
-			<tr><th scope="row"><label for="cic-ph-project">Project ID</label></th><td><input id="cic-ph-project" type="number" min="0" name="cic_analytics[project]" value="<?php echo (int) $o['project']; ?>" style="width:120px"><p class="description">The number in your PostHog project’s address. Erasure needs it to delete a person from PostHog.</p></td></tr>
+			<tr><th scope="row"><label for="cic-ph-key">Project API key</label></th><td><input id="cic-ph-key" type="text" name="cic_analytics[key]" value="<?php echo esc_attr( $o['key'] ); ?>" class="regular-text" autocomplete="off"><p class="description">From your PostHog project settings. It starts with phc_. Leave empty to turn analytics off: the site then loads nothing from PostHog.</p></td></tr>
+			<tr><th scope="row"><label for="cic-ph-project">Project ID</label></th><td><input id="cic-ph-project" type="number" min="0" name="cic_analytics[project]" value="<?php echo (int) $o['project']; ?>" style="width:120px"><p class="description">From your PostHog project settings. Used with the personal API key to delete a person’s data from PostHog when you erase it here.</p></td></tr>
 		</table>
 		<?php submit_button( 'Save analytics settings' ); ?></form>
 	</div>
