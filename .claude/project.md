@@ -99,7 +99,7 @@ Draft map, confirmed by the owner as a draft on 2026-12-08; the audit skill chec
 | Jobs | careers-industry-core/inc/jobs.php | 40-job-pay | 1.0.0 |
 | Advising | careers-industry-core/inc/advising.php | 23-meetings | 1.0.1 |
 | Site building | careers-industry/inc/{blocks,block-styles,sections,section-patterns,parts,pages,menus,convert*}.php | 12-blocks, 13-features-in-blocks, 14-site-parts, 15-convert, 18-layout, 19-features, 20-patterns, 21-motion | 1.0.5 |
-| Editing and admin | careers-industry-core/inc/{admin*,inquiries-admin}.php | 06-admin, 09-editing, 11-admin-workflow | 1.0.0 |
+| Editing and admin | careers-industry-core/inc/{admin*,inquiries-admin}.php | 06-admin, 09-editing, 11-admin-workflow | 1.0.1 |
 
 - Shared paths (run everything): careers-industry-core/inc/{helpers,security,privacy,emails,site-data,collections,seed,contact,updater,uninstall-wipe}.php, careers-industry-core/*.php, careers-industry-core/assets/**, careers-industry/inc/{setup,shared-text,site-text,chrome,snapshot,snippet,guide-layout,updater}.*, careers-industry/*.php, careers-industry/assets/**, careers-industry/{parts,patterns,templates}/**, careers-industry/{theme.json,style.css}, tools/**, tests/e2e/* (setup, helpers, fixtures, config, mu-plugins)
 - Smoke specs (always run): 01-public, 02-snapshots, 03-forms, 07-accessibility, 08-security, 10-emails, 16-privacy, 17-scripts
