@@ -391,7 +391,7 @@ Draws the count line and the list from the state: the matches of a search across
 - Id: `careers-industry-core/assets/relationships.js#setTab`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-setTab` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates, Saved jobs or Knowledge, and keeps the choice in the page's address so a reload stays on it. Leaving Knowledge with typed changes in its form asks first.
+Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates, Saved jobs or Knowledge, and keeps the choice in the page's address so a reload stays on it. Leaving Knowledge, or choosing it again, with typed changes in its form asks first.
 
 - Runs when:
   - page-load `the Relationships page`: with the address's tab

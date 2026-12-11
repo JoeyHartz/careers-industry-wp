@@ -194,19 +194,18 @@ function cic_kp_events(): array {
 }
 
 /**
- * The Expos a page can link to: every Expo cic_expo_all() returns that isn't cancelled, newest start first, then ID.
+ * The Expos a page can link to (Ruling 17): every Expo cic_expo_all() returns, newest start first, then ID. A Cancelled
+ * Expo is listed too, its title followed by " (cancelled)", so Add a page from its screen opens with it chosen and a link
+ * to it taken off a page can be added back.
  *
  * @return array [ [ 'id' => int, 'title' => string, 'date' => Y-m-d of its start in cic_ev_tz(), or '' ] ]
  */
 function cic_kp_expos(): array {
 	$out = [];
 	foreach ( cic_expo_all() as $e ) {
-		if ( 'cancelled' === $e['status'] ) {
-			continue;
-		}
 		$out[] = [
 			'id'    => (int) $e['id'],
-			'title' => (string) $e['title'],
+			'title' => (string) $e['title'] . ( 'cancelled' === $e['status'] ? ' (cancelled)' : '' ),
 			'date'  => $e['start_ts'] ? wp_date( 'Y-m-d', (int) $e['start_ts'], cic_ev_tz() ) : '',
 			'start' => (int) $e['start_ts'],
 		];
@@ -495,11 +494,12 @@ function cic_kp_for( string $kind, int $id ): array {
 /**
  * The pages about an Event or Expo ($kind event or expo, $id its ID), as the Event box and the Expo section show them: a
  * list of the titles, newest Updated first, each a link to the page on the Knowledge tab (#kn-{id}); or "No knowledge
- * pages about this Event yet." (or Expo); then "Add a page", which opens the tab's form with this record linked. Every
- * title and address is escaped. A title is kept as written, so it is escaped with htmlspecialchars() encoding every &:
- * esc_html() leaves an entity typed into a title (&amp;) as it is, and the box would show "&" instead of "&amp;".
+ * pages about this Event yet." (or Expo); then, unless $add is false, "Add a page", which opens the tab's form with this
+ * record linked. Every title and address is escaped. A title is kept as written, so it is escaped with htmlspecialchars()
+ * encoding every &: esc_html() leaves an entity typed into a title (&amp;) as it is, and the box would show "&" instead
+ * of "&amp;".
  */
-function cic_kp_box_list( string $kind, int $id ): string {
+function cic_kp_box_list( string $kind, int $id, bool $add = true ): string {
 	$pages = cic_kp_for( $kind, $id );
 	$out   = '';
 	if ( $pages ) {
@@ -510,6 +510,9 @@ function cic_kp_box_list( string $kind, int $id ): string {
 		$out .= '</ul>';
 	} else {
 		$out .= '<p>' . esc_html( 'No knowledge pages about this ' . ( 'event' === $kind ? 'Event' : 'Expo' ) . ' yet.' ) . '</p>';
+	}
+	if ( ! $add ) {
+		return $out;
 	}
 	return $out . '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-relationships&tab=knowledge&' . $kind . '=' . $id ) ) . '">Add a page</a></p>';
 }
@@ -526,12 +529,15 @@ function cic_kp_event_box_add() {
 }
 add_action( 'add_meta_boxes_ci_event', 'cic_kp_event_box_add' );
 
-/** What the Knowledge pages box shows: the Event's pages (cic_kp_box_list()). Draws nothing without Manage relationships. */
+/**
+ * What the Knowledge pages box shows: the Event's pages (cic_kp_box_list()). Draws nothing without Manage relationships.
+ * A new Event (Events › Add New, still an auto-draft) gets no Add a page: the Knowledge tab's pickers don't list it yet.
+ */
 function cic_kp_event_box( WP_Post $post ) {
 	if ( ! cic_rel_can() ) {
 		return;
 	}
-	echo cic_kp_box_list( 'event', (int) $post->ID ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in cic_kp_box_list()
+	echo cic_kp_box_list( 'event', (int) $post->ID, 'auto-draft' !== $post->post_status ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in cic_kp_box_list()
 }
 
 /**

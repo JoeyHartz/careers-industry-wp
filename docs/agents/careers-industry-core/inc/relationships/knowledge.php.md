@@ -119,7 +119,7 @@ Lists the Events a page can be linked to: every Event not in the Trash, newest f
 - Id: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos`
 - Page: `/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_expos` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/knowledge.mdx`)
 
-Lists the Expos a page can be linked to: every Expo but the cancelled ones, newest first.
+Lists the Expos a page can be linked to: every Expo, a Cancelled one marked "(cancelled)", newest first.
 
 - Calls:
   - `careers-industry-core/inc/expo/expos.php#cic_expo_all`
@@ -128,6 +128,8 @@ Lists the Expos a page can be linked to: every Expo but the cancelled ones, newe
   - `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
 - Reads:
   - table `cic_expo_expos`: through `cic_expo_all()`
+- Assumes:
+  - A Cancelled Expo is listed, its title followed by " (cancelled)" (Ruling 17), so Add a page from its screen can choose it.
 
 ## `cic_kp_links_ok`
 
@@ -322,7 +324,7 @@ The list of an Event's or an Expo's knowledge pages, as the Event box and the Ex
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box`
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section`
 - Sends:
-  - output `the list's markup, returned`: each page's title linking to its row on the Knowledge tab, or "No knowledge pages about this Event yet." (or Expo), then an Add a page link
+  - output `the list's markup, returned`: each page's title linking to its row on the Knowledge tab, or "No knowledge pages about this Event yet." (or Expo), then an Add a page link unless $add is false
 - Assumes:
   - The caller has checked Manage relationships: the list holds the pages' titles.
 
@@ -347,7 +349,7 @@ Adds the Knowledge pages box to an Event's edit screen, for staff only.
 - Id: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box`
 - Page: `/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_event_box` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/knowledge.mdx`)
 
-Draws the Knowledge pages box: the Event's pages and an Add a page link.
+Draws the Knowledge pages box: the Event's pages and, once the Event has been saved, an Add a page link.
 
 - Runs when:
   - hook `add_meta_boxes_ci_event`: as the callback of the `cic-knowledge` box
@@ -358,6 +360,8 @@ Draws the Knowledge pages box: the Event's pages and an Add a page link.
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - output `the Knowledge pages box's list`
+- Assumes:
+  - An auto-draft Event (Events › Add New) gets no Add a page: the tab's Events picker leaves auto-drafts out.
 
 ## `cic_kp_expo_section`
 

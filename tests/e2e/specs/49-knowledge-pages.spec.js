@@ -55,9 +55,9 @@ const seed = async (request, pages) => (await helper(request, 'kp-seed', { pages
 const makeEvent = async (request, data) => (await helper(request, 'plan-event', data)).id;
 const makeExpo = async (request, data) => (await helper(request, 'plan-expo', data)).id;
 
-/** Opens an Event's editor with the boxes showing, as spec 46 does. */
+/** Opens an Event's editor (id 0: Events › Add New) with the boxes showing, as spec 46 does. */
 async function eventEditor(page, id) {
-  await page.goto(`/wp-admin/post.php?post=${id}&action=edit`);
+  await page.goto(id ? `/wp-admin/post.php?post=${id}&action=edit` : '/wp-admin/post-new.php?post_type=ci_event');
   await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
   await page.evaluate(() => { const p = wp.data.dispatch('core/preferences'); p && p.set('core/edit-post', 'welcomeGuide', false); });
   const date = page.locator('#cic-ev-date');
@@ -252,6 +252,11 @@ test('the Event and Expo screens list their pages for staff only, and not with t
   await page.goto(EXPO_ADMIN + '&expo=' + emptyExpo);
   await expect(section).toContainText('No knowledge pages about this Expo yet.');
 
+  // a new Event (still an auto-draft) has no Add a page: the tab's pickers can't list it until it's saved
+  await eventEditor(page, 0);
+  await expect(box).toContainText('No knowledge pages about this Event yet.');
+  await expect(box.getByRole('link', { name: 'Add a page' })).toHaveCount(0);
+
   // the module switched off: no box, no section, no title
   await helper(request, 'relp-switch', { on: false });
   try {
@@ -445,6 +450,15 @@ test('staff add a page, see a refusal without losing what they typed, edit it to
   await expect(page.locator('#cic-rel-panel')).toBeHidden();
   await expect(heading).toHaveText('E2E KP Made in the tab');
   await expect(page).toHaveURL(new RegExp(`#kn-${id}$`));
+  // closing the panel opened from Linked to puts the page's #kn-{id} back in the address
+  await tab.locator('.cic-rel-kp__links').getByRole('button', { name: 'E2E KP Acme Labs' }).click();
+  await expect(page).toHaveURL(new RegExp(`#org-${acme}$`));
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#cic-rel-panel')).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`tab=knowledge#kn-${id}$`));
+  await expect(tab.locator('.cic-rel-kp__links').getByRole('button', { name: 'E2E KP Acme Labs' })).toBeFocused();
+  await page.reload();
+  await expect(heading).toHaveText('E2E KP Made in the tab');
   // and from the Organizations tab, a full load of the page's address
   await page.goto(PAGE + '#org-' + acme);
   await page.locator('#cic-rel-panel [data-fold="knowledge"]').getByRole('link', { name: 'E2E KP Made in the tab' }).click();
@@ -465,10 +479,15 @@ test('staff add a page, see a refusal without losing what they typed, edit it to
   page.once('dialog', (d) => { asked.push(d.message()); d.dismiss(); });
   await page.locator('#cic-rel-tab-orgs').click();
   await expect(page.locator('#cic-rel-tab-knowledge')).toHaveAttribute('aria-selected', 'true');
+  // choosing the Knowledge tab itself would draw it afresh: it asks too, and Cancel keeps what was typed
+  page.once('dialog', (d) => { asked.push(d.message()); d.dismiss(); });
+  await page.locator('#cic-rel-tab-knowledge').click();
+  await expect(heading).toHaveText('Add a page');
+  await expect(tab.getByLabel('Title', { exact: true })).toHaveValue('E2E KP Not kept');
   page.once('dialog', (d) => { asked.push(d.message()); d.accept(); });
   await tab.getByRole('button', { name: 'All knowledge pages' }).click();
   await expect(tab.getByRole('button', { name: 'Add a page' })).toBeVisible();
-  expect(asked).toEqual(Array(3).fill('Leave without saving? What you typed will be lost.'));
+  expect(asked).toEqual(Array(4).fill('Leave without saving? What you typed will be lost.'));
   await expect(tab.locator('#cic-rel-kp-list .cic-rel__name')).toHaveText(['E2E KP Made in the tab']);
 });
 
@@ -490,6 +509,58 @@ test('Delete asks first, then the list says the page is gone', async ({ page, re
   await expect(tab.locator('#cic-rel-kp-list .cic-rel__name')).toHaveText(['E2E KP Stays']);
   expect(asked).toEqual(Array(2).fill('Delete “E2E KP Delete me”? This can’t be undone.'));
   expect((await request.get(R + 'kp-get?id=' + id, { failOnStatusCode: false })).status()).toBe(404);
+});
+
+test('a page deleted behind the tab: Save and Delete say so and keep the focus, and the list drops it', async ({ page, request }) => {
+  await request.post(R + 'kp-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const [a, b] = await seed(request, [{ title: 'E2E KP Gone A', kind: 'howto', text: 'x' }, { title: 'E2E KP Gone B', kind: 'howto', text: 'y' }]);
+  const tab = await openTab(page, '#kn-' + a);
+  const heading = tab.locator('#cic-rel-kp-title');
+  await expect(heading).toHaveText('E2E KP Gone A');
+  await tab.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(heading).toHaveText('Edit E2E KP Gone A');
+  await relOk(page, 'DELETE', 'knowledge/' + a);
+  const save = tab.getByRole('button', { name: 'Save page' });
+  await save.click();
+  await expect(tab.locator('#cic-rel-kp-status')).toHaveText('That record isn’t there any more.');
+  await expect(save).toBeFocused();
+  await expect(tab.getByLabel('Title', { exact: true })).toHaveValue('E2E KP Gone A');
+  await tab.getByRole('button', { name: 'Cancel' }).click();
+  await expect(tab.locator('#cic-rel-kp-list .cic-rel__name')).toHaveText(['E2E KP Gone B']);
+
+  // Delete on a page already gone: the list, saying so, with the focus on Add a page
+  await tab.getByRole('button', { name: 'E2E KP Gone B' }).click();
+  await expect(heading).toHaveText('E2E KP Gone B');
+  await relOk(page, 'DELETE', 'knowledge/' + b);
+  page.once('dialog', (d) => d.accept());
+  await tab.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(tab.locator('#cic-rel-kp-count')).toHaveText('That page isn’t there any more.');
+  await expect(tab.getByRole('button', { name: 'Add a page' })).toBeFocused();
+  await expect(tab.locator('#cic-rel-kp-list')).toHaveText('No knowledge pages yet.');
+});
+
+test('a Cancelled Expo is in the picker, marked, and Add a page from its screen opens with it chosen', async ({ page, request }) => {
+  await request.post(R + 'kp-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const expo = await makeExpo(request, { title: 'KP Called off', start: '2027-05-06', status: 'cancelled' });
+  await page.goto(EXPO_ADMIN + '&expo=' + expo);
+  const add = page.locator('#expo-knowledge').getByRole('link', { name: 'Add a page' });
+  await expect(add).toHaveAttribute('href', new RegExp(`tab=knowledge&expo=${expo}$`));
+  await add.click();
+  const tab = page.locator('#cic-rel-knowledge');
+  await expect(tab.locator('#cic-rel-kp-title')).toHaveText('Add a page');
+  const expos = tab.locator('[data-name="expos"]');
+  await expect(expos.locator('.cic-rel-kp__chip')).toHaveText([/^E2E Plan Expo KP Called off \(cancelled\), .+ Remove$/]);
+  await expect(tab.getByLabel('Kind', { exact: true })).toHaveValue('wrapup');
+  // taken off, it can be chosen again
+  await expos.getByRole('button', { name: /^Remove E2E Plan Expo KP Called off/ }).click();
+  await expect(expos.locator('.cic-rel-kp__chip')).toHaveCount(0);
+  await expos.locator('select').selectOption(String(expo));
+  await expos.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(expos.locator('.cic-rel-kp__chip')).toHaveText([/^E2E Plan Expo KP Called off \(cancelled\)/]);
 });
 
 test('a title or text with markup shows as typed, and nothing in it runs', async ({ page, request }) => {

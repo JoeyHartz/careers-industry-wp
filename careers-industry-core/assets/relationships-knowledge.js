@@ -370,9 +370,14 @@ function relKpMatch(page, words) {
     });
   }
 
-  /** Saves the form: POST rel/knowledge (new) or rel/knowledge/{id}. A refusal goes under its fields; on success the page shows, "Saved." in the status line. */
+  /**
+   * Saves the form: POST rel/knowledge (new) or rel/knowledge/{id}. A refusal goes under its fields; on success the page
+   * shows, "Saved." in the status line. Any other failure says so in the status line and gives the focus back to the
+   * button that had it (the buttons are disabled while the request runs); when the page has gone (404) it also leaves
+   * the list, and the form stays so what was typed isn't lost.
+   */
   function save(form) {
-    var d = values(), buttons = $$('button', form).filter(function (b) { return !b.disabled; });
+    var d = values(), buttons = $$('button', form).filter(function (b) { return !b.disabled; }), had = document.activeElement;
     var body = { title: d.title, kind: d.kind, text: d.text, events: d.events.join(','), expos: d.expos.join(','), orgs: d.orgs.join(',') };
     relClearErrors(form);
     say('Saving…');
@@ -386,29 +391,41 @@ function relKpMatch(page, words) {
     }, function (e) {
       buttons.forEach(function (b) { b.disabled = false; });
       var fields = e.data && e.data.fields;
-      if (e.status === 400 && fields && typeof fields === 'object') { say(BAD); relShowErrors(form, fields); }
-      else if (e.status === 404) say(e.message);
-      else say(FAIL);
+      if (e.status === 400 && fields && typeof fields === 'object') { say(BAD); relShowErrors(form, fields); return; }
+      if (e.status === 404) { drop(S.cur); say(e.message); } else say(FAIL);
+      if (had && had.isConnected && buttons.indexOf(had) !== -1) had.focus();
     });
   }
 
-  /** Deletes the open page after a confirm, then shows the list ("Page deleted.") with the focus on Add a page. */
+  /** Takes a page off the list of pages (one that has gone, or was deleted). */
+  function drop(id) {
+    S.pages = (S.pages || []).filter(function (x) { return x.id !== id; });
+    if (S.last === id) S.last = 0;
+  }
+
+  /**
+   * Deletes the open page after a confirm, then shows the list ("Page deleted.") with the focus on Add a page. A page
+   * already gone (404) shows the list the same way, saying so; any other failure says so and gives the focus back to Delete.
+   */
   function remove() {
     var p = pageOf(S.cur), id = S.cur;
     if (!p || !window.confirm(['Delete “', p.title, '”? This can’t be undone.'].join(''))) return;
     var b = $('[data-kp="delete"]');
     if (b) b.disabled = true;
     say('Deleting…');
-    R.api(['rel/knowledge', id].join('/'), { method: 'DELETE' }).then(function () {
-      S.pages = (S.pages || []).filter(function (x) { return x.id !== id; });
+    function gone(msg) {
+      drop(id);
       S.last = 0;
+      say('');
       showList(0);
-      $('#cic-rel-kp-count').textContent = 'Page deleted.';
+      $('#cic-rel-kp-count').textContent = msg;
       $('#cic-rel-kp-add').focus();
-      load().then(function (ok) { if (ok && S.view === 'list') $('#cic-rel-kp-count').textContent = 'Page deleted.'; });
-    }, function (e) {
-      if (b) b.disabled = false;
-      say(e.status === 404 ? e.message : FAIL);
+      load().then(function (ok) { if (ok && S.view === 'list') $('#cic-rel-kp-count').textContent = msg; });
+    }
+    R.api(['rel/knowledge', id].join('/'), { method: 'DELETE' }).then(function () { gone('Page deleted.'); }, function (e) {
+      if (e.status === 404) { gone(GONE); return; }
+      if (b) { b.disabled = false; b.focus(); }
+      say(FAIL);
     });
   }
 
@@ -527,8 +544,14 @@ function relKpMatch(page, words) {
     openPage(parseInt(m[1], 10));
   });
 
+  /** The address's hash for what the tab shows, for the Organization panel to put back when it closes: #kn-{id} while a page is open (or being changed), otherwise ''. */
+  function hash() {
+    return !el.hidden && S.cur ? ['#kn-', S.cur].join('') : '';
+  }
+
   R.kp.show = show;
   R.kp.leave = leave;
+  R.kp.hash = hash;
   // relationships.js ran first: when the address named this tab it has already shown the panel, before there was a show()
   if (!el.hidden) show();
 })();

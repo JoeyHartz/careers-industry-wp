@@ -1,6 +1,6 @@
 ---
 title: 49-knowledge-pages.spec.js
-description: The end-to-end tests of knowledge pages. Every door a page could leak through (its address, search, feeds, /wp/v2, the sitemap, the staff route and the admin screens) shows neither its title nor its text signed out, to a student or to an Administrator without Manage relationships; staff list, add, change and delete pages through the routes, with every refusal, a 404 for a link to an Organization in the Trash, a page whose Event went to the Trash still saved with that link kept, the Organization panel's knowledge, and the delete logged; the Event edit screen's box and the Expo screen's section list a record's pages for staff only, and not with the module switched off; and on the Knowledge tab staff list, search, open, add, edit and delete pages, follow the Organization panel's fold, see markup in a title as text, and use it 320 pixels wide.
+description: The end-to-end tests of knowledge pages. Every door a page could leak through (its address, search, feeds, /wp/v2, the sitemap, the staff route and the admin screens) shows neither its title nor its text signed out, to a student or to an Administrator without Manage relationships; staff list, add, change and delete pages through the routes, with every refusal, a 404 for a link to an Organization in the Trash, a page whose Event went to the Trash still saved with that link kept, the Organization panel's knowledge, and the delete logged; the Event edit screen's box and the Expo screen's section list a record's pages for staff only, and not with the module switched off, with no Add a page for a new Event; and on the Knowledge tab staff list, search, open, add, edit and delete pages, follow the Organization panel's fold, close a panel back to the page, are told when a page was deleted behind the tab, add a page about a Cancelled Expo, see markup in a title as text, and use it 320 pixels wide.
 source: tests/e2e/specs/49-knowledge-pages.spec.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of [Knowledge pages](/domain-words/#knowledge-page): the School's How-tos, Policies and Event wrap-ups, which staff write for each other and link to [Events](/domain-words/#event), [Expos](/domain-words/#expo) and [Organizations](/domain-words/#organization). It has eight tests. The first tries every door a page could leak through, as three kinds of people who mustn't see it. The second calls the staff <Term k="route">routes</Term> as a signed-in Administrator given Manage relationships. The third opens an Event's edit screen and an Expo's screen. The last five use the Relationships page's Knowledge tab and an Organization's Knowledge pages fold in the browser. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of [Knowledge pages](/domain-words/#knowledge-page): the School's How-tos, Policies and Event wrap-ups, which staff write for each other and link to [Events](/domain-words/#event), [Expos](/domain-words/#expo) and [Organizations](/domain-words/#organization). It has ten tests. The first tries every door a page could leak through, as three kinds of people who mustn't see it. The second calls the staff <Term k="route">routes</Term> as a signed-in Administrator given Manage relationships. The third opens an Event's edit screen and an Expo's screen. The last seven use the Relationships page's Knowledge tab and an Organization's Knowledge pages fold in the browser. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
@@ -58,8 +58,9 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 1. With the permission given, the test makes two Events and two Expos, and seeds a wrap-up titled `E2E KP Box <b>bold</b> &amp; & more` linked to the first Event and the first Expo.
 2. On the first Event's edit screen ([`eventEditor`](#fn-eventEditor)), the box `#cic-knowledge` is titled "Knowledge pages". The page's title is a link, read exactly as typed (the tag as text and `&amp;` not turned into `&`) with no `b` element, to the Relationships page's `tab=knowledge#kn-` and the page's ID; "Add a page" links to `tab=knowledge&event=` and the Event's ID. The other Event's box says "No knowledge pages about this Event yet." and its Add a page link names that Event.
 3. On the first Expo's screen, the section `#expo-knowledge` has the heading "Knowledge pages" (`#expo-knowledge-h`), the same title link with no `b` element, and "Add a page" to `tab=knowledge&expo=` and the Expo's ID. The other Expo's says "No knowledge pages about this Expo yet."
-4. With the module switched off (`relp-switch`), neither screen has the box, the heading or the section, and the Expo screen doesn't hold `kn-` and the page's ID. The module is switched back on even if a check fails.
-5. After `task-reset` takes the permission away, the same: no box on the Event's edit screen, no heading or section on the Expo's screen, and no `kn-` link on either.
+4. Events › Add New (an auto-draft, [`eventEditor`](#fn-eventEditor) with no ID): the box says "No knowledge pages about this Event yet." and has no "Add a page", as the tab's Events picker can't list an Event not saved yet.
+5. With the module switched off (`relp-switch`), neither screen has the box, the heading or the section, and the Expo screen doesn't hold `kn-` and the page's ID. The module is switched back on even if a check fails.
+6. After `task-reset` takes the permission away, the same: no box on the Event's edit screen, no heading or section on the Expo's screen, and no `kn-` link on either.
 
 **The Knowledge tab lists the pages by kind, searches as staff type, and opens a page in place of the list.**
 
@@ -77,14 +78,26 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 2. Saving with text but no title: "Title: give the page a title." under Title, which takes the focus and is marked invalid, "Not saved. Check the fields marked below." in the status line, and the text kept.
 3. With a title and the kind Policy, the save shows the page, its heading focused, and "Saved." in the same status element that was there before the save (so a screen reader, which listens to that element, says it). The address ends in `#kn-{id}`.
 4. Edit ("Edit" and the title) opens the form. The Organizations picker starts with "Choose…"; Acme is chosen and added as a chip with "Remove E2E KP Acme Labs", and leaves the select. Saved, Linked to lists "Organization: E2E KP Acme Labs".
-5. The Organization's name opens its panel. Its Knowledge pages fold, right after Notes, is open; the page's link goes to `tab=knowledge#kn-{id}`, its line reads "Policy, updated … by …", and "Add a page" goes to `tab=knowledge&org=` and Acme's ID. The link closes the panel and opens the page. From the Organizations tab, the same link loads the page on the Knowledge tab with the page open.
+5. The Organization's name opens its panel. Its Knowledge pages fold, right after Notes, is open; the page's link goes to `tab=knowledge#kn-{id}`, its line reads "Policy, updated … by …", and "Add a page" goes to `tab=knowledge&org=` and Acme's ID. The link closes the panel and opens the page. Opened again from Linked to (the address now `#org-{id}`), Escape closes the panel: the address ends `tab=knowledge#kn-{id}` again, the focus is back on the Organization's name, and a reload opens the page. From the Organizations tab, the same link loads the page on the Knowledge tab with the page open.
 6. `&org=` and Acme's ID opens Add a page with Acme's chip, and the address loses `org`.
-7. With a title typed, Cancel, the Organizations tab and "All knowledge pages" each ask "Leave without saving? What you typed will be lost.": no keeps the form (and the Knowledge tab), yes shows the list, with only the saved page in it.
+7. With a title typed, Cancel, the Organizations tab, the Knowledge tab itself (which would draw the tab afresh) and "All knowledge pages" each ask "Leave without saving? What you typed will be lost.": no keeps the form (and the Knowledge tab, and what was typed), yes shows the list, with only the saved page in it.
 
 **Delete asks first, then the list says the page is gone.**
 
 1. Two pages are seeded and the first opened from the address (`#kn-{id}`).
 2. Delete asks "Delete “E2E KP Delete me”? This can’t be undone."; no keeps the page. Yes shows the list with "Page deleted.", the focus on "Add a page" and only the other page; `kp-get` answers 404.
+
+**A page deleted behind the tab: Save and Delete say so and keep the focus, and the list drops it.**
+
+1. Two pages are seeded and the first opened from the address, then Edit. The test deletes it through `DELETE rel/knowledge/{id}`.
+2. Save page says "That record isn’t there any more." in the status line, the focus stays on Save page and the title typed is kept. Cancel shows the list with only the other page.
+3. The other page is opened and deleted the same way; Delete, confirmed, shows the list with "That page isn’t there any more.", the focus on "Add a page", and "No knowledge pages yet.".
+
+**A Cancelled Expo is in the picker, marked, and Add a page from its screen opens with it chosen.**
+
+1. `plan-expo` makes a Cancelled Expo. Its screen's "Add a page" links to `tab=knowledge&expo=` and its ID.
+2. Following it opens Add a page with the Expo's chip, its title followed by "(cancelled)", and the kind Event wrap-up.
+3. Removing the chip and choosing the Expo again from the picker adds it back.
 
 **A title or text with markup shows as typed, and nothing in it runs.**
 
@@ -262,14 +275,14 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 </Function>
 
 <Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="eventEditor" hash="0000000000">
-<Summary>Opens an Event's edit screen with its boxes showing, as spec 46 does.</Summary>
+<Summary>Opens an Event's edit screen, or Events › Add New, with its boxes showing, as spec 46 does.</Summary>
 
 **When it runs.** In the screens test, for each look at the Event box.
 
-**What goes in / what comes out.** `page` and the Event's `id`. Nothing comes back.
+**What goes in / what comes out.** `page` and the Event's `id`, or 0 for a new Event. Nothing comes back.
 
 <Walkthrough file="tests/e2e/specs/49-knowledge-pages.spec.js" name="eventEditor">
-  <Step lines="1-4">Opens the editor, waits until it has loaded the Event, and turns its welcome guide off so it covers nothing.</Step>
+  <Step lines="1-4">Opens the editor (the Event's, or a new one's for 0), waits until it has loaded the Event, and turns its welcome guide off so it covers nothing.</Step>
   <Step lines="5-12">When the Event's own box (`#cic-ev-date`) isn't showing, opens the boxes' panel with the keyboard, then waits for it.</Step>
 </Walkthrough>
 

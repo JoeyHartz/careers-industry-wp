@@ -131,6 +131,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-knowledge.js#pick`
 - `careers-industry-core/assets/relationships-knowledge.js#redrawPicker`
 - `careers-industry-core/assets/relationships-knowledge.js#remove`
+- `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
 - `careers-industry-core/assets/relationships-knowledge.js#say`
 - `careers-industry-core/assets/relationships-knowledge.js#show`
 - `careers-industry-core/assets/relationships-knowledge.js#showList`
@@ -165,6 +166,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-knowledge.js#more~2`
 - `careers-industry-core/assets/relationships-knowledge.js#showList`
 
+## `careers-industry-core/assets/relationships-knowledge.js#drop`
+
+- `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
+- `careers-industry-core/assets/relationships-knowledge.js#save`
+
 ## `careers-industry-core/assets/relationships-knowledge.js#field`
 
 - `careers-industry-core/assets/relationships-knowledge.js#openForm`
@@ -178,6 +184,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/assets/relationships-knowledge.js#frame`
 
 - `careers-industry-core/assets/relationships-knowledge.js#show`
+
+## `careers-industry-core/assets/relationships-knowledge.js#hash`
+
+- `careers-industry-core/assets/relationships-panel.js#close`
 
 ## `careers-industry-core/assets/relationships-knowledge.js#keep`
 
@@ -195,7 +205,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships-knowledge.js#load`
 
-- `careers-industry-core/assets/relationships-knowledge.js#remove`
+- `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
 - `careers-industry-core/assets/relationships-knowledge.js#save`
 - `careers-industry-core/assets/relationships-knowledge.js#show`
 
@@ -277,6 +287,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-knowledge.js#openPage`
 - `careers-industry-core/assets/relationships-knowledge.js#row`
 
+## `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
+
+- `careers-industry-core/assets/relationships-knowledge.js#remove`
+
 ## `careers-industry-core/assets/relationships-knowledge.js#route`
 
 - `careers-industry-core/assets/relationships-knowledge.js#show`
@@ -290,6 +304,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-knowledge.js#open`
 - `careers-industry-core/assets/relationships-knowledge.js#openForm`
 - `careers-industry-core/assets/relationships-knowledge.js#remove`
+- `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
 - `careers-industry-core/assets/relationships-knowledge.js#save`
 
 ## `careers-industry-core/assets/relationships-knowledge.js#segs`
@@ -305,7 +320,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-knowledge.js#back`
 - `careers-industry-core/assets/relationships-knowledge.js#cancel`
 - `careers-industry-core/assets/relationships-knowledge.js#openPage`
-- `careers-industry-core/assets/relationships-knowledge.js#remove`
+- `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
 - `careers-industry-core/assets/relationships-knowledge.js#route`
 
 ## `careers-industry-core/assets/relationships-knowledge.js#typed`

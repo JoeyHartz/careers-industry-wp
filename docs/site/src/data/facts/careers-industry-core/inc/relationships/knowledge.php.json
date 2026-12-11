@@ -100,6 +100,9 @@
     "name": "cic_expo_expos",
     "note": "through `cic_expo_all()`"
    }
+  ],
+  "assumes": [
+   "A Cancelled Expo is listed, its title followed by \" (cancelled)\" (Ruling 17), so Add a page from its screen can choose it."
   ]
  },
  "cic_kp_links_ok": {
@@ -379,7 +382,7 @@
    {
     "kind": "output",
     "name": "the list's markup, returned",
-    "note": "each page's title linking to its row on the Knowledge tab, or \"No knowledge pages about this Event yet.\" (or Expo), then an Add a page link"
+    "note": "each page's title linking to its row on the Knowledge tab, or \"No knowledge pages about this Event yet.\" (or Expo), then an Add a page link unless $add is false"
    }
   ]
  },
@@ -428,6 +431,9 @@
     "kind": "output",
     "name": "the Knowledge pages box's list"
    }
+  ],
+  "assumes": [
+   "An auto-draft Event (Events › Add New) gets no Add a page: the tab's Events picker leaves auto-drafts out."
   ]
  },
  "cic_kp_expo_section": {

@@ -174,20 +174,20 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_expos" hash="3d9bf0798d">
-<Summary>Lists the Expos a page can be linked to: every Expo but the cancelled ones, newest first.</Summary>
+<Summary>Lists the Expos a page can be linked to: every Expo, a Cancelled one marked "(cancelled)", newest first.</Summary>
 
 **When it runs.** [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config) runs it as the Relationships page loads, for the Knowledge tab's Expos picker (`cicRel.kp.expos`).
 
 **What goes in / what comes out.** Nothing goes in. It hands back each Expo with `id`, `title` and `date` (its start day in the Events' time zone, or `''`).
 
 <Walkthrough file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_expos">
-  <Step lines="1-6">Reads every Expo with [`cic_expo_all`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_all) and skips the cancelled ones.</Step>
-  <Step lines="7-13">Builds a row for each, keeping the start time to sort by.</Step>
-  <Step lines="14">Newest start first, then ID.</Step>
-  <Step lines="15-22">Drops the start time from each row and hands them back.</Step>
+  <Step lines="1-3">Reads every Expo with [`cic_expo_all`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_all).</Step>
+  <Step lines="4-10">Builds a row for each, keeping the start time to sort by. A Cancelled Expo's title gets " (cancelled)" after it, so staff can tell it in the picker (Ruling 17).</Step>
+  <Step lines="11">Newest start first, then ID.</Step>
+  <Step lines="12-19">Drops the start time from each row and hands them back.</Step>
 </Walkthrough>
 
-**If you changed this.** The Expos picker would offer different Expos.
+**If you changed this.** The Expos picker would offer different Expos. A Cancelled Expo is listed because its screen still shows its Knowledge pages with Add a page (its wrap-up may be worth writing), and the tab's [`route`](/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-route) only chooses an Expo the picker lists; a link to it taken off a page can be added back too. Spec 49 opens Add a page from a Cancelled Expo's screen, checks the chip, removes it and adds it again.
 
 **Related.** [`cic_task_expos`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_expos) is the Staff task picker's narrower list.
 </Function>
@@ -353,18 +353,19 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 
 **When it runs.** [`cic_kp_event_box`](#fn-cic_kp_event_box) and [`cic_kp_expo_section`](#fn-cic_kp_expo_section) run it, after checking the person has Manage relationships.
 
-**What goes in / what comes out.** `$kind`, `event` or `expo`, and `$id`, the Event's post ID or the Expo's row ID. It hands back the markup to print.
+**What goes in / what comes out.** `$kind`, `event` or `expo`; `$id`, the Event's post ID or the Expo's row ID; and `$add`, whether to end with Add a page (yes unless said). It hands back the markup to print.
 
 <Walkthrough file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_box_list">
   <Step lines="1-3">Reads the record's pages with [`cic_kp_for`](#fn-cic_kp_for), newest Updated first.</Step>
   <Step lines="4-9">Some: a list of their titles, each a link to the Relationships page's Knowledge tab ending `#kn-` and the page's ID, so the tab can open that page. The title is escaped with PHP's `htmlspecialchars`, which encodes every `&`, so it is shown exactly as typed: markup in it as text, and an entity such as `&amp;` as those five characters. WordPress's `esc_html` would leave an entity as it is, and the browser would show `&`.</Step>
   <Step lines="10-12">None: "No knowledge pages about this Event yet." (or Expo).</Step>
-  <Step lines="13">Then an "Add a page" link to the Knowledge tab with `event=` or `expo=` and the ID, so the tab can open its form with this record linked.</Step>
+  <Step lines="13-15">Without `$add`, that's all.</Step>
+  <Step lines="16-17">Otherwise an "Add a page" link to the Knowledge tab with `event=` or `expo=` and the ID, so the tab can open its form with this record linked. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** It is the one place the box and the section are drawn, so both would change. It doesn't check the permission itself: a new caller has to.
 
-**Related.** The Knowledge tab ([`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)) opens the page named by `#kn-`, and its [`route`](/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-route) opens Add a page with the Event or Expo chosen for `event=` or `expo=` when its picker lists it. A Cancelled Expo is not in the picker ([`cic_kp_expos`](#fn-cic_kp_expos)), so its Add a page link opens the form with nothing chosen.
+**Related.** The Knowledge tab ([`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)) opens the page named by `#kn-`, and its [`route`](/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-route) opens Add a page with the Event or Expo chosen for `event=` or `expo=` when its picker lists it: [`cic_kp_expos`](#fn-cic_kp_expos) lists every Expo, a Cancelled one included, and [`cic_kp_event_box`](#fn-cic_kp_event_box) leaves the link out for an Event not saved yet, which [`cic_kp_events`](#fn-cic_kp_events) doesn't list.
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_event_box_add" hash="0000000000">
@@ -385,7 +386,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_event_box" hash="0000000000">
-<Summary>Draws the Knowledge pages box: the Event's pages and an Add a page link.</Summary>
+<Summary>Draws the Knowledge pages box: the Event's pages and, once the Event has been saved, an Add a page link.</Summary>
 
 **When it runs.** When WordPress draws the box [`cic_kp_event_box_add`](#fn-cic_kp_event_box_add) added.
 
@@ -393,10 +394,10 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 
 <Walkthrough file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_event_box">
   <Step lines="1-4">Draws nothing without Manage relationships, as a second guard.</Step>
-  <Step lines="5">Prints [`cic_kp_box_list`](#fn-cic_kp_box_list) for the Event, which escapes everything in it.</Step>
+  <Step lines="5-6">Prints [`cic_kp_box_list`](#fn-cic_kp_box_list) for the Event, which escapes everything in it, with no Add a page while the Event is an auto-draft (Events › Add New, not saved yet). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Printing without the check would rely on the box being added only for staff.
+**If you changed this.** Printing without the check would rely on the box being added only for staff. An auto-draft isn't in the tab's Events picker ([`cic_kp_events`](#fn-cic_kp_events) leaves it out), so its Add a page would open a form with nothing chosen. Spec 49 opens Events › Add New and checks the box has no Add a page.
 
 **Related.** [`cic_kp_expo_section`](#fn-cic_kp_expo_section) is the Expo's version.
 </Function>

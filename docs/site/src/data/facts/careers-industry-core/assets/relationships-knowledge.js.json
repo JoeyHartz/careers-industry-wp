@@ -328,7 +328,7 @@
    {
     "kind": "call",
     "name": "careers-industry-core/assets/relationships.js",
-    "note": "setTab, as cicRel.kp.leave, before another tab opens"
+    "note": "setTab, as cicRel.kp.leave, before another tab opens or this one is drawn afresh"
    }
   ],
   "calls": [
@@ -413,7 +413,8 @@
    "load",
    "careers-industry-core/assets/relationships-panel.js#relClearErrors",
    "careers-industry-core/assets/relationships-panel.js#relShowErrors",
-   "$$"
+   "$$",
+   "drop"
   ],
   "sends": [
    {
@@ -434,8 +435,7 @@
    "pageOf",
    "say",
    "careers-industry-core/assets/relationships.js#R.api",
-   "showList",
-   "load",
+   "remove.gone",
    "$"
   ],
   "sends": [
@@ -444,6 +444,9 @@
     "name": "DELETE /wp-json/ci/v1/rel/knowledge/{id}",
     "note": "after window.confirm"
    }
+  ],
+  "assumes": [
+   "A 404 means the page is gone either way, so it shows the list as after a delete, saying \"That page isn’t there any more.\""
   ]
  },
  "route": {
@@ -592,6 +595,51 @@
   ],
   "calls": [
    "redrawPicker"
+  ]
+ },
+ "remove.gone": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/assets/relationships-knowledge.js",
+    "note": "remove, once the page is deleted or found gone"
+   }
+  ],
+  "calls": [
+   "drop",
+   "say",
+   "showList",
+   "load",
+   "$"
+  ]
+ },
+ "drop": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/assets/relationships-knowledge.js",
+    "note": "save on a 404, and remove.gone"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "the tab's list of pages (S.pages)"
+   }
+  ]
+ },
+ "hash": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/assets/relationships-panel.js",
+    "note": "close, as cicRel.kp.hash, when the Organization panel closes"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+    "note": "closing a panel opened from Linked to"
+   }
   ]
  }
 }

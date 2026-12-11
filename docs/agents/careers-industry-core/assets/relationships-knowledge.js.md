@@ -6,7 +6,7 @@ A Knowledge page is a page of the School's know-how that staff write for each ot
 
 Page: `/codebase/careers-industry-core/assets/relationships-knowledge-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-knowledge-js.mdx`)
 
-Documented: 49. With facts: 49.
+Documented: 52. With facts: 52.
 
 ## `relKpFormat`
 
@@ -142,6 +142,7 @@ Finds the first element matching a selector, in the tab or in the element given.
   - `careers-industry-core/assets/relationships-knowledge.js#pick`
   - `careers-industry-core/assets/relationships-knowledge.js#redrawPicker`
   - `careers-industry-core/assets/relationships-knowledge.js#remove`
+  - `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
   - `careers-industry-core/assets/relationships-knowledge.js#say`
   - `careers-industry-core/assets/relationships-knowledge.js#show`
   - `careers-industry-core/assets/relationships-knowledge.js#showList`
@@ -215,6 +216,7 @@ Writes the status line over a page or the form: "Saving…", "Saved.", "Deleting
   - `careers-industry-core/assets/relationships-knowledge.js#open`
   - `careers-industry-core/assets/relationships-knowledge.js#openForm`
   - `careers-industry-core/assets/relationships-knowledge.js#remove`
+  - `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
   - `careers-industry-core/assets/relationships-knowledge.js#save`
 - Writes:
   - dom `#cic-rel-kp-status`: role="status"
@@ -400,7 +402,7 @@ Shows the list again; with an ID, the focus goes to that page's row, which is dr
   - `careers-industry-core/assets/relationships-knowledge.js#back`
   - `careers-industry-core/assets/relationships-knowledge.js#cancel`
   - `careers-industry-core/assets/relationships-knowledge.js#openPage`
-  - `careers-industry-core/assets/relationships-knowledge.js#remove`
+  - `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
   - `careers-industry-core/assets/relationships-knowledge.js#route`
 
 ## `choices`
@@ -502,7 +504,7 @@ Says whether the form shows with changes not saved.
 Says whether it is fine to put the form away: nothing typed, or staff agree to "Leave without saving? What you typed will be lost."
 
 - Runs when:
-  - call `careers-industry-core/assets/relationships.js`: setTab, as cicRel.kp.leave, before another tab opens
+  - call `careers-industry-core/assets/relationships.js`: setTab, as cicRel.kp.leave, before another tab opens or this one is drawn afresh
 - Calls:
   - `careers-industry-core/assets/relationships-knowledge.js#typed`
 - Called by:
@@ -573,7 +575,7 @@ Loads every page from `GET rel/knowledge` and draws the list; only the latest lo
   - `careers-industry-core/assets/relationships-knowledge.js#$`
   - `careers-industry-core/assets/relationships.js#relEsc`
 - Called by:
-  - `careers-industry-core/assets/relationships-knowledge.js#remove`
+  - `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
   - `careers-industry-core/assets/relationships-knowledge.js#save`
   - `careers-industry-core/assets/relationships-knowledge.js#show`
 - Writes:
@@ -598,7 +600,7 @@ Puts a saved page into the loaded pages, in the route's order: updated last firs
 - Id: `careers-industry-core/assets/relationships-knowledge.js#save`
 - Page: `/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-save` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-knowledge-js.mdx`)
 
-Saves the form, a new page or a change; on success shows the page with "Saved.", on a refusal marks the fields.
+Saves the form, a new page or a change; on success shows the page with "Saved.", on a refusal marks the fields, and on any other failure says so with the focus back on its button.
 
 - Runs when:
   - js-event `submit of [data-kp-form]`
@@ -612,16 +614,32 @@ Saves the form, a new page or a change; on success shows the page with "Saved.",
   - `careers-industry-core/assets/relationships-panel.js#relClearErrors`
   - `careers-industry-core/assets/relationships-panel.js#relShowErrors`
   - `careers-industry-core/assets/relationships-knowledge.js#$$`
+  - `careers-industry-core/assets/relationships-knowledge.js#drop`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `POST /wp-json/ci/v1/rel/knowledge or /rel/knowledge/{id}`: { title, kind, text, events, expos, orgs }, each list as IDs joined with commas
+
+## `drop`
+
+- Id: `careers-industry-core/assets/relationships-knowledge.js#drop`
+- Page: `/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-drop` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-knowledge-js.mdx`)
+
+Takes a page off the list of pages: one deleted, or one found gone.
+
+- Runs when:
+  - call `careers-industry-core/assets/relationships-knowledge.js`: save on a 404, and remove.gone
+- Called by:
+  - `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
+  - `careers-industry-core/assets/relationships-knowledge.js#save`
+- Writes:
+  - global `the tab's list of pages (S.pages)`
 
 ## `remove`
 
 - Id: `careers-industry-core/assets/relationships-knowledge.js#remove`
 - Page: `/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-remove` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-knowledge-js.mdx`)
 
-Deletes the open page after "Delete “\{title\}”? This can’t be undone.", then shows the list with "Page deleted." and the focus on "Add a page".
+Deletes the open page after "Delete “\{title\}”? This can’t be undone.", then shows the list with "Page deleted." and the focus on "Add a page"; a page already gone shows the list the same way, saying so.
 
 - Runs when:
   - js-event `click on Delete ([data-kp="delete"])`
@@ -629,12 +647,31 @@ Deletes the open page after "Delete “\{title\}”? This can’t be undone.", t
   - `careers-industry-core/assets/relationships-knowledge.js#pageOf`
   - `careers-industry-core/assets/relationships-knowledge.js#say`
   - `careers-industry-core/assets/relationships.js#R.api`
-  - `careers-industry-core/assets/relationships-knowledge.js#showList`
-  - `careers-industry-core/assets/relationships-knowledge.js#load`
+  - `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
   - `careers-industry-core/assets/relationships-knowledge.js#$`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `DELETE /wp-json/ci/v1/rel/knowledge/{id}`: after window.confirm
+- Assumes:
+  - A 404 means the page is gone either way, so it shows the list as after a delete, saying "That page isn’t there any more."
+
+## `remove.gone`
+
+- Id: `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
+- Page: `/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-remove-gone` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-knowledge-js.mdx`)
+
+Shows the list once the open page is gone, with a line saying so and the focus on "Add a page".
+
+- Runs when:
+  - call `careers-industry-core/assets/relationships-knowledge.js`: remove, once the page is deleted or found gone
+- Calls:
+  - `careers-industry-core/assets/relationships-knowledge.js#drop`
+  - `careers-industry-core/assets/relationships-knowledge.js#say`
+  - `careers-industry-core/assets/relationships-knowledge.js#showList`
+  - `careers-industry-core/assets/relationships-knowledge.js#load`
+  - `careers-industry-core/assets/relationships-knowledge.js#$`
+- Called by:
+  - `careers-industry-core/assets/relationships-knowledge.js#remove`
 
 ## `route`
 
@@ -790,3 +827,16 @@ The `unpick` action: a chip's Remove takes the choice out.
 - Calls:
   - `careers-industry-core/assets/relationships-knowledge.js#redrawPicker`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `hash`
+
+- Id: `careers-industry-core/assets/relationships-knowledge.js#hash`
+- Page: `/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-hash` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-knowledge-js.mdx`)
+
+The address's `#` for what the tab shows: `#kn-{id}` while a page is open or being changed, otherwise nothing.
+
+- Runs when:
+  - call `careers-industry-core/assets/relationships-panel.js`: close, as cicRel.kp.hash, when the Organization panel closes
+  - test `tests/e2e/specs/49-knowledge-pages.spec.js`: closing a panel opened from Linked to
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#close`

@@ -253,13 +253,14 @@ function relClassLine(c) {
    * Import and export (which hides the list and calls cicRel.io.show()), Plan templates (which hides the list and calls
    * cicRel.plans.show()), Saved jobs (which hides the list and calls cicRel.saved.show(), loading the report again on each
    * visit) or Knowledge (which hides the list and calls cicRel.kp.show(), loading the pages again on each visit). Leaving
-   * Knowledge asks first, through cicRel.kp.leave(), when its form has typed changes; staying there keeps the tab as it is.
+   * Knowledge, or choosing it again while it's open (which draws it afresh), asks first, through cicRel.kp.leave(), when its
+   * form has typed changes; staying keeps the tab as it is.
    * Keeps the tab in the address (&tab=tasks, &tab=contacts, &tab=io, &tab=plans, &tab=saved, &tab=knowledge) so a reload
    * stays there; leaving Knowledge takes its #kn-{id} off it.
    */
   function setTab(tab, focus) {
     tab = TABS.indexOf(tab) === -1 ? 'orgs' : tab;
-    if (S.tab === 'knowledge' && tab !== 'knowledge' && R.kp && typeof R.kp.leave === 'function' && !R.kp.leave()) return;
+    if (S.tab === 'knowledge' && R.kp && typeof R.kp.leave === 'function' && !R.kp.leave()) return;
     var left = S.tab === 'knowledge' && tab !== 'knowledge';
     S.tab = tab;
     var io = S.tab === 'io', tasks = S.tab === 'tasks', plans = S.tab === 'plans', saved = S.tab === 'saved', kp = S.tab === 'knowledge', lists = !own(S.tab);

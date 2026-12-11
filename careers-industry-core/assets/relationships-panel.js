@@ -845,7 +845,10 @@ function relFormValues(form) {
     });
   }
 
-  /** Closes the panel, takes #org-12 off the address and gives the focus back to what opened it (or that row). */
+  /**
+   * Closes the panel, takes #org-12 off the address (putting back the Knowledge tab's #kn-{id}, from cicRel.kp.hash(), when
+   * a page is open there) and gives the focus back to what opened it (or that row).
+   */
   function close() {
     if (!isOpen()) return;
     var kind = P.kind, id = P.id, opener = P.opener, back = P.back;
@@ -862,7 +865,8 @@ function relFormValues(form) {
     if (scrim) scrim.hidden = true;
     document.documentElement.classList.remove('cic-rel-locked');
     if (/^#(org|contact)-\d+$/.test(location.hash)) {
-      try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+      var kn = R.kp && typeof R.kp.hash === 'function' ? R.kp.hash() : '';
+      try { history.replaceState(history.state, '', location.pathname + location.search + kn); } catch (e) { location.hash = kn; }
     }
     var to = opener && opener.isConnected ? opener : null;
     to = to || (back && document.querySelector(back)) || document.querySelector('#cic-rel-list [data-open="' + kind + '"][data-id="' + id + '"]') || document.getElementById('cic-rel-q');

@@ -16,7 +16,7 @@ A [Knowledge page](/domain-words/#knowledge-page) is a page of the School's know
 
 - **The list.** A search box ("Search knowledge pages by title, text, Event or Organization"), a segment for All and for each kind, each with how many pages the search matches, and "Add a page". Under them a count line ("12 knowledge pages.", or "3 pages match “atrium”.") and one row per page, the page updated last first: its title (a button that opens it), its kind, a line naming what it is linked to, and "Updated \{date\} by \{name\}". The list shows 25 rows, then "Show \{n\} more".
 - **One page.** It shows in place of the list, with "All knowledge pages" over it to go back: its title as a heading, its kind and updated line, Edit and Delete, its text, and "Linked to": "Event: \{title\}", "Expo: \{title\}" and "Organization: \{name\}", the name a button that opens the Organization's side panel. The address ends in `#kn-{id}` while it shows, so a link or a reload opens it again. Back on the list, the page's row is marked as the one last opened and takes the <Term k="focus">focus</Term>.
-- **The form.** "Add a page", or Edit, opens a form in the same place: Title, Kind, Text (with a line on the light formatting), and a picker for each of Events, Expos and Organizations, where a choice is added as a chip with Remove. "Save page" saves it and shows the page with "Saved."; a refusal shows under its field. Leaving the form with something typed (Cancel, All knowledge pages, another tab or a link) asks "Leave without saving? What you typed will be lost." first.
+- **The form.** "Add a page", or Edit, opens a form in the same place: Title, Kind, Text (with a line on the light formatting), and a picker for each of Events, Expos and Organizations, where a choice is added as a chip with Remove. The Expos picker lists a Cancelled Expo too, "(cancelled)" after its title. "Save page" saves it and shows the page with "Saved."; a refusal shows under its field. Leaving the form with something typed (Cancel, All knowledge pages, another tab, the Knowledge tab itself or a link) asks "Leave without saving? What you typed will be lost." first.
 
 The text has a light formatting ([`relKpFormat`](#fn-relKpFormat)): a blank line starts a paragraph, a line starting `## ` is a heading, a line starting `- ` is a list item, and a web address is a link. Nothing else in the text is markup: every title, name and line of text goes through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc) before it is put in the page, so `<img src=x onerror=…>` or `&amp;` in a title shows as those characters.
 
@@ -25,9 +25,9 @@ Links from other screens open the tab ready to work: an Event's edit screen and 
 ## Where it fits
 
 - [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the tab and its empty panel, `#cic-rel-knowledge`, and loads this file last of the page's scripts, as `cic-relationships-knowledge`, after [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/). Its settings, `cicRel.kp`, come from [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config): the kinds, and the Events and Expos the pickers list ([`cic_kp_events`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_events), [`cic_kp_expos`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_expos)).
-- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) owns the tabs. Its [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) asks this file's [`leave`](#fn-leave) before another tab opens, shows the panel and calls [`show`](#fn-show). Its first load of the index, `cicRel.ready`, gives this file the Organizations, and its click handler opens a record's panel for any button with `data-open`, which is how an Organization's name under Linked to works.
+- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) owns the tabs. Its [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) asks this file's [`leave`](#fn-leave) before another tab opens, or before this one is drawn afresh when it is chosen again, shows the panel and calls [`show`](#fn-show). Its first load of the index, `cicRel.ready`, gives this file the Organizations, and its click handler opens a record's panel for any button with `data-open`, which is how an Organization's name under Linked to works.
 - The pages come from `GET ci/v1/rel/knowledge` ([`cic_rel_rest_kp_list`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_list)); a new page goes to `POST ci/v1/rel/knowledge` ([`cic_rel_rest_kp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add)), a change to `POST ci/v1/rel/knowledge/{id}` ([`cic_rel_rest_kp_update`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update)) and a delete to `DELETE ci/v1/rel/knowledge/{id}` ([`cic_rel_rest_kp_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_delete)).
-- [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/) draws an Organization's Knowledge pages fold ([`knowledge`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge)), whose links come here; its [`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors) and [`relClearErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors) put the form's refusals under its fields.
+- [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/) draws an Organization's Knowledge pages fold ([`knowledge`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge)), whose links come here; when the panel closes, its [`close`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close) asks this file's [`hash`](#fn-hash) for the `#kn-{id}` to put back in the address; its [`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors) and [`relClearErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors) put the form's refusals under its fields.
 - Its styles are the `cic-rel-kp__` rules in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
 - `dev/checks.php` runs its helpers at the top, checks the file with `node --check`, checks its words, and looks for any value joined into its markup without [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc). Spec 49 opens the tab, reads, adds, changes and deletes pages, follows the links from the fold, and looks at it 320 pixels wide.
 
@@ -50,7 +50,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
    - **A submit in the tab**, from the form: [`save`](#fn-save), the page not reloaded.
    - **Typing in the search box.** After 150 milliseconds with no more typing, the search is kept, the list goes back to 25 rows and is drawn again.
    - **The address's `#` changing to `#kn-{id}`**, from a link on this page such as the Organization panel's fold opened from this tab: while the tab shows and the pages are loaded, it opens that page ([`openPage`](#fn-openPage)), asking [`leave`](#fn-leave) first; when staff keep the form, it puts the address back.
-6. It adds [`show`](#fn-show) and [`leave`](#fn-leave) to `cicRel.kp`. When the panel is already showing, because the address said `&tab=knowledge` and `relationships.js` ran first, it calls `show` itself.
+6. It adds [`show`](#fn-show), [`leave`](#fn-leave) and [`hash`](#fn-hash) to `cicRel.kp`. When the panel is already showing, because the address said `&tab=knowledge` and `relationships.js` ran first, it calls `show` itself.
 
 ## Functions
 
@@ -742,30 +742,47 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-knowledge.js" name="save" hash="0000000000">
-<Summary>Saves the form, a new page or a change; on success shows the page with "Saved.", on a refusal marks the fields.</Summary>
+<Summary>Saves the form, a new page or a change; on success shows the page with "Saved.", on a refusal marks the fields, and on any other failure says so with the focus back on its button.</Summary>
 
 **When it runs.** When the form is sent ("Save page", or Enter in Title).
 
 **What goes in / what comes out.** `form`, the form. Nothing comes back.
 
 <Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="save">
-  <Step lines="1-2">The name. The values ([`values`](#fn-values)) and the form's buttons that are on.</Step>
+  <Step lines="1-2">The name. The values ([`values`](#fn-values)), the form's buttons that are on, and what has the focus (`had`, the button pressed, or Title after Enter).</Step>
   <Step lines="3">The body: the title, kind and text, and each list of choices as IDs joined with commas, the form the routes read.</Step>
   <Step lines="4-6">Clears the last refusals ([`relClearErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors)), says "Saving…" ([`say`](#fn-say)) and turns the buttons off, so a double click saves once.</Step>
   <Step lines="7">Posts to `rel/knowledge/{id}` for a change, `rel/knowledge` for a new page.</Step>
   <Step lines="8-12">On success: the buttons on, the page kept ([`keep`](#fn-keep)) and shown ([`openPage`](#fn-openPage)), "Saved." in the status line, and the list loaded again ([`load`](#fn-load)).</Step>
-  <Step lines="13-16">On a refusal with fields (400): "Not saved. Check the fields marked below." and each message under its field ([`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors)). What was typed stays.</Step>
-  <Step lines="17">404 (the page, or a linked record, is gone): the site's message.</Step>
-  <Step lines="18-20">Anything else: "Something went wrong. Reload the page and try again.". The end of the request and of the function.</Step>
+  <Step lines="13-16">On a refusal with fields (400): the buttons on, "Not saved. Check the fields marked below." and each message under its field ([`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors)), which moves the focus to the first. What was typed stays.</Step>
+  <Step lines="17">404 (the page, or a linked record, is gone): the page out of the list ([`drop`](#fn-drop)), so All knowledge pages doesn't list it, and the site's message ("That record isn’t there any more."). Anything else: "Something went wrong. Reload the page and try again.". The form stays, so what was typed can be copied.</Step>
+  <Step lines="18-20">The focus back on the button that had it: a button that is turned off loses the focus to the page itself, and a keyboard or screen reader user would lose their place. The end of the request and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 49 saves with no title (refused, the text kept), adds a page, edits one and adds an Organization.
+**If you changed this.** Spec 49 saves with no title (refused, the text kept), adds a page, edits one and adds an Organization, and saves a page deleted behind the tab's back (the message, the focus on Save page, and the list without it).
 
-**Related.** Uses [`values`](#fn-values), [`say`](#fn-say), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`keep`](#fn-keep), [`openPage`](#fn-openPage) and [`load`](#fn-load). The site's side is [`cic_rel_rest_kp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add) and [`cic_rel_rest_kp_update`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update).
+**Related.** Uses [`values`](#fn-values), [`say`](#fn-say), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`keep`](#fn-keep), [`openPage`](#fn-openPage), [`drop`](#fn-drop) and [`load`](#fn-load). The site's side is [`cic_rel_rest_kp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add) and [`cic_rel_rest_kp_update`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="drop" hash="0000000000">
+<Summary>Takes a page off the list of pages: one deleted, or one found gone.</Summary>
+
+**When it runs.** In [`save`](#fn-save) when the page has gone (404), and in [`remove`](#fn-remove)'s [`gone`](#fn-remove-gone).
+
+**What goes in / what comes out.** `id`, the page's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="drop">
+  <Step lines="1-2">The name. The pages without that one.</Step>
+  <Step lines="3-4">When it was the row last opened, no row is marked any more. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 deletes a page behind the tab's back and checks the list doesn't show it after a failed save.
+
+**Related.** Used by [`save`](#fn-save) and [`gone`](#fn-remove-gone).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-knowledge.js" name="remove" hash="0000000000">
-<Summary>Deletes the open page after "Delete “\{title\}”? This can’t be undone.", then shows the list with "Page deleted." and the focus on "Add a page".</Summary>
+<Summary>Deletes the open page after "Delete “\{title\}”? This can’t be undone.", then shows the list with "Page deleted." and the focus on "Add a page"; a page already gone shows the list the same way, saying so.</Summary>
 
 **When it runs.** When staff press Delete on a page.
 
@@ -774,15 +791,33 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 <Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="remove">
   <Step lines="1-3">The name. The open page ([`pageOf`](#fn-pageOf)); nothing happens without it or when staff say no.</Step>
   <Step lines="4-6">Turns Delete off and says "Deleting…".</Step>
-  <Step lines="7">Sends `DELETE rel/knowledge/{id}`.</Step>
-  <Step lines="8-12">On success: the page out of the list, no row marked, the list shown ([`showList`](#fn-showList)), "Page deleted." in its count line, and the focus on "Add a page", since the page's row is gone.</Step>
-  <Step lines="13">Loads the list again, and says "Page deleted." again once it is drawn, as the draw writes the count.</Step>
-  <Step lines="14-18">On a failure: Delete on again, and the site's message for 404, otherwise "Something went wrong. Reload the page and try again.". The end of the request and of the function.</Step>
+  <Step lines="7-15">[`gone`](#fn-remove-gone): what shows once the page is gone, with the line to show.</Step>
+  <Step lines="16">Sends `DELETE rel/knowledge/{id}`; on success, [`gone`](#fn-remove-gone) with "Page deleted.".</Step>
+  <Step lines="17">On 404 (someone else deleted it first): [`gone`](#fn-remove-gone) with "That page isn’t there any more.", as the page is gone either way.</Step>
+  <Step lines="18-21">Any other failure: Delete on again with the focus back on it, as a button that is turned off loses the focus, and "Something went wrong. Reload the page and try again.". The end of the request and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 49 says no to the question, then yes, and checks the line, the focus and that the page is gone.
+**If you changed this.** Spec 49 says no to the question, then yes, and checks the line, the focus and that the page is gone; and deletes a page already deleted behind the tab's back.
 
-**Related.** Uses [`pageOf`](#fn-pageOf), [`say`](#fn-say), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`showList`](#fn-showList) and [`load`](#fn-load). The site's side is [`cic_rel_rest_kp_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_delete).
+**Related.** Uses [`pageOf`](#fn-pageOf), [`say`](#fn-say), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) and [`gone`](#fn-remove-gone). The site's side is [`cic_rel_rest_kp_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_delete).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="remove.gone" hash="0000000000">
+<Summary>Shows the list once the open page is gone, with a line saying so and the focus on "Add a page".</Summary>
+
+**When it runs.** In [`remove`](#fn-remove), when the delete worked ("Page deleted.") or the page was already gone ("That page isn’t there any more.").
+
+**What goes in / what comes out.** `msg`, the line for the count. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="remove.gone">
+  <Step lines="1-4">The name. The page out of the list ([`drop`](#fn-drop)), no row marked, and the status line cleared of "Deleting…".</Step>
+  <Step lines="5-7">The list shown ([`showList`](#fn-showList)), the line in its count, and the focus on "Add a page", since the page's row is gone.</Step>
+  <Step lines="8-9">Loads the list again, and says the line again once it is drawn, as the draw writes the count. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 checks both lines and the focus.
+
+**Related.** Uses [`drop`](#fn-drop), [`say`](#fn-say), [`showList`](#fn-showList) and [`load`](#fn-load).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-knowledge.js" name="route" hash="0000000000">
@@ -959,3 +994,20 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 **Related.** Uses [`redrawPicker`](#fn-redrawPicker).
 </Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="hash" hash="0000000000">
+<Summary>The address's `#` for what the tab shows: `#kn-{id}` while a page is open or being changed, otherwise nothing.</Summary>
+
+**When it runs.** When the Organization side panel closes ([`close`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close)), as `cicRel.kp.hash()`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `#kn-{id}` or `''`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="hash">
+  <Step lines="1-3">The name. With the tab showing and a page open (or its Edit form), `#kn-` and its ID; otherwise `''`. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An Organization named under Linked to opens its panel, which puts `#org-{id}` in the address; without this, closing the panel would leave the address with no `#`, and a reload or a copied link would show the list. Spec 49 closes the panel with Escape, checks the address ends `#kn-{id}`, and reloads.
+
+**Related.** Called by [`close`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close).
+</Function>
+

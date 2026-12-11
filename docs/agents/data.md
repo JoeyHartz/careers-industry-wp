@@ -4373,6 +4373,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/30-expo-after.spec.js#dayBefore.hour`
 
+### `the tab's list of pages (S.pages)`
+
+- Written by: `careers-industry-core/assets/relationships-knowledge.js#drop`
+
 ### `toastT`
 
 - Written by: `careers-industry/assets/js/account.js#toast`

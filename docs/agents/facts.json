@@ -1616,6 +1616,7 @@
     "careers-industry-core/assets/relationships-knowledge.js#pick",
     "careers-industry-core/assets/relationships-knowledge.js#redrawPicker",
     "careers-industry-core/assets/relationships-knowledge.js#remove",
+    "careers-industry-core/assets/relationships-knowledge.js#remove.gone",
     "careers-industry-core/assets/relationships-knowledge.js#say",
     "careers-industry-core/assets/relationships-knowledge.js#show",
     "careers-industry-core/assets/relationships-knowledge.js#showList",
@@ -1790,6 +1791,31 @@
     "careers-industry-core/assets/relationships-knowledge.js#showList"
    ]
   },
+  "careers-industry-core/assets/relationships-knowledge.js#drop": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "drop",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-drop",
+   "pageHash": "0000000000",
+   "summary": "Takes a page off the list of pages: one deleted, or one found gone.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/assets/relationships-knowledge.js",
+     "note": "save on a 404, and remove.gone"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "the tab's list of pages (S.pages)"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#remove.gone",
+    "careers-industry-core/assets/relationships-knowledge.js#save"
+   ]
+  },
   "careers-industry-core/assets/relationships-knowledge.js#edit": {
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "edit",
@@ -1861,6 +1887,29 @@
     "careers-industry-core/assets/relationships-knowledge.js#show"
    ]
   },
+  "careers-industry-core/assets/relationships-knowledge.js#hash": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "hash",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-hash",
+   "pageHash": "0000000000",
+   "summary": "The address's `#` for what the tab shows: `#kn-{id}` while a page is open or being changed, otherwise nothing.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/assets/relationships-panel.js",
+     "note": "close, as cicRel.kp.hash, when the Organization panel closes"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "closing a panel opened from Linked to"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#close"
+   ]
+  },
   "careers-industry-core/assets/relationships-knowledge.js#keep": {
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "keep",
@@ -1889,7 +1938,7 @@
     {
      "kind": "call",
      "name": "careers-industry-core/assets/relationships.js",
-     "note": "setTab, as cicRel.kp.leave, before another tab opens"
+     "note": "setTab, as cicRel.kp.leave, before another tab opens or this one is drawn afresh"
     }
    ],
    "calls": [
@@ -1948,7 +1997,7 @@
     }
    ],
    "calledBy": [
-    "careers-industry-core/assets/relationships-knowledge.js#remove",
+    "careers-industry-core/assets/relationships-knowledge.js#remove.gone",
     "careers-industry-core/assets/relationships-knowledge.js#save",
     "careers-industry-core/assets/relationships-knowledge.js#show"
    ]
@@ -2355,7 +2404,7 @@
    "name": "remove",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-remove",
    "pageHash": "0000000000",
-   "summary": "Deletes the open page after \"Delete “\\{title\\}”? This can’t be undone.\", then shows the list with \"Page deleted.\" and the focus on \"Add a page\".",
+   "summary": "Deletes the open page after \"Delete “\\{title\\}”? This can’t be undone.\", then shows the list with \"Page deleted.\" and the focus on \"Add a page\"; a page already gone shows the list the same way, saying so.",
    "hasFacts": true,
    "triggers": [
     {
@@ -2367,8 +2416,7 @@
     "careers-industry-core/assets/relationships-knowledge.js#pageOf",
     "careers-industry-core/assets/relationships-knowledge.js#say",
     "careers-industry-core/assets/relationships.js#R.api",
-    "careers-industry-core/assets/relationships-knowledge.js#showList",
-    "careers-industry-core/assets/relationships-knowledge.js#load",
+    "careers-industry-core/assets/relationships-knowledge.js#remove.gone",
     "careers-industry-core/assets/relationships-knowledge.js#$"
    ],
    "sends": [
@@ -2377,6 +2425,34 @@
      "name": "DELETE /wp-json/ci/v1/rel/knowledge/{id}",
      "note": "after window.confirm"
     }
+   ],
+   "assumes": [
+    "A 404 means the page is gone either way, so it shows the list as after a delete, saying \"That page isn’t there any more.\""
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#remove.gone": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "remove.gone",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-remove-gone",
+   "pageHash": "0000000000",
+   "summary": "Shows the list once the open page is gone, with a line saying so and the focus on \"Add a page\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/assets/relationships-knowledge.js",
+     "note": "remove, once the page is deleted or found gone"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#drop",
+    "careers-industry-core/assets/relationships-knowledge.js#say",
+    "careers-industry-core/assets/relationships-knowledge.js#showList",
+    "careers-industry-core/assets/relationships-knowledge.js#load",
+    "careers-industry-core/assets/relationships-knowledge.js#$"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#remove"
    ]
   },
   "careers-industry-core/assets/relationships-knowledge.js#route": {
@@ -2437,7 +2513,7 @@
    "name": "save",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-save",
    "pageHash": "0000000000",
-   "summary": "Saves the form, a new page or a change; on success shows the page with \"Saved.\", on a refusal marks the fields.",
+   "summary": "Saves the form, a new page or a change; on success shows the page with \"Saved.\", on a refusal marks the fields, and on any other failure says so with the focus back on its button.",
    "hasFacts": true,
    "triggers": [
     {
@@ -2454,7 +2530,8 @@
     "careers-industry-core/assets/relationships-knowledge.js#load",
     "careers-industry-core/assets/relationships-panel.js#relClearErrors",
     "careers-industry-core/assets/relationships-panel.js#relShowErrors",
-    "careers-industry-core/assets/relationships-knowledge.js#$$"
+    "careers-industry-core/assets/relationships-knowledge.js#$$",
+    "careers-industry-core/assets/relationships-knowledge.js#drop"
    ],
    "sends": [
     {
@@ -2485,6 +2562,7 @@
     "careers-industry-core/assets/relationships-knowledge.js#open",
     "careers-industry-core/assets/relationships-knowledge.js#openForm",
     "careers-industry-core/assets/relationships-knowledge.js#remove",
+    "careers-industry-core/assets/relationships-knowledge.js#remove.gone",
     "careers-industry-core/assets/relationships-knowledge.js#save"
    ]
   },
@@ -2558,7 +2636,7 @@
     "careers-industry-core/assets/relationships-knowledge.js#back",
     "careers-industry-core/assets/relationships-knowledge.js#cancel",
     "careers-industry-core/assets/relationships-knowledge.js#openPage",
-    "careers-industry-core/assets/relationships-knowledge.js#remove",
+    "careers-industry-core/assets/relationships-knowledge.js#remove.gone",
     "careers-industry-core/assets/relationships-knowledge.js#route"
    ]
   },
@@ -2763,7 +2841,7 @@
    "name": "close",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close",
    "pageHash": "26fb43d43c",
-   "summary": "Closes the panel, takes the record off the address and gives the focus back to the row that opened it.",
+   "summary": "Closes the panel, takes the record off the address (putting back the Knowledge tab's open page) and gives the focus back to the row that opened it.",
    "hasFacts": true,
    "triggers": [
     {
@@ -2777,6 +2855,9 @@
      "note": "checks that it gives the focus back to the opener"
     }
    ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#hash"
+   ],
    "writes": [
     {
      "kind": "dom",
@@ -2784,7 +2865,8 @@
     },
     {
      "kind": "other",
-     "name": "location.hash removed with history.replaceState"
+     "name": "location.hash removed with history.replaceState",
+     "note": "replaced by cicRel.kp.hash(), the Knowledge tab's #kn-{id} when a page is open there"
     },
     {
      "kind": "global",
@@ -7108,7 +7190,7 @@
    "name": "setTab",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-setTab",
    "pageHash": "1af26a0efb",
-   "summary": "Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates, Saved jobs or Knowledge, and keeps the choice in the page's address so a reload stays on it. Leaving Knowledge with typed changes in its form asks first.",
+   "summary": "Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates, Saved jobs or Knowledge, and keeps the choice in the page's address so a reload stays on it. Leaving Knowledge, or choosing it again, with typed changes in its form asks first.",
    "hasFacts": true,
    "triggers": [
     {
@@ -51979,7 +52061,7 @@
     {
      "kind": "output",
      "name": "the list's markup, returned",
-     "note": "each page's title linking to its row on the Knowledge tab, or \"No knowledge pages about this Event yet.\" (or Expo), then an Add a page link"
+     "note": "each page's title linking to its row on the Knowledge tab, or \"No knowledge pages about this Event yet.\" (or Expo), then an Add a page link unless $add is false"
     }
    ],
    "assumes": [
@@ -52083,7 +52165,7 @@
    "name": "cic_kp_event_box",
    "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_event_box",
    "pageHash": "0000000000",
-   "summary": "Draws the Knowledge pages box: the Event's pages and an Add a page link.",
+   "summary": "Draws the Knowledge pages box: the Event's pages and, once the Event has been saved, an Add a page link.",
    "hasFacts": true,
    "triggers": [
     {
@@ -52106,6 +52188,9 @@
      "kind": "output",
      "name": "the Knowledge pages box's list"
     }
+   ],
+   "assumes": [
+    "An auto-draft Event (Events › Add New) gets no Add a page: the tab's Events picker leaves auto-drafts out."
    ]
   },
   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box_add": {
@@ -52201,7 +52286,7 @@
    "name": "cic_kp_expos",
    "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_expos",
    "pageHash": "3d9bf0798d",
-   "summary": "Lists the Expos a page can be linked to: every Expo but the cancelled ones, newest first.",
+   "summary": "Lists the Expos a page can be linked to: every Expo, a Cancelled one marked \"(cancelled)\", newest first.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/expo/expos.php#cic_expo_all",
@@ -52213,6 +52298,9 @@
      "name": "cic_expo_expos",
      "note": "through `cic_expo_all()`"
     }
+   ],
+   "assumes": [
+    "A Cancelled Expo is listed, its title followed by \" (cancelled)\" (Ruling 17), so Add a page from its screen can choose it."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/page.php#cic_rel_page_config"
@@ -119084,7 +119172,7 @@
    "name": "eventEditor",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-eventEditor",
    "pageHash": "0000000000",
-   "summary": "Opens an Event's edit screen with its boxes showing, as spec 46 does.",
+   "summary": "Opens an Event's edit screen, or Events › Add New, with its boxes showing, as spec 46 does.",
    "hasFacts": true,
    "triggers": [
     {

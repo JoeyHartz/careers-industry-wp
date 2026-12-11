@@ -336,12 +336,16 @@
    },
    {
     "kind": "other",
-    "name": "location.hash removed with history.replaceState"
+    "name": "location.hash removed with history.replaceState",
+    "note": "replaced by cicRel.kp.hash(), the Knowledge tab's #kn-{id} when a page is open there"
    },
    {
     "kind": "global",
     "name": "window.cicRel.opener"
    }
+  ],
+  "calls": [
+   "careers-industry-core/assets/relationships-knowledge.js#hash"
   ]
  },
  "typed": {

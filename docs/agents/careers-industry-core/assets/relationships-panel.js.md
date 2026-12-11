@@ -1131,16 +1131,18 @@ Opens a record's panel: shows it, says "Loading…", fetches it and draws it wit
 - Id: `careers-industry-core/assets/relationships-panel.js#close`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Closes the panel, takes the record off the address and gives the focus back to the row that opened it.
+Closes the panel, takes the record off the address (putting back the Knowledge tab's open page) and gives the focus back to the row that opened it.
 
 - Runs when:
   - js-event `hashchange`: to an address naming no record
   - test `dev/checks.php`: checks that it gives the focus back to the opener
+- Calls:
+  - `careers-industry-core/assets/relationships-knowledge.js#hash`
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#leave`
 - Writes:
   - dom `#cic-rel-panel and #cic-rel-scrim hidden`
-  - other `location.hash removed with history.replaceState`
+  - other `location.hash removed with history.replaceState`: replaced by cicRel.kp.hash(), the Knowledge tab's #kn-{id} when a page is open there
   - global `window.cicRel.opener`
 
 ## `typed`

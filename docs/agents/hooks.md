@@ -99,8 +99,11 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 ## call
 
+- `careers-industry-core/assets/relationships-knowledge.js`: `careers-industry-core/assets/relationships-knowledge.js#drop` (save on a 404, and remove.gone)
+- `careers-industry-core/assets/relationships-knowledge.js`: `careers-industry-core/assets/relationships-knowledge.js#remove.gone` (remove, once the page is deleted or found gone)
+- `careers-industry-core/assets/relationships-panel.js`: `careers-industry-core/assets/relationships-knowledge.js#hash` (close, as cicRel.kp.hash, when the Organization panel closes)
 - `careers-industry-core/assets/relationships.js`: `careers-industry-core/assets/relationships-import.js#show` (setTab calls cicRel.io.show())
-- `careers-industry-core/assets/relationships.js`: `careers-industry-core/assets/relationships-knowledge.js#leave` (setTab, as cicRel.kp.leave, before another tab opens)
+- `careers-industry-core/assets/relationships.js`: `careers-industry-core/assets/relationships-knowledge.js#leave` (setTab, as cicRel.kp.leave, before another tab opens or this one is drawn afresh)
 - `careers-industry-core/assets/relationships.js`: `careers-industry-core/assets/relationships-knowledge.js#show` (setTab, as cicRel.kp.show, each time the tab opens)
 - `careers-industry-core/assets/relationships.js`: `careers-industry-core/assets/relationships-saved.js#show` (setTab, as cicRel.saved.show, each time the tab opens)
 - `careers-industry-core/careers-industry-core.php`: `careers-industry-core/inc/updater.php#CI_GitHub_Updater::register` (for the plugin, as the main file loads)
@@ -2965,6 +2968,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#small` (the phone test, once on each segment)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#swap` (the markup test, on the answers of GET rel/saved and GET rel/org/{id})
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#today` (the Export CSV test)
+- `tests/e2e/specs/49-knowledge-pages.spec.js`: `careers-industry-core/assets/relationships-knowledge.js#hash` (closing a panel opened from Linked to)
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box` (the screens test)
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box_add` (the screens test)
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section` (the screens test)
