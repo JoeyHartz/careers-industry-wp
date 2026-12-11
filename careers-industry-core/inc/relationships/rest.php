@@ -152,7 +152,7 @@ function cic_rel_index_data(): array {
 	];
 }
 
-/** The Organization panel: its details, Members, Contacts, touchpoints, notes and tasks (open, then done in the last 30 days); [] when it isn't an Organization or is in the Trash. */
+/** The Organization panel: its details, Members, Contacts, touchpoints, notes, tasks (open, then done in the last 30 days) and saved jobs (cic_sj_for_org()); [] when it isn't an Organization or is in the Trash. */
 function cic_rel_org_panel( int $oid ): array {
 	if ( ! cic_rel_is( $oid, 'ci_org' ) ) {
 		return [];
@@ -211,6 +211,7 @@ function cic_rel_org_panel( int $oid ): array {
 		'notes'       => cic_note_list( 'org', $oid ),
 		'tasks'       => array_merge( $tasks['open'], $tasks['done'] ),
 		'last'        => $tps ? $tps[0]['date'] : '',
+		'saved'       => cic_sj_for_org( $oid ),
 	];
 }
 
@@ -775,6 +776,25 @@ function cic_rel_rest_export( WP_REST_Request $r ) {
 	return cic_rel_private( cic_imp_export( $kind, get_current_user_id() ) );
 }
 
+/** GET /rel/saved: the saved jobs report (cic_sj_report()), built on each request. */
+function cic_rel_rest_saved() {
+	return cic_rel_private( cic_sj_report() );
+}
+
+/** GET /rel/saved/export: the saved jobs report as a CSV file, logged as saved_export by the signed-in staff member; { filename, rows, csv }. */
+function cic_rel_rest_saved_export() {
+	return cic_rel_private( cic_sj_csv( get_current_user_id() ) );
+}
+
+/**
+ * POST /rel/saved/prospect: adds the employer from the job feed whose name key is name's as a Prospect, as the signed-in
+ * staff member (cic_sj_add_prospect()); 201 { id, name, message }, or its refusal (400 under fields.name).
+ */
+function cic_rel_rest_saved_prospect( WP_REST_Request $r ) {
+	$done = cic_sj_add_prospect( (string) $r['name'], get_current_user_id() );
+	return cic_rel_private( is_wp_error( $done ) ? $done : $done + [ 'message' => 'Added ' . $done['name'] . ' as a Prospect.' ], 201 );
+}
+
 /** POST /rel/import/preview: what importing the file would do, writing nothing; the plan. */
 function cic_rel_rest_import_preview( WP_REST_Request $r ) {
 	$kind = (string) $r['kind'];
@@ -1191,6 +1211,34 @@ function cic_rel_rest_routes(): void {
 			'permission_callback' => 'cic_rel_rest_can',
 			'callback'            => 'cic_rel_rest_export',
 			'args'                => cic_rel_args( [ 'kind' ] ),
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/saved',
+		[
+			'methods'             => 'GET',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_saved',
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/saved/export',
+		[
+			'methods'             => 'GET',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_saved_export',
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/saved/prospect',
+		[
+			'methods'             => 'POST',
+			'permission_callback' => 'cic_rel_rest_can',
+			'callback'            => 'cic_rel_rest_saved_prospect',
+			'args'                => cic_rel_args( [ 'name' ] ),
 		]
 	);
 	register_rest_route(

@@ -5079,8 +5079,8 @@ if ( '' !== $rrSrc ) {
 			$rrCbs = array_merge( $rrCbs, $rrC[1] );
 		}
 	}
-	check( 'rel routes: there are twenty route paths, each under /rel/ in ci/v1', 20 === count( $rrRoutes ) && 20 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
-	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 28 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
+	check( 'rel routes: there are twenty-three route paths, each under /rel/ in ci/v1', 23 === count( $rrRoutes ) && 23 === count( array_filter( $rrRoutes, fn( $b ) => (bool) preg_match( "/register_rest_route\(\s*\\\$ns,\s*'\/rel\//", $b ) ) ) && false !== strpos( fn_body( $rrFile, 'cic_rel_rest_routes' ), "\$ns      = 'ci/v1';" ) );
+	check( 'rel routes: every method of every route uses permission_callback cic_rel_rest_can', 31 === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback' => 'cic_rel_rest_can'" ) === count( $rrCbs ) && substr_count( $rrSrc, "'permission_callback'" ) === count( $rrCbs ) );
 	$rrCan = fn_body( $rrFile, 'cic_rel_rest_can' );
 	check( 'rel routes: cic_rel_rest_can asks cic_rel_can(), 401 "Sign in first." signed out, 403 cic_rel_forbidden otherwise', false !== strpos( $rrCan, 'cic_rel_can()' ) && false !== strpos( $rrCan, "'rest_forbidden', 'Sign in first.', [ 'status' => 401 ]" ) && false !== strpos( $rrCan, "'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ]" ) );
 	$rrBad = array_filter( array_unique( $rrCbs ), fn( $cb ) => '' === fn_body( $rrFile, $cb ) || substr_count( fn_body( $rrFile, $cb ), 'return ' ) !== substr_count( fn_body( $rrFile, $cb ), 'return cic_rel_private(' ) );
@@ -5106,7 +5106,7 @@ if ( '' !== $rrSrc ) {
 	check( 'rel routes: rest.php never names the Contacts capability (cic_rel_can() is the gate)', false === strpos( $rrSrc, 'cic_manage_relationships' ) );
 	lift( $rrFile, 'cic_rel_args' );
 	check( 'rel routes: cic_rel_args makes each text a string and each ID a non-negative integer, so a forged array is refused', [ 'a' => [ 'type' => 'string' ], 'b' => [ 'type' => 'integer', 'minimum' => 0 ] ] === cic_rel_args( [ 'a' ], [ 'b' ] ) );
-	check( 'rel routes: every method but GET /rel/index and GET /rel/people has args, from cic_rel_args, arrays only for a task\'s checklist and links and a template\'s steps', 26 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) && 3 === substr_count( $rrSrc, "'type'  => 'array'," ) );
+	check( 'rel routes: every method but GET /rel/index, GET /rel/people, GET /rel/saved and GET /rel/saved/export has args, from cic_rel_args, arrays only for a task\'s checklist and links and a template\'s steps', 27 === substr_count( $rrSrc, "'args'                => " ) && false === strpos( $rrSrc, "'type' => 'array'" ) && 3 === substr_count( $rrSrc, "'type'  => 'array'," ) );
 	// staff tasks (phase 6): four routes, tasks in both panels, counts in the index
 	foreach ( [ 'GET' => 'cic_rel_rest_tasks', 'POST' => 'cic_rel_rest_task_add', 'DELETE' => 'cic_rel_rest_task_delete' ] as $trM => $trCb ) {
 		check( "rel routes: $trM /rel/tasks… is registered with cic_rel_rest_can and $trCb", (bool) preg_match( "#'/rel/tasks[^']*',.*?'methods'             => '$trM',\\s*'permission_callback' => 'cic_rel_rest_can',\\s*'callback'            => '$trCb',#s", $rrSrc ) );
@@ -5634,6 +5634,15 @@ $sjPost = '' !== $sjSrc ? fn_body( $sjFile, 'cic_sj_postings' ) : '';
 check( 'saved jobs: the feed is stale when cic_jobs_fetch() answers while cic_jobs_last_error is set, as of the cic_jobs_stale option\'s time, and failed on a WP_Error', in_order( strpos( $sjPost, "\$state = 'failed';" ), strpos( $sjPost, "if ( get_option( 'cic_jobs_last_error' ) ) {" ), strpos( $sjPost, "\$state = 'stale';" ), strpos( $sjPost, "get_option( 'cic_jobs_stale' )" ) ) && false === strpos( $sjPost, 'cic_jobs_fail' ) );
 check( 'saved jobs: the export logs saved_export with its rows', false !== strpos( '' !== $sjSrc ? fn_body( $sjFile, 'cic_sj_csv' ) : '', "cic_log( 'saved_export', 0," ) );
 check( 'saved jobs: no student email is read into the report', '' !== $sjSrc && false === strpos( $sjSrc, 'user_email' ) );
+$sjRest = (string) file_get_contents( "$core/relationships/rest.php" );
+foreach ( [ [ '/rel/saved', 'GET', 'cic_rel_rest_saved', '' ], [ '/rel/saved/export', 'GET', 'cic_rel_rest_saved_export', '' ], [ '/rel/saved/prospect', 'POST', 'cic_rel_rest_saved_prospect', "\s*'args'                => cic_rel_args\( \[ 'name' \] \)," ] ] as [ $sjPath, $sjMethod, $sjCb, $sjArgs ] ) {
+	check( "saved jobs: $sjMethod $sjPath is registered with cic_rel_rest_can and $sjCb", (bool) preg_match( "#'" . preg_quote( $sjPath, '#' ) . "',\s*\[\s*'methods'             => '$sjMethod',\s*'permission_callback' => 'cic_rel_rest_can',\s*'callback'            => '$sjCb',$sjArgs#", $sjRest ) );
+	$sjBody = fn_body( "$core/relationships/rest.php", $sjCb );
+	check( "saved jobs: $sjCb answers only through cic_rel_private()", '' !== $sjBody && 1 === substr_count( $sjBody, 'return ' ) && 1 === substr_count( $sjBody, 'return cic_rel_private(' ) );
+}
+check( 'saved jobs: the routes call the readers and the writer, the export and Add as prospect as the signed-in staff member', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_saved' ), 'cic_sj_report()' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_saved_export' ), 'cic_sj_csv( get_current_user_id() )' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_saved_prospect' ), "cic_sj_add_prospect( (string) \$r['name'], get_current_user_id() )" ) );
+check( 'saved jobs: Add as prospect answers 201 with "Added {name} as a Prospect."', (bool) preg_match( "/'message' => 'Added ' \. \\\$done\['name'\] \. ' as a Prospect\.'.*201 \)/s", fn_body( "$core/relationships/rest.php", 'cic_rel_rest_saved_prospect' ) ) );
+check( 'saved jobs: the Organization panel has saved from cic_sj_for_org()', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_org_panel' ), "'saved'       => cic_sj_for_org( \$oid )," ) );
 
 /* The one-time copy migration (1.55.0): saved wording that still equals an old default moves to the new one; anything edited by hand stays. */
 $cmFile = "$theme/copy-migration.php";
