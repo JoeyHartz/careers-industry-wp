@@ -474,6 +474,7 @@ test('the page is in the menu only with Manage relationships', async ({ page }) 
   await page.goto(PAGE);
   await expect(page.locator('body')).toContainText('Sorry, you are not allowed to access this page.');
   await expect(page.locator('#cic-rel')).toHaveCount(0);
+  await expect(page.locator('#cic-rel-tab-saved')).toHaveCount(0); // nor its Saved jobs tab
 
   await givePermission(page);
   const item = page.locator('#adminmenu a[href="admin.php?page=cic-relationships"]');
@@ -485,7 +486,7 @@ test('the page is in the menu only with Manage relationships', async ({ page }) 
   await openPage(page);
   await expect(page.locator('#cic-rel h1')).toHaveText('Relationships');
   await expect(page.locator('#cic-rel-q')).toHaveAttribute('placeholder', 'Search Organizations and Contacts by name, email or employer');
-  await expect(page.locator('[role="tab"]')).toHaveText(['My tasks', 'Organizations', 'Contacts', 'Import and export', 'Plan templates']);
+  await expect(page.locator('[role="tab"]')).toHaveText(['My tasks', 'Organizations', 'Contacts', 'Import and export', 'Plan templates', 'Saved jobs']);
   // only the count line is announced; the list is not read again on each keystroke
   await expect(page.locator('#cic-rel-count')).toHaveAttribute('role', 'status');
   expect(await page.locator('#cic-rel [aria-live], #cic-rel [role="status"]').count()).toBe(1);

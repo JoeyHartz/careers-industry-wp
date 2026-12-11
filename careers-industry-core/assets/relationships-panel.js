@@ -1,7 +1,8 @@
 /*! Careers & Industry Core: the Relationships page's side panel. It shows one Organization or Contact from
     ci/v1/rel/org/{id} or ci/v1/rel/contact/{id} (inc/relationships/rest.php) and saves touchpoints, notes, tasks, Contacts and
     details through the same routes. It runs after relationships.js and uses its helpers (relEsc, relDate, relSince,
-    relClassLine) and cicRel.api, cicRel.open and cicRel.refresh. */
+    relClassLine) and cicRel.api, cicRel.open and cicRel.refresh; an Organization's Saved jobs fold draws its postings with
+    relSjPostings() from relationships-saved.js, which loads after it and opens and closes them. */
 
 /* The panel's pure helpers. They are top-level so dev/checks.php can lift and run them. */
 
@@ -37,6 +38,10 @@ function relFoldSummary(fold, data) {
   }
   if (fold === 'notes') { var notes = list('notes').length; return notes ? String(notes) : 'None yet'; }
   if (fold === 'members') { var members = list('members').length; return members ? String(members) : 'None'; }
+  if (fold === 'saved') {
+    var sv = d.saved || {}, st = parseInt(sv.students, 10) || 0, sp = Array.isArray(sv.postings) ? sv.postings.length : 0;
+    return st ? [st, st === 1 ? ' student, ' : ' students, ', sp, sp === 1 ? ' posting' : ' postings'].join('') : 'None yet';
+  }
   if (fold === 'contacts') {
     var people = list('contacts'), more = people.length - 3;
     if (!people.length) return 'None';
@@ -205,8 +210,8 @@ function relFormValues(form) {
   var GONE = 'That record isn’t there any more.';
   var BAD = 'Not saved. Check the fields marked below.';
   var KEY = 'cicRelFolds';
-  var FOLDS = { org: ['log', 'tasks', 'touchpoints', 'notes', 'contacts', 'members', 'details'], contact: ['log', 'tasks', 'touchpoints', 'notes', 'details'] };
-  var TITLES = { log: 'Log a touchpoint', tasks: 'Tasks', touchpoints: 'Touchpoints', notes: 'Notes', contacts: 'Contacts', members: 'Members', details: 'Details' };
+  var FOLDS = { org: ['log', 'tasks', 'touchpoints', 'saved', 'notes', 'contacts', 'members', 'details'], contact: ['log', 'tasks', 'touchpoints', 'notes', 'details'] };
+  var TITLES = { log: 'Log a touchpoint', tasks: 'Tasks', touchpoints: 'Touchpoints', saved: 'Saved jobs', notes: 'Notes', contacts: 'Contacts', members: 'Members', details: 'Details' };
   var LOSE = 'Close without saving? What you typed will be lost.';
   // the state: which record, its panel, which folds are open, the Contact form and the note being edited, and who opened it
   var P = { kind: '', id: 0, data: null, open: {}, cform: null, nedit: 0, tedit: 0, fu: false, opener: null, back: null, seq: 0, busy: 0 };
@@ -234,13 +239,14 @@ function relFormValues(form) {
     s[[P.kind, fold].join(':')] = on;
     try { window.localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* private browsing: not kept */ }
   }
-  /** Each fold's default: Log open with no touchpoints; Tasks open with an open one; Touchpoints, Notes and Contacts open when they have any. */
+  /** Each fold's default: Log open with no touchpoints; Tasks open with an open one; Touchpoints, Notes and Contacts open when they have any; Saved jobs closed. */
   function dflt(fold, d) {
     if (fold === 'log') return !d.touchpoints.length;
     if (fold === 'tasks') return (d.tasks || []).some(function (t) { return t.status !== 'done'; });
     if (fold === 'touchpoints') return d.touchpoints.length > 0;
     if (fold === 'notes') return d.notes.length > 0 || (d.kept || []).length > 0;
     if (fold === 'contacts') return (d.contacts || []).length > 0;
+    if (fold === 'saved') return false;
     return false;
   }
 
@@ -398,6 +404,12 @@ function relFormValues(form) {
       });
       if (!d.contacts.length) h = '';
       return h + (P.cform === 'new' ? contactForm(null) : '<p>' + btn('Add a contact', 'c-add') + '</p>');
+    },
+    saved: function (d) {
+      var s = d.saved || {}, n = parseInt(s.students, 10) || 0, m = (s.postings || []).length;
+      if (!n) return '<p class="cic-rel-p__empty">No student has saved this Organization’s postings yet.</p>';
+      var line = [n, n === 1 ? ' student' : ' students', ' saved ', m, ' of its postings.'].join('');
+      return '<p>' + relEsc(line) + '</p>' + (typeof relSjPostings === 'function' ? relSjPostings(s.postings, 'cic-rel-p-sj') : '');
     },
     members: function (d) {
       if (!d.members.length) return '<p class="cic-rel-p__empty">No one has signed up from this Organization yet.</p>';
