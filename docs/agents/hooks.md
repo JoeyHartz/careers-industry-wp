@@ -3008,7 +3008,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#width` (the 320 px test)
 - `tests/e2e/specs/50-analytics.spec.js`: `careers-industry-core/inc/analytics.php#cic_analytics_front_config` (`Loading`: no key, signed out, a student, an Administrator)
 - `tests/e2e/specs/50-analytics.spec.js`: `careers-industry/assets/js/analytics.js#A.paused` (as `window.CIAnalytics.paused()`)
-- `tests/e2e/specs/50-analytics.spec.js`: `careers-industry/assets/js/analytics.js#clean` (`Loading`: the URL examples, `$elements_chain`, and `$autocapture` dropped while paused)
+- `tests/e2e/specs/50-analytics.spec.js`: `careers-industry/assets/js/analytics.js#clean` (`Loading`: the URL examples, `$elements_chain` (with an escaped quote), a Meta snapshot, and `$autocapture` dropped while paused)
 - `tests/e2e/specs/50-analytics.spec.js`: `tests/e2e/specs/50-analytics.spec.js#calls` (the `Loading` tests with a key)
 - `tests/e2e/specs/50-analytics.spec.js`: `tests/e2e/specs/50-analytics.spec.js#fakePostHog` (each `Loading` test, before the page opens)
 - `tests/e2e/specs/50-analytics.spec.js`: `tests/e2e/specs/50-analytics.spec.js#named` (the `Loading` tests with a key)

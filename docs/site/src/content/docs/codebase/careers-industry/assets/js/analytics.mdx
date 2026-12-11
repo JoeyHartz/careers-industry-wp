@@ -19,7 +19,8 @@ PostHog is the analytics service the site can send pageviews, clicks (autocaptur
 It holds the privacy rules on the browser's side:
 
 - Every query parameter is cut from a <Term k="url">URL</Term> except those whose names start `utm_`, and the part after `#` is cut unless it is a plain tab name like `#students` (`#app-12` holds an application's ID).
-- Replay masks every input, so nothing typed is recorded.
+- Replay masks every input, so nothing typed is recorded, and autocapture sends no attribute values or text of the elements clicked.
+- Heatmaps and performance capture stay off, so PostHog's project settings can't turn them on.
 - While any element marked `data-ci-private` is on the page, replay stops and autocapture events are dropped. **A new screen that shows another person's [Personal Data](/domain-words/#personal-data) adds `data-ci-private` and `ph-no-capture` to its outer element.** `ph-no-capture` is PostHog's own class: autocapture ignores clicks inside it.
 - Everything is wrapped so that a slow, failing or blocked PostHog never breaks the page.
 
@@ -31,7 +32,7 @@ Choose Next to follow one page view with a key set.
   <Stage label="Ask" who="theme">At `wp_enqueue_scripts`, [`setup.php`](/codebase/careers-industry/inc/setup/) asks the plugin's [`cic_analytics_front_config`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_front_config) whether this page may load PostHog. With no key, in wp-admin, for an Administrator, or for an account with no role PostHog may see, the answer is <Term k="null">`null`</Term> and nothing more happens.</Stage>
   <Stage label="Config" who="theme">Otherwise it adds this file and prints `window.CIAnalytics = {…}` right before it: the key, PostHog's two US addresses, the Analytics ID and the role (both `null` signed out).</Stage>
   <Stage label="Stub" who="browser">This file sets up PostHog's standard stub ([`ph.init`](#fn-ph-init)), which keeps every call in a queue and asks `https://us-assets.i.posthog.com/static/array.js` for the real library.</Stage>
-  <Stage label="Library" who="browser">The library arrives, replaces the stub, runs the queued calls and then [`loaded`](#fn-loaded): `identify` for an account, `reset` for a browser that was identified but is now signed out, and the first check for a private screen.</Stage>
+  <Stage label="Library" who="browser">The library arrives and replaces the stub. It runs the `init`, which ends by calling [`loaded`](#fn-loaded): `identify` for an account, `reset` for a browser that was identified but is now signed out, and the first check for a private screen. Then it replays the other queued calls, such as a `$pageview` from a hash change.</Stage>
   <Stage label="Send" who="browser">Before each event leaves, PostHog hands it to [`clean`](#fn-clean), which cuts the URLs and drops autocapture events while paused.</Stage>
 </Flow>
 
@@ -55,6 +56,10 @@ The whole file is wrapped in a function that runs as soon as it is read, so its 
 | `api_host` | `A.host`, `https://us.i.posthog.com` | PostHog's US cloud |
 | `persistence` | `'cookie'` | PostHog keeps its IDs in a <Term k="cookie">cookie</Term> |
 | `autocapture` | `true` | clicks and form submits, without what is typed |
+| `mask_all_element_attributes` | `true` | autocapture sends no attribute values of the clicked element or those around it: a button's `data-id="57"` on an Application's row would otherwise lead to a person |
+| `mask_all_element_text` | `true` | autocapture sends no element text, which can be a name |
+| `capture_heatmaps` | `false` | heatmaps are off; they send URLs that `before_send` doesn't see cleaned, and PostHog's project settings could otherwise turn them on |
+| `capture_performance` | `false` | the same for network and web vitals timings |
 | `capture_pageview`, `capture_pageleave` | `true` | each page opened and left |
 | `disable_session_recording` | `false` | replay on |
 | `session_recording` | `{ maskAllInputs: true }` | replay masks every input |
@@ -122,18 +127,19 @@ Any error in steps 4 and 5 is caught and ignored.
   <Step lines="4">While paused, an autocapture event is dropped.</Step>
   <Step lines="5-6">With the event's properties, if it has any:</Step>
   <Step lines="7-9">cleans the URL properties ([`cleanProps`](#fn-cleanProps)), and those in `$set` and `$set_once`;</Step>
-  <Step lines="10-13">in `$elements_chain`, PostHog's one-line description of the clicked element and those around it, cleans the URL in every `href="…"`. `attr__href="…"` ends in `href="…"` too, so the one pattern catches both;</Step>
-  <Step lines="14-18">in `$elements`, the same description as a list, cleans each element's `attr__href` and `href`, and `attributes.attr__href`.</Step>
-  <Step lines="19">The end of the properties part.</Step>
-  <Step lines="20-21">Cleans `$set` and `$set_once` on the event itself, where `identify` puts them.</Step>
-  <Step lines="22">Hands back the event.</Step>
-  <Step lines="23">If anything above failed:</Step>
-  <Step lines="24-26">sets each URL property in `CUT` to `''`, in a `try` of its own so this can't fail either;</Step>
-  <Step lines="27">and hands back the event.</Step>
-  <Step lines="28-29">The end of the `catch` and of the function.</Step>
+  <Step lines="10-15">in `$elements_chain`, PostHog's one-line description of the clicked element and those around it, cleans the URL in every `href="…"`. `attr__href="…"` ends in `href="…"` too, so the one pattern catches both. A quote inside the value is written `\"`, so the pattern allows a backslash and the character after it; the value is unescaped before cleaning and escaped again after;</Step>
+  <Step lines="16-21">for a replay event (`$snapshot`) whose `$snapshot_data` is a list, cleans `data.href` in each Meta snapshot (`type` 4), which holds the page's own address. Compressed snapshot data, a string, is left as it is;</Step>
+  <Step lines="22-26">in `$elements`, the same description as a list, cleans each element's `attr__href` and `href`, and `attributes.attr__href`.</Step>
+  <Step lines="27">The end of the properties part.</Step>
+  <Step lines="28-29">Cleans `$set` and `$set_once` on the event itself, where `identify` puts them.</Step>
+  <Step lines="30">Hands back the event.</Step>
+  <Step lines="31">If anything above failed:</Step>
+  <Step lines="32-34">sets each URL property in `CUT` to `''`, in a `try` of its own so this can't fail either;</Step>
+  <Step lines="35">and hands back the event.</Step>
+  <Step lines="36-37">The end of the `catch` and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every event PostHog stores would change. Handing back `null` drops an event for good. The `Loading` tests check the two URL examples, the `href` in `$elements_chain`, and that a paused page drops `$autocapture` but not `$pageview`.
+**If you changed this.** Every event PostHog stores would change. Handing back `null` drops an event for good. The `Loading` tests check the two URL examples, the `href` in `$elements_chain` (with an escaped quote too), the Meta snapshot's `href`, and that a paused page drops `$autocapture` but not `$pageview`.
 
 **Related.** Calls [`cleanProps`](#fn-cleanProps) and [`cleanUrl`](#fn-cleanUrl). Reads `paused`, which [`checkPrivate`](#fn-checkPrivate) sets.
 </Function>
@@ -171,7 +177,7 @@ Any error in steps 4 and 5 is caught and ignored.
   <Step lines="12">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A screen showing another person's Personal Data could be recorded. `startSessionRecording` starts recording whatever PostHog's own sampling settings say.
+**If you changed this.** A screen showing another person's Personal Data could be recorded. `startSessionRecording()`, called with nothing, still follows PostHog's own sampling settings; only `true` or an options object would override them.
 
 **Related.** Called by [`loaded`](#fn-loaded) and its observer. [`clean`](#fn-clean) reads the flag it sets.
 </Function>
@@ -179,7 +185,7 @@ Any error in steps 4 and 5 is caught and ignored.
 <Function file="careers-industry/assets/js/analytics.js" name="loaded" hash="0000000000">
 <Summary>Runs once PostHog's real library is ready: identifies the account by its Analytics ID and role, or resets a browser that is signed out now, and starts watching for private screens.</Summary>
 
-**When it runs.** PostHog calls it once, at the end of `init`, because it is the `loaded` setting. It waits for the library because the stub can't answer `get_property`.
+**When it runs.** PostHog calls it once, at the end of `init` and before it replays the calls the stub queued, because it is the `loaded` setting. It waits for the library because the stub can't answer `get_property`.
 
 **What goes in / what comes out.** `ph`, the PostHog library. It hands back nothing.
 

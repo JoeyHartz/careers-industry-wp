@@ -48,7 +48,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/50-analytics.spec.js",
-    "note": "`Loading`: the URL examples, `$elements_chain`, and `$autocapture` dropped while paused"
+    "note": "`Loading`: the URL examples, `$elements_chain` (with an escaped quote), a Meta snapshot, and `$autocapture` dropped while paused"
    }
   ],
   "calls": [
@@ -71,13 +71,13 @@
    {
     "kind": "other",
     "name": "the event it is given",
-    "note": "URLs in `properties`, `$set`, `$set_once`, `$elements_chain` and `$elements` cleaned in place"
+    "note": "URLs in `properties`, `$set`, `$set_once`, `$elements_chain`, `$elements` and a `$snapshot` event's Meta snapshot `data.href` cleaned in place"
    }
   ],
   "assumes": [
    "Never throws: on any error it sets `$current_url`, `$referrer`, `$initial_referrer` and `$pathname` to `''` and hands the event back.",
    "Handing back `null` drops the event: only `$autocapture` while paused.",
-   "Session replay's own snapshot data is not cleaned here; replay is held back by `maskAllInputs` and the pause."
+   "Of replay's snapshot data only the Meta snapshot's `data.href` is cleaned, and only when `$snapshot_data` is a list (not compressed); the rest is held back by `maskAllInputs` and the pause."
   ]
  },
  "A.paused": {

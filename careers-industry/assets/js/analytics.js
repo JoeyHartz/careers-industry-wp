@@ -54,8 +54,16 @@
         cleanProps(p.$set);
         cleanProps(p.$set_once);
         if (typeof p.$elements_chain === 'string') {
-          // attr__href="…" and href="…" both end in href="…"
-          p.$elements_chain = p.$elements_chain.replace(/href="([^"]*)"/g, function (m, u) { return 'href="' + cleanUrl(u) + '"'; });
+          // attr__href="…" and href="…" both end in href="…"; a quote inside the value is written \"
+          p.$elements_chain = p.$elements_chain.replace(/href="((?:[^"\\]|\\.)*)"/g, function (m, u) {
+            return 'href="' + cleanUrl(u.replace(/\\(.)/g, '$1')).replace(/["\\]/g, '\\$&') + '"';
+          });
+        }
+        // replay's Meta snapshot (type 4) holds the page's own address; compressed snapshot data (a string) is left alone
+        if (event.event === '$snapshot' && Array.isArray(p.$snapshot_data)) {
+          p.$snapshot_data.forEach(function (snap) {
+            if (snap && snap.type === 4 && snap.data && typeof snap.data.href === 'string') snap.data.href = cleanUrl(snap.data.href);
+          });
         }
         (Array.isArray(p.$elements) ? p.$elements : []).forEach(function (el) {
           if (!el) return;
@@ -141,6 +149,12 @@
       api_host: A.host,
       persistence: 'cookie',
       autocapture: true,
+      // autocapture sends no attribute values (data-id="57" on an Application row) and no element text
+      mask_all_element_attributes: true,
+      mask_all_element_text: true,
+      // both send URLs that before_send doesn't see cleaned, and either can be turned on from PostHog's project settings
+      capture_heatmaps: false,
+      capture_performance: false,
       capture_pageview: true,
       capture_pageleave: true,
       disable_session_recording: false,

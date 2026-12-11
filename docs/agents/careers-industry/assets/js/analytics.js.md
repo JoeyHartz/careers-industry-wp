@@ -51,7 +51,7 @@ PostHog's `before_send`: the event with every URL cleaned, or `null`, which drop
 
 - Runs when:
   - js-event `PostHog's before_send`: the library calls it for every event before sending it
-  - test `tests/e2e/specs/50-analytics.spec.js`: `Loading`: the URL examples, `$elements_chain`, and `$autocapture` dropped while paused
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Loading`: the URL examples, `$elements_chain` (with an escaped quote), a Meta snapshot, and `$autocapture` dropped while paused
 - Calls:
   - `careers-industry/assets/js/analytics.js#cleanProps`
   - `careers-industry/assets/js/analytics.js#cleanUrl`
@@ -60,11 +60,11 @@ PostHog's `before_send`: the event with every URL cleaned, or `null`, which drop
   - global `paused`: set by `checkPrivate`
   - global `CUT`: the four URL properties emptied when cleaning fails
 - Writes:
-  - other `the event it is given`: URLs in `properties`, `$set`, `$set_once`, `$elements_chain` and `$elements` cleaned in place
+  - other `the event it is given`: URLs in `properties`, `$set`, `$set_once`, `$elements_chain`, `$elements` and a `$snapshot` event's Meta snapshot `data.href` cleaned in place
 - Assumes:
   - Never throws: on any error it sets `$current_url`, `$referrer`, `$initial_referrer` and `$pathname` to `''` and hands the event back.
   - Handing back `null` drops the event: only `$autocapture` while paused.
-  - Session replay's own snapshot data is not cleaned here; replay is held back by `maskAllInputs` and the pause.
+  - Of replay's snapshot data only the Meta snapshot's `data.href` is cleaned, and only when `$snapshot_data` is a list (not compressed); the rest is held back by `maskAllInputs` and the pause.
 
 ## `A.paused`
 

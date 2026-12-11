@@ -128,6 +128,8 @@ test.describe('Loading', () => {
       const init = named(c, 'init')[0][1];
       expect(init[0]).toBe('phc_e2etest');
       expect(init[1]).toMatchObject({ api_host: 'https://us.i.posthog.com', persistence: 'cookie', autocapture: true, capture_pageview: true, capture_pageleave: true, disable_session_recording: false, session_recording: { maskAllInputs: true } });
+      // autocapture sends no attribute values or text; heatmaps and performance (URLs the cleaner doesn't see) stay off
+      expect(init[1]).toMatchObject({ mask_all_element_attributes: true, mask_all_element_text: true, capture_heatmaps: false, capture_performance: false });
       expect(named(c, 'identify')).toEqual([]);
       expect(named(c, 'reset')).toEqual([]);
 
@@ -136,6 +138,11 @@ test.describe('Loading', () => {
       expect(cleaned.properties.$referrer).toBe('https://x/#students');
       const chain = await page.evaluate(() => window.CIAnalytics.clean({ event: '$autocapture', properties: { $elements_chain: 'a:attr__href="/a/?token=z"href="/a/?token=z"nth-child="1"' } }).properties.$elements_chain);
       expect(chain).toBe('a:attr__href="/a/"href="/a/"nth-child="1"');
+      const escaped = await page.evaluate(() => window.CIAnalytics.clean({ event: '$autocapture', properties: { $elements_chain: 'a:attr__href="/a/?q=\\"x\\"&token=z"' } }).properties.$elements_chain);
+      expect(escaped).toBe('a:attr__href="/a/"');
+      const snap = await page.evaluate(() => window.CIAnalytics.clean({ event: '$snapshot', properties: { $snapshot_data: [{ type: 4, data: { href: 'https://x/reviews/?r=5#app-12', width: 1, height: 1 } }, { type: 2, data: {} }] } }).properties.$snapshot_data);
+      expect(snap[0].data.href).toBe('https://x/reviews/');
+      expect(await page.evaluate(() => window.CIAnalytics.clean({ event: '$snapshot', properties: { $snapshot_data: 'compressed' } }).properties.$snapshot_data)).toBe('compressed');
 
       await page.evaluate(() => { location.hash = 'students'; });
       await expect.poll(() => page.evaluate(() => window.__ph.filter((x) => x[0] === 'capture' && x[1][0] === '$pageview').length)).toBe(1);
