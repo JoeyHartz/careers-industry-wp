@@ -1086,7 +1086,7 @@ Plan: [`2026-12-10-relationships-phase-8-people-known.md`](../plans/2026-12-10-r
 ## Phase 9: Saved jobs report and Add as prospect
 
 - Date: 2026-12-11
-- Pull request: pending
+- Pull request: [#83](https://github.com/JoeyHartz/careers-industry-wp/pull/83)
 - Status: DONE
 
 Plan: [`2026-12-11-relationships-phase-9-saved-jobs.md`](../plans/2026-12-11-relationships-phase-9-saved-jobs.md). Design: the brief's `## Design` for phase 9 (prototype Winner A with C's "Not an Organization yet" row, kept on `prototype/saved-jobs-tab` at 6353927). Branch `claude/relationships-phase-9-saved-jobs`.
