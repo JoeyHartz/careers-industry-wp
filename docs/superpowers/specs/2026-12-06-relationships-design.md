@@ -17,45 +17,45 @@ Make the Careers & Industry website the School's one system for its relationship
 
 ## Design
 
-Phase 8: People the site already knows.
+Phase 9: Saved jobs report and Add as prospect.
 
 - Users and jobs:
-  - Staff: Functional: after a Review Event or Expo, every person who took part is on a Contact with a touchpoint saying so, without retyping. Emotional: confident the record is complete. Social: a thank-you or follow-up that shows the program remembers them.
+  - Staff: Functional: before a conversation with an Organization, see how much students care about its postings (saves per posting, and which students saved them), and turn employers students already find in the job feed into Prospects without retyping. Emotional: walk into a partner conversation with evidence. Social: seen by employers as a program that knows its students' interest ("12 of our students saved your role").
 - Last time:
-  - Staff: no last time; the Expo is new, so phase 8 keeps the record from the first Expo on.
-- Motive: retire the OS's CRM; the site should remember everyone who took part, so the work survives a change of staff.
-- Triggered now by: retiring the OS's CRM; phase 8 is the last phase before the move from the OS.
+  - Staff: before a call with an employer there was no way to say how many students had saved their roles, and a company that kept showing up in the job feed wasn't in the OS until someone noticed it and typed it in by hand.
+- Motive: prove student interest to partners, and find the next partners from the jobs students already want.
+- Triggered now by: the relationships program reaching phase 9, as the OS's CRM is retired.
 - Must not change:
-  - Anything Reviewers, Panelists or Representatives see: their pages, emails and sign-up forms; no email goes to anyone because of being linked.
-  - The public Expo pages and Program labels.
-  - Phase 3's account-to-Contact matching (the Account box's Connect and "Not this person").
-  - Existing Contacts' fields: linking fills only empty fields, never overwrites.
-- Success measure: the day after the first Expo, every Exhibitor's Organization and every Reviewer's and Panelist's Contact has exactly one touchpoint for it; staff read it on the Relationships page, and re-running adds nothing.
+  - Saving a job for students: the Save button, the saved list, the account's Saved jobs tab and `POST /me/saved`; no student is told that staff see their saves.
+  - The job feed, the public jobs page and the Employers and Community pages, for every existing Organization; an Organization added as a Prospect never shows anywhere public.
+  - Existing Organizations: Add as prospect creates one through the existing Add organization path (`cic_org_create()`), with the name and, when the apply link's domain isn't a job site, that domain as its website, and never edits an existing Organization.
+- Success measure: on the day it ships, each Organization's panel count equals the number of student accounts whose `cic_saved` holds a key for its postings, the admin report's CSV totals match the screen, and an employer added as a Prospect is gone from the list on reload; read by staff spot-checking two Organizations against an account's Saved jobs tab.
 - Flow:
-  1. An event's day ends: the daily run (or staff's "Log who took part" on the Expo or Review Event screen) takes the people who took part: approved Reviewers at a past, not-cancelled Review Event; accepted Panelists at a past Expo; Representatives of confirmed Table Registrations at a past Expo. Anyone whose email is a student account's is skipped.
-  2. A person whose account has a connected Contact uses that Contact.
-  3. Otherwise a Contact with exactly their email is linked automatically.
-  4. Otherwise a near match (phase 3's rule) holds the person in "To link", with no Contact and no touchpoint yet.
-  5. Otherwise a Contact is created from what the site knows: name and email; a Reviewer's job title, and their Organization only on an exact Organization name match (else the typed organization goes in the title line); a Representative's Organization from the Table Registration.
-  6. A touchpoint is logged on the Contact and its Organization, dated the event day: one per person per event, and one per Organization per event.
-  7. Staff open Relationships › Contacts › "To link (n)": rows grouped under each event, each with its suggestions. Per row they choose "Link to {Contact}, {email}" (the first suggestion is the primary button), "Create a new Contact" or "Not now", and can open "Compare" to see the person and each suggestion field by field. Linking or creating logs that person's touchpoint, and focus moves to the row's status line. There is no bulk link.
+  1. On an Organization's panel, a Saved jobs fold reads "{n} students saved {m} of its postings", with one line per posting and its count; each line opens to the students' names.
+  2. Relationships › Saved jobs (a sixth tab) › Report: one row per Organization, by students who saved, highest first, with a closed "Postings and students" opener; it opens to each posting, and each posting to its students. Feed postings that match no Organization are one last row, "Not an Organization yet", naming their companies and pointing to Not yet Organizations, so their saves aren't listed twice.
+  3. Export CSV downloads one row per saved posting per student: Organization, posting, company, student, and the date of the report.
+  4. Saved jobs › Not yet Organizations (n): one row per employer in the current feed that matches no Organization by name or domain, with its open postings and saves.
+  5. Add as prospect (its visible text kept, the employer's name added as visually hidden text) creates a Prospect; the row says "Added {name} as a Prospect." with an Open link to its panel, focus moves to that status line, and the row is gone on the next load.
 - States:
-  - Empty: "Nobody to link." The segment shows with no count.
+  - Empty: "No student has saved this Organization's postings yet." (fold); "No saved jobs yet." (Report); "Every employer in the job feed is an Organization." (list).
   - Loading: the Relationships page's existing loading line.
-  - Error: the panel's existing refusal messages; the row stays.
-  - Partial: some rows linked, one refused; the refused row keeps its message.
-  - Full: 60+ rows after an Expo, grouped by event, newest first, with "Show more".
-  - No permission: without Manage relationships the list, its count, the button and the Expo screens' line don't exist.
-  - Not now: the row hides until the next run finds that person again; it isn't refused for good.
+  - Error: the feed can't be read: the list says "The job feed couldn't be read, so this list is empty for now. The report still counts saved jobs."; a refused Add keeps its message on its row.
+  - Partial: while the last good copy of the feed stands in, a line reads "From the job feed as of {date, time}."
+  - Full: sorted by saves, 25 rows then Show more.
+  - No permission: without Manage relationships the tab, the fold, the CSV and the routes don't exist.
+  - Students: shown by name, program and class year, linked to their account's edit screen, never with an email.
+  - Phone: the fold and the tab work at 320 CSS px; report rows stack below 782px.
+  - Hidden for good: there is no way to hide an employer from the list for good (staffing agencies, "Confidential"); parked for later.
 - Components:
-  - careers-industry-core/assets/relationships.js (tabs, segments with counts, Show more, loading and count lines): reused
-  - careers-industry-core/assets/relationships-panel.js (the side panel, to open a suggested Contact): reused
+  - careers-industry-core/assets/relationships.js (tabs, segments with counts, Show more, the loading and count lines): reused
+  - careers-industry-core/assets/relationships-panel.js (folds, kept open in cicRelFolds): reused, for the Saved jobs fold
+  - careers-industry-core/assets/relationships-people.js (phase 8's row with a status line that takes focus): reused, as the pattern for the employer row and Add as prospect
+  - careers-industry-core/inc/relationships/csv.php (cic_csv_write, cic_csv_safe) and the Import and export tab's download: reused, for Export CSV
   - WordPress admin buttons and notices: reused
-  - The Expo and Review Event admin screens' notice areas, for "{n} people to link": reused
-  - The "To link" row, with its "Compare" detail (B's field-by-field table: Name, Email, Works at, Job title, with matching fields marked by more than colour): new. Why it's not enough: phase 3's Account box suggestion list (`cic_contact_maybe_list`) suggests accounts for one Contact on an edit screen; here several Contacts are suggested for one person who has no record yet, on the Relationships page.
-- Prototype: Winner A (rows by event), with the first suggestion's Link as the primary button, each Link button named with the Contact's email, and B's field-by-field shading as a "Compare" detail in the row. Why: agreed with the critique's recommendation: A is the only variant that works on a phone, keeps every decision in one row, and its event grouping matches how staff think after an event; no bulk "Link ticked people", because every row is a doubtful match and a wrong link puts a touchpoint on the wrong person. Kept on: prototype/to-link-list at eecde78, pushed to origin
+  - The Report's Organization row, opening to its postings and then their students: new. Why it's not enough: the Organizations list rows open the side panel rather than a breakdown in the row, and a three-level count doesn't fit their one-line summary.
+- Prototype: Winner A (rows by Organization), with C's single "Not an Organization yet" row pointing to Not yet Organizations. Why: A wins with C's row; yes to keeping "Add as prospect" visible with the employer's name as hidden text, and yes to listing unmatched postings only as one row pointing to Not yet Organizations. Kept on: prototype/saved-jobs-tab at 6353927, pushed to origin
 - Critique rounds:
-  - Round 1 (prototype/to-link-list variants A rows by event, B compare side by side, C best-guess table): P1 A, B, C: after Link, Create or Not now, focus falls to the page body; P1 B: at 320 CSS px the page scrolls sideways and the Link buttons sit off screen on a phone; P1 A: two buttons share the name "Link to Dana Okafor"; P1 A, B, C: "Not now", the name buttons and C's checkboxes are under 24 by 24 CSS px; P1 C: on a phone the best match and the actions are off screen in a sideways-scrolling table; P2 C: "Link ticked people" links without showing each Contact; P2 B: one person visible at a time; P3 A: four equal-weight buttons. Owner's answers: no bulk "Link ticked people"; A wins, with the first suggestion's Link as the primary button, each Link named with the Contact's email, and B's shading as a "Compare" detail
+  - Round 1 (prototype/saved-jobs-tab variants A rows by Organization, B postings table, C list and panel): P1 A, B, C: each "Add as prospect" button's accessible name doesn't contain its visible text; P1 B: student names in "Who saved it" are links told apart by colour alone; P2 B: no per-Organization total, so staff add up rows themselves; P2 C: who saved which posting lives only in the panel, so the Report never shows a student; P3 A: postings sit behind a closed opener on every row, 32 Tab stops with everything open. Owner's answers: yes, keep "Add as prospect" visible with the employer's name as hidden text; yes, unmatched postings are one row pointing to Not yet Organizations; A wins with C's row
 
 ## Decisions already made
 
