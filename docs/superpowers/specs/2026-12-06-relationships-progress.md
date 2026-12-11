@@ -1150,7 +1150,7 @@ Plan: [`2026-12-11-relationships-phase-9-saved-jobs.md`](../plans/2026-12-11-rel
 ## Phase 10: Staff knowledge pages
 
 - Date: 2026-12-11
-- Pull request: pending
+- Pull request: [#86](https://github.com/JoeyHartz/careers-industry-wp/pull/86)
 - Status: DONE
 
 Plan: [`2026-12-11-relationships-phase-10-knowledge-pages.md`](../plans/2026-12-11-relationships-phase-10-knowledge-pages.md). Design: the brief's `## Design` for phase 10 (prototype Winner A, the list then the page, with B's marked current row; kept on `prototype/knowledge-tab` at 80104f6). Branch `claude/relationships-phase-10-knowledge-pages`.
