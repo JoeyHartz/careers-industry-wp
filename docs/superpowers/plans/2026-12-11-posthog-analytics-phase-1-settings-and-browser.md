@@ -49,7 +49,7 @@ This phase's own constraints:
   - Script handle `ci-analytics`, file `careers-industry/assets/js/analytics.js` (served through `ci_asset()`, so `analytics.min.js` comes from `tools/build-assets.sh` like the rest).
   - Inline global `window.CIAnalytics`; the cleaner is exposed as `window.CIAnalytics.clean` for tests.
   - Marker attribute `data-ci-private` plus class `ph-no-capture`.
-  - End-to-end spec `tests/e2e/specs/49-analytics.spec.js`; test data prefix `Analytics e2e`.
+  - End-to-end spec `tests/e2e/specs/50-analytics.spec.js`; test data prefix `Analytics e2e`.
   - The fake key the tests use is `phc_e2etest`.
 - **Data shapes.**
   - `cic_analytics` option: `[ 'key' => string, 'project' => int ]`. Empty is `[ 'key' => '', 'project' => 0 ]` (`cic_analytics_opts()` fills these defaults with `wp_parse_args`).
@@ -141,7 +141,7 @@ This phase's own constraints:
 | careers-industry/assets/js/account.js | Modify | mark the Students tab and `.rev-booked` |
 | careers-industry/assets/js/sections/expo-live.js | Modify | mark the Attending students list |
 | dev/checks.php | Modify | pure rules for analytics.php |
-| tests/e2e/specs/49-analytics.spec.js | Create | the tab, loading rules, cleaner, pause |
+| tests/e2e/specs/50-analytics.spec.js | Create | the tab, loading rules, cleaner, pause |
 | docs/site/…, docs/agents/, docs/developing.md | Modify | entries and facts for the new code; the setup steps |
 
 ## Parallel groups
@@ -186,7 +186,7 @@ None: tasks run in order.
 
 **Files:**
 - Modify: `careers-industry-core/inc/analytics.php` (add `cic_analytics_settings_form()`), `careers-industry-core/inc/admin-menu.php`
-- Test: `tests/e2e/specs/49-analytics.spec.js` (create; first `test.describe('Analytics tab')`)
+- Test: `tests/e2e/specs/50-analytics.spec.js` (create; first `test.describe('Analytics tab')`)
 
 **Interfaces:**
 - Consumes: `cic_analytics_opts()`, `cic_analytics_on()`, `cic_analytics_personal_ready()`, `cic_status_line()`, `cic_hub()`.
@@ -198,7 +198,7 @@ None: tasks run in order.
   - Save `wrong`: the error text shows once, and the field still holds `phc_e2etest`.
   - Save an empty key: off again.
   - A `finally` always clears the option (reset via the form with an empty key) so other specs never load PostHog.
-- [ ] **Step 2: Run** `npx playwright test --config tests/e2e/playwright.config.js 49-analytics`. Expected: fails, no tab.
+- [ ] **Step 2: Run** `npx playwright test --config tests/e2e/playwright.config.js 50-analytics`. Expected: fails, no tab.
 - [ ] **Step 3: Implement.** Copy `cic_inquiry_settings_form()`'s structure:
   - A `form-table`, `settings_fields( 'cic_analytics' )`, and `submit_button( 'Save analytics settings' )`.
   - Status rows first (`Status`, `Erasure`), then the two fields: `id="cic-ph-key"` type text class `regular-text`, and `id="cic-ph-project"` type number min 0.
@@ -215,7 +215,7 @@ None: tasks run in order.
 **Files:**
 - Create: `careers-industry/assets/js/analytics.js`
 - Modify: `careers-industry/inc/setup.php`
-- Test: `tests/e2e/specs/49-analytics.spec.js` (second `describe('Loading')`)
+- Test: `tests/e2e/specs/50-analytics.spec.js` (second `describe('Loading')`)
 
 **Interfaces:**
 - Consumes: `cic_analytics_front_config()` (guarded with `function_exists`), `ci_asset()`.
@@ -251,7 +251,7 @@ None: tasks run in order.
 
 **Files:**
 - Modify: `careers-industry/assets/js/account.js`, `careers-industry/assets/js/sections/expo-live.js`
-- Test: `tests/e2e/specs/49-analytics.spec.js` (third `describe('Private screens')`)
+- Test: `tests/e2e/specs/50-analytics.spec.js` (third `describe('Private screens')`)
 
 **Interfaces:**
 - Consumes: `CIAnalytics.paused()`, the fake library from Task 3 (move it into a shared helper inside the spec file).
