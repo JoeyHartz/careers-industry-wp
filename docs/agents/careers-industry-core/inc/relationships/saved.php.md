@@ -255,9 +255,12 @@ Builds the whole report, with the list of unmatched postings the export needs.
 
 The saved jobs report as staff read it: each Organization's saved postings and students, the saves that match no Organization, the totals, the feed's state and the employers that aren't Organizations yet.
 
+- Runs when:
+  - rest `GET /ci/v1/rel/saved`
 - Calls:
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved`
 - Assumes:
   - The caller has checked Manage relationships: the report names students.
 
@@ -268,6 +271,8 @@ The saved jobs report as staff read it: each Organization's saved postings and s
 
 One Organization's saved jobs, for its panel: how many students saved its postings, and the postings.
 
+- Runs when:
+  - rest `GET /ci/v1/rel/org/{id}`: and every route that answers with an Organization panel, as its `saved`
 - Calls:
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_group`
@@ -276,7 +281,8 @@ One Organization's saved jobs, for its panel: how many students saved its postin
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_with_rows`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_students`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_ids`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - Assumes:
   - The caller has checked Manage relationships: the postings name students.
 
@@ -287,11 +293,14 @@ One Organization's saved jobs, for its panel: how many students saved its postin
 
 The report as a CSV file, one row per saved posting per student, logged in the activity log.
 
+- Runs when:
+  - rest `GET /ci/v1/rel/saved/export`
 - Calls:
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
   - `careers-industry-core/inc/relationships/csv.php#cic_csv_write`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_export`
 - Sends:
   - log `saved_export`: subject 0, `{n} rows`; in `CIC_LOG_REL_ACTIONS`, labelled "Saved jobs exported"
 - Assumes:
@@ -304,6 +313,8 @@ The report as a CSV file, one row per saved posting per student, logged in the a
 
 Adds an employer from the job feed as an Organization that is a Prospect, with its website when the feed gives one.
 
+- Runs when:
+  - rest `POST /ci/v1/rel/saved/prospect`
 - Calls:
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
   - `careers-industry-core/inc/accounts/rest.php#cic_bad`
@@ -312,7 +323,8 @@ Adds an employer from the job feed as an Organization that is a Prospect, with i
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_look`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_create`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect`
 - Reads:
   - post `ci_org`: every status but the Trash, for the name key
 - Writes:

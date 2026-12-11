@@ -7380,6 +7380,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_plan_start`
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved`
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_export`
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_feed`
@@ -7409,6 +7412,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes`
 
+## `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
+
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect`
+
+## `careers-industry-core/inc/relationships/saved.php#cic_sj_csv`
+
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_export`
+
 ## `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
 
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_csv`
@@ -7418,6 +7429,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
+
+## `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
+
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 
 ## `careers-industry-core/inc/relationships/saved.php#cic_sj_group`
 
@@ -7464,6 +7479,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
+
+## `careers-industry-core/inc/relationships/saved.php#cic_sj_report`
+
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved`
 
 ## `careers-industry-core/inc/relationships/saved.php#cic_sj_saves`
 
@@ -14908,6 +14927,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tests/e2e/specs/47-people-known.spec.js#run`
 
 - `tests/e2e/specs/47-people-known.spec.js#seedTwice`
+
+## `tests/e2e/specs/48-saved-jobs.spec.js#rel`
+
+- `tests/e2e/specs/48-saved-jobs.spec.js#report`
 
 ## `tools/copy-migration.js#byHeadline`
 

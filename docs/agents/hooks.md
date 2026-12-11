@@ -1380,7 +1380,12 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `GET /ci/v1/rel/index`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can` (and every other ci/v1/rel/ route, as its permission_callback)
 - `GET /ci/v1/rel/index`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
 - `GET /ci/v1/rel/org/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
+- `GET /ci/v1/rel/org/{id}`: `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org` (and every route that answers with an Organization panel, as its `saved`)
 - `GET /ci/v1/rel/people`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people`
+- `GET /ci/v1/rel/saved`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved`
+- `GET /ci/v1/rel/saved`: `careers-industry-core/inc/relationships/saved.php#cic_sj_report`
+- `GET /ci/v1/rel/saved/export`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_export`
+- `GET /ci/v1/rel/saved/export`: `careers-industry-core/inc/relationships/saved.php#cic_sj_csv`
 - `GET /ci/v1/rel/tasks`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tasks`
 - `GET /ci/v1/rel/tasks`: `careers-industry-core/inc/relationships/rest.php#cic_rel_valid_who` (as the validate_callback of who)
 - `GET /ci/v1/rel/tasks/feed`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_feed`
@@ -1635,6 +1640,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `POST /ci/v1/rel/org/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
 - `POST /ci/v1/rel/people/{key}`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act`
 - `POST /ci/v1/rel/plans`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_plan_start`
+- `POST /ci/v1/rel/saved/prospect`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect`
+- `POST /ci/v1/rel/saved/prospect`: `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
 - `POST /ci/v1/rel/tasks`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add`
 - `POST /ci/v1/rel/tasks/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_save`
 - `POST /ci/v1/rel/tasks/feed`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_feed`
@@ -2891,6 +2898,14 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#state` (each test)
 - `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#stateOf` (the Review Focus tests)
 - `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#targetsOk` (the tests of the page)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#givePermission` (the test of the report's counts, after admin signs in)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#key` (when the file loads)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#names` (the test of the report's counts)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#parseCsv` (the export test)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#posting` (the test of the report's counts)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#rel` (every staff route the tests call)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#report` (the tests of the counts, the feed's states and Add as prospect)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#row` (the test of the report's counts)
 - `the calendar link tests`: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
 ## timer

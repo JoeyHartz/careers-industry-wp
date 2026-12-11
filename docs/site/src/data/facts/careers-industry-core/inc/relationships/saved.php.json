@@ -211,6 +211,9 @@
   ]
  },
  "cic_sj_report": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/saved" }
+  ],
   "calls": [
    "cic_sj_data"
   ],
@@ -219,6 +222,9 @@
   ]
  },
  "cic_sj_for_org": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/org/{id}", "note": "and every route that answers with an Organization panel, as its `saved`" }
+  ],
   "calls": [
    "cic_sj_postings",
    "cic_sj_group",
@@ -233,6 +239,9 @@
   ]
  },
  "cic_sj_csv": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/saved/export" }
+  ],
   "calls": [
    "cic_sj_data",
    "careers-industry-core/inc/accounts/core.php#cic_log",
@@ -250,6 +259,9 @@
   ]
  },
  "cic_sj_add_prospect": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/saved/prospect" }
+  ],
   "calls": [
    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
    "careers-industry-core/inc/accounts/rest.php#cic_bad",

@@ -53066,7 +53066,7 @@
    "name": "cic_rel_org_panel",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel",
    "pageHash": "59d31ffc4f",
-   "summary": "Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes and tasks.",
+   "summary": "Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks and saved jobs.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
@@ -53079,7 +53079,8 @@
     "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list",
-    "careers-industry-core/inc/relationships/tasks.php#cic_task_list"
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
    ],
    "reads": [
     {
@@ -53212,6 +53213,9 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_plan_start",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_export",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_feed",
@@ -53733,7 +53737,7 @@
    "name": "cic_rel_rest_routes",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes",
    "pageHash": "22e40d8fec",
-   "summary": "Registers the twenty `ci/v1/rel/` routes, each with the one permission check.",
+   "summary": "Registers the twenty-three `ci/v1/rel/` routes, each with the one permission check.",
    "hasFacts": true,
    "triggers": [
     {
@@ -53749,6 +53753,116 @@
     "Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private.",
     "A task's `checklist` items may be text or objects and its `links` only objects; the cleaners in tasks.php judge what they hold.",
     "A template step's `checklist` and `links` list text before array, so WordPress keeps a string a string; the cleaners in plans.php judge what they hold."
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_saved",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved",
+   "pageHash": "0000000000",
+   "summary": "Answers `GET /ci/v1/rel/saved`: the saved jobs report, built afresh on each request.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/saved"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_report",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_saved",
+     "note": "every student account's, through cic_sj_report"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 { orgs, none, total, feed, employers }",
+     "note": "built on each request, never cached"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_export": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_saved_export",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_export",
+   "pageHash": "0000000000",
+   "summary": "Answers `GET /ci/v1/rel/saved/export`: the saved jobs report as a CSV file, logged.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/saved/export"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_csv",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 { filename, rows, csv }"
+    },
+    {
+     "kind": "log",
+     "name": "saved_export",
+     "note": "from cic_sj_csv, as the signed-in staff member"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_saved_prospect",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_prospect",
+   "pageHash": "0000000000",
+   "summary": "Answers `POST /ci/v1/rel/saved/prospect`: makes an employer from the job feed a Prospect Organization.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/saved/prospect"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "name",
+     "note": "only a key: the employer is looked up in the server's own list"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "a new employer Organization, made a Prospect, through cic_sj_add_prospect"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "201 { id, name, message }",
+     "note": "message \"Added {name} as a Prospect.\""
+    },
+    {
+     "kind": "response",
+     "name": "400 cic_invalid with fields.name",
+     "note": "\"That employer is already an Organization.\" or \"That employer isn’t in the job feed any more.\""
+    },
+    {
+     "kind": "log",
+     "name": "org_created",
+     "note": "and org_relationship, from the writers"
+    }
    ]
   },
   "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add": {
@@ -54150,6 +54264,12 @@
    "pageHash": "09554df520",
    "summary": "Adds an employer from the job feed as an Organization that is a Prospect, with its website when the feed gives one.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/saved/prospect"
+    }
+   ],
    "calls": [
     "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
     "careers-industry-core/inc/accounts/rest.php#cic_bad",
@@ -54198,6 +54318,9 @@
    "assumes": [
     "The caller has checked Manage relationships and the request's nonce.",
     "`$by` is not used: the writers log the signed-in user."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect"
    ]
   },
   "careers-industry-core/inc/relationships/saved.php#cic_sj_csv": {
@@ -54207,6 +54330,12 @@
    "pageHash": "b60c331ddf",
    "summary": "The report as a CSV file, one row per saved posting per student, logged in the activity log.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/saved/export"
+    }
+   ],
    "calls": [
     "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
     "careers-industry-core/inc/accounts/core.php#cic_log",
@@ -54221,6 +54350,9 @@
    ],
    "assumes": [
     "The caller has checked Manage relationships: the file names students."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_export"
    ]
   },
   "careers-industry-core/inc/relationships/saved.php#cic_sj_data": {
@@ -54285,6 +54417,13 @@
    "pageHash": "09c93a5ca8",
    "summary": "One Organization's saved jobs, for its panel: how many students saved its postings, and the postings.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/org/{id}",
+     "note": "and every route that answers with an Organization panel, as its `saved`"
+    }
+   ],
    "calls": [
     "careers-industry-core/inc/relationships/saved.php#cic_sj_postings",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_group",
@@ -54296,6 +54435,9 @@
    ],
    "assumes": [
     "The caller has checked Manage relationships: the postings name students."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
    ]
   },
   "careers-industry-core/inc/relationships/saved.php#cic_sj_group": {
@@ -54535,11 +54677,20 @@
    "pageHash": "7d43e7306d",
    "summary": "The saved jobs report as staff read it: each Organization's saved postings and students, the saves that match no Organization, the totals, the feed's state and the employers that aren't Organizations yet.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/saved"
+    }
+   ],
    "calls": [
     "careers-industry-core/inc/relationships/saved.php#cic_sj_data"
    ],
    "assumes": [
     "The caller has checked Manage relationships: the report names students."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved"
    ]
   },
   "careers-industry-core/inc/relationships/saved.php#cic_sj_saves": {
@@ -115973,6 +116124,155 @@
      "kind": "dom",
      "name": "#cic-rel-list button, summary",
      "note": "each visible one's size on screen"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#givePermission": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "givePermission",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-givePermission",
+   "pageHash": "0000000000",
+   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 45 does.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the test of the report's counts, after admin signs in"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
+     "note": "the Manage relationships form on Settings › Permissions"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#key": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "key",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-key",
+   "pageHash": "0000000000",
+   "summary": "A posting's saved key, as the job board builds it: its link, title, company and location joined with `|`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "when the file loads"
+    }
+   ],
+   "assumes": [
+    "The job board (site.js) and the plugin's cic_sj_key build a saved key the same way."
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#names": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "names",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-names",
+   "pageHash": "0000000000",
+   "summary": "The names of a posting's students, in the report's order.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the test of the report's counts"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#parseCsv": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "parseCsv",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-parseCsv",
+   "pageHash": "0000000000",
+   "summary": "Reads a CSV file's text into rows of cells: quoted cells, `\"\"` inside them, and CRLF line endings.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the export test"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#posting": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "posting",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-posting",
+   "pageHash": "0000000000",
+   "summary": "A posting as the report gives it, for comparing: title, company, location, whether it is live, and its students.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the test of the report's counts"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#rel": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "rel",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-rel",
+   "pageHash": "0000000000",
+   "summary": "Calls a `ci/v1/rel/` route as whoever the page is signed in as, and hands back the response.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "every staff route the tests call"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "/wp-json/ci/v1/rel/…",
+     "note": "with the page's REST nonce as `X-WP-Nonce`"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/48-saved-jobs.spec.js#report"
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#report": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "report",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-report",
+   "pageHash": "0000000000",
+   "summary": "Reads the saved jobs report, expecting a 200 that isn't cached.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the tests of the counts, the feed's states and Add as prospect"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/48-saved-jobs.spec.js#rel"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/rel/saved"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#row": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "row",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-row",
+   "pageHash": "0000000000",
+   "summary": "One Organization's line in the report, found by its ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the test of the report's counts"
     }
    ]
   },

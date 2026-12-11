@@ -74,7 +74,8 @@
    "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list",
-   "careers-industry-core/inc/relationships/tasks.php#cic_task_list"
+   "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
+   "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
   ],
   "reads": [
    { "kind": "post-meta", "name": "cic_contact_org", "note": "to find its Contacts" },
@@ -377,6 +378,54 @@
   "sends": [
    { "kind": "response", "name": "200 { kind, filename, rows, csv }" },
    { "kind": "response", "name": "400 cic_invalid \"Not exported. Check the fields marked below.\"", "note": "a missing or unknown kind, with `fields.kind`" }
+  ]
+ },
+ "cic_rel_rest_saved": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/saved" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/saved.php#cic_sj_report",
+   "cic_rel_private"
+  ],
+  "reads": [
+   { "kind": "user-meta", "name": "cic_saved", "note": "every student account's, through cic_sj_report" }
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { orgs, none, total, feed, employers }", "note": "built on each request, never cached" }
+  ]
+ },
+ "cic_rel_rest_saved_export": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/saved/export" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/saved.php#cic_sj_csv",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { filename, rows, csv }" },
+   { "kind": "log", "name": "saved_export", "note": "from cic_sj_csv, as the signed-in staff member" }
+  ]
+ },
+ "cic_rel_rest_saved_prospect": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/saved/prospect" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
+   "cic_rel_private"
+  ],
+  "reads": [
+   { "kind": "request", "name": "name", "note": "only a key: the employer is looked up in the server's own list" }
+  ],
+  "writes": [
+   { "kind": "post", "name": "ci_org", "note": "a new employer Organization, made a Prospect, through cic_sj_add_prospect" }
+  ],
+  "sends": [
+   { "kind": "response", "name": "201 { id, name, message }", "note": "message \"Added {name} as a Prospect.\"" },
+   { "kind": "response", "name": "400 cic_invalid with fields.name", "note": "\"That employer is already an Organization.\" or \"That employer isn’t in the job feed any more.\"" },
+   { "kind": "log", "name": "org_created", "note": "and org_relationship, from the writers" }
   ]
  },
  "cic_rel_args": {

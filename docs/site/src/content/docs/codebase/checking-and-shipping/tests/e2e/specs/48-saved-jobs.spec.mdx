@@ -1,0 +1,206 @@
+---
+title: 48-saved-jobs.spec.js
+description: The end-to-end tests of the saved jobs report's routes. Signed out each is 401, and 403 for a student (who can still save jobs) and for an Administrator without Manage relationships; with it, GET rel/saved counts a seeded site's saves exactly under the Organization each posting matches, a partner job on its own Organization and a posting no longer in the feed not live, and leaves out alumni's and faculty's saves; an Organization's panel has the same numbers; the feed's stale and failed states; the CSV export is one row per saved posting per student, formula-safe, and logged; and Add as prospect makes a Prospect with its website, refuses one already added or gone, and changes nothing public.
+source: tests/e2e/specs/48-saved-jobs.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of the saved jobs report: which students saved which postings on the job board, grouped by the [Organization](/domain-words/#organization) each posting belongs to, and the employers in the job feed that aren't Organizations yet, which staff can add as Prospects. It has five tests, all of the staff <Term k="route">routes</Term>: who may use them, the report's counts, the job feed's states, the CSV export, and Add as prospect. It calls the routes as a signed-in Administrator given Manage relationships. The file is serial, with a clean-up before and after.
+
+## Where it fits
+
+- The rules are in [`relationships/saved.php`](/codebase/careers-industry-core/inc/relationships/saved/), and the routes in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): [`cic_rel_rest_saved`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved), [`cic_rel_rest_saved_export`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_export), [`cic_rel_rest_saved_prospect`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_prospect) and the Organization panel's `saved` ([`cic_rel_org_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel)).
+- It uses the test site's helper routes `sj-reset`, `sj-seed` and `sj-feed`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#saved-jobs)), spec 44's `imp-log`, which reads the activity log's lines for one action, and spec 45's `task-reset`, which takes Manage relationships from everyone.
+- `student` is a student account that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. A saved job is stored on the student's account as a key: the posting's link, title, company and location joined with `|`.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login` and `restNonce` from the helpers, and sets the file to run in order. It keeps `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Permissions), the four employer names (Kestrel, Birch, Corvid and Bluebird, each "E2E SJ …"), `MARKUP` (a title holding an `img` tag) and `FORMULA` (a title starting `=`). It defines [`key`](#fn-key).
+
+Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting from "Kestrel Labs" whose link is on `jobs.` and Kestrel's domain; `F3` and `F4`, Corvid's two postings, one on Corvid's own site and one on a job site, `FORMULA` its title; and `F5`, Bluebird's one posting on a job site. `PARTNER` is a partner job for Birch under another company name, `OLD` a Birch posting no longer in the feed, its title `MARKUP`, and `NOKEY` the old-style key `job-abc`. `STUDENTS` are three students: A (Graphic Design, next year) saves `F1`, `OLD` and `F3`; B (Industrial Design, no year) saves `F1`, `F2` and `F4`; C (no program, the year after) saves `F2`, the partner job, `job-abc`, and `F2` again. It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`report`](#fn-report), [`parseCsv`](#fn-parseCsv) and [`posting`](#fn-posting), and keeps `seed` (what `sj-seed` made) and `base` (the report before it).
+
+- **Before the tests**, `sj-reset` deletes everything named "E2E SJ …" or marked and puts the job feed back, then `task-reset` takes Manage relationships from everyone.
+- **After them**, `sj-reset` again, then `task-reset`.
+
+## The tests
+
+**The saved jobs routes are for staff with Manage relationships only, and a student still saves jobs.** Signed out, `GET rel/saved`, `GET rel/saved/export` and `POST rel/saved/prospect` each answer 401. Signed in as `student`, each answers 403; the student's own saved jobs, read from `GET /ci/v1/me` and posted back unchanged to `POST /ci/v1/me/saved`, answer 200 with the same list. Signed in as `admin`, with no permission, each answers 403 `cic_rel_forbidden`.
+
+**GET rel/saved counts each student's saves under the Organization each posting matches.**
+
+1. `sj-feed` sets the job feed to the five postings, `ok`. With the permission given ([`givePermission`](#fn-givePermission)), the report is read once as `base`, since other specs' students may have saved jobs too.
+2. `sj-seed` makes Kestrel (domain `e2e-sj-kestrel.example`), Birch (website `https://www.e2e-sj-birch.example`), the three students, an alum who saves `F1`, `job-abc` and `F5`, a faculty member who saves `F3`, `F5` and the partner job, and the partner job on Birch.
+3. Kestrel is Engaged with 3 students. Its postings are `F1` (A and B) then `F2` (B and C), both live: one matched by name, one by its link's host ending in Kestrel's domain. A student row has exactly `id`, `name`, `program`, `year` and `edit` (the account's edit link): A is "Graphic Design" and next year, B "Industrial Design" and 0. No email is anywhere in the answer.
+4. Birch has 2 students: the posting no longer in the feed (A), not live, then the partner job (C), live, though its company name isn't Birch's. C's program is empty.
+5. Kestrel comes before Birch. Against `base`, `none` has 3 more postings (Corvid's two and `job-abc`) and 3 more students, and its companies include Corvid and no empty name; `total` has 3 more students and 7 more postings. So the alum's and the faculty member's saves, and C's second save of `F2`, don't count. The feed is `{ state: 'ok', asOf: '' }`.
+6. The employers are exactly Corvid (domain `e2e-sj-corvid.example`, its `www.` dropped, 2 open postings, 2 saves) then Bluebird (no domain, its only link being a job site's, 1 open posting, 0 saves; the alum's and the faculty member's saves of it don't count).
+7. The `MARKUP` title comes back as the text it is: escaping it is the screen's job.
+8. `GET rel/org/{id}` for Kestrel and for Birch has `saved` equal to that Organization's `students` and `postings` in the report.
+
+**GET rel/saved answers the feed's state: stale from its last good copy, failed with partner jobs still counted.** `sj-feed` with `stale` and a time two hours ago: the state is `stale`, `asOf` reads like "Dec 11, 2026, 3:04 pm", and Kestrel's postings are live. With `failed`: the state is `failed` with no `asOf`, there are no employers, the partner job is still live on Birch, and Kestrel's two postings are still counted, not live. Then the feed is set back to `ok`.
+
+**GET rel/saved/export is one row per saved posting per student, formula-safe, and logged.** The answer is 200, not cached, named `saved-jobs-` and today's date in Chicago `.csv`. Its first line is `organization,posting,company,location,student,program,class_year,report_date`, and `rows` is the number of lines after it ([`parseCsv`](#fn-parseCsv)). The seeded students' rows are exactly nine, in the screen's order: Kestrel's four, Birch's two (the `MARKUP` title as text), then three with no organization (`'=HYPERLINK("x")`, a `'` first so a spreadsheet doesn't run it, Corvid's other posting, and `job-abc`). Every row after the first with no organization has none, and the file has no email. The activity log's newest `saved_export` line is "\{rows\} rows" by `admin`.
+
+**POST rel/saved/prospect adds an employer from the feed as a Prospect, and refuses one already added or gone.**
+
+1. It keeps the job feed's answer (`GET /ci/v1/jobs`) and how often "E2E SJ Corvid" is on the Employers page.
+2. It sends `e2e sj  CORVID`: only a key. The answer is 201, not cached, `{ id, name: 'E2E SJ Corvid', message: 'Added E2E SJ Corvid as a Prospect.' }`, the feed's own spelling.
+3. The new Organization's panel: an employer, a Prospect, website `https://e2e-sj-corvid.example`. In the report Corvid is no longer an employer to add (only Bluebird is), and it is an Organization with 2 students, as its panel says.
+4. A second post: 400 "That employer is already an Organization.", also under `fields.name`. A name not in the feed: 400 "That employer isn’t in the job feed any more.", also under `fields.name`.
+5. The job feed's answer is the same as before, and the Employers page has "E2E SJ Corvid" as often as before: a Prospect is on no public page.
+
+## Functions
+
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="key" hash="0000000000">
+<Summary>A posting's saved key, as the job board builds it: its link, title, company and location joined with `|`.</Summary>
+
+**When it runs.** When the file loads, for the students' saves and the others'.
+
+**What goes in / what comes out.** `p`, a posting. It hands back the key, a missing field as nothing.
+
+<Walkthrough file="tests/e2e/specs/48-saved-jobs.spec.js" name="key">
+  <Step lines="1">The four fields in order, each missing one as `''`, joined with `|`.</Step>
+</Walkthrough>
+
+**If you changed this.** The students' saves would match no posting, and every one would count as no longer in the job feed.
+
+**Related.** The plugin's [`cic_sj_key`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_key) builds the same key.
+</Function>
+
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="givePermission" hash="0000000000">
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 45 does.</Summary>
+
+**When it runs.** The test of the report's counts calls it after `admin` signs in.
+
+**What goes in / what comes out.** `page`, signed in as `admin`. It hands back nothing; it ends with "Saved." showing.
+
+<Walkthrough file="tests/e2e/specs/48-saved-jobs.spec.js" name="givePermission">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
+  <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
+  <Step lines="5">Expects the green "Saved." notice.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the permission, every `ci/v1/rel/` route answers 403.
+
+**Related.** The same function is in [`47-people-known.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-givePermission).
+</Function>
+
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="rel" hash="0000000000">
+<Summary>Calls a `ci/v1/rel/` route as whoever the page is signed in as, and hands back the response.</Summary>
+
+**When it runs.** The tests call it for every staff route.
+
+**What goes in / what comes out.** `page`, the signed-in page, `method`, `path` (after `rel/`) and `data`, the body when there is one. It hands back Playwright's response, whatever its status.
+
+<Walkthrough file="tests/e2e/specs/48-saved-jobs.spec.js" name="rel">
+  <Step lines="1-2">The name, and the options: the method, the page's REST nonce as `X-WP-Nonce`, and no failure on a 4xx so the test can read it.</Step>
+  <Step lines="3-4">Adds the body, and sends the request through the page, so its cookies go too.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The test would send no sign-in, and every answer would be 401.
+
+**Related.** The same function is in [`47-people-known.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-rel).
+</Function>
+
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="report" hash="0000000000">
+<Summary>Reads the saved jobs report, expecting a 200 that isn't cached.</Summary>
+
+**When it runs.** The tests of the counts, the feed's states and Add as prospect.
+
+**What goes in / what comes out.** `page`, signed in with Manage relationships. It hands back the report.
+
+<Walkthrough file="tests/e2e/specs/48-saved-jobs.spec.js" name="report">
+  <Step lines="1-2">The name, and `GET rel/saved` through [`rel`](#fn-rel).</Step>
+  <Step lines="3-4">Expects 200 (with the answer's text in the message when it isn't) and `Cache-Control: no-store`.</Step>
+  <Step lines="5-6">Hands back the answer's <Term k="json">JSON</Term>. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every count in the file is read through it.
+
+**Related.** [`cic_rel_rest_saved`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved) answers.
+</Function>
+
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="parseCsv" hash="0000000000">
+<Summary>Reads a CSV file's text into rows of cells: quoted cells, `""` inside them, and CRLF line endings.</Summary>
+
+**When it runs.** The export test calls it on the file's text, after the byte-order mark is taken off.
+
+**What goes in / what comes out.** `text`, the file. It hands back a list of rows, each a list of cells, the header row first.
+
+<Walkthrough file="tests/e2e/specs/48-saved-jobs.spec.js" name="parseCsv">
+  <Step lines="1-5">The name, the rows so far, the row being read, the cell being read, and whether it is inside quotes.</Step>
+  <Step lines="6-7">Each character in turn.</Step>
+  <Step lines="8-13">Inside quotes, `""` is one quote mark, a lone `"` ends the quotes, and anything else, commas and line breaks included, is part of the cell.</Step>
+  <Step lines="14-17">Outside quotes, a `"` starts them and a comma ends the cell.</Step>
+  <Step lines="18-23">A CR followed by LF ends the cell and the row.</Step>
+  <Step lines="24-25">Anything else is part of the cell. The end of the loop.</Step>
+  <Step lines="26-28">A last row with no line ending is kept, and the rows handed back. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The test compares cells, not lines, so it doesn't depend on which cells the plugin's writer chooses to quote (it quotes any with a space).
+
+**Related.** [`cic_csv_write`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_write) writes the file.
+</Function>
+
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="posting" hash="0000000000">
+<Summary>A posting as the report gives it, for comparing: title, company, location, whether it is live, and its students.</Summary>
+
+**When it runs.** The test of the report's counts, for Kestrel's and Birch's postings.
+
+**What goes in / what comes out.** The five values. It hands them back as an object, in the report's order of keys.
+
+<Walkthrough file="tests/e2e/specs/48-saved-jobs.spec.js" name="posting">
+  <Step lines="1">The five values as an object.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the comparisons in that test change.
+
+**Related.** [`cic_sj_group`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_group) builds a posting.
+</Function>
+
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="row" hash="0000000000">
+<Summary>One Organization's line in the report, found by its ID.</Summary>
+
+**When it runs.** Inside the test of the report's counts.
+
+**What goes in / what comes out.** `id`, an Organization's ID. It hands back its line in `orgs`, or nothing.
+
+<Walkthrough file="tests/e2e/specs/48-saved-jobs.spec.js" name="row">
+  <Step lines="1">The first line in `orgs` with that ID.</Step>
+</Walkthrough>
+
+**If you changed this.** Only that test's lookups change.
+
+**Related.** [`names`](#fn-names).
+</Function>
+
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="names" hash="0000000000">
+<Summary>The names of a posting's students, in the report's order.</Summary>
+
+**When it runs.** Inside the test of the report's counts.
+
+**What goes in / what comes out.** `p`, a posting. It hands back its students' names.
+
+<Walkthrough file="tests/e2e/specs/48-saved-jobs.spec.js" name="names">
+  <Step lines="1">Each student row's `name`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only that test's comparisons change.
+
+**Related.** [`row`](#fn-row).
+</Function>
