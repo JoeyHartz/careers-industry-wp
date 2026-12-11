@@ -49674,7 +49674,8 @@
     "careers-industry-core/inc/relationships/saved.php#cic_sj_employers",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_group",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_look",
-    "careers-industry-core/inc/relationships/saved.php#cic_sj_match"
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_match",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_postings"
    ]
   },
   "careers-industry-core/inc/relationships/csv.php#cic_imp_offset_cell": {
@@ -54904,7 +54905,7 @@
    "file": "careers-industry-core/inc/relationships/saved.php",
    "name": "cic_sj_add_prospect",
    "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_add_prospect",
-   "pageHash": "997930eb2e",
+   "pageHash": "d121754313",
    "summary": "Adds an employer from the job feed as an Organization that is a Prospect, with its website when the feed gives one.",
    "hasFacts": true,
    "triggers": [
@@ -55234,8 +55235,8 @@
    "file": "careers-industry-core/inc/relationships/saved.php",
    "name": "cic_sj_match",
    "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_match",
-   "pageHash": "f0f2c16f0b",
-   "summary": "Finds the Organization a posting belongs to: a partner job's own, else the one with the company's name, else the one whose website or email domain is the apply link's host.",
+   "pageHash": "14fc6f4279",
+   "summary": "Finds the Organization a posting belongs to: a partner job's own, else the one with the company's name (as written, then cleaned), else the one whose website or email domain is the apply link's host.",
    "hasFacts": true,
    "triggers": [
     {
@@ -55282,11 +55283,12 @@
    "file": "careers-industry-core/inc/relationships/saved.php",
    "name": "cic_sj_postings",
    "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_postings",
-   "pageHash": "b0913c60ab",
+   "pageHash": "978c46763d",
    "summary": "Reads today's postings, the approved partner jobs and the job feed, and says whether the feed could be read.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/saved.php#cic_sj_key",
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
     "careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public",
     "careers-industry-core/inc/jobs.php#cic_jobs_fetch"
    ],
@@ -122477,17 +122479,17 @@
   {
    "id": "saved-jobs-add-cleaned-name-key",
    "unit": "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
-   "hash": "997930eb2e",
+   "hash": "d121754313",
    "kind": "bug",
-   "status": "open",
+   "status": "fixed",
    "summary": "An employer whose feed name has a tag or a `%xx` sequence (\"Wren <Labs> %41 Co\") can now be added, but `cic_org_create` stores the cleaned name (\"Wren Co\"), whose name key differs from the feed name's, so the employer stays under Not yet Organizations after a reload and a second Add as prospect makes a second Prospect.",
-   "detail": "`cic_sj_add_prospect` keys the name as sent, as the list keys the feed's raw names (final review finding 3). `cic_org_create` runs `sanitize_text_field` on the title, which strips tags and `%xx` octets. The already-an-Organization check and `cic_sj_look` key the stored, cleaned title, so neither sees the new Organization as the feed's employer. Seen on the test site in spec 48's Wren test: after the Add, `GET rel/saved` still lists the employer. Keying both sides with the cleaned name, or refusing when the cleaned name's key is an Organization's, would close it.\n\nEvidence: careers-industry-core/inc/relationships/saved.php, `cic_sj_add_prospect`; careers-industry-core/inc/accounts/orgs.php, `cic_org_create` (`'post_title' => sanitize_text_field( $name )`).",
+   "detail": "`cic_sj_add_prospect` keys the name as sent, as the list keys the feed's raw names (final review finding 3). `cic_org_create` runs `sanitize_text_field` on the title, which strips tags and `%xx` octets. The already-an-Organization check and `cic_sj_look` key the stored, cleaned title, so neither sees the new Organization as the feed's employer. Seen on the test site in spec 48's Wren test: after the Add, `GET rel/saved` still lists the employer. Keying both sides with the cleaned name, or refusing when the cleaned name's key is an Organization's, would close it.\n\nEvidence: careers-industry-core/inc/relationships/saved.php, `cic_sj_add_prospect`; careers-industry-core/inc/accounts/orgs.php, `cic_org_create` (`'post_title' => sanitize_text_field( $name )`).\n\nFixed in the phase 9 final review fix wave, round 2 (controller's ruling): `cic_sj_postings` gives each posting `alt`, the cleaned name's key when it differs; `cic_sj_match` tries the raw key, then `alt`; `cic_sj_add_prospect` finds the employer by either key and refuses when an Organization's decoded title key is either. Spec 48 checks that Wren is not listed again, its save counts on \"E2E SJ Wren Co\", and a second Add answers \"That employer is already an Organization.\"",
    "found": "relationships phase 9, final review fix wave"
   },
   {
    "id": "saved-jobs-stale-state-rare",
    "unit": "careers-industry-core/inc/relationships/saved.php#cic_sj_postings",
-   "hash": "b0913c60ab",
+   "hash": "978c46763d",
    "kind": "question",
    "status": "fixed",
    "summary": "The saved jobs report calls the job feed `stale` only while the transient `cic_jobs_fail` is set, but `cic_jobs_fetch` sets it only when it has no last good copy to answer with, so a copy served after a failure reads as `ok` and the \"From the job feed as of …\" line almost never shows.",

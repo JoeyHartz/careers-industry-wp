@@ -124,23 +124,23 @@ The readers turn each posting into the same fields:
 **Related.** Reads `CIC_SJ_JOB_SITES`. Called by [`cic_sj_match`](#fn-cic_sj_match) and [`cic_sj_employers`](#fn-cic_sj_employers).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_match" hash="f0f2c16f0b">
-<Summary>Finds the Organization a posting belongs to: a partner job's own, else the one with the company's name, else the one whose website or email domain is the apply link's host.</Summary>
+<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_match" hash="14fc6f4279">
+<Summary>Finds the Organization a posting belongs to: a partner job's own, else the one with the company's name (as written, then cleaned), else the one whose website or email domain is the apply link's host.</Summary>
 
 **When it runs.** [`cic_sj_group`](#fn-cic_sj_group) asks it about each saved posting, and [`cic_sj_employers`](#fn-cic_sj_employers) about each posting in the feed.
 
-**What goes in / what comes out.** `$posting` (its `org`, `company` and `link`) and `$look`, from [`cic_sj_look`](#fn-cic_sj_look). It hands back the Organization's ID, or 0. It is a pure function.
+**What goes in / what comes out.** `$posting` (its `org`, `company`, `alt` when it has one, and `link`) and `$look`, from [`cic_sj_look`](#fn-cic_sj_look). It hands back the Organization's ID, or 0. It is a pure function.
 
 <Walkthrough file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_match">
   <Step lines="1-5">The name. A partner job's Organization counts when it is in `$look`, which holds only published Organizations; one in the Trash or a draft is passed over.</Step>
   <Step lines="6-9">A small helper: a list of IDs, each once, gives its one ID, and anything but exactly one gives 0.</Step>
-  <Step lines="10-16">The company's name key. When exactly one Organization has it, that is the match: "Acme  Labs" finds the Organization named Acme Labs. When two have it, this step finds nothing and the next is tried.</Step>
-  <Step lines="17-20">The link's host. No host, or a job site's or shared host's, ends the search with 0.</Step>
-  <Step lines="21-29">The host, then each shorter domain it ends with, down to two parts: `jobs.acme.com`, then `acme.com`. The first that any Organization has decides: its one Organization, or 0 when two have it. None of them: 0.</Step>
-  <Step lines="30">The end.</Step>
+  <Step lines="10-17">The company's name key, then the posting's `alt`: the key of the company's name once cleaned, which [`cic_sj_postings`](#fn-cic_sj_postings) sets when cleaning changes it. When exactly one Organization has a key, that is the match: "Acme  Labs" finds the Organization named Acme Labs, and "Wren &lt;Labs&gt; %41 Co" finds "Wren Co", the cleaned name Add as prospect stores for it. When two have a key, it finds nothing and the next is tried. A posting read back from a key no longer in the feed has no `alt`.</Step>
+  <Step lines="18-21">The link's host. No host, or a job site's or shared host's, ends the search with 0.</Step>
+  <Step lines="22-30">The host, then each shorter domain it ends with, down to two parts: `jobs.acme.com`, then `acme.com`. The first that any Organization has decides: its one Organization, or 0 when two have it. None of them: 0.</Step>
+  <Step lines="31">The end.</Step>
 </Walkthrough>
 
-**If you changed this.** Students' saves would show under other Organizations on the report, and the list of employers that aren't Organizations yet would change with it. The saved jobs checks in `dev/checks.php` check each step with a small `$look`, the job site link, and two Organizations sharing a name key or a host.
+**If you changed this.** Students' saves would show under other Organizations on the report, and the list of employers that aren't Organizations yet would change with it. The saved jobs checks in `dev/checks.php` check each step with a small `$look`, the job site link, two Organizations sharing a name key or a host, and `alt`: tried after the raw key, and only when exactly one Organization has it.
 
 **Related.** Calls [`cic_imp_name_key`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_name_key), [`cic_sj_host`](#fn-cic_sj_host) and [`cic_sj_job_site`](#fn-cic_sj_job_site). Called by [`cic_sj_group`](#fn-cic_sj_group) and [`cic_sj_employers`](#fn-cic_sj_employers).
 </Function>
@@ -182,19 +182,19 @@ The readers turn each posting into the same fields:
   <Step lines="1-6">The name. Only live postings from the feed count: one no longer there, or a partner job (which has its own Organization), is skipped.</Step>
   <Step lines="7-11">The company's name key; a posting with no company is skipped.</Step>
   <Step lines="12-19">The first posting of a name key starts its group, named in that posting's spelling.</Step>
-  <Step lines="20-22">Any posting in the group that matches an Organization marks the whole group as matched.</Step>
+  <Step lines="20-22">Any posting in the group that matches an Organization, by [`cic_sj_match`](#fn-cic_sj_match) (which tries the raw name key, then the posting's `alt`, its cleaned name's key), marks the whole group as matched. So an employer added from a name with a tag or a `%41`, stored under its cleaned name, leaves the list.</Step>
   <Step lines="23-26">The first link host that isn't a job site is the group's domain.</Step>
   <Step lines="27-28">The posting's key is added to the group, each key once.</Step>
   <Step lines="29-46">Each group no Organization matched becomes a row, with its postings counted and the different students who saved any of them.</Step>
   <Step lines="47-49">The rows ordered and handed back.</Step>
 </Walkthrough>
 
-**If you changed this.** The Not yet Organizations list would change, and Add as prospect looks its employer up here. The saved jobs checks in `dev/checks.php` check that two Kestrel Mobility postings (one on `kestrel.com`, one on Greenhouse) give one row with the domain `kestrel.com`, and that matched employers, an empty company, postings no longer live and partner jobs are left out.
+**If you changed this.** The Not yet Organizations list would change, and Add as prospect looks its employer up here. The saved jobs checks in `dev/checks.php` check that two Kestrel Mobility postings (one on `kestrel.com`, one on Greenhouse) give one row with the domain `kestrel.com`, and that matched employers, an empty company, postings no longer live and partner jobs are left out, and an employer whose `alt` is an Organization's name key too.
 
 **Related.** Calls [`cic_imp_name_key`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_name_key), [`cic_sj_match`](#fn-cic_sj_match), [`cic_sj_host`](#fn-cic_sj_host) and [`cic_sj_job_site`](#fn-cic_sj_job_site). Called by [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_add_prospect`](#fn-cic_sj_add_prospect).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_postings" hash="b0913c60ab">
+<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_postings" hash="978c46763d">
 <Summary>Reads today's postings, the approved partner jobs and the job feed, and says whether the feed could be read.</Summary>
 
 **When it runs.** [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_add_prospect`](#fn-cic_sj_add_prospect) call it.
@@ -202,14 +202,14 @@ The readers turn each posting into the same fields:
 **What goes in / what comes out.** Nothing goes in. It hands back `postings`, each posting by its key, and `feed`: `state`, which is `ok`, `stale` or `failed`, and `asOf`, the time of the copy for `stale` (such as `Dec 11, 2026, 8:05 am`), else `''`.
 
 <Walkthrough file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_postings">
-  <Step lines="1-18">The name, and a small helper that adds one posting by its key from [`cic_sj_key`](#fn-cic_sj_key), with its Organization, live, and whether it is a partner job. A key already added is kept as it is.</Step>
-  <Step lines="19-23">The approved partner jobs first, from [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public). Each one's ID is `sub-` and its job submission's ID, collected first.</Step>
-  <Step lines="24-26">Every one of those submissions' post meta is read in one query with `update_meta_cache()`. The partner jobs usually come from a cached copy, so their meta isn't loaded yet, and reading `cic_org` one job at a time would cost a query per partner job on every report and every panel answer.</Step>
-  <Step lines="27-29">Each partner job added, its submission's `cic_org` post meta (now from the cache) as its Organization. So a partner job and a feed posting with the same key keep the partner job.</Step>
-  <Step lines="30-34">The job feed, from [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch), which answers with its last good copy when the feed fails and it has one. An error means the feed couldn't be read at all: `failed`, and the partner jobs still count.</Step>
-  <Step lines="35-40">Otherwise each posting in the feed is added.</Step>
-  <Step lines="41-46">When the <Term k="option">option</Term> `cic_jobs_last_error` is set, a fetch has failed since the last good one (`jobs.php` deletes it on every good fetch), so these postings are the last good copy: the state is `stale`, as of the time saved in the `cic_jobs_stale` option, written in the site's <Term k="time-zone">time zone</Term>.</Step>
-  <Step lines="47-55">The postings and the feed's state handed back.</Step>
+  <Step lines="1-21">The name, and a small helper that adds one posting by its key from [`cic_sj_key`](#fn-cic_sj_key), with its Organization, live, and whether it is a partner job. A key already added is kept as it is. It also gives the posting `alt`: the company's name key after `sanitize_text_field()`, the cleaning [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create) gives the name it stores, when that differs from the raw name's key (a tag or a `%41` in the name), else `''`. [`cic_sj_match`](#fn-cic_sj_match) tries it after the raw key, so an employer added from a name like that still matches its Organization.</Step>
+  <Step lines="22-26">The approved partner jobs first, from [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public). Each one's ID is `sub-` and its job submission's ID, collected first.</Step>
+  <Step lines="27-29">Every one of those submissions' post meta is read in one query with `update_meta_cache()`. The partner jobs usually come from a cached copy, so their meta isn't loaded yet, and reading `cic_org` one job at a time would cost a query per partner job on every report and every panel answer.</Step>
+  <Step lines="30-32">Each partner job added, its submission's `cic_org` post meta (now from the cache) as its Organization. So a partner job and a feed posting with the same key keep the partner job.</Step>
+  <Step lines="33-37">The job feed, from [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch), which answers with its last good copy when the feed fails and it has one. An error means the feed couldn't be read at all: `failed`, and the partner jobs still count.</Step>
+  <Step lines="38-43">Otherwise each posting in the feed is added.</Step>
+  <Step lines="44-49">When the <Term k="option">option</Term> `cic_jobs_last_error` is set, a fetch has failed since the last good one (`jobs.php` deletes it on every good fetch), so these postings are the last good copy: the state is `stale`, as of the time saved in the `cic_jobs_stale` option, written in the site's <Term k="time-zone">time zone</Term>.</Step>
+  <Step lines="50-58">The postings and the feed's state handed back.</Step>
 </Walkthrough>
 
 **If you changed this.** The report would count other postings as live, or show another state for the feed. It reads the feed through the same functions as the job board, so it reads the board's own cached copy. `dev/checks.php` checks that the `cic_org` meta is primed with `update_meta_cache()` before the loop that reads it, and read in one place only.
@@ -385,7 +385,7 @@ The readers turn each posting into the same fields:
 **Related.** Calls [`cic_sj_data`](#fn-cic_sj_data), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) and [`cic_csv_write`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_write).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_add_prospect" hash="997930eb2e">
+<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_add_prospect" hash="d121754313">
 <Summary>Adds an employer from the job feed as an Organization that is a Prospect, with its website when the feed gives one.</Summary>
 
 **When it runs.** [`cic_rel_rest_saved_prospect`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_prospect) answers `POST rel/saved/prospect` with it, passing the signed-in staff member.
@@ -393,17 +393,17 @@ The readers turn each posting into the same fields:
 **What goes in / what comes out.** `$name`, the employer's name as the screen sent it, and `$by`, the staff member. The name is only used to look the employer up. It hands back the new Organization's `id` and `name`, in the feed's spelling. Otherwise it hands back a refusal: a WordPress error with the <Term k="status-code">status code</Term> 400 and the words under `name`, from [`cic_bad`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_bad). Or it hands back the error of the writer that failed.
 
 <Walkthrough file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_add_prospect">
-  <Step lines="1-3">The name. The name turned into a name key as it was sent, not cleaned first: the list it is compared with keys the feed's raw names, so cleaning it (which strips a tag such as `<Labs>` and a `%41`) would miss an employer on screen. It is only a key; the stored name is the feed's, cleaned by [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create). And a small helper that makes a refusal.</Step>
-  <Step lines="4-12">Every Organization in any status but the Trash, as whole posts without their post meta, so their titles come in one query.</Step>
-  <Step lines="13-17">One with the same name key, its title decoded as in [`cic_sj_look`](#fn-cic_sj_look) (WordPress may store `&` as `&amp;`): "That employer is already an Organization." This comes first, so a second press after the first worked gets this answer.</Step>
-  <Step lines="18-25">The server's own list of employers that aren't Organizations yet, from [`cic_sj_employers`](#fn-cic_sj_employers), and the one with that name key.</Step>
-  <Step lines="26-28">None: "That employer isn’t in the job feed any more."</Step>
-  <Step lines="29-32">A new employer Organization with the employer's own name, through [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create). It logs `org_created`, and its own hook makes it Engaged. An error is handed back.</Step>
-  <Step lines="33-40">It is made a Prospect, with `https://` and the domain as its website when there is a domain, through [`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save), which logs `org_relationship`. An error is handed back, and the Organization stays: nothing here deletes it.</Step>
-  <Step lines="41-45">The new Organization's ID and name handed back.</Step>
+  <Step lines="1-4">The name. Two name keys: the name as it was sent, not cleaned first, since the list it is compared with keys the feed's raw names; and `$alt`, the key of the name once cleaned with `sanitize_text_field()` (which strips a tag such as `<Labs>` and a `%41`), the name [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create) stores. And a small helper that makes a refusal.</Step>
+  <Step lines="5-13">Every Organization in any status but the Trash, as whole posts without their post meta, so their titles come in one query.</Step>
+  <Step lines="14-19">One whose title's name key, the title decoded as in [`cic_sj_look`](#fn-cic_sj_look) (WordPress may store `&` as `&amp;`), is either key: "That employer is already an Organization." This comes first, so a second press after the first worked gets this answer, even when the stored name is the cleaned one ("Wren Co" for "Wren &lt;Labs&gt; %41 Co").</Step>
+  <Step lines="20-27">The server's own list of employers that aren't Organizations yet, from [`cic_sj_employers`](#fn-cic_sj_employers), and the one whose name has the raw key, or whose cleaned name has `$alt`.</Step>
+  <Step lines="28-30">None: "That employer isn’t in the job feed any more."</Step>
+  <Step lines="31-34">A new employer Organization with the employer's own name, through [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create), which cleans it. It logs `org_created`, and its own hook makes it Engaged. An error is handed back.</Step>
+  <Step lines="35-42">It is made a Prospect, with `https://` and the domain as its website when there is a domain, through [`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save), which logs `org_relationship`. An error is handed back, and the Organization stays: nothing here deletes it.</Step>
+  <Step lines="43-47">The new Organization's ID and name handed back.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff could make a second Organization for an employer, or one that isn't in the feed. Because the new Organization is a Prospect, no public page shows it. `$by` is not used: the two writers log the signed-in staff member. The saved jobs checks in `dev/checks.php` check the order of the two refusals, the employer type and the Prospect, and that the name is keyed as sent, with no `sanitize_text_field()`; spec 48 adds an employer named "E2E SJ Wren &lt;Labs&gt; %41 Co". Because `cic_org_create` cleans the stored name, such an Organization's title ("E2E SJ Wren Co") no longer shares the feed name's key, so the employer stays under Not yet Organizations after a reload.
+**If you changed this.** Staff could make a second Organization for an employer, or one that isn't in the feed. Because the new Organization is a Prospect, no public page shows it. `$by` is not used: the two writers log the signed-in staff member. The saved jobs checks in `dev/checks.php` check the order of the two refusals, the employer type and the Prospect, that the name is keyed as sent and by `$alt`, and that either key refuses; spec 48 adds an employer named "E2E SJ Wren &lt;Labs&gt; %41 Co", stored as "E2E SJ Wren Co", which then isn't listed again, has its student's save, and refuses a second Add.
 
 **Related.** Calls [`cic_imp_name_key`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_name_key), [`cic_bad`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_bad), [`cic_sj_postings`](#fn-cic_sj_postings), [`cic_sj_employers`](#fn-cic_sj_employers), [`cic_sj_look`](#fn-cic_sj_look), [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create) and [`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save).
 </Function>

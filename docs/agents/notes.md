@@ -898,14 +898,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/relationships/plan-follow.php, `cic_plan_moved` (returns at once for an empty `$to_day`; with an empty `$from_day` it sets a due date only where `cic_task_due` is empty).
 
-### careers-industry-core/inc/relationships/saved.php
-
-- `cic_sj_add_prospect`, **bug, open** (`saved-jobs-add-cleaned-name-key`, found relationships phase 9, final review fix wave): An employer whose feed name has a tag or a `%xx` sequence ("Wren <Labs> %41 Co") can now be added, but `cic_org_create` stores the cleaned name ("Wren Co"), whose name key differs from the feed name's, so the employer stays under Not yet Organizations after a reload and a second Add as prospect makes a second Prospect.
-
-  `cic_sj_add_prospect` keys the name as sent, as the list keys the feed's raw names (final review finding 3). `cic_org_create` runs `sanitize_text_field` on the title, which strips tags and `%xx` octets. The already-an-Organization check and `cic_sj_look` key the stored, cleaned title, so neither sees the new Organization as the feed's employer. Seen on the test site in spec 48's Wren test: after the Add, `GET rel/saved` still lists the employer. Keying both sides with the cleaned name, or refusing when the cleaned name's key is an Organization's, would close it.
-
-  Evidence: careers-industry-core/inc/relationships/saved.php, `cic_sj_add_prospect`; careers-industry-core/inc/accounts/orgs.php, `cic_org_create` (`'post_title' => sanitize_text_field( $name )`).
-
 ### careers-industry-core/inc/reviews/admin.php
 
 - `cic_rev_admin_reviewers`, **performance, open** (`rev-admin-reviewers-reads-twice`, found batch 1 (Reviews)): It reads the Reviewers a second time only to see whether there are none.
@@ -2548,6 +2540,13 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/relationships/saved.php
 
+- `cic_sj_add_prospect`, **bug, fixed** (`saved-jobs-add-cleaned-name-key`, found relationships phase 9, final review fix wave): An employer whose feed name has a tag or a `%xx` sequence ("Wren <Labs> %41 Co") can now be added, but `cic_org_create` stores the cleaned name ("Wren Co"), whose name key differs from the feed name's, so the employer stays under Not yet Organizations after a reload and a second Add as prospect makes a second Prospect.
+
+  `cic_sj_add_prospect` keys the name as sent, as the list keys the feed's raw names (final review finding 3). `cic_org_create` runs `sanitize_text_field` on the title, which strips tags and `%xx` octets. The already-an-Organization check and `cic_sj_look` key the stored, cleaned title, so neither sees the new Organization as the feed's employer. Seen on the test site in spec 48's Wren test: after the Add, `GET rel/saved` still lists the employer. Keying both sides with the cleaned name, or refusing when the cleaned name's key is an Organization's, would close it.
+
+  Evidence: careers-industry-core/inc/relationships/saved.php, `cic_sj_add_prospect`; careers-industry-core/inc/accounts/orgs.php, `cic_org_create` (`'post_title' => sanitize_text_field( $name )`).
+
+  Fixed in the phase 9 final review fix wave, round 2 (controller's ruling): `cic_sj_postings` gives each posting `alt`, the cleaned name's key when it differs; `cic_sj_match` tries the raw key, then `alt`; `cic_sj_add_prospect` finds the employer by either key and refuses when an Organization's decoded title key is either. Spec 48 checks that Wren is not listed again, its save counts on "E2E SJ Wren Co", and a second Add answers "That employer is already an Organization."
 - `cic_sj_postings`, **question, fixed** (`saved-jobs-stale-state-rare`, found relationships phase 9, task 1): The saved jobs report calls the job feed `stale` only while the transient `cic_jobs_fail` is set, but `cic_jobs_fetch` sets it only when it has no last good copy to answer with, so a copy served after a failure reads as `ok` and the "From the job feed as of …" line almost never shows.
 
   The phase 9 plan's rule is "a copy older than its Refresh every time while `cic_jobs_fail` is set is `stale`", and the code follows it. In `cic_jobs_fetch`, a failed fetch with a last good copy keeps the copy for 5 minutes and answers with it without setting `cic_jobs_fail`; the transient is set only on the path that answers with a `WP_Error` (state `failed`) and deletes the feed's cached copy. So in production the state is `ok` or `failed`. Reading `cic_jobs_last_error` (set on every failure, deleted on success) together with the copy's age would make `stale` reachable.

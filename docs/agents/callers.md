@@ -6806,6 +6806,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_group`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_look`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_match`
+- `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 
 ## `careers-industry-core/inc/relationships/csv.php#cic_imp_offset_cell`
 

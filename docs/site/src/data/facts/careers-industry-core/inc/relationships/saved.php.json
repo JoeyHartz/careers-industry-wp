@@ -102,6 +102,7 @@
  "cic_sj_postings": {
   "calls": [
    "cic_sj_key",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
    "careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public",
    "careers-industry-core/inc/jobs.php#cic_jobs_fetch"
   ],

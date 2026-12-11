@@ -180,6 +180,7 @@ Makes a name comparable: lowercase, one space between words, trimmed.
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_group`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_look`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_match`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 
 ## `cic_imp_merge`
 

@@ -138,11 +138,13 @@ function cic_sj_job_site( string $host ): bool {
 
 /**
  * PURE. The Organization a posting belongs to, 0 when none. Its own org (a partner job's) when that is in $look['ids'];
- * else the one Organization whose name key is the company's; else, when the link's host is not a job site, the one
+ * else the one Organization whose name key is the company's, then the one whose name key is the posting's alt (the
+ * company's cleaned name key, set by cic_sj_postings() when cleaning changes it, as cic_org_create() stores a cleaned
+ * name); else, when the link's host is not a job site, the one
  * Organization with that host, or with the nearest parent domain of it that any Organization has (jobs.acme.com, then
  * acme.com, down to two labels). Two or more candidates at a step count as none at that step (ruling 4).
  *
- * @param array $posting org, company, link.
+ * @param array $posting org, company, alt (optional), link.
  * @param array $look    cic_sj_look(): ids (id => true), name (name key => IDs), host (host => IDs).
  */
 function cic_sj_match( array $posting, array $look ): int {
@@ -150,15 +152,16 @@ function cic_sj_match( array $posting, array $look ): int {
 	if ( $org > 0 && isset( $look['ids'][ $org ] ) ) {
 		return $org;
 	}
-	$one  = function ( $ids ): int {
+	$one = function ( $ids ): int {
 		$ids = array_values( array_unique( array_map( 'intval', (array) $ids ) ) );
 		return 1 === count( $ids ) ? $ids[0] : 0;
 	};
-	$name = cic_imp_name_key( (string) ( $posting['company'] ?? '' ) );
-	if ( '' !== $name && isset( $look['name'][ $name ] ) ) {
-		$id = $one( $look['name'][ $name ] );
-		if ( $id ) {
-			return $id;
+	foreach ( [ cic_imp_name_key( (string) ( $posting['company'] ?? '' ) ), (string) ( $posting['alt'] ?? '' ) ] as $name ) {
+		if ( '' !== $name && isset( $look['name'][ $name ] ) ) {
+			$id = $one( $look['name'][ $name ] );
+			if ( $id ) {
+				return $id;
+			}
 		}
 	}
 	$host = cic_sj_host( (string) ( $posting['link'] ?? '' ) );
@@ -277,7 +280,7 @@ function cic_sj_group( array $postings, array $saves, array $look ): array {
 /**
  * PURE. The employers in today's job feed that aren't Organizations yet. Live feed postings (not partner jobs, and not
  * ones with an empty company) are grouped by the company's name key; a group is listed when none of its postings
- * matches an Organization.
+ * matches an Organization (cic_sj_match(), by the raw name key, then the posting's alt).
  *
  * @return array [ { name (the first spelling seen), domain (a non-job-site host of one of its links, '' when none),
  *               open (its postings), saves (distinct students who saved any of them) } ], by saves, then open (both
@@ -338,7 +341,8 @@ function cic_sj_employers( array $postings, array $saves, array $look ): array {
 /**
  * Today's postings, keyed by saved key: approved partner jobs (cic_jobsub_public(), the Organization from the job
  * submission's cic_org meta, primed for every partner job in one update_meta_cache(), partner true) and the job feed (cic_jobs_fetch(), including its last good copy), each
- * live. A key both have keeps the partner job. The feed's state: failed when cic_jobs_fetch() is a WP_Error (partner
+ * live, each with alt: the company's name key after sanitize_text_field() (as cic_org_create() stores a name) when that
+ * differs from its raw name key, else ''. A key both have keeps the partner job. The feed's state: failed when cic_jobs_fetch() is a WP_Error (partner
  * jobs still count); stale when it answers with postings while the option cic_jobs_last_error is set (a fetch failed
  * since the last good one, so this is the last good copy), as of the cic_jobs_stale option's time; else ok.
  *
@@ -351,10 +355,13 @@ function cic_sj_postings(): array {
 		if ( isset( $out[ $key ] ) ) {
 			return;
 		}
+		$co          = (string) ( $j['company'] ?? '' );
+		$alt         = cic_imp_name_key( sanitize_text_field( $co ) );
 		$out[ $key ] = [
 			'key'      => $key,
 			'title'    => (string) ( $j['title'] ?? '' ),
-			'company'  => (string) ( $j['company'] ?? '' ),
+			'company'  => $co,
+			'alt'      => cic_imp_name_key( $co ) === $alt ? '' : $alt,
 			'location' => (string) ( $j['location'] ?? '' ),
 			'link'     => (string) ( $j['link'] ?? '' ),
 			'org'      => $org,
@@ -635,9 +642,10 @@ function cic_sj_csv( int $by ): array {
 
 /**
  * Add an employer from the job feed as a Prospect. $name is only a key: it is keyed as sent, not sanitized, as the list
- * keys the feed's raw names (so a name with < or %xx still matches), the employer is looked up by that name key in the
- * server's own list (cic_sj_employers()), and its own name and domain are used (cic_org_create() sanitizes the name). Refused (400, under fields.name) when
- * an Organization (any Relationship, any status but the Trash) already has that name key, or when the employer is no
+ * keys the feed's raw names (so a name with < or %xx still matches), and also by its alt, the key of the name
+ * cic_org_create() stores (sanitized). The employer is looked up in the server's own list (cic_sj_employers()) by
+ * either key, and its own name and domain are used. Refused (400, under fields.name) when
+ * an Organization (any Relationship, any status but the Trash) already has either name key, or when the employer is no
  * longer in the list. Otherwise an employer Organization is made (cic_org_create(), which logs org_created and starts
  * it Engaged) and made a Prospect with its website (cic_rel_org_save(), which logs org_relationship). A failure after
  * it is made returns that WP_Error and leaves the Organization: nothing deletes on its own. $by is the staff member;
@@ -647,6 +655,7 @@ function cic_sj_csv( int $by ): array {
  */
 function cic_sj_add_prospect( string $name, int $by ) {
 	$key      = cic_imp_name_key( $name );
+	$alt      = cic_imp_name_key( sanitize_text_field( $name ) ); // the key of the name cic_org_create() stores
 	$refuse   = fn( string $msg ) => cic_bad( $msg, [ 'name' => $msg ] );
 	$existing = get_posts(
 		[
@@ -658,14 +667,15 @@ function cic_sj_add_prospect( string $name, int $by ) {
 		]
 	); // full posts, so the titles come in one query
 	foreach ( $existing as $post ) {
-		if ( '' !== $key && cic_imp_name_key( wp_specialchars_decode( (string) $post->post_title, ENT_QUOTES ) ) === $key ) {
+		$title = cic_imp_name_key( wp_specialchars_decode( (string) $post->post_title, ENT_QUOTES ) );
+		if ( '' !== $title && ( $title === $key || $title === $alt ) ) {
 			return $refuse( 'That employer is already an Organization.' );
 		}
 	}
 	$postings = cic_sj_postings();
 	$emp      = null;
 	foreach ( cic_sj_employers( $postings['postings'], [], cic_sj_look() ) as $row ) {
-		if ( '' !== $key && cic_imp_name_key( $row['name'] ) === $key ) {
+		if ( '' !== $key && ( cic_imp_name_key( $row['name'] ) === $key || ( '' !== $alt && cic_imp_name_key( sanitize_text_field( $row['name'] ) ) === $alt ) ) ) {
 			$emp = $row;
 			break;
 		}

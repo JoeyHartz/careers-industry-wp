@@ -310,17 +310,31 @@ test('POST rel/saved/prospect adds an employer from the feed as a Prospect, and 
   expect((await emp.text()).split(CORVID).length).toBe(empBefore);
 });
 
-test('POST rel/saved/prospect finds an employer whose name has < or a %xx sequence: the name is only a key, not sanitized first', async ({ page, request }) => {
+test('POST rel/saved/prospect finds an employer whose name has < or a %xx sequence, and matches it to the cleaned name it stores', async ({ page, request }) => {
   await login(page, 'admin');
   const WREN = 'E2E SJ Wren <Labs> %41 Co';
   const F6 = { id: 'e2e-sj-6', title: 'E2E SJ Wren role', company: WREN, location: '', link: 'https://boards.greenhouse.io/wren/6' };
   expect((await request.post(R + 'sj-feed', { data: { postings: [...FEED, F6], state: 'ok' } })).ok()).toBeTruthy();
+  const seeded = await request.post(R + 'sj-seed', { data: { orgs: [], students: [{ name: 'E2E SJ Student W', major: '', year: 0, saved: [key(F6)] }], others: [], partner: [] } });
+  expect(seeded.ok(), await seeded.text()).toBeTruthy();
   expect((await report(page)).employers.map((e) => e.name)).toContain(WREN);
+  // the name is only a key, keyed as sent: the first Add finds it
   const out = await rel(page, 'POST', 'saved/prospect', { name: WREN });
   expect(out.status(), await out.text()).toBe(201);
   const added = await out.json();
   expect(added).toMatchObject({ name: WREN, message: `Added ${WREN} as a Prospect.` });
-  expect(await (await rel(page, 'GET', 'org/' + added.id)).json()).toMatchObject({ type: 'employer', rel: 'prospect' });
+  const panel = await (await rel(page, 'GET', 'org/' + added.id)).json();
+  expect(panel).toMatchObject({ name: 'E2E SJ Wren Co', type: 'employer', rel: 'prospect' }); // cic_org_create() stores the cleaned name
+  expect(panel.saved.students).toBe(1);
+  // after a reload the employer is not listed again, its save counts on Wren Co (by its cleaned name key), and a second Add is refused
+  const body = await report(page);
+  expect(body.employers.map((e) => e.name)).not.toContain(WREN);
+  expect(body.orgs.find((o) => o.id === added.id)).toMatchObject({ name: 'E2E SJ Wren Co', students: 1 });
+  await openSaved(page, '&seg=employers');
+  await expect(page.locator('#cic-rel-sj-list').getByText(WREN)).toHaveCount(0);
+  const again = await rel(page, 'POST', 'saved/prospect', { name: WREN });
+  expect(again.status()).toBe(400);
+  expect(await again.json()).toMatchObject({ message: 'That employer is already an Organization.' });
   expect((await request.post(R + 'sj-feed', { data: { postings: FEED, state: 'ok' } })).ok()).toBeTruthy();
 });
 
