@@ -50,7 +50,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 ## Functions
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="relSjCount" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="relSjCount" hash="d45c59102b">
 <Summary>Writes the Report's count line: "1 student saved 2 postings.", "3 students saved 7 postings.", or "No saved jobs yet."</Summary>
 
 **When it runs.** When the Report is drawn ([`draw`](#fn-draw)) and when the report loads again after an Add ([`load`](#fn-load)).
@@ -69,7 +69,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`draw`](#fn-draw) and [`load`](#fn-load).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="relSjEmpCount" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="relSjEmpCount" hash="16d6589e1d">
 <Summary>Writes Not yet Organizations' count line: "2 employers in the job feed aren’t Organizations yet.", "1 employer in the job feed isn’t an Organization yet." or "Every employer in the job feed is an Organization."</Summary>
 
 **When it runs.** When Not yet Organizations is drawn ([`draw`](#fn-draw)) and when the report loads again after an Add ([`load`](#fn-load)).
@@ -88,7 +88,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`draw`](#fn-draw) and [`load`](#fn-load).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="relSjFeedLine" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="relSjFeedLine" hash="a24720bd65">
 <Summary>Writes the line about the job feed over Not yet Organizations: "From the job feed as of \{date\}." when the feed is an old copy, a line saying it couldn't be read, or nothing when it is fine.</Summary>
 
 **When it runs.** In [`bars`](#fn-bars), each time the tab's bar is set.
@@ -107,7 +107,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`bars`](#fn-bars). The state comes from [`cic_sj_postings`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_postings).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="relSjKey" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="relSjKey" hash="700be67770">
 <Summary>An employer's key in the tab: its name lowercased, spaces at either end dropped and each run of spaces made one.</Summary>
 
 **When it runs.** Wherever the tab finds an employer's state or row: [`empRow`](#fn-empRow), [`employers`](#fn-employers), [`redrawRow`](#fn-redrawRow) and [`add`](#fn-add).
@@ -123,7 +123,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`empRow`](#fn-empRow), [`employers`](#fn-employers), [`redrawRow`](#fn-redrawRow) and [`add`](#fn-add).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="relSjStudent" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="relSjStudent" hash="60784c3e7d">
 <Summary>Builds a student's line: their name as a link to their account, then their program and class year, whichever are there ("Graphic Design, 2027").</Summary>
 
 **When it runs.** In [`relSjPostings`](#fn-relSjPostings), for each student of a posting.
@@ -141,7 +141,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`relSjPostings`](#fn-relSjPostings).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="relSjPostings" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="relSjPostings" hash="18e9c629d8">
 <Summary>Builds a list of postings: each a button, "\{title\} · \{n\} students", with " (no longer in the job feed)" when it isn't in today's feed, that opens the students who saved it, one per line.</Summary>
 
 **When it runs.** In [`orgRow`](#fn-orgRow), under "Postings and students", and in the side panel's Saved jobs fold ([`saved`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-saved~2)).
@@ -162,7 +162,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`relSjStudent`](#fn-relSjStudent). Used by [`orgRow`](#fn-orgRow) and the panel's [`saved`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-saved~2). [`toggle`](#fn-toggle) opens and closes the buttons.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="$" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="$" hash="27b60e29fd">
 <Summary>Finds the first element matching a selector, in the tab or in the element given.</Summary>
 
 **When it runs.** All through the file.
@@ -178,7 +178,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** [`$$`](#fn-$$) finds all of them.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="$$" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="$$" hash="ec40f09ca5">
 <Summary>Finds every element matching a selector, as a list.</Summary>
 
 **When it runs.** In [`bars`](#fn-bars) and after "Show … more".
@@ -194,7 +194,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** [`$`](#fn-$) finds one.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="count" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="count" hash="3e33e56457">
 <Summary>Writes a number and a word, the word plural unless the number is 1: "1 student", "2 students".</Summary>
 
 **When it runs.** In [`orgRow`](#fn-orgRow) and [`empRow`](#fn-empRow), for their counts.
@@ -210,7 +210,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`orgRow`](#fn-orgRow) and [`empRow`](#fn-empRow).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="frame" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="frame" hash="a8fc36905b">
 <Summary>Draws the tab's frame once: the two segments, Export CSV, the feed line, the count line and an empty list.</Summary>
 
 **When it runs.** In [`show`](#fn-show), the first time the tab opens.
@@ -231,7 +231,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Called by [`show`](#fn-show). [`bars`](#fn-bars) sets its buttons.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="orgRow" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="orgRow" hash="bb2da6443d">
 <Summary>Builds one Organization's row in the Report: its name, which opens its panel, "\{n\} students · \{m\} postings", and "Postings and students", which opens its postings.</Summary>
 
 **When it runs.** In [`draw`](#fn-draw), for each Organization shown.
@@ -253,7 +253,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`count`](#fn-count) and [`relSjPostings`](#fn-relSjPostings). Used by [`draw`](#fn-draw).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="noneRow" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="noneRow" hash="6a7bfb1265">
 <Summary>Builds the Report's last row, for saved postings that match no Organization: "Not an Organization yet", the companies' names, and "Add them from Not yet Organizations."</Summary>
 
 **When it runs.** In [`draw`](#fn-draw), once every Organization's row shows, when some saved postings match no Organization.
@@ -273,7 +273,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`draw`](#fn-draw).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="empRow" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="empRow" hash="4b3161733c">
 <Summary>Builds one employer's row in Not yet Organizations from the tab's state alone: its name, "\{n\} open postings · \{n\} saves" and its domain, its status line with the result of an Add, and "Add as prospect" unless the Add worked, off while its request is out.</Summary>
 
 **When it runs.** In [`draw`](#fn-draw), for each employer shown, and in [`redrawRow`](#fn-redrawRow) when an Add is answered.
@@ -296,7 +296,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`relSjKey`](#fn-relSjKey) and [`count`](#fn-count). Used by [`draw`](#fn-draw) and [`redrawRow`](#fn-redrawRow); its button calls [`add`](#fn-add).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="employers" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="employers" hash="c99ffa170e">
 <Summary>The employers Not yet Organizations draws: the report's, with each employer added as a Prospect in this visit put back where it was, since it has left the report.</Summary>
 
 **When it runs.** In [`draw`](#fn-draw), for Not yet Organizations.
@@ -314,7 +314,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`relSjKey`](#fn-relSjKey). Used by [`draw`](#fn-draw).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="rowOf" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="rowOf" hash="5c001b26b6">
 <Summary>Finds the row of the employer with a key, when it is on screen.</Summary>
 
 **When it runs.** In [`redrawRow`](#fn-redrawRow).
@@ -330,7 +330,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`$$`](#fn-$$). Used by [`redrawRow`](#fn-redrawRow).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="redrawRow" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="redrawRow" hash="e2fa9be633">
 <Summary>Draws one employer's row again from the state, when it is on screen, and with `focus` moves the focus to its status line.</Summary>
 
 **When it runs.** In [`add`](#fn-add), when the site answers.
@@ -348,7 +348,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`rowOf`](#fn-rowOf), [`relSjKey`](#fn-relSjKey) and [`empRow`](#fn-empRow). Used by [`add`](#fn-add).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="more" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="more" hash="ca082faba4">
 <Summary>Builds "Show \{n\} more" under a list that has more rows than show: 25, or however many are left.</Summary>
 
 **When it runs.** In [`draw`](#fn-draw).
@@ -365,7 +365,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`draw`](#fn-draw).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="bars" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="bars" hash="7c5daddf4f">
 <Summary>Sets the tab's bar: which segment is pressed, the employers' count on "Not yet Organizations", Export CSV (on the Report only) and the feed line (on Not yet Organizations only).</Summary>
 
 **When it runs.** In [`draw`](#fn-draw), [`show`](#fn-show), and [`load`](#fn-load) after an Add.
@@ -386,7 +386,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`relSjFeedLine`](#fn-relSjFeedLine), [`$`](#fn-$) and [`$$`](#fn-$$).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="draw" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="draw" hash="5b7b7726fc">
 <Summary>Draws the open segment from the report: its count line, its first rows, and "Show \{n\} more" when there are more.</Summary>
 
 **When it runs.** When the report loads ([`load`](#fn-load)), when staff choose a segment, and after "Show … more".
@@ -408,7 +408,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`bars`](#fn-bars), [`employers`](#fn-employers), [`empRow`](#fn-empRow), [`orgRow`](#fn-orgRow), [`noneRow`](#fn-noneRow), [`more`](#fn-more), [`relSjCount`](#fn-relSjCount) and [`relSjEmpCount`](#fn-relSjEmpCount).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="remember" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="remember" hash="c0019ac876">
 <Summary>Keeps the open segment in the page's address, `&seg=employers` for Not yet Organizations, so a reload stays there.</Summary>
 
 **When it runs.** When staff choose a segment.
@@ -425,7 +425,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) reads the address when the page opens.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="load" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="load" hash="66d8b4207d">
 <Summary>Fetches the report and draws the open segment, or, after an Add, sets only the counts and keeps the rows on screen.</Summary>
 
 **When it runs.** In [`show`](#fn-show), each time the tab opens, and in [`add`](#fn-add) after an employer is added.
@@ -446,7 +446,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`draw`](#fn-draw), [`bars`](#fn-bars), [`relSjCount`](#fn-relSjCount) and [`relSjEmpCount`](#fn-relSjEmpCount).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="show" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="show" hash="85c2a03b4f">
 <Summary>Shows the tab: draws its frame the first time, then shows "Loading…" and loads the report again.</Summary>
 
 **When it runs.** From [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) in `relationships.js`, as `cicRel.saved.show`, each time staff open the tab, and when the file loads with the tab already open.
@@ -465,7 +465,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`frame`](#fn-frame), [`bars`](#fn-bars) and [`load`](#fn-load). Called by [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="toggle" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="toggle" hash="d8b750a6e9">
 <Summary>Opens or closes what an opener controls: an Organization's postings, or a posting's students, in the tab or in the side panel.</Summary>
 
 **When it runs.** On a click on any `data-sj-toggle` button on the page.
@@ -483,7 +483,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** The buttons are made by [`orgRow`](#fn-orgRow) and [`relSjPostings`](#fn-relSjPostings).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="exportCsv" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="exportCsv" hash="0715ed7ebb">
 <Summary>Downloads the report as a CSV file, `saved-jobs-\{date\}.csv`. Export CSV is off while the request is out.</Summary>
 
 **When it runs.** When staff press Export CSV.
@@ -502,7 +502,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) and [`download`](#fn-download).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="download" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="download" hash="477a39c994">
 <Summary>Saves text as a file, through a link to it made in the browser, as the Import and export tab does.</Summary>
 
 **When it runs.** In [`exportCsv`](#fn-exportCsv).
@@ -520,7 +520,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`exportCsv`](#fn-exportCsv).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="add" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="add" hash="64d4525c53">
 <Summary>Adds an employer from the job feed as a Prospect, keeps the answer in the tab's state by the employer's key, and draws its row again from it: "Added \{name\} as a Prospect." with an Open button and the focus, or why it was refused.</Summary>
 
 **When it runs.** When staff press Add as prospect.

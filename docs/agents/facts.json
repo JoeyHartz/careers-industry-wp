@@ -1794,7 +1794,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "dflt",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-dflt",
-   "pageHash": "65a3011f44",
+   "pageHash": "b55dcec0ca",
    "summary": "Each fold's default when staff haven't chosen.",
    "hasFacts": false,
    "calledBy": [
@@ -2255,7 +2255,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "relFoldSummary",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFoldSummary",
-   "pageHash": "ae445a5084",
+   "pageHash": "9b2aac860e",
    "summary": "The text a closed fold shows on its right.",
    "hasFacts": true,
    "triggers": [
@@ -2635,7 +2635,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "saved~2",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-saved~2",
-   "pageHash": "0000000000",
+   "pageHash": "84b4aa4203",
    "summary": "The body of an Organization's \"Saved jobs\": how many students saved how many of its postings, then each posting, opening to the students who saved it.",
    "hasFacts": true,
    "calls": [
@@ -4054,7 +4054,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "$",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-$",
-   "pageHash": "0000000000",
+   "pageHash": "27b60e29fd",
    "summary": "Finds the first element matching a selector, in the tab or in the element given.",
    "hasFacts": true,
    "calledBy": [
@@ -4070,7 +4070,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "$$",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-$$",
-   "pageHash": "0000000000",
+   "pageHash": "ec40f09ca5",
    "summary": "Finds every element matching a selector, as a list.",
    "hasFacts": true,
    "calledBy": [
@@ -4082,7 +4082,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "add",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-add",
-   "pageHash": "0000000000",
+   "pageHash": "64d4525c53",
    "summary": "Adds an employer from the job feed as a Prospect, keeps the answer in the tab's state by the employer's key, and draws its row again from it: \"Added \\{name\\} as a Prospect.\" with an Open button and the focus, or why it was refused.",
    "hasFacts": true,
    "triggers": [
@@ -4128,7 +4128,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "bars",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-bars",
-   "pageHash": "0000000000",
+   "pageHash": "7c5daddf4f",
    "summary": "Sets the tab's bar: which segment is pressed, the employers' count on \"Not yet Organizations\", Export CSV (on the Report only) and the feed line (on Not yet Organizations only).",
    "hasFacts": true,
    "calls": [
@@ -4158,7 +4158,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "count",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-count",
-   "pageHash": "0000000000",
+   "pageHash": "3e33e56457",
    "summary": "Writes a number and a word, the word plural unless the number is 1: \"1 student\", \"2 students\".",
    "hasFacts": true,
    "calledBy": [
@@ -4170,7 +4170,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "download",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-download",
-   "pageHash": "0000000000",
+   "pageHash": "477a39c994",
    "summary": "Saves text as a file, through a link to it made in the browser, as the Import and export tab does.",
    "hasFacts": true,
    "sends": [
@@ -4188,7 +4188,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "draw",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-draw",
-   "pageHash": "0000000000",
+   "pageHash": "5b7b7726fc",
    "summary": "Draws the open segment from the report: its count line, its first rows, and \"Show \\{n\\} more\" when there are more.",
    "hasFacts": true,
    "triggers": [
@@ -4227,7 +4227,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "empRow",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-empRow",
-   "pageHash": "0000000000",
+   "pageHash": "4b3161733c",
    "summary": "Builds one employer's row in Not yet Organizations from the tab's state alone: its name, \"\\{n\\} open postings · \\{n\\} saves\" and its domain, its status line with the result of an Add, and \"Add as prospect\" unless the Add worked, off while its request is out.",
    "hasFacts": true,
    "calls": [
@@ -4258,7 +4258,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "employers",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-employers",
-   "pageHash": "0000000000",
+   "pageHash": "c99ffa170e",
    "summary": "The employers Not yet Organizations draws: the report's, with each employer added as a Prospect in this visit put back where it was, since it has left the report.",
    "hasFacts": true,
    "calls": [
@@ -4279,7 +4279,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "exportCsv",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-exportCsv",
-   "pageHash": "0000000000",
+   "pageHash": "0715ed7ebb",
    "summary": "Downloads the report as a CSV file, `saved-jobs-\\{date\\}.csv`. Export CSV is off while the request is out.",
    "hasFacts": true,
    "triggers": [
@@ -4305,7 +4305,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "frame",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-frame",
-   "pageHash": "0000000000",
+   "pageHash": "a8fc36905b",
    "summary": "Draws the tab's frame once: the two segments, Export CSV, the feed line, the count line and an empty list.",
    "hasFacts": true,
    "writes": [
@@ -4323,7 +4323,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "load",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-load",
-   "pageHash": "0000000000",
+   "pageHash": "66d8b4207d",
    "summary": "Fetches the report and draws the open segment, or, after an Add, sets only the counts and keeps the rows on screen.",
    "hasFacts": true,
    "calls": [
@@ -4356,7 +4356,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "more",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-more",
-   "pageHash": "0000000000",
+   "pageHash": "ca082faba4",
    "summary": "Builds \"Show \\{n\\} more\" under a list that has more rows than show: 25, or however many are left.",
    "hasFacts": true,
    "calls": [
@@ -4370,7 +4370,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "noneRow",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-noneRow",
-   "pageHash": "0000000000",
+   "pageHash": "6a7bfb1265",
    "summary": "Builds the Report's last row, for saved postings that match no Organization: \"Not an Organization yet\", the companies' names, and \"Add them from Not yet Organizations.\"",
    "hasFacts": true,
    "calls": [
@@ -4384,7 +4384,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "orgRow",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-orgRow",
-   "pageHash": "0000000000",
+   "pageHash": "bb2da6443d",
    "summary": "Builds one Organization's row in the Report: its name, which opens its panel, \"\\{n\\} students · \\{m\\} postings\", and \"Postings and students\", which opens its postings.",
    "hasFacts": true,
    "calls": [
@@ -4407,7 +4407,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "redrawRow",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-redrawRow",
-   "pageHash": "0000000000",
+   "pageHash": "e2fa9be633",
    "summary": "Draws one employer's row again from the state, when it is on screen, and with `focus` moves the focus to its status line.",
    "hasFacts": true,
    "calls": [
@@ -4430,7 +4430,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "relSjCount",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjCount",
-   "pageHash": "0000000000",
+   "pageHash": "d45c59102b",
    "summary": "Writes the Report's count line: \"1 student saved 2 postings.\", \"3 students saved 7 postings.\", or \"No saved jobs yet.\"",
    "hasFacts": true,
    "triggers": [
@@ -4449,7 +4449,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "relSjEmpCount",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjEmpCount",
-   "pageHash": "0000000000",
+   "pageHash": "16d6589e1d",
    "summary": "Writes Not yet Organizations' count line: \"2 employers in the job feed aren’t Organizations yet.\", \"1 employer in the job feed isn’t an Organization yet.\" or \"Every employer in the job feed is an Organization.\"",
    "hasFacts": true,
    "triggers": [
@@ -4468,7 +4468,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "relSjFeedLine",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjFeedLine",
-   "pageHash": "0000000000",
+   "pageHash": "a24720bd65",
    "summary": "Writes the line about the job feed over Not yet Organizations: \"From the job feed as of \\{date\\}.\" when the feed is an old copy, a line saying it couldn't be read, or nothing when it is fine.",
    "hasFacts": true,
    "triggers": [
@@ -4486,7 +4486,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "relSjKey",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjKey",
-   "pageHash": "0000000000",
+   "pageHash": "700be67770",
    "summary": "An employer's key in the tab: its name lowercased, spaces at either end dropped and each run of spaces made one.",
    "hasFacts": true,
    "triggers": [
@@ -4507,7 +4507,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "relSjPostings",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjPostings",
-   "pageHash": "0000000000",
+   "pageHash": "18e9c629d8",
    "summary": "Builds a list of postings: each a button, \"\\{title\\} · \\{n\\} students\", with \" (no longer in the job feed)\" when it isn't in today's feed, that opens the students who saved it, one per line.",
    "hasFacts": true,
    "triggers": [
@@ -4540,7 +4540,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "relSjStudent",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjStudent",
-   "pageHash": "0000000000",
+   "pageHash": "60784c3e7d",
    "summary": "Builds a student's line: their name as a link to their account, then their program and class year, whichever are there (\"Graphic Design, 2027\").",
    "hasFacts": true,
    "triggers": [
@@ -4564,7 +4564,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "remember",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-remember",
-   "pageHash": "0000000000",
+   "pageHash": "c0019ac876",
    "summary": "Keeps the open segment in the page's address, `&seg=employers` for Not yet Organizations, so a reload stays there.",
    "hasFacts": true,
    "triggers": [
@@ -4584,7 +4584,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "rowOf",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-rowOf",
-   "pageHash": "0000000000",
+   "pageHash": "5c001b26b6",
    "summary": "Finds the row of the employer with a key, when it is on screen.",
    "hasFacts": true,
    "calls": [
@@ -4598,7 +4598,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "show",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-show",
-   "pageHash": "0000000000",
+   "pageHash": "85c2a03b4f",
    "summary": "Shows the tab: draws its frame the first time, then shows \"Loading…\" and loads the report again.",
    "hasFacts": true,
    "triggers": [
@@ -4625,7 +4625,7 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "toggle",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-toggle",
-   "pageHash": "0000000000",
+   "pageHash": "d8b750a6e9",
    "summary": "Opens or closes what an opener controls: an Organization's postings, or a posting's students, in the tab or in the side panel.",
    "hasFacts": true,
    "triggers": [
@@ -5534,7 +5534,7 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "drawBars",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-drawBars",
-   "pageHash": "45a16c79f5",
+   "pageHash": "f86aabd384",
    "summary": "Draws the open tab's segment buttons and filters: the type buttons for Organizations, or the tag and class year selects for Contacts.",
    "hasFacts": true,
    "triggers": [
@@ -5649,7 +5649,7 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "own",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-own",
-   "pageHash": "0000000000",
+   "pageHash": "f7bf0ab1d5",
    "summary": "Says whether a tab has a panel of its own, drawn by another script, instead of the lists: My tasks, Import and export, Plan templates and Saved jobs.",
    "hasFacts": true,
    "calledBy": [
@@ -5891,7 +5891,7 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "render",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-render",
-   "pageHash": "ddebbfb0e4",
+   "pageHash": "67125abbbc",
    "summary": "Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters. The Contacts tab's \"To link\" segment it hands to `cicRel.people.show()`.",
    "hasFacts": true,
    "triggers": [
@@ -5944,7 +5944,7 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "setTab",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-setTab",
-   "pageHash": "e3fb7bc600",
+   "pageHash": "1af26a0efb",
    "summary": "Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates or Saved jobs, and keeps the choice in the page's address so a reload stays on it.",
    "hasFacts": true,
    "triggers": [
@@ -50737,7 +50737,7 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page",
-   "pageHash": "5d91e27bf5",
+   "pageHash": "b5c792cc21",
    "summary": "Prints the page's frame: the heading, the six tabs, the search box, empty places for the segments, the count line and the list, the My tasks, Import and export, Plan templates and Saved jobs panels, and the empty side panel.",
    "hasFacts": true,
    "triggers": [
@@ -50762,7 +50762,7 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page_assets",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets",
-   "pageHash": "ca2a561e8d",
+   "pageHash": "58299f9a0e",
    "summary": "Loads the page's styles and its seven scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, the \"To link\" list, then the Saved jobs tab), and the settings before them, on the Relationships page and nowhere else.",
    "hasFacts": true,
    "triggers": [
@@ -53708,7 +53708,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_org_panel",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel",
-   "pageHash": "59d31ffc4f",
+   "pageHash": "c0ba031575",
    "summary": "Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks and saved jobs.",
    "hasFacts": true,
    "calls": [
@@ -54379,7 +54379,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_routes",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes",
-   "pageHash": "22e40d8fec",
+   "pageHash": "41ed82e7b5",
    "summary": "Registers the twenty-three `ci/v1/rel/` routes, each with the one permission check.",
    "hasFacts": true,
    "triggers": [
@@ -54402,7 +54402,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_saved",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved",
-   "pageHash": "0000000000",
+   "pageHash": "3a0725e5c1",
    "summary": "Answers `GET /ci/v1/rel/saved`: the saved jobs report, built afresh on each request.",
    "hasFacts": true,
    "triggers": [
@@ -54434,7 +54434,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_saved_export",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_export",
-   "pageHash": "0000000000",
+   "pageHash": "738ae268c1",
    "summary": "Answers `GET /ci/v1/rel/saved/export`: the saved jobs report as a CSV file, logged.",
    "hasFacts": true,
    "triggers": [
@@ -54463,7 +54463,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_saved_prospect",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_prospect",
-   "pageHash": "0000000000",
+   "pageHash": "fa464e7609",
    "summary": "Answers `POST /ci/v1/rel/saved/prospect`: makes an employer from the job feed a Prospect Organization.",
    "hasFacts": true,
    "triggers": [
@@ -55363,7 +55363,7 @@
    "file": "careers-industry-core/inc/relationships/saved.php",
    "name": "cic_sj_students",
    "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_students",
-   "pageHash": "53350b3eec",
+   "pageHash": "1d9a3f5b57",
    "summary": "Builds the row the report shows for each student, once per student: name, program, class year and a link to the account. Never an email.",
    "hasFacts": true,
    "calls": [
@@ -116774,7 +116774,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "givePermission",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-givePermission",
-   "pageHash": "0000000000",
+   "pageHash": "1a504267bd",
    "summary": "Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 45 does.",
    "hasFacts": true,
    "triggers": [
@@ -116796,7 +116796,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "key",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-key",
-   "pageHash": "0000000000",
+   "pageHash": "88f3419d11",
    "summary": "A posting's saved key, as the job board builds it: its link, title, company and location joined with `|`.",
    "hasFacts": true,
    "triggers": [
@@ -116814,7 +116814,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "named",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-named",
-   "pageHash": "0000000000",
+   "pageHash": "626a3c4005",
    "summary": "A student row renamed `MARKUP`.",
    "hasFacts": true,
    "triggers": [
@@ -116832,7 +116832,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "names",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-names",
-   "pageHash": "0000000000",
+   "pageHash": "81bb2f520f",
    "summary": "The names of a posting's students, in the report's order.",
    "hasFacts": true,
    "triggers": [
@@ -116847,7 +116847,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "openSaved",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-openSaved",
-   "pageHash": "0000000000",
+   "pageHash": "a39de5d82d",
    "summary": "Opens the Relationships page on the Saved jobs tab, with a segment when asked, and waits until the report has loaded.",
    "hasFacts": true,
    "triggers": [
@@ -116868,7 +116868,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "parseCsv",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-parseCsv",
-   "pageHash": "0000000000",
+   "pageHash": "605113877b",
    "summary": "Reads a CSV file's text into rows of cells: quoted cells, `\"\"` inside them, and CRLF line endings.",
    "hasFacts": true,
    "triggers": [
@@ -116883,7 +116883,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "posting",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-posting",
-   "pageHash": "0000000000",
+   "pageHash": "f0e6a24a59",
    "summary": "A posting as the report gives it, for comparing: title, company, location, whether it is live, and its students.",
    "hasFacts": true,
    "triggers": [
@@ -116898,7 +116898,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "rel",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-rel",
-   "pageHash": "0000000000",
+   "pageHash": "cbfb13659d",
    "summary": "Calls a `ci/v1/rel/` route as whoever the page is signed in as, and hands back the response.",
    "hasFacts": true,
    "triggers": [
@@ -116923,7 +116923,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "report",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-report",
-   "pageHash": "0000000000",
+   "pageHash": "dd72d3b9d8",
    "summary": "Reads the saved jobs report, expecting a 200 that isn't cached.",
    "hasFacts": true,
    "triggers": [
@@ -116947,7 +116947,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "row",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-row",
-   "pageHash": "0000000000",
+   "pageHash": "2b811dd060",
    "summary": "One Organization's line in the report, found by its ID.",
    "hasFacts": true,
    "triggers": [
@@ -116962,7 +116962,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "rowOf",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-rowOf",
-   "pageHash": "0000000000",
+   "pageHash": "7574d43ac3",
    "summary": "A row of Not yet Organizations, by the employer's name.",
    "hasFacts": true,
    "triggers": [
@@ -116977,7 +116977,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "seedScreen",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-seedScreen",
-   "pageHash": "0000000000",
+   "pageHash": "7cb64c0174",
    "summary": "Puts the site back to this file's seed for the screen tests: the job feed, Kestrel and Birch, the three students, an alum and the partner job.",
    "hasFacts": true,
    "triggers": [
@@ -116998,7 +116998,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "sjRow",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-sjRow",
-   "pageHash": "0000000000",
+   "pageHash": "01ded86f3b",
    "summary": "A row of the Saved jobs tab whose first line has a name: an Organization's, or \"Not an Organization yet\".",
    "hasFacts": true,
    "triggers": [
@@ -117013,7 +117013,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "small",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-small",
-   "pageHash": "0000000000",
+   "pageHash": "af0e850f83",
    "summary": "Lists every visible button in the Saved jobs tab smaller than 24 by 24 pixels, as its text and size.",
    "hasFacts": true,
    "triggers": [
@@ -117034,7 +117034,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "swap",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-swap",
-   "pageHash": "0000000000",
+   "pageHash": "3f77888638",
    "summary": "Renames every student of some postings `MARKUP`, in place.",
    "hasFacts": true,
    "triggers": [
@@ -117052,7 +117052,7 @@
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "today",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-today",
-   "pageHash": "0000000000",
+   "pageHash": "23694402e6",
    "summary": "Today's date in Chicago as Y-m-d, as the site writes it in the CSV's name.",
    "hasFacts": true,
    "triggers": [

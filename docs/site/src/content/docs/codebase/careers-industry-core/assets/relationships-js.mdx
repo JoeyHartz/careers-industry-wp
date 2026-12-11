@@ -279,7 +279,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** [`$`](#fn-$) finds one.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="own" hash="0000000000">
+<Function file="careers-industry-core/assets/relationships.js" name="own" hash="f7bf0ab1d5">
 <Summary>Says whether a tab has a panel of its own, drawn by another script, instead of the lists: My tasks, Import and export, Plan templates and Saved jobs.</Summary>
 
 **When it runs.** In [`drawBars`](#fn-drawBars) and [`render`](#fn-render), which do nothing on those tabs, and in [`setTab`](#fn-setTab), which shows the lists only for a tab it doesn't name.
@@ -398,7 +398,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`orgRow`](#fn-orgRow) and [`contactRow`](#fn-contactRow).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="drawBars" hash="45a16c79f5">
+<Function file="careers-industry-core/assets/relationships.js" name="drawBars" hash="f86aabd384">
 <Summary>Draws the open tab's segment buttons and filters: the type buttons for Organizations, or the tag and class year selects for Contacts.</Summary>
 
 **When it runs.** In [`setTab`](#fn-setTab) and [`R.load`](#fn-R-load): when the tab or the data changes. It isn't drawn again for a click on a segment, so the button that was clicked keeps the focus; [`syncBars`](#fn-syncBars) updates it instead.
@@ -458,7 +458,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`filtered`](#fn-filtered) and [`inSeg`](#fn-inSeg).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="render" hash="ddebbfb0e4">
+<Function file="careers-industry-core/assets/relationships.js" name="render" hash="67125abbbc">
 <Summary>Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters. The Contacts tab's "To link" segment it hands to `cicRel.people.show()`.</Summary>
 
 **When it runs.** After every change: typing (after the wait), a click on a segment, type or "Show … more", a select, a tab, and each load. It is `cicRel.render` too.
@@ -483,7 +483,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`syncBars`](#fn-syncBars), [`relMatch`](#fn-relMatch), [`filtered`](#fn-filtered), [`inSeg`](#fn-inSeg), [`rows`](#fn-rows) and, for "To link", [`show`](/codebase/careers-industry-core/assets/relationships-people-js/#fn-show).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships.js" name="setTab" hash="e3fb7bc600">
+<Function file="careers-industry-core/assets/relationships.js" name="setTab" hash="1af26a0efb">
 <Summary>Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates or Saved jobs, and keeps the choice in the page's address so a reload stays on it.</Summary>
 
 **When it runs.** As the script starts (with the address's `tab`), on a click on a tab, and on the arrow keys, Home and End in the tab list.

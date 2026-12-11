@@ -223,7 +223,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** Calls [`cic_tp_last_dates`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates), [`cic_task_open_counts`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_open_counts), [`cic_tp_name`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_name), [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship) and [`cic_rel_find`](#fn-cic_rel_find).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_panel" hash="59d31ffc4f">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_panel" hash="c0ba031575">
 <Summary>Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks and saved jobs.</Summary>
 
 **When it runs.** The Organization routes, and the touchpoint and note routes when they answer with the panel they were sent from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)).
@@ -878,7 +878,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** [`cic_imp_values`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_values) is what each row holds.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_saved" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_saved" hash="3a0725e5c1">
 <Summary>Answers `GET /ci/v1/rel/saved`: the saved jobs report, built afresh on each request.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. The Saved jobs tab of the Relationships page asks for it.
@@ -894,7 +894,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** [`cic_rel_rest_saved_export`](#fn-cic_rel_rest_saved_export) is the same report as a file.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_saved_export" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_saved_export" hash="738ae268c1">
 <Summary>Answers `GET /ci/v1/rel/saved/export`: the saved jobs report as a CSV file, logged.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes: the Saved jobs tab's **Export CSV** button.
@@ -910,7 +910,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** [`cic_rel_rest_saved`](#fn-cic_rel_rest_saved).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_saved_prospect" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_saved_prospect" hash="fa464e7609">
 <Summary>Answers `POST /ci/v1/rel/saved/prospect`: makes an employer from the job feed a Prospect Organization.</Summary>
 
 **When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes: the **Add as prospect** button on the Saved jobs tab's "Not yet Organizations" list.
@@ -979,7 +979,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="22e40d8fec">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="41ed82e7b5">
 <Summary>Registers the twenty-three `ci/v1/rel/` routes, each with the one permission check.</Summary>
 
 **When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.

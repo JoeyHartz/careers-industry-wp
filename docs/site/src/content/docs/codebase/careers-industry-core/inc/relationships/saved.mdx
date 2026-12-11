@@ -256,7 +256,7 @@ The readers turn each posting into the same fields:
 **Related.** Calls [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) and [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr). Called by [`cic_sj_data`](#fn-cic_sj_data). The keys are the ones the job board saves through `POST /me/saved`.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_students" hash="53350b3eec">
+<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_students" hash="1d9a3f5b57">
 <Summary>Builds the row the report shows for each student, once per student: name, program, class year and a link to the account. Never an email.</Summary>
 
 **When it runs.** [`cic_sj_data`](#fn-cic_sj_data) calls it once for every student in the report, and [`cic_sj_for_org`](#fn-cic_sj_for_org) once for one Organization's students.

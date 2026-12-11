@@ -98,7 +98,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 
 ## Functions
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="key" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="key" hash="88f3419d11">
 <Summary>A posting's saved key, as the job board builds it: its link, title, company and location joined with `|`.</Summary>
 
 **When it runs.** When the file loads, for the students' saves and the others'.
@@ -114,7 +114,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** The plugin's [`cic_sj_key`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_key) builds the same key.
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="givePermission" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="givePermission" hash="1a504267bd">
 <Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 45 does.</Summary>
 
 **When it runs.** The test of the report's counts calls it after `admin` signs in.
@@ -135,7 +135,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** The same function is in [`47-people-known.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-givePermission).
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="rel" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="rel" hash="cbfb13659d">
 <Summary>Calls a `ci/v1/rel/` route as whoever the page is signed in as, and hands back the response.</Summary>
 
 **When it runs.** The tests call it for every staff route.
@@ -153,7 +153,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** The same function is in [`47-people-known.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-rel).
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="report" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="report" hash="dd72d3b9d8">
 <Summary>Reads the saved jobs report, expecting a 200 that isn't cached.</Summary>
 
 **When it runs.** The tests of the counts, the feed's states and Add as prospect.
@@ -171,7 +171,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** [`cic_rel_rest_saved`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved) answers.
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="parseCsv" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="parseCsv" hash="605113877b">
 <Summary>Reads a CSV file's text into rows of cells: quoted cells, `""` inside them, and CRLF line endings.</Summary>
 
 **When it runs.** The export test calls it on the file's text, after the byte-order mark is taken off.
@@ -193,7 +193,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** [`cic_csv_write`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_write) writes the file.
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="posting" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="posting" hash="f0e6a24a59">
 <Summary>A posting as the report gives it, for comparing: title, company, location, whether it is live, and its students.</Summary>
 
 **When it runs.** The test of the report's counts, for Kestrel's and Birch's postings.
@@ -209,7 +209,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** [`cic_sj_group`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_group) builds a posting.
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="row" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="row" hash="2b811dd060">
 <Summary>One Organization's line in the report, found by its ID.</Summary>
 
 **When it runs.** Inside the test of the report's counts.
@@ -225,7 +225,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** [`names`](#fn-names).
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="names" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="names" hash="81bb2f520f">
 <Summary>The names of a posting's students, in the report's order.</Summary>
 
 **When it runs.** Inside the test of the report's counts.
@@ -241,7 +241,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** [`row`](#fn-row).
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="today" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="today" hash="23694402e6">
 <Summary>Today's date in Chicago as Y-m-d, as the site writes it in the CSV's name.</Summary>
 
 **When it runs.** In the Export CSV test.
@@ -257,7 +257,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** The route test of the export works the date out the same way.
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="seedScreen" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="seedScreen" hash="7cb64c0174">
 <Summary>Puts the site back to this file's seed for the screen tests: the job feed, Kestrel and Birch, the three students, an alum and the partner job.</Summary>
 
 **When it runs.** At the start of the first screen test, at the start and end of the test of an Add answered late ([`rowOf`](#fn-rowOf) finds its rows), and in the test of a name with &.
@@ -275,7 +275,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** Uses the helper routes `sj-reset`, `sj-feed` and `sj-seed`.
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="openSaved" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="openSaved" hash="a39de5d82d">
 <Summary>Opens the Relationships page on the Saved jobs tab, with a segment when asked, and waits until the report has loaded.</Summary>
 
 **When it runs.** In most screen tests.
@@ -293,7 +293,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** The tab is drawn by [`show`](/codebase/careers-industry-core/assets/relationships-saved-js/#fn-show).
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="sjRow" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="sjRow" hash="01ded86f3b">
 <Summary>A row of the Saved jobs tab whose first line has a name: an Organization's, or "Not an Organization yet".</Summary>
 
 **When it runs.** In the Report, feed line and markup tests.
@@ -309,7 +309,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** The rows are drawn by [`orgRow`](/codebase/careers-industry-core/assets/relationships-saved-js/#fn-orgRow).
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="named" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="named" hash="626a3c4005">
 <Summary>A student row renamed `MARKUP`.</Summary>
 
 **When it runs.** Inside the markup test, through [`swap`](#fn-swap).
@@ -325,7 +325,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** Used by [`swap`](#fn-swap).
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="swap" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="swap" hash="3f77888638">
 <Summary>Renames every student of some postings `MARKUP`, in place.</Summary>
 
 **When it runs.** Inside the markup test, as the answers of `GET rel/saved` and `GET rel/org/{id}` pass on their way to the page.
@@ -341,7 +341,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** Uses [`named`](#fn-named).
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="small" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="small" hash="af0e850f83">
 <Summary>Lists every visible button in the Saved jobs tab smaller than 24 by 24 pixels, as its text and size.</Summary>
 
 **When it runs.** Inside the phone test, once on each segment.
@@ -357,7 +357,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **Related.** The sizes are set in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
 </Function>
 
-<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="rowOf" hash="0000000000">
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="rowOf" hash="7574d43ac3">
 <Summary>A row of Not yet Organizations, by the employer's name.</Summary>
 
 **When it runs.** Inside the test of an Add answered late.
