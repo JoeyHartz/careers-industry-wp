@@ -5282,11 +5282,11 @@
  {
   "id": "saved-jobs-student-name-entities",
   "unit": "careers-industry-core/inc/relationships/saved.php#cic_sj_students",
-  "hash": "0000000000",
+  "hash": "1d9a3f5b57",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A student row's `name` is the display name as WordPress stores it, with `&`, `<` and `>` already written as entities, so a name such as \"Tom & Jerry\" shows as \"Tom &amp; Jerry\" in the Saved jobs tab, the panel's fold and the CSV export.",
-  "detail": "WordPress runs `pre_user_display_name` through `_wp_specialchars` when an account is saved (checked on the test site: \"Tom & Jerry <b>x</b>\" is stored as `Tom &amp; Jerry x`). `cic_sj_students` sends `$u->display_name` as it is, and the screen escapes it again with `relEsc`, as it must, since the report's fields are untrusted. The report already decodes Organization names (`wp_specialchars_decode( …, ENT_QUOTES )`); doing the same for the display name in `cic_sj_students` would fix the tab, the fold and the export together. Found while writing the screen (task 3), whose file list doesn't include `saved.php`.",
+  "detail": "WordPress runs `pre_user_display_name` through `_wp_specialchars` when an account is saved (checked on the test site: \"Tom & Jerry <b>x</b>\" is stored as `Tom &amp; Jerry x`). `cic_sj_students` sends `$u->display_name` as it is, and the screen escapes it again with `relEsc`, as it must, since the report's fields are untrusted. The report already decodes Organization names (`wp_specialchars_decode( …, ENT_QUOTES )`); doing the same for the display name in `cic_sj_students` would fix the tab, the fold and the export together. Found while writing the screen (task 3), whose file list doesn't include `saved.php`.\n\nFixed in phase 9, task 3, fix round 1 (controller's ruling): `cic_sj_students` decodes the display name with `wp_specialchars_decode( …, ENT_QUOTES )`, as the report does Organization names.",
   "found": "relationships phase 9, task 3"
  }
 ]

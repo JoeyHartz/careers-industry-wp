@@ -4058,11 +4058,11 @@
    "summary": "Finds the first element matching a selector, in the tab or in the element given.",
    "hasFacts": true,
    "calledBy": [
-    "careers-industry-core/assets/relationships-saved.js#add",
     "careers-industry-core/assets/relationships-saved.js#bars",
     "careers-industry-core/assets/relationships-saved.js#draw",
     "careers-industry-core/assets/relationships-saved.js#exportCsv",
     "careers-industry-core/assets/relationships-saved.js#load",
+    "careers-industry-core/assets/relationships-saved.js#redrawRow",
     "careers-industry-core/assets/relationships-saved.js#show"
    ]
   },
@@ -4074,7 +4074,8 @@
    "summary": "Finds every element matching a selector, as a list.",
    "hasFacts": true,
    "calledBy": [
-    "careers-industry-core/assets/relationships-saved.js#bars"
+    "careers-industry-core/assets/relationships-saved.js#bars",
+    "careers-industry-core/assets/relationships-saved.js#rowOf"
    ]
   },
   "careers-industry-core/assets/relationships-saved.js#add": {
@@ -4082,7 +4083,7 @@
    "name": "add",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-add",
    "pageHash": "0000000000",
-   "summary": "Adds an employer from the job feed as a Prospect, then says so in its row, with an Open button, and moves the focus there; or says why it was refused.",
+   "summary": "Adds an employer from the job feed as a Prospect, keeps the answer in the tab's state by the employer's key, and draws its row again from it: \"Added \\{name\\} as a Prospect.\" with an Open button and the focus, or why it was refused.",
    "hasFacts": true,
    "triggers": [
     {
@@ -4091,23 +4092,28 @@
     }
    ],
    "calls": [
+    "careers-industry-core/assets/relationships-saved.js#relSjKey",
     "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships-saved.js#redrawRow",
     "careers-industry-core/assets/relationships-saved.js#load",
-    "careers-industry-core/assets/relationships.js#R.refresh",
-    "careers-industry-core/assets/relationships.js#relEsc",
-    "careers-industry-core/assets/relationships-saved.js#$"
+    "careers-industry-core/assets/relationships.js#R.refresh"
    ],
    "reads": [
     {
      "kind": "other",
      "name": "S.emp",
-     "note": "the employer by the button's place"
+     "note": "the employer by its key"
     }
    ],
    "writes": [
     {
+     "kind": "other",
+     "name": "S.busy and S.said",
+     "note": "by the employer's key"
+    },
+    {
      "kind": "dom",
-     "name": "the row's status line, which takes the focus, and its Add button"
+     "name": "the button off and the row busy while the request is out"
     }
    ],
    "sends": [
@@ -4193,6 +4199,7 @@
    ],
    "calls": [
     "careers-industry-core/assets/relationships-saved.js#bars",
+    "careers-industry-core/assets/relationships-saved.js#employers",
     "careers-industry-core/assets/relationships-saved.js#empRow",
     "careers-industry-core/assets/relationships-saved.js#orgRow",
     "careers-industry-core/assets/relationships-saved.js#noneRow",
@@ -4209,7 +4216,7 @@
     {
      "kind": "other",
      "name": "S.emp",
-     "note": "the employers as drawn, which add reads by place"
+     "note": "the employers as drawn, where add finds one by its key"
     }
    ],
    "calledBy": [
@@ -4221,17 +4228,47 @@
    "name": "empRow",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-empRow",
    "pageHash": "0000000000",
-   "summary": "Builds one employer's row in Not yet Organizations: its name, \"\\{n\\} open postings · \\{n\\} saves\" and its domain, an empty status line, and \"Add as prospect\".",
+   "summary": "Builds one employer's row in Not yet Organizations from the tab's state alone: its name, \"\\{n\\} open postings · \\{n\\} saves\" and its domain, its status line with the result of an Add, and \"Add as prospect\" unless the Add worked, off while its request is out.",
    "hasFacts": true,
    "calls": [
+    "careers-industry-core/assets/relationships-saved.js#relSjKey",
     "careers-industry-core/assets/relationships-saved.js#count",
     "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "S.said and S.busy",
+     "note": "by the employer's key"
+    }
    ],
    "sends": [
     {
      "kind": "output",
      "name": "one employer's row",
-     "note": "Add as prospect with the name in screen-reader text, and an empty status line with `tabindex=\"-1\"`"
+     "note": "Add as prospect (off while busy, gone after a good Add) with the name in screen-reader text, and the status line with `tabindex=\"-1\"`, the result and Open"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#draw",
+    "careers-industry-core/assets/relationships-saved.js#redrawRow"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#employers": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "employers",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-employers",
+   "pageHash": "0000000000",
+   "summary": "The employers Not yet Organizations draws: the report's, with each employer added as a Prospect in this visit put back where it was, since it has left the report.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-saved.js#relSjKey"
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "S.said",
+     "note": "the Adds that worked, with the employer and its place"
     }
    ],
    "calledBy": [
@@ -4366,6 +4403,29 @@
     "careers-industry-core/assets/relationships-saved.js#draw"
    ]
   },
+  "careers-industry-core/assets/relationships-saved.js#redrawRow": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "redrawRow",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-redrawRow",
+   "pageHash": "0000000000",
+   "summary": "Draws one employer's row again from the state, when it is on screen, and with `focus` moves the focus to its status line.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-saved.js#rowOf",
+    "careers-industry-core/assets/relationships-saved.js#relSjKey",
+    "careers-industry-core/assets/relationships-saved.js#empRow",
+    "careers-industry-core/assets/relationships-saved.js#$"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "the employer's row, and the focus on its status line"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#add"
+   ]
+  },
   "careers-industry-core/assets/relationships-saved.js#relSjCount": {
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "relSjCount",
@@ -4420,6 +4480,27 @@
    ],
    "calledBy": [
     "careers-industry-core/assets/relationships-saved.js#bars"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#relSjKey": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "relSjKey",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjKey",
+   "pageHash": "0000000000",
+   "summary": "An employer's key in the tab: its name lowercased, spaces at either end dropped and each run of spaces made one.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#add",
+    "careers-industry-core/assets/relationships-saved.js#empRow",
+    "careers-industry-core/assets/relationships-saved.js#employers",
+    "careers-industry-core/assets/relationships-saved.js#redrawRow"
    ]
   },
   "careers-industry-core/assets/relationships-saved.js#relSjPostings": {
@@ -4497,6 +4578,20 @@
      "kind": "other",
      "name": "the address's seg parameter, through history.replaceState"
     }
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#rowOf": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "rowOf",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-rowOf",
+   "pageHash": "0000000000",
+   "summary": "Finds the row of the employer with a key, when it is on screen.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-saved.js#$$"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#redrawRow"
    ]
   },
   "careers-industry-core/assets/relationships-saved.js#show": {
@@ -5686,7 +5781,6 @@
     "careers-industry-core/assets/relationships-people.js#row",
     "careers-industry-core/assets/relationships-people.js#show",
     "careers-industry-core/assets/relationships-people.js#suggestion",
-    "careers-industry-core/assets/relationships-saved.js#add",
     "careers-industry-core/assets/relationships-saved.js#empRow",
     "careers-industry-core/assets/relationships-saved.js#load",
     "careers-industry-core/assets/relationships-saved.js#more",
@@ -116864,6 +116958,21 @@
     }
    ]
   },
+  "tests/e2e/specs/48-saved-jobs.spec.js#rowOf": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "rowOf",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-rowOf",
+   "pageHash": "0000000000",
+   "summary": "A row of Not yet Organizations, by the employer's name.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the test of an Add answered after a segment switch"
+    }
+   ]
+  },
   "tests/e2e/specs/48-saved-jobs.spec.js#seedScreen": {
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
    "name": "seedScreen",
@@ -122378,11 +122487,11 @@
   {
    "id": "saved-jobs-student-name-entities",
    "unit": "careers-industry-core/inc/relationships/saved.php#cic_sj_students",
-   "hash": "0000000000",
+   "hash": "1d9a3f5b57",
    "kind": "bug",
-   "status": "open",
+   "status": "fixed",
    "summary": "A student row's `name` is the display name as WordPress stores it, with `&`, `<` and `>` already written as entities, so a name such as \"Tom & Jerry\" shows as \"Tom &amp; Jerry\" in the Saved jobs tab, the panel's fold and the CSV export.",
-   "detail": "WordPress runs `pre_user_display_name` through `_wp_specialchars` when an account is saved (checked on the test site: \"Tom & Jerry <b>x</b>\" is stored as `Tom &amp; Jerry x`). `cic_sj_students` sends `$u->display_name` as it is, and the screen escapes it again with `relEsc`, as it must, since the report's fields are untrusted. The report already decodes Organization names (`wp_specialchars_decode( …, ENT_QUOTES )`); doing the same for the display name in `cic_sj_students` would fix the tab, the fold and the export together. Found while writing the screen (task 3), whose file list doesn't include `saved.php`.",
+   "detail": "WordPress runs `pre_user_display_name` through `_wp_specialchars` when an account is saved (checked on the test site: \"Tom & Jerry <b>x</b>\" is stored as `Tom &amp; Jerry x`). `cic_sj_students` sends `$u->display_name` as it is, and the screen escapes it again with `relEsc`, as it must, since the report's fields are untrusted. The report already decodes Organization names (`wp_specialchars_decode( …, ENT_QUOTES )`); doing the same for the display name in `cic_sj_students` would fix the tab, the fold and the export together. Found while writing the screen (task 3), whose file list doesn't include `saved.php`.\n\nFixed in phase 9, task 3, fix round 1 (controller's ruling): `cic_sj_students` decodes the display name with `wp_specialchars_decode( …, ENT_QUOTES )`, as the report does Organization names.",
    "found": "relationships phase 9, task 3"
   },
   {

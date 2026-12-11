@@ -261,16 +261,16 @@ The readers turn each posting into the same fields:
 
 **When it runs.** [`cic_sj_data`](#fn-cic_sj_data) calls it once for every student in the report, and [`cic_sj_for_org`](#fn-cic_sj_for_org) once for one Organization's students.
 
-**What goes in / what comes out.** `$ids`. It hands back each account still there, by its ID: `id`, `name` (the display name), `program` (from [`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label), `''` when none), `year` (the user meta `cic_grad_year`, 0 when none) and `edit` (the account's edit screen, `''` when the person reading may not edit accounts).
+**What goes in / what comes out.** `$ids`. It hands back each account still there, by its ID: `id`, `name` (the display name, decoded), `program` (from [`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label), `''` when none), `year` (the user meta `cic_grad_year`, 0 when none) and `edit` (the account's edit screen, `''` when the person reading may not edit accounts).
 
 <Walkthrough file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_students">
   <Step lines="1-5">The name. The IDs as numbers, each once; none: nothing to hand back.</Step>
   <Step lines="6-7">The accounts and their <Term k="user-meta">user meta</Term> are read into memory together, in a few queries, so the loop below asks the database nothing more.</Step>
   <Step lines="8-13">Each ID's account; one deleted since is skipped.</Step>
-  <Step lines="14-23">Its row, by its ID, and the rows handed back.</Step>
+  <Step lines="14-23">Its row, by its ID, and the rows handed back. The name is the display name decoded with `wp_specialchars_decode( …, ENT_QUOTES )`: WordPress stores `&`, `<` and `>` in a display name as entities, so "Tom & Jerry" is kept as `Tom &amp; Jerry`, and without decoding the tab, the fold and the CSV would show `&amp;`. Escaping it stays the screen's job.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see other details about each student. Adding the email would break a rule of this phase: the report never shows one. A student who saved many postings has one row, used for each of them by [`cic_sj_with_rows`](#fn-cic_sj_with_rows), so the work grows with the students, not with the saves.
+**If you changed this.** Staff would see other details about each student. Adding the email would break a rule of this phase: the report never shows one. Leaving the name as WordPress stores it would show `&amp;` for `&`; a saved jobs check and spec 48 ("a student name with &") catch that. A student who saved many postings has one row, used for each of them by [`cic_sj_with_rows`](#fn-cic_sj_with_rows), so the work grows with the students, not with the saves.
 
 **Related.** Calls [`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label). Called by [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_for_org`](#fn-cic_sj_for_org).
 </Function>

@@ -30,7 +30,6 @@ Makes text safe to put in HTML: `&`, `<`, `>`, `"` and `'` become their entities
   - `careers-industry-core/assets/relationships-people.js#row`
   - `careers-industry-core/assets/relationships-people.js#show`
   - `careers-industry-core/assets/relationships-people.js#suggestion`
-  - `careers-industry-core/assets/relationships-saved.js#add`
   - `careers-industry-core/assets/relationships-saved.js#empRow`
   - `careers-industry-core/assets/relationships-saved.js#load`
   - `careers-industry-core/assets/relationships-saved.js#more`

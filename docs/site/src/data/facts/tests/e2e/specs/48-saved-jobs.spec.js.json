@@ -98,5 +98,10 @@
   "reads": [
    { "kind": "dom", "name": "#cic-rel-saved button" }
   ]
+ },
+ "rowOf": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the test of an Add answered after a segment switch" }
+  ]
  }
 }

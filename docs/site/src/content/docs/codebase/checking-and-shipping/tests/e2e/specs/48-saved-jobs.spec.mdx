@@ -1,6 +1,6 @@
 ---
 title: 48-saved-jobs.spec.js
-description: The end-to-end tests of the saved jobs report, its routes and its screens. Signed out each is 401, and 403 for a student (who can still save jobs) and for an Administrator without Manage relationships; with it, GET rel/saved counts a seeded site's saves exactly under the Organization each posting matches, a partner job on its own Organization and a posting no longer in the feed not live, and leaves out alumni's and faculty's saves; an Organization's panel has the same numbers; the feed's stale and failed states; the CSV export is one row per saved posting per student, formula-safe, and logged; and Add as prospect makes a Prospect with its website, refuses one already added or gone, and changes nothing public. On the Relationships page, the Saved jobs tab's Report and Not yet Organizations, Export CSV, Add as prospect, the feed line, the panel's Saved jobs fold, markup shown as text, a phone's width and an empty site.
+description: The end-to-end tests of the saved jobs report, its routes and its screens. Signed out each is 401, and 403 for a student (who can still save jobs) and for an Administrator without Manage relationships; with it, GET rel/saved counts a seeded site's saves exactly under the Organization each posting matches, a partner job on its own Organization and a posting no longer in the feed not live, and leaves out alumni's and faculty's saves; an Organization's panel has the same numbers; the feed's stale and failed states; the CSV export is one row per saved posting per student, formula-safe, and logged; and Add as prospect makes a Prospect with its website, refuses one already added or gone, and changes nothing public. On the Relationships page, the Saved jobs tab's Report and Not yet Organizations, Export CSV, Add as prospect (and one answered after staff switched segments), the feed line, the panel's Saved jobs fold, markup shown as text, a phone's width, an empty site, and a student name with & shown as written.
 source: tests/e2e/specs/48-saved-jobs.spec.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of the saved jobs report: which students saved which postings on the job board, grouped by the [Organization](/domain-words/#organization) each posting belongs to, and the employers in the job feed that aren't Organizations yet, which staff can add as Prospects. It has thirteen tests. The first five are of the staff <Term k="route">routes</Term>: who may use them, the report's counts, the job feed's states, the CSV export, and Add as prospect. It calls the routes as a signed-in Administrator given Manage relationships. The other eight open the Relationships page's Saved jobs tab and an Organization's panel in a browser. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of the saved jobs report: which students saved which postings on the job board, grouped by the [Organization](/domain-words/#organization) each posting belongs to, and the employers in the job feed that aren't Organizations yet, which staff can add as Prospects. It has fifteen tests. The first five are of the staff <Term k="route">routes</Term>: who may use them, the report's counts, the job feed's states, the CSV export, and Add as prospect. It calls the routes as a signed-in Administrator given Manage relationships. The other ten open the Relationships page's Saved jobs tab and an Organization's panel in a browser. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
@@ -82,6 +82,8 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 5. After a reload, the count line is "1 employer in the job feed isn’t an Organization yet." and Corvid's row is gone.
 6. `sj-seed` makes an Organization named Bluebird behind the screen's back. Its Add as prospect is refused: "That employer is already an Organization." in its status line, which has the focus, and the button is still there and on.
 
+**An Add whose answer comes after staff switched segments keeps its result in the row, and blocks only its own row.** [`seedScreen`](#fn-seedScreen) puts Corvid and Bluebird back as employers. The answer to `POST rel/saved/prospect` is held back. After Corvid's Add, its button is off; staff press Report, then Not yet Organizations, and Corvid's row is drawn again still off and busy, while Bluebird's button is on. Once the answer comes, Corvid's row says "Added E2E SJ Corvid as a Prospect." with the focus, has no Add button, and the segment's count is "1". After switching segments again the row still says so, with "Open E2E SJ Corvid", and Bluebird's own Add works. There is one Corvid in the report. The seed is put back for the tests after it.
+
 **The feed line: stale says when the list is from, failed says it is empty and the Report still counts partner jobs.** With the feed `stale`, Not yet Organizations says "From the job feed as of \{asOf\}." with the report's `asOf`. With it `failed`, it says "The job feed couldn’t be read, so this list is empty for now. The report still counts saved jobs." and "Every employer in the job feed is an Organization."; the Report has no feed line and still lists Birch's partner job. Then the feed is set back to `ok`.
 
 **The Organization panel has a Saved jobs fold after Touchpoints, closed, with its postings and students.** With no fold remembered, Kestrel's panel has `saved` right after `touchpoints`, closed, titled "Saved jobs", its summary "3 students, 2 postings". Opened: "3 students saved 2 of its postings.", the two postings, and the second opens to B and "E2E SJ Student C \{year\}", C's name a link to C's account.
@@ -91,6 +93,8 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **On a phone the tab fits 320 px on both segments and every button in it is at least 24 by 24 px.** At 320 pixels wide, with every opener in the Report opened, the page is no wider than 320 pixels and no visible button in the tab is smaller than 24 by 24 ([`small`](#fn-small)); then the same on Not yet Organizations.
 
 **An empty site: no saved jobs, every employer an Organization, and the fold reads None yet.** After `sj-reset`, an empty job feed and one Organization, the report's totals are 0 (no other spec saves jobs). The tab says "No saved jobs yet." with no rows, the segment reads "Not yet Organizations" with no number, and that segment says "Every employer in the job feed is an Organization.". The Organization's fold reads "None yet", and opened, "No student has saved this Organization’s postings yet."
+
+**A student name with & shows as written in the tab and the export, not as &amp;.** With the seed and a student named `E2E SJ Tom & Jerry <Co>` (WordPress drops the `<Co>` and stores `&` as `&amp;`) who saves `F1`: the report's name under Kestrel's first posting is "E2E SJ Tom & Jerry" and the report holds no `&amp;`; in the tab the student's link reads "E2E SJ Tom & Jerry"; the CSV has the name and no `&amp;`.
 
 ## Functions
 
@@ -256,7 +260,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 <Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="seedScreen" hash="0000000000">
 <Summary>Puts the site back to this file's seed for the screen tests: the job feed, Kestrel and Birch, the three students, an alum and the partner job.</Summary>
 
-**When it runs.** At the start of the first screen test.
+**When it runs.** At the start of the first screen test, at the start and end of the test of an Add answered late ([`rowOf`](#fn-rowOf) finds its rows), and in the test of a name with &.
 
 **What goes in / what comes out.** `request`, Playwright's request object. It hands back what `sj-seed` made: `{ orgs, students, others, partner }` of their IDs.
 
@@ -351,4 +355,20 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 **If you changed this.** A list that is not empty names the button to fix, which a plain count wouldn't.
 
 **Related.** The sizes are set in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
+</Function>
+
+<Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="rowOf" hash="0000000000">
+<Summary>A row of Not yet Organizations, by the employer's name.</Summary>
+
+**When it runs.** Inside the test of an Add answered late.
+
+**What goes in / what comes out.** `name`, the employer's name. It hands back a <Term k="playwright">Playwright</Term> locator for the row.
+
+<Walkthrough file="tests/e2e/specs/48-saved-jobs.spec.js" name="rowOf">
+  <Step lines="1">The tab's rows, kept to the one with the name.</Step>
+</Walkthrough>
+
+**If you changed this.** Only that test's lookups change.
+
+**Related.** The rows are drawn by [`empRow`](/codebase/careers-industry-core/assets/relationships-saved-js/#fn-empRow).
 </Function>

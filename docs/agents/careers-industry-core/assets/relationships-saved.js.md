@@ -6,7 +6,7 @@ Students save jobs from the job board on their account. Staff want to know which
 
 Page: `/codebase/careers-industry-core/assets/relationships-saved-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Documented: 22. With facts: 22.
+Documented: 26. With facts: 26.
 
 ## `relSjCount`
 
@@ -45,6 +45,21 @@ Writes the line about the job feed over Not yet Organizations: "From the job fee
   - test `dev/checks.php`: lifted and run on stale, failed and ok
 - Called by:
   - `careers-industry-core/assets/relationships-saved.js#bars`
+
+## `relSjKey`
+
+- Id: `careers-industry-core/assets/relationships-saved.js#relSjKey`
+- Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjKey` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
+
+An employer's key in the tab: its name lowercased, spaces at either end dropped and each run of spaces made one.
+
+- Runs when:
+  - test `dev/checks.php`: lifted and run
+- Called by:
+  - `careers-industry-core/assets/relationships-saved.js#add`
+  - `careers-industry-core/assets/relationships-saved.js#empRow`
+  - `careers-industry-core/assets/relationships-saved.js#employers`
+  - `careers-industry-core/assets/relationships-saved.js#redrawRow`
 
 ## `relSjStudent`
 
@@ -90,11 +105,11 @@ Builds a list of postings: each a button, "\{title\} · \{n\} students", with " 
 Finds the first element matching a selector, in the tab or in the element given.
 
 - Called by:
-  - `careers-industry-core/assets/relationships-saved.js#add`
   - `careers-industry-core/assets/relationships-saved.js#bars`
   - `careers-industry-core/assets/relationships-saved.js#draw`
   - `careers-industry-core/assets/relationships-saved.js#exportCsv`
   - `careers-industry-core/assets/relationships-saved.js#load`
+  - `careers-industry-core/assets/relationships-saved.js#redrawRow`
   - `careers-industry-core/assets/relationships-saved.js#show`
 - Facts: checked, nothing to record.
 
@@ -107,6 +122,7 @@ Finds every element matching a selector, as a list.
 
 - Called by:
   - `careers-industry-core/assets/relationships-saved.js#bars`
+  - `careers-industry-core/assets/relationships-saved.js#rowOf`
 - Facts: checked, nothing to record.
 
 ## `count`
@@ -166,15 +182,62 @@ Builds the Report's last row, for saved postings that match no Organization: "No
 - Id: `careers-industry-core/assets/relationships-saved.js#empRow`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-empRow` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Builds one employer's row in Not yet Organizations: its name, "\{n\} open postings · \{n\} saves" and its domain, an empty status line, and "Add as prospect".
+Builds one employer's row in Not yet Organizations from the tab's state alone: its name, "\{n\} open postings · \{n\} saves" and its domain, its status line with the result of an Add, and "Add as prospect" unless the Add worked, off while its request is out.
 
 - Calls:
+  - `careers-industry-core/assets/relationships-saved.js#relSjKey`
   - `careers-industry-core/assets/relationships-saved.js#count`
   - `careers-industry-core/assets/relationships.js#relEsc`
 - Called by:
   - `careers-industry-core/assets/relationships-saved.js#draw`
+  - `careers-industry-core/assets/relationships-saved.js#redrawRow`
+- Reads:
+  - other `S.said and S.busy`: by the employer's key
 - Sends:
-  - output `one employer's row`: Add as prospect with the name in screen-reader text, and an empty status line with `tabindex="-1"`
+  - output `one employer's row`: Add as prospect (off while busy, gone after a good Add) with the name in screen-reader text, and the status line with `tabindex="-1"`, the result and Open
+
+## `employers`
+
+- Id: `careers-industry-core/assets/relationships-saved.js#employers`
+- Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-employers` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
+
+The employers Not yet Organizations draws: the report's, with each employer added as a Prospect in this visit put back where it was, since it has left the report.
+
+- Calls:
+  - `careers-industry-core/assets/relationships-saved.js#relSjKey`
+- Called by:
+  - `careers-industry-core/assets/relationships-saved.js#draw`
+- Reads:
+  - other `S.said`: the Adds that worked, with the employer and its place
+
+## `rowOf`
+
+- Id: `careers-industry-core/assets/relationships-saved.js#rowOf`
+- Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-rowOf` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
+
+Finds the row of the employer with a key, when it is on screen.
+
+- Calls:
+  - `careers-industry-core/assets/relationships-saved.js#$$`
+- Called by:
+  - `careers-industry-core/assets/relationships-saved.js#redrawRow`
+
+## `redrawRow`
+
+- Id: `careers-industry-core/assets/relationships-saved.js#redrawRow`
+- Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-redrawRow` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
+
+Draws one employer's row again from the state, when it is on screen, and with `focus` moves the focus to its status line.
+
+- Calls:
+  - `careers-industry-core/assets/relationships-saved.js#rowOf`
+  - `careers-industry-core/assets/relationships-saved.js#relSjKey`
+  - `careers-industry-core/assets/relationships-saved.js#empRow`
+  - `careers-industry-core/assets/relationships-saved.js#$`
+- Called by:
+  - `careers-industry-core/assets/relationships-saved.js#add`
+- Writes:
+  - dom `the employer's row, and the focus on its status line`
 
 ## `more`
 
@@ -219,6 +282,7 @@ Draws the open segment from the report: its count line, its first rows, and "Sho
   - js-event `click on a segment, the last row's button or Show … more`
 - Calls:
   - `careers-industry-core/assets/relationships-saved.js#bars`
+  - `careers-industry-core/assets/relationships-saved.js#employers`
   - `careers-industry-core/assets/relationships-saved.js#empRow`
   - `careers-industry-core/assets/relationships-saved.js#orgRow`
   - `careers-industry-core/assets/relationships-saved.js#noneRow`
@@ -230,7 +294,7 @@ Draws the open segment from the report: its count line, its first rows, and "Sho
   - `careers-industry-core/assets/relationships-saved.js#load`
 - Writes:
   - dom `#cic-rel-sj-count text and #cic-rel-sj-list`
-  - other `S.emp`: the employers as drawn, which add reads by place
+  - other `S.emp`: the employers as drawn, where add finds one by its key
 
 ## `remember`
 
@@ -333,20 +397,21 @@ Saves text as a file, through a link to it made in the browser, as the Import an
 - Id: `careers-industry-core/assets/relationships-saved.js#add`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-add` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Adds an employer from the job feed as a Prospect, then says so in its row, with an Open button, and moves the focus there; or says why it was refused.
+Adds an employer from the job feed as a Prospect, keeps the answer in the tab's state by the employer's key, and draws its row again from it: "Added \{name\} as a Prospect." with an Open button and the focus, or why it was refused.
 
 - Runs when:
   - js-event `click on Add as prospect ([data-sj-add])`
 - Calls:
+  - `careers-industry-core/assets/relationships-saved.js#relSjKey`
   - `careers-industry-core/assets/relationships.js#R.api`
+  - `careers-industry-core/assets/relationships-saved.js#redrawRow`
   - `careers-industry-core/assets/relationships-saved.js#load`
   - `careers-industry-core/assets/relationships.js#R.refresh`
-  - `careers-industry-core/assets/relationships.js#relEsc`
-  - `careers-industry-core/assets/relationships-saved.js#$`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
-  - other `S.emp`: the employer by the button's place
+  - other `S.emp`: the employer by its key
 - Writes:
-  - dom `the row's status line, which takes the focus, and its Add button`
+  - other `S.busy and S.said`: by the employer's key
+  - dom `the button off and the row busy while the request is out`
 - Sends:
   - http `POST /wp-json/ci/v1/rel/saved/prospect`: { name }; the button is off while it is out

@@ -1280,6 +1280,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/32-partner-orgs.spec.js#moveButton`
 
+### `the button off and the row busy while the request is out`
+
+- Written by: `careers-industry-core/assets/relationships-saved.js#add`
+
 ### `the button's aria-expanded and its box's hidden`
 
 - Written by: `careers-industry-core/assets/relationships-saved.js#toggle`
@@ -1348,6 +1352,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the element's text`
 
 - Read by: `tests/e2e/specs/18-layout.spec.js#textCentre`
+
+### `the employer's row, and the focus on its status line`
+
+- Written by: `careers-industry-core/assets/relationships-saved.js#redrawRow`
 
 ### `the entry toolbar and the entry's outline`
 
@@ -1460,10 +1468,6 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the row's status line`
 
 - Written by: `careers-industry-core/assets/relationships-people.js#act`
-
-### `the row's status line, which takes the focus, and its Add button`
-
-- Written by: `careers-industry-core/assets/relationships-saved.js#add`
 
 ### `the section and tagged part under the pointer`
 
@@ -4992,6 +4996,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/editor.js#FieldsPanel`
 
+### `S.busy and S.said`
+
+- Written by: `careers-industry-core/assets/relationships-saved.js#add`
+
 ### `S.data`
 
 - Written by: `careers-industry-core/assets/relationships-saved.js#load`
@@ -5016,7 +5024,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `S.said`
 
-- Read by: `careers-industry-core/assets/relationships-people.js#open`, `careers-industry-core/assets/relationships-people.js#row`
+- Read by: `careers-industry-core/assets/relationships-people.js#open`, `careers-industry-core/assets/relationships-people.js#row`, `careers-industry-core/assets/relationships-saved.js#employers`
+
+### `S.said and S.busy`
+
+- Read by: `careers-industry-core/assets/relationships-saved.js#empRow`
 
 ### `WordPress accounts`
 
