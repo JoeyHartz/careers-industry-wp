@@ -125,7 +125,7 @@ This phase's own constraints:
 
 1. **An Administrator browsing the public site:** no `ci-analytics` script and no request to any `posthog.com` host. Tests in Task 3.
 2. **A visitor who signed out after being signed in:** the next page calls `posthog.reset()` and never `identify`. Tests in Task 3.
-3. **A URL with a private-link token and a hash with an ID** (`/reviews/?r=5&t=abc&utm_source=mail#app-12`): the cleaned `$current_url` is `/reviews/?utm_source=mail`. Tests in Task 1 (PHP-free JS rule tested in the browser in Task 3).
+3. **A URL with a private-link token and a hash with an ID** (`/reviews/?r=5&t=abc&utm_source=mail#app-12`): the cleaned `$current_url` is `/reviews/?utm_source=mail`. Tests in Task 3.
 4. **A partner opening a student's profile through `?student=<id>#students`:** recording stops while the tab is open, autocapture events are dropped, and `student=` never appears in a sent URL. Tests in Task 4.
 5. **Saving a wrong key over a working one:** the working key stays, and the error shows once. Saving an empty key turns analytics off. Tests in Task 2.
 
