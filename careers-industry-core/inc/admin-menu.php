@@ -315,6 +315,7 @@ function cic_settings_hub() {
 			'advising'      => [ 'Advising', fn() => cic_adv_admin_page( 'settings' ) ],
 			'inquiries'     => [ 'Inquiries', 'cic_inquiry_settings_form' ],
 			'email'         => [ 'Email', 'cic_email_settings_page' ],
+			'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ],
 			'review-areas'  => [ 'Expertise Areas', 'cic_rev_areas_page' ],
 			'review-survey' => [ 'Session Survey', 'cic_rev_survey_page' ],
 			'jobs'          => [ 'Job board feed', 'cic_jobs_settings_page' ],

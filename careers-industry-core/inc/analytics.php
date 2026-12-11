@@ -127,3 +127,37 @@ function cic_analytics_front_config(): ?array {
 		'role'   => $role,
 	];
 }
+
+/** Settings › Analytics: whether PostHog is on, whether erasure can delete from it, and the project API key and Project ID. */
+function cic_analytics_settings_form(): void {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$o     = cic_analytics_opts();
+	$on    = cic_analytics_on();
+	$ready = cic_analytics_personal_ready();
+	$have  = defined( 'CI_POSTHOG_PERSONAL_KEY' ) && '' !== (string) CI_POSTHOG_PERSONAL_KEY;
+	$need  = 'Erasure can’t delete from PostHog until you add ';
+	$key   = 'a personal API key: add define( \'CI_POSTHOG_PERSONAL_KEY\', \'…\' ); to wp-config.php';
+	if ( $ready ) {
+		$erase = 'Personal API key found in wp-config.php; Erasure deletes from PostHog';
+	} elseif ( $have ) {
+		$erase = $need . 'the Project ID.';
+	} elseif ( $o['project'] > 0 ) {
+		$erase = $need . $key . '.';
+	} else {
+		$erase = $need . $key . ', and the Project ID.';
+	}
+	?>
+	<div class="wrap"><?php settings_errors( 'cic_analytics' ); ?>
+		<form method="post" action="options.php"><?php settings_fields( 'cic_analytics' ); ?>
+		<table class="form-table" role="presentation">
+			<tr><th scope="row">Status</th><td><?php echo cic_status_line( $on, $on ? 'Analytics is on. Recordings and events go to PostHog’s US cloud.' : 'Analytics is off. The site loads nothing from PostHog.' ); // phpcs:ignore -- escaped in cic_status_line ?></td></tr>
+			<tr><th scope="row">Erasure</th><td><?php echo cic_status_line( $ready, $erase ); // phpcs:ignore -- escaped in cic_status_line ?></td></tr>
+			<tr><th scope="row"><label for="cic-ph-key">Project API key</label></th><td><input id="cic-ph-key" type="text" name="cic_analytics[key]" value="<?php echo esc_attr( $o['key'] ); ?>" class="regular-text" autocomplete="off"><p class="description">Starts with phc_ and is on your PostHog project’s settings page. Leave it empty to turn analytics off.</p></td></tr>
+			<tr><th scope="row"><label for="cic-ph-project">Project ID</label></th><td><input id="cic-ph-project" type="number" min="0" name="cic_analytics[project]" value="<?php echo (int) $o['project']; ?>" style="width:120px"><p class="description">The number in your PostHog project’s address. Erasure needs it to delete a person from PostHog.</p></td></tr>
+		</table>
+		<?php submit_button( 'Save analytics settings' ); ?></form>
+	</div>
+	<?php
+}

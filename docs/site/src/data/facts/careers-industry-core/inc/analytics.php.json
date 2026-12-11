@@ -172,5 +172,30 @@
   "assumes": [
    "`null` with analytics off, in wp-admin, for anyone signed in with `manage_options`, or for a role that maps to `''`; signed out, `id` and `role` are both `null`."
   ]
+ },
+ "cic_analytics_settings_form": {
+  "triggers": [
+   {
+    "kind": "other",
+    "name": "Settings › Analytics",
+    "note": "listed as the `analytics` tab by `cic_settings_hub`; an Administrator opens it"
+   }
+  ],
+  "calls": [
+   "cic_analytics_opts",
+   "cic_analytics_on",
+   "cic_analytics_personal_ready",
+   "cic_status_line"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_analytics",
+    "note": "through `cic_analytics_opts`"
+   }
+  ],
+  "assumes": [
+   "Only tests that `CI_POSTHOG_PERSONAL_KEY` is defined and not empty; it never prints it."
+  ]
  }
 }
