@@ -5267,6 +5267,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/32-partner-orgs.spec.js#post`
 
+### `git diff --name-only HEAD^1 HEAD`
+
+- Read by: `.github/workflows/e2e.yml#jobs.changes`
+
 ### `html.cic-rel-locked`
 
 - Written by: `careers-industry-core/assets/relationships-panel.js#open`
@@ -5336,6 +5340,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `out.names, out.bad`
 
 - Written by: `tests/e2e/specs/14-site-parts.spec.js#walk`
+
+### `output test`
+
+- Written by: `.github/workflows/e2e.yml#jobs.changes`
 
 ### `page.url()`
 

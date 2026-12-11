@@ -537,18 +537,67 @@
     ".github/workflows/e2e.yml#jobs.newest"
    ]
   },
-  ".github/workflows/e2e.yml#jobs.e2e": {
+  ".github/workflows/e2e.yml#jobs.changes": {
    "file": ".github/workflows/e2e.yml",
-   "name": "jobs.e2e",
-   "page": "/codebase/checking-and-shipping/github/workflows/e2e/#fn-jobs-e2e",
-   "pageHash": "08e0df1e9a",
-   "summary": "Checks that all four shards left a note, on one WordPress version, then records the code's tree and that version as the artifact `wp-tested-<tree>-newest`.",
+   "name": "jobs.changes",
+   "page": "/codebase/checking-and-shipping/github/workflows/e2e/#fn-jobs-changes",
+   "pageHash": "9c291a82b5",
+   "summary": "Decides whether there is anything to test: not when every file a pull request changes is under `docs/` or ends in `.md`, which are words for people the tests could not catch.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "workflow",
-     "name": "needs: jobs.newest",
-     "note": "skipped unless every shard passed"
+     "name": "on: pull_request",
+     "note": "every pull request, no `paths-ignore`; a newer commit cancels the older run"
+    },
+    {
+     "kind": "workflow",
+     "name": "on: workflow_dispatch",
+     "note": "Run workflow, on any branch"
+    },
+    {
+     "kind": "workflow",
+     "name": "on: workflow_call",
+     "note": "from the Release workflow's `e2e` job"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "git diff --name-only HEAD^1 HEAD",
+     "note": "on a pull request only: the files it changes, from its merge commit and `main`"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "output test",
+     "note": "`false` only when every changed file is under `docs/` or ends in `.md`; always `true` on a run that isn't a pull request"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "log",
+     "name": "Only docs/** and *.md files changed: nothing for the end-to-end tests to catch.",
+     "note": "on the run's summary page"
+    }
+   ],
+   "assumes": [
+    "Needs no token permission beyond `contents: read`: a workflow the Release one calls can't have more than Release grants."
+   ]
+  },
+  ".github/workflows/e2e.yml#jobs.e2e": {
+   "file": ".github/workflows/e2e.yml",
+   "name": "jobs.e2e",
+   "page": "/codebase/checking-and-shipping/github/workflows/e2e/#fn-jobs-e2e",
+   "pageHash": "abdb6bdc94",
+   "summary": "The required check \"e2e (passed)\". Passes when there was nothing to test, fails when the suite didn't pass, and otherwise checks that all four shards left a note, on one WordPress version, then records the code's tree and that version as the artifact `wp-tested-<tree>-newest`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "workflow",
+     "name": "needs: jobs.changes, jobs.newest",
+     "note": "`!cancelled()`: runs whatever they did, so the required check always reports"
     }
    ],
    "reads": [
@@ -562,7 +611,7 @@
     {
      "kind": "env",
      "name": "TREE",
-     "note": "the commit's tree hash, through `$GITHUB_ENV`"
+     "note": "the commit's tree hash, through `$GITHUB_ENV`; only when the suite passed"
     },
     {
      "kind": "file",
@@ -576,6 +625,16 @@
     }
    ],
    "sends": [
+    {
+     "kind": "log",
+     "name": "Nothing to test: only docs/** and *.md files changed.",
+     "note": "on the run's summary page; the check passes"
+    },
+    {
+     "kind": "log",
+     "name": "::error::The end-to-end tests didn't pass (changes: <result>, suite: <result>)",
+     "note": "the check fails, which blocks the merge"
+    },
     {
      "kind": "log",
      "name": "Every shard passed on WordPress <version>",
@@ -598,24 +657,14 @@
    "file": ".github/workflows/e2e.yml",
    "name": "jobs.newest",
    "page": "/codebase/checking-and-shipping/github/workflows/e2e/#fn-jobs-newest",
-   "pageHash": "d2a8726fa2",
+   "pageHash": "63c6ad7223",
    "summary": "Runs the whole end-to-end suite on the newest WordPress, by calling `e2e-suite.yml`.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "workflow",
-     "name": "on: pull_request",
-     "note": "`paths-ignore`: not when every changed file matches `docs/**` or `**/*.md`; a newer commit cancels the older run"
-    },
-    {
-     "kind": "workflow",
-     "name": "on: workflow_dispatch",
-     "note": "Run workflow, on any branch"
-    },
-    {
-     "kind": "workflow",
-     "name": "on: workflow_call",
-     "note": "from the Release workflow's `e2e` job"
+     "name": "needs: jobs.changes",
+     "note": "skipped unless `test` is `true`"
     }
    ],
    "calls": [
@@ -115049,7 +115098,7 @@
    "file": "tests/e2e/specs/42-contacts.spec.js",
    "name": "save",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-save",
-   "pageHash": "fba051e7a8",
+   "pageHash": "7b8d67a145",
    "summary": "Presses Publish or Update on a Contact's edit screen and waits for the saved page to load.",
    "hasFacts": true,
    "triggers": [

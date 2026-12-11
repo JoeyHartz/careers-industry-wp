@@ -1,9 +1,54 @@
 {
+ "jobs.changes": {
+  "triggers": [
+   {
+    "kind": "workflow",
+    "name": "on: pull_request",
+    "note": "every pull request, no `paths-ignore`; a newer commit cancels the older run"
+   },
+   {
+    "kind": "workflow",
+    "name": "on: workflow_dispatch",
+    "note": "Run workflow, on any branch"
+   },
+   {
+    "kind": "workflow",
+    "name": "on: workflow_call",
+    "note": "from the Release workflow's `e2e` job"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "git diff --name-only HEAD^1 HEAD",
+    "note": "on a pull request only: the files it changes, from its merge commit and `main`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "output test",
+    "note": "`false` only when every changed file is under `docs/` or ends in `.md`; always `true` on a run that isn't a pull request"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "Only docs/** and *.md files changed: nothing for the end-to-end tests to catch.",
+    "note": "on the run's summary page"
+   }
+  ],
+  "assumes": [
+   "Needs no token permission beyond `contents: read`: a workflow the Release one calls can't have more than Release grants."
+  ]
+ },
  "jobs.newest": {
   "triggers": [
-   { "kind": "workflow", "name": "on: pull_request", "note": "`paths-ignore`: not when every changed file matches `docs/**` or `**/*.md`; a newer commit cancels the older run" },
-   { "kind": "workflow", "name": "on: workflow_dispatch", "note": "Run workflow, on any branch" },
-   { "kind": "workflow", "name": "on: workflow_call", "note": "from the Release workflow's `e2e` job" }
+   {
+    "kind": "workflow",
+    "name": "needs: jobs.changes",
+    "note": "skipped unless `test` is `true`"
+   }
   ],
   "calls": [
    ".github/workflows/e2e-suite.yml#jobs.shards"
@@ -14,19 +59,57 @@
  },
  "jobs.e2e": {
   "triggers": [
-   { "kind": "workflow", "name": "needs: jobs.newest", "note": "skipped unless every shard passed" }
+   {
+    "kind": "workflow",
+    "name": "needs: jobs.changes, jobs.newest",
+    "note": "`!cancelled()`: runs whatever they did, so the required check always reports"
+   }
   ],
   "reads": [
-   { "kind": "other", "name": "artifacts wp-shard-<tree>-newest-*", "note": "from this run; fails unless all four exist and name one WordPress version" }
+   {
+    "kind": "other",
+    "name": "artifacts wp-shard-<tree>-newest-*",
+    "note": "from this run; fails unless all four exist and name one WordPress version"
+   }
   ],
   "writes": [
-   { "kind": "env", "name": "TREE", "note": "the commit's tree hash, through `$GITHUB_ENV`" },
-   { "kind": "file", "name": "wp-version.txt", "note": "the one WordPress version" },
-   { "kind": "other", "name": "artifact wp-tested-<tree>-newest", "note": "`wp-version.txt`, kept 14 days; searched for by release.yml's `plan` and read by its `release` job" }
+   {
+    "kind": "env",
+    "name": "TREE",
+    "note": "the commit's tree hash, through `$GITHUB_ENV`; only when the suite passed"
+   },
+   {
+    "kind": "file",
+    "name": "wp-version.txt",
+    "note": "the one WordPress version"
+   },
+   {
+    "kind": "other",
+    "name": "artifact wp-tested-<tree>-newest",
+    "note": "`wp-version.txt`, kept 14 days; searched for by release.yml's `plan` and read by its `release` job"
+   }
   ],
   "sends": [
-   { "kind": "log", "name": "Every shard passed on WordPress <version>", "note": "on the run's summary page" },
-   { "kind": "log", "name": "::error::Shard <n> has no result", "note": "or `The shards ran on different WordPress versions`" }
+   {
+    "kind": "log",
+    "name": "Nothing to test: only docs/** and *.md files changed.",
+    "note": "on the run's summary page; the check passes"
+   },
+   {
+    "kind": "log",
+    "name": "::error::The end-to-end tests didn't pass (changes: <result>, suite: <result>)",
+    "note": "the check fails, which blocks the merge"
+   },
+   {
+    "kind": "log",
+    "name": "Every shard passed on WordPress <version>",
+    "note": "on the run's summary page"
+   },
+   {
+    "kind": "log",
+    "name": "::error::Shard <n> has no result",
+    "note": "or `The shards ran on different WordPress versions`"
+   }
   ],
   "assumes": [
    "The tree of the commit checked out here is the tree the shards tested: both check out the same commit of the same run."

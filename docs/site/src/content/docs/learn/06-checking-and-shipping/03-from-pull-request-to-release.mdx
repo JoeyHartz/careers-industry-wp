@@ -55,7 +55,7 @@ Here is the smallest job in the Checks workflow, [`ci.yml`'s `php` job](/codebas
 | Workflow | When it runs | What it checks or does |
 |---|---|---|
 | Checks, [`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/) | Every pull request commit | `php` (above); `phpcs`, the <Term k="coding-standard">coding standard</Term>; `site`, the scripts, generated files and build; `audit`, known security problems in the downloaded tools; `docs`, this docs site |
-| End-to-end, [`e2e.yml`](/codebase/checking-and-shipping/github/workflows/e2e/) | Every pull request commit, unless it changes only `docs/` or `.md` files | The <Term k="end-to-end-test">end-to-end tests</Term>, in a real <Term k="wordpress">WordPress</Term> |
+| End-to-end, [`e2e.yml`](/codebase/checking-and-shipping/github/workflows/e2e/) | Every pull request commit; the tests are skipped when it changes only `docs/` or `.md` files | The <Term k="end-to-end-test">end-to-end tests</Term>, in a real <Term k="wordpress">WordPress</Term> |
 | Docs site, [`docs.yml`](/codebase/checking-and-shipping/github/workflows/docs/) | Every pull request commit, and every push to `main` | <Term k="build">Builds</Term> this site and <Term k="deploy">deploys</Term> it, behind a sign-in: a preview for a pull request, the live copy for `main` |
 | Release, [`release.yml`](/codebase/checking-and-shipping/github/workflows/release/) | Every push to `main`, including a merge | Publishes a new version, when there is one |
 
@@ -101,7 +101,7 @@ When the code and a page disagree, the code wins. The page says what the code do
 
 <Quiz question="A pull request changes only one .md file inside docs/. Which workflows run on it?">
   <Choice>All of them, including Release<span slot="why">Release runs on pushes to main, not on pull requests. After the merge it would stop at once, unless VERSION held a number not yet released.</span></Choice>
-  <Choice correct>Checks and Docs site, but not End-to-end<span slot="why">Yes. e2e.yml skips pull requests that change only docs/ or .md files: the end-to-end tests can't catch anything in words for people. Checks and Docs site have no such filter.</span></Choice>
+  <Choice correct>Checks and Docs site, and End-to-end without its tests<span slot="why">Yes. End-to-end starts, sees only docs/ or .md files changed and skips the tests, since they can't catch anything in words for people. Its "e2e (passed)" check still passes, which the rules on main require before a merge.</span></Choice>
   <Choice>None, because only documentation changed<span slot="why">A fair guess, since the docs never ship. But Checks still runs, and its docs job checks this site.</span></Choice>
 </Quiz>
 

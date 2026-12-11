@@ -2950,7 +2950,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 ## workflow
 
-- `needs: jobs.newest`: `.github/workflows/e2e.yml#jobs.e2e` (skipped unless every shard passed)
+- `needs: jobs.changes`: `.github/workflows/e2e.yml#jobs.newest` (skipped unless `test` is `true`)
+- `needs: jobs.changes, jobs.newest`: `.github/workflows/e2e.yml#jobs.e2e` (`!cancelled()`: runs whatever they did, so the required check always reports)
 - `needs: jobs.plan`: `.github/workflows/release.yml#jobs.checks` (only when `publish` is `true`)
 - `needs: jobs.plan`: `.github/workflows/release.yml#jobs.e2e` (only when `publish` is `true` and `run` is empty)
 - `needs: jobs.plan, jobs.checks, jobs.e2e`: `.github/workflows/release.yml#jobs.release` (`always()`, then: plan succeeded with `publish` true, checks succeeded, and e2e succeeded or was skipped with an earlier passing `run`)
@@ -2960,7 +2961,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `on: pull_request`: `.github/workflows/ci.yml#jobs.phpcs`
 - `on: pull_request`: `.github/workflows/ci.yml#jobs.site`
 - `on: pull_request`: `.github/workflows/docs.yml#jobs.deploy` (a preview; skipped for a fork's pull request; a newer commit cancels the older run)
-- `on: pull_request`: `.github/workflows/e2e.yml#jobs.newest` (`paths-ignore`: not when every changed file matches `docs/**` or `**/*.md`; a newer commit cancels the older run)
+- `on: pull_request`: `.github/workflows/e2e.yml#jobs.changes` (every pull request, no `paths-ignore`; a newer commit cancels the older run)
 - `on: push`: `.github/workflows/docs.yml#jobs.deploy` (to `main`: the live site; a running deploy is never cancelled, but a waiting one is when a newer push queues behind it)
 - `on: push`: `.github/workflows/release.yml#jobs.plan` (to `main`)
 - `on: workflow_call`: `.github/workflows/ci.yml#jobs.audit` (from the Release workflow's `checks` job)
@@ -2969,11 +2970,11 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `on: workflow_call`: `.github/workflows/ci.yml#jobs.phpcs` (from the Release workflow's `checks` job)
 - `on: workflow_call`: `.github/workflows/ci.yml#jobs.site` (from the Release workflow's `checks` job)
 - `on: workflow_call`: `.github/workflows/e2e-suite.yml#jobs.shards` (with input `wp` (`newest` or `oldest`); only e2e.yml's `newest` job calls it, with `newest`)
-- `on: workflow_call`: `.github/workflows/e2e.yml#jobs.newest` (from the Release workflow's `e2e` job)
+- `on: workflow_call`: `.github/workflows/e2e.yml#jobs.changes` (from the Release workflow's `e2e` job)
 - `on: workflow_dispatch`: `.github/workflows/ci.yml#jobs.audit`
 - `on: workflow_dispatch`: `.github/workflows/ci.yml#jobs.docs` (unless the `docs` input is unticked (it defaults to true))
 - `on: workflow_dispatch`: `.github/workflows/ci.yml#jobs.php` (Run workflow, on any branch)
 - `on: workflow_dispatch`: `.github/workflows/ci.yml#jobs.phpcs`
 - `on: workflow_dispatch`: `.github/workflows/ci.yml#jobs.site`
-- `on: workflow_dispatch`: `.github/workflows/e2e.yml#jobs.newest` (Run workflow, on any branch)
+- `on: workflow_dispatch`: `.github/workflows/e2e.yml#jobs.changes` (Run workflow, on any branch)
 - `on: workflow_dispatch`: `.github/workflows/release.yml#jobs.plan` (Run workflow, on any branch)
