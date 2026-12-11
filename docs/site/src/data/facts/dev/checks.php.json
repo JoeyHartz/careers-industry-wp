@@ -325,5 +325,16 @@
   "assumes": [
    "A row's wanted value is never `null`, so a path that leads nowhere always fails its check."
   ]
+ },
+ "add_settings_error": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `add_settings_error`, called by `cic_analytics_clean` for a bad key" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$GLOBALS['__settings_errors']", "note": "one `[ setting, code, message, type ]` per error" }
+  ],
+  "assumes": [
+   "Declared only when no `add_settings_error` exists; `wp_shim.php` has none."
+  ]
  }
 }
