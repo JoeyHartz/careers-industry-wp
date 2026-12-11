@@ -464,6 +464,9 @@ test('staff add a page, see a refusal without losing what they typed, edit it to
   // closing the panel opened from Linked to puts the page's #kn-{id} back in the address
   await tab.locator('.cic-rel-kp__links').getByRole('button', { name: 'E2E KP Acme Labs' }).click();
   await expect(page).toHaveURL(new RegExp(`#org-${acme}$`));
+  // the address changes first and the panel opens on the hashchange that follows: wait for it, open and loaded, as spec 43 does
+  await expect(page.locator('#cic-rel-panel #cic-rel-p-name')).toHaveText('E2E KP Acme Labs');
+  await expect(page.locator('#cic-rel-panel #cic-rel-p-name')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.locator('#cic-rel-panel')).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`tab=knowledge#kn-${id}$`));
