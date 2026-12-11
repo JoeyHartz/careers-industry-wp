@@ -15,9 +15,13 @@ function relSjCount(data) {
   return [s, s === 1 ? ' student saved ' : ' students saved ', p, p === 1 ? ' posting.' : ' postings.'].join('');
 }
 
-/** Not yet Organizations' count line: "{n} employers in the job feed aren’t Organizations yet.", or "Every employer in the job feed is an Organization." */
+/**
+ * Not yet Organizations' count line: "{n} employers in the job feed aren’t Organizations yet.", or "Every employer in the
+ * job feed is an Organization.". Empty when the feed failed: the feed line over the list (relSjFeedLine()) says it all.
+ */
 function relSjEmpCount(data) {
   var n = ((data && data.employers) || []).length;
+  if (data && data.feed && data.feed.state === 'failed') return '';
   if (n < 1) return 'Every employer in the job feed is an Organization.';
   return n === 1 ? '1 employer in the job feed isn’t an Organization yet.' : [n, ' employers in the job feed aren’t Organizations yet.'].join('');
 }

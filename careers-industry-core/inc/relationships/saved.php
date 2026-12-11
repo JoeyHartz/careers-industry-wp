@@ -337,7 +337,7 @@ function cic_sj_employers( array $postings, array $saves, array $look ): array {
 
 /**
  * Today's postings, keyed by saved key: approved partner jobs (cic_jobsub_public(), the Organization from the job
- * submission's cic_org meta, partner true) and the job feed (cic_jobs_fetch(), including its last good copy), each
+ * submission's cic_org meta, primed for every partner job in one update_meta_cache(), partner true) and the job feed (cic_jobs_fetch(), including its last good copy), each
  * live. A key both have keeps the partner job. The feed's state: failed when cic_jobs_fetch() is a WP_Error (partner
  * jobs still count); stale when it answers with postings while the option cic_jobs_last_error is set (a fetch failed
  * since the last good one, so this is the last good copy), as of the cic_jobs_stale option's time; else ok.
@@ -345,8 +345,8 @@ function cic_sj_employers( array $postings, array $saves, array $look ): array {
  * @return array postings (key => posting), feed: { state, asOf ('M j, Y, g:i a', '' unless stale) }.
  */
 function cic_sj_postings(): array {
-	$out = [];
-	$put = function ( array $j, int $org, bool $partner ) use ( &$out ): void {
+	$out     = [];
+	$put     = function ( array $j, int $org, bool $partner ) use ( &$out ): void {
 		$key = cic_sj_key( $j );
 		if ( isset( $out[ $key ] ) ) {
 			return;
@@ -362,12 +362,16 @@ function cic_sj_postings(): array {
 			'partner'  => $partner,
 		];
 	};
-	foreach ( (array) cic_jobsub_public() as $j ) {
-		if ( ! is_array( $j ) ) {
-			continue;
-		}
-		$pid = preg_match( '/^sub-(\d+)$/', (string) ( $j['id'] ?? '' ), $m ) ? (int) $m[1] : 0;
-		$put( $j, $pid ? (int) get_post_meta( $pid, 'cic_org', true ) : 0, true );
+	$partner = array_filter( (array) cic_jobsub_public(), 'is_array' );
+	$pids    = [];
+	foreach ( $partner as $i => $j ) {
+		$pids[ $i ] = preg_match( '/^sub-(\d+)$/', (string) ( $j['id'] ?? '' ), $m ) ? (int) $m[1] : 0;
+	}
+	if ( array_filter( $pids ) ) {
+		update_meta_cache( 'post', array_values( array_unique( array_filter( $pids ) ) ) ); // one query for every partner job's cic_org
+	}
+	foreach ( $partner as $i => $j ) {
+		$put( $j, $pids[ $i ] ? (int) get_post_meta( $pids[ $i ], 'cic_org', true ) : 0, true );
 	}
 	$feed  = cic_jobs_fetch();
 	$state = 'ok';
@@ -630,8 +634,9 @@ function cic_sj_csv( int $by ): array {
 /* ---------- The writer ---------- */
 
 /**
- * Add an employer from the job feed as a Prospect. $name is only a key: the employer is looked up by name key in the
- * server's own list (cic_sj_employers()), and its own name and domain are used. Refused (400, under fields.name) when
+ * Add an employer from the job feed as a Prospect. $name is only a key: it is keyed as sent, not sanitized, as the list
+ * keys the feed's raw names (so a name with < or %xx still matches), the employer is looked up by that name key in the
+ * server's own list (cic_sj_employers()), and its own name and domain are used (cic_org_create() sanitizes the name). Refused (400, under fields.name) when
  * an Organization (any Relationship, any status but the Trash) already has that name key, or when the employer is no
  * longer in the list. Otherwise an employer Organization is made (cic_org_create(), which logs org_created and starts
  * it Engaged) and made a Prospect with its website (cic_rel_org_save(), which logs org_relationship). A failure after
@@ -641,7 +646,7 @@ function cic_sj_csv( int $by ): array {
  * @return array|WP_Error [ id, name ], or a refusal.
  */
 function cic_sj_add_prospect( string $name, int $by ) {
-	$key      = cic_imp_name_key( sanitize_text_field( $name ) );
+	$key      = cic_imp_name_key( $name );
 	$refuse   = fn( string $msg ) => cic_bad( $msg, [ 'name' => $msg ] );
 	$existing = get_posts(
 		[

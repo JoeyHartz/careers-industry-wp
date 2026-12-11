@@ -310,6 +310,20 @@ test('POST rel/saved/prospect adds an employer from the feed as a Prospect, and 
   expect((await emp.text()).split(CORVID).length).toBe(empBefore);
 });
 
+test('POST rel/saved/prospect finds an employer whose name has < or a %xx sequence: the name is only a key, not sanitized first', async ({ page, request }) => {
+  await login(page, 'admin');
+  const WREN = 'E2E SJ Wren <Labs> %41 Co';
+  const F6 = { id: 'e2e-sj-6', title: 'E2E SJ Wren role', company: WREN, location: '', link: 'https://boards.greenhouse.io/wren/6' };
+  expect((await request.post(R + 'sj-feed', { data: { postings: [...FEED, F6], state: 'ok' } })).ok()).toBeTruthy();
+  expect((await report(page)).employers.map((e) => e.name)).toContain(WREN);
+  const out = await rel(page, 'POST', 'saved/prospect', { name: WREN });
+  expect(out.status(), await out.text()).toBe(201);
+  const added = await out.json();
+  expect(added).toMatchObject({ name: WREN, message: `Added ${WREN} as a Prospect.` });
+  expect(await (await rel(page, 'GET', 'org/' + added.id)).json()).toMatchObject({ type: 'employer', rel: 'prospect' });
+  expect((await request.post(R + 'sj-feed', { data: { postings: FEED, state: 'ok' } })).ok()).toBeTruthy();
+});
+
 /* ---------- The Saved jobs tab and the panel's Saved jobs fold ---------- */
 
 const PAGE = '/wp-admin/admin.php?page=cic-relationships';
@@ -533,9 +547,12 @@ test('the feed line: stale says when the list is from, failed says it is empty a
   await expect(page.locator('.cic-rel-sj__feed')).toHaveText('From the job feed as of ' + stale.feed.asOf + '.');
 
   expect((await request.post(R + 'sj-feed', { data: { postings: [], state: 'failed' } })).ok()).toBeTruthy();
-  await openSaved(page, '&seg=employers');
+  await page.goto(PAGE + '&tab=saved&seg=employers'); // the count line stays empty here, so wait for the feed line
   await expect(page.locator('.cic-rel-sj__feed')).toHaveText('The job feed couldn’t be read, so this list is empty for now. The report still counts saved jobs.');
-  await expect(page.locator('#cic-rel-sj-count')).toHaveText('Every employer in the job feed is an Organization.');
+  // the failed line says it all: the count line is empty (never "Every employer … is an Organization.") and the segment shows no count
+  await expect(page.locator('#cic-rel-sj-count')).toHaveText('');
+  await expect(page.getByText('Every employer in the job feed is an Organization.')).toHaveCount(0);
+  await expect(page.locator('.cic-rel-sj__segs [data-sj-seg="employers"] .cic-rel__n')).toHaveText('');
   await page.locator('.cic-rel-sj__segs [data-sj-seg="report"]').click();
   await expect(page.locator('.cic-rel-sj__feed')).toBeHidden();
   await sjRow(page, BIRCH).getByRole('button', { name: 'Postings and students' }).click();
