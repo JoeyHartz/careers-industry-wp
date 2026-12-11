@@ -229,7 +229,7 @@ test('the Event and Expo screens list their pages for staff only, and not with t
   const empty = await makeEvent(request, { title: 'KP Empty', start: '2027-03-05' });
   const expo = await makeExpo(request, { title: 'KP Box', start: '2027-04-08' });
   const emptyExpo = await makeExpo(request, { title: 'KP Empty', start: '2027-04-09' });
-  const TITLE = 'E2E KP Box <b>bold</b> & more';
+  const TITLE = 'E2E KP Box <b>bold</b> &amp; & more'; // shown as typed: the tag as text, &amp; not turned into &
   const [id] = await seed(request, [{ title: TITLE, kind: 'wrapup', text: 'x', events: String(event), expos: String(expo) }]);
 
   await eventEditor(page, event);

@@ -357,7 +357,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 
 <Walkthrough file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_box_list">
   <Step lines="1-3">Reads the record's pages with [`cic_kp_for`](#fn-cic_kp_for), newest Updated first.</Step>
-  <Step lines="4-9">Some: a list of their titles, each a link to the Relationships page's Knowledge tab ending `#kn-` and the page's ID, so the tab can open that page. The title is escaped, so markup in it is shown as written.</Step>
+  <Step lines="4-9">Some: a list of their titles, each a link to the Relationships page's Knowledge tab ending `#kn-` and the page's ID, so the tab can open that page. The title is escaped with PHP's `htmlspecialchars`, which encodes every `&`, so it is shown exactly as typed: markup in it as text, and an entity such as `&amp;` as those five characters. WordPress's `esc_html` would leave an entity as it is, and the browser would show `&`.</Step>
   <Step lines="10-12">None: "No knowledge pages about this Event yet." (or Expo).</Step>
   <Step lines="13">Then an "Add a page" link to the Knowledge tab with `event=` or `expo=` and the ID, so the tab can open its form with this record linked.</Step>
 </Walkthrough>

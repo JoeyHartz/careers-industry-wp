@@ -877,6 +877,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/privacy.php:1249 (the note); groups added in cic_priv_groups but not named there: cic-submissions (privacy.php:500), rev_answers (579), rev_reviewers (651), rev_sessions (718), rev_waitlist (782), cic-expo (815). The wp_privacy_personal_data_exporters and _erasers filters register every group.
 
+### careers-industry-core/inc/relationships/admin.php
+
+- `cic_plan_lines`, **bug, open** (`plan-box-esc-html-entity-in-title`, found relationships phase 10, Task 2 review): The Plan box and the Expo's Plan section print each task title and the template's name with `esc_html`, which doesn't encode an entity again, so a title typed as `Book A &amp; B` shows as "Book A & B", not as typed.
+
+  Task titles and template names are kept as written (`cic_tp_text`), so `&amp;` is stored as those five characters. `esc_html` (`_wp_specialchars` with double encoding off) leaves an existing entity as it is, and the browser then reads it as `&`. My tasks draws the same title with `relEsc` (`relationships.js`), which encodes every `&`, so it shows as typed there and not in the box. Only the display is wrong: nothing unsafe gets through. `cic_kp_box_list` in `knowledge.php` had the same pattern and now uses `htmlspecialchars( …, ENT_QUOTES, 'UTF-8', true )`; doing the same in `cic_plan_lines` would close it.
+
+  Evidence: careers-industry-core/inc/relationships/admin.php, `cic_plan_lines` (`esc_html( $t['title'] )` and `esc_html( 'Plan from ' . $steps[0]['plan']['templateName'] )`); careers-industry-core/inc/relationships/tasks.php, `cic_task_clean` (`cic_tp_text`); careers-industry-core/assets/relationships-tasks.js (`relEsc( t.title )`).
+
 ### careers-industry-core/inc/relationships/import.php
 
 - `cic_imp_plan_contact`, **question, open** (`import-tag-typed-amp-split-at-semicolon`, found WordPress 7.2 end-to-end failures): A tags cell that holds a typed `&amp;` is split at its semicolon, so `R &amp; D` becomes two tags, `R &` and `D`.

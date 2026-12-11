@@ -5298,5 +5298,15 @@
   "summary": "An employer whose feed name has a tag or a `%xx` sequence (\"Wren <Labs> %41 Co\") can now be added, but `cic_org_create` stores the cleaned name (\"Wren Co\"), whose name key differs from the feed name's, so the employer stays under Not yet Organizations after a reload and a second Add as prospect makes a second Prospect.",
   "detail": "`cic_sj_add_prospect` keys the name as sent, as the list keys the feed's raw names (final review finding 3). `cic_org_create` runs `sanitize_text_field` on the title, which strips tags and `%xx` octets. The already-an-Organization check and `cic_sj_look` key the stored, cleaned title, so neither sees the new Organization as the feed's employer. Seen on the test site in spec 48's Wren test: after the Add, `GET rel/saved` still lists the employer. Keying both sides with the cleaned name, or refusing when the cleaned name's key is an Organization's, would close it.\n\nEvidence: careers-industry-core/inc/relationships/saved.php, `cic_sj_add_prospect`; careers-industry-core/inc/accounts/orgs.php, `cic_org_create` (`'post_title' => sanitize_text_field( $name )`).\n\nFixed in the phase 9 final review fix wave, round 2 (controller's ruling): `cic_sj_postings` gives each posting `alt`, the cleaned name's key when it differs; `cic_sj_match` tries the raw key, then `alt`; `cic_sj_add_prospect` finds the employer by either key and refuses when an Organization's decoded title key is either. Spec 48 checks that Wren is not listed again, its save counts on \"E2E SJ Wren Co\", and a second Add answers \"That employer is already an Organization.\"",
   "found": "relationships phase 9, final review fix wave"
+ },
+ {
+  "id": "plan-box-esc-html-entity-in-title",
+  "unit": "careers-industry-core/inc/relationships/admin.php#cic_plan_lines",
+  "hash": "329c8077ed",
+  "kind": "bug",
+  "status": "open",
+  "summary": "The Plan box and the Expo's Plan section print each task title and the template's name with `esc_html`, which doesn't encode an entity again, so a title typed as `Book A &amp; B` shows as \"Book A & B\", not as typed.",
+  "detail": "Task titles and template names are kept as written (`cic_tp_text`), so `&amp;` is stored as those five characters. `esc_html` (`_wp_specialchars` with double encoding off) leaves an existing entity as it is, and the browser then reads it as `&`. My tasks draws the same title with `relEsc` (`relationships.js`), which encodes every `&`, so it shows as typed there and not in the box. Only the display is wrong: nothing unsafe gets through. `cic_kp_box_list` in `knowledge.php` had the same pattern and now uses `htmlspecialchars( …, ENT_QUOTES, 'UTF-8', true )`; doing the same in `cic_plan_lines` would close it.\n\nEvidence: careers-industry-core/inc/relationships/admin.php, `cic_plan_lines` (`esc_html( $t['title'] )` and `esc_html( 'Plan from ' . $steps[0]['plan']['templateName'] )`); careers-industry-core/inc/relationships/tasks.php, `cic_task_clean` (`cic_tp_text`); careers-industry-core/assets/relationships-tasks.js (`relEsc( t.title )`).",
+  "found": "relationships phase 10, Task 2 review"
  }
 ]
