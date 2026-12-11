@@ -1146,3 +1146,25 @@ Plan: [`2026-12-11-relationships-phase-9-saved-jobs.md`](../plans/2026-12-11-rel
 - Phase 10 (staff knowledge pages) doesn't build on this one. The Relationships page now has six tabs (`['tasks','orgs','contacts','io','plans','saved']`); a seventh is wired the way `saved` is in `relationships.js`'s `setTab()` and spec 45's tab list.
 - Read saves only through `cic_sj_saves()` (students only) and match employers through `cic_sj_match()`; never read `cic_saved` directly for a report.
 - e2e: spec 48's `sj-feed` sets the job feed's state without any network call; `sj-reset` restores it. Never run two e2e runs on one site at once: a collision looked like a `15-convert` failure in this session.
+
+## Phase 10: Staff knowledge pages
+
+- Date: 2026-12-11
+- Pull request: none
+- Status: NEEDS_OWNER
+
+### Shipped
+
+- Nothing: plan stopped before writing a plan.
+
+### Rulings
+
+- none
+
+### Parked or left over
+
+- Phase 10: Staff knowledge pages has no prototype answer. Files people see that the phase changes: new staff screens for knowledge pages (list, search, page view and editing), links to them from Events and Organizations (the Event edit screen and the Relationships page's Organization panel), and their styles and scripts in `careers-industry-core/assets/`.
+
+### For the next phase
+
+- Run shape's design part for Phase 10: Staff knowledge pages of docs/superpowers/specs/2026-12-06-relationships-design.md (Set up when needed, Explore, prototype, Critique): it writes the Design section into that brief's ## Design and commits it. Then plan again.
