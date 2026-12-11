@@ -447,7 +447,7 @@
     }
     if (!ATT.list) return '<p class="muted">' + T('Illinois Design Expo|Attending students › Loading', 'Loading…') + '</p>';
     if (!ATT.list.length) return '<p class="muted expo-none">' + T('Illinois Design Expo|Attending students › None', 'No attending students are sharing their information yet.') + '</p>';
-    return '<div class="pt-grid expo-at-grid">' + ATT.list.map(function (s) {
+    return '<div class="pt-grid expo-at-grid ph-no-capture" data-ci-private>' + ATT.list.map(function (s) {
       var href = profileHref(s.id), tag = href ? 'a' : 'div';
       var sub = [s.major, s.year ? T('Illinois Design Expo|Attending students › Class of', 'Class of') + ' ' + (+s.year) : ''].filter(Boolean);
       return '<' + tag + ' class="pt-card expo-att"' + (href ? ' href="' + esc(href) + '"' : '') + '><b>' + esc(s.name) + '</b>' +

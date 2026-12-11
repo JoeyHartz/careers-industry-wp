@@ -2,11 +2,11 @@
 
 The end-to-end tests of analytics. The Settings › Analytics tab turns PostHog on with a project API key, refuses a wrong one and turns it off with an empty one. With no key nothing loads PostHog; with one, a signed-out visitor gets PostHog with its settings and no identify, a student is identified by Analytics ID and role only, an Administrator loads nothing on the site or in wp-admin, a browser that was identified is reset, the cleaner cuts query strings and hashes, a hash change is a pageview, and a private screen pauses recording. No request ever reaches PostHog.
 
-This file holds the end-to-end tests of analytics: the Settings › Analytics tab where staff set PostHog's Project API key, and who gets PostHog loaded in their browser once a key is set. It has seven tests: one of the tab, and six under `Loading`.
+This file holds the end-to-end tests of analytics: the Settings › Analytics tab where staff set PostHog's Project API key, and who gets PostHog loaded in their browser once a key is set. It has ten tests: one of the tab, six under `Loading`, and three under `Private screens`.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
 
-Documented: 5. With facts: 5.
+Documented: 11. With facts: 5.
 
 ## `save`
 
@@ -77,3 +77,57 @@ The recorded calls with one name.
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
   - PURE.
+
+## `stops`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#stops`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-stops` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+How many times the fake library was told to stop recording.
+
+- Facts: none recorded yet.
+
+## `starts`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#starts`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-starts` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+How many times the fake library was told to start recording again.
+
+- Facts: none recorded yet.
+
+## `paused`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#paused`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-paused` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Whether `CIAnalytics.paused()` is true in the page.
+
+- Facts: none recorded yet.
+
+## `cleanAuto`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#cleanAuto`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-cleanAuto` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+What the cleaner does with an autocapture event now.
+
+- Facts: none recorded yet.
+
+## `who`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#who`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-who` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Signs a fixture person in, in a browser context of their own, with the fake library already routed.
+
+- Facts: none recorded yet.
+
+## `rest`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#rest`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-rest` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+A ci/v1 request as one of those people.
+
+- Facts: none recorded yet.

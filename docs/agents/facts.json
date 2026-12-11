@@ -120047,6 +120047,14 @@
     }
    ]
   },
+  "tests/e2e/specs/50-analytics.spec.js#cleanAuto": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "cleanAuto",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-cleanAuto",
+   "pageHash": "0000000000",
+   "summary": "What the cleaner does with an autocapture event now.",
+   "hasFacts": false
+  },
   "tests/e2e/specs/50-analytics.spec.js#fakePostHog": {
    "file": "tests/e2e/specs/50-analytics.spec.js",
    "name": "fakePostHog",
@@ -120082,6 +120090,22 @@
    "assumes": [
     "PURE."
    ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#paused": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "paused",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-paused",
+   "pageHash": "0000000000",
+   "summary": "Whether `CIAnalytics.paused()` is true in the page.",
+   "hasFacts": false
+  },
+  "tests/e2e/specs/50-analytics.spec.js#rest": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "rest",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-rest",
+   "pageHash": "0000000000",
+   "summary": "A ci/v1 request as one of those people.",
+   "hasFacts": false
   },
   "tests/e2e/specs/50-analytics.spec.js#save": {
    "file": "tests/e2e/specs/50-analytics.spec.js",
@@ -120135,6 +120159,30 @@
    "assumes": [
     "The key always ends empty, so no other spec loads PostHog."
    ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#starts": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "starts",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-starts",
+   "pageHash": "0000000000",
+   "summary": "How many times the fake library was told to start recording again.",
+   "hasFacts": false
+  },
+  "tests/e2e/specs/50-analytics.spec.js#stops": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "stops",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-stops",
+   "pageHash": "0000000000",
+   "summary": "How many times the fake library was told to stop recording.",
+   "hasFacts": false
+  },
+  "tests/e2e/specs/50-analytics.spec.js#who": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "who",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-who",
+   "pageHash": "0000000000",
+   "summary": "Signs a fixture person in, in a browser context of their own, with the fake library already routed.",
+   "hasFacts": false
   },
   "tools/copy-migration.js#build": {
    "file": "tools/copy-migration.js",

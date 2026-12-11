@@ -81,7 +81,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
   <Step lines="5">The terms, as the server sent them, and the `#ax-terms` form: I agree, and Agree and see students.</Step>
   <Step lines="6">The end of that part.</Step>
   <Step lines="7">Once this HTML is on the page, loads the list, draws it, and opens a student named in the address.</Step>
-  <Step lines="8">Students sharing, saying that opening a profile is recorded.</Step>
+  <Step lines="8">Students sharing, saying that opening a profile is recorded. This section is marked private for analytics (`data-ci-private` and `ph-no-capture`, through [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec)'s last argument), so PostHog stops recording and autocapture while it is on the page; the terms screen above shows no student and is not marked.</Step>
   <Step lines="9">Search, Major and Class of (last year to five years ahead).</Step>
   <Step lines="10">Pathway and Industry.</Step>
   <Step lines="11">A line saying these two find only students who share their interests.</Step>

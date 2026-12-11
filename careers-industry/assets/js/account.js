@@ -330,7 +330,8 @@
   function tag(j) { var d = PROG_KEY[j.program] || 'Both'; return '<span class="tag t-' + d + '">' + TAGL[d] + '</span>'; }
 
   /* ---- tabs ---- */
-  function sec(h2, intro, inner) { return '<section class="ac-sec"><h2>' + h2 + '</h2>' + (intro ? '<p class="muted">' + intro + '</p>' : '') + inner + '</section>'; }
+  /* priv: the section shows other people's Personal Data, so analytics pauses while it is on the page (analytics.js). */
+  function sec(h2, intro, inner, priv) { return '<section class="ac-sec' + (priv ? ' ph-no-capture" data-ci-private>' : '">') + '<h2>' + h2 + '</h2>' + (intro ? '<p class="muted">' + intro + '</p>' : '') + inner + '</section>'; }
   function empty(t, d, btn) { return '<div class="ac-empty"><b>' + t + '</b>' + (d ? '<p style="margin:0">' + d + '</p>' : '') + (btn ? '<div style="margin-top:12px">' + btn + '</div>' : '') + '</div>'; }
   function stat(v, label, sub, href) { return '<a class="ac-stat" href="' + href + '"><span class="v tabnum">' + v + '</span><b>' + esc(label) + '</b>' + (sub ? '<span class="small">' + esc(sub) + '</span>' : '') + '</a>'; }
 
@@ -558,7 +559,7 @@
       if (!all.length) return out;
     }
     var booked = function (x) {
-      return (x.sessions || []).length ? '<div class="rev-booked"><p class="small"><b>Booked with you</b></p>' + x.sessions.map(function (b) {
+      return (x.sessions || []).length ? '<div class="rev-booked ph-no-capture" data-ci-private><p class="small"><b>Booked with you</b></p>' + x.sessions.map(function (b) {
         return '<div class="rev-session"><p style="margin:6px 0 0"><b>' + esc(b.when) + '</b> · ' + esc(b.student) + (b.areas && b.areas.length ? ' · ' + esc(b.areas.join(', ')) : '') + '</p>' +
           (b.note ? '<p class="small muted" style="margin:2px 0 0;white-space:pre-wrap">' + esc(b.note) + '</p>' : '') +
           (b.zoom && /^https:\/\//i.test(b.zoom) ? '<p class="small" style="margin:2px 0 0"><a class="link rev-zoom" href="' + esc(b.zoom) + '" target="_blank" rel="noopener noreferrer">Join on Zoom</a></p>' : '') +
@@ -1161,7 +1162,7 @@
       '<div class="ax-filters">' + field('dir-q', 'Search', { type: 'search', ph: 'Name or words in their profile', value: DIR.q }) + field('dir-major', 'Major', { options: [['', 'Any']].concat(MAJOR_OPTS), value: DIR.major }) + field('dir-year', 'Class of', { options: [['', 'Any']].concat(years(THIS_YEAR - 1, THIS_YEAR + 5)), value: DIR.year }) +
       field('dir-pathway', 'Pathway', { options: [['', 'Any']].concat(dirOpts('pathways')), value: DIR.pathway }) + field('dir-industry', 'Industry', { options: [['', 'Any']].concat(dirOpts('industries')), value: DIR.industry }) + '</div>' +
       '<p class="small muted" style="margin:-6px 0 16px">Pathway and Industry find only students who share their interests.</p>' +
-      '<div id="ax-dir"><p class="muted">Loading students…</p></div>');
+      '<div id="ax-dir"><p class="muted">Loading students…</p></div>', true);
   }
   /* Career Interests a student shares come on their card as names (pathways, industries) and IDs (pathwayIds,
      industryIds); a student who doesn't share them has none of the four, so a Pathway or Industry filter never finds them. */

@@ -102,7 +102,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
   <Step lines="9">The terms page's address, kept when it is a web address or starts with `/`.</Step>
   <Step lines="10-11">The server's message, escaped. When the reason is that the person hasn't agreed to the students directory's terms (`cic_expo_dir_terms`), a button "Read and agree to the terms".</Step>
   <Step lines="12-13">Still loading: "Loading…". An empty list: "No attending students are sharing their information yet."</Step>
-  <Step lines="14-15">A card per student. With a profile address the card is a link (`a`), otherwise a plain `div`.</Step>
+  <Step lines="14-15">A card per student, in a grid marked private for analytics (`data-ci-private` and `ph-no-capture`), so PostHog stops recording and autocapture while the list is on the page. Loading, empty and refusal states show no student and are not marked. With a profile address the card is a link (`a`), otherwise a plain `div`.</Step>
   <Step lines="16">Their program and "Class of 2027", leaving out what is missing.</Step>
   <Step lines="17-19">The name, escaped, the line under it, and a tag per thing they share from [`SHARES`](#fn-SHARES). The card closes with the same tag it opened with.</Step>
   <Step lines="20-21">The cards joined, and the end.</Step>

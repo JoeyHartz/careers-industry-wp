@@ -176,7 +176,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
   <Step lines="3">Their own Review Sessions, and `out`, the tab.</Step>
   <Step lines="4-8">With sessions: Your reviews, the ones to come with [`revSessionItem`](#fn-revSessionItem) (or an empty box), then Past.</Step>
   <Step lines="9-10">Someone who doesn't review stops here.</Step>
-  <Step lines="11-21">[`booked`](#fn-reviewsTab-booked) draws the students booked with a Reviewer.</Step>
+  <Step lines="11-21">[`booked`](#fn-reviewsTab-booked) draws the students booked with a Reviewer. Its `.rev-booked` block is marked private for analytics (`data-ci-private` and `ph-no-capture`), so PostHog stops recording and autocapture while it is on the page.</Step>
   <Step lines="22-26">[`item`](#fn-reviewsTab-item) draws one Review Event a Reviewer signed up for.</Step>
   <Step lines="27-28">Your sign-ups: the Review Events to come, or an empty box.</Step>
   <Step lines="29">Past ones.</Step>

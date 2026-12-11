@@ -1,7 +1,7 @@
 // Analytics: the Settings › Analytics tab, and loading PostHog on front-end pages. The option is always left empty so no
 // other spec loads PostHog. No request here ever reaches PostHog: the library is a fake that records its calls.
 const { test, expect } = require('@playwright/test');
-const { login, restNonce } = require('../helpers');
+const { login, restNonce, day, uniq } = require('../helpers');
 
 const TAB = '/wp-admin/admin.php?page=cic-settings&tab=analytics';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -206,5 +206,165 @@ test.describe('Loading', () => {
       expect(named(c, 'identify')).toEqual([]);
       expect(seen.other).toBe(0);
     });
+  });
+});
+
+// Screens that show other people's Personal Data (the Students tab, a Reviewer's booked Review Sessions, the Attending
+// students list) are marked, and the library is paused while one is on the page. Data is prefixed "Analytics e2e".
+test.describe('Private screens', () => {
+  test.describe.configure({ mode: 'serial' });
+  const E2E = '/wp-json/ci-e2e/v1/';
+  const REST = '/wp-json/ci/v1/';
+  const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+  const stops = (page) => page.evaluate(() => window.__ph.filter((c) => c[0] === 'stopSessionRecording').length);
+  const starts = (page) => page.evaluate(() => window.__ph.filter((c) => c[0] === 'startSessionRecording').length);
+  const paused = (page) => page.evaluate(() => window.CIAnalytics.paused());
+  const cleanAuto = (page) => page.evaluate(() => window.CIAnalytics.clean({ event: '$autocapture', properties: {} }));
+
+  /** A person signed in, in a context of their own, with the REST headers. */
+  async function who(browser, baseURL, name) {
+    const ctx = await browser.newContext({ baseURL });
+    const page = await ctx.newPage();
+    await fakePostHog(page); // before the sign-in: it lands on a page that would load the real library
+    await login(page, name);
+    return { ctx, page, h: { 'X-WP-Nonce': await restNonce(page) } };
+  }
+  const rest = async (u, method, path, data, wp) => {
+    const r = await u.page.request.fetch((wp ? '/wp-json' : REST) + path, { method, headers: u.h, data });
+    return { status: r.status(), body: await r.json().catch(() => null) };
+  };
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    await setKey(browser, baseURL, 'phc_e2etest');
+  });
+  test.afterAll(async ({ browser, baseURL }) => {
+    await setKey(browser, baseURL, ''); // always left empty, so no other spec loads PostHog
+  });
+
+  test('a partner on the Students tab, and on a student opened by address, is paused; the Overview is not', async ({ browser, baseURL, request }) => {
+    const ada = await who(browser, baseURL, 'student');
+    const partner = await who(browser, baseURL, 'employer2');
+    try {
+      expect((await rest(ada, 'POST', 'me/share', { items: ['profile'] })).status).toBe(200);
+      expect((await request.post(E2E + 'dir-terms?login=employer2&on=1')).ok()).toBeTruthy();
+      const dir = await rest(partner, 'GET', 'directory');
+      const id = dir.body.find((s) => s.name === 'Ada Student').id;
+
+      await partner.page.goto('about:blank'); // the sign-in landed on /account/: a hash change there would keep its old data
+      await partner.page.goto('/account/#students');
+      await calls(partner.page);
+      await expect(partner.page.locator('[data-ci-private] #ax-dir')).toHaveCount(1);
+      await expect.poll(() => paused(partner.page)).toBe(true);
+      expect(await stops(partner.page)).toBe(1);
+      expect(await cleanAuto(partner.page)).toBeNull();
+
+      await partner.page.evaluate(() => { location.hash = 'overview'; });
+      await expect.poll(() => paused(partner.page)).toBe(false);
+      expect(await starts(partner.page)).toBe(1);
+      await expect(partner.page.locator('[data-ci-private]')).toHaveCount(0);
+      expect(await cleanAuto(partner.page)).not.toBeNull();
+
+      // a student opened by address: the same, and the address's student= reaches PostHog nowhere
+      const page2 = await partner.ctx.newPage();
+      const seen = await fakePostHog(page2);
+      await page2.goto('/account/?student=' + id + '#students');
+      await calls(page2);
+      await expect.poll(() => paused(page2)).toBe(true);
+      expect(await stops(page2)).toBe(1);
+      expect(await cleanAuto(page2)).toBeNull();
+      await page2.evaluate(() => { location.hash = 'overview'; });
+      await expect.poll(() => paused(page2)).toBe(false);
+      for (const p of [partner.page, page2]) {
+        const sent = await p.evaluate(() => JSON.stringify(window.__ph.filter((c) => c[0] === 'capture')));
+        expect(sent).not.toContain('student=');
+      }
+      const url = await page2.evaluate((s) => window.CIAnalytics.clean({ event: '$pageview', properties: { $current_url: location.origin + '/account/?student=' + s + '#students' } }).properties.$current_url, id);
+      expect(url).not.toContain('student=');
+      expect(seen.other).toBe(0);
+    } finally {
+      await request.post(E2E + 'dir-terms?login=employer2&on=0');
+      await rest(ada, 'POST', 'me/share', { items: [] });
+      await partner.ctx.close();
+      await ada.ctx.close();
+    }
+  });
+
+  test('a Reviewer with a booked Review Session is paused on the Reviews tab', async ({ browser, baseURL, request }) => {
+    // an Event of its own, so the Review Event specs never see this Reviewer; it is deleted at the end
+    const title = 'Analytics e2e reviews ' + uniq();
+    const made = await (await request.post(E2E + 'event', { data: { title, date: day(3), from: '10:00', to: '14:00', type: 'reviews', loc: 'Art and Design 145', booking: '1' } })).json();
+    expect(made.error).toBe('');
+    await request.delete(E2E + 'limits');
+    const stu = await who(browser, baseURL, 'student3');
+    const rev = await who(browser, baseURL, 'reviewer');
+    const admin = await who(browser, baseURL, 'admin');
+    let rae = 0;
+    try {
+      const ev = (await (await request.get(E2E + 'event-rev?id=' + made.id)).json()).row;
+      // Rae (the Reviewer account) signs up to it and offers one time
+      expect((await rest(rev, 'POST', 'reviews/' + ev.id + '/reviewers', { name: 'Rae Viewer', email: 'reviewer@illinois.edu', areas: ['Packaging'] })).status).toBe(201);
+      rae = (await (await request.get(E2E + 'rev-reviewer?email=reviewer@illinois.edu&event=' + ev.id)).json()).id;
+      expect(rae).toBeGreaterThan(0);
+      expect((await request.post(E2E + 'rev-approve/' + rae)).ok()).toBeTruthy();
+      const mineR = (await rest(rev, 'GET', 'reviews/reviewer/' + rae)).body.mine;
+      const slot = mineR.slots && mineR.slots.length ? mineR.slots[0] : mineR.grid[0].ts;
+      expect((await rest(rev, 'PATCH', 'reviews/reviewer/' + rae, { slots: [slot] })).status).toBe(200);
+      expect((await stu.page.request.post(REST + 'me/file', { headers: stu.h, multipart: { slot: 'portfolio', file: { name: 'portfolio.pdf', mimeType: 'application/pdf', buffer: PDF } } })).status()).toBe(200);
+      const b = await rest(stu, 'POST', 'reviews/' + ev.id + '/book', { reviewer: rae, slot, areas: ['Packaging'], note: 'Analytics e2e', url: '', pdf: true });
+      expect(b.status, JSON.stringify(b.body)).toBe(200);
+
+      await rev.page.goto('about:blank'); // as above
+      await rev.page.goto('/account/#reviews');
+      await calls(rev.page);
+      await expect(rev.page.locator('.rev-booked').first()).toBeVisible(); // Rae may have booked sessions at other events too
+      expect(await rev.page.locator('.rev-booked:not([data-ci-private])').count()).toBe(0);
+      await expect.poll(() => paused(rev.page)).toBe(true);
+      expect(await stops(rev.page)).toBe(1);
+      expect(await cleanAuto(rev.page)).toBeNull();
+      await rev.page.evaluate(() => { location.hash = 'overview'; });
+      await expect.poll(() => paused(rev.page)).toBe(false);
+    } finally {
+      // cancel it, trash it, then delete it for good with its Reviewer and Review Session
+      await request.post(E2E + 'event-cancel', { data: { id: made.id } });
+      await rest(admin, 'DELETE', '/wp/v2/ci_event/' + made.id, undefined, true);
+      await admin.page.goto('/wp-admin/admin.php?page=cic-events&tab=events&delete=' + made.id);
+      await admin.page.getByRole('button', { name: 'Delete permanently' }).click();
+      await expect(admin.page.locator('.notice', { hasText: 'permanently' })).toBeVisible();
+      for (const u of [rev, stu, admin]) await u.ctx.close();
+    }
+  });
+
+  test('an Exhibitor on the Attending students list is paused', async ({ browser, baseURL, request }) => {
+    await request.delete(E2E + 'limits');
+    const seed = await request.post(E2E + 'expo-seed');
+    expect(seed.ok()).toBeTruthy();
+    const PK = await seed.json();
+    await request.post(E2E + 'dir-terms?login=employer2&on=1');
+    const ada = await who(browser, baseURL, 'student');
+    const ex = await who(browser, baseURL, 'employer2');
+    const admin = await who(browser, baseURL, 'admin');
+    let pg = null;
+    try {
+      expect((await rest(ada, 'POST', 'me/share', { items: ['profile'] })).status).toBe(200);
+      expect((await rest(ada, 'POST', 'expo/attend')).status).toBe(201);
+      const reg = await rest(ex, 'POST', 'expo/registration', { package_id: PK.table, looking: 'Analytics e2e', reps: [{ name: 'Analytics e2e Rep', email: 'employer2@acme-e2e.example' }] });
+      expect(reg.status).toBe(201);
+      expect((await request.post(E2E + 'expo-act?rid=' + reg.body.reg.id + '&action=confirm')).ok()).toBeTruthy();
+      const made = await admin.page.request.post('/wp-json/wp/v2/pages', { headers: admin.h, data: { title: 'Analytics e2e attending ' + Date.now(), status: 'publish', content: '<!-- wp:ci/section {"s":"expo.attendees","c":true} /-->' } });
+      expect(made.status()).toBe(201);
+      pg = await made.json();
+
+      await ex.page.goto(pg.link);
+      await calls(ex.page);
+      await expect(ex.page.locator('[data-ci-private] .expo-att')).toHaveCount(1);
+      await expect.poll(() => paused(ex.page)).toBe(true);
+      expect(await stops(ex.page)).toBe(1);
+      expect(await cleanAuto(ex.page)).toBeNull();
+    } finally {
+      if (pg) await admin.page.request.delete('/wp-json/wp/v2/pages/' + pg.id + '?force=true', { headers: admin.h });
+      await request.post(E2E + 'dir-terms?login=employer2&on=0');
+      await rest(ada, 'POST', 'me/share', { items: [] });
+      for (const u of [ada, ex, admin]) await u.ctx.close();
+    }
   });
 });

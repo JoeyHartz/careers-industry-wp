@@ -100,10 +100,10 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
 
 **When it runs.** In nearly every tab: it is how a tab is split into its parts.
 
-**What goes in / what comes out.** The heading (as HTML, so a word can be in italics with `<i>`), the introduction (HTML, or `''`) and the inside (HTML). It hands back a `section.ac-sec`. Nothing is escaped here: callers escape anything typed by a person first.
+**What goes in / what comes out.** The heading (as HTML, so a word can be in italics with `<i>`), the introduction (HTML, or `''`), the inside (HTML) and, optionally, whether the section is private for analytics. It hands back a `section.ac-sec`. Nothing is escaped here: callers escape anything typed by a person first.
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="sec">
-  <Step lines="1">The section, its `h2`, the introduction in a grey paragraph when there is one, and the inside.</Step>
+  <Step lines="1">The section, its `h2`, the introduction in a grey paragraph when there is one, and the inside. A caller that shows other people's Personal Data passes a last argument, `true`, and the section gets `data-ci-private` and the class `ph-no-capture`, so analytics pauses while it is on the page.</Step>
 </Walkthrough>
 
 **If you changed this.** Every tab's look changes. Escaping here would show the `<i>` tags as text.
