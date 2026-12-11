@@ -323,8 +323,8 @@ function cic_sj_employers( array $postings, array $saves, array $look ): array {
  * Today's postings, keyed by saved key: approved partner jobs (cic_jobsub_public(), the Organization from the job
  * submission's cic_org meta, partner true) and the job feed (cic_jobs_fetch(), including its last good copy), each
  * live. A key both have keeps the partner job. The feed's state: failed when cic_jobs_fetch() is a WP_Error (partner
- * jobs still count); stale when the copy is past its "Refresh every" time while cic_jobs_fail is set, as of the
- * cic_jobs_stale option's time; else ok.
+ * jobs still count); stale when it answers with postings while the option cic_jobs_last_error is set (a fetch failed
+ * since the last good one, so this is the last good copy), as of the cic_jobs_stale option's time; else ok.
  *
  * @return array postings (key => posting), feed: { state, asOf ('M j, Y, g:i a', '' unless stale) }.
  */
@@ -364,7 +364,7 @@ function cic_sj_postings(): array {
 				$put( $j, 0, false );
 			}
 		}
-		if ( ! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' ) ) {
+		if ( get_option( 'cic_jobs_last_error' ) ) {
 			$state = 'stale';
 			$copy  = get_option( 'cic_jobs_stale' );
 			$time  = is_array( $copy ) ? (int) ( $copy['time'] ?? 0 ) : 0;

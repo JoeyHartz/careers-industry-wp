@@ -103,8 +103,7 @@
   "calls": [
    "cic_sj_key",
    "careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public",
-   "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
-   "careers-industry-core/inc/jobs.php#cic_jobs_fresh"
+   "careers-industry-core/inc/jobs.php#cic_jobs_fetch"
   ],
   "reads": [
    {
@@ -113,8 +112,9 @@
     "note": "on each approved `ci_job_sub`"
    },
    {
-    "kind": "transient",
-    "name": "cic_jobs_fail"
+    "kind": "option",
+    "name": "cic_jobs_last_error",
+    "note": "set: a fetch failed since the last good one, so the state is `stale`"
    },
    {
     "kind": "option",
@@ -209,7 +209,7 @@
    {
     "kind": "log",
     "name": "saved_export",
-    "note": "subject 0, `{n} rows`"
+    "note": "subject 0, `{n} rows`; in `CIC_LOG_REL_ACTIONS`, labelled \"Saved jobs exported\""
    }
   ],
   "assumes": [

@@ -22,7 +22,7 @@ The file also lists the employers in today's job feed that aren't Organizations 
 
 - The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads it with the other relationships files, right after [`people.php`](/codebase/careers-industry-core/inc/relationships/people/) and before [`csv.php`](/codebase/careers-industry-core/inc/relationships/csv/).
 - Nothing calls the readers and the writer yet. The next part of this phase adds the staff <Term k="route">routes</Term> `GET rel/saved`, `GET rel/saved/export` and `POST rel/saved/prospect` to [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/), and the Saved jobs tab on the Relationships page.
-- The postings come from the job feed, through [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) and [`cic_jobs_fresh`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fresh) in `jobs.php`, and from the approved partner jobs, through [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public).
+- The postings come from the job feed, through [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) in `jobs.php`, and from the approved partner jobs, through [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public).
 - Names are compared with [`cic_imp_name_key`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_name_key), the same rule the import uses, and the export is written with [`cic_csv_write`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_csv_write).
 - Students are read with [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr) and [`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label).
 - Add as prospect makes the Organization with [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create) and sets its Relationship and website with [`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save), the same two writers the import uses.
@@ -194,7 +194,7 @@ The readers turn each posting into the same fields:
 **Related.** Calls [`cic_imp_name_key`](/codebase/careers-industry-core/inc/relationships/csv/#fn-cic_imp_name_key), [`cic_sj_match`](#fn-cic_sj_match), [`cic_sj_host`](#fn-cic_sj_host) and [`cic_sj_job_site`](#fn-cic_sj_job_site). Called by [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_add_prospect`](#fn-cic_sj_add_prospect).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_postings" hash="968a828970">
+<Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_postings" hash="6261c9e28d">
 <Summary>Reads today's postings, the approved partner jobs and the job feed, and says whether the feed could be read.</Summary>
 
 **When it runs.** [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_add_prospect`](#fn-cic_sj_add_prospect) call it.
@@ -206,13 +206,13 @@ The readers turn each posting into the same fields:
   <Step lines="19-25">The approved partner jobs first, from [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public). Each one's ID is `sub-` and its job submission's ID; that submission's `cic_org` post meta is its Organization. So a partner job and a feed posting with the same key keep the partner job.</Step>
   <Step lines="26-30">The job feed, from [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch), which answers with its last good copy when the feed fails and it has one. An error means the feed couldn't be read at all: `failed`, and the partner jobs still count.</Step>
   <Step lines="31-36">Otherwise each posting in the feed is added.</Step>
-  <Step lines="37-42">When the feed isn't fresh ([`cic_jobs_fresh`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fresh)) while the <Term k="transient">transient</Term> `cic_jobs_fail` is set, the state is `stale`, as of the time saved in the `cic_jobs_stale` <Term k="option">option</Term>, written in the site's <Term k="time-zone">time zone</Term>.</Step>
+  <Step lines="37-42">When the <Term k="option">option</Term> `cic_jobs_last_error` is set, a fetch has failed since the last good one (`jobs.php` deletes it on every good fetch), so these postings are the last good copy: the state is `stale`, as of the time saved in the `cic_jobs_stale` option, written in the site's <Term k="time-zone">time zone</Term>.</Step>
   <Step lines="43-51">The postings and the feed's state handed back.</Step>
 </Walkthrough>
 
 **If you changed this.** The report would count other postings as live, or show another state for the feed. It reads the feed through the same functions as the job board, so it reads the board's own cached copy.
 
-**Related.** Calls [`cic_sj_key`](#fn-cic_sj_key), [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public), [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) and [`cic_jobs_fresh`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fresh). Called by [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_add_prospect`](#fn-cic_sj_add_prospect).
+**Related.** Calls [`cic_sj_key`](#fn-cic_sj_key), [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public), [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch). Called by [`cic_sj_data`](#fn-cic_sj_data) and [`cic_sj_add_prospect`](#fn-cic_sj_add_prospect).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/saved.php" name="cic_sj_look" hash="1bcf9b00f0">

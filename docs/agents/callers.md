@@ -6232,10 +6232,6 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 - `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 
-## `careers-industry-core/inc/jobs.php#cic_jobs_fresh`
-
-- `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
-
 ## `careers-industry-core/inc/jobs.php#cic_jobs_key`
 
 - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`

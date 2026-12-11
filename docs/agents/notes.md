@@ -79,7 +79,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   An account approved this way is missing from the Reports measures and from the dashboard's "new accounts" count, and a partner can hold `ci_employer` with no organization. A suspended or removed account moved back this way also keeps its `cic_prev_role`, which Reactivate (`cic_acct_suspend`) deletes and `cic_expo_kind` still reads. The screen says the change sends no email, so the silence is intended. The missing facts may not be.
 
   Evidence: careers-industry-core/inc/accounts/admin.php:212-219; careers-industry-core/inc/accounts/core.php:742-754 (cic_acct_decide requires an organization for partner roles and sets cic_approved_at); careers-industry-core/inc/accounts/reports.php:422 and careers-industry-core/inc/accounts/dashboard.php:211 (count by cic_approved_at).
-- `cic_accounts_activity`, **question, open** (`activity-filter-misses-actions`, found batch 3 (Accounts)): The Activity log's filter lists 56 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, rel_import and rel_export, plan_template_deleted and plan_template_applied, and people_logged were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.
+- `cic_accounts_activity`, **question, open** (`activity-filter-misses-actions`, found batch 3 (Accounts)): The Activity log's filter lists 57 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, rel_import and rel_export, plan_template_deleted and plan_template_applied, people_logged and saved_export were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.
 
   Building the list from `cic_log_label`'s keys would keep it complete.
 
@@ -168,7 +168,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.
 
-  Evidence: The labels are at careers-industry-core/inc/accounts/core.php:375-470, and the function falls back to the key at :471. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.
+  Evidence: The labels are at careers-industry-core/inc/accounts/core.php:375-472, and the function falls back to the key at :473. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.
 - `cic_user_kind`, **comment-mismatch, open** (`user-kind-docblock-misses-kinds`, found batch 3 (Accounts)): The docblock says the function returns admin, student, faculty, pending or '', but it also returns employer, community and alumni.
 
   Evidence: careers-industry-core/inc/accounts/core.php:244 (docblock) vs core.php:260-268 (returns 'employer', 'community', 'alumni').
@@ -897,14 +897,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Removing the date moves nothing (`$to_day` empty). The next save comes from no old day, so `$days` is 0 and only a step with no due date gets one (`cic_plan_due` from `cic_task_offset`); a step whose due date was computed from the removed date keeps it, as does any date staff gave it. The site can't tell a due date computed from the old date from one staff typed. Staff move those steps by hand. Remembering the last real day (in meta, when the date is removed) would let the next date move them by the real difference.
 
   Evidence: careers-industry-core/inc/relationships/plan-follow.php, `cic_plan_moved` (returns at once for an empty `$to_day`; with an empty `$from_day` it sets a due date only where `cic_task_due` is empty).
-
-### careers-industry-core/inc/relationships/saved.php
-
-- `cic_sj_postings`, **question, open** (`saved-jobs-stale-state-rare`, found relationships phase 9, task 1): The saved jobs report calls the job feed `stale` only while the transient `cic_jobs_fail` is set, but `cic_jobs_fetch` sets it only when it has no last good copy to answer with, so a copy served after a failure reads as `ok` and the "From the job feed as of …" line almost never shows.
-
-  The phase 9 plan's rule is "a copy older than its Refresh every time while `cic_jobs_fail` is set is `stale`", and the code follows it. In `cic_jobs_fetch`, a failed fetch with a last good copy keeps the copy for 5 minutes and answers with it without setting `cic_jobs_fail`; the transient is set only on the path that answers with a `WP_Error` (state `failed`) and deletes the feed's cached copy. So in production the state is `ok` or `failed`. Reading `cic_jobs_last_error` (set on every failure, deleted on success) together with the copy's age would make `stale` reachable.
-
-  Evidence: careers-industry-core/inc/jobs.php, `cic_jobs_fetch` (`set_transient( 'cic_jobs_fail', … )` only after `$stale` is empty); careers-industry-core/inc/relationships/saved.php, `cic_sj_postings` (`! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' )`).
 
 ### careers-industry-core/inc/reviews/admin.php
 
@@ -2545,6 +2537,16 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The closure works out `$owns` (`cic_email_verified` and a status that is not unverified or declined) and passes `$owns ? $u->user_email : ''`. Its comment says an unconfirmed sign-up with someone else's address must not take that person's records. The `cic-expo` eraser forwards the empty address to `cic_expo_erase_person` and `cic_expo_erase_after`, but both add `get_userdata( $uid )->user_email` to the addresses they match. The user still exists at delete_user priority 5. `cic_acct_delete_user_data` (delete_user, priority 10) then calls both again with `$u->user_email`, unconditionally. The end-to-end test checks only inquiries for this case.
 
   Evidence: careers-industry-core/inc/privacy.php:1215-1223 (`$owns`, `$groups[ $id ][2]( $owns ? $u->user_email : '', $u, true )`); privacy.php:1059-1060 and 1065-1067 (the cic-expo eraser forwards `$email`); expo/program.php:445 (`$uid && get_userdata( $uid ) ? cic_expo_person_email( (string) get_userdata( $uid )->user_email ) : ''`); expo/survey.php:1010-1011 (the same for surveys); accounts/core.php:577-584 (passes `$u->user_email`); tests/e2e/specs/16-privacy.spec.js:53-62 checks inquiries only.
+
+### careers-industry-core/inc/relationships/saved.php
+
+- `cic_sj_postings`, **question, fixed** (`saved-jobs-stale-state-rare`, found relationships phase 9, task 1): The saved jobs report calls the job feed `stale` only while the transient `cic_jobs_fail` is set, but `cic_jobs_fetch` sets it only when it has no last good copy to answer with, so a copy served after a failure reads as `ok` and the "From the job feed as of …" line almost never shows.
+
+  The phase 9 plan's rule is "a copy older than its Refresh every time while `cic_jobs_fail` is set is `stale`", and the code follows it. In `cic_jobs_fetch`, a failed fetch with a last good copy keeps the copy for 5 minutes and answers with it without setting `cic_jobs_fail`; the transient is set only on the path that answers with a `WP_Error` (state `failed`) and deletes the feed's cached copy. So in production the state is `ok` or `failed`. Reading `cic_jobs_last_error` (set on every failure, deleted on success) together with the copy's age would make `stale` reachable.
+
+  Evidence: careers-industry-core/inc/jobs.php, `cic_jobs_fetch` (`set_transient( 'cic_jobs_fail', … )` only after `$stale` is empty); careers-industry-core/inc/relationships/saved.php, `cic_sj_postings` (`! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' )`).
+
+  Fixed in phase 9, task 1, fix round 1 (controller's ruling): `cic_sj_postings` now calls the feed `stale` when `cic_jobs_fetch` answers with postings while the option `cic_jobs_last_error` is set (set on every failure, deleted on every good fetch), as of the `cic_jobs_stale` option's time.
 
 ### careers-industry-core/inc/reviews/admin.php
 

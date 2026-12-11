@@ -133,22 +133,13 @@ Reads today's postings, the approved partner jobs and the job feed, and says whe
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_key`
   - `careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public`
   - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
-  - `careers-industry-core/inc/jobs.php#cic_jobs_fresh`
 - Called by:
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
 - Reads:
   - post-meta `cic_org`: on each approved `ci_job_sub`
-  - transient `cic_jobs_fail`
+  - option `cic_jobs_last_error`: set: a fetch failed since the last good one, so the state is `stale`
   - option `cic_jobs_stale`: its `time`, for `asOf`
-
-Known quirks:
-
-- **question, open** (`saved-jobs-stale-state-rare`, found relationships phase 9, task 1): The saved jobs report calls the job feed `stale` only while the transient `cic_jobs_fail` is set, but `cic_jobs_fetch` sets it only when it has no last good copy to answer with, so a copy served after a failure reads as `ok` and the "From the job feed as of …" line almost never shows.
-
-  The phase 9 plan's rule is "a copy older than its Refresh every time while `cic_jobs_fail` is set is `stale`", and the code follows it. In `cic_jobs_fetch`, a failed fetch with a last good copy keeps the copy for 5 minutes and answers with it without setting `cic_jobs_fail`; the transient is set only on the path that answers with a `WP_Error` (state `failed`) and deletes the feed's cached copy. So in production the state is `ok` or `failed`. Reading `cic_jobs_last_error` (set on every failure, deleted on success) together with the copy's age would make `stale` reachable.
-
-  Evidence: careers-industry-core/inc/jobs.php, `cic_jobs_fetch` (`set_transient( 'cic_jobs_fail', … )` only after `$stale` is empty); careers-industry-core/inc/relationships/saved.php, `cic_sj_postings` (`! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' )`).
 
 ## `cic_sj_look`
 
@@ -259,7 +250,7 @@ The report as a CSV file, one row per saved posting per student, logged in the a
   - `careers-industry-core/inc/relationships/csv.php#cic_csv_write`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - log `saved_export`: subject 0, `{n} rows`
+  - log `saved_export`: subject 0, `{n} rows`; in `CIC_LOG_REL_ACTIONS`, labelled "Saved jobs exported"
 - Assumes:
   - The caller has checked Manage relationships: the file names students.
 

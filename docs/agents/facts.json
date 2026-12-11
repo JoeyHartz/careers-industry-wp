@@ -5775,7 +5775,7 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_activity",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity",
-   "pageHash": "472693f740",
+   "pageHash": "2562408730",
    "summary": "Draws Reports › Activity log: a filter by kind of action and the log, newest first, 100 lines to a page.",
    "hasFacts": true,
    "triggers": [
@@ -8876,7 +8876,7 @@
    "file": "careers-industry-core/inc/accounts/core.php",
    "name": "cic_log_label",
    "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label",
-   "pageHash": "413cea2355",
+   "pageHash": "3ef6c14406",
    "summary": "Turns an activity log key, like `approved`, into the words staff see, like \"Approved\".",
    "hasFacts": true,
    "triggers": [
@@ -44248,9 +44248,6 @@
    ],
    "assumes": [
     "True only while the copy's transient exists and no failure is recorded; after a failed fetch that fell back to the last good copy, the 5-minute copy also counts as fresh."
-   ],
-   "calledBy": [
-    "careers-industry-core/inc/relationships/saved.php#cic_sj_postings"
    ]
   },
   "careers-industry-core/inc/jobs.php#cic_jobs_key": {
@@ -54219,7 +54216,7 @@
     {
      "kind": "log",
      "name": "saved_export",
-     "note": "subject 0, `{n} rows`"
+     "note": "subject 0, `{n} rows`; in `CIC_LOG_REL_ACTIONS`, labelled \"Saved jobs exported\""
     }
    ],
    "assumes": [
@@ -54465,14 +54462,13 @@
    "file": "careers-industry-core/inc/relationships/saved.php",
    "name": "cic_sj_postings",
    "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_postings",
-   "pageHash": "968a828970",
+   "pageHash": "6261c9e28d",
    "summary": "Reads today's postings, the approved partner jobs and the job feed, and says whether the feed could be read.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/saved.php#cic_sj_key",
     "careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public",
-    "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
-    "careers-industry-core/inc/jobs.php#cic_jobs_fresh"
+    "careers-industry-core/inc/jobs.php#cic_jobs_fetch"
    ],
    "reads": [
     {
@@ -54481,8 +54477,9 @@
      "note": "on each approved `ci_job_sub`"
     },
     {
-     "kind": "transient",
-     "name": "cic_jobs_fail"
+     "kind": "option",
+     "name": "cic_jobs_last_error",
+     "note": "set: a fetch failed since the last good one, so the state is `stale`"
     },
     {
      "kind": "option",
@@ -117698,10 +117695,10 @@
   {
    "id": "activity-filter-misses-actions",
    "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
-   "hash": "472693f740",
+   "hash": "2562408730",
    "kind": "question",
    "status": "open",
-   "summary": "The Activity log's filter lists 56 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, rel_import and rel_export, plan_template_deleted and plan_template_applied, and people_logged were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
+   "summary": "The Activity log's filter lists 57 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, rel_import and rel_export, plan_template_deleted and plan_template_applied, people_logged and saved_export were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
    "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:883 (the list); :237, :243, :309 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:823 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
    "found": "batch 3 (Accounts)"
   },
@@ -120098,11 +120095,11 @@
   {
    "id": "log-actions-without-labels",
    "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-   "hash": "413cea2355",
+   "hash": "3ef6c14406",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
-   "detail": "For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.\n\nEvidence: The labels are at careers-industry-core/inc/accounts/core.php:375-470, and the function falls back to the key at :471. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.",
+   "detail": "For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.\n\nEvidence: The labels are at careers-industry-core/inc/accounts/core.php:375-472, and the function falls back to the key at :473. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.",
    "found": "batch 3 (Accounts)"
   },
   {
@@ -121338,11 +121335,11 @@
   {
    "id": "saved-jobs-stale-state-rare",
    "unit": "careers-industry-core/inc/relationships/saved.php#cic_sj_postings",
-   "hash": "968a828970",
+   "hash": "6261c9e28d",
    "kind": "question",
-   "status": "open",
+   "status": "fixed",
    "summary": "The saved jobs report calls the job feed `stale` only while the transient `cic_jobs_fail` is set, but `cic_jobs_fetch` sets it only when it has no last good copy to answer with, so a copy served after a failure reads as `ok` and the \"From the job feed as of …\" line almost never shows.",
-   "detail": "The phase 9 plan's rule is \"a copy older than its Refresh every time while `cic_jobs_fail` is set is `stale`\", and the code follows it. In `cic_jobs_fetch`, a failed fetch with a last good copy keeps the copy for 5 minutes and answers with it without setting `cic_jobs_fail`; the transient is set only on the path that answers with a `WP_Error` (state `failed`) and deletes the feed's cached copy. So in production the state is `ok` or `failed`. Reading `cic_jobs_last_error` (set on every failure, deleted on success) together with the copy's age would make `stale` reachable.\n\nEvidence: careers-industry-core/inc/jobs.php, `cic_jobs_fetch` (`set_transient( 'cic_jobs_fail', … )` only after `$stale` is empty); careers-industry-core/inc/relationships/saved.php, `cic_sj_postings` (`! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' )`).",
+   "detail": "The phase 9 plan's rule is \"a copy older than its Refresh every time while `cic_jobs_fail` is set is `stale`\", and the code follows it. In `cic_jobs_fetch`, a failed fetch with a last good copy keeps the copy for 5 minutes and answers with it without setting `cic_jobs_fail`; the transient is set only on the path that answers with a `WP_Error` (state `failed`) and deletes the feed's cached copy. So in production the state is `ok` or `failed`. Reading `cic_jobs_last_error` (set on every failure, deleted on success) together with the copy's age would make `stale` reachable.\n\nEvidence: careers-industry-core/inc/jobs.php, `cic_jobs_fetch` (`set_transient( 'cic_jobs_fail', … )` only after `$stale` is empty); careers-industry-core/inc/relationships/saved.php, `cic_sj_postings` (`! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' )`).\n\nFixed in phase 9, task 1, fix round 1 (controller's ruling): `cic_sj_postings` now calls the feed `stale` when `cic_jobs_fetch` answers with postings while the option `cic_jobs_last_error` is set (set on every failure, deleted on every good fetch), as of the `cic_jobs_stale` option's time.",
    "found": "relationships phase 9, task 1"
   },
   {

@@ -4615,7 +4615,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_jobs_last_error`
 
-- Read by: `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`, `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
+- Read by: `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`, `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`, `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 - Written by: `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
 
 ### `cic_jobs_last_ok`
@@ -7908,7 +7908,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_jobs_fail`
 
-- Read by: `careers-industry-core/inc/jobs.php#cic_jobs_fetch`, `careers-industry-core/inc/jobs.php#cic_jobs_fresh`, `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
+- Read by: `careers-industry-core/inc/jobs.php#cic_jobs_fetch`, `careers-industry-core/inc/jobs.php#cic_jobs_fresh`
 - Written by: `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
 
 ### `cic_jobsub_public`

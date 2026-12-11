@@ -82,8 +82,7 @@ Says whether the saved copy is still within its "Refresh every" time and the las
   - cron `cic_cron_feeds`: every 10 minutes, from the closure in `careers-industry-core.php`, which fetches with `cic_jobs_fetch( true )` when this is false
 - Calls:
   - `careers-industry-core/inc/jobs.php#cic_jobs_key`
-- Called by:
-  - `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - transient `cic_jobs_<md5 of the feed address>`
   - transient `cic_jobs_fail`
