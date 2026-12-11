@@ -80,9 +80,10 @@ Draws a screen with tabs: its title, an optional sentence under it, any notice, 
 - Reads:
   - request `$_GET[tab]`
   - request `$_GET[settings-updated]`: shows "Saved." after WordPress's settings form
+  - other `settings errors`: `get_settings_errors()`: when one of type `error` is there, "Saved." is left out
   - user-meta `wp_capabilities`: `manage_options`, through `current_user_can`
 - Sends:
-  - output `HTML`: the heading, intro, notices (a handler's `WP_Error` as an error notice, any other message as a success one), tabs and the chosen tab's screen
+  - output `HTML`: the heading, intro, notices (a handler's `WP_Error` as an error notice, any other message as a success one, and "Saved." after a settings save that left no error), tabs and the chosen tab's screen
 - Assumes:
   - Prints nothing for anyone without `manage_options`.
   - An unknown `tab` shows the first tab.
@@ -92,9 +93,9 @@ Known quirks:
 
 - **dead-code, open** (`hub-account-handler-loop-unreachable`, found batch 4 (rest of the plugin)): The account-handler loop in `cic_hub` can never produce a message, so its notices (an error for a WP_Error, a success notice otherwise) never show; on a POST to a tabbed screen it only calls each handler a second time.
 
-  On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notices at admin-menu.php:201-205 are therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)
+  On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notices that follow the loop are therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)
 
-  Evidence: careers-industry-core/inc/admin-menu.php:190-196 calls cic_accounts_actions, cic_perms_actions, cic_convert_actions and cic_admins_actions; the admin_init hook at admin-menu.php:266-283 runs the same four on every POST from a manage_options user and calls cic_flash_back (redirect + exit, helpers.php:285-288) whenever one returns a message or WP_Error.
+  Evidence: careers-industry-core/inc/admin-menu.php#cic_hub runs "foreach ( [ 'cic_accounts_actions', 'cic_perms_actions', 'cic_convert_actions', 'cic_admins_actions' ] as $f )"; the file's `admin_init` hook runs the same four on every POST from a `manage_options` user and calls `cic_flash_back` (redirect and exit, careers-industry-core/inc/helpers.php#cic_flash_back) whenever one returns a message or WP_Error.
 
 ## `cic_advising_hub`
 
@@ -170,6 +171,7 @@ Draws Careers & Industry › Settings, with a tab for each part of the site staf
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
   - `careers-industry-core/inc/contact.php#cic_inquiry_settings_form`
   - `careers-industry-core/inc/emails.php#cic_email_settings_page`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page`
   - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
@@ -183,11 +185,11 @@ Draws Careers & Industry › Settings, with a tab for each part of the site staf
 
 Known quirks:
 
-- **comment-mismatch, open** (`admin-menu-header-misses-tabs`, found batch 4 (rest of the plugin)): The file's header comment lists the Settings tabs without Expertise Areas, Session Survey and Guides.
+- **comment-mismatch, open** (`admin-menu-header-misses-tabs`, found batch 4 (rest of the plugin)): The file's header comment lists the Settings tabs without Analytics, Expertise Areas, Session Survey and Guides.
 
-  The header names accounts & sign-in, permissions, advising hours, inquiries, email, job board feed and personal data.
+  The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.
 
-  Evidence: careers-industry-core/inc/admin-menu.php:12 against the tabs at admin-menu.php:289-298.
+  Evidence: the header comment of careers-industry-core/inc/admin-menu.php ("Settings         accounts & sign-in · permissions · relationships") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ("'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ]", "'review-areas'  => [ 'Expertise Areas'", "+ $guides").
 
 ## `cic_dash_card`
 
@@ -240,11 +242,11 @@ Known quirks:
   Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.
 
   Evidence: careers-industry-core/inc/admin-menu.php:334 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2135 sets to pending + withdraw_req. admin-menu.php:321 uses count( cic_dash_events() ); careers-industry-core/inc/accounts/dashboard.php:173 groups sign-up rows from 6 hours ago on with LIMIT 12.
-- **text-mismatch, open** (`dashboard-settings-line-misses-tabs`, found batch 4 (rest of the plugin)): The Dashboard's "Where things are" Settings line lists only six Settings tabs, leaving out Expertise Areas, Session Survey, Personal data and Guides.
+- **text-mismatch, open** (`dashboard-settings-line-misses-tabs`, found batch 4 (rest of the plugin)): The Dashboard's "Where things are" Settings line lists only six Settings tabs, leaving out Relationships, Analytics, Expertise Areas, Session Survey, Personal data and Guides.
 
-  The line predates the Portfolio review and privacy tabs.
+  The line predates the Relationships, Analytics, Portfolio review and privacy tabs.
 
-  Evidence: careers-industry-core/inc/admin-menu.php:356 against the tabs in cic_settings_hub, admin-menu.php:289-298 ('review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).
+  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page ("Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).
 
 ## `cic_dashboard_edit`
 

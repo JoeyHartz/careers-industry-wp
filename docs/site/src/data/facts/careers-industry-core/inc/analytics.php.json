@@ -1,0 +1,223 @@
+{
+ "cic_analytics_opts": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "sanitize_option_cic_analytics",
+    "note": "the `register_setting` sanitize callback at `admin_init` reads the saved settings to hand to `cic_analytics_clean`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics:` checks"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_analytics",
+    "note": "missing keys filled with `key` `''` and `project` `0`"
+   }
+  ],
+  "assumes": [
+   "Hands back `key` as a string and `project` as a whole number; a saved key is not checked again here, only by `cic_analytics_clean` when the form saves it."
+  ]
+ },
+ "cic_analytics_key_ok": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics key:` checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Checks the shape only (`/^phc_[A-Za-z0-9_-]{4,200}$/`); it never asks PostHog whether the key works."
+  ]
+ },
+ "cic_analytics_clean": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "sanitize_option_cic_analytics",
+    "note": "the `register_setting` sanitize callback at `admin_init`, with `cic_analytics_opts()` as `$old`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics clean:` checks"
+   }
+  ],
+  "calls": [
+   "cic_analytics_key_ok"
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "settings error `cic_analytics_key`",
+    "note": "through `add_settings_error( 'cic_analytics', … )`, only for a key that is not empty and fails `cic_analytics_key_ok`; skipped when `add_settings_error` doesn't exist (`dev/checks.php`)"
+   }
+  ],
+  "assumes": [
+   "A bad key keeps `$old['key']`, or `''` when that fails `cic_analytics_key_ok` too; a missing or non-numeric Project ID becomes `0`, not the old one."
+  ]
+ },
+ "cic_analytics_on": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics:` checks"
+   }
+  ],
+  "calls": [
+   "cic_analytics_opts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_analytics",
+    "note": "through `cic_analytics_opts`"
+   }
+  ]
+ },
+ "cic_analytics_personal_ready": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics:` checks, without the constant"
+   }
+  ],
+  "calls": [
+   "cic_analytics_opts"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "CI_POSTHOG_PERSONAL_KEY",
+    "note": "a constant in `wp-config.php`; only tested for being defined and not empty, never read out"
+   },
+   {
+    "kind": "option",
+    "name": "cic_analytics",
+    "note": "`project`, through `cic_analytics_opts`"
+   }
+  ]
+ },
+ "cic_analytics_role": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics role:` checks"
+   }
+  ],
+  "assumes": [
+   "PURE. `employer` and `community` are both `partner`; `admin` and any kind not listed are `''`, which keeps PostHog away from that account."
+  ]
+ },
+ "cic_analytics_id": {
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_analytics_id"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_analytics_id",
+    "note": "a new `wp_generate_uuid4()`, only when there was none; never changed once saved"
+   }
+  ],
+  "assumes": [
+   "The caller passes a real account's ID."
+  ]
+ },
+ "cic_analytics_front_config": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/inc/setup.php",
+    "note": "the `wp_enqueue_scripts` callback, once for each front-end page, before it loads `analytics.js`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics:` checks, off and signed out"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Loading`: no key, signed out, a student, an Administrator"
+   }
+  ],
+  "calls": [
+   "cic_analytics_on",
+   "cic_analytics_role",
+   "cic_analytics_id",
+   "cic_analytics_opts",
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_analytics",
+    "note": "through `cic_analytics_opts`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_analytics_id",
+    "note": "through `cic_analytics_id`, signed in only"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_analytics_id",
+    "note": "through `cic_analytics_id`, the first time a signed-in account PostHog may see needs one"
+   }
+  ],
+  "assumes": [
+   "`null` with analytics off, in wp-admin, for anyone signed in with `manage_options`, or for a role that maps to `''`; signed out, `id` and `role` are both `null`."
+  ]
+ },
+ "cic_analytics_settings_form": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Settings › Analytics",
+    "note": "listed as the `analytics` tab by `cic_settings_hub`; an Administrator opens it"
+   }
+  ],
+  "calls": [
+   "cic_analytics_opts",
+   "cic_analytics_on",
+   "cic_analytics_personal_ready",
+   "careers-industry-core/inc/helpers.php#cic_status_line"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_analytics",
+    "note": "through `cic_analytics_opts`"
+   },
+   {
+    "kind": "other",
+    "name": "CI_POSTHOG_PERSONAL_KEY",
+    "note": "a constant in `wp-config.php`; only tested for being defined and not empty"
+   }
+  ],
+  "assumes": [
+   "Only tests that `CI_POSTHOG_PERSONAL_KEY` is defined and not empty; it never prints it."
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "`settings_errors( 'cic_analytics' )`, the Status and Erasure rows and the form posting to `options.php`"
+   }
+  ]
+ }
+}

@@ -353,6 +353,25 @@ preg_match_all( "/\\\$g\['(cic-[a-z]+)'\] = \[/", $priv, $gm );
 check( 'privacy: the groups are found', count( $gm[1] ) >= 8 );
 check( 'privacy: exporters and erasers are registered from the same groups', substr_count( $priv, "foreach ( cic_priv_groups() as \$id => [ \$label, \$export ] )" ) === 1 && substr_count( $priv, "foreach ( cic_priv_groups() as \$id => [ \$label, , \$erase ] )" ) === 1 );
 
+/* Analytics: the stored settings, the key check and the role map (PostHog, phase 1). */
+require_once "$core/analytics.php";
+if ( ! function_exists( 'add_settings_error' ) ) {
+	function add_settings_error( $setting, $code, $message, $type = 'error' ) { $GLOBALS['__settings_errors'][] = [ $setting, $code, $message, $type ]; }
+}
+check( 'analytics key: a project API key passes', cic_analytics_key_ok( 'phc_AbC123xyz' ) );
+foreach ( [ '', 'phx_abc', 'phc_', 'phc_a b' ] as $k ) check( 'analytics key: ' . json_encode( $k ) . ' fails', ! cic_analytics_key_ok( $k ) );
+$GLOBALS['__settings_errors'] = [];
+check( 'analytics clean: a good key is trimmed and the Project ID made a number', cic_analytics_clean( [ 'key' => ' phc_good1234 ', 'project' => '42' ], [ 'key' => '', 'project' => 0 ] ) === [ 'key' => 'phc_good1234', 'project' => 42 ] && ! $GLOBALS['__settings_errors'] );
+check( 'analytics clean: a bad key keeps the old one and says why; a bad Project ID is 0', cic_analytics_clean( [ 'key' => 'nope', 'project' => 'x' ], [ 'key' => 'phc_old12345', 'project' => 7 ] ) === [ 'key' => 'phc_old12345', 'project' => 0 ] && [ [ 'cic_analytics', 'cic_analytics_key', 'That doesn’t look like a PostHog project API key. It starts with phc_ and is on your project’s settings page.', 'error' ] ] === $GLOBALS['__settings_errors'] );
+$GLOBALS['__settings_errors'] = [];
+check( 'analytics clean: an empty key turns analytics off, without an error', '' === cic_analytics_clean( [ 'key' => '' ], [ 'key' => 'phc_old12345', 'project' => 7 ] )['key'] && ! $GLOBALS['__settings_errors'] );
+foreach ( [ 'student' => 'student', 'faculty' => 'faculty', 'alumni' => 'alumni', 'employer' => 'partner', 'community' => 'partner', 'pending' => 'pending', 'admin' => '', '' => '', 'bogus' => '' ] as $kind => $role ) check( "analytics role: \"$kind\" is \"$role\"", cic_analytics_role( $kind ) === $role );
+check( 'analytics: empty settings are off, with an empty key and Project ID 0', [ 'key' => '', 'project' => 0 ] === cic_analytics_opts() && ! cic_analytics_on() && null === cic_analytics_front_config() && ! cic_analytics_personal_ready() );
+$GLOBALS['__opt']['cic_analytics'] = [ 'key' => 'phc_e2etest', 'project' => 5 ];
+check( 'analytics: on with a key; signed out, the front config carries no ID or role', cic_analytics_on() && [ 'key' => 'phc_e2etest', 'host' => 'https://us.i.posthog.com', 'assets' => 'https://us-assets.i.posthog.com', 'id' => null, 'role' => null ] === cic_analytics_front_config() );
+check( 'analytics: without CI_POSTHOG_PERSONAL_KEY, erasure is not ready', ! cic_analytics_personal_ready() );
+unset( $GLOBALS['__opt']['cic_analytics'] );
+
 /* Portfolio reviews: the calendar invite and where a session is held */
 foreach ( [ 'cic_ics_param', 'cic_ics_fold' ] as $fn ) lift( "$core/advising.php", $fn );
 lift( "$core/reviews/notify.php", 'cic_rev_where' );

@@ -1,0 +1,245 @@
+---
+title: 50-analytics.spec.js
+description: The end-to-end tests of analytics. The Settings › Analytics tab turns PostHog on with a project API key, refuses a wrong one and turns it off with an empty one. With no key nothing loads PostHog; with one, a signed-out visitor gets PostHog with its settings and no identify, a student is identified by Analytics ID and role only, an Administrator loads nothing on the site or in wp-admin, a browser that was identified is reset, the cleaner cuts query strings and hashes, a hash change is a pageview, and a private screen pauses recording. No request ever reaches PostHog.
+source: tests/e2e/specs/50-analytics.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of analytics: the Settings › Analytics tab where staff set PostHog's Project API key, and who gets PostHog loaded in their <Term k="browser">browser</Term> once a key is set. It has ten tests: one of the tab, six under `Loading`, and three under `Private screens`.
+
+The tests never contact PostHog. Every request to a `posthog.com` address is caught: the library request gets a small fake that records each call PostHog would get, and any other request is counted and stopped, and each test expects that count to be 0. The key is always left empty at the end, so no other spec loads PostHog.
+
+## Where it fits
+
+- The tab is drawn by [`cic_analytics_settings_form`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_settings_form) and saved through [`cic_analytics_clean`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_clean).
+- Whether a page loads PostHog is [`cic_analytics_front_config`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_front_config), asked in [`setup.php`](/codebase/careers-industry/inc/setup/); the browser's side is [`analytics.js`](/codebase/careers-industry/assets/js/analytics/).
+- `admin` and `student` are accounts that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login`, `restNonce`, `day` and `uniq` from the helpers. It keeps `TAB` (the tab's address) and `UUID` (the shape of an Analytics ID), and defines [`save`](#fn-save), [`setKey`](#fn-setKey), [`fakePostHog`](#fn-fakePostHog), [`calls`](#fn-calls) and [`named`](#fn-named); the `Private screens` tests add [`who`](#fn-who), [`rest`](#fn-rest), [`stops`](#fn-stops), [`starts`](#fn-starts), [`paused`](#fn-paused) and [`cleanAuto`](#fn-cleanAuto). `FAKE` is the fake library's code: it makes a `window.posthog` whose `init`, `identify`, `reset`, `capture`, `stopSessionRecording`, `startSessionRecording` and `get_property` add `[name, arguments]` to `window.__ph`. Its `init` keeps the settings and calls their `loaded`, as the real library does; `get_property('$user_state')` answers `window.__phState`. It then replays the calls the snippet's stub queued.
+
+- **Before the `Loading` tests with a key, and before the `Private screens` tests**, [`setKey`](#fn-setKey) saves `phc_e2etest` on the tab.
+- **After each of those groups**, `setKey` saves it empty again, even when a test failed.
+- **The `Private screens` tests run in order** (`mode: 'serial'`), because they share fixture accounts.
+
+## The tests
+
+**Saving a project API key turns analytics on, a wrong one is refused, an empty one turns it off.** As `admin` on the tab: it starts off, with the Project ID field empty. Saving `phc_e2etest` shows "Saved.", "Analytics is on.", and the Erasure line asking for a personal API key and the Project ID; with Project ID 12345 too, only the key is asked for. Saving `wrong` shows the error once, keeps `phc_e2etest` and shows no "Saved.". Saving an empty key turns it off. At the end it saves an empty key whatever happened.
+
+**Loading: with no key, nothing loads PostHog.** As `student` on the home page: no `script#ci-analytics-js`, no `window.CIAnalytics`, and no request to any `posthog.com` address.
+
+**Loading, with a key: signed out.** The home page has the script. `init` gets `phc_e2etest` and `api_host: 'https://us.i.posthog.com'`, `persistence: 'cookie'`, autocapture, pageviews and page leaves on, recording on and `session_recording: { maskAllInputs: true, recordHeaders: false, recordBody: false }`, `enable_recording_console_log: false`, element attributes and text masked (`mask_all_element_attributes`, `mask_all_text`), and heatmaps and performance capture off. There is no `identify` and no `reset`. `CIAnalytics.clean` turns `https://x/reviews/?r=5&t=abc&utm_source=mail#app-12` into `https://x/reviews/?utm_source=mail` and `https://x/?student=9#students` into `https://x/#students`; in `$elements_chain`, `href="/a/?token=z"` into `href="/a/"`, and `attr__href="/a/?q=\"x\"&token=z"` (escaped quotes) into `attr__href="/a/"`; a `$snapshot` event's Meta snapshot `href` `https://x/reviews/?r=5#app-12` into `https://x/reviews/`; and leaves compressed snapshot data (a string) alone. Setting the hash to `#students` sends one `$pageview`.
+
+**Loading, with a key: a private screen pauses recording and autocapture until it goes.** On the home page, `CIAnalytics.paused()` is `false`. Adding a `div` with `data-ci-private` makes it `true` with one `stopSessionRecording`, and `clean` then drops a `$autocapture` event but keeps a `$pageview`. Removing the `div` makes it `false` with one `startSessionRecording`.
+
+**Loading, with a key: a student on the account screen is identified by Analytics ID and role only.** As `student` on `/account/`: one `identify`, with a UUID and `{ role: 'student' }`. The <Term k="json">JSON</Term> printed as `window.CIAnalytics` is exactly the key, the two addresses, that ID and `student`, and holds neither the student's email address nor their names nor their user ID (read from `/wp/v2/users/me`). Their username isn't checked: the fixture's is `student`, the role's own word.
+
+**Loading, with a key: an Administrator loads nothing, on the site or in wp-admin.** As `admin`: no script on the home page or on `/wp-admin/`, and no request to PostHog.
+
+**Loading, with a key: a signed-out browser that was identified is reset.** With `window.__phState` set to `identified` before the page loads: one `reset` and no `identify`.
+
+**Private screens, a partner on the Students tab.** `employer2` (agreed to the student information terms) opens `#students`: `stopSessionRecording` is called once, `CIAnalytics.paused()` is `true` and an autocapture event gives `null`; on `#overview` `startSessionRecording` is called and the markers are gone. Opening `?student=<id>#students` gives the same, and no `capture` call or cleaned address holds `student=`.
+
+**Private screens, a Reviewer with a booked Review Session.** On an Event of its own (deleted at the end), `reviewer` signs up and offers a time, `student3` books it, and `#reviews` shows `.rev-booked` blocks that are all marked private: paused, with one `stopSessionRecording`, and not paused once the Overview is open. The Review Event's own page shows the same booked list, with its one Review Session, marked private and paused too.
+
+**Private screens, an Exhibitor on the Attending students list.** A confirmed Exhibitor (`employer2`) on a page with the Attending students feature, with `student` attending and sharing: the list is marked private and paused.
+
+## Functions
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="save" hash="3406d9651d">
+<Summary>Fills the Analytics tab's two fields and presses Save analytics settings.</Summary>
+
+**When it runs.** In the tab's test, and from [`setKey`](#fn-setKey).
+
+**What goes in / what comes out.** `page`, on the tab already; `key`; and `project`, the Project ID, empty unless given. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="save">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2-3">Fills the key and the Project ID.</Step>
+  <Step lines="4">Presses the button.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Both tests that save the key depend on it.
+
+**Related.** Called by [`setKey`](#fn-setKey).
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="setKey" hash="9a20edd02f">
+<Summary>Sets the Project API key through the tab as `admin`, in a browser context of its own, so the test's own page keeps its sign-in.</Summary>
+
+**When it runs.** Before the tests with a key, with `phc_e2etest`, and after them, with `''`.
+
+**What goes in / what comes out.** `browser`, `baseURL` (the site's address) and `key`. It hands back nothing; it ends with the tab saying analytics is on, or off for an empty key.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="setKey">
+  <Step lines="1-2">The name, and a new browser context with no cookies.</Step>
+  <Step lines="3-6">Opens a page, signs in as `admin` and opens the tab.</Step>
+  <Step lines="7-8">Saves the key with [`save`](#fn-save) and expects the status line to match.</Step>
+  <Step lines="9-11">Closes the context, whatever happened.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A key left set would make every later spec load PostHog.
+
+**Related.** Calls [`save`](#fn-save).
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="fakePostHog" hash="028d1179ae">
+<Summary>Catches every request to a `posthog.com` address in the test's browser context: the assets address gets the fake library, anything else is counted and stopped.</Summary>
+
+**When it runs.** At the start of each `Loading` test, before the page opens; from [`who`](#fn-who), before the sign-in; and for the second page of the Students tab test.
+
+**What goes in / what comes out.** `page`. It hands back `seen`, `{ assets, other }`: how many requests went to the assets address and how many anywhere else, counted as they happen.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="fakePostHog">
+  <Step lines="1-2">The name, and both counts at 0.</Step>
+  <Step lines="3">A route for any `https://` address on `posthog.com` or under it, for every page in the context.</Step>
+  <Step lines="4-7">On `us-assets.i.posthog.com`: counts it and answers with `FAKE`.</Step>
+  <Step lines="8-10">Anywhere else: counts it and stops the request, so it never leaves the machine.</Step>
+  <Step lines="11-12">Hands back the counts.</Step>
+</Walkthrough>
+
+**If you changed this.** A request that slipped past it would reach PostHog from CI.
+
+**Related.** The tests read `seen`.
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="calls" hash="1c9ef84730">
+<Summary>Waits for the fake library's `init`, then hands back every call it recorded.</Summary>
+
+**When it runs.** In the `Loading` tests with a key and the `Private screens` tests, after the page opens.
+
+**What goes in / what comes out.** `page`. It hands back `window.__ph`, a list of `[name, arguments]`.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="calls">
+  <Step lines="1-2">Polls the page until `window.__ph` holds an `init`: the library loads after the page.</Step>
+  <Step lines="3-4">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading too early would find no calls.
+
+**Related.** [`named`](#fn-named) filters its answer.
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="named" hash="62e6801c49">
+<Summary>The recorded calls with one name.</Summary>
+
+**When it runs.** In the `Loading` tests.
+
+**What goes in / what comes out.** `list`, from [`calls`](#fn-calls), and `name`. It hands back the calls with that name, in order.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="named">
+  <Step lines="1">Keeps the calls whose first item is `name`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every count of `identify`, `reset` and the recording calls reads through it.
+
+**Related.** Reads the answer of [`calls`](#fn-calls).
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="stops" hash="d29d99b330">
+<Summary>How many times the fake library was told to stop recording.</Summary>
+
+**When it runs.** In the `Private screens` tests.
+
+**What goes in / what comes out.** `page`. It hands back the number of `stopSessionRecording` calls.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="stops">
+  <Step lines="1">Counts the calls with that name in `window.__ph`.</Step>
+</Walkthrough>
+
+**If you changed this.** Each private screen test expects exactly one.
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="starts" hash="1ae2781d1a">
+<Summary>How many times the fake library was told to start recording again.</Summary>
+
+**When it runs.** In the first `Private screens` test.
+
+**What goes in / what comes out.** `page`. It hands back the number of `startSessionRecording` calls.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="starts">
+  <Step lines="1">Counts the calls with that name in `window.__ph`.</Step>
+</Walkthrough>
+
+**If you changed this.** The test expects one after leaving the Students tab.
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="paused" hash="d65a4d8fba">
+<Summary>Whether `CIAnalytics.paused()` is true in the page.</Summary>
+
+**When it runs.** In the `Private screens` tests.
+
+**What goes in / what comes out.** `page`. It hands back `true` or `false`.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="paused">
+  <Step lines="1">Calls `window.CIAnalytics.paused()` in the page.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests poll it, because the pause follows the page by a moment.
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="cleanAuto" hash="f6729c8658">
+<Summary>What the cleaner does with an autocapture event now.</Summary>
+
+**When it runs.** In the `Private screens` tests.
+
+**What goes in / what comes out.** `page`. It hands back the cleaner's answer for an empty `$autocapture` event: `null` while paused.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="cleanAuto">
+  <Step lines="1">Calls `window.CIAnalytics.clean` with that event in the page.</Step>
+</Walkthrough>
+
+**If you changed this.** A private screen must give `null`, and the Overview an event.
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="who" hash="badf647550">
+<Summary>Signs a fixture person in, in a browser context of their own, with the fake library already routed.</Summary>
+
+**When it runs.** In every `Private screens` test.
+
+**What goes in / what comes out.** The `browser`, `baseURL` and the fixture's name. It hands back `{ ctx, page, h }`: the context, the page and the REST headers with the nonce.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="who">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2-3">Makes a new browser context with no cookies, and a page in it.</Step>
+  <Step lines="4">Routes the fake library with [`fakePostHog`](#fn-fakePostHog) before the sign-in, which lands on a page that would load the real one.</Step>
+  <Step lines="5">Signs in.</Step>
+  <Step lines="6">Hands back the context, the page and the headers, with the nonce from `restNonce`.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The routing must stay before the sign-in.
+
+**Related.** Calls [`fakePostHog`](#fn-fakePostHog). [`rest`](#fn-rest) takes what it hands back.
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="rest" hash="3cbead0aa1">
+<Summary>A ci/v1 request as one of those people.</Summary>
+
+**When it runs.** In the `Private screens` tests.
+
+**What goes in / what comes out.** The person from [`who`](#fn-who), the method, the path, optional data, and `wp` for a `/wp-json` route outside `ci/v1`. It hands back `{ status, body }`.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="rest">
+  <Step lines="1">The name and its five arguments.</Step>
+  <Step lines="2">Sends the request from the person's page, to `/wp-json` + the path when `wp` is set and to `/wp-json/ci/v1/` + the path otherwise, with the person's headers.</Step>
+  <Step lines="3">Hands back the status and the JSON body, or `null` when the body isn't JSON.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests set up their people and clean up through it.
+</Function>

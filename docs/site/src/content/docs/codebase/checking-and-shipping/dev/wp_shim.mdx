@@ -349,7 +349,7 @@ To find which stand-ins the checks really use, every call was counted during a f
 <Function file="dev/wp_shim.php" name="wp_parse_args" hash="ed033c4b71">
 <Summary>Stands in for WordPress's `wp_parse_args`: it fills in missing settings from a list of defaults.</Summary>
 
-**When it runs.** When code the checks run merges its arguments with defaults. A full run of the checks never called it when this page was written.
+**When it runs.** When code the checks run merges its arguments with defaults. A full run of the checks calls it, through `cic_analytics_opts` in the analytics checks.
 
 **What goes in / what comes out.** The given arguments and the defaults. It hands back the defaults with the given values laid over them. WordPress also accepts a string like `a=1&b=2` and an object; here a string becomes a one-item list, not separate settings.
 
@@ -573,7 +573,7 @@ To find which stand-ins the checks really use, every call was counted during a f
 <Function file="dev/wp_shim.php" name="absint" hash="82d99c7e4e">
 <Summary>Stands in for WordPress's `absint`: it turns a value into a whole number that isn't negative.</Summary>
 
-**When it runs.** When code the checks run reads a number from a request. A full run of the checks never called it when this page was written.
+**When it runs.** When code the checks run reads a number from a request. A full run of the checks calls it, through `cic_analytics_opts` and `cic_analytics_clean` in the analytics checks.
 
 **What goes in / what comes out.** Any value. It hands back a whole number of zero or more: `-5` becomes `5`, and text that isn't a number becomes `0`. This is WordPress's own rule.
 
@@ -1439,7 +1439,7 @@ To find which stand-ins the checks really use, every call was counted during a f
 <Function file="dev/wp_shim.php" name="is_admin" hash="8881f0ba6a">
 <Summary>Stands in for WordPress's `is_admin`. It always says this is not a staff screen.</Summary>
 
-**When it runs.** When code the checks run asks whether it is drawing a staff screen. A full run of the checks never called it when this page was written.
+**When it runs.** When code the checks run asks whether it is drawing a staff screen. A full run of the checks calls it, through `cic_analytics_front_config` in the analytics checks.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `false`.
 
@@ -1713,7 +1713,7 @@ To find which stand-ins the checks really use, every call was counted during a f
 <Function file="dev/wp_shim.php" name="is_user_logged_in" hash="74d1065357">
 <Summary>Stands in for WordPress's `is_user_logged_in`. It always says nobody is signed in.</Summary>
 
-**When it runs.** When code the checks run asks whether the visitor is signed in. A full run of the checks never called it when this page was written.
+**When it runs.** When code the checks run asks whether the visitor is signed in. A full run of the checks calls it, through `cic_analytics_front_config` in the analytics checks.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `false`.
 

@@ -30,11 +30,11 @@ Holds the help text for every Careers & Industry screen: for each screen, a list
 
 Known quirks:
 
-- **text-mismatch, open** (`help-settings-tab-misses-tabs`, found batch 4 (rest of the plugin)): The Settings Help tab says it lists Settings "one tab each" but leaves out Expertise Areas, Session Survey and Personal data.
+- **text-mismatch, open** (`help-settings-tab-misses-tabs`, found batch 4 (rest of the plugin)): The Settings Help tab says it lists Settings "one tab each" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.
 
   The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.
 
-  Evidence: careers-industry-core/inc/admin-help.php:39 against the tabs in careers-industry-core/inc/admin-menu.php:289-298.
+  Evidence: careers-industry-core/inc/admin-help.php#cic_help_tabs ("Everything that changes how the site works, one tab each") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.
 - **text-mismatch, open** (`help-dashboard-tab-names-health`, found batch 4 (rest of the plugin)): The Dashboard's Help tab calls the health table "Health", but the Dashboard heads it "Is everything working?", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.
 
   Staff looking for a "Health" section won't find one by that name.

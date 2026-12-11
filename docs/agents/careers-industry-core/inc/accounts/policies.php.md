@@ -210,6 +210,14 @@ Writes the privacy notice's first wording, as WordPress blocks: what the site co
 - Assumes:
   - PURE. It is only the first wording of the page: once the page exists, staff edit it under Pages and this text is not used again.
 
+Known quirks:
+
+- **text-mismatch, open** (`privacy-notice-omits-posthog`, found PostHog analytics phase 1 docs close-out): The privacy notice's "Services we use" and "Cookies" parts don't mention PostHog, which the site loads on front-end pages, with its cookie, once a Project API key is saved in Settings › Analytics.
+
+  Services we use names the university's hosting and mail, Cloudflare Turnstile and Google Fonts; Cookies says the site's cookies keep you signed in and remember settings. With a key saved, `careers-industry/inc/setup.php` loads `analytics.js`, which starts PostHog with `persistence: 'cookie'`. The analytics design (docs/superpowers/specs/2026-12-11-posthog-analytics-design.md, Decision 14) adds the PostHog wording in phase 3, and analytics stays off until the owner saves a key, so the notice is only untrue if a key is saved before then.
+
+  Evidence: careers-industry-core/inc/accounts/policies.php#cic_policy_privacy_html ("cic_policy_h( 'Services we use' )", "The site uses cookies to keep you signed in and to remember settings such as dark mode.") against careers-industry-core/inc/analytics.php#cic_analytics_front_config and careers-industry/assets/js/analytics.js ("persistence: 'cookie'").
+
 ## `cic_policy_terms_html`
 
 - Id: `careers-industry-core/inc/accounts/policies.php#cic_policy_terms_html`

@@ -224,7 +224,12 @@ function cic_hub( $page, $title, $tabs, $intro = '' ) {
 	} elseif ( $msg ) {
 		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
 	}
-	if ( ! empty( $_GET['settings-updated'] ) ) {
+	// a save the sanitizer refused leaves an error of its own; the tab prints that, so "Saved." would contradict it
+	$refused = array_filter(
+		get_settings_errors(),
+		fn( $e ) => 'error' === ( $e['type'] ?? '' )
+	);
+	if ( ! empty( $_GET['settings-updated'] ) && ! $refused ) {
 		echo '<div class="notice notice-success is-dismissible"><p>Saved.</p></div>';
 	}
 	echo '<nav class="nav-tab-wrapper">';
@@ -315,6 +320,7 @@ function cic_settings_hub() {
 			'advising'      => [ 'Advising', fn() => cic_adv_admin_page( 'settings' ) ],
 			'inquiries'     => [ 'Inquiries', 'cic_inquiry_settings_form' ],
 			'email'         => [ 'Email', 'cic_email_settings_page' ],
+			'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ],
 			'review-areas'  => [ 'Expertise Areas', 'cic_rev_areas_page' ],
 			'review-survey' => [ 'Session Survey', 'cic_rev_survey_page' ],
 			'jobs'          => [ 'Job board feed', 'cic_jobs_settings_page' ],

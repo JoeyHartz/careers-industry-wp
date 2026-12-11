@@ -75,6 +75,7 @@ Signs a page in as a test person, using the sign-in saved before the specs when 
   - `tests/e2e/specs/35-review-events-on-events.spec.js#signedIn`
   - `tests/e2e/specs/36-series-and-site-calendar.spec.js#as`
   - `tests/e2e/specs/38-career-interests.spec.js#cards`
+  - `tests/e2e/specs/50-analytics.spec.js#who`
 - Reads:
   - global `USERS`: only to refuse an unknown person
   - file `e2e-results/.auth/<who>.json`: the saved sign-in (the folder follows `site.results`)
@@ -334,6 +335,7 @@ Asks the site for the REST API nonce of whoever is signed in, the code the site'
   - `tests/e2e/specs/40-job-pay.spec.js#submit`
   - `tests/e2e/specs/42-contacts.spec.js#formNonce`
   - `tests/e2e/specs/43-relationships-page.spec.js#rel`
+  - `tests/e2e/specs/50-analytics.spec.js#who`
 - Sends:
   - http `GET /wp-admin/admin-ajax.php?action=rest-nonce`
 - Assumes:

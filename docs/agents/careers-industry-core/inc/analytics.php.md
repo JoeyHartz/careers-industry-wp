@@ -1,0 +1,183 @@
+# careers-industry-core/inc/analytics.php
+
+The site's PostHog analytics settings. It keeps the project API key and Project ID, checks the key, gives each account a random Analytics ID and a role PostHog may see, and tells the theme whether a page may load PostHog.
+
+PostHog is an analytics service: it counts which pages people open and what they click, and can record a visit to play back later. This file holds the site's side of it on the server. It keeps two settings, the project API key and the Project ID. It checks that a key typed in looks like a PostHog project API key. It also decides what PostHog may know about a person.
+
+Page: `/codebase/careers-industry-core/inc/analytics/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Documented: 9. With facts: 9.
+
+## `cic_analytics_opts`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_opts`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_opts` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Reads the analytics settings, with the empty ones filled in: no key and Project ID 0.
+
+- Runs when:
+  - filter `sanitize_option_cic_analytics`: the `register_setting` sanitize callback at `admin_init` reads the saved settings to hand to `cic_analytics_clean`
+  - test `dev/checks.php`: the `analytics:` checks
+- Called by:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_on`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+- Reads:
+  - option `cic_analytics`: missing keys filled with `key` `''` and `project` `0`
+- Assumes:
+  - Hands back `key` as a string and `project` as a whole number; a saved key is not checked again here, only by `cic_analytics_clean` when the form saves it.
+
+## `cic_analytics_key_ok`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_key_ok`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_key_ok` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Says whether a key looks like a PostHog project API key: `phc_` and then 4 to 200 letters, digits, `_` or `-`.
+
+- Runs when:
+  - test `dev/checks.php`: the `analytics key:` checks
+- Called by:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_clean`
+- Assumes:
+  - PURE. Checks the shape only (`/^phc_[A-Za-z0-9_-]{4,200}$/`); it never asks PostHog whether the key works.
+
+## `cic_analytics_clean`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_clean`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_clean` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Cleans the analytics settings before they are saved. An empty key turns analytics off; a key that isn't a project API key keeps the one saved before and shows an error; the Project ID becomes a whole number.
+
+- Runs when:
+  - filter `sanitize_option_cic_analytics`: the `register_setting` sanitize callback at `admin_init`, with `cic_analytics_opts()` as `$old`
+  - test `dev/checks.php`: the `analytics clean:` checks
+- Calls:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_key_ok`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - other `settings error `cic_analytics_key``: through `add_settings_error( 'cic_analytics', … )`, only for a key that is not empty and fails `cic_analytics_key_ok`; skipped when `add_settings_error` doesn't exist (`dev/checks.php`)
+- Assumes:
+  - A bad key keeps `$old['key']`, or `''` when that fails `cic_analytics_key_ok` too; a missing or non-numeric Project ID becomes `0`, not the old one.
+
+## `cic_analytics_on`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_on`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_on` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Says whether analytics is on: a project API key is saved.
+
+- Runs when:
+  - test `dev/checks.php`: the `analytics:` checks
+- Calls:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_opts`
+- Called by:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+- Reads:
+  - option `cic_analytics`: through `cic_analytics_opts`
+
+## `cic_analytics_personal_ready`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_personal_ready` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Says whether the site has what it needs to delete a person's data from PostHog: the personal API key in `wp-config.php` and a Project ID.
+
+- Runs when:
+  - test `dev/checks.php`: the `analytics:` checks, without the constant
+- Calls:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_opts`
+- Called by:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+- Reads:
+  - other `CI_POSTHOG_PERSONAL_KEY`: a constant in `wp-config.php`; only tested for being defined and not empty, never read out
+  - option `cic_analytics`: `project`, through `cic_analytics_opts`
+
+## `cic_analytics_role`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_role`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_role` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Turns the kind of account into the role PostHog sees. Employers and community members are both `partner`; Administrators and anything unknown get `''`, which means PostHog sees nothing of them.
+
+- Runs when:
+  - test `dev/checks.php`: the `analytics role:` checks
+- Called by:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
+- Assumes:
+  - PURE. `employer` and `community` are both `partner`; `admin` and any kind not listed are `''`, which keeps PostHog away from that account.
+
+## `cic_analytics_id`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_id`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_id` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Gives an account its Analytics ID: a random code made the first time it's needed and kept from then on.
+
+- Called by:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
+- Reads:
+  - user-meta `cic_analytics_id`
+- Writes:
+  - user-meta `cic_analytics_id`: a new `wp_generate_uuid4()`, only when there was none; never changed once saved
+- Assumes:
+  - The caller passes a real account's ID.
+
+Known quirks:
+
+- **question, open** (`analytics-id-erasure-not-built`, found PostHog analytics phase 1 docs close-out): CONTEXT.md's Analytics ID says an Erasure or Account Deletion also deletes it from PostHog and an Erasure gives the account a new Analytics ID, but no code does either yet, and `cic_analytics_id`'s comment says the ID is "never changed".
+
+  The deletion from PostHog and the new ID on Erasure are phase 3 of the analytics design (docs/superpowers/specs/2026-12-11-posthog-analytics-design.md). Until then an Erasure leaves the user meta `cic_analytics_id` and PostHog's data as they are. When phase 3 lands, the comment on `cic_analytics_id` needs to change with it.
+
+  Evidence: careers-industry-core/inc/analytics.php#cic_analytics_id ("kept in user meta, never changed") against CONTEXT.md, **Analytics ID** ("an Erasure gives the account a new Analytics ID"); `cic_analytics_id` is the only code that writes `cic_analytics_id`.
+
+## `cic_analytics_front_config`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_front_config` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Says what the browser needs to load PostHog on this page, or `null` when the page must load nothing from it.
+
+- Runs when:
+  - call `careers-industry/inc/setup.php`: the `wp_enqueue_scripts` callback, once for each front-end page, before it loads `analytics.js`
+  - test `dev/checks.php`: the `analytics:` checks, off and signed out
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Loading`: no key, signed out, a student, an Administrator
+- Calls:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_on`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_role`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_id`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_opts`
+  - `careers-industry-core/inc/accounts/core.php#cic_user_kind`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - option `cic_analytics`: through `cic_analytics_opts`
+  - user-meta `cic_analytics_id`: through `cic_analytics_id`, signed in only
+- Writes:
+  - user-meta `cic_analytics_id`: through `cic_analytics_id`, the first time a signed-in account PostHog may see needs one
+- Assumes:
+  - `null` with analytics off, in wp-admin, for anyone signed in with `manage_options`, or for a role that maps to `''`; signed out, `id` and `role` are both `null`.
+
+## `cic_analytics_settings_form`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_settings_form` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Draws the Analytics tab of Settings: whether analytics is on, whether Erasure can delete from PostHog, and the two fields, Project API key and Project ID.
+
+- Runs when:
+  - admin `Settings › Analytics`: listed as the `analytics` tab by `cic_settings_hub`; an Administrator opens it
+- Calls:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_opts`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_on`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`
+  - `careers-industry-core/inc/helpers.php#cic_status_line`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- Reads:
+  - option `cic_analytics`: through `cic_analytics_opts`
+  - other `CI_POSTHOG_PERSONAL_KEY`: a constant in `wp-config.php`; only tested for being defined and not empty
+- Sends:
+  - output `HTML`: `settings_errors( 'cic_analytics' )`, the Status and Erasure rows and the form posting to `options.php`
+- Assumes:
+  - Only tests that `CI_POSTHOG_PERSONAL_KEY` is defined and not empty; it never prints it.

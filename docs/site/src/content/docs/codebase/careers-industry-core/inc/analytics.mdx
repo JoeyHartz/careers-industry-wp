@@ -1,0 +1,241 @@
+---
+title: analytics.php
+description: The site's PostHog analytics settings. It keeps the project API key and Project ID, checks the key, gives each account a random Analytics ID and a role PostHog may see, and tells the theme whether a page may load PostHog.
+source: careers-industry-core/inc/analytics.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+PostHog is an analytics service: it counts which pages people open and what they click, and can record a visit to play back later. This <Term k="file">file</Term> holds the site's side of it on the <Term k="server">server</Term>. It keeps two settings, the project API key and the Project ID. It checks that a key typed in looks like a PostHog project API key. It also decides what PostHog may know about a person.
+
+PostHog never learns who someone is. An account is known to it only by its Analytics ID, a random code this file makes the first time it's needed, and by a broad role such as `student` or `partner`. With the project API key empty, analytics is off, and the site loads nothing from PostHog.
+
+A second key, the personal API key, lets the site delete a person's data from PostHog. It is never saved in the <Term k="database">database</Term>: it lives in `wp-config.php` as the <Term k="constant">constant</Term> `CI_POSTHOG_PERSONAL_KEY`. This file only checks that the constant is there and isn't empty, and never reads its value out.
+
+## Where it fits
+
+- The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads this file right after `privacy.php`.
+- [`cic_analytics_front_config`](#fn-cic_analytics_front_config) is the one question the theme asks before it loads PostHog in the <Term k="browser">browser</Term>: [`setup.php`](/codebase/careers-industry/inc/setup/) adds [`analytics.js`](/codebase/careers-industry/assets/js/analytics/) only when it gives a config, and prints the config right before it as `window.CIAnalytics`.
+- [`cic_analytics_role`](#fn-cic_analytics_role) turns the kind of account from [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) in `accounts/core.php` into the role PostHog sees.
+- [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) lists the Analytics tab, which prints [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form).
+- `dev/checks.php` loads the whole file and checks the key check, the cleaning of the settings, the role map and the answers with analytics off and on.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. An <Term k="option">option</Term> is a setting WordPress keeps until someone changes it, and <Term k="user-meta">user meta</Term> is a value WordPress keeps for one account.
+
+## What runs when the file loads
+
+After the usual first lines (the file stops if WordPress didn't load it), the file adds one <Term k="anonymous-function">anonymous function</Term> to the hook `admin_init`. It registers the option `cic_analytics` in the settings group `cic_analytics`, so a settings <Term k="form">form</Term> can save it through WordPress's `options.php`. Its starting value is an empty <Term k="array">array</Term>. Before it is saved, its <Term k="callback">callback</Term> hands the new values and the saved ones to [`cic_analytics_clean`](#fn-cic_analytics_clean).
+
+## Functions
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_opts" hash="e28ced12be">
+<Summary>Reads the analytics settings, with the empty ones filled in: no key and Project ID 0.</Summary>
+
+**When it runs.** Whenever the settings are needed: in the setting's callback (as the saved values), [`cic_analytics_on`](#fn-cic_analytics_on), [`cic_analytics_personal_ready`](#fn-cic_analytics_personal_ready), [`cic_analytics_front_config`](#fn-cic_analytics_front_config) and [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form).
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array with two keys: `key`, the project API key as a <Term k="string">string</Term> (`''` when there is none), and `project`, the Project ID as a whole <Term k="number">number</Term> (`0` when there is none).
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_opts">
+  <Step lines="1">The function's name. It takes nothing, and `: array` says it always hands back an array.</Step>
+  <Step lines="2-8">Reads the option `cic_analytics` (an empty array if it was never saved). WordPress's `wp_parse_args` fills each missing key: `key` with `''` and `project` with `0`.</Step>
+  <Step lines="9-12">Hands back the two keys with their types made certain: the key as a string, and the Project ID through `absint`, which makes any value a whole number of 0 or more.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every other function here reads the settings through this one, so a change reaches all of them. A key saved some other way than the settings form (by WP-CLI, say) is not checked here.
+
+**Related.** Called by [`cic_analytics_on`](#fn-cic_analytics_on), [`cic_analytics_personal_ready`](#fn-cic_analytics_personal_ready), [`cic_analytics_front_config`](#fn-cic_analytics_front_config), [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form) and the setting's callback.
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_key_ok" hash="a763af2b0c">
+<Summary>Says whether a key looks like a PostHog project API key: `phc_` and then 4 to 200 letters, digits, `_` or `-`.</Summary>
+
+**When it runs.** In [`cic_analytics_clean`](#fn-cic_analytics_clean), for the key typed in and for the key saved before.
+
+**What goes in / what comes out.** A key, as a string. It hands back a <Term k="boolean">boolean</Term>: `true` for `phc_AbC123xyz`, `false` for `''`, `phx_abc`, `phc_` and `phc_a b`. It only checks the shape: it doesn't ask PostHog whether the key works.
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_key_ok">
+  <Step lines="1">The function's name. `string $key` is the key to check.</Step>
+  <Step lines="2">Tests the key against a <Term k="regular-expression">regular expression</Term>: `^phc_` at the start, then `[A-Za-z0-9_-]{4,200}` up to the end (`$`). `preg_match` hands back 1 for a match and 0 for none, and `(bool)` turns that into `true` or `false`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A looser pattern would let a personal API key (`phx_…`) be saved as the project key and sent to every browser. `dev/checks.php` checks the five examples above.
+
+**Related.** Called by [`cic_analytics_clean`](#fn-cic_analytics_clean).
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_clean" hash="e3ee42a2c6">
+<Summary>Cleans the analytics settings before they are saved. An empty key turns analytics off; a key that isn't a project API key keeps the one saved before and shows an error; the Project ID becomes a whole number.</Summary>
+
+**When it runs.** When the settings form is saved, from the callback the file registers at `admin_init`, which hands it the saved settings from [`cic_analytics_opts`](#fn-cic_analytics_opts).
+
+**What goes in / what comes out.** `$input` is what the form sent, and `$old` the settings saved before. It hands back the array to save, with `key` and `project`. For example:
+
+| Sent | Saved before | Saved now |
+|---|---|---|
+| key ` phc_good1234 `, Project ID `42` | no key, `0` | key `phc_good1234`, Project ID `42` |
+| key `nope`, Project ID `x` | key `phc_old12345`, `7` | key `phc_old12345`, Project ID `0`, and an error |
+| key empty | anything | no key |
+
+The error, shown above the settings screen, says: "That doesn’t look like a PostHog project API key. It starts with phc_ and is on your project’s settings page."
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_clean">
+  <Step lines="1">The function's name. `$input` has no type, because a form can send anything; `$old` is an array.</Step>
+  <Step lines="2">`(array)` makes sure the input is an array, so a missing or odd value can't stop the function.</Step>
+  <Step lines="3">Takes the key, or `''` if none was sent. WordPress's `sanitize_text_field` takes out tags and line breaks, and `trim` takes off spaces at both ends.</Step>
+  <Step lines="4">Checks the key only when there is one: an empty key is allowed and means analytics is off. [`cic_analytics_key_ok`](#fn-cic_analytics_key_ok) says whether it has the right shape.</Step>
+  <Step lines="5-7">Adds the error message to show on the settings screen, under the setting `cic_analytics` and the code `cic_analytics_key`. `function_exists` checks that WordPress's `add_settings_error` is there first, because `dev/checks.php` runs this without WordPress.</Step>
+  <Step lines="8-9">Keeps the key saved before instead, but only if that one has the right shape too; otherwise there is no key.</Step>
+  <Step lines="10">The end of the key check.</Step>
+  <Step lines="11-14">Hands back the key and the Project ID. `absint` makes the Project ID a whole number, so text or a missing value becomes `0`.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The key saved here goes to every visitor's browser when analytics is on, so it must never be anything but a project API key or nothing. A mistyped key saved in place of the old one would quietly stop analytics working; keeping the old one and showing the error avoids that. `dev/checks.php` checks the three examples above and the error's wording.
+
+**Related.** Uses [`cic_analytics_key_ok`](#fn-cic_analytics_key_ok). Gets its saved settings from [`cic_analytics_opts`](#fn-cic_analytics_opts).
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_on" hash="e2a08fa384">
+<Summary>Says whether analytics is on: a project API key is saved.</Summary>
+
+**When it runs.** In [`cic_analytics_front_config`](#fn-cic_analytics_front_config), first of all, and in [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form) for the Status row.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` when the saved key isn't empty.
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_on">
+  <Step lines="1">The function's name. `: bool` says it hands back `true` or `false`.</Step>
+  <Step lines="2">Reads the settings with [`cic_analytics_opts`](#fn-cic_analytics_opts) and compares the key with `''`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** With this `false`, no page loads PostHog. Any change must keep "no key, nothing sent".
+
+**Related.** Uses [`cic_analytics_opts`](#fn-cic_analytics_opts). Called by [`cic_analytics_front_config`](#fn-cic_analytics_front_config) and [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form).
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_personal_ready" hash="8dde0ef0c7">
+<Summary>Says whether the site has what it needs to delete a person's data from PostHog: the personal API key in `wp-config.php` and a Project ID.</Summary>
+
+**When it runs.** When an Administrator opens Settings › Analytics: [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form) asks it for the Erasure row.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` when the constant `CI_POSTHOG_PERSONAL_KEY` is defined and isn't empty, and the saved Project ID is more than 0.
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_personal_ready">
+  <Step lines="1">The function's name. It takes nothing and hands back `true` or `false`.</Step>
+  <Step lines="2">Three tests, all of which must pass: `defined` checks the constant exists, `'' !==` that it isn't empty, and [`cic_analytics_opts`](#fn-cic_analytics_opts) that the Project ID is more than 0. `&&` stops at the first test that fails, so the constant is never read when it isn't defined.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The personal API key can read and delete everything in the PostHog project. It must never be sent to a browser, shown on a screen, written to a log or put in an export, so this is the only place that touches the constant, and only to test it.
+
+**Related.** Uses [`cic_analytics_opts`](#fn-cic_analytics_opts). Called by [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form).
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_role" hash="6005e4dc6c">
+<Summary>Turns the kind of account into the role PostHog sees. Employers and community members are both `partner`; Administrators and anything unknown get `''`, which means PostHog sees nothing of them.</Summary>
+
+**When it runs.** In [`cic_analytics_front_config`](#fn-cic_analytics_front_config), with the kind from [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind).
+
+**What goes in / what comes out.** A kind of account, as a string. It hands back the role:
+
+| Kind | Role |
+|---|---|
+| `student`, `faculty`, `alumni` | the same |
+| `employer`, `community` | `partner` |
+| `pending` | `pending` |
+| `admin`, `''`, anything else | `''` |
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_role">
+  <Step lines="1">The function's name. `string $kind` is the kind of account.</Step>
+  <Step lines="2-9">An array that pairs each kind PostHog may see with its role.</Step>
+  <Step lines="10">Hands back the role for this kind. `??` gives `''` when the kind isn't in the array.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A kind added to the array starts being seen by PostHog. `''` is what keeps Administrators out, so a new kind of account stays out until it is added here. `dev/checks.php` checks every row of the table above.
+
+**Related.** Called by [`cic_analytics_front_config`](#fn-cic_analytics_front_config).
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_id" hash="6af96ea778">
+<Summary>Gives an account its Analytics ID: a random code made the first time it's needed and kept from then on.</Summary>
+
+**When it runs.** In [`cic_analytics_front_config`](#fn-cic_analytics_front_config), for someone signed in whom PostHog may see.
+
+**What goes in / what comes out.** The account's user ID. It hands back the Analytics ID, a UUID like `1b4e28ba-2fa1-41d2-883f-0016d3cca427`. Nothing in it comes from the account, so it can't be traced back to the person without the site's database.
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_id">
+  <Step lines="1">The function's name. `int $uid` is the account's user ID.</Step>
+  <Step lines="2">Reads the user meta `cic_analytics_id` (`''` when there is none).</Step>
+  <Step lines="3-6">When there is none, WordPress's `wp_generate_uuid4` makes a new random one, and `update_user_meta` saves it for the account.</Step>
+  <Step lines="7-8">Hands back the ID, and the function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** PostHog joins every visit with the same Analytics ID into one person, so a changed ID would split one person's history in two. Nothing here ever replaces an ID once it is saved.
+
+**Related.** Called by [`cic_analytics_front_config`](#fn-cic_analytics_front_config).
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_front_config" hash="2a97bd5965">
+<Summary>Says what the browser needs to load PostHog on this page, or `null` when the page must load nothing from it.</Summary>
+
+**When it runs.** Once for each front-end page, in the theme's `wp_enqueue_scripts` function in [`setup.php`](/codebase/careers-industry/inc/setup/), which checks that the function exists first, since the plugin may be off. An array means the theme adds `analytics.js` and prints the array as `window.CIAnalytics`; `null` means it adds nothing.
+
+**What goes in / what comes out.** Nothing goes in. It hands back <Term k="null">`null`</Term> when analytics is off, on a screen in wp-admin, or when the person signed in is an Administrator (anyone with the <Term k="capability">capability</Term> `manage_options`) or has no role PostHog may see. Otherwise it hands back an array:
+
+| Key | Value |
+|---|---|
+| `key` | the project API key |
+| `host` | `https://us.i.posthog.com` |
+| `assets` | `https://us-assets.i.posthog.com` |
+| `id` | the person's Analytics ID, or `null` when signed out |
+| `role` | the person's role, or `null` when signed out |
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_front_config">
+  <Step lines="1">The function's name. `: ?array` says it hands back an array or `null`.</Step>
+  <Step lines="2-4">With analytics off ([`cic_analytics_on`](#fn-cic_analytics_on)) or in wp-admin (WordPress's `is_admin`), it stops with `null`.</Step>
+  <Step lines="5-6">Starts with no ID and no role, which is what a signed-out visitor gets.</Step>
+  <Step lines="7-9">For someone signed in: it takes their user ID and turns their kind of account ([`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind)) into a role with [`cic_analytics_role`](#fn-cic_analytics_role).</Step>
+  <Step lines="10-12">An Administrator, or anyone whose role is `''`, gets `null`, so PostHog never loads for them.</Step>
+  <Step lines="13">Everyone else gets their Analytics ID from [`cic_analytics_id`](#fn-cic_analytics_id), made now if they had none.</Step>
+  <Step lines="14">The end of the signed-in part.</Step>
+  <Step lines="15-21">Hands back the key, PostHog's two US addresses, the ID and the role.</Step>
+  <Step lines="22">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** This is the gate for everything PostHog sees from the browser. Each `null` here is a promise: nothing from PostHog with analytics off, in wp-admin or for Administrators. Never add a name, email address or user ID to the array: PostHog may know an account only by its Analytics ID and role. `dev/checks.php` checks the answer with analytics off and, signed out, with it on; the `Loading` tests in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) check it in a real site, signed out, as a student and as an Administrator.
+
+**Related.** Uses [`cic_analytics_on`](#fn-cic_analytics_on), [`cic_analytics_role`](#fn-cic_analytics_role), [`cic_analytics_id`](#fn-cic_analytics_id), [`cic_analytics_opts`](#fn-cic_analytics_opts) and [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind). Called by the theme's [`setup.php`](/codebase/careers-industry/inc/setup/), which hands its answer to [`analytics.js`](/codebase/careers-industry/assets/js/analytics/).
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_settings_form" hash="4fb22fe1bc">
+<Summary>Draws the Analytics tab of Settings: whether analytics is on, whether Erasure can delete from PostHog, and the two fields, Project API key and Project ID.</Summary>
+
+**When it runs.** When an Administrator opens Careers & Industry › Settings › Analytics. [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) lists it as that tab.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the form. The Status row says "Analytics is on. Recordings and events go to PostHog’s US cloud." or "Analytics is off. The site loads nothing from PostHog.". The Erasure row says either that the personal API key was found in `wp-config.php`, or what is missing: the key, the Project ID, or both. The form posts to WordPress's `options.php`, which saves through [`cic_analytics_clean`](#fn-cic_analytics_clean).
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_settings_form">
+  <Step lines="1">The name. It takes nothing and hands back nothing (`: void`).</Step>
+  <Step lines="2-4">Stops for anyone without `manage_options`.</Step>
+  <Step lines="5-7">Reads the saved settings ([`cic_analytics_opts`](#fn-cic_analytics_opts)), whether analytics is on ([`cic_analytics_on`](#fn-cic_analytics_on)) and whether Erasure is ready ([`cic_analytics_personal_ready`](#fn-cic_analytics_personal_ready)).</Step>
+  <Step lines="8-19">Works out the Erasure row's words. `$have` is whether `CI_POSTHOG_PERSONAL_KEY` is defined and not empty; it only tests the constant and never prints it. Ready, it says the key was found. Otherwise it names what is missing: only the Project ID, only the key, or both.</Step>
+  <Step lines="20-22">The outer box, then `settings_errors` for `cic_analytics`, which shows the key error from [`cic_analytics_clean`](#fn-cic_analytics_clean). The hub's own "Saved." notice comes from [`cic_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub), which leaves it out when that error is there. The form, with `settings_fields` for the group `cic_analytics`.</Step>
+  <Step lines="23-28">The table: Status and Erasure rows drawn by `cic_status_line`, then the Project API key field (`#cic-ph-key`, text) and the Project ID field (`#cic-ph-project`, number, 1 or more, empty when no Project ID is saved rather than showing 0), each with its help text.</Step>
+  <Step lines="29-32">The "Save analytics settings" button, and the end of the form and function.</Step>
+</Walkthrough>
+
+**If you changed this.** The field names `cic_analytics[key]` and `cic_analytics[project]` must stay as [`cic_analytics_clean`](#fn-cic_analytics_clean) reads them. The Erasure row must never show the personal API key. [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) saves a key, a wrong key and an empty key on this tab and finds the fields by `#cic-ph-key`.
+
+**Related.** Uses [`cic_analytics_opts`](#fn-cic_analytics_opts), [`cic_analytics_on`](#fn-cic_analytics_on), [`cic_analytics_personal_ready`](#fn-cic_analytics_personal_ready) and [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line). Listed by [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub).
+</Function>

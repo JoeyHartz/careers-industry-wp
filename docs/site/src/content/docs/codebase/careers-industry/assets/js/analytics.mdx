@@ -1,0 +1,228 @@
+---
+title: analytics.js
+description: Loads PostHog on front-end pages while a Project API key is set. It identifies a signed-in account by its Analytics ID and role only, cuts query strings and most hashes from every URL before an event leaves, masks every input in replay, and pauses recording and autocapture while another person's Personal Data is on the screen.
+source: careers-industry/assets/js/analytics.js
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+PostHog is the analytics service the site can send pageviews, clicks (autocapture) and session replays to, once staff set a Project API key in Settings › Analytics. This <Term k="file">file</Term> is the only place the site talks to PostHog from the <Term k="browser">browser</Term>. It loads PostHog's library, tells it who the visitor is in the only words PostHog may know (an [Analytics ID](/domain-words/#analytics-id) and a role), and cleans every event before it leaves.
+
+It holds the privacy rules on the browser's side:
+
+- Every query parameter is cut from a <Term k="url">URL</Term> except those whose names start `utm_`, and the part after `#` is cut unless it is a plain tab name like `#students` (`#app-12` holds an application's ID).
+- Replay masks every input, so nothing typed is recorded, and autocapture sends no attribute values or text of the elements clicked.
+- Heatmaps and performance capture stay off, so PostHog's project settings can't turn them on.
+- While any element marked `data-ci-private` is on the page, replay stops and autocapture events are dropped. **A new screen that shows another person's [Personal Data](/domain-words/#personal-data) adds `data-ci-private` and `ph-no-capture` to its outer element.** `ph-no-capture` is PostHog's own class: autocapture ignores clicks inside it.
+- Everything is wrapped so that a slow, failing or blocked PostHog never breaks the page.
+
+## Where it fits
+
+Choose Next to follow one page view with a key set.
+
+<Flow title="A page view sent to PostHog">
+  <Stage label="Ask" who="theme">At `wp_enqueue_scripts`, [`setup.php`](/codebase/careers-industry/inc/setup/) asks the plugin's [`cic_analytics_front_config`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_front_config) whether this page may load PostHog. With no key, in wp-admin, for an Administrator, or for an account with no role PostHog may see, the answer is <Term k="null">`null`</Term> and nothing more happens.</Stage>
+  <Stage label="Config" who="theme">Otherwise it adds this file and prints `window.CIAnalytics = {…}` right before it: the key, PostHog's two US addresses, the Analytics ID and the role (both `null` signed out).</Stage>
+  <Stage label="Stub" who="browser">This file sets up PostHog's standard stub ([`ph.init`](#fn-ph-init)), which keeps every call in a queue and asks `https://us-assets.i.posthog.com/static/array.js` for the real library.</Stage>
+  <Stage label="Library" who="browser">The library arrives and replaces the stub. It runs the `init`, which ends by calling [`loaded`](#fn-loaded): `identify` for an account, `reset` for a browser that was identified but is now signed out, and the first check for a private screen. Then it replays the other queued calls, such as a `$pageview` from a hash change.</Stage>
+  <Stage label="Send" who="browser">Before each event leaves, PostHog hands it to [`clean`](#fn-clean), which cuts the URLs and drops autocapture events while paused.</Stage>
+</Flow>
+
+The end-to-end spec [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) answers the library request with a small fake that records calls, so the tests never reach PostHog.
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains how a page loads its scripts. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term> line by line.
+
+## What runs when the file loads
+
+The whole file is wrapped in a function that runs as soon as it is read, so its names stay private.
+
+1. It reads `window.CIAnalytics` as `A`. With no config or no key, it stops: nothing loads.
+2. It sets `paused` to `false`, and keeps `KEEP_HASH` (the plain tab name test, `/^#[a-z-]+$/`), `URL_KEY` (any property name ending `url`, `referrer` or `pathname`, in any case) and `CUT` (the four URL properties emptied when cleaning fails: `$current_url`, `$referrer`, `$initial_referrer`, `$pathname`).
+3. It puts [`clean`](#fn-clean) and [`paused`](#fn-A-paused) on `window.CIAnalytics`, before PostHog starts, so tests can call them.
+4. Inside one `try`, it sets up PostHog's stub as `window.posthog`, unless a stub or the library is there already, and calls `init` with the key and these settings:
+
+| Setting | Value | Why |
+|---|---|---|
+| `api_host` | `A.host`, `https://us.i.posthog.com` | PostHog's US cloud |
+| `persistence` | `'cookie'` | PostHog keeps its IDs in a <Term k="cookie">cookie</Term> |
+| `autocapture` | `true` | clicks and form submits, without what is typed |
+| `mask_all_element_attributes` | `true` | autocapture sends no attribute values of the clicked element or those around it: a button's `data-id="57"` on an Application's row would otherwise lead to a person |
+| `mask_all_text` | `true` | autocapture sends no element text, which can be a name |
+| `capture_heatmaps` | `false` | heatmaps are off; they send URLs that `before_send` doesn't see cleaned, and PostHog's project settings could otherwise turn them on |
+| `capture_performance` | `false` | the same for network and web vitals timings |
+| `capture_pageview`, `capture_pageleave` | `true` | each page opened and left |
+| `disable_session_recording` | `false` | replay on |
+| `session_recording` | `{ maskAllInputs: true, recordHeaders: false, recordBody: false }` | replay masks every input and records no request or response headers or bodies: they would carry other people's data, the `X-WP-Nonce` header and tokens in addresses, and PostHog's project settings could otherwise turn them on |
+| `enable_recording_console_log` | `false` | replay records no console output, for the same reason |
+| `before_send` | [`clean`](#fn-clean) | every event is cleaned before it leaves |
+| `loaded` | [`loaded`](#fn-loaded) | runs once the real library is there |
+
+5. It adds a `hashchange` <Term k="event-listener">listener</Term> that sends `$pageview`, because the account screen's tabs (`#students`, `#reviews`) change only the hash and PostHog would otherwise not see a new page.
+
+Any error in steps 4 and 5 is caught and ignored.
+
+## Functions
+
+<Function file="careers-industry/assets/js/analytics.js" name="cleanUrl" hash="9ee7030d6d">
+<Summary>Gives back a URL with every query parameter cut except `utm_*`, and its `#…` part cut unless it is a plain tab name.</Summary>
+
+**When it runs.** From [`cleanProps`](#fn-cleanProps) for each URL property of an event, and from [`clean`](#fn-clean) for each link in the clicked element's details.
+
+**What goes in / what comes out.** `u`, a URL, whole or just a path. It hands back the URL cleaned. Anything that is not a string, or an empty string, comes back as it was. `https://x/reviews/?r=5&t=abc&utm_source=mail#app-12` becomes `https://x/reviews/?utm_source=mail`, and `https://x/?student=9#students` becomes `https://x/#students`.
+
+<Walkthrough file="careers-industry/assets/js/analytics.js" name="cleanUrl">
+  <Step lines="1">The function's name and its one <Term k="argument">argument</Term>.</Step>
+  <Step lines="2">Not a string, or empty: handed back unchanged.</Step>
+  <Step lines="3-5">Splits off the part from `#` on as `hash`, and keeps the rest.</Step>
+  <Step lines="6-7">Splits the rest at `?`: `base` is everything before it.</Step>
+  <Step lines="8">Splits the query at `&` and keeps only the parameters whose name starts `utm_`.</Step>
+  <Step lines="9">Puts it back together: the base, a `?` and the kept parameters when there are any, and the hash only when `KEEP_HASH` matches it (lowercase letters and hyphens only).</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** What reaches PostHog would change for every URL on every event. A query parameter let through could carry a record's ID or a token that leads to a person. The `Loading` tests in `50-analytics.spec.js` check both examples above.
+
+**Related.** Called by [`cleanProps`](#fn-cleanProps) and [`clean`](#fn-clean).
+</Function>
+
+<Function file="careers-industry/assets/js/analytics.js" name="cleanProps" hash="489811cfe4">
+<Summary>Cleans, in place, every URL property of one object of event or person properties.</Summary>
+
+**When it runs.** From [`clean`](#fn-clean), for the event's properties and for the person properties PostHog sends with it (`$set`, `$set_once`), both inside the properties and on the event itself.
+
+**What goes in / what comes out.** `o`, an <Term k="object">object</Term> of properties, or anything else. It hands back nothing; it changes `o`. Every string property whose name ends `url`, `referrer` or `pathname` goes through [`cleanUrl`](#fn-cleanUrl): `$current_url`, `$referrer`, `$initial_referrer` and `$pathname`, and the same URLs PostHog keeps under other names, like `$initial_current_url` or `$session_entry_url`.
+
+<Walkthrough file="careers-industry/assets/js/analytics.js" name="cleanProps">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Stops when there is no object.</Step>
+  <Step lines="3-5">For each property name that `URL_KEY` matches and whose value is a string, replaces the value with the cleaned URL.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Narrowing `URL_KEY` would let PostHog keep a query string under a name it no longer matches, in the person's properties too.
+
+**Related.** Calls [`cleanUrl`](#fn-cleanUrl). Called by [`clean`](#fn-clean).
+</Function>
+
+<Function file="careers-industry/assets/js/analytics.js" name="clean" hash="e974d4776c">
+<Summary>PostHog's `before_send`: the event with every URL cleaned, or `null`, which drops it, for an autocapture event while the page is paused.</Summary>
+
+**When it runs.** PostHog calls it for every event before sending it. Tests call it as `window.CIAnalytics.clean`.
+
+**What goes in / what comes out.** `event`, one PostHog event: its name in `event`, its details in `properties`. It hands back the same event, changed in place, or <Term k="null">`null`</Term>. It never throws: on any error it empties the four URL properties in `CUT` and hands the event back.
+
+<Walkthrough file="careers-industry/assets/js/analytics.js" name="clean">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Everything after this is tried; an error goes to the `catch` below.</Step>
+  <Step lines="3">No event: handed back as it is.</Step>
+  <Step lines="4">While paused, an autocapture event is dropped.</Step>
+  <Step lines="5-6">With the event's properties, if it has any:</Step>
+  <Step lines="7-9">cleans the URL properties ([`cleanProps`](#fn-cleanProps)), and those in `$set` and `$set_once`;</Step>
+  <Step lines="10-15">in `$elements_chain`, PostHog's one-line description of the clicked element and those around it, cleans the URL in every `href="…"`. `attr__href="…"` ends in `href="…"` too, so the one pattern catches both. A quote inside the value is written `\"`, so the pattern allows a backslash and the character after it; the value is unescaped before cleaning and escaped again after;</Step>
+  <Step lines="16-21">for a replay event (`$snapshot`) whose `$snapshot_data` is a list, cleans `data.href` in each Meta snapshot (`type` 4), which holds the page's own address. Compressed snapshot data, a string, is left as it is;</Step>
+  <Step lines="22-26">in `$elements`, the same description as a list, cleans each element's `attr__href` and `href`, and `attributes.attr__href`.</Step>
+  <Step lines="27">The end of the properties part.</Step>
+  <Step lines="28-29">Cleans `$set` and `$set_once` on the event itself, where `identify` puts them.</Step>
+  <Step lines="30">Hands back the event.</Step>
+  <Step lines="31">If anything above failed:</Step>
+  <Step lines="32-34">sets each URL property in `CUT` to `''`, in a `try` of its own so this can't fail either;</Step>
+  <Step lines="35">and hands back the event.</Step>
+  <Step lines="36-37">The end of the `catch` and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every event PostHog stores would change. Handing back `null` drops an event for good. The `Loading` tests check the two URL examples, the `href` in `$elements_chain` (with an escaped quote too), the Meta snapshot's `href`, and that a paused page drops `$autocapture` but not `$pageview`.
+
+**Related.** Calls [`cleanProps`](#fn-cleanProps) and [`cleanUrl`](#fn-cleanUrl). Reads `paused`, which [`checkPrivate`](#fn-checkPrivate) sets.
+</Function>
+
+<Function file="careers-industry/assets/js/analytics.js" name="A.paused" hash="c3fb8b4573">
+<Summary>Says whether recording and autocapture are paused because a `data-ci-private` element is on the page.</Summary>
+
+**When it runs.** Only from tests, as `window.CIAnalytics.paused()`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/analytics.js" name="A.paused">
+  <Step lines="1">Hands back `paused`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the tests read it; the pause itself would work the same.
+
+**Related.** [`checkPrivate`](#fn-checkPrivate) sets the flag.
+</Function>
+
+<Function file="careers-industry/assets/js/analytics.js" name="checkPrivate" hash="f80ea00322">
+<Summary>Stops replay when a `data-ci-private` element appears on the page, and starts it again when the last one goes.</Summary>
+
+**When it runs.** Once from [`loaded`](#fn-loaded), when the library is ready, and then each time the page changes, from the `MutationObserver` that `loaded` sets up.
+
+**What goes in / what comes out.** Nothing goes in or comes out. It changes `paused` and calls PostHog.
+
+<Walkthrough file="careers-industry/assets/js/analytics.js" name="checkPrivate">
+  <Step lines="1-2">The function's name, and a `try`.</Step>
+  <Step lines="3">Whether any element with `data-ci-private` is in the page now.</Step>
+  <Step lines="4-6">Entering that state: `paused` becomes `true` and PostHog stops recording.</Step>
+  <Step lines="7-9">Leaving it: `paused` becomes `false` and PostHog starts recording again.</Step>
+  <Step lines="10">In any other case, nothing changes.</Step>
+  <Step lines="11">A PostHog error is caught and ignored.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A screen showing another person's Personal Data could be recorded. `startSessionRecording()`, called with nothing, still follows PostHog's own sampling settings; only `true` or an options object would override them.
+
+**Related.** Called by [`loaded`](#fn-loaded) and its observer. [`clean`](#fn-clean) reads the flag it sets.
+</Function>
+
+<Function file="careers-industry/assets/js/analytics.js" name="loaded" hash="77f28dd7a9">
+<Summary>Runs once PostHog's real library is ready: identifies the account by its Analytics ID and role, or resets a browser that is signed out now, and starts watching for private screens.</Summary>
+
+**When it runs.** PostHog calls it once, at the end of `init` and before it replays the calls the stub queued, because it is the `loaded` setting. It waits for the library because the stub can't answer `get_property`.
+
+**What goes in / what comes out.** `ph`, the PostHog library. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/analytics.js" name="loaded">
+  <Step lines="1-2">The function's name, and a `try`.</Step>
+  <Step lines="3-4">Signed in (the config has an `id`): `identify` with the Analytics ID and `{ role }`, nothing else.</Step>
+  <Step lines="5-6">Signed out, but PostHog still knows this browser as identified: `reset`, so the next events don't carry the account's Analytics ID.</Step>
+  <Step lines="7-8">The end of that part; an error is ignored.</Step>
+  <Step lines="9">Checks once for a private screen ([`checkPrivate`](#fn-checkPrivate)).</Step>
+  <Step lines="10-12">Sets up a `MutationObserver` on the page's `<body>` that runs `checkPrivate` whenever an element is added or removed anywhere inside it, or a `data-ci-private` attribute changes. An error is ignored.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Sending more than `role` to `identify` would put it in PostHog's person record. The `Loading` tests check `identify` for a student and `reset` for a browser that was identified.
+
+**Related.** Calls [`checkPrivate`](#fn-checkPrivate). The Analytics ID comes from [`cic_analytics_id`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_id) and the role from [`cic_analytics_role`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_role).
+</Function>
+
+<Function file="careers-industry/assets/js/analytics.js" name="ph.init" hash="f4f44c5c12">
+<Summary>The `init` of PostHog's standard stub: it asks for the real library and turns `window.posthog` into a queue of calls that the library replays when it arrives.</Summary>
+
+**When it runs.** Once, straight after the stub is set up, with the key and the settings.
+
+**What goes in / what comes out.** `key`, the Project API key, and `config`, the settings. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/analytics.js" name="ph.init">
+  <Step lines="1">The function's name and its two arguments.</Step>
+  <Step lines="2-6">Makes a `<script>` tag that loads `A.assets` + `/static/array.js` (PostHog's library from its US address) without holding up the page.</Step>
+  <Step lines="7-8">Puts it in the page before the first script.</Step>
+  <Step lines="9">An empty queue for `people`, which the library replays too.</Step>
+  <Step lines="10-19">For each of PostHog's methods, a stand-in that only adds `[name, …arguments]` to the queue. A `capture` from a hash change before the library arrives is kept this way.</Step>
+  <Step lines="20">Adds the key, the settings and the instance's name, `posthog`, to `_i`, where the library looks for the `init` to run.</Step>
+  <Step lines="21">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The real library expects the stub's shape: the queue in the array itself, `_i` and `people`. It is a copy of PostHog's snippet, written out for one instance; compare it with PostHog's current snippet before changing it.
+
+**Related.** The settings are listed under "What runs when the file loads". The library calls [`loaded`](#fn-loaded) when it has run `init`.
+</Function>

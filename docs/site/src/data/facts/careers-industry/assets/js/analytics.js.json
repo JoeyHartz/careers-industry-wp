@@ -1,0 +1,207 @@
+{
+ "cleanUrl": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/analytics.js",
+    "note": "from `cleanProps` and `clean`, for each URL of an event"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "KEEP_HASH",
+    "note": "`/^#[a-z-]+$/`: the hashes kept"
+   }
+  ],
+  "assumes": [
+   "PURE. Keeps only query parameters whose name starts `utm_`, as written (an encoded name is not decoded).",
+   "A hash with a digit, an upper-case letter or anything but letters and hyphens is cut: `#app-12` holds an application's ID."
+  ]
+ },
+ "cleanProps": {
+  "calls": [
+   "cleanUrl"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "URL_KEY",
+    "note": "property names ending `url`, `referrer` or `pathname`, in any case"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the properties object it is given",
+    "note": "each URL property cleaned in place"
+   }
+  ]
+ },
+ "clean": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "PostHog's before_send",
+    "note": "the library calls it for every event before sending it"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Loading`: the URL examples, `$elements_chain` (with an escaped quote), a Meta snapshot, and `$autocapture` dropped while paused"
+   }
+  ],
+  "calls": [
+   "cleanProps",
+   "cleanUrl"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "paused",
+    "note": "set by `checkPrivate`"
+   },
+   {
+    "kind": "global",
+    "name": "CUT",
+    "note": "the four URL properties emptied when cleaning fails"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the event it is given",
+    "note": "URLs in `properties`, `$set`, `$set_once`, `$elements_chain`, `$elements` and a `$snapshot` event's Meta snapshot `data.href` cleaned in place"
+   }
+  ],
+  "assumes": [
+   "Never throws: on any error it sets `$current_url`, `$referrer`, `$initial_referrer` and `$pathname` to `''` and hands the event back.",
+   "Handing back `null` drops the event: only `$autocapture` while paused.",
+   "Of replay's snapshot data only the Meta snapshot's `data.href` is cleaned, and only when `$snapshot_data` is a list (not compressed); the rest is held back by `maskAllInputs` and the pause."
+  ]
+ },
+ "A.paused": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "as `window.CIAnalytics.paused()`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "paused"
+   }
+  ]
+ },
+ "checkPrivate": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "MutationObserver on document.body",
+    "note": "any element added or removed, or a `data-ci-private` attribute changed"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-ci-private]",
+    "note": "whether any is on the page"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "paused"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "posthog.stopSessionRecording / posthog.startSessionRecording",
+    "note": "on entering and leaving a private screen"
+   }
+  ],
+  "assumes": [
+   "A new screen that shows another person's Personal Data adds `data-ci-private` and `ph-no-capture` to its outer element; nothing else pauses recording."
+  ]
+ },
+ "loaded": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "PostHog's loaded",
+    "note": "the library calls it once `init` has run"
+   }
+  ],
+  "calls": [
+   "checkPrivate"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CIAnalytics",
+    "note": "`id` and `role`"
+   },
+   {
+    "kind": "cookie",
+    "name": "PostHog's cookie",
+    "note": "`$user_state`, through `get_property`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "posthog.identify( id, { role } )",
+    "note": "signed in"
+   },
+   {
+    "kind": "other",
+    "name": "posthog.reset()",
+    "note": "signed out in a browser PostHog still knows as identified"
+   }
+  ],
+  "assumes": [
+   "`identify` gets the Analytics ID and the role only."
+  ]
+ },
+ "ph.init": {
+  "triggers": [
+   {
+    "kind": "file-load",
+    "name": "careers-industry/assets/js/analytics.js",
+    "note": "once, as `window.posthog.init( key, settings )`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CIAnalytics",
+    "note": "`assets`, PostHog's US assets address"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "window.posthog",
+    "note": "the stub: a queue of calls, `_i` and `people`"
+   },
+   {
+    "kind": "dom",
+    "name": "script[src$=\"/static/array.js\"]",
+    "note": "added before the first script"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "https://us-assets.i.posthog.com/static/array.js",
+    "note": "PostHog's library"
+   }
+  ],
+  "assumes": [
+   "A copy of PostHog's standard snippet for the default instance only; the real library replays the queue and `people` and runs the `init` in `_i`."
+  ]
+ }
+}

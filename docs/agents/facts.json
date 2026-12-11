@@ -11095,6 +11095,7 @@
     "careers-industry-core/inc/accounts/rest.php#cic_me_data",
     "careers-industry-core/inc/accounts/signin.php#cic_me_front",
     "careers-industry-core/inc/advising.php#cic_adv_can_book",
+    "careers-industry-core/inc/analytics.php#cic_analytics_front_config",
     "careers-industry-core/inc/contact.php#cic_inquiry_allowed",
     "careers-industry-core/inc/expo/registrations.php#cic_expo_kind",
     "careers-industry-core/inc/expo/returns.php#cic_expo_return_list",
@@ -20753,7 +20754,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_hub",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub",
-   "pageHash": "7defac5e62",
+   "pageHash": "b40581a26a",
    "summary": "Draws a screen with tabs: its title, an optional sentence under it, any notice, the row of tabs, and the open tab's own screen under them.",
    "hasFacts": true,
    "calls": [
@@ -20775,6 +20776,11 @@
      "note": "shows \"Saved.\" after WordPress's settings form"
     },
     {
+     "kind": "other",
+     "name": "settings errors",
+     "note": "`get_settings_errors()`: when one of type `error` is there, \"Saved.\" is left out"
+    },
+    {
      "kind": "user-meta",
      "name": "wp_capabilities",
      "note": "`manage_options`, through `current_user_can`"
@@ -20784,7 +20790,7 @@
     {
      "kind": "output",
      "name": "HTML",
-     "note": "the heading, intro, notices (a handler's `WP_Error` as an error notice, any other message as a success one), tabs and the chosen tab's screen"
+     "note": "the heading, intro, notices (a handler's `WP_Error` as an error notice, any other message as a success one, and \"Saved.\" after a settings save that left no error), tabs and the chosen tab's screen"
     }
    ],
    "assumes": [
@@ -20828,7 +20834,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_settings_hub",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub",
-   "pageHash": "81ddf79973",
+   "pageHash": "4877592aeb",
    "summary": "Draws Careers & Industry › Settings, with a tab for each part of the site staff can change, and a Guides tab when the theme offers one.",
    "hasFacts": true,
    "triggers": [
@@ -20846,6 +20852,7 @@
     "careers-industry-core/inc/advising.php#cic_adv_admin_page",
     "careers-industry-core/inc/contact.php#cic_inquiry_settings_form",
     "careers-industry-core/inc/emails.php#cic_email_settings_page",
+    "careers-industry-core/inc/analytics.php#cic_analytics_settings_form",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page",
     "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
@@ -22635,6 +22642,306 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/emails.php#cic_email_sample_vars"
+   ]
+  },
+  "careers-industry-core/inc/analytics.php#cic_analytics_clean": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_clean",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_clean",
+   "pageHash": "e3ee42a2c6",
+   "summary": "Cleans the analytics settings before they are saved. An empty key turns analytics off; a key that isn't a project API key keeps the one saved before and shows an error; the Project ID becomes a whole number.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "filter",
+     "name": "sanitize_option_cic_analytics",
+     "note": "the `register_setting` sanitize callback at `admin_init`, with `cic_analytics_opts()` as `$old`"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `analytics clean:` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_key_ok"
+   ],
+   "sends": [
+    {
+     "kind": "other",
+     "name": "settings error `cic_analytics_key`",
+     "note": "through `add_settings_error( 'cic_analytics', … )`, only for a key that is not empty and fails `cic_analytics_key_ok`; skipped when `add_settings_error` doesn't exist (`dev/checks.php`)"
+    }
+   ],
+   "assumes": [
+    "A bad key keeps `$old['key']`, or `''` when that fails `cic_analytics_key_ok` too; a missing or non-numeric Project ID becomes `0`, not the old one."
+   ]
+  },
+  "careers-industry-core/inc/analytics.php#cic_analytics_front_config": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_front_config",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_front_config",
+   "pageHash": "2a97bd5965",
+   "summary": "Says what the browser needs to load PostHog on this page, or `null` when the page must load nothing from it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry/inc/setup.php",
+     "note": "the `wp_enqueue_scripts` callback, once for each front-end page, before it loads `analytics.js`"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `analytics:` checks, off and signed out"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Loading`: no key, signed out, a student, an Administrator"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_on",
+    "careers-industry-core/inc/analytics.php#cic_analytics_role",
+    "careers-industry-core/inc/analytics.php#cic_analytics_id",
+    "careers-industry-core/inc/analytics.php#cic_analytics_opts",
+    "careers-industry-core/inc/accounts/core.php#cic_user_kind"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_analytics",
+     "note": "through `cic_analytics_opts`"
+    },
+    {
+     "kind": "user-meta",
+     "name": "cic_analytics_id",
+     "note": "through `cic_analytics_id`, signed in only"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "user-meta",
+     "name": "cic_analytics_id",
+     "note": "through `cic_analytics_id`, the first time a signed-in account PostHog may see needs one"
+    }
+   ],
+   "assumes": [
+    "`null` with analytics off, in wp-admin, for anyone signed in with `manage_options`, or for a role that maps to `''`; signed out, `id` and `role` are both `null`."
+   ]
+  },
+  "careers-industry-core/inc/analytics.php#cic_analytics_id": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_id",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_id",
+   "pageHash": "6af96ea778",
+   "summary": "Gives an account its Analytics ID: a random code made the first time it's needed and kept from then on.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_analytics_id"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "user-meta",
+     "name": "cic_analytics_id",
+     "note": "a new `wp_generate_uuid4()`, only when there was none; never changed once saved"
+    }
+   ],
+   "assumes": [
+    "The caller passes a real account's ID."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_front_config"
+   ]
+  },
+  "careers-industry-core/inc/analytics.php#cic_analytics_key_ok": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_key_ok",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_key_ok",
+   "pageHash": "a763af2b0c",
+   "summary": "Says whether a key looks like a PostHog project API key: `phc_` and then 4 to 200 letters, digits, `_` or `-`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `analytics key:` checks"
+    }
+   ],
+   "assumes": [
+    "PURE. Checks the shape only (`/^phc_[A-Za-z0-9_-]{4,200}$/`); it never asks PostHog whether the key works."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_clean"
+   ]
+  },
+  "careers-industry-core/inc/analytics.php#cic_analytics_on": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_on",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_on",
+   "pageHash": "e2a08fa384",
+   "summary": "Says whether analytics is on: a project API key is saved.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `analytics:` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_opts"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_analytics",
+     "note": "through `cic_analytics_opts`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_front_config",
+    "careers-industry-core/inc/analytics.php#cic_analytics_settings_form"
+   ]
+  },
+  "careers-industry-core/inc/analytics.php#cic_analytics_opts": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_opts",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_opts",
+   "pageHash": "e28ced12be",
+   "summary": "Reads the analytics settings, with the empty ones filled in: no key and Project ID 0.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "filter",
+     "name": "sanitize_option_cic_analytics",
+     "note": "the `register_setting` sanitize callback at `admin_init` reads the saved settings to hand to `cic_analytics_clean`"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `analytics:` checks"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_analytics",
+     "note": "missing keys filled with `key` `''` and `project` `0`"
+    }
+   ],
+   "assumes": [
+    "Hands back `key` as a string and `project` as a whole number; a saved key is not checked again here, only by `cic_analytics_clean` when the form saves it."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_front_config",
+    "careers-industry-core/inc/analytics.php#cic_analytics_on",
+    "careers-industry-core/inc/analytics.php#cic_analytics_personal_ready",
+    "careers-industry-core/inc/analytics.php#cic_analytics_settings_form"
+   ]
+  },
+  "careers-industry-core/inc/analytics.php#cic_analytics_personal_ready": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_personal_ready",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_personal_ready",
+   "pageHash": "8dde0ef0c7",
+   "summary": "Says whether the site has what it needs to delete a person's data from PostHog: the personal API key in `wp-config.php` and a Project ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `analytics:` checks, without the constant"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_opts"
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "CI_POSTHOG_PERSONAL_KEY",
+     "note": "a constant in `wp-config.php`; only tested for being defined and not empty, never read out"
+    },
+    {
+     "kind": "option",
+     "name": "cic_analytics",
+     "note": "`project`, through `cic_analytics_opts`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_settings_form"
+   ]
+  },
+  "careers-industry-core/inc/analytics.php#cic_analytics_role": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_role",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_role",
+   "pageHash": "6005e4dc6c",
+   "summary": "Turns the kind of account into the role PostHog sees. Employers and community members are both `partner`; Administrators and anything unknown get `''`, which means PostHog sees nothing of them.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `analytics role:` checks"
+    }
+   ],
+   "assumes": [
+    "PURE. `employer` and `community` are both `partner`; `admin` and any kind not listed are `''`, which keeps PostHog away from that account."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_front_config"
+   ]
+  },
+  "careers-industry-core/inc/analytics.php#cic_analytics_settings_form": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_settings_form",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_settings_form",
+   "pageHash": "4fb22fe1bc",
+   "summary": "Draws the Analytics tab of Settings: whether analytics is on, whether Erasure can delete from PostHog, and the two fields, Project API key and Project ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "Settings › Analytics",
+     "note": "listed as the `analytics` tab by `cic_settings_hub`; an Administrator opens it"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_opts",
+    "careers-industry-core/inc/analytics.php#cic_analytics_on",
+    "careers-industry-core/inc/analytics.php#cic_analytics_personal_ready",
+    "careers-industry-core/inc/helpers.php#cic_status_line"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_analytics",
+     "note": "through `cic_analytics_opts`"
+    },
+    {
+     "kind": "other",
+     "name": "CI_POSTHOG_PERSONAL_KEY",
+     "note": "a constant in `wp-config.php`; only tested for being defined and not empty"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "`settings_errors( 'cic_analytics' )`, the Status and Erasure rows and the form posting to `options.php`"
+    }
+   ],
+   "assumes": [
+    "Only tests that `CI_POSTHOG_PERSONAL_KEY` is defined and not empty; it never prints it."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_settings_hub"
    ]
   },
   "careers-industry-core/inc/collections.php#cic_clean_field": {
@@ -45437,6 +45744,7 @@
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_settings",
     "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
     "careers-industry-core/inc/advising.php#cic_adv_admin_page",
+    "careers-industry-core/inc/analytics.php#cic_analytics_settings_form",
     "careers-industry-core/inc/jobs.php#cic_jobs_settings_page"
    ]
   },
@@ -70953,7 +71261,7 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "reviewsTab",
    "page": "/codebase/careers-industry/assets/js/account/student-tabs/#fn-reviewsTab",
-   "pageHash": "31cafdeaa0",
+   "pageHash": "658cd51db1",
    "summary": "Draws Portfolio reviews: a student's own Review Sessions, and a Reviewer's Review Events with the students booked with them.",
    "hasFacts": true,
    "triggers": [
@@ -70961,6 +71269,11 @@
      "kind": "test",
      "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
      "note": "\"a reviewer's account lists their sign-ups on a Portfolio reviews tab\""
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "\"a Reviewer with a booked Review Session is paused on the Reviews tab\""
     }
    ],
    "calls": [
@@ -70995,7 +71308,7 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "reviewsTab.booked",
    "page": "/codebase/careers-industry/assets/js/account/student-tabs/#fn-reviewsTab-booked",
-   "pageHash": "0f3615f75c",
+   "pageHash": "82047a5e69",
    "summary": "Draws the students booked with a Reviewer at one Review Event: when, who, their areas and note, Zoom, their link and portfolio, and Cancel this review.",
    "hasFacts": true,
    "calls": [
@@ -71005,7 +71318,7 @@
     {
      "kind": "output",
      "name": "returned HTML",
-     "note": "div.rev-booked, or ''"
+     "note": "div.rev-booked marked `ph-no-capture` and `data-ci-private`, or ''"
     }
    ],
    "calledBy": [
@@ -71251,18 +71564,19 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "sec",
    "page": "/codebase/careers-industry/assets/js/account/overview/#fn-sec",
-   "pageHash": "f634d1d7bd",
+   "pageHash": "5f98ecd1fc",
    "summary": "Wraps part of a tab in a section with a heading and an optional line of introduction.",
    "hasFacts": true,
    "sends": [
     {
      "kind": "output",
      "name": "returned HTML",
-     "note": "section.ac-sec"
+     "note": "section.ac-sec; with `priv` set, also `ph-no-capture` and `data-ci-private`"
     }
    ],
    "assumes": [
-    "The heading and intro go in as HTML; callers escape."
+    "The heading and intro go in as HTML; callers escape.",
+    "A caller showing other people's Personal Data passes `priv`, so analytics pauses while the section is on the page."
    ],
    "calledBy": [
     "careers-industry/assets/js/account.js#adminTab",
@@ -71556,9 +71870,16 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "studentsTab",
    "page": "/codebase/careers-industry/assets/js/account/students-directory/#fn-studentsTab",
-   "pageHash": "6c3bf02e29",
+   "pageHash": "df447ba218",
    "summary": "Draws the Students tab: the terms to agree to first, or the search, the filters and a place for the list.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "\"a partner on the Students tab…\": the list is inside `[data-ci-private]`"
+    }
+   ],
    "calls": [
     "careers-industry/assets/js/account.js#sec",
     "careers-industry/assets/js/account.js#loadDir",
@@ -71594,7 +71915,7 @@
     {
      "kind": "output",
      "name": "returned HTML",
-     "note": "the Students tab"
+     "note": "the Students tab; the directory's section is marked `data-ci-private` and `ph-no-capture`, the terms screen is not"
     }
    ],
    "assumes": [
@@ -72140,6 +72461,269 @@
     "careers-industry/assets/js/account.js#renderJoin",
     "careers-industry/assets/js/account.js#renderSetup",
     "careers-industry/assets/js/account.js#studentsTab"
+   ]
+  },
+  "careers-industry/assets/js/analytics.js#A.paused": {
+   "file": "careers-industry/assets/js/analytics.js",
+   "name": "A.paused",
+   "page": "/codebase/careers-industry/assets/js/analytics/#fn-A-paused",
+   "pageHash": "c3fb8b4573",
+   "summary": "Says whether recording and autocapture are paused because a `data-ci-private` element is on the page.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "as `window.CIAnalytics.paused()`"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "paused"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/50-analytics.spec.js#paused"
+   ]
+  },
+  "careers-industry/assets/js/analytics.js#checkPrivate": {
+   "file": "careers-industry/assets/js/analytics.js",
+   "name": "checkPrivate",
+   "page": "/codebase/careers-industry/assets/js/analytics/#fn-checkPrivate",
+   "pageHash": "f80ea00322",
+   "summary": "Stops replay when a `data-ci-private` element appears on the page, and starts it again when the last one goes.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "MutationObserver on document.body",
+     "note": "any element added or removed, or a `data-ci-private` attribute changed"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "[data-ci-private]",
+     "note": "whether any is on the page"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "paused"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "other",
+     "name": "posthog.stopSessionRecording / posthog.startSessionRecording",
+     "note": "on entering and leaving a private screen"
+    }
+   ],
+   "assumes": [
+    "A new screen that shows another person's Personal Data adds `data-ci-private` and `ph-no-capture` to its outer element; nothing else pauses recording."
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/analytics.js#loaded"
+   ]
+  },
+  "careers-industry/assets/js/analytics.js#clean": {
+   "file": "careers-industry/assets/js/analytics.js",
+   "name": "clean",
+   "page": "/codebase/careers-industry/assets/js/analytics/#fn-clean",
+   "pageHash": "e974d4776c",
+   "summary": "PostHog's `before_send`: the event with every URL cleaned, or `null`, which drops it, for an autocapture event while the page is paused.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "PostHog's before_send",
+     "note": "the library calls it for every event before sending it"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Loading`: the URL examples, `$elements_chain` (with an escaped quote), a Meta snapshot, and `$autocapture` dropped while paused"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/analytics.js#cleanProps",
+    "careers-industry/assets/js/analytics.js#cleanUrl"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "paused",
+     "note": "set by `checkPrivate`"
+    },
+    {
+     "kind": "global",
+     "name": "CUT",
+     "note": "the four URL properties emptied when cleaning fails"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "the event it is given",
+     "note": "URLs in `properties`, `$set`, `$set_once`, `$elements_chain`, `$elements` and a `$snapshot` event's Meta snapshot `data.href` cleaned in place"
+    }
+   ],
+   "assumes": [
+    "Never throws: on any error it sets `$current_url`, `$referrer`, `$initial_referrer` and `$pathname` to `''` and hands the event back.",
+    "Handing back `null` drops the event: only `$autocapture` while paused.",
+    "Of replay's snapshot data only the Meta snapshot's `data.href` is cleaned, and only when `$snapshot_data` is a list (not compressed); the rest is held back by `maskAllInputs` and the pause."
+   ],
+   "calledBy": [
+    "tests/e2e/specs/50-analytics.spec.js#cleanAuto"
+   ]
+  },
+  "careers-industry/assets/js/analytics.js#cleanProps": {
+   "file": "careers-industry/assets/js/analytics.js",
+   "name": "cleanProps",
+   "page": "/codebase/careers-industry/assets/js/analytics/#fn-cleanProps",
+   "pageHash": "489811cfe4",
+   "summary": "Cleans, in place, every URL property of one object of event or person properties.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/assets/js/analytics.js#cleanUrl"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "URL_KEY",
+     "note": "property names ending `url`, `referrer` or `pathname`, in any case"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "the properties object it is given",
+     "note": "each URL property cleaned in place"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/analytics.js#clean"
+   ]
+  },
+  "careers-industry/assets/js/analytics.js#cleanUrl": {
+   "file": "careers-industry/assets/js/analytics.js",
+   "name": "cleanUrl",
+   "page": "/codebase/careers-industry/assets/js/analytics/#fn-cleanUrl",
+   "pageHash": "9ee7030d6d",
+   "summary": "Gives back a URL with every query parameter cut except `utm_*`, and its `#…` part cut unless it is a plain tab name.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry/assets/js/analytics.js",
+     "note": "from `cleanProps` and `clean`, for each URL of an event"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "KEEP_HASH",
+     "note": "`/^#[a-z-]+$/`: the hashes kept"
+    }
+   ],
+   "assumes": [
+    "PURE. Keeps only query parameters whose name starts `utm_`, as written (an encoded name is not decoded).",
+    "A hash with a digit, an upper-case letter or anything but letters and hyphens is cut: `#app-12` holds an application's ID."
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/analytics.js#clean",
+    "careers-industry/assets/js/analytics.js#cleanProps"
+   ]
+  },
+  "careers-industry/assets/js/analytics.js#loaded": {
+   "file": "careers-industry/assets/js/analytics.js",
+   "name": "loaded",
+   "page": "/codebase/careers-industry/assets/js/analytics/#fn-loaded",
+   "pageHash": "77f28dd7a9",
+   "summary": "Runs once PostHog's real library is ready: identifies the account by its Analytics ID and role, or resets a browser that is signed out now, and starts watching for private screens.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "PostHog's loaded",
+     "note": "the library calls it once `init` has run"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/analytics.js#checkPrivate"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.CIAnalytics",
+     "note": "`id` and `role`"
+    },
+    {
+     "kind": "cookie",
+     "name": "PostHog's cookie",
+     "note": "`$user_state`, through `get_property`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "other",
+     "name": "posthog.identify( id, { role } )",
+     "note": "signed in"
+    },
+    {
+     "kind": "other",
+     "name": "posthog.reset()",
+     "note": "signed out in a browser PostHog still knows as identified"
+    }
+   ],
+   "assumes": [
+    "`identify` gets the Analytics ID and the role only."
+   ]
+  },
+  "careers-industry/assets/js/analytics.js#ph.init": {
+   "file": "careers-industry/assets/js/analytics.js",
+   "name": "ph.init",
+   "page": "/codebase/careers-industry/assets/js/analytics/#fn-ph-init",
+   "pageHash": "f4f44c5c12",
+   "summary": "The `init` of PostHog's standard stub: it asks for the real library and turns `window.posthog` into a queue of calls that the library replays when it arrives.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "file-load",
+     "name": "careers-industry/assets/js/analytics.js",
+     "note": "once, as `window.posthog.init( key, settings )`"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.CIAnalytics",
+     "note": "`assets`, PostHog's US assets address"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "window.posthog",
+     "note": "the stub: a queue of calls, `_i` and `people`"
+    },
+    {
+     "kind": "dom",
+     "name": "script[src$=\"/static/array.js\"]",
+     "note": "added before the first script"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "https://us-assets.i.posthog.com/static/array.js",
+     "note": "PostHog's library"
+    }
+   ],
+   "assumes": [
+    "A copy of PostHog's standard snippet for the default instance only; the real library replays the queue and `people` and runs the `init` in `_i`."
    ]
   },
   "careers-industry/assets/js/block-options.js#apply": {
@@ -83315,9 +83899,16 @@
    "file": "careers-industry/assets/js/sections/expo-live.js",
    "name": "attInner",
    "page": "/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-attInner",
-   "pageHash": "c76fd95d1e",
+   "pageHash": "47d6fbb0cd",
    "summary": "Draws the attending students for those allowed to see them: a card per student, or why they can't see them yet.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "\"an Exhibitor on the Attending students list is paused\""
+    }
+   ],
    "calls": [
     "careers-industry/assets/js/sections/expo-live.js#expo",
     "careers-industry/assets/js/sections/expo-live.js#webUrl",
@@ -83361,6 +83952,9 @@
      "name": "the attending students",
      "note": "returned HTML"
     }
+   ],
+   "assumes": [
+    "The cards' grid is marked `ph-no-capture` and `data-ci-private`; loading, empty and refusal states are not."
    ],
    "calledBy": [
     "careers-industry/assets/js/sections/expo-live.js#attBox",
@@ -87993,9 +88587,16 @@
    "file": "careers-industry/assets/js/sections/review-event.js",
    "name": "bookedHtml",
    "page": "/codebase/careers-industry/assets/js/sections/review-event/#fn-bookedHtml",
-   "pageHash": "78203200d5",
+   "pageHash": "3ec1d9c8de",
    "summary": "Draws the Review Sessions booked with a Reviewer, or the terms they must agree to first.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "\"a Reviewer with a booked Review Session is paused on the Reviews tab\", on the Review Event's page"
+    }
+   ],
    "calls": [
     "careers-industry/assets/js/site.js#window.CI_SITE.T",
     "careers-industry/assets/js/site.js#window.CI_SITE.esc",
@@ -88009,7 +88610,8 @@
     }
    ],
    "assumes": [
-    "`m.terms.html` comes from the plugin and is inserted as HTML, unescaped. Everything else is escaped."
+    "`m.terms.html` comes from the plugin and is inserted as HTML, unescaped. Everything else is escaped.",
+    "The booked box (even empty) is marked `ph-no-capture` and `data-ci-private`; the terms box is not."
    ],
    "calledBy": [
     "careers-industry/assets/js/sections/review-event.js#reviewerBoxHtml"
@@ -102773,6 +103375,31 @@
     "Declared only when no `add_option` exists; `wp_shim.php` has none."
    ]
   },
+  "dev/checks.php#add_settings_error": {
+   "file": "dev/checks.php",
+   "name": "add_settings_error",
+   "page": "/codebase/checking-and-shipping/dev/checks/reviews/#fn-add_settings_error",
+   "pageHash": "5119acd712",
+   "summary": "A stand-in for WordPress's `add_settings_error`: it keeps each settings error in a list a check can read.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "dev/checks.php",
+     "note": "stand-in for WordPress's `add_settings_error`, called by `cic_analytics_clean` for a bad key"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['__settings_errors']",
+     "note": "one `[ setting, code, message, type ]` per error"
+    }
+   ],
+   "assumes": [
+    "Declared only when no `add_settings_error` exists; `wp_shim.php` has none."
+   ]
+  },
   "dev/checks.php#before": {
    "file": "dev/checks.php",
    "name": "before",
@@ -103715,7 +104342,14 @@
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-absint",
    "pageHash": "82d99c7e4e",
    "summary": "Stands in for WordPress's `absint`: it turns a value into a whole number that isn't negative.",
-   "hasFacts": true
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+    }
+   ]
   },
   "dev/wp_shim.php#add_action": {
    "file": "dev/wp_shim.php",
@@ -104244,7 +104878,14 @@
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-is_admin",
    "pageHash": "8881f0ba6a",
    "summary": "Stands in for WordPress's `is_admin`. It always says this is not a staff screen.",
-   "hasFacts": true
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+    }
+   ]
   },
   "dev/wp_shim.php#is_admin_bar_showing": {
    "file": "dev/wp_shim.php",
@@ -104314,7 +104955,14 @@
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-is_user_logged_in",
    "pageHash": "74d1065357",
    "summary": "Stands in for WordPress's `is_user_logged_in`. It always says nobody is signed in.",
-   "hasFacts": true
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+    }
+   ]
   },
   "dev/wp_shim.php#is_wp_error": {
    "file": "dev/wp_shim.php",
@@ -104739,7 +105387,14 @@
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-wp_parse_args",
    "pageHash": "ed033c4b71",
    "summary": "Stands in for WordPress's `wp_parse_args`: it fills in missing settings from a list of defaults.",
-   "hasFacts": true
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+    }
+   ]
   },
   "dev/wp_shim.php#wp_parse_url": {
    "file": "dev/wp_shim.php",
@@ -105257,7 +105912,8 @@
     "tests/e2e/specs/34-event-sign-ups.spec.js#as~2",
     "tests/e2e/specs/35-review-events-on-events.spec.js#signedIn",
     "tests/e2e/specs/36-series-and-site-calendar.spec.js#as",
-    "tests/e2e/specs/38-career-interests.spec.js#cards"
+    "tests/e2e/specs/38-career-interests.spec.js#cards",
+    "tests/e2e/specs/50-analytics.spec.js#who"
    ]
   },
   "tests/e2e/helpers.js#mail": {
@@ -105383,7 +106039,8 @@
     "tests/e2e/specs/38-career-interests.spec.js#save",
     "tests/e2e/specs/40-job-pay.spec.js#submit",
     "tests/e2e/specs/42-contacts.spec.js#formNonce",
-    "tests/e2e/specs/43-relationships-page.spec.js#rel"
+    "tests/e2e/specs/43-relationships-page.spec.js#rel",
+    "tests/e2e/specs/50-analytics.spec.js#who"
    ]
   },
   "tests/e2e/helpers.js#runCron": {
@@ -119428,6 +120085,248 @@
     }
    ]
   },
+  "tests/e2e/specs/50-analytics.spec.js#calls": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "calls",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-calls",
+   "pageHash": "1c9ef84730",
+   "summary": "Waits for the fake library's `init`, then hands back every call it recorded.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "the `Loading` tests with a key and the `Private screens` tests"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.__ph",
+     "note": "the fake library's record of calls"
+    }
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#cleanAuto": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "cleanAuto",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-cleanAuto",
+   "pageHash": "f6729c8658",
+   "summary": "What the cleaner does with an autocapture event now.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "the `Private screens` tests"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/analytics.js#clean"
+   ],
+   "assumes": [
+    "`null` while the page is paused, the event otherwise."
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#fakePostHog": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "fakePostHog",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-fakePostHog",
+   "pageHash": "028d1179ae",
+   "summary": "Catches every request to a `posthog.com` address in the test's browser context: the assets address gets the fake library, anything else is counted and stopped.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "each `Loading` test, before the page opens, and the Students tab test's second page"
+    }
+   ],
+   "assumes": [
+    "No request ever reaches a real `posthog.com` address: the library is `FAKE`, and anything else is stopped and counted."
+   ],
+   "calledBy": [
+    "tests/e2e/specs/50-analytics.spec.js#who"
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#named": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "named",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-named",
+   "pageHash": "62e6801c49",
+   "summary": "The recorded calls with one name.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "the `Loading` tests with a key"
+    }
+   ],
+   "assumes": [
+    "PURE."
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#paused": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "paused",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-paused",
+   "pageHash": "d65a4d8fba",
+   "summary": "Whether `CIAnalytics.paused()` is true in the page.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "the `Private screens` tests, polled"
+    }
+   ],
+   "calls": [
+    "careers-industry/assets/js/analytics.js#A.paused"
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#rest": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "rest",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-rest",
+   "pageHash": "3cbead0aa1",
+   "summary": "A ci/v1 request as one of those people.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "the `Private screens` tests, to set up and clean up"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "/wp-json/ci/v1/<path>",
+     "note": "or `/wp-json<path>` with `wp`, with the person's nonce header"
+    }
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#save": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "save",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-save",
+   "pageHash": "3406d9651d",
+   "summary": "Fills the Analytics tab's two fields and presses Save analytics settings.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "the tab's test, and `setKey`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-admin/options.php",
+     "note": "the Analytics tab's form"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/50-analytics.spec.js#setKey"
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#setKey": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "setKey",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-setKey",
+   "pageHash": "9a20edd02f",
+   "summary": "Sets the Project API key through the tab as `admin`, in a browser context of its own, so the test's own page keeps its sign-in.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`beforeAll` and `afterAll` of the tests with a key"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/50-analytics.spec.js#save"
+   ],
+   "writes": [
+    {
+     "kind": "option",
+     "name": "cic_analytics",
+     "note": "through the tab: `phc_e2etest`, then empty"
+    }
+   ],
+   "assumes": [
+    "The key always ends empty, so no other spec loads PostHog."
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#starts": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "starts",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-starts",
+   "pageHash": "1ae2781d1a",
+   "summary": "How many times the fake library was told to start recording again.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "the Students tab test"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.__ph",
+     "note": "`startSessionRecording` calls"
+    }
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#stops": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "stops",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-stops",
+   "pageHash": "d29d99b330",
+   "summary": "How many times the fake library was told to stop recording.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "the `Private screens` tests"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.__ph",
+     "note": "`stopSessionRecording` calls"
+    }
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#who": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "who",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-who",
+   "pageHash": "badf647550",
+   "summary": "Signs a fixture person in, in a browser context of their own, with the fake library already routed.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "every `Private screens` test"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/50-analytics.spec.js#fakePostHog",
+    "tests/e2e/helpers.js#login",
+    "tests/e2e/helpers.js#restNonce"
+   ],
+   "assumes": [
+    "The fake library is routed before the sign-in, whose landing page would load the real one."
+   ]
+  },
   "tools/copy-migration.js#build": {
    "file": "tools/copy-migration.js",
    "name": "build",
@@ -121212,11 +122111,11 @@
   {
    "id": "admin-menu-header-misses-tabs",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_settings_hub",
-   "hash": "81ddf79973",
+   "hash": "4877592aeb",
    "kind": "comment-mismatch",
    "status": "open",
-   "summary": "The file's header comment lists the Settings tabs without Expertise Areas, Session Survey and Guides.",
-   "detail": "The header names accounts & sign-in, permissions, advising hours, inquiries, email, job board feed and personal data.\n\nEvidence: careers-industry-core/inc/admin-menu.php:12 against the tabs at admin-menu.php:289-298.",
+   "summary": "The file's header comment lists the Settings tabs without Analytics, Expertise Areas, Session Survey and Guides.",
+   "detail": "The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.\n\nEvidence: the header comment of careers-industry-core/inc/admin-menu.php (\"Settings         accounts & sign-in · permissions · relationships\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub (\"'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ]\", \"'review-areas'  => [ 'Expertise Areas'\", \"+ $guides\").",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -121388,6 +122287,16 @@
    "summary": "When a public alum saves a detail for the first time, the Alumni page doesn't refresh. The cache hook joins only `updated_user_meta`, and WordPress runs `added_user_meta` for a new value, so the card can lag by up to 12 hours.",
    "detail": "An alum who joined with email and password gets `cic_title`, `cic_alum_program` and `cic_alum_year` rows at sign-up. That account has no `cic_alum_company` row, and usually no `cic_profile` row, until the first save. A converted alum (convert.php) has no `cic_title` or `cic_alum_company` row either. Example: a public alum adds a company for the first time. `update_user_meta( $uid, 'cic_alum_company', … )` creates the row and fires `added_user_meta`, not `updated_user_meta`. The saved site data is kept, so the Alumni page shows the card without the company until the transient expires or something else clears it. Joining `added_user_meta` too, as the `cic_org` hook does, would fix it.\n\nEvidence: careers-industry-core/inc/accounts/alumni.php:198-207 (only `updated_user_meta`, for `cic_public`, `cic_profile`, `cic_title`, `cic_alum_company`, `cic_alum_program`, `cic_alum_year`); the `cic_org` hook at 209-220 joins both actions. careers-industry-core/inc/accounts/rest.php:458-479 (`/me/profile` saves them with `update_user_meta` and no `cic_bust_site_data`). careers-industry-core/inc/site-data.php:139-145 saves `cic_site_data` for 12 hours. external.php:405-416 (rows at sign-up).",
    "found": "batch 3 (Accounts)"
+  },
+  {
+   "id": "analytics-id-erasure-not-built",
+   "unit": "careers-industry-core/inc/analytics.php#cic_analytics_id",
+   "hash": "6af96ea778",
+   "kind": "question",
+   "status": "open",
+   "summary": "CONTEXT.md's Analytics ID says an Erasure or Account Deletion also deletes it from PostHog and an Erasure gives the account a new Analytics ID, but no code does either yet, and `cic_analytics_id`'s comment says the ID is \"never changed\".",
+   "detail": "The deletion from PostHog and the new ID on Erasure are phase 3 of the analytics design (docs/superpowers/specs/2026-12-11-posthog-analytics-design.md). Until then an Erasure leaves the user meta `cic_analytics_id` and PostHog's data as they are. When phase 3 lands, the comment on `cic_analytics_id` needs to change with it.\n\nEvidence: careers-industry-core/inc/analytics.php#cic_analytics_id (\"kept in user meta, never changed\") against CONTEXT.md, **Analytics ID** (\"an Erasure gives the account a new Analytics ID\"); `cic_analytics_id` is the only code that writes `cic_analytics_id`.",
+   "found": "PostHog analytics phase 1 docs close-out"
   },
   {
    "id": "approval-time-negative-waits",
@@ -121785,8 +122694,8 @@
    "hash": "1722a1c310",
    "kind": "text-mismatch",
    "status": "open",
-   "summary": "The Dashboard's \"Where things are\" Settings line lists only six Settings tabs, leaving out Expertise Areas, Session Survey, Personal data and Guides.",
-   "detail": "The line predates the Portfolio review and privacy tabs.\n\nEvidence: careers-industry-core/inc/admin-menu.php:356 against the tabs in cic_settings_hub, admin-menu.php:289-298 ('review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).",
+   "summary": "The Dashboard's \"Where things are\" Settings line lists only six Settings tabs, leaving out Relationships, Analytics, Expertise Areas, Session Survey, Personal data and Guides.",
+   "detail": "The line predates the Relationships, Analytics, Portfolio review and privacy tabs.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page (\"Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -123265,8 +124174,8 @@
    "hash": "5acbc95b2f",
    "kind": "text-mismatch",
    "status": "open",
-   "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Expertise Areas, Session Survey and Personal data.",
-   "detail": "The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.\n\nEvidence: careers-industry-core/inc/admin-help.php:39 against the tabs in careers-industry-core/inc/admin-menu.php:289-298.",
+   "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
+   "detail": "The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.\n\nEvidence: careers-industry-core/inc/admin-help.php#cic_help_tabs (\"Everything that changes how the site works, one tab each\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -123292,11 +124201,11 @@
   {
    "id": "hub-account-handler-loop-unreachable",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_hub",
-   "hash": "7defac5e62",
+   "hash": "b40581a26a",
    "kind": "dead-code",
    "status": "open",
    "summary": "The account-handler loop in `cic_hub` can never produce a message, so its notices (an error for a WP_Error, a success notice otherwise) never show; on a POST to a tabbed screen it only calls each handler a second time.",
-   "detail": "On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notices at admin-menu.php:201-205 are therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)\n\nEvidence: careers-industry-core/inc/admin-menu.php:190-196 calls cic_accounts_actions, cic_perms_actions, cic_convert_actions and cic_admins_actions; the admin_init hook at admin-menu.php:266-283 runs the same four on every POST from a manage_options user and calls cic_flash_back (redirect + exit, helpers.php:285-288) whenever one returns a message or WP_Error.",
+   "detail": "On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notices that follow the loop are therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_hub runs \"foreach ( [ 'cic_accounts_actions', 'cic_perms_actions', 'cic_convert_actions', 'cic_admins_actions' ] as $f )\"; the file's `admin_init` hook runs the same four on every POST from a `manage_options` user and calls `cic_flash_back` (redirect and exit, careers-industry-core/inc/helpers.php#cic_flash_back) whenever one returns a message or WP_Error.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -124158,6 +125067,16 @@
    "summary": "Nothing reads CIC_PRIV_SECRET_META. Its comment (\"erased, never exported\") is only half true: cic_2fa, cic_2fa_secret, cic_2fa_step and cic_fails are also in CIC_PRIV_KEEP_META, so the account eraser keeps them.",
    "detail": "Secrets stay out of the export only because the account export reads just `cic_profile` and the `cic_` keys of CIC_PRIV_LABELS. The account eraser deletes every `cic_` user meta that is not in CIC_PRIV_KEEP_META (and is not `cic_files` or `cic_photo`), so of this list it erases only `cic_2fa_new`, `cic_ecode` and `cic_actas`. The end-to-end test expects `cic_2fa_secret` to survive erasing.\n\nEvidence: careers-industry-core/inc/privacy.php:15-16 (the constant and its comment); privacy.php:33-36 (the same keys in CIC_PRIV_KEEP_META); privacy.php:223 (the eraser's test uses only CIC_PRIV_KEEP_META); grep finds no other use of CIC_PRIV_SECRET_META in careers-industry, careers-industry-core, dev or tests; tests/e2e/specs/16-privacy.spec.js:38 (expects ['cic_2fa_secret', 'cic_status'] after erasing).",
    "found": "batch 4 (rest of the plugin)"
+  },
+  {
+   "id": "privacy-notice-omits-posthog",
+   "unit": "careers-industry-core/inc/accounts/policies.php#cic_policy_privacy_html",
+   "hash": "a895bb4695",
+   "kind": "text-mismatch",
+   "status": "open",
+   "summary": "The privacy notice's \"Services we use\" and \"Cookies\" parts don't mention PostHog, which the site loads on front-end pages, with its cookie, once a Project API key is saved in Settings › Analytics.",
+   "detail": "Services we use names the university's hosting and mail, Cloudflare Turnstile and Google Fonts; Cookies says the site's cookies keep you signed in and remember settings. With a key saved, `careers-industry/inc/setup.php` loads `analytics.js`, which starts PostHog with `persistence: 'cookie'`. The analytics design (docs/superpowers/specs/2026-12-11-posthog-analytics-design.md, Decision 14) adds the PostHog wording in phase 3, and analytics stays off until the owner saves a key, so the notice is only untrue if a key is saved before then.\n\nEvidence: careers-industry-core/inc/accounts/policies.php#cic_policy_privacy_html (\"cic_policy_h( 'Services we use' )\", \"The site uses cookies to keep you signed in and to remember settings such as dark mode.\") against careers-industry-core/inc/analytics.php#cic_analytics_front_config and careers-industry/assets/js/analytics.js (\"persistence: 'cookie'\").",
+   "found": "PostHog analytics phase 1 docs close-out"
   },
   {
    "id": "privacy-settings-list-leaves-out-groups",

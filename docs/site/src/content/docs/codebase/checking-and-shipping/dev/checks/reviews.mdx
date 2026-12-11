@@ -8,12 +8,16 @@ sidebar:
 ---
 
 import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
 
 ## What this part is for
 
 This part of [`checks.php`](/codebase/checking-and-shipping/dev/checks/) checks the rules of Portfolio reviews in `careers-industry-core/inc/reviews/`: [Review Events](/domain-words/#review-event), the [Reviewers](/domain-words/#reviewer) who sign up for them, the [Slots](/domain-words/#slot) they offer, and the [Review Sessions](/domain-words/#review-session) students book. Most of those rules are <Term k="pure-function">pure functions</Term>, so the checks lift them and run them with made-up Review Events at fixed times. A few groups in the middle check the <Term k="theme">theme</Term> instead. The file grew in the order features were built, and they were added there.
 
-This part declares no <Term k="function">functions</Term> of its own. It uses the helpers from [The harness](/codebase/checking-and-shipping/dev/checks/harness/), and once [`fn_body`](/codebase/checking-and-shipping/dev/checks/audit/#fn-fn_body), which is declared much further down. PHP makes every top-level function in a file ready before the file's first line runs, so that works.
+This part declares one <Term k="function">function</Term> of its own, a stand-in for WordPress's `add_settings_error` that the analytics checks need. It uses the helpers from [The harness](/codebase/checking-and-shipping/dev/checks/harness/), and once [`fn_body`](/codebase/checking-and-shipping/dev/checks/audit/#fn-fn_body), which is declared much further down. PHP makes every top-level function in a file ready before the file's first line runs, so that works.
 
 ## What the checks guard against
 
@@ -44,6 +48,7 @@ These checks read the theme's files as text, to keep a few rules about how its p
 - Motion styles are registered, and the script that brings them to life is there.
 - A page's path walks every parent page, because the Expo's pages sit two levels down. An unknown page, and parents that loop back on each other, both end the walk. The five Expo pages are block pages under the Expo. New pages are saved through `wp_slash`, so the backslashes in the guide steps' text survive the save.
 - Personal data: every group the export lists can also be erased, because both WordPress tools are registered from the same list in `inc/privacy.php`.
+- Analytics: these checks load the whole of [`inc/analytics.php`](/codebase/careers-industry-core/inc/analytics/). A PostHog project API key passes the key check, and an empty one, a personal key (`phx_`), `phc_` alone and a key with a space fail. Saving cleans the settings: a good key is trimmed and the Project ID made a number; a bad key keeps the one saved before and adds the error "That doesn’t look like a PostHog project API key…"; an empty key turns analytics off without an error. Each kind of account gets its role (employers and community members are both `partner`; Administrators and anything unknown get nothing). With no settings, analytics is off and no page may load PostHog; with a key, a signed-out visitor's page gets the key and PostHog's US addresses, with no Analytics ID or role. Without `CI_POSTHOG_PERSONAL_KEY`, erasure isn't ready.
 
 ### Emails, the calendar invite and the Session Survey
 
@@ -75,3 +80,21 @@ The code these checks test is explained under [the reviews folder](/codebase/car
 ## Before reading this
 
 Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. The [reviews folder overview](/codebase/careers-industry-core/inc/reviews/) explains how the files fit together, and [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) explains the Session Change.
+
+## Functions
+
+<Function file="dev/checks.php" name="add_settings_error" hash="5119acd712">
+<Summary>A stand-in for WordPress's `add_settings_error`: it keeps each settings error in a list a check can read.</Summary>
+
+**When it runs.** When [`cic_analytics_clean`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_clean) is given a key that isn't empty and isn't a project API key. It is declared right after `inc/analytics.php` is loaded, inside `if ( ! function_exists( 'add_settings_error' ) )`, because `wp_shim.php` has no `add_settings_error`.
+
+**What goes in / what comes out.** The setting's name, the error's code, its message and its type, as WordPress's takes them. It adds the four, as one list, to `$GLOBALS['__settings_errors']`, and hands back nothing. The analytics checks empty that list before the check of a good key, which expects it to stay empty, so the next check, of a bad key, finds exactly its own error; they empty it again before the check of an empty key.
+
+<Walkthrough file="dev/checks.php" name="add_settings_error">
+  <Step lines="1">Adds `[ $setting, $code, $message, $type ]` to the end of `$GLOBALS['__settings_errors']`. WordPress's shows the message at the top of the settings screen instead.</Step>
+</Walkthrough>
+
+**If you changed this.** The check that a bad key gets the right error compares the whole list, so storing anything else would fail it. It stands in for WordPress, so the real settings screen never runs this code.
+
+**Related.** Called by [`cic_analytics_clean`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_clean).
+</Function>

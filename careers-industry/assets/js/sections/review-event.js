@@ -66,7 +66,7 @@
         '<label class="rev-pdf"><input type="checkbox" name="rev-agree"> ' + T('Review event|Terms agree', 'I agree to these terms') + '</label><p class="err rev-terr" aria-live="polite"></p>' +
         '<button class="btn hot rev-agree" type="button" data-action="rev-terms">' + T('Review event|Terms button', 'Agree and continue') + '</button></div>';
     }
-    var h = '<div class="rev-booked"><h3>' + T('Review event|Booked heading', 'Booked reviews') + '</h3>';
+    var h = '<div class="rev-booked ph-no-capture" data-ci-private><h3>' + T('Review event|Booked heading', 'Booked reviews') + '</h3>';
     if (!list.length) return h + '<p class="muted small">' + T('Review event|Nothing booked', 'No one has booked a time with you yet.') + '</p></div>';
     h += '<ul class="rev-sessions">' + list.map(function (x) {
       return '<li class="rev-session"><b>' + esc(x.when) + '</b> · ' + esc(x.student) + (x.areas && x.areas.length ? '<p class="small">' + chips(x.areas) + '</p>' : '') +

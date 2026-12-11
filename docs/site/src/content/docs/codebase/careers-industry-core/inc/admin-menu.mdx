@@ -112,7 +112,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 **Related.** Called by [`cic_hub`](#fn-cic_hub).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_hub" hash="7defac5e62">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_hub" hash="b40581a26a">
 <Summary>Draws a screen with tabs: its title, an optional sentence under it, any notice, the row of tabs, and the open tab's own screen under them.</Summary>
 
 **When it runs.** When an Administrator opens Advising, Events, Reports or Settings: [`cic_advising_hub`](#fn-cic_advising_hub), [`cic_events_hub`](#fn-cic_events_hub), [`cic_reports_hub`](#fn-cic_reports_hub) and [`cic_settings_hub`](#fn-cic_settings_hub) each call it with their own tabs.
@@ -127,10 +127,10 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
   <Step lines="16">The outer box, with the classes `wrap` (WordPress's usual screen box) and `cic-admin` (the plugin's), and the title, escaped.</Step>
   <Step lines="17-19">The sentence under the title, if there is one. `wp_kses_post` lets through the safe tags a post may hold, like links, and removes the rest.</Step>
   <Step lines="20-24">The handlers' message, if there was one: a red notice with its reason when a handler handed back an error object because it refused, and a green notice otherwise.</Step>
-  <Step lines="25-27">"Saved." when the address says `settings-updated`. WordPress adds that when it has saved a settings form, like Settings › Email.</Step>
-  <Step lines="28-31">The row of tabs. Each is a link made with [`cic_admin_url`](#fn-cic_admin_url). The open one also gets the class `nav-tab-active`, which WordPress's styles draw as the front tab.</Step>
-  <Step lines="32-34">A box with the class `cic-hub-body`, holding the open tab's screen from [`cic_embed`](#fn-cic_embed). It is printed without escaping, because each tab's screen escapes its own output. Then the boxes are closed.</Step>
-  <Step lines="35">The end of the function.</Step>
+  <Step lines="25-32">"Saved." when the address says `settings-updated` and the save left no error. WordPress adds `settings-updated` when it has saved a settings form, like Settings › Email, and keeps the errors the form's cleaner raised, which `get_settings_errors` reads: when one of type `error` is there (a refused key on Settings › Analytics), the tab shows that error and this notice is left out.</Step>
+  <Step lines="33-36">The row of tabs. Each is a link made with [`cic_admin_url`](#fn-cic_admin_url). The open one also gets the class `nav-tab-active`, which WordPress's styles draw as the front tab.</Step>
+  <Step lines="37-39">A box with the class `cic-hub-body`, holding the open tab's screen from [`cic_embed`](#fn-cic_embed). It is printed without escaping, because each tab's screen escapes its own output. Then the boxes are closed.</Step>
+  <Step lines="40">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** All four tabbed screens would change together. Only the open tab's screen runs on each visit, so a slow tab slows only itself. If you take out the handler loop, the forms keep working, because the `admin_init` code handles them. The end-to-end test [`33-site-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/33-site-eventsspec/) checks that Events has an All events tab, no calendar tab, and that the old calendar address opens All events.
@@ -194,7 +194,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 **Related.** Uses [`cic_hub`](#fn-cic_hub), [`cic_accounts_reports`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_accounts_reports) and [`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_settings_hub" hash="81ddf79973">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_settings_hub" hash="4877592aeb">
 <Summary>Draws Careers & Industry › Settings, with a tab for each part of the site staff can change, and a Guides tab when the theme offers one.</Summary>
 
 **When it runs.** When an Administrator opens Settings. The `admin_menu` code names it as that menu item's screen. The old addresses `page=cic-jobs`, `page=cic-site`, and `page=cic-accounts` with `tab=settings` or `tab=perms` are sent here too.
@@ -204,14 +204,14 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_settings_hub">
   <Step lines="1">The name. It takes nothing.</Step>
   <Step lines="2">The Guides tab comes from the theme. If the theme's `ci_guide_settings_form` exists, `$guides` holds that one tab; otherwise it is empty.</Step>
-  <Step lines="3-17">Calls [`cic_hub`](#fn-cic_hub) for `cic-settings`, titled "Settings", with ten tabs: Accounts and sign-in, Permissions, Relationships (`cic_rel_settings_page`, the module's switch), Advising, Inquiries, Email, [Expertise Areas](/domain-words/#expertise-area), [Session Survey](/domain-words/#session-survey), Job board feed and Personal data. `+ $guides` adds the Guides tab at the end when there is one.</Step>
-  <Step lines="18-19">The sentence under the title: everything that changes how the site works, and a link to Events › All events, where Events are added and changed.</Step>
-  <Step lines="20">The end of the function.</Step>
+  <Step lines="3-18">Calls [`cic_hub`](#fn-cic_hub) for `cic-settings`, titled "Settings", with eleven tabs: Accounts and sign-in, Permissions, Relationships (`cic_rel_settings_page`, the module's switch), Advising, Inquiries, Email, Analytics ([`cic_analytics_settings_form`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_settings_form)), [Expertise Areas](/domain-words/#expertise-area), [Session Survey](/domain-words/#session-survey), Job board feed and Personal data. `+ $guides` adds the Guides tab at the end when there is one.</Step>
+  <Step lines="19">The sentence under the title: everything that changes how the site works, and a link to Events › All events, where Events are added and changed.</Step>
+  <Step lines="20-21">The end of the call and of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff would see the change on Settings. Some Settings forms post back to their tab's address, so renaming a tab's name in the address (like `review-survey`) would also need those forms changed. Settings › Session Survey's form, for one, posts to `tab=review-survey`. The file's top comment and the Dashboard's "Where things are" list name only some of these tabs.
 
-**Related.** Uses [`cic_hub`](#fn-cic_hub), [`cic_admin_url`](#fn-cic_admin_url) and the tab screens: [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings), [`cic_accounts_perms`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms), [`cic_rel_settings_page`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page), [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page), `cic_inquiry_settings_form` in [`contact.php`](/codebase/careers-industry-core/inc/contact/), `cic_email_settings_page` in [`emails.php`](/codebase/careers-industry-core/inc/emails/), [`cic_rev_areas_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_areas_page), [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page), `cic_jobs_settings_page` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/), [`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings), and the theme's `ci_guide_settings_form`.
+**Related.** Uses [`cic_hub`](#fn-cic_hub), [`cic_admin_url`](#fn-cic_admin_url) and the tab screens: [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings), [`cic_accounts_perms`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms), [`cic_rel_settings_page`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page), [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page), `cic_inquiry_settings_form` in [`contact.php`](/codebase/careers-industry-core/inc/contact/), `cic_email_settings_page` in [`emails.php`](/codebase/careers-industry-core/inc/emails/), [`cic_analytics_settings_form`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_settings_form), [`cic_rev_areas_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_areas_page), [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page), `cic_jobs_settings_page` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/), [`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings), and the theme's `ci_guide_settings_form`.
 </Function>
 
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_dash_card" hash="b44dfdb7c8">

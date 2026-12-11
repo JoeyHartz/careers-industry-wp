@@ -4,7 +4,7 @@ The seventh part of checks.php. The checks added by the audit of accounts, Event
 
 Page: `/codebase/checking-and-shipping/dev/checks/audit/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
 
-Documented: 38. With facts: 34.
+Documented: 39. With facts: 35.
 
 ## `fn_body`
 
@@ -439,6 +439,21 @@ Cuts one whole block, call or array out of a piece of code: from where it starts
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
   - `$open` is `{`, `(` or `[`; brackets inside strings or comments are counted too.
+
+## `add_settings_error`
+
+- Id: `dev/checks.php#add_settings_error`
+- Page: `/codebase/checking-and-shipping/dev/checks/reviews/#fn-add_settings_error` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/reviews.mdx`)
+
+A stand-in for WordPress's `add_settings_error`: it keeps each settings error in a list a check can read.
+
+- Runs when:
+  - call `dev/checks.php`: stand-in for WordPress's `add_settings_error`, called by `cic_analytics_clean` for a bad key
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - global `$GLOBALS['__settings_errors']`: one `[ setting, code, message, type ]` per error
+- Assumes:
+  - Declared only when no `add_settings_error` exists; `wp_shim.php` has none.
 
 ## `js_fn_src`
 

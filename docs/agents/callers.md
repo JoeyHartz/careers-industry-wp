@@ -1735,6 +1735,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
 - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
 - `careers-industry-core/inc/advising.php#cic_adv_can_book`
+- `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
 - `careers-industry-core/inc/contact.php#cic_inquiry_allowed`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_kind`
 - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
@@ -3074,6 +3075,38 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/advising.php#cic_mtg_sample_details`
 
 - `careers-industry-core/inc/emails.php#cic_email_sample_vars`
+
+## `careers-industry-core/inc/analytics.php#cic_analytics_id`
+
+- `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
+
+## `careers-industry-core/inc/analytics.php#cic_analytics_key_ok`
+
+- `careers-industry-core/inc/analytics.php#cic_analytics_clean`
+
+## `careers-industry-core/inc/analytics.php#cic_analytics_on`
+
+- `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
+- `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+
+## `careers-industry-core/inc/analytics.php#cic_analytics_opts`
+
+- `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
+- `careers-industry-core/inc/analytics.php#cic_analytics_on`
+- `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`
+- `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+
+## `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`
+
+- `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+
+## `careers-industry-core/inc/analytics.php#cic_analytics_role`
+
+- `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
+
+## `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 
 ## `careers-industry-core/inc/collections.php#cic_clean_field`
 
@@ -6508,6 +6541,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
 - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
 - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+- `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
 - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 
 ## `careers-industry-core/inc/helpers.php#cic_tz`
@@ -10078,6 +10112,27 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/account.js#renderJoin`
 - `careers-industry/assets/js/account.js#renderSetup`
 - `careers-industry/assets/js/account.js#studentsTab`
+
+## `careers-industry/assets/js/analytics.js#A.paused`
+
+- `tests/e2e/specs/50-analytics.spec.js#paused`
+
+## `careers-industry/assets/js/analytics.js#checkPrivate`
+
+- `careers-industry/assets/js/analytics.js#loaded`
+
+## `careers-industry/assets/js/analytics.js#clean`
+
+- `tests/e2e/specs/50-analytics.spec.js#cleanAuto`
+
+## `careers-industry/assets/js/analytics.js#cleanProps`
+
+- `careers-industry/assets/js/analytics.js#clean`
+
+## `careers-industry/assets/js/analytics.js#cleanUrl`
+
+- `careers-industry/assets/js/analytics.js#clean`
+- `careers-industry/assets/js/analytics.js#cleanProps`
 
 ## `careers-industry/assets/js/editor.js#EditableText`
 
@@ -14930,6 +14985,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `tests/e2e/specs/35-review-events-on-events.spec.js#signedIn`
 - `tests/e2e/specs/36-series-and-site-calendar.spec.js#as`
 - `tests/e2e/specs/38-career-interests.spec.js#cards`
+- `tests/e2e/specs/50-analytics.spec.js#who`
 
 ## `tests/e2e/helpers.js#mail`
 
@@ -14978,6 +15034,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `tests/e2e/specs/40-job-pay.spec.js#submit`
 - `tests/e2e/specs/42-contacts.spec.js#formNonce`
 - `tests/e2e/specs/43-relationships-page.spec.js#rel`
+- `tests/e2e/specs/50-analytics.spec.js#who`
 
 ## `tests/e2e/helpers.js#runCron`
 
@@ -15421,6 +15478,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tests/e2e/specs/49-knowledge-pages.spec.js#rel`
 
 - `tests/e2e/specs/49-knowledge-pages.spec.js#relOk`
+
+## `tests/e2e/specs/50-analytics.spec.js#fakePostHog`
+
+- `tests/e2e/specs/50-analytics.spec.js#who`
+
+## `tests/e2e/specs/50-analytics.spec.js#save`
+
+- `tests/e2e/specs/50-analytics.spec.js#setKey`
 
 ## `tools/copy-migration.js#byHeadline`
 

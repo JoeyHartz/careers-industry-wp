@@ -161,7 +161,15 @@
    }
   ]
  },
- "wp_parse_args": {},
+ "wp_parse_args": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
  "esc_html": {
   "triggers": [
    {
@@ -255,7 +263,15 @@
    }
   ]
  },
- "absint": {},
+ "absint": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
  "wp_unslash": {
   "triggers": [
    {
@@ -514,7 +530,15 @@
    "Always `true`, while `is_user_logged_in` is always `false`."
   ]
  },
- "is_admin": {},
+ "is_admin": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
  "cic_site_data_fixture": {
   "assumes": [
    "Nothing in the repository defines or calls another function of this name."
@@ -553,7 +577,15 @@
    }
   ]
  },
- "is_user_logged_in": {},
+ "is_user_logged_in": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
  "wp_get_current_user": {},
  "get_current_user_id": {},
  "wp_logout_url": {},

@@ -67,7 +67,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
 **Related.** Uses [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="studentsTab" hash="6c3bf02e29">
+<Function file="careers-industry/assets/js/account.js" name="studentsTab" hash="df447ba218">
 <Summary>Draws the Students tab: the terms to agree to first, or the search, the filters and a place for the list.</Summary>
 
 **When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Students tab.
@@ -81,15 +81,15 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
   <Step lines="5">The terms, as the server sent them, and the `#ax-terms` form: I agree, and Agree and see students.</Step>
   <Step lines="6">The end of that part.</Step>
   <Step lines="7">Once this HTML is on the page, loads the list, draws it, and opens a student named in the address.</Step>
-  <Step lines="8">Students sharing, saying that opening a profile is recorded.</Step>
+  <Step lines="8">Students sharing, saying that opening a profile is recorded. This section is marked private for analytics (`data-ci-private` and `ph-no-capture`, through [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec)'s last argument), so PostHog stops recording and autocapture while it is on the page; the terms screen above shows no student and is not marked.</Step>
   <Step lines="9">Search, Major and Class of (last year to five years ahead).</Step>
   <Step lines="10">Pathway and Industry.</Step>
   <Step lines="11">A line saying these two find only students who share their interests.</Step>
-  <Step lines="12">The list's place, with "Loading students…".</Step>
+  <Step lines="12">The list's place, with "Loading students…", and `true` as [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec)'s last argument, which marks the section private.</Step>
   <Step lines="13">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The terms' HTML goes in without escaping; it is the site's own wording, from the server. The filters keep their values in `DIR`, so they survive the tab being drawn again.
+**If you changed this.** The terms' HTML goes in without escaping; it is the site's own wording, from the server. The filters keep their values in `DIR`, so they survive the tab being drawn again. "A partner on the Students tab" in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) checks that the list sits inside the private section and that PostHog pauses there and not on the Overview.
 
 **Related.** Uses [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`years`](/codebase/careers-industry/assets/js/account/shared/#fn-years), [`dirOpts`](#fn-dirOpts), [`loadDir`](#fn-loadDir), [`drawDir`](#fn-drawDir) and [`openDeep`](#fn-openDeep).
 </Function>
