@@ -172,6 +172,18 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `tests/e2e/specs/43-relationships-page.spec.js#search`
 
+### `#cic-rel-saved`
+
+- Written by: `careers-industry-core/assets/relationships-saved.js#frame`
+
+### `#cic-rel-saved button`
+
+- Read by: `tests/e2e/specs/48-saved-jobs.spec.js#small`
+
+### `#cic-rel-sj-count text and #cic-rel-sj-list`
+
+- Written by: `careers-industry-core/assets/relationships-saved.js#draw`
+
 ### `#cic_event_details`
 
 - Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#unlink`
@@ -875,6 +887,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry-core/assets/relationships.js#syncBars`
 
+### `[data-sj-seg] aria-pressed and button-primary; the employers' count; [data-sj-csv] and .cic-rel-sj__feed hidden`
+
+- Written by: `careers-industry-core/assets/relationships-saved.js#bars`
+
 ### `[data-sv="label"] value`
 
 - Read by: `careers-industry-core/assets/admin.js#names`
@@ -895,7 +911,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/32-partner-orgs.spec.js#save`
 
-### `[role="tab"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of the five panels`
+### `[role="tab"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans and #cic-rel-saved`
 
 - Written by: `careers-industry-core/assets/relationships.js#setTab`
 
@@ -1264,6 +1280,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/32-partner-orgs.spec.js#moveButton`
 
+### `the button's aria-expanded and its box's hidden`
+
+- Written by: `careers-industry-core/assets/relationships-saved.js#toggle`
+
 ### `the canvas and thumbnail iframes`
 
 - Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
@@ -1440,6 +1460,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the row's status line`
 
 - Written by: `careers-industry-core/assets/relationships-people.js#act`
+
+### `the row's status line, which takes the focus, and its Add button`
+
+- Written by: `careers-industry-core/assets/relationships-saved.js#add`
 
 ### `the section and tagged part under the pointer`
 
@@ -4968,6 +4992,19 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/editor.js#FieldsPanel`
 
+### `S.data`
+
+- Written by: `careers-industry-core/assets/relationships-saved.js#load`
+
+### `S.data and S.seg`
+
+- Read by: `careers-industry-core/assets/relationships-saved.js#bars`
+
+### `S.emp`
+
+- Read by: `careers-industry-core/assets/relationships-saved.js#add`
+- Written by: `careers-industry-core/assets/relationships-saved.js#draw`
+
 ### `S.events`
 
 - Read by: `careers-industry-core/assets/relationships-people.js#people`
@@ -5472,6 +5509,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the address bar and history entry`
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#dropAfterFromUrl`, `careers-industry/assets/js/sections/expo-live.js#dropPanelFromUrl`, `careers-industry/assets/js/sections/expo-live.js#dropRepFromUrl`
+
+### `the address's seg parameter, through history.replaceState`
+
+- Written by: `careers-industry-core/assets/relationships-saved.js#remember`
 
 ### `the address's tab parameter, through history.replaceState`
 

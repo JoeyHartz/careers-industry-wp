@@ -53,5 +53,50 @@
   "triggers": [
    { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the test of the report's counts" }
   ]
+ },
+ "today": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the Export CSV test" }
+  ]
+ },
+ "seedScreen": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the first screen test" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/sj-reset, sj-feed and sj-seed" }
+  ]
+ },
+ "openSaved": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the screen tests" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-admin/admin.php?page=cic-relationships&tab=saved" }
+  ]
+ },
+ "sjRow": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the Report, feed line and markup tests" }
+  ]
+ },
+ "named": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the markup test, through swap" }
+  ]
+ },
+ "swap": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the markup test, on the answers of GET rel/saved and GET rel/org/{id}" }
+  ],
+  "calls": ["named"]
+ },
+ "small": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the phone test, once on each segment" }
+  ],
+  "reads": [
+   { "kind": "dom", "name": "#cic-rel-saved button" }
+  ]
  }
 }

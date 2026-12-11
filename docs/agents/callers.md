@@ -525,6 +525,86 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-plans.js#add`
 - `careers-industry-core/assets/relationships-plans.js#edit`
 
+## `careers-industry-core/assets/relationships-saved.js#$`
+
+- `careers-industry-core/assets/relationships-saved.js#add`
+- `careers-industry-core/assets/relationships-saved.js#bars`
+- `careers-industry-core/assets/relationships-saved.js#draw`
+- `careers-industry-core/assets/relationships-saved.js#exportCsv`
+- `careers-industry-core/assets/relationships-saved.js#load`
+- `careers-industry-core/assets/relationships-saved.js#show`
+
+## `careers-industry-core/assets/relationships-saved.js#$$`
+
+- `careers-industry-core/assets/relationships-saved.js#bars`
+
+## `careers-industry-core/assets/relationships-saved.js#bars`
+
+- `careers-industry-core/assets/relationships-saved.js#draw`
+- `careers-industry-core/assets/relationships-saved.js#load`
+- `careers-industry-core/assets/relationships-saved.js#show`
+
+## `careers-industry-core/assets/relationships-saved.js#count`
+
+- `careers-industry-core/assets/relationships-saved.js#empRow`
+- `careers-industry-core/assets/relationships-saved.js#orgRow`
+
+## `careers-industry-core/assets/relationships-saved.js#download`
+
+- `careers-industry-core/assets/relationships-saved.js#exportCsv`
+
+## `careers-industry-core/assets/relationships-saved.js#draw`
+
+- `careers-industry-core/assets/relationships-saved.js#load`
+
+## `careers-industry-core/assets/relationships-saved.js#empRow`
+
+- `careers-industry-core/assets/relationships-saved.js#draw`
+
+## `careers-industry-core/assets/relationships-saved.js#frame`
+
+- `careers-industry-core/assets/relationships-saved.js#show`
+
+## `careers-industry-core/assets/relationships-saved.js#load`
+
+- `careers-industry-core/assets/relationships-saved.js#add`
+- `careers-industry-core/assets/relationships-saved.js#show`
+
+## `careers-industry-core/assets/relationships-saved.js#more`
+
+- `careers-industry-core/assets/relationships-saved.js#draw`
+
+## `careers-industry-core/assets/relationships-saved.js#noneRow`
+
+- `careers-industry-core/assets/relationships-saved.js#draw`
+
+## `careers-industry-core/assets/relationships-saved.js#orgRow`
+
+- `careers-industry-core/assets/relationships-saved.js#draw`
+
+## `careers-industry-core/assets/relationships-saved.js#relSjCount`
+
+- `careers-industry-core/assets/relationships-saved.js#draw`
+- `careers-industry-core/assets/relationships-saved.js#load`
+
+## `careers-industry-core/assets/relationships-saved.js#relSjEmpCount`
+
+- `careers-industry-core/assets/relationships-saved.js#draw`
+- `careers-industry-core/assets/relationships-saved.js#load`
+
+## `careers-industry-core/assets/relationships-saved.js#relSjFeedLine`
+
+- `careers-industry-core/assets/relationships-saved.js#bars`
+
+## `careers-industry-core/assets/relationships-saved.js#relSjPostings`
+
+- `careers-industry-core/assets/relationships-panel.js#saved~2`
+- `careers-industry-core/assets/relationships-saved.js#orgRow`
+
+## `careers-industry-core/assets/relationships-saved.js#relSjStudent`
+
+- `careers-industry-core/assets/relationships-saved.js#relSjPostings`
+
 ## `careers-industry-core/assets/relationships-tasks.js#about`
 
 - `careers-industry-core/assets/relationships-tasks.js#row`
@@ -630,6 +710,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-panel.js#open`
 - `careers-industry-core/assets/relationships-panel.js#reload`
 - `careers-industry-core/assets/relationships-panel.js#send`
+- `careers-industry-core/assets/relationships-saved.js#add`
+- `careers-industry-core/assets/relationships-saved.js#exportCsv`
+- `careers-industry-core/assets/relationships-saved.js#load`
 - `careers-industry-core/assets/relationships.js#R.load`
 
 ## `careers-industry-core/assets/relationships.js#R.load`
@@ -647,6 +730,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
 - `careers-industry-core/assets/relationships-panel.js#task`
 - `careers-industry-core/assets/relationships-panel.js#task-edit`
+- `careers-industry-core/assets/relationships-saved.js#add`
 
 ## `careers-industry-core/assets/relationships.js#contactRow`
 
@@ -674,6 +758,12 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/assets/relationships.js#orgRow`
 
 - `careers-industry-core/assets/relationships.js#rows`
+
+## `careers-industry-core/assets/relationships.js#own`
+
+- `careers-industry-core/assets/relationships.js#drawBars`
+- `careers-industry-core/assets/relationships.js#render`
+- `careers-industry-core/assets/relationships.js#setTab`
 
 ## `careers-industry-core/assets/relationships.js#relClassLine`
 
@@ -704,6 +794,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
 - `careers-industry-core/assets/relationships-panel.js#relTaskForm.field`
 - `careers-industry-core/assets/relationships-panel.js#relTaskForm.input`
+- `careers-industry-core/assets/relationships-panel.js#saved~2`
 - `careers-industry-core/assets/relationships-panel.js#taskRow`
 - `careers-industry-core/assets/relationships-people.js#choices`
 - `careers-industry-core/assets/relationships-people.js#compare`
@@ -712,6 +803,15 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-people.js#row`
 - `careers-industry-core/assets/relationships-people.js#show`
 - `careers-industry-core/assets/relationships-people.js#suggestion`
+- `careers-industry-core/assets/relationships-saved.js#add`
+- `careers-industry-core/assets/relationships-saved.js#empRow`
+- `careers-industry-core/assets/relationships-saved.js#load`
+- `careers-industry-core/assets/relationships-saved.js#more`
+- `careers-industry-core/assets/relationships-saved.js#noneRow`
+- `careers-industry-core/assets/relationships-saved.js#orgRow`
+- `careers-industry-core/assets/relationships-saved.js#relSjPostings`
+- `careers-industry-core/assets/relationships-saved.js#relSjStudent`
+- `careers-industry-core/assets/relationships-saved.js#show`
 - `careers-industry-core/assets/relationships.js#R.load`
 - `careers-industry-core/assets/relationships.js#contactRow`
 - `careers-industry-core/assets/relationships.js#drawBars`
@@ -14927,6 +15027,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tests/e2e/specs/47-people-known.spec.js#run`
 
 - `tests/e2e/specs/47-people-known.spec.js#seedTwice`
+
+## `tests/e2e/specs/48-saved-jobs.spec.js#named`
+
+- `tests/e2e/specs/48-saved-jobs.spec.js#swap`
 
 ## `tests/e2e/specs/48-saved-jobs.spec.js#rel`
 

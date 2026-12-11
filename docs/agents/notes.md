@@ -898,6 +898,12 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/relationships/plan-follow.php, `cic_plan_moved` (returns at once for an empty `$to_day`; with an empty `$from_day` it sets a due date only where `cic_task_due` is empty).
 
+### careers-industry-core/inc/relationships/saved.php
+
+- `cic_sj_students`, **bug, open** (`saved-jobs-student-name-entities`, found relationships phase 9, task 3): A student row's `name` is the display name as WordPress stores it, with `&`, `<` and `>` already written as entities, so a name such as "Tom & Jerry" shows as "Tom &amp; Jerry" in the Saved jobs tab, the panel's fold and the CSV export.
+
+  WordPress runs `pre_user_display_name` through `_wp_specialchars` when an account is saved (checked on the test site: "Tom & Jerry <b>x</b>" is stored as `Tom &amp; Jerry x`). `cic_sj_students` sends `$u->display_name` as it is, and the screen escapes it again with `relEsc`, as it must, since the report's fields are untrusted. The report already decodes Organization names (`wp_specialchars_decode( …, ENT_QUOTES )`); doing the same for the display name in `cic_sj_students` would fix the tab, the fold and the export together. Found while writing the screen (task 3), whose file list doesn't include `saved.php`.
+
 ### careers-industry-core/inc/reviews/admin.php
 
 - `cic_rev_admin_reviewers`, **performance, open** (`rev-admin-reviewers-reads-twice`, found batch 1 (Reviews)): It reads the Reviewers a second time only to see whether there are none.

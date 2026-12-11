@@ -1,6 +1,6 @@
 ---
 title: relationships-panel.js
-description: The side panel of the Relationships page. It shows one Organization or Contact beside the list, with folds for logging a touchpoint, the tasks, the touchpoints, notes, an Organization's Contacts and Members, and Details, and saves each change through the staff routes.
+description: The side panel of the Relationships page. It shows one Organization or Contact beside the list, with folds for logging a touchpoint, the tasks, the touchpoints, an Organization's saved jobs, notes, an Organization's Contacts and Members, and Details, and saves each change through the staff routes.
 source: careers-industry-core/assets/relationships-panel.js
 ---
 
@@ -18,9 +18,9 @@ The panel, from top to bottom:
 
 - **A top bar** that stays put while the rest scrolls: "Organization" or "Contact", a status line ("Saving…", "Saved.", "Touchpoint logged.", "Not saved. Check the fields marked below."), and a Close button (×).
 - **The header**: the name; a sub line (an Organization's type and location; a Contact's class line, "\{Job title\} at \{Organization\}" with the Organization a link to its panel, and city); for an Organization, the Relationship select, which saves as soon as it changes; the last touchpoint line; and the buttons "Log touchpoint", "Add task" and "Add note".
-- **Folds**, in this order: "Log a touchpoint", "Tasks", "Touchpoints", "Notes", then for an Organization "Contacts" and "Members", and last "Details". A fold is a button that opens or closes it. While closed it shows a summary on its right, such as "2, latest Dec. 4, 2026", "2 open, next due Dec. 9, 2026" or "Ana, Ben, Cy +2".
+- **Folds**, in this order: "Log a touchpoint", "Tasks", "Touchpoints", for an Organization "Saved jobs", then "Notes", for an Organization "Contacts" and "Members", and last "Details". A fold is a button that opens or closes it. While closed it shows a summary on its right, such as "2, latest Dec. 4, 2026", "2 open, next due Dec. 9, 2026", "3 students, 2 postings" or "Ana, Ben, Cy +2".
 
-What is open is remembered in the browser, per kind of record, under `cicRelFolds` in `localStorage`. Without a choice, "Log a touchpoint" is open when there are no touchpoints yet, Tasks is open when any task is open, Touchpoints, Notes and Contacts are open when they have any, and Members and Details are closed.
+What is open is remembered in the browser, per kind of record, under `cicRelFolds` in `localStorage`. Without a choice, "Log a touchpoint" is open when there are no touchpoints yet, Tasks is open when any task is open, Touchpoints, Notes and Contacts are open when they have any, and Saved jobs, Members and Details are closed.
 
 The Tasks fold lists the open tasks about this record (each with its due line, an "Overdue" chip, how it repeats, "Assigned to \{name\}" when it isn't the signed-in person's, and "Mark done"), then the ones done in the last 30 days (with "Reopen"), then a form to add one. The title of an open task is a button that turns its row into the same form, filled in, with "Save task", "Delete task" and "Cancel". The task form itself, [`relTaskForm`](#fn-relTaskForm), is a top-level function with no knowledge of the panel, so the My tasks tab (a later script, `relationships-tasks.js`) can draw the same form with an Event select. "Log a touchpoint" has a button, "Add a follow-up task", that shows "Follow-up task" and "Due" and sends them with the touchpoint, which adds the task for the person logging it.
 
@@ -53,7 +53,7 @@ The pure helpers at the top, [`relFoldOpen`](#fn-relFoldOpen), [`relTpLine`](#fn
 The rest is wrapped in a function that runs straight away:
 
 1. `R` is `window.cicRel`. It looks for the panel `#cic-rel-panel` and its scrim, and stops if there is no panel.
-2. It keeps the settings it uses (`KINDS`, `DEGREES`, `TYPE`, `REL`, `TODAY`); the three messages `FAIL` ("Something went wrong. Reload the page and try again."), `GONE` ("That record isn’t there any more.") and `BAD` ("Not saved. Check the fields marked below."); `KEY`, `cicRelFolds`; `FOLDS`, the folds of each kind in order; `TITLES`, their names; `LOSE`, the question asked before closing with something typed ("Close without saving? What you typed will be lost."); and the state `P`, which also counts the saves still out (`busy`). It declares the functions below, and the two tables `BODY` (each fold's body: [`log`](#fn-log), [`tasks`](#fn-tasks), [`touchpoints`](#fn-touchpoints), [`notes`](#fn-notes), [`contacts`](#fn-contacts), [`members`](#fn-members), [`details`](#fn-details)) and `SUBMIT` (each form's save: [`log`](#fn-log~2), [`note`](#fn-note), [`note-edit`](#fn-note-edit), [`task`](#fn-task), [`task-edit`](#fn-task-edit), [`contact`](#fn-contact), [`details`](#fn-details~2)).
+2. It keeps the settings it uses (`KINDS`, `DEGREES`, `TYPE`, `REL`, `TODAY`); the three messages `FAIL` ("Something went wrong. Reload the page and try again."), `GONE` ("That record isn’t there any more.") and `BAD` ("Not saved. Check the fields marked below."); `KEY`, `cicRelFolds`; `FOLDS`, the folds of each kind in order; `TITLES`, their names; `LOSE`, the question asked before closing with something typed ("Close without saving? What you typed will be lost."); and the state `P`, which also counts the saves still out (`busy`). It declares the functions below, and the two tables `BODY` (each fold's body: [`log`](#fn-log), [`tasks`](#fn-tasks), [`touchpoints`](#fn-touchpoints), [`saved`](#fn-saved~2), [`notes`](#fn-notes), [`contacts`](#fn-contacts), [`members`](#fn-members), [`details`](#fn-details)) and `SUBMIT` (each form's save: [`log`](#fn-log~2), [`note`](#fn-note), [`note-edit`](#fn-note-edit), [`task`](#fn-task), [`task-edit`](#fn-task-edit), [`contact`](#fn-contact), [`details`](#fn-details~2)).
 3. It sets `R.panel = { open: open, close: close, redraw: redraw }`.
 4. It adds the listeners:
    - **A click in the panel** on anything with `data-p`. "close" closes, asking first when something is typed ([`leave`](#fn-leave)). With a record drawn, any other clears the status line first (its message was about the last save), then: "fold" opens or closes that fold and remembers the choice ([`setFold`](#fn-setFold), [`remember`](#fn-remember)); "log", "task" and "note", the header's buttons, open their fold and put the focus in "What happened", "Task" or "New note" ([`reveal`](#fn-reveal)); "fu" shows or hides the follow-up fields, clearing them when they are hidden ("Add a follow-up task" and "No follow-up"); "t-edit" and "t-cancel" turn a task's row into its form and back; "t-done" and "t-reopen" finish or reopen a task ([`setTaskStatus`](#fn-setTaskStatus)); "t-del" deletes one after a confirm ([`removeTask`](#fn-removeTask)); "open", a Contact's name in the Contacts fold, opens its panel through [`R.open`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-open); "tp-del" and "n-del" delete after a confirm ([`remove`](#fn-remove)); "n-edit" and "n-cancel" open or close a note's edit box; "c-edit", "c-add" and "c-cancel" open or close the Contact form, one at a time, and move the focus into it or back to its button; "c-remove" asks "Remove \{name\} from \{Organization\}? They stay a Contact, with \{Organization\} under past organizations." and then sends `org` 0 for that Contact, reloads the panel and the list.
@@ -117,8 +117,9 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="5-9">Touchpoints: how many and the latest date, "2, latest Dec. 4, 2026" (the date through [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate)), or "None yet". It finds the latest itself rather than trusting the order.</Step>
   <Step lines="10-15">Tasks: only the open ones count (a done task is not "open"). With none, "None open"; else "\{n\} open", and when any open task has a due date, ", next due \{date\}" for the soonest one, "2 open, next due Dec. 9, 2026". The soonest is found by comparing the Y-m-d dates as text.</Step>
   <Step lines="16-17">Notes: the count, or "None yet". Members: the count, or "None".</Step>
-  <Step lines="18-22">Contacts: the first three names joined with commas and " +\{n\}" for the rest, "Ana, Ben, Cy +2", or "None".</Step>
-  <Step lines="23-24">Anything else: nothing. The end of the function.</Step>
+  <Step lines="18-21">Saved jobs: from the panel's `saved` ([`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org)), "\{n\} students, \{m\} postings" ("1 student, 1 posting" for one), or "None yet" when no student saved its postings.</Step>
+  <Step lines="22-26">Contacts: the first three names joined with commas and " +\{n\}" for the rest, "Ana, Ben, Cy +2", or "None".</Step>
+  <Step lines="27-28">Anything else: nothing. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The summaries are fixed by the plan, and `dev/checks.php` checks every one.
@@ -598,7 +599,8 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="4">Touchpoints, open when there are any.</Step>
   <Step lines="5">Notes, open when there are any, or values to review from when the Contact connected, which are shown at the top of Notes.</Step>
   <Step lines="6">Contacts, open when there are any.</Step>
-  <Step lines="7-8">Members and Details closed. The end of the function.</Step>
+  <Step lines="7">Saved jobs closed: it is there to look up, not to act on.</Step>
+  <Step lines="8-9">Members and Details closed. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The defaults are fixed by the plan. Opening "To review" with Notes is this file's choice, so the values aren't missed.
@@ -922,6 +924,26 @@ The rest is wrapped in a function that runs straight away:
 **If you changed this.** Spec 43 edits Dana's job title here, adds Sam and removes him.
 
 **Related.** Sent by [`contact`](#fn-contact) in `SUBMIT`.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="saved~2" hash="0000000000">
+<Summary>The body of an Organization's "Saved jobs": how many students saved how many of its postings, then each posting, opening to the students who saved it.</Summary>
+
+**When it runs.** When an Organization's panel is drawn (`BODY.saved`). A Contact's panel has no Saved jobs fold.
+
+**What goes in / what comes out.** `d`, the panel. Its `saved` is `{ students, postings }` from [`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org). It hands back the markup.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="saved~2">
+  <Step lines="1-2">The name. The panel's `saved`, its student count and its number of postings.</Step>
+  <Step lines="3">With no student: "No student has saved this Organization’s postings yet."</Step>
+  <Step lines="4">The line "\{n\} students saved \{m\} of its postings.", "1 student" for one.</Step>
+  <Step lines="5">The line, through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), then the postings as the Saved jobs tab draws them ([`relSjPostings`](/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjPostings)): each a button that opens its students. That function is in `relationships-saved.js`, which loads after this file but before any panel is drawn; without it, only the line shows. `relationships-saved.js` also opens and closes the postings, as it listens for clicks on the whole page.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 48 opens Kestrel's fold ("3 students, 2 postings"), a posting's students with their links, a fold with none, and checks that a title or name with markup shows as text.
+
+**Related.** Uses [`relSjPostings`](/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjPostings). [`relFoldSummary`](#fn-relFoldSummary) writes its closed summary.
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-panel.js" name="members" hash="d59de102cf">

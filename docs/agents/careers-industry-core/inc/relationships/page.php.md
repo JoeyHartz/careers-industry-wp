@@ -45,7 +45,7 @@ Gathers the settings the page's scripts need: where the routes are, a security c
 - Id: `careers-industry-core/inc/relationships/page.php#cic_rel_page_assets`
 - Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Loads the page's styles and its six scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, then the "To link" list), and the settings before them, on the Relationships page and nowhere else.
+Loads the page's styles and its seven scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, the "To link" list, then the Saved jobs tab), and the settings before them, on the Relationships page and nowhere else.
 
 - Runs when:
   - hook `admin_enqueue_scripts`
@@ -63,7 +63,7 @@ Loads the page's styles and its six scripts (the lists, the side panel, My tasks
 - Id: `careers-industry-core/inc/relationships/page.php#cic_rel_page`
 - Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Prints the page's frame: the heading, the five tabs, the search box, empty places for the segments, the count line and the list, the My tasks, Import and export and Plan templates panels, and the empty side panel.
+Prints the page's frame: the heading, the six tabs, the search box, empty places for the segments, the count line and the list, the My tasks, Import and export, Plan templates and Saved jobs panels, and the empty side panel.
 
 - Runs when:
   - admin `Careers & Industry › Relationships (admin.php?page=cic-relationships)`

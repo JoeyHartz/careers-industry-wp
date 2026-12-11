@@ -1,12 +1,12 @@
 # careers-industry-core/assets/relationships-panel.js
 
-The side panel of the Relationships page. It shows one Organization or Contact beside the list, with folds for logging a touchpoint, the tasks, the touchpoints, notes, an Organization's Contacts and Members, and Details, and saves each change through the staff routes.
+The side panel of the Relationships page. It shows one Organization or Contact beside the list, with folds for logging a touchpoint, the tasks, the touchpoints, an Organization's saved jobs, notes, an Organization's Contacts and Members, and Details, and saves each change through the staff routes.
 
 On the Relationships page, pressing a name in the list opens a panel on the right for that record: an Organization or a Contact. This file draws that panel and does everything in it. It is the screen staff use most: logging a touchpoint should take a few seconds, a refusal should say exactly what to fix, and it has to work on a phone.
 
 Page: `/codebase/careers-industry-core/assets/relationships-panel-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Documented: 85. With facts: 47.
+Documented: 86. With facts: 48.
 
 ## `relFoldOpen`
 
@@ -554,6 +554,22 @@ The body of "Notes": "To review" on a Contact with kept values, the New note box
 The body of an Organization's "Contacts": each Contact with Edit and Remove, the open form in place, and "Add a contact".
 
 - Facts: none recorded yet.
+
+## `saved~2`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#saved~2`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-saved~2` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The body of an Organization's "Saved jobs": how many students saved how many of its postings, then each posting, opening to the students who saved it.
+
+- Calls:
+  - `careers-industry-core/assets/relationships.js#relEsc`
+  - `careers-industry-core/assets/relationships-saved.js#relSjPostings`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - output `the Saved jobs fold's body`: the line through relEsc, then the postings from relSjPostings, every value escaped
+- Assumes:
+  - `relationships-saved.js` has loaded before a panel is drawn, so `relSjPostings` is there; without it only the line shows.
 
 ## `members`
 

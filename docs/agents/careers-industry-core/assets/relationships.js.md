@@ -6,7 +6,7 @@ The Relationships page arrives from the server as an empty frame (see `page.php`
 
 Page: `/codebase/careers-industry-core/assets/relationships-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Documented: 26. With facts: 26.
+Documented: 27. With facts: 27.
 
 ## `relEsc`
 
@@ -21,6 +21,7 @@ Makes text safe to put in HTML: `&`, `<`, `>`, `"` and `'` become their entities
   - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
   - `careers-industry-core/assets/relationships-panel.js#relTaskForm.field`
   - `careers-industry-core/assets/relationships-panel.js#relTaskForm.input`
+  - `careers-industry-core/assets/relationships-panel.js#saved~2`
   - `careers-industry-core/assets/relationships-panel.js#taskRow`
   - `careers-industry-core/assets/relationships-people.js#choices`
   - `careers-industry-core/assets/relationships-people.js#compare`
@@ -29,6 +30,15 @@ Makes text safe to put in HTML: `&`, `<`, `>`, `"` and `'` become their entities
   - `careers-industry-core/assets/relationships-people.js#row`
   - `careers-industry-core/assets/relationships-people.js#show`
   - `careers-industry-core/assets/relationships-people.js#suggestion`
+  - `careers-industry-core/assets/relationships-saved.js#add`
+  - `careers-industry-core/assets/relationships-saved.js#empRow`
+  - `careers-industry-core/assets/relationships-saved.js#load`
+  - `careers-industry-core/assets/relationships-saved.js#more`
+  - `careers-industry-core/assets/relationships-saved.js#noneRow`
+  - `careers-industry-core/assets/relationships-saved.js#orgRow`
+  - `careers-industry-core/assets/relationships-saved.js#relSjPostings`
+  - `careers-industry-core/assets/relationships-saved.js#relSjStudent`
+  - `careers-industry-core/assets/relationships-saved.js#show`
   - `careers-industry-core/assets/relationships.js#R.load`
   - `careers-industry-core/assets/relationships.js#contactRow`
   - `careers-industry-core/assets/relationships.js#drawBars`
@@ -175,6 +185,9 @@ Asks one of the site's `ci/v1/` routes, signed in as the staff member, and hands
   - `careers-industry-core/assets/relationships-panel.js#open`
   - `careers-industry-core/assets/relationships-panel.js#reload`
   - `careers-industry-core/assets/relationships-panel.js#send`
+  - `careers-industry-core/assets/relationships-saved.js#add`
+  - `careers-industry-core/assets/relationships-saved.js#exportCsv`
+  - `careers-industry-core/assets/relationships-saved.js#load`
   - `careers-industry-core/assets/relationships.js#R.load`
 - Reads:
   - global `window.cicRel.rest and window.cicRel.nonce`
@@ -202,6 +215,19 @@ Finds every element that matches a selector, as a plain list.
 - Called by:
   - `careers-industry-core/assets/relationships.js#setTab`
   - `careers-industry-core/assets/relationships.js#syncBars`
+- Facts: checked, nothing to record.
+
+## `own`
+
+- Id: `careers-industry-core/assets/relationships.js#own`
+- Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-own` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
+
+Says whether a tab has a panel of its own, drawn by another script, instead of the lists: My tasks, Import and export, Plan templates and Saved jobs.
+
+- Called by:
+  - `careers-industry-core/assets/relationships.js#drawBars`
+  - `careers-industry-core/assets/relationships.js#render`
+  - `careers-industry-core/assets/relationships.js#setTab`
 - Facts: checked, nothing to record.
 
 ## `inSeg`
@@ -282,6 +308,7 @@ Draws the open tab's segment buttons and filters: the type buttons for Organizat
   - page-load `the Relationships page`: through setTab, then again when the index loads
   - js-event `click on a tab`
 - Calls:
+  - `careers-industry-core/assets/relationships.js#own`
   - `careers-industry-core/assets/relationships.js#relEsc`
 - Called by:
   - `careers-industry-core/assets/relationships.js#R.load`
@@ -328,6 +355,7 @@ Draws the count line and the list from the state: the matches of a search across
   - timer `150 ms after the last key in #cic-rel-q`
   - js-event `click on a segment, a type or Show … more; change of the tag or class year select`
 - Calls:
+  - `careers-industry-core/assets/relationships.js#own`
   - `careers-industry-core/assets/relationships.js#syncBars`
   - `careers-industry-core/assets/relationships.js#relMatch`
   - `careers-industry-core/assets/relationships.js#filtered`
@@ -345,18 +373,19 @@ Draws the count line and the list from the state: the matches of a search across
 - Id: `careers-industry-core/assets/relationships.js#setTab`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-setTab` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export or Plan templates, and keeps the choice in the page's address so a reload stays on it.
+Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates or Saved jobs, and keeps the choice in the page's address so a reload stays on it.
 
 - Runs when:
   - page-load `the Relationships page`: with the address's tab
   - js-event `click on a tab; ArrowLeft, ArrowRight, Home or End in the tab list`
 - Calls:
+  - `careers-industry-core/assets/relationships.js#own`
   - `careers-industry-core/assets/relationships.js#drawBars`
   - `careers-industry-core/assets/relationships.js#render`
   - `careers-industry-core/assets/relationships.js#$$`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
-  - dom `[role="tab"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of the five panels`
+  - dom `[role="tab"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans and #cic-rel-saved`
   - other `the address's tab parameter, through history.replaceState`
 
 ## `fromHash`
@@ -416,6 +445,7 @@ Loads the lists again and redraws them, keeping the search, segment, filters, ro
   - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
   - `careers-industry-core/assets/relationships-panel.js#task`
   - `careers-industry-core/assets/relationships-panel.js#task-edit`
+  - `careers-industry-core/assets/relationships-saved.js#add`
 - Assumes:
   - The search, segment, filters and rows shown live in the state, which a load doesn't reset.
 

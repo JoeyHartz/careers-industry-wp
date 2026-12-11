@@ -100,6 +100,7 @@
  },
  "$": {},
  "$$": {},
+ "own": {},
  "inSeg": {
   "calls": [
    "relQuiet"
@@ -140,6 +141,7 @@
    }
   ],
   "calls": [
+   "own",
    "relEsc"
   ],
   "writes": [
@@ -180,6 +182,7 @@
    }
   ],
   "calls": [
+   "own",
    "syncBars",
    "relMatch",
    "filtered",
@@ -207,6 +210,7 @@
    }
   ],
   "calls": [
+   "own",
    "drawBars",
    "render",
    "$$"
@@ -214,7 +218,7 @@
   "writes": [
    {
     "kind": "dom",
-    "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of the five panels"
+    "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans and #cic-rel-saved"
    },
    {
     "kind": "other",

@@ -198,6 +198,12 @@ Builds the row the report shows for each student, once per student: name, progra
   - The rows are for staff only; no email is read.
   - Each student's row is built once per call; callers pass every ID they need at once.
 
+Known quirks:
+
+- **bug, open** (`saved-jobs-student-name-entities`, found relationships phase 9, task 3): A student row's `name` is the display name as WordPress stores it, with `&`, `<` and `>` already written as entities, so a name such as "Tom & Jerry" shows as "Tom &amp; Jerry" in the Saved jobs tab, the panel's fold and the CSV export.
+
+  WordPress runs `pre_user_display_name` through `_wp_specialchars` when an account is saved (checked on the test site: "Tom & Jerry <b>x</b>" is stored as `Tom &amp; Jerry x`). `cic_sj_students` sends `$u->display_name` as it is, and the screen escapes it again with `relEsc`, as it must, since the report's fields are untrusted. The report already decodes Organization names (`wp_specialchars_decode( …, ENT_QUOTES )`); doing the same for the display name in `cic_sj_students` would fix the tab, the fold and the export together. Found while writing the screen (task 3), whose file list doesn't include `saved.php`.
+
 ## `cic_sj_with_rows`
 
 - Id: `careers-industry-core/inc/relationships/saved.php#cic_sj_with_rows`
