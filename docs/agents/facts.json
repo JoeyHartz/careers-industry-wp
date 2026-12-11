@@ -1678,7 +1678,7 @@
    "name": "back",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-back",
    "pageHash": "0000000000",
-   "summary": "The `back` action: \"All knowledge pages\" shows the list, the focus on the row last opened, or on \"Add a page\" when there is none.",
+   "summary": "The `back` action: \"All knowledge pages\" shows the list, the focus on the row last opened, or on \"Add a page\" when there is no such row.",
    "hasFacts": true,
    "triggers": [
     {
@@ -2624,7 +2624,7 @@
    "name": "showList",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-showList",
    "pageHash": "0000000000",
-   "summary": "Shows the list again; with an ID, the focus goes to that page's row, which is drawn even when it was past \"Show … more\".",
+   "summary": "Shows the list again; with an ID, the focus goes to that page's row, which is drawn even when it was past \"Show … more\". Says whether a row took the focus.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/assets/relationships-knowledge.js#view",

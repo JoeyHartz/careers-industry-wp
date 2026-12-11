@@ -390,7 +390,7 @@ Shows one page in place of the list: its heading (which takes the focus), kind a
 - Id: `careers-industry-core/assets/relationships-knowledge.js#showList`
 - Page: `/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-showList` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-knowledge-js.mdx`)
 
-Shows the list again; with an ID, the focus goes to that page's row, which is drawn even when it was past "Show … more".
+Shows the list again; with an ID, the focus goes to that page's row, which is drawn even when it was past "Show … more". Says whether a row took the focus.
 
 - Calls:
   - `careers-industry-core/assets/relationships-knowledge.js#view`
@@ -733,7 +733,7 @@ The `open` action: a row's title opens its page.
 - Id: `careers-industry-core/assets/relationships-knowledge.js#back`
 - Page: `/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-back` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-knowledge-js.mdx`)
 
-The `back` action: "All knowledge pages" shows the list, the focus on the row last opened, or on "Add a page" when there is none.
+The `back` action: "All knowledge pages" shows the list, the focus on the row last opened, or on "Add a page" when there is no such row.
 
 - Runs when:
   - js-event `click on All knowledge pages ([data-kp="back"])`

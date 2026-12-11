@@ -550,8 +550,10 @@ test('a page deleted behind the tab: Save and Delete say so and keep the focus, 
   await expect(save).toBeFocused();
   await expect(tab.getByLabel('Title', { exact: true })).toHaveValue('E2E KP Gone A');
   await expect(count).toHaveText('1 knowledge page.'); // loaded again, without it
-  await tab.getByRole('button', { name: 'Cancel' }).click();
+  // All knowledge pages: the gone page has no row to take the focus, so Add a page does
+  await tab.getByRole('button', { name: 'All knowledge pages' }).click();
   await expect(tab.locator('#cic-rel-kp-list .cic-rel__name')).toHaveText(['E2E KP Gone B']);
+  await expect(tab.getByRole('button', { name: 'Add a page' })).toBeFocused();
 
   // Delete on a page already gone: the list, saying so, with the focus on Add a page
   await tab.getByRole('button', { name: 'E2E KP Gone B' }).click();

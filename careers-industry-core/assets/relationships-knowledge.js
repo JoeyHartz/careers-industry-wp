@@ -231,7 +231,10 @@ function relKpMatch(page, words) {
     if (focus !== false) $('#cic-rel-kp-title').focus();
   }
 
-  /** Shows the list again; with an ID, the focus goes to that page's row (marked current), shown even past Show more. */
+  /**
+   * Shows the list again; with an ID, the focus goes to that page's row (marked current), shown even past Show more. Says
+   * whether a row took the focus: none does without an ID, or when that page is no longer in the list.
+   */
   function showList(id) {
     S.cur = 0;
     S.base = null;
@@ -245,6 +248,7 @@ function relKpMatch(page, words) {
     drawList();
     var b = id ? $(['#cic-rel-kp-list [data-kp="open"][data-id="', id, '"]'].join('')) : null;
     if (b) b.focus();
+    return !!b;
   }
 
   /** The choices of one picker as [ id, label ]: Events and Expos from cicRel.kp ("{title}, {date}"), Organizations from the index, by name. */
@@ -476,8 +480,7 @@ function relKpMatch(page, words) {
     open: function (id) { say(''); openPage(id); },
     back: function () {
       if (!leave()) return;
-      showList(S.last);
-      if (!S.last) $('#cic-rel-kp-add').focus();
+      if (!showList(S.last)) $('#cic-rel-kp-add').focus();
     },
     add: function () { S.cur = 0; openForm(null, null); },
     edit: function () { var p = pageOf(S.cur); if (p) openForm(p, null); },

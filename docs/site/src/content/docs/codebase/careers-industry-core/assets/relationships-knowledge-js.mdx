@@ -502,11 +502,11 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-knowledge.js" name="showList" hash="0000000000">
-<Summary>Shows the list again; with an ID, the focus goes to that page's row, which is drawn even when it was past "Show … more".</Summary>
+<Summary>Shows the list again; with an ID, the focus goes to that page's row, which is drawn even when it was past "Show … more". Says whether a row took the focus.</Summary>
 
 **When it runs.** On "All knowledge pages", after Cancel on a new page, after a delete, when a page isn't found, and on a visit with nothing to open ([`route`](#fn-route)).
 
-**What goes in / what comes out.** `id`, the page whose row takes the focus, or 0. Nothing comes back.
+**What goes in / what comes out.** `id`, the page whose row takes the focus, or 0. It hands back `true` when a row took the focus, `false` with no ID or when that page is no longer in the list.
 
 <Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="showList">
   <Step lines="1-4">The name. No page open, no form; the list's view ([`view`](#fn-view)).</Step>
@@ -514,10 +514,11 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="6-8">With an ID, finds the row's place in the segment's pages.</Step>
   <Step lines="9-10">Past the rows shown, shows enough pages of 25 to reach it.</Step>
   <Step lines="11">Draws the list ([`drawList`](#fn-drawList)).</Step>
-  <Step lines="12-14">The focus to the row's title, when there is one. The end of the function.</Step>
+  <Step lines="12-13">The focus to the row's title, when there is one.</Step>
+  <Step lines="14-15">Says whether there was. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 49 goes back from a page and checks the focus is on its row, marked current.
+**If you changed this.** Spec 49 goes back from a page and checks the focus is on its row, marked current. [`back`](#fn-back) relies on the answer to put the focus on "Add a page" when the row has gone.
 
 **Related.** Uses [`view`](#fn-view), [`address`](#fn-address), [`found`](#fn-found) and [`drawList`](#fn-drawList).
 </Function>
@@ -877,7 +878,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-knowledge.js" name="back" hash="0000000000">
-<Summary>The `back` action: "All knowledge pages" shows the list, the focus on the row last opened, or on "Add a page" when there is none.</Summary>
+<Summary>The `back` action: "All knowledge pages" shows the list, the focus on the row last opened, or on "Add a page" when there is no such row.</Summary>
 
 **When it runs.** On a click on "All knowledge pages".
 
@@ -885,10 +886,10 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 <Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="back">
   <Step lines="1-2">The name. Nothing happens when staff keep the form ([`leave`](#fn-leave)).</Step>
-  <Step lines="3-5">The list, the focus on the row last opened ([`showList`](#fn-showList)); with none, on "Add a page". The end of the function.</Step>
+  <Step lines="3-4">The list, the focus on the row last opened ([`showList`](#fn-showList)). When no row took it (none was opened, or that page has gone, as after a save that found it deleted), the focus goes to "Add a page": the button pressed is hidden by then, and the focus would fall to the page itself. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 49 goes back from a page and from the form.
+**If you changed this.** Spec 49 goes back from a page and from the form, and from the form of a page found gone on Save, checking "Add a page" has the focus.
 
 **Related.** Uses [`leave`](#fn-leave) and [`showList`](#fn-showList).
 </Function>
