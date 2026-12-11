@@ -164,7 +164,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
 **Related.** Uses [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`reviewsTab`](#fn-reviewsTab).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="reviewsTab" hash="31cafdeaa0">
+<Function file="careers-industry/assets/js/account.js" name="reviewsTab" hash="658cd51db1">
 <Summary>Draws Portfolio reviews: a student's own Review Sessions, and a Reviewer's Review Events with the students booked with them.</Summary>
 
 **When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Portfolio reviews tab.
@@ -183,12 +183,12 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
   <Step lines="30-31">Hands back the tab, and the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The end-to-end test "a reviewer's account lists their sign-ups on a Portfolio reviews tab" in [`22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/) checks the Reviewer's side ("3 times offered", Choose times).
+**If you changed this.** The end-to-end test "a reviewer's account lists their sign-ups on a Portfolio reviews tab" in [`22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/) checks the Reviewer's side ("3 times offered", Choose times). "A Reviewer with a booked Review Session is paused on the Reviews tab" in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) checks that every `.rev-booked` block is marked private and that PostHog pauses.
 
 **Related.** Uses [`revSessionItem`](#fn-revSessionItem), [`reviewsTab.booked`](#fn-reviewsTab-booked), [`reviewsTab.item`](#fn-reviewsTab-item), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="reviewsTab.booked" hash="0f3615f75c">
+<Function file="careers-industry/assets/js/account.js" name="reviewsTab.booked" hash="82047a5e69">
 <Summary>Draws the students booked with a Reviewer at one Review Event: when, who, their areas and note, Zoom, their link and portfolio, and Cancel this review.</Summary>
 
 **When it runs.** From [`reviewsTab.item`](#fn-reviewsTab-item), for each Review Event.
@@ -196,7 +196,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
 **What goes in / what comes out.** One Review Event, with its `sessions`. Each session has `when`, `student`, `areas`, `note`, `zoom`, `url`, `portfolio`, `needTerms`, `canCancel` and `id`. It hands back a `div.rev-booked`, or `''` with none booked.
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="reviewsTab.booked">
-  <Step lines="1-2">The function's name. With sessions, "Booked with you" and one block each.</Step>
+  <Step lines="1-2">The function's name. With sessions, a `div.rev-booked` marked private for analytics (`data-ci-private` and `ph-no-capture`), "Booked with you", and one block each.</Step>
   <Step lines="3">The time, the student, and their Expertise Areas.</Step>
   <Step lines="4">The student's note.</Step>
   <Step lines="5">Join on Zoom, only for an `https://` address.</Step>
@@ -207,7 +207,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
   <Step lines="10-11">The end of the list, and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The server sends the portfolio's link only when the portfolio is open to this Reviewer and they have agreed to the terms (`needTerms` is set when only the agreement is missing), so this function never decides who may open it.
+**If you changed this.** The server sends the portfolio's link only when the portfolio is open to this Reviewer and they have agreed to the terms (`needTerms` is set when only the agreement is missing), so this function never decides who may open it. Taking off `data-ci-private` would let PostHog record the students' names and notes.
 
 **Related.** Uses [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`reviewsTab.item`](#fn-reviewsTab-item).
 </Function>

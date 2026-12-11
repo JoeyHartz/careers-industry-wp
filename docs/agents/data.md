@@ -4489,7 +4489,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `window.__ph`
 
-- Read by: `tests/e2e/specs/50-analytics.spec.js#calls`
+- Read by: `tests/e2e/specs/50-analytics.spec.js#calls`, `tests/e2e/specs/50-analytics.spec.js#starts`, `tests/e2e/specs/50-analytics.spec.js#stops`
 
 ### `window.ciE2eQuiet`
 
@@ -4978,7 +4978,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `CI_POSTHOG_PERSONAL_KEY`
 
-- Read by: `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`
+- Read by: `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`, `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
 
 ### `CI_THEME_VERSION`
 
@@ -5551,6 +5551,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `secure_auth salt`
 
 - Read by: `careers-industry-core/inc/accounts/external.php#cic_seal`, `careers-industry-core/inc/accounts/external.php#cic_unseal`
+
+### `settings errors`
+
+- Read by: `careers-industry-core/inc/admin-menu.php#cic_hub`
 
 ### `site.base`
 

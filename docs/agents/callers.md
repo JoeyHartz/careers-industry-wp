@@ -3104,6 +3104,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
 
+## `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+
 ## `careers-industry-core/inc/collections.php#cic_clean_field`
 
 - `careers-industry-core/inc/collections.php#cic_register_collections`
@@ -10109,9 +10113,17 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/account.js#renderSetup`
 - `careers-industry/assets/js/account.js#studentsTab`
 
+## `careers-industry/assets/js/analytics.js#A.paused`
+
+- `tests/e2e/specs/50-analytics.spec.js#paused`
+
 ## `careers-industry/assets/js/analytics.js#checkPrivate`
 
 - `careers-industry/assets/js/analytics.js#loaded`
+
+## `careers-industry/assets/js/analytics.js#clean`
+
+- `tests/e2e/specs/50-analytics.spec.js#cleanAuto`
 
 ## `careers-industry/assets/js/analytics.js#cleanProps`
 
@@ -14973,6 +14985,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `tests/e2e/specs/35-review-events-on-events.spec.js#signedIn`
 - `tests/e2e/specs/36-series-and-site-calendar.spec.js#as`
 - `tests/e2e/specs/38-career-interests.spec.js#cards`
+- `tests/e2e/specs/50-analytics.spec.js#who`
 
 ## `tests/e2e/helpers.js#mail`
 
@@ -15021,6 +15034,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `tests/e2e/specs/40-job-pay.spec.js#submit`
 - `tests/e2e/specs/42-contacts.spec.js#formNonce`
 - `tests/e2e/specs/43-relationships-page.spec.js#rel`
+- `tests/e2e/specs/50-analytics.spec.js#who`
 
 ## `tests/e2e/helpers.js#runCron`
 
@@ -15464,6 +15478,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tests/e2e/specs/49-knowledge-pages.spec.js#rel`
 
 - `tests/e2e/specs/49-knowledge-pages.spec.js#relOk`
+
+## `tests/e2e/specs/50-analytics.spec.js#fakePostHog`
+
+- `tests/e2e/specs/50-analytics.spec.js#who`
 
 ## `tests/e2e/specs/50-analytics.spec.js#save`
 

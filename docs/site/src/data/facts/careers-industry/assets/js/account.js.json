@@ -1328,11 +1328,12 @@
    {
     "kind": "output",
     "name": "returned HTML",
-    "note": "section.ac-sec"
+    "note": "section.ac-sec; with `priv` set, also `ph-no-capture` and `data-ci-private`"
    }
   ],
   "assumes": [
-   "The heading and intro go in as HTML; callers escape."
+   "The heading and intro go in as HTML; callers escape.",
+   "A caller showing other people's Personal Data passes `priv`, so analytics pauses while the section is on the page."
   ]
  },
  "empty": {
@@ -1841,6 +1842,11 @@
     "kind": "test",
     "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
     "note": "\"a reviewer's account lists their sign-ups on a Portfolio reviews tab\""
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "\"a Reviewer with a booked Review Session is paused on the Reviews tab\""
    }
   ],
   "calls": [
@@ -1876,7 +1882,7 @@
    {
     "kind": "output",
     "name": "returned HTML",
-    "note": "div.rev-booked, or ''"
+    "note": "div.rev-booked marked `ph-no-capture` and `data-ci-private`, or ''"
    }
   ]
  },
@@ -2909,11 +2915,18 @@
    {
     "kind": "output",
     "name": "returned HTML",
-    "note": "the Students tab"
+    "note": "the Students tab; the directory's section is marked `data-ci-private` and `ph-no-capture`, the terms screen is not"
    }
   ],
   "assumes": [
    "The terms' HTML from the server goes in as it is."
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "\"a partner on the Students tab…\": the list is inside `[data-ci-private]`"
+   }
   ]
  },
  "dirOpts": {

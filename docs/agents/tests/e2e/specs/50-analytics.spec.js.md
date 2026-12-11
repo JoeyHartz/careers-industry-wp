@@ -6,7 +6,7 @@ This file holds the end-to-end tests of analytics: the Settings › Analytics ta
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
 
-Documented: 11. With facts: 5.
+Documented: 11. With facts: 11.
 
 ## `save`
 
@@ -47,8 +47,9 @@ Sets the Project API key through the tab as `admin`, in a browser context of its
 Catches every request to a `posthog.com` address in the test's browser context: the assets address gets the fake library, anything else is counted and stopped.
 
 - Runs when:
-  - test `tests/e2e/specs/50-analytics.spec.js`: each `Loading` test, before the page opens
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+  - test `tests/e2e/specs/50-analytics.spec.js`: each `Loading` test, before the page opens, and the Students tab test's second page
+- Called by:
+  - `tests/e2e/specs/50-analytics.spec.js#who`
 - Assumes:
   - No request ever reaches a real `posthog.com` address: the library is `FAKE`, and anything else is stopped and counted.
 
@@ -60,7 +61,7 @@ Catches every request to a `posthog.com` address in the test's browser context: 
 Waits for the fake library's `init`, then hands back every call it recorded.
 
 - Runs when:
-  - test `tests/e2e/specs/50-analytics.spec.js`: the `Loading` tests with a key
+  - test `tests/e2e/specs/50-analytics.spec.js`: the `Loading` tests with a key and the `Private screens` tests
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - global `window.__ph`: the fake library's record of calls
@@ -85,7 +86,11 @@ The recorded calls with one name.
 
 How many times the fake library was told to stop recording.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: the `Private screens` tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `window.__ph`: `stopSessionRecording` calls
 
 ## `starts`
 
@@ -94,7 +99,11 @@ How many times the fake library was told to stop recording.
 
 How many times the fake library was told to start recording again.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: the Students tab test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `window.__ph`: `startSessionRecording` calls
 
 ## `paused`
 
@@ -103,7 +112,11 @@ How many times the fake library was told to start recording again.
 
 Whether `CIAnalytics.paused()` is true in the page.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: the `Private screens` tests, polled
+- Calls:
+  - `careers-industry/assets/js/analytics.js#A.paused`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
 
 ## `cleanAuto`
 
@@ -112,7 +125,13 @@ Whether `CIAnalytics.paused()` is true in the page.
 
 What the cleaner does with an autocapture event now.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: the `Private screens` tests
+- Calls:
+  - `careers-industry/assets/js/analytics.js#clean`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - `null` while the page is paused, the event otherwise.
 
 ## `who`
 
@@ -121,7 +140,15 @@ What the cleaner does with an autocapture event now.
 
 Signs a fixture person in, in a browser context of their own, with the fake library already routed.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: every `Private screens` test
+- Calls:
+  - `tests/e2e/specs/50-analytics.spec.js#fakePostHog`
+  - `tests/e2e/helpers.js#login`
+  - `tests/e2e/helpers.js#restNonce`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - The fake library is routed before the sign-in, whose landing page would load the real one.
 
 ## `rest`
 
@@ -130,4 +157,8 @@ Signs a fixture person in, in a browser context of their own, with the fake libr
 
 A ci/v1 request as one of those people.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: the `Private screens` tests, to set up and clean up
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `/wp-json/ci/v1/<path>`: or `/wp-json<path>` with `wp`, with the person's nonce header

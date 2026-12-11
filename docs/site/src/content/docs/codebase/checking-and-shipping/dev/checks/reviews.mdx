@@ -83,12 +83,12 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. T
 
 ## Functions
 
-<Function file="dev/checks.php" name="add_settings_error" hash="0000000000">
+<Function file="dev/checks.php" name="add_settings_error" hash="5119acd712">
 <Summary>A stand-in for WordPress's `add_settings_error`: it keeps each settings error in a list a check can read.</Summary>
 
 **When it runs.** When [`cic_analytics_clean`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_clean) is given a key that isn't empty and isn't a project API key. It is declared right after `inc/analytics.php` is loaded, inside `if ( ! function_exists( 'add_settings_error' ) )`, because `wp_shim.php` has no `add_settings_error`.
 
-**What goes in / what comes out.** The setting's name, the error's code, its message and its type, as WordPress's takes them. It adds the four, as one list, to `$GLOBALS['__settings_errors']`, and hands back nothing. The analytics checks empty that list before each check that reads it.
+**What goes in / what comes out.** The setting's name, the error's code, its message and its type, as WordPress's takes them. It adds the four, as one list, to `$GLOBALS['__settings_errors']`, and hands back nothing. The analytics checks empty that list before the check of a good key, which expects it to stay empty, so the next check, of a bad key, finds exactly its own error; they empty it again before the check of an empty key.
 
 <Walkthrough file="dev/checks.php" name="add_settings_error">
   <Step lines="1">Adds `[ $setting, $code, $message, $type ]` to the end of `$GLOBALS['__settings_errors']`. WordPress's shows the message at the top of the settings screen instead.</Step>

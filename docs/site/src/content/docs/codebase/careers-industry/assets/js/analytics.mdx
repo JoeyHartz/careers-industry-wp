@@ -72,7 +72,7 @@ Any error in steps 4 and 5 is caught and ignored.
 
 ## Functions
 
-<Function file="careers-industry/assets/js/analytics.js" name="cleanUrl" hash="0000000000">
+<Function file="careers-industry/assets/js/analytics.js" name="cleanUrl" hash="9ee7030d6d">
 <Summary>Gives back a URL with every query parameter cut except `utm_*`, and its `#…` part cut unless it is a plain tab name.</Summary>
 
 **When it runs.** From [`cleanProps`](#fn-cleanProps) for each URL property of an event, and from [`clean`](#fn-clean) for each link in the clicked element's details.
@@ -94,7 +94,7 @@ Any error in steps 4 and 5 is caught and ignored.
 **Related.** Called by [`cleanProps`](#fn-cleanProps) and [`clean`](#fn-clean).
 </Function>
 
-<Function file="careers-industry/assets/js/analytics.js" name="cleanProps" hash="0000000000">
+<Function file="careers-industry/assets/js/analytics.js" name="cleanProps" hash="489811cfe4">
 <Summary>Cleans, in place, every URL property of one object of event or person properties.</Summary>
 
 **When it runs.** From [`clean`](#fn-clean), for the event's properties and for the person properties PostHog sends with it (`$set`, `$set_once`), both inside the properties and on the event itself.
@@ -113,7 +113,7 @@ Any error in steps 4 and 5 is caught and ignored.
 **Related.** Calls [`cleanUrl`](#fn-cleanUrl). Called by [`clean`](#fn-clean).
 </Function>
 
-<Function file="careers-industry/assets/js/analytics.js" name="clean" hash="0000000000">
+<Function file="careers-industry/assets/js/analytics.js" name="clean" hash="e974d4776c">
 <Summary>PostHog's `before_send`: the event with every URL cleaned, or `null`, which drops it, for an autocapture event while the page is paused.</Summary>
 
 **When it runs.** PostHog calls it for every event before sending it. Tests call it as `window.CIAnalytics.clean`.
@@ -144,7 +144,7 @@ Any error in steps 4 and 5 is caught and ignored.
 **Related.** Calls [`cleanProps`](#fn-cleanProps) and [`cleanUrl`](#fn-cleanUrl). Reads `paused`, which [`checkPrivate`](#fn-checkPrivate) sets.
 </Function>
 
-<Function file="careers-industry/assets/js/analytics.js" name="A.paused" hash="0000000000">
+<Function file="careers-industry/assets/js/analytics.js" name="A.paused" hash="c3fb8b4573">
 <Summary>Says whether recording and autocapture are paused because a `data-ci-private` element is on the page.</Summary>
 
 **When it runs.** Only from tests, as `window.CIAnalytics.paused()`.
@@ -160,7 +160,7 @@ Any error in steps 4 and 5 is caught and ignored.
 **Related.** [`checkPrivate`](#fn-checkPrivate) sets the flag.
 </Function>
 
-<Function file="careers-industry/assets/js/analytics.js" name="checkPrivate" hash="0000000000">
+<Function file="careers-industry/assets/js/analytics.js" name="checkPrivate" hash="f80ea00322">
 <Summary>Stops replay when a `data-ci-private` element appears on the page, and starts it again when the last one goes.</Summary>
 
 **When it runs.** Once from [`loaded`](#fn-loaded), when the library is ready, and then each time the page changes, from the `MutationObserver` that `loaded` sets up.
@@ -182,7 +182,7 @@ Any error in steps 4 and 5 is caught and ignored.
 **Related.** Called by [`loaded`](#fn-loaded) and its observer. [`clean`](#fn-clean) reads the flag it sets.
 </Function>
 
-<Function file="careers-industry/assets/js/analytics.js" name="loaded" hash="0000000000">
+<Function file="careers-industry/assets/js/analytics.js" name="loaded" hash="77f28dd7a9">
 <Summary>Runs once PostHog's real library is ready: identifies the account by its Analytics ID and role, or resets a browser that is signed out now, and starts watching for private screens.</Summary>
 
 **When it runs.** PostHog calls it once, at the end of `init` and before it replays the calls the stub queued, because it is the `loaded` setting. It waits for the library because the stub can't answer `get_property`.
@@ -193,9 +193,9 @@ Any error in steps 4 and 5 is caught and ignored.
   <Step lines="1-2">The function's name, and a `try`.</Step>
   <Step lines="3-4">Signed in (the config has an `id`): `identify` with the Analytics ID and `{ role }`, nothing else.</Step>
   <Step lines="5-6">Signed out, but PostHog still knows this browser as identified: `reset`, so the next events don't carry the account's Analytics ID.</Step>
-  <Step lines="7-9">The end of that part; an error is ignored.</Step>
-  <Step lines="10">Checks once for a private screen ([`checkPrivate`](#fn-checkPrivate)).</Step>
-  <Step lines="11-12">Sets up a `MutationObserver` on the page's `<body>` that runs `checkPrivate` whenever an element is added or removed anywhere inside it, or a `data-ci-private` attribute changes. An error is ignored.</Step>
+  <Step lines="7-8">The end of that part; an error is ignored.</Step>
+  <Step lines="9">Checks once for a private screen ([`checkPrivate`](#fn-checkPrivate)).</Step>
+  <Step lines="10-12">Sets up a `MutationObserver` on the page's `<body>` that runs `checkPrivate` whenever an element is added or removed anywhere inside it, or a `data-ci-private` attribute changes. An error is ignored.</Step>
   <Step lines="13">The end of the function.</Step>
 </Walkthrough>
 
@@ -204,7 +204,7 @@ Any error in steps 4 and 5 is caught and ignored.
 **Related.** Calls [`checkPrivate`](#fn-checkPrivate). The Analytics ID comes from [`cic_analytics_id`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_id) and the role from [`cic_analytics_role`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_role).
 </Function>
 
-<Function file="careers-industry/assets/js/analytics.js" name="ph.init" hash="0000000000">
+<Function file="careers-industry/assets/js/analytics.js" name="ph.init" hash="f4f44c5c12">
 <Summary>The `init` of PostHog's standard stub: it asks for the real library and turns `window.posthog` into a queue of calls that the library replays when it arrives.</Summary>
 
 **When it runs.** Once, straight after the stub is set up, with the key and the settings.

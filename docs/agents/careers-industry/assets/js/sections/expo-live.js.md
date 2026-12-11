@@ -2264,6 +2264,8 @@ Asks for the attending students once, keeps them or the error, then draws everyt
 
 Draws the attending students for those allowed to see them: a card per student, or why they can't see them yet.
 
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: "an Exhibitor on the Attending students list is paused"
 - Calls:
   - `careers-industry/assets/js/sections/expo-live.js#expo`
   - `careers-industry/assets/js/sections/expo-live.js#webUrl`
@@ -2285,6 +2287,8 @@ Draws the attending students for those allowed to see them: a card per student, 
   - global `CI.editor`: true in the block editor
 - Sends:
   - output `the attending students`: returned HTML
+- Assumes:
+  - The cards' grid is marked `ph-no-capture` and `data-ci-private`; loading, empty and refusal states are not.
 
 ## `attBox`
 

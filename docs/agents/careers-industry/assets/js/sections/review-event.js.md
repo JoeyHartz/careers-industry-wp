@@ -159,6 +159,8 @@ Draws a Reviewer's Availability: every Slot of the Review Event as a box to tick
 
 Draws the Review Sessions booked with a Reviewer, or the terms they must agree to first.
 
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: "a Reviewer with a booked Review Session is paused on the Reviews tab", on the Review Event's page
 - Calls:
   - `careers-industry/assets/js/site.js#window.CI_SITE.T`
   - `careers-industry/assets/js/site.js#window.CI_SITE.esc`
@@ -169,6 +171,7 @@ Draws the Review Sessions booked with a Reviewer, or the terms they must agree t
   - output `div.rev-booked`: the booked sessions with the student's name, areas, note, link, portfolio and a cancel button; or, for a Reviewer without an account who hasn't agreed, the terms
 - Assumes:
   - `m.terms.html` comes from the plugin and is inserted as HTML, unescaped. Everything else is escaped.
+  - The booked box (even empty) is marked `ph-no-capture` and `data-ci-private`; the terms box is not.
 
 ## `studentHtml`
 

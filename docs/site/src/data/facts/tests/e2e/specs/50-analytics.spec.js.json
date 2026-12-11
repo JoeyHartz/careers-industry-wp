@@ -42,7 +42,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/50-analytics.spec.js",
-    "note": "each `Loading` test, before the page opens"
+    "note": "each `Loading` test, before the page opens, and the Students tab test's second page"
    }
   ],
   "assumes": [
@@ -54,7 +54,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/50-analytics.spec.js",
-    "note": "the `Loading` tests with a key"
+    "note": "the `Loading` tests with a key and the `Private screens` tests"
    }
   ],
   "reads": [
@@ -75,6 +75,98 @@
   ],
   "assumes": [
    "PURE."
+  ]
+ },
+ "stops": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "the `Private screens` tests"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.__ph",
+    "note": "`stopSessionRecording` calls"
+   }
+  ]
+ },
+ "starts": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "the Students tab test"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.__ph",
+    "note": "`startSessionRecording` calls"
+   }
+  ]
+ },
+ "paused": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "the `Private screens` tests, polled"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/analytics.js#A.paused"
+  ]
+ },
+ "cleanAuto": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "the `Private screens` tests"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/analytics.js#clean"
+  ],
+  "assumes": [
+   "`null` while the page is paused, the event otherwise."
+  ]
+ },
+ "who": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "every `Private screens` test"
+   }
+  ],
+  "calls": [
+   "fakePostHog",
+   "tests/e2e/helpers.js#login",
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "assumes": [
+   "The fake library is routed before the sign-in, whose landing page would load the real one."
+  ]
+ },
+ "rest": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "the `Private screens` tests, to set up and clean up"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "/wp-json/ci/v1/<path>",
+    "note": "or `/wp-json<path>` with `wp`, with the person's nonce header"
+   }
   ]
  }
 }

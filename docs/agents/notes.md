@@ -329,6 +329,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `cic_policy_pages_install`, **question, open** (`policy-pages-flag-set-on-failure`, found batch 3 (Accounts)): The `init` closure sets `cic_policy_pages_v` to `1` whether or not `cic_policy_pages_install` made both pages. If `wp_insert_post` fails, that page isn't tried again until someone reactivates the plugin, and `cic_policy_url` points at an address with no page.
 
   Evidence: careers-industry-core/inc/accounts/policies.php:61-63 (a failed insert is skipped silently) and 74-82 (the closure sets cic_policy_pages_v to '1' every time). The fallback is in cic_policy_url at policies.php:19.
+- `cic_policy_privacy_html`, **text-mismatch, open** (`privacy-notice-omits-posthog`, found PostHog analytics phase 1 docs close-out): The privacy notice's "Services we use" and "Cookies" parts don't mention PostHog, which the site loads on front-end pages, with its cookie, once a Project API key is saved in Settings › Analytics.
+
+  Services we use names the university's hosting and mail, Cloudflare Turnstile and Google Fonts; Cookies says the site's cookies keep you signed in and remember settings. With a key saved, `careers-industry/inc/setup.php` loads `analytics.js`, which starts PostHog with `persistence: 'cookie'`. The analytics design (docs/superpowers/specs/2026-12-11-posthog-analytics-design.md, Decision 14) adds the PostHog wording in phase 3, and analytics stays off until the owner saves a key, so the notice is only untrue if a key is saved before then.
+
+  Evidence: careers-industry-core/inc/accounts/policies.php#cic_policy_privacy_html ("cic_policy_h( 'Services we use' )", "The site uses cookies to keep you signed in and to remember settings such as dark mode.") against careers-industry-core/inc/analytics.php#cic_analytics_front_config and careers-industry/assets/js/analytics.js ("persistence: 'cookie'").
 - `cic_policy_version`, **comment-mismatch, open** (`policy-header-wrong-menu-path`, found batch 3 (Accounts)): The file's header comment says to choose Accounts › Settings › "Ask everyone to agree again", and that this applies "at their next sign-in". The button is under Careers & Industry › Settings › Accounts and sign-in, and people are asked to agree on their next visit to the account page.
 
   Evidence: careers-industry-core/inc/accounts/policies.php:3-5. The menu: careers-industry-core/inc/admin-menu.php:59 and 63 (Settings is a sibling of Accounts), 289 (its Accounts and sign-in tab is cic_accounts_settings). The button: careers-industry-core/inc/accounts/admin.php:905-907. Staff's message: admin.php:266 ("at their next visit to their account"). account.js:129.
@@ -449,11 +454,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Staff looking for a "Health" section won't find one by that name.
 
   Evidence: careers-industry-core/inc/admin-help.php:15 against careers-industry-core/inc/admin-menu.php:463 (the heading) and admin-menu.php:322-335 (the two conditional cards).
-- `cic_help_tabs`, **text-mismatch, open** (`help-settings-tab-misses-tabs`, found batch 4 (rest of the plugin)): The Settings Help tab says it lists Settings "one tab each" but leaves out Expertise Areas, Session Survey and Personal data.
+- `cic_help_tabs`, **text-mismatch, open** (`help-settings-tab-misses-tabs`, found batch 4 (rest of the plugin)): The Settings Help tab says it lists Settings "one tab each" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.
 
   The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.
 
-  Evidence: careers-industry-core/inc/admin-help.php:39 against the tabs in careers-industry-core/inc/admin-menu.php:289-298.
+  Evidence: careers-industry-core/inc/admin-help.php#cic_help_tabs ("Everything that changes how the site works, one tab each") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.
 
 ### careers-industry-core/inc/admin-menu.php
 
@@ -470,21 +475,21 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.
 
   Evidence: careers-industry-core/inc/admin-menu.php:334 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2135 sets to pending + withdraw_req. admin-menu.php:321 uses count( cic_dash_events() ); careers-industry-core/inc/accounts/dashboard.php:173 groups sign-up rows from 6 hours ago on with LIMIT 12.
-- `cic_dashboard_page`, **text-mismatch, open** (`dashboard-settings-line-misses-tabs`, found batch 4 (rest of the plugin)): The Dashboard's "Where things are" Settings line lists only six Settings tabs, leaving out Expertise Areas, Session Survey, Personal data and Guides.
+- `cic_dashboard_page`, **text-mismatch, open** (`dashboard-settings-line-misses-tabs`, found batch 4 (rest of the plugin)): The Dashboard's "Where things are" Settings line lists only six Settings tabs, leaving out Relationships, Analytics, Expertise Areas, Session Survey, Personal data and Guides.
 
-  The line predates the Portfolio review and privacy tabs.
+  The line predates the Relationships, Analytics, Portfolio review and privacy tabs.
 
-  Evidence: careers-industry-core/inc/admin-menu.php:356 against the tabs in cic_settings_hub, admin-menu.php:289-298 ('review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).
+  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page ("Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).
 - `cic_hub`, **dead-code, open** (`hub-account-handler-loop-unreachable`, found batch 4 (rest of the plugin)): The account-handler loop in `cic_hub` can never produce a message, so its notices (an error for a WP_Error, a success notice otherwise) never show; on a POST to a tabbed screen it only calls each handler a second time.
 
-  On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notices at admin-menu.php:201-205 are therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)
+  On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notices that follow the loop are therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)
 
-  Evidence: careers-industry-core/inc/admin-menu.php:190-196 calls cic_accounts_actions, cic_perms_actions, cic_convert_actions and cic_admins_actions; the admin_init hook at admin-menu.php:266-283 runs the same four on every POST from a manage_options user and calls cic_flash_back (redirect + exit, helpers.php:285-288) whenever one returns a message or WP_Error.
-- `cic_settings_hub`, **comment-mismatch, open** (`admin-menu-header-misses-tabs`, found batch 4 (rest of the plugin)): The file's header comment lists the Settings tabs without Expertise Areas, Session Survey and Guides.
+  Evidence: careers-industry-core/inc/admin-menu.php#cic_hub runs "foreach ( [ 'cic_accounts_actions', 'cic_perms_actions', 'cic_convert_actions', 'cic_admins_actions' ] as $f )"; the file's `admin_init` hook runs the same four on every POST from a `manage_options` user and calls `cic_flash_back` (redirect and exit, careers-industry-core/inc/helpers.php#cic_flash_back) whenever one returns a message or WP_Error.
+- `cic_settings_hub`, **comment-mismatch, open** (`admin-menu-header-misses-tabs`, found batch 4 (rest of the plugin)): The file's header comment lists the Settings tabs without Analytics, Expertise Areas, Session Survey and Guides.
 
-  The header names accounts & sign-in, permissions, advising hours, inquiries, email, job board feed and personal data.
+  The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.
 
-  Evidence: careers-industry-core/inc/admin-menu.php:12 against the tabs at admin-menu.php:289-298.
+  Evidence: the header comment of careers-industry-core/inc/admin-menu.php ("Settings         accounts & sign-in · permissions · relationships") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ("'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ]", "'review-areas'  => [ 'Expertise Areas'", "+ $guides").
 
 ### careers-industry-core/inc/admin.php
 
@@ -537,6 +542,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `cic_mtg_sample_details`, **comment-mismatch, open** (`mtg-emails-comment-names-organization-placeholder`, found batch 4 (rest of the plugin)): The comment above the meetings' emails says their placeholders are the advising email's "plus {organization}". No {organization} placeholder is defined or filled in: the organization appears only as a row of the details table.
 
   Evidence: advising.php:1288-1291 comment; :898-909 cic_adv_mail_vars has no 'organization'; :1323-1327 the loop only renames advising_url to booking_url and rewrites the descriptions.
+
+### careers-industry-core/inc/analytics.php
+
+- `cic_analytics_id`, **question, open** (`analytics-id-erasure-not-built`, found PostHog analytics phase 1 docs close-out): CONTEXT.md's Analytics ID says an Erasure or Account Deletion also deletes it from PostHog and an Erasure gives the account a new Analytics ID, but no code does either yet, and `cic_analytics_id`'s comment says the ID is "never changed".
+
+  The deletion from PostHog and the new ID on Erasure are phase 3 of the analytics design (docs/superpowers/specs/2026-12-11-posthog-analytics-design.md). Until then an Erasure leaves the user meta `cic_analytics_id` and PostHog's data as they are. When phase 3 lands, the comment on `cic_analytics_id` needs to change with it.
+
+  Evidence: careers-industry-core/inc/analytics.php#cic_analytics_id ("kept in user meta, never changed") against CONTEXT.md, **Analytics ID** ("an Erasure gives the account a new Analytics ID"); `cic_analytics_id` is the only code that writes `cic_analytics_id`.
 
 ### careers-industry-core/inc/collections.php
 

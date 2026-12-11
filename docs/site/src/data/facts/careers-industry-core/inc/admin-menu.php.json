@@ -30,6 +30,11 @@
     "note": "shows \"Saved.\" after WordPress's settings form"
    },
    {
+    "kind": "other",
+    "name": "settings errors",
+    "note": "`get_settings_errors()`: when one of type `error` is there, \"Saved.\" is left out"
+   },
+   {
     "kind": "user-meta",
     "name": "wp_capabilities",
     "note": "`manage_options`, through `current_user_can`"
@@ -39,7 +44,7 @@
    {
     "kind": "output",
     "name": "HTML",
-    "note": "the heading, intro, notices (a handler's `WP_Error` as an error notice, any other message as a success one), tabs and the chosen tab's screen"
+    "note": "the heading, intro, notices (a handler's `WP_Error` as an error notice, any other message as a success one, and \"Saved.\" after a settings save that left no error), tabs and the chosen tab's screen"
    }
   ],
   "assumes": [
@@ -134,6 +139,7 @@
    "careers-industry-core/inc/advising.php#cic_adv_admin_page",
    "careers-industry-core/inc/contact.php#cic_inquiry_settings_form",
    "careers-industry-core/inc/emails.php#cic_email_settings_page",
+   "careers-industry-core/inc/analytics.php#cic_analytics_settings_form",
    "careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page",
    "careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page",
    "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",

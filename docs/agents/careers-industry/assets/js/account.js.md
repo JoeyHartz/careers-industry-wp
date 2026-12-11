@@ -534,9 +534,10 @@ Wraps part of a tab in a section with a heading and an optional line of introduc
   - `careers-industry/assets/js/account.js#securityTab`
   - `careers-industry/assets/js/account.js#studentsTab`
 - Sends:
-  - output `returned HTML`: section.ac-sec
+  - output `returned HTML`: section.ac-sec; with `priv` set, also `ph-no-capture` and `data-ci-private`
 - Assumes:
   - The heading and intro go in as HTML; callers escape.
+  - A caller showing other people's Personal Data passes `priv`, so analytics pauses while the section is on the page.
 
 ## `empty`
 
@@ -2297,6 +2298,7 @@ Draws Portfolio reviews: a student's own Review Sessions, and a Reviewer's Revie
 
 - Runs when:
   - test `tests/e2e/specs/22-portfolio-reviews.spec.js`: "a reviewer's account lists their sign-ups on a Portfolio reviews tab"
+  - test `tests/e2e/specs/50-analytics.spec.js`: "a Reviewer with a booked Review Session is paused on the Reviews tab"
 - Calls:
   - `careers-industry/assets/js/account.js#sec`
   - `careers-industry/assets/js/account.js#esc`
@@ -2323,7 +2325,7 @@ Draws the students booked with a Reviewer at one Review Event: when, who, their 
 - Called by:
   - `careers-industry/assets/js/account.js#reviewsTab.item`
 - Sends:
-  - output `returned HTML`: div.rev-booked, or ''
+  - output `returned HTML`: div.rev-booked marked `ph-no-capture` and `data-ci-private`, or ''
 
 ## `reviewsTab.item`
 
@@ -2540,6 +2542,8 @@ Loads the list of students sharing, once per page load, then runs what was waiti
 
 Draws the Students tab: the terms to agree to first, or the search, the filters and a place for the list.
 
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: "a partner on the Students tab…": the list is inside `[data-ci-private]`
 - Calls:
   - `careers-industry/assets/js/account.js#sec`
   - `careers-industry/assets/js/account.js#loadDir`
@@ -2557,7 +2561,7 @@ Draws the Students tab: the terms to agree to first, or the search, the filters 
   - global `MAJOR_OPTS`
   - global `THIS_YEAR`
 - Sends:
-  - output `returned HTML`: the Students tab
+  - output `returned HTML`: the Students tab; the directory's section is marked `data-ci-private` and `ph-no-capture`, the terms screen is not
 - Assumes:
   - The terms' HTML from the server goes in as it is.
 

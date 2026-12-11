@@ -202,10 +202,22 @@
     "kind": "option",
     "name": "cic_analytics",
     "note": "through `cic_analytics_opts`"
+   },
+   {
+    "kind": "other",
+    "name": "CI_POSTHOG_PERSONAL_KEY",
+    "note": "a constant in `wp-config.php`; only tested for being defined and not empty"
    }
   ],
   "assumes": [
    "Only tests that `CI_POSTHOG_PERSONAL_KEY` is defined and not empty; it never prints it."
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "`settings_errors( 'cic_analytics' )`, the Status and Erasure rows and the form posting to `options.php`"
+   }
   ]
  }
 }

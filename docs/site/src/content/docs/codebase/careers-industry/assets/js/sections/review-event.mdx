@@ -251,7 +251,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **Related.** Called by [`reviewerBoxHtml`](#fn-reviewerBoxHtml).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/review-event.js" name="bookedHtml" hash="78203200d5">
+<Function file="careers-industry/assets/js/sections/review-event.js" name="bookedHtml" hash="3ec1d9c8de">
 <Summary>Draws the Review Sessions booked with a Reviewer, or the terms they must agree to first.</Summary>
 
 **When it runs.** In [`reviewerBoxHtml`](#fn-reviewerBoxHtml), under [`availHtml`](#fn-availHtml).
@@ -269,7 +269,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
   <Step lines="18-20">An error line under the list, and the HTML is handed back.</Step>
 </Walkthrough>
 
-**If you changed this.** Reviewers would see their students differently. What each session carries is decided by the plugin, in [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view). The end-to-end test `22-portfolio-reviews` opens a student's portfolio as their Reviewer, and cancels with a Reviewer's link.
+**If you changed this.** Reviewers would see their students differently. What each session carries is decided by the plugin, in [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view). The end-to-end test `22-portfolio-reviews` opens a student's portfolio as their Reviewer, and cancels with a Reviewer's link. "A Reviewer with a booked Review Session is paused on the Reviews tab" in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) also opens the Review Event's page and checks that this box is marked private and that PostHog pauses.
 
 **Related.** Uses [`chips`](#fn-chips). Called by [`reviewerBoxHtml`](#fn-reviewerBoxHtml).
 </Function>

@@ -55,7 +55,8 @@ PostHog's `before_send`: the event with every URL cleaned, or `null`, which drop
 - Calls:
   - `careers-industry/assets/js/analytics.js#cleanProps`
   - `careers-industry/assets/js/analytics.js#cleanUrl`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `tests/e2e/specs/50-analytics.spec.js#cleanAuto`
 - Reads:
   - global `paused`: set by `checkPrivate`
   - global `CUT`: the four URL properties emptied when cleaning fails
@@ -75,7 +76,8 @@ Says whether recording and autocapture are paused because a `data-ci-private` el
 
 - Runs when:
   - test `tests/e2e/specs/50-analytics.spec.js`: as `window.CIAnalytics.paused()`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `tests/e2e/specs/50-analytics.spec.js#paused`
 - Reads:
   - global `paused`
 

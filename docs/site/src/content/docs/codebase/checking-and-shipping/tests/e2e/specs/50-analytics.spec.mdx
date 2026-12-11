@@ -28,10 +28,11 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login` and `restNonce` from the helpers. It keeps `TAB` (the tab's address) and `UUID` (the shape of an Analytics ID), and defines [`save`](#fn-save), [`setKey`](#fn-setKey), [`fakePostHog`](#fn-fakePostHog), [`calls`](#fn-calls) and [`named`](#fn-named); the `Private screens` tests add [`who`](#fn-who), [`rest`](#fn-rest), [`stops`](#fn-stops), [`starts`](#fn-starts), [`paused`](#fn-paused) and [`cleanAuto`](#fn-cleanAuto). `FAKE` is the fake library's code: it makes a `window.posthog` whose `init`, `identify`, `reset`, `capture`, `stopSessionRecording`, `startSessionRecording` and `get_property` add `[name, arguments]` to `window.__ph`. Its `init` keeps the settings and calls their `loaded`, as the real library does; `get_property('$user_state')` answers `window.__phState`. It then replays the calls the snippet's stub queued.
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login`, `restNonce`, `day` and `uniq` from the helpers. It keeps `TAB` (the tab's address) and `UUID` (the shape of an Analytics ID), and defines [`save`](#fn-save), [`setKey`](#fn-setKey), [`fakePostHog`](#fn-fakePostHog), [`calls`](#fn-calls) and [`named`](#fn-named); the `Private screens` tests add [`who`](#fn-who), [`rest`](#fn-rest), [`stops`](#fn-stops), [`starts`](#fn-starts), [`paused`](#fn-paused) and [`cleanAuto`](#fn-cleanAuto). `FAKE` is the fake library's code: it makes a `window.posthog` whose `init`, `identify`, `reset`, `capture`, `stopSessionRecording`, `startSessionRecording` and `get_property` add `[name, arguments]` to `window.__ph`. Its `init` keeps the settings and calls their `loaded`, as the real library does; `get_property('$user_state')` answers `window.__phState`. It then replays the calls the snippet's stub queued.
 
-- **Before the tests with a key**, [`setKey`](#fn-setKey) saves `phc_e2etest` on the tab.
-- **After them**, `setKey` saves it empty again, even when a test failed.
+- **Before the `Loading` tests with a key, and before the `Private screens` tests**, [`setKey`](#fn-setKey) saves `phc_e2etest` on the tab.
+- **After each of those groups**, `setKey` saves it empty again, even when a test failed.
+- **The `Private screens` tests run in order** (`mode: 'serial'`), because they share fixture accounts.
 
 ## The tests
 
@@ -51,13 +52,13 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 
 **Private screens, a partner on the Students tab.** `employer2` (agreed to the student information terms) opens `#students`: `stopSessionRecording` is called once, `CIAnalytics.paused()` is `true` and an autocapture event gives `null`; on `#overview` `startSessionRecording` is called and the markers are gone. Opening `?student=<id>#students` gives the same, and no `capture` call or cleaned address holds `student=`.
 
-**Private screens, a Reviewer with a booked Review Session.** On an Event of its own (deleted at the end), `reviewer` signs up and offers a time, `student3` books it, and `#reviews` shows a `.rev-booked` block marked private: paused, and not once the Overview is open.
+**Private screens, a Reviewer with a booked Review Session.** On an Event of its own (deleted at the end), `reviewer` signs up and offers a time, `student3` books it, and `#reviews` shows `.rev-booked` blocks that are all marked private: paused, with one `stopSessionRecording`, and not paused once the Overview is open. The Review Event's own page shows the same booked list, with its one Review Session, marked private and paused too.
 
 **Private screens, an Exhibitor on the Attending students list.** A confirmed Exhibitor (`employer2`) on a page with the Attending students feature, with `student` attending and sharing: the list is marked private and paused.
 
 ## Functions
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="save" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="save" hash="3406d9651d">
 <Summary>Fills the Analytics tab's two fields and presses Save analytics settings.</Summary>
 
 **When it runs.** In the tab's test, and from [`setKey`](#fn-setKey).
@@ -76,7 +77,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** Called by [`setKey`](#fn-setKey).
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="setKey" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="setKey" hash="9a20edd02f">
 <Summary>Sets the Project API key through the tab as `admin`, in a browser context of its own, so the test's own page keeps its sign-in.</Summary>
 
 **When it runs.** Before the tests with a key, with `phc_e2etest`, and after them, with `''`.
@@ -96,10 +97,10 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** Calls [`save`](#fn-save).
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="fakePostHog" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="fakePostHog" hash="028d1179ae">
 <Summary>Catches every request to a `posthog.com` address in the test's browser context: the assets address gets the fake library, anything else is counted and stopped.</Summary>
 
-**When it runs.** At the start of each `Loading` test, before the page opens.
+**When it runs.** At the start of each `Loading` test, before the page opens; from [`who`](#fn-who), before the sign-in; and for the second page of the Students tab test.
 
 **What goes in / what comes out.** `page`. It hands back `seen`, `{ assets, other }`: how many requests went to the assets address and how many anywhere else, counted as they happen.
 
@@ -116,10 +117,10 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** The tests read `seen`.
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="calls" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="calls" hash="1c9ef84730">
 <Summary>Waits for the fake library's `init`, then hands back every call it recorded.</Summary>
 
-**When it runs.** In the `Loading` tests, after the page opens.
+**When it runs.** In the `Loading` tests with a key and the `Private screens` tests, after the page opens.
 
 **What goes in / what comes out.** `page`. It hands back `window.__ph`, a list of `[name, arguments]`.
 
@@ -133,7 +134,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** [`named`](#fn-named) filters its answer.
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="named" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="named" hash="62e6801c49">
 <Summary>The recorded calls with one name.</Summary>
 
 **When it runs.** In the `Loading` tests.
@@ -149,7 +150,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** Reads the answer of [`calls`](#fn-calls).
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="stops" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="stops" hash="d29d99b330">
 <Summary>How many times the fake library was told to stop recording.</Summary>
 
 **When it runs.** In the `Private screens` tests.
@@ -163,7 +164,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **If you changed this.** Each private screen test expects exactly one.
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="starts" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="starts" hash="1ae2781d1a">
 <Summary>How many times the fake library was told to start recording again.</Summary>
 
 **When it runs.** In the first `Private screens` test.
@@ -177,7 +178,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **If you changed this.** The test expects one after leaving the Students tab.
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="paused" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="paused" hash="d65a4d8fba">
 <Summary>Whether `CIAnalytics.paused()` is true in the page.</Summary>
 
 **When it runs.** In the `Private screens` tests.
@@ -191,7 +192,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **If you changed this.** The tests poll it, because the pause follows the page by a moment.
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="cleanAuto" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="cleanAuto" hash="f6729c8658">
 <Summary>What the cleaner does with an autocapture event now.</Summary>
 
 **When it runs.** In the `Private screens` tests.
@@ -205,7 +206,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **If you changed this.** A private screen must give `null`, and the Overview an event.
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="who" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="who" hash="badf647550">
 <Summary>Signs a fixture person in, in a browser context of their own, with the fake library already routed.</Summary>
 
 **When it runs.** In every `Private screens` test.
@@ -213,13 +214,20 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **What goes in / what comes out.** The `browser`, `baseURL` and the fixture's name. It hands back `{ ctx, page, h }`: the context, the page and the REST headers with the nonce.
 
 <Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="who">
-  <Step lines="1">Makes the context and page, routes the fake library before the sign-in (which lands on a page that would load the real one), signs in, and reads the nonce.</Step>
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2-3">Makes a new browser context with no cookies, and a page in it.</Step>
+  <Step lines="4">Routes the fake library with [`fakePostHog`](#fn-fakePostHog) before the sign-in, which lands on a page that would load the real one.</Step>
+  <Step lines="5">Signs in.</Step>
+  <Step lines="6">Hands back the context, the page and the headers, with the nonce from `restNonce`.</Step>
+  <Step lines="7">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The routing must stay before the sign-in.
+
+**Related.** Calls [`fakePostHog`](#fn-fakePostHog). [`rest`](#fn-rest) takes what it hands back.
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="rest" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="rest" hash="3cbead0aa1">
 <Summary>A ci/v1 request as one of those people.</Summary>
 
 **When it runs.** In the `Private screens` tests.
@@ -227,7 +235,10 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **What goes in / what comes out.** The person from [`who`](#fn-who), the method, the path, optional data, and `wp` for a `/wp-json` route outside `ci/v1`. It hands back `{ status, body }`.
 
 <Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="rest">
-  <Step lines="1">Sends the request with the person's headers and reads the JSON.</Step>
+  <Step lines="1">The name and its five arguments.</Step>
+  <Step lines="2">Sends the request from the person's page, to `/wp-json` + the path when `wp` is set and to `/wp-json/ci/v1/` + the path otherwise, with the person's headers.</Step>
+  <Step lines="3">Hands back the status and the JSON body, or `null` when the body isn't JSON.</Step>
+  <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The tests set up their people and clean up through it.

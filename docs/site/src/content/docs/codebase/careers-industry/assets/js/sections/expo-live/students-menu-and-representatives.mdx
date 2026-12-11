@@ -87,7 +87,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
 **Related.** Uses [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll). Called by [`attInner`](#fn-attInner).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/expo-live.js" name="attInner" hash="c76fd95d1e">
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="attInner" hash="47d6fbb0cd">
 <Summary>Draws the attending students for those allowed to see them: a card per student, or why they can't see them yet.</Summary>
 
 **When it runs.** When the feature is drawn ([`attBox`](#fn-attBox)) and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-at-box`.
@@ -108,7 +108,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
   <Step lines="20-21">The cards joined, and the end.</Step>
 </Walkthrough>
 
-**If you changed this.** Who sees students' names is decided by the server: drawing more here would show nothing more, because `/expo/attendees` refuses anyone else. The end-to-end tests `27-expo-site`, "faculty see attending students once they sign up", "a confirmed Exhibitor sees their table and the attending students who share…" and "an Exhibitor who has not agreed to the terms is told so…", follow it, and "signed out… no student names in the HTML" checks nothing is in the page.
+**If you changed this.** Who sees students' names is decided by the server: drawing more here would show nothing more, because `/expo/attendees` refuses anyone else. The end-to-end tests `27-expo-site`, "faculty see attending students once they sign up", "a confirmed Exhibitor sees their table and the attending students who share…" and "an Exhibitor who has not agreed to the terms is told so…", follow it, and "signed out… no student names in the HTML" checks nothing is in the page. "An Exhibitor on the Attending students list is paused" in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) checks that the cards sit inside `[data-ci-private]` and that PostHog pauses.
 
 **Related.** Uses [`loadAtt`](#fn-loadAtt), [`profileHref`](#fn-profileHref), [`SHARES`](#fn-SHARES) and shared helpers. Called by [`attBox`](#fn-attBox) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
 </Function>
