@@ -6160,6 +6160,110 @@ add_action(
 				},
 			]
 		);
+		// Spec 49 (knowledge pages). Test pages are titled "E2E KP …" and marked with the meta cic_e2e_kp; their Events and
+		// Expos come from plan-event and plan-expo, their Organizations from relp-seed. kp-reset POST: deletes the
+		// ci_knowledge posts so titled or marked (any status), then runs plan-reset (its Events and Expos, then task-reset and
+		// relp-reset: the Organizations, the module switch back on, the admin's Manage relationships taken away); { deleted }.
+		// kp-seed POST { pages: [ { title, kind, text, events, expos, orgs, at? } ] }: each written through cic_kp_add() as
+		// user 1 (the admin), then marked, and with at (Y-m-d) its post_modified set to noon that day, so the order by Updated
+		// can be tested; { ids }, or the first refusal. kp-get GET ?id=: the stored post as written, { status, type, title, text,
+		// author, meta: { key: [ values ] } of its cic_kp_* meta }, 404 when there is no such post.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/kp-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					$like  = $wpdb->esc_like( 'E2E KP ' ) . '%';
+					$pages = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'ci_knowledge' AND post_title LIKE %s", $like ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$pages = array_values(
+						array_unique(
+							array_merge(
+								$pages,
+								get_posts(
+									[
+										'post_type'   => 'ci_knowledge',
+										'post_status' => array_keys( get_post_stati() ),
+										'numberposts' => -1,
+										'fields'      => 'ids',
+										'meta_key'    => 'cic_e2e_kp', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+									]
+								)
+							)
+						)
+					);
+					foreach ( $pages as $id ) {
+						wp_delete_post( $id, true );
+					}
+					rest_do_request( new WP_REST_Request( 'POST', '/ci-e2e/v1/plan-reset' ) );
+					return new WP_REST_Response( [ 'deleted' => count( $pages ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/kp-seed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$ids = [];
+					foreach ( (array) $r['pages'] as $p ) {
+						$id = cic_kp_add( (array) $p, 1 );
+						if ( is_wp_error( $id ) ) {
+							return $id;
+						}
+						update_post_meta( $id, 'cic_e2e_kp', 1 );
+						if ( ! empty( $p['at'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $p['at'] ) ) {
+							$at = (string) $p['at'] . ' 12:00:00';
+							$GLOBALS['wpdb']->update(
+								$GLOBALS['wpdb']->posts,
+								[
+									'post_modified'     => $at,
+									'post_modified_gmt' => get_gmt_from_date( $at ),
+								],
+								[ 'ID' => $id ]
+							);
+							clean_post_cache( $id );
+						}
+						$ids[] = (int) $id;
+					}
+					return new WP_REST_Response( [ 'ids' => $ids ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/kp-get',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$p = get_post( (int) $r['id'] );
+					if ( ! $p ) {
+						return new WP_Error( 'e2e_no_page', 'No such post.', [ 'status' => 404 ] );
+					}
+					$meta = [];
+					foreach ( get_post_meta( $p->ID ) as $k => $v ) {
+						if ( 0 === strpos( $k, 'cic_kp_' ) ) {
+							$meta[ $k ] = array_map( 'maybe_unserialize', $v );
+						}
+					}
+					return new WP_REST_Response(
+						[
+							'status' => (string) $p->post_status,
+							'type'   => (string) $p->post_type,
+							'title'  => (string) $p->post_title,
+							'text'   => (string) $p->post_content,
+							'author' => (int) $p->post_author,
+							'meta'   => (object) $meta,
+						]
+					);
+				},
+			]
+		);
 		// Remove a partner from their organization, the way staff or a colleague does: ?login=<login>
 		register_rest_route(
 			'ci-e2e/v1',

@@ -1,12 +1,12 @@
 # careers-industry-core/inc/relationships/rest.php
 
-The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, the Staff task and Plan template routes, the CSV export, import preview and import, and the saved jobs report.
+The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, the Staff task and Plan template routes, the CSV export, import preview and import, the saved jobs report, and the knowledge pages.
 
 The Relationships page is a staff screen built in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This file holds the addresses it asks, called routes, and the functions that answer them.
 
 Page: `/codebase/careers-industry-core/inc/relationships/rest/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Documented: 52. With facts: 52.
+Documented: 56. With facts: 56.
 
 ## `cic_rel_rest_can`
 
@@ -39,6 +39,10 @@ Turns an answer, or an error, into the route's response, and tells every browser
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_delete`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_list`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
@@ -74,6 +78,9 @@ The error for a record that isn't there any more: 404, "That record isn’t ther
 
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write_step`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
   - `careers-industry-core/inc/relationships/people.php#cic_people_create`
   - `careers-industry-core/inc/relationships/people.php#cic_people_later`
   - `careers-industry-core/inc/relationships/people.php#cic_people_link`
@@ -116,6 +123,8 @@ Says whether an ID is a record of the given post type that the page shows: not i
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
   - `careers-industry-core/inc/relationships/people.php#cic_people_held_rows`
   - `careers-industry-core/inc/relationships/people.php#cic_people_link`
   - `careers-industry-core/inc/relationships/people.php#cic_people_org_tp`
@@ -193,7 +202,7 @@ Builds the page's two lists, every Organization and every Contact, each with the
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks and saved jobs.
+Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks, saved jobs and knowledge pages.
 
 - Calls:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
@@ -208,6 +217,7 @@ Builds an Organization's panel: its details, Members, Contacts, touchpoints, not
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_list`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_list`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_for`
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
@@ -357,6 +367,8 @@ The values a request sent, for the named fields only.
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
@@ -975,6 +987,91 @@ Answers `POST /ci/v1/rel/saved/prospect`: makes an employer from the job feed a 
   - response `400 cic_invalid with fields.name`: "That employer is already an Organization." or "That employer isn’t in the job feed any more."
   - log `org_created`: and org_relationship, from the writers
 
+## `cic_rel_rest_kp_list`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_list`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_list` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `GET /ci/v1/rel/knowledge`: every knowledge page, for the Knowledge tab.
+
+- Runs when:
+  - rest `GET /ci/v1/rel/knowledge`
+- Calls:
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_list`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `200 { pages }`: every page's row, newest Updated first
+
+## `cic_rel_rest_kp_add`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/knowledge`: adds a knowledge page as the signed-in staff member.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/knowledge`
+- Calls:
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_body`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `title, kind, text, events, expos, orgs`
+- Writes:
+  - post `ci_knowledge`: a new private page, through cic_kp_add
+- Sends:
+  - response `201 { page }`
+  - response `400 cic_invalid with fields`: "Not saved. Check the fields marked below." and one message a field
+  - response `404 cic_rel_missing`: a new link to a record that is gone
+
+## `cic_rel_rest_kp_update`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/knowledge/{id}`: changes the fields of a knowledge page that the request sends.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/knowledge/(?P<id>\d+)`
+- Calls:
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_body`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `id, and whichever of title, kind, text, events, expos, orgs were sent`
+- Writes:
+  - post `ci_knowledge`: only the fields sent, through cic_kp_update
+- Sends:
+  - response `200 { page }`
+  - response `400 cic_invalid with fields`
+  - response `404 cic_rel_missing`: no such page, or a new link to a record that is gone
+
+## `cic_rel_rest_kp_delete`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_delete`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_delete` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `DELETE /ci/v1/rel/knowledge/{id}`: deletes a knowledge page for good, logged.
+
+- Runs when:
+  - rest `DELETE /ci/v1/rel/knowledge/(?P<id>\d+)`
+- Calls:
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - post `ci_knowledge`: deleted for good, through cic_kp_delete
+- Sends:
+  - response `200 { deleted }`
+  - response `404 cic_rel_missing`
+  - response `500 cic_rel_not_deleted`: when the delete failed
+  - log `knowledge_deleted`: by cic_kp_delete, not the route
+
 ## `cic_rel_rest_import_preview`
 
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview`
@@ -1040,7 +1137,7 @@ Describes a route's fields for WordPress: each text a string, each ID a whole nu
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Registers the twenty-three `ci/v1/rel/` routes, each with the one permission check.
+Registers the twenty-five `ci/v1/rel/` routes, each with the one permission check.
 
 - Runs when:
   - hook `rest_api_init`

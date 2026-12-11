@@ -1,0 +1,1014 @@
+---
+title: relationships-knowledge.js
+description: The Knowledge tab of the Relationships page. It lists the School's knowledge pages with a search and a segment for each kind, shows one page in place of the list, and adds, changes and deletes pages, each with its text in light formatting and its links to Events, Expos and Organizations.
+source: careers-industry-core/assets/relationships-knowledge.js
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+A [Knowledge page](/domain-words/#knowledge-page) is a page of the School's know-how that staff write for each other: a How-to, a Policy or an Event wrap-up, linked to any number of [Events](/domain-words/#event), [Expos](/domain-words/#expo) and [Organizations](/domain-words/#organization). The site keeps them and their rules on the <Term k="server">server</Term> ([`knowledge.php`](/codebase/careers-industry-core/inc/relationships/knowledge/)). This <Term k="file">file</Term> is where staff read and write them in the <Term k="browser">browser</Term>: the Relationships page's last tab, "Knowledge".
+
+- **The list.** A search box ("Search knowledge pages by title, text, Event or Organization"), a segment for All and for each kind, each with how many pages the search matches, and "Add a page". Under them a count line ("12 knowledge pages.", or "3 pages match “atrium”.") and one row per page, the page updated last first: its title (a button that opens it), its kind, a line naming what it is linked to, and "Updated \{date\} by \{name\}". The list shows 25 rows, then "Show \{n\} more".
+- **One page.** It shows in place of the list, with "All knowledge pages" over it to go back: its title as a heading, its kind and updated line, Edit and Delete, its text, and "Linked to": "Event: \{title\}", "Expo: \{title\}" and "Organization: \{name\}", the name a button that opens the Organization's side panel. The address ends in `#kn-{id}` while it shows, so a link or a reload opens it again. Back on the list, the page's row is marked as the one last opened and takes the <Term k="focus">focus</Term>.
+- **The form.** "Add a page", or Edit, opens a form in the same place: Title, Kind, Text (with a line on the light formatting), and a picker for each of Events, Expos and Organizations, where a choice is added as a chip with Remove. The Expos picker lists a Cancelled Expo too, "(cancelled)" after its title. "Save page" saves it and shows the page with "Saved."; a refusal shows under its field. Leaving the form with something typed (Cancel, All knowledge pages, another tab, the Knowledge tab itself or a link) asks "Leave without saving? What you typed will be lost." first.
+
+The text has a light formatting ([`relKpFormat`](#fn-relKpFormat)): a blank line starts a paragraph, a line starting `## ` is a heading, a line starting `- ` is a list item, and a web address is a link. Nothing else in the text is markup: every title, name and line of text goes through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc) before it is put in the page, so `<img src=x onerror=…>` or `&amp;` in a title shows as those characters.
+
+Links from other screens open the tab ready to work: an Event's edit screen and an Expo's screen link to a page (`&tab=knowledge#kn-12`) and to Add a page with that record chosen (`&tab=knowledge&kp_event=34`, `&kp_expo=5`), and an Organization's Knowledge pages fold does the same with `&kp_org=`. These names are the tab's own: My tasks keeps `&event` and `&expo` in the address for its filter, and the tab leaves them there. It is staff-only: only someone with Manage relationships has the page, and every <Term k="route">route</Term> it uses checks that too.
+
+## Where it fits
+
+- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the tab and its empty panel, `#cic-rel-knowledge`, and loads this file last of the page's scripts, as `cic-relationships-knowledge`, after [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/). Its settings, `cicRel.kp`, come from [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config): the kinds, and the Events and Expos the pickers list ([`cic_kp_events`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_events), [`cic_kp_expos`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_expos)).
+- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) owns the tabs. Its [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) asks this file's [`leave`](#fn-leave) before another tab opens, or before this one is drawn afresh when it is chosen again, shows the panel and calls [`show`](#fn-show). Its first load of the index, `cicRel.ready`, gives this file the Organizations, and its click handler opens a record's panel for any button with `data-open`, which is how an Organization's name under Linked to works.
+- The pages come from `GET ci/v1/rel/knowledge` ([`cic_rel_rest_kp_list`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_list)); a new page goes to `POST ci/v1/rel/knowledge` ([`cic_rel_rest_kp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add)), a change to `POST ci/v1/rel/knowledge/{id}` ([`cic_rel_rest_kp_update`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update)) and a delete to `DELETE ci/v1/rel/knowledge/{id}` ([`cic_rel_rest_kp_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_delete)).
+- [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/) draws an Organization's Knowledge pages fold ([`knowledge`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge)), whose links come here; when the panel closes, its [`close`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close) asks this file's [`hash`](#fn-hash) for the `#kn-{id}` to put back in the address; its [`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors) and [`relClearErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors) put the form's refusals under its fields.
+- Its styles are the `cic-rel-kp__` rules in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
+- `dev/checks.php` runs its helpers at the top, checks the file with `node --check`, checks its words, and looks for any value joined into its markup without [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc). Spec 49 opens the tab, reads, adds, changes and deletes pages, follows the links from the fold, and looks at it 320 pixels wide.
+
+## Before reading this
+
+Read [`relationships-plans.js`](/codebase/careers-industry-core/assets/relationships-plans-js/) first: this file is built the same way, with a list and a form in one tab, its markup made as one <Term k="string">string</Term> of <Term k="html">HTML</Term>, what staff did kept in one state object, `S`, and a question before typed changes are lost. [Changing the page: the DOM and events](/learn/02-javascript/03-the-page-and-events/) covers <Term k="event-listener">event listeners</Term>.
+
+## What runs when the file loads
+
+The five helpers at the top, [`relKpFormat`](#fn-relKpFormat) to [`relKpMatch`](#fn-relKpMatch), are declared outside everything else, so `dev/checks.php` can copy them out and run them.
+
+The rest is wrapped in `(function () { … })();`, a function that runs straight away, so its names stay inside it:
+
+1. `R` is `window.cicRel`, the page's settings and shared functions. It looks for `#cic-rel-knowledge`, the tab's panel, and stops if it isn't there.
+2. `KP` is `cicRel.kp`, the settings from `page.php`, and `KINDS` its kinds (`howto`, `policy`, `wrapup`, with their names). It keeps the page size `PAGE` (25); the words `SEARCH`, `HINT` (the line under Text), `LEAVE` (the question), `BAD` ("Not saved. Check the fields marked below."), `FAIL` ("Something went wrong. Reload the page and try again."), `NOLOAD` ("Couldn’t load knowledge pages. Reload the page to try again.") and `GONE` ("That page isn’t there any more."); and `LISTS`, the three lists of links with their names and what a deleted one is called.
+3. `START` is the address the page was loaded with, when it named this tab (`&tab=knowledge`), else `null`. Only that first visit reads `&kp_event`, `&kp_expo` and `&kp_org`, the tab's own names; My tasks' `&event` and `&expo`, which it keeps in the address for its filter, are never read here, and a later visit to this tab mustn't read them as an Add.
+4. `S`, the state: the pages (`null` until loaded), the segment, the search, how many rows show, the view (`list`, `page` or `form`), the page open or being edited (0 for a new one), the row last opened, the form's picks, the form as drawn (`base`, to tell typed changes), the names of linked records the pickers don't list, and the latest load's number. It declares the functions below and the table `actions`, what each `data-kp` button does: [`open`](#fn-open), [`back`](#fn-back), [`add`](#fn-add), [`edit`](#fn-edit), [`cancel`](#fn-cancel), `delete` ([`remove`](#fn-remove)), [`more`](#fn-more~2), [`pick`](#fn-pick) and [`unpick`](#fn-unpick).
+5. It adds four listeners:
+   - **A click in the tab.** A segment button (`data-kp-seg`) chooses it, goes back to 25 rows and draws the list ([`drawList`](#fn-drawList)); a button with `data-kp` runs its action with the button's `data-id`. A button that is off does nothing.
+   - **A submit in the tab**, from the form: [`save`](#fn-save), the page not reloaded.
+   - **Typing in the search box.** After 150 milliseconds with no more typing, the search is kept, the list goes back to 25 rows and is drawn again.
+   - **The address's `#` changing to `#kn-{id}`**, from a link on this page such as the Organization panel's fold opened from this tab: while the tab shows and the pages are loaded, it opens that page ([`openPage`](#fn-openPage)), asking [`leave`](#fn-leave) first; when staff keep the form, it puts the address back.
+6. It adds [`show`](#fn-show), [`leave`](#fn-leave) and [`hash`](#fn-hash) to `cicRel.kp`. When the panel is already showing, because the address said `&tab=knowledge` and `relationships.js` ran first, it calls `show` itself.
+
+## Functions
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpFormat" hash="bac62eacd4">
+<Summary>Turns a page's text into its HTML with the light formatting: paragraphs split on blank lines, `## ` headings, `- ` lists and web addresses as links, every piece of the text escaped.</Summary>
+
+**When it runs.** In [`openPage`](#fn-openPage), for the text of the page shown.
+
+**What goes in / what comes out.** `text`, the page's text as staff typed it. It hands back HTML. Nothing in the text becomes markup but the four rules: `<b>` shows as those characters.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="relKpFormat">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-12">[`inline`](#fn-relKpFormat-inline), which escapes one line and makes its web addresses links.</Step>
+  <Step lines="13">The text, nothing when missing, its Windows line ends made `\n`, split into blocks on blank lines (a line of only spaces counts as blank).</Step>
+  <Step lines="14-15">For each block: what it has made, and the lines of the paragraph and of the list it is collecting.</Step>
+  <Step lines="16-21">[`flush`](#fn-relKpFormat-flush), which writes them out.</Step>
+  <Step lines="22-23">For each line: an empty one is skipped.</Step>
+  <Step lines="24">A line starting `## ` writes out what was collected and makes the rest of the line an `h3`. The tab's page title is an `h2`, so the page's own headings come under it.</Step>
+  <Step lines="25">A line starting `- ` writes out a paragraph that came before it, then joins the list.</Step>
+  <Step lines="26-28">Any other line writes out a list that came before it, then joins the paragraph.</Step>
+  <Step lines="29-30">At the end of the block, what is left is written out, and the block's HTML handed back.</Step>
+  <Step lines="31-32">The blocks joined. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page's text would read differently; the line under Text tells staff these rules, so change both. `dev/checks.php` runs it on a heading, a list, a link with a trailing full stop or `)`, a `&` in an address, `<b>`, a `javascript:` address (text, not a link), `##no space`, lines joined with `<br>`, blank lines and no text. Spec 49 shows a page with a heading, a list and a link, and one with markup in its title.
+
+**Related.** Used by [`openPage`](#fn-openPage). Uses [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpFormat.inline" hash="cb560016f0">
+<Summary>Escapes one line of a page's text and makes each `http://` or `https://` address in it a link that opens in a new tab.</Summary>
+
+**When it runs.** In [`relKpFormat`](#fn-relKpFormat), for each heading, list item and paragraph line.
+
+**What goes in / what comes out.** `line`, the raw line. It hands back HTML.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="relKpFormat.inline">
+  <Step lines="1-2">The name. What it has made, where the last address ended, and the pattern: `http://` or `https://` and everything up to a space or `<`.</Step>
+  <Step lines="3-4">For each address found in the raw line, the address without a trailing `.`, `,`, `;`, `:`, `!`, `?` or `)`, so the end of a sentence isn't part of the link.</Step>
+  <Step lines="5">An address that is only `https://` is left as text.</Step>
+  <Step lines="6-7">The text before it, escaped, then the link: its address escaped in `href` and as its words, with `target="_blank"` and `rel="noopener noreferrer"`. It carries on after the address.</Step>
+  <Step lines="8-10">The rest of the line, escaped. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The address is found in the raw text and each piece escaped after, so a `&` in an address shows once and an address can't break out of the `href`. Only `http` and `https` are links: a `javascript:` address stays text. `dev/checks.php` runs these cases.
+
+**Related.** Used by [`relKpFormat`](#fn-relKpFormat) and its [`flush`](#fn-relKpFormat-flush).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpFormat.flush" hash="ba2a681931">
+<Summary>Writes out the paragraph and the list being collected in a block, then starts both again.</Summary>
+
+**When it runs.** In [`relKpFormat`](#fn-relKpFormat), before a heading, when a paragraph meets a list or a list a paragraph, and at the end of each block.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It adds to the block's HTML.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="relKpFormat.flush">
+  <Step lines="1-2">The name. A paragraph, its lines through [`inline`](#fn-relKpFormat-inline) joined with `<br>`, so a single line break shows.</Step>
+  <Step lines="3">A list, each item through `inline`.</Step>
+  <Step lines="4-6">Empties both. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `dev/checks.php` checks the `<br>` and the list.
+
+**Related.** Used by [`relKpFormat`](#fn-relKpFormat).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpLinkLine" hash="0377545996">
+<Summary>Writes what a page is linked to as one line of text: its Events, then Expos, then Organizations, a deleted one as "a deleted Event", "a deleted Expo" or "a deleted Organization".</Summary>
+
+**When it runs.** In [`row`](#fn-row), for the line under each row's title, and in [`relKpMatch`](#fn-relKpMatch), so the search finds a page by what it is linked to.
+
+**What goes in / what comes out.** `page`, a page from `GET rel/knowledge`, whose `events`, `expos` and `orgs` are `{ id, title }` or `{ id, name }`, with `gone` when the record is deleted. It hands back plain text, the names joined with ", ", or `''`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="relKpLinkLine">
+  <Step lines="1-2">The name. The page, and [`list`](#fn-relKpLinkLine-list), which reads one of its lists.</Step>
+  <Step lines="3-5">The Events' titles, the Expos' titles and the Organizations' names, a gone one named as deleted.</Step>
+  <Step lines="6-7">Without empty names, joined with ", ". The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The line is text: [`row`](#fn-row) escapes it. `dev/checks.php` runs it on a page with all three and a deleted Expo, and on none.
+
+**Related.** Used by [`row`](#fn-row) and [`relKpMatch`](#fn-relKpMatch).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpLinkLine.list" hash="c4559b4621">
+<Summary>Reads one of a page's lists of links, or an empty list when it isn't one.</Summary>
+
+**When it runs.** In [`relKpLinkLine`](#fn-relKpLinkLine), for each of the three lists.
+
+**What goes in / what comes out.** `k`, `events`, `expos` or `orgs`. It hands back the list.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="relKpLinkLine.list">
+  <Step lines="1">The list when it is one, else `[]`.</Step>
+</Walkthrough>
+
+**If you changed this.** A page missing a list would stop the line.
+
+**Related.** Used by [`relKpLinkLine`](#fn-relKpLinkLine).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpUpdated" hash="4337f2cb16">
+<Summary>Writes a page's updated line: "Updated May 2, 2026 by Dana Lee".</Summary>
+
+**When it runs.** In [`row`](#fn-row) and [`openPage`](#fn-openPage).
+
+**What goes in / what comes out.** `page`, a page; its `at` (the date it was last saved) and `by` (who saved it, or "a former staff member") are read. It hands back the text.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="relKpUpdated">
+  <Step lines="1-2">The name. The page.</Step>
+  <Step lines="3-4">"Updated", the date in the page's style ([`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate)), "by" and the name. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `dev/checks.php` runs it.
+
+**Related.** Uses [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate). Used by [`row`](#fn-row) and [`openPage`](#fn-openPage).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpCount" hash="6a9e8e06d9">
+<Summary>Writes the list's count line: "1 knowledge page." or "12 knowledge pages."; with a search, "1 page matches “atrium”." or "3 pages match “atrium”.".</Summary>
+
+**When it runs.** In [`drawList`](#fn-drawList).
+
+**What goes in / what comes out.** `n`, how many pages the segment shows, and `q`, the search. It hands back the line.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="relKpCount">
+  <Step lines="1-2">The name. The search, trimmed.</Step>
+  <Step lines="3">No search: "\{n\} knowledge pages.", "page" for one.</Step>
+  <Step lines="4-5">A search: "\{n\} pages match “\{q\}”.", "page matches" for one. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The count line is the tab's live region, so a screen reader says this line after each search. `dev/checks.php` runs the four forms.
+
+**Related.** Used by [`drawList`](#fn-drawList).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="relKpMatch" hash="327e63d5f4">
+<Summary>Says whether a page matches the search: every word is somewhere in its title, its text or what it is linked to, capitals aside.</Summary>
+
+**When it runs.** In [`found`](#fn-found), for each page.
+
+**What goes in / what comes out.** `page`, a page, and `words`, the search's words. It hands back true or false; no words match every page.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="relKpMatch">
+  <Step lines="1-2">The name. The title, the text and the link line ([`relKpLinkLine`](#fn-relKpLinkLine)), joined and lowercased.</Step>
+  <Step lines="3-4">True when each word is in it. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The search box says it finds pages by title, text, Event or Organization. `dev/checks.php` runs it on a title, a word of the text, an Organization's name, two words and a miss; spec 49 searches.
+
+**Related.** Uses [`relKpLinkLine`](#fn-relKpLinkLine). Used by [`found`](#fn-found).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="$" hash="27b60e29fd">
+<Summary>Finds the first element matching a selector, in the tab or in the element given.</Summary>
+
+**When it runs.** All through the file.
+
+**What goes in / what comes out.** `s`, a <Term k="selector">selector</Term>, and `r`, where to look (the tab when left out). It hands back the element, or `null`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="$">
+  <Step lines="1">`querySelector` on `r`, or on the tab.</Step>
+</Walkthrough>
+
+**If you changed this.** Every lookup in the file goes through it.
+
+**Related.** [`$$`](#fn-$$) finds all of them.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="$$" hash="ec40f09ca5">
+<Summary>Finds every element matching a selector, as a list.</Summary>
+
+**When it runs.** In [`bars`](#fn-bars), [`save`](#fn-save) and after "Show … more".
+
+**What goes in / what comes out.** `s`, a selector, and `r`, where to look (the tab when left out). It hands back a plain list.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="$$">
+  <Step lines="1">`querySelectorAll`, turned into a list.</Step>
+</Walkthrough>
+
+**If you changed this.** The walks over buttons would follow.
+
+**Related.** [`$`](#fn-$) finds one.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="words" hash="12f9f5ab21">
+<Summary>The search's words, lowercased, without empty ones.</Summary>
+
+**When it runs.** In [`found`](#fn-found).
+
+**What goes in / what comes out.** Nothing goes in; it reads `S.q`. It hands back a list of words.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="words">
+  <Step lines="1">Lowercased, trimmed and split on spaces.</Step>
+</Walkthrough>
+
+**If you changed this.** [`relKpMatch`](#fn-relKpMatch) would get other words.
+
+**Related.** Used by [`found`](#fn-found).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="pageOf" hash="5673b11a47">
+<Summary>Finds a loaded page by its ID.</Summary>
+
+**When it runs.** In [`openPage`](#fn-openPage), [`remove`](#fn-remove), [`edit`](#fn-edit) and [`cancel`](#fn-cancel).
+
+**What goes in / what comes out.** `id`, a page's ID. It hands back the page, or `null`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="pageOf">
+  <Step lines="1">The first page in `S.pages` with that ID.</Step>
+</Walkthrough>
+
+**If you changed this.** A page not found shows "That page isn’t there any more.".
+
+**Related.** Used by [`openPage`](#fn-openPage), [`remove`](#fn-remove), [`edit`](#fn-edit) and [`cancel`](#fn-cancel).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="address" hash="208c72d1fc">
+<Summary>Keeps the address in step with what shows: `#kn-{id}` while a page is open, nothing after `#` otherwise; with `drop`, it also takes out the `&kp_event`, `&kp_expo` and `&kp_org` the page was loaded with, leaving My tasks' `&event` and `&expo`.</Summary>
+
+**When it runs.** In [`openPage`](#fn-openPage) and [`showList`](#fn-showList), and in [`route`](#fn-route) when it has read an Add's choices.
+
+**What goes in / what comes out.** `id`, the page shown (0 for none), and `drop`, true to take out the three. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="address">
+  <Step lines="1-3">The name. The address as a `URL`.</Step>
+  <Step lines="4">With `drop`, takes out `kp_event`, `kp_expo` and `kp_org`, so a reload doesn't open Add a page again; My tasks' `event` and `expo` stay.</Step>
+  <Step lines="5">The hash: `#kn-` and the ID, or none.</Step>
+  <Step lines="6">Puts it in place of the current address with `history.replaceState`, so it adds no step to Back and fires no `hashchange`.</Step>
+  <Step lines="7-8">An old browser keeps the address as it was. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A reload or a shared link opens the same page because of this. Spec 49 reloads on a page and checks the address after an Add from `&kp_org=`.
+
+**Related.** Used by [`openPage`](#fn-openPage), [`showList`](#fn-showList) and [`route`](#fn-route).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="say" hash="e6b5d340cc">
+<Summary>Writes the status line over a page or the form: "Saving…", "Saved.", "Deleting…" or why it didn't work.</Summary>
+
+**When it runs.** In [`save`](#fn-save), [`remove`](#fn-remove), [`openForm`](#fn-openForm) and the [`open`](#fn-open) action.
+
+**What goes in / what comes out.** `msg`, the words, or nothing to empty it. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="say">
+  <Step lines="1">The text of `#cic-rel-kp-status`.</Step>
+</Walkthrough>
+
+**If you changed this.** The status line is drawn once by [`frame`](#fn-frame) and has `role="status"`, so a screen reader says each new line, and "Saved." is said even though the form it was on is gone.
+
+**Related.** Used by [`save`](#fn-save), [`remove`](#fn-remove) and [`openForm`](#fn-openForm).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="segs" hash="0fe05d7975">
+<Summary>Builds the segment buttons: All, then each kind, each with an empty place for its count.</Summary>
+
+**When it runs.** In [`frame`](#fn-frame).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the buttons' HTML.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="segs">
+  <Step lines="1-2">The name. All, then each key and name of `KINDS`.</Step>
+  <Step lines="3">A WordPress button with its key as `data-kp-seg`, `aria-pressed="false"`, its name and a `cic-rel__n` for its count.</Step>
+  <Step lines="4-5">Joined. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** [`bars`](#fn-bars) finds the buttons by `data-kp-seg` and the count by `cic-rel__n`.
+
+**Related.** Used by [`frame`](#fn-frame). Set by [`bars`](#fn-bars).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="frame" hash="ae6cc72859">
+<Summary>Draws the tab's frame: the list's view (search, segments and Add a page, the count line and the list) and the view of one page or the form (All knowledge pages, the status line and the place for the page or form).</Summary>
+
+**When it runs.** In [`show`](#fn-show), each time the tab opens.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It fills `#cic-rel-knowledge`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="frame">
+  <Step lines="1-2">The name. The list's view, `#cic-rel-kp-home`.</Step>
+  <Step lines="3-4">The search box, its label in screen-reader text and as its placeholder.</Step>
+  <Step lines="5">The bar, and in it the segments ([`segs`](#fn-segs)), a `role="group"` named "Kinds".</Step>
+  <Step lines="6">"Add a page", `#cic-rel-kp-add`.</Step>
+  <Step lines="7">The count line, `#cic-rel-kp-count`, `role="status"`: the list's live region, so a screen reader says each new count and the failures without reading the list.</Step>
+  <Step lines="8">The list's place, `#cic-rel-kp-list`.</Step>
+  <Step lines="9-10">The other view, `#cic-rel-kp-view`, hidden, starting with "All knowledge pages".</Step>
+  <Step lines="11">The status line, `#cic-rel-kp-status`, `role="status"`. It is drawn here, once, so it stays through every redraw of the page and the form under it.</Step>
+  <Step lines="12-13">The place for the page or the form, `#cic-rel-kp-main`. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 finds the search, the segments, the count line, the list and the status line by these IDs and names.
+
+**Related.** Uses [`segs`](#fn-segs). Called by [`show`](#fn-show).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="found" hash="9838173442">
+<Summary>The loaded pages the search matches, in the route's order (updated last first).</Summary>
+
+**When it runs.** In [`bars`](#fn-bars), [`drawList`](#fn-drawList) and [`showList`](#fn-showList).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of pages.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="found">
+  <Step lines="1-2">The name. The search's words ([`words`](#fn-words)).</Step>
+  <Step lines="3-4">The pages [`relKpMatch`](#fn-relKpMatch) keeps. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The segments count these, so their counts follow the search.
+
+**Related.** Uses [`words`](#fn-words) and [`relKpMatch`](#fn-relKpMatch).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="row" hash="e2f11ec2cb">
+<Summary>Builds one page's row: its title (a button that opens it), its kind, its link line and, on the right, its updated line; the row last opened is marked.</Summary>
+
+**When it runs.** In [`drawList`](#fn-drawList), for each page shown.
+
+**What goes in / what comes out.** `p`, a page. It hands back a list item.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="row">
+  <Step lines="1-2">The name. Whether it is the page last opened (`S.last`), and its link line ([`relKpLinkLine`](#fn-relKpLinkLine)).</Step>
+  <Step lines="3">The page's own row, with `is-current` when it was last opened, which the CSS marks with a blue bar.</Step>
+  <Step lines="4">The title, a button with `data-kp="open"` and the page's ID, and `aria-current="true"` when it was last opened, so a screen reader says so.</Step>
+  <Step lines="5">The kind, as a chip.</Step>
+  <Step lines="6">The link line, when there is one.</Step>
+  <Step lines="7-8">The updated line ([`relKpUpdated`](#fn-relKpUpdated)). The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 checks the row's title, kind, link line and updated line, and the mark after going back from a page.
+
+**Related.** Uses [`relKpLinkLine`](#fn-relKpLinkLine) and [`relKpUpdated`](#fn-relKpUpdated). Used by [`drawList`](#fn-drawList).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="more" hash="880e05ea01">
+<Summary>Builds "Show \{n\} more" under a list with rows left to show, at most 25.</Summary>
+
+**When it runs.** In [`drawList`](#fn-drawList).
+
+**What goes in / what comes out.** `rest`, how many rows don't show. It hands back the button's HTML, or `''`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="more">
+  <Step lines="1-3">The name. With rows left, a button with `data-kp="more"`; otherwise nothing. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `dev/checks.php` checks the words and the page size.
+
+**Related.** Used by [`drawList`](#fn-drawList). Its button runs [`more`](#fn-more~2).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="bars" hash="c26e5ce604">
+<Summary>Sets the segments: which one is pressed, and each one's count over the pages the search matches.</Summary>
+
+**When it runs.** In [`drawList`](#fn-drawList) and [`show`](#fn-show).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="bars">
+  <Step lines="1-2">The name. The pages the search matches ([`found`](#fn-found)).</Step>
+  <Step lines="3-4">For each segment button, its key and whether it is the one chosen.</Step>
+  <Step lines="5-6">`aria-pressed` and the blue of a primary button on the chosen one only.</Step>
+  <Step lines="7">Its count: all of them for All, else those of its kind; nothing until the pages are loaded.</Step>
+  <Step lines="8-9">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 checks the counts and that they follow the search.
+
+**Related.** Uses [`found`](#fn-found). Used by [`drawList`](#fn-drawList) and [`show`](#fn-show).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="drawList" hash="533c914c4a">
+<Summary>Draws the count line and the list: the chosen segment's pages that the search matches, the first 25 (or more), with "Show \{n\} more".</Summary>
+
+**When it runs.** After a load, a search, a segment chosen, "Show … more", and whenever the list shows again ([`showList`](#fn-showList)).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="drawList">
+  <Step lines="1-3">The name. The segments ([`bars`](#fn-bars)); nothing more until the pages are loaded.</Step>
+  <Step lines="4">The segment's pages the search matches, and how many don't show.</Step>
+  <Step lines="5">No pages at all: "No knowledge pages yet."</Step>
+  <Step lines="6">None matching: "No knowledge pages match."</Step>
+  <Step lines="7">Otherwise the rows ([`row`](#fn-row)) and "Show … more" ([`more`](#fn-more)).</Step>
+  <Step lines="8-10">The count line ([`relKpCount`](#fn-relKpCount)) and the list. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 checks the rows, the counts and the empty texts.
+
+**Related.** Uses [`bars`](#fn-bars), [`found`](#fn-found), [`row`](#fn-row), [`more`](#fn-more) and [`relKpCount`](#fn-relKpCount).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="view" hash="1bd8ca1235">
+<Summary>Shows the list's view, or the view of a page or the form, and hides the other.</Summary>
+
+**When it runs.** In [`openPage`](#fn-openPage), [`showList`](#fn-showList), [`openForm`](#fn-openForm) and [`show`](#fn-show).
+
+**What goes in / what comes out.** `v`, `list`, `page` or `form`. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="view">
+  <Step lines="1-2">The name. Keeps the view in `S.view`.</Step>
+  <Step lines="3-5">Hides the one not wanted. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** [`typed`](#fn-typed) asks `S.view` whether the form shows.
+
+**Related.** Used by [`openPage`](#fn-openPage), [`showList`](#fn-showList), [`openForm`](#fn-openForm) and [`show`](#fn-show).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="links" hash="6aec95c41b">
+<Summary>Builds a page's Linked to list: "Event: \{title\}", "Expo: \{title\}" and "Organization: \{name\}", the name a button that opens its panel; or "Not linked to an Event, Expo or Organization."</Summary>
+
+**When it runs.** In [`openPage`](#fn-openPage).
+
+**What goes in / what comes out.** `p`, the page. It hands back HTML.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="links">
+  <Step lines="1-2">The name. The items.</Step>
+  <Step lines="3-4">Each Event and Expo as text, a deleted one as "a deleted Event" or "a deleted Expo".</Step>
+  <Step lines="5-6">Each Organization: whether it is in the page's index (`cicRel.data`), and so has a panel.</Step>
+  <Step lines="7-9">One in the index is a link-style button with `data-open="org"`, which [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) opens; any other is text, a deleted one "a deleted Organization".</Step>
+  <Step lines="10-11">The list, or the line saying there are none. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Events and Expos have no panel on this page, so they are text. Spec 49 checks the list and the line.
+
+**Related.** Used by [`openPage`](#fn-openPage).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="openPage" hash="9880c84c3d">
+<Summary>Shows one page in place of the list: its heading (which takes the focus), kind and updated line, Edit and Delete, its text and Linked to, with `#kn-{id}` in the address.</Summary>
+
+**When it runs.** When staff open a row, after a save, after Cancel on Edit, from the address on a visit ([`route`](#fn-route)), and when the address changes to `#kn-{id}`.
+
+**What goes in / what comes out.** `id`, the page's ID, and `focus`, false to leave the focus where it is. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="openPage">
+  <Step lines="1-3">The name. The page ([`pageOf`](#fn-pageOf)). When it isn't loaded (deleted, or a wrong link) the list shows, its count line saying "That page isn’t there any more.".</Step>
+  <Step lines="4-7">Keeps it as the open page and the one last opened, forgets any form, and shows this view ([`view`](#fn-view)).</Step>
+  <Step lines="8-9">The page, an `article` named by its heading: the title as an `h2` with `tabindex="-1"`, so it can take the focus.</Step>
+  <Step lines="10">The kind as a chip and the updated line ([`relKpUpdated`](#fn-relKpUpdated)).</Step>
+  <Step lines="11-12">Edit and Delete.</Step>
+  <Step lines="13">The text, through [`relKpFormat`](#fn-relKpFormat), when there is any.</Step>
+  <Step lines="14">"Linked to" and the list ([`links`](#fn-links)).</Step>
+  <Step lines="15-17">`#kn-` and the ID in the address ([`address`](#fn-address)); the focus to the heading, so a screen reader starts there. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 opens a page from its row and from the address, reloads it, checks the focus, and opens a deleted one.
+
+**Related.** Uses [`pageOf`](#fn-pageOf), [`showList`](#fn-showList), [`view`](#fn-view), [`relKpUpdated`](#fn-relKpUpdated), [`relKpFormat`](#fn-relKpFormat), [`links`](#fn-links) and [`address`](#fn-address).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="showList" hash="80d17f8372">
+<Summary>Shows the list again; with an ID, the focus goes to that page's row, which is drawn even when it was past "Show … more". Says whether a row took the focus.</Summary>
+
+**When it runs.** On "All knowledge pages", after Cancel on a new page, after a delete, when a page isn't found, and on a visit with nothing to open ([`route`](#fn-route)).
+
+**What goes in / what comes out.** `id`, the page whose row takes the focus, or 0. It hands back `true` when a row took the focus, `false` with no ID or when that page is no longer in the list.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="showList">
+  <Step lines="1-4">The name. No page open, no form; the list's view ([`view`](#fn-view)).</Step>
+  <Step lines="5">Nothing after `#` in the address ([`address`](#fn-address)).</Step>
+  <Step lines="6-8">With an ID, finds the row's place in the segment's pages.</Step>
+  <Step lines="9-10">Past the rows shown, shows enough pages of 25 to reach it.</Step>
+  <Step lines="11">Draws the list ([`drawList`](#fn-drawList)).</Step>
+  <Step lines="12-13">The focus to the row's title, when there is one.</Step>
+  <Step lines="14-15">Says whether there was. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 goes back from a page and checks the focus is on its row, marked current. [`back`](#fn-back) relies on the answer to put the focus on "Add a page" when the row has gone.
+
+**Related.** Uses [`view`](#fn-view), [`address`](#fn-address), [`found`](#fn-found) and [`drawList`](#fn-drawList).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="choices" hash="d0f0240b78">
+<Summary>The choices of one picker, as `[ id, label ]`: the Organizations of the page's index by name, or the Events and Expos from `cicRel.kp` as "\{title\}, \{date\}".</Summary>
+
+**When it runs.** In [`picker`](#fn-picker), [`nameOf`](#fn-nameOf) and [`route`](#fn-route).
+
+**What goes in / what comes out.** `list`, `events`, `expos` or `orgs`. It hands back the choices.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="choices">
+  <Step lines="1-2">The name. For Organizations:</Step>
+  <Step lines="3-5">each one in `cicRel.data`, "(No name)" for a blank name, sorted by name.</Step>
+  <Step lines="6-7">For Events and Expos, `cicRel.kp.events` or `cicRel.kp.expos`, each labeled with its title and its date ([`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate)). The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Events and Expos lists come from [`cic_kp_events`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_events) and [`cic_kp_expos`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_expos), which list every Expo (a Cancelled one marked) and every Event that isn't in the Trash or an auto-draft, past ones included, up to 500 Events. Spec 49 adds an Organization from its picker.
+
+**Related.** Uses [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate). Used by [`picker`](#fn-picker), [`nameOf`](#fn-nameOf) and [`route`](#fn-route).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="nameOf" hash="e899ae2f98">
+<Summary>A chosen record's name for its chip: its picker's label, else the name the page had for it, else "a deleted Event", "a deleted Expo" or "a deleted Organization".</Summary>
+
+**When it runs.** In [`picker`](#fn-picker), for each chip.
+
+**What goes in / what comes out.** `list` and `id`. It hands back the name, as text.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="nameOf">
+  <Step lines="1-3">The name. The picker's label ([`choices`](#fn-choices)), when it lists it.</Step>
+  <Step lines="4-6">Else the name kept from the page when the form opened (`S.names`): a past Event, say, which the picker doesn't list, keeps its title. Else the list's word for a deleted one. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A page linked to a record the picker doesn't list keeps that link when saved, with its name on the chip.
+
+**Related.** Uses [`choices`](#fn-choices). Used by [`picker`](#fn-picker).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="opt" hash="824fee96e4">
+<Summary>Builds one option of a select, chosen or not.</Summary>
+
+**When it runs.** In [`picker`](#fn-picker) and [`openForm`](#fn-openForm).
+
+**What goes in / what comes out.** `v`, its value, `label` and `on`. It hands back the option's HTML, both values escaped.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="opt">
+  <Step lines="1">The option, `selected` when `on`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every select in the form would follow.
+
+**Related.** Used by [`picker`](#fn-picker) and [`openForm`](#fn-openForm).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="picker" hash="528c57946d">
+<Summary>Builds one picker of the form: a select of what isn't chosen yet ("Choose…" first) with Add, then each choice as a chip with Remove.</Summary>
+
+**When it runs.** In [`openForm`](#fn-openForm) and [`redrawPicker`](#fn-redrawPicker).
+
+**What goes in / what comes out.** `l`, a row of `LISTS`: the list's key, its label and the word for a deleted one. It hands back a field box.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="picker">
+  <Step lines="1-2">The name. The key, the select's ID (`cic-rel-kp-f-events` and so on), and the IDs chosen.</Step>
+  <Step lines="3">The options: the choices ([`choices`](#fn-choices)) not chosen yet ([`opt`](#fn-opt)).</Step>
+  <Step lines="4-7">The chips: each choice's name ([`nameOf`](#fn-nameOf)) and a Remove button with `data-kp="unpick"`, named "Remove \{name\}" for a screen reader.</Step>
+  <Step lines="8">The field box, named by the list's key (`data-name`) so a refusal under `events`, `expos` or `orgs` lands in it, and its label.</Step>
+  <Step lines="9-10">The select and Add (`data-kp="pick"`).</Step>
+  <Step lines="11-12">The chips, when there are any. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 picks an Organization, and checks the chips of a page opened from a link.
+
+**Related.** Uses [`choices`](#fn-choices), [`opt`](#fn-opt) and [`nameOf`](#fn-nameOf). Used by [`openForm`](#fn-openForm) and [`redrawPicker`](#fn-redrawPicker).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="values" hash="d4db8a3d26">
+<Summary>What the form holds: title, kind, text and the three lists of choices.</Summary>
+
+**When it runs.** In [`openForm`](#fn-openForm) (as drawn), [`typed`](#fn-typed) and [`save`](#fn-save).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the values, or `null` with no form.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="values">
+  <Step lines="1-3">The name. The form; `null` when it isn't there.</Step>
+  <Step lines="4-5">Its fields and copies of the choices. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** What is saved and what counts as typed both come from here.
+
+**Related.** Used by [`openForm`](#fn-openForm), [`typed`](#fn-typed) and [`save`](#fn-save).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="typed" hash="ec0d9b804a">
+<Summary>Says whether the form shows with changes not saved.</Summary>
+
+**When it runs.** In [`leave`](#fn-leave).
+
+**What goes in / what comes out.** Nothing goes in. It hands back true or false.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="typed">
+  <Step lines="1-3">The name. True when the form shows and its values ([`values`](#fn-values)) differ from those it was drawn with. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A choice added and removed again counts as no change.
+
+**Related.** Uses [`values`](#fn-values). Used by [`leave`](#fn-leave).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="leave" hash="990258b80a">
+<Summary>Says whether it is fine to put the form away: nothing typed, or staff agree to "Leave without saving? What you typed will be lost."</Summary>
+
+**When it runs.** On Cancel and "All knowledge pages", when the address changes to another page, and from [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab), as `cicRel.kp.leave`, before another tab opens.
+
+**What goes in / what comes out.** Nothing goes in. It hands back true or false.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="leave">
+  <Step lines="1-3">The name. True with nothing typed ([`typed`](#fn-typed)); otherwise the browser's question. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 types in the form and answers the question for Cancel, a tab and All knowledge pages.
+
+**Related.** Uses [`typed`](#fn-typed). Called by [`back`](#fn-back), [`cancel`](#fn-cancel), the `hashchange` listener and [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="openForm" hash="cf30e18ac9">
+<Summary>Opens the form in place of the list or page: for the open page (Edit) or a new one, chosen records filled in from a link; the Title field takes the focus.</Summary>
+
+**When it runs.** On "Add a page" ([`add`](#fn-add)) and Edit ([`edit`](#fn-edit)), and from a link with `&kp_event`, `&kp_expo` or `&kp_org` ([`route`](#fn-route)).
+
+**What goes in / what comes out.** `p`, the page to change, or `null` for a new one, and `prefill`, `{ events, expos, orgs, kind }` from a link, or `null`. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="openForm">
+  <Step lines="1-2">The name. What to fill in: the page, or an empty page of the link's kind (How-to with none).</Step>
+  <Step lines="3-5">The page being edited (0 for a new one); no kept names; no choices.</Step>
+  <Step lines="6-9">For Edit, the page's links as choices, and each one's name kept (`S.names`) in case its picker doesn't list it; a deleted one keeps none.</Step>
+  <Step lines="10-12">For a new page from a link, the link's choices.</Step>
+  <Step lines="13-16">The form's view ([`view`](#fn-view)), an empty status line ([`say`](#fn-say)), the kinds as options ([`opt`](#fn-opt)), and no values yet.</Step>
+  <Step lines="17-18">The form, `data-kp-form`, and its heading: "Add a page", or "Edit" and the title.</Step>
+  <Step lines="19">Title, at most 200 characters ([`field`](#fn-field)).</Step>
+  <Step lines="20">Kind.</Step>
+  <Step lines="21-22">Text, and under it the line on the light formatting, which the field names with `aria-describedby`.</Step>
+  <Step lines="23">The three pickers ([`picker`](#fn-picker)).</Step>
+  <Step lines="24-25">The place for a refusal not about one field, then "Save page" and Cancel.</Step>
+  <Step lines="26-28">The values as drawn, kept to tell typed changes ([`values`](#fn-values)); the focus to Title. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 adds a page, edits one, and opens the form from an Organization's link with the Organization chosen.
+
+**Related.** Uses [`view`](#fn-view), [`say`](#fn-say), [`opt`](#fn-opt), [`field`](#fn-field), [`picker`](#fn-picker) and [`values`](#fn-values).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="field" hash="d2e5b37447">
+<Summary>Builds a labeled field of the form, in a box named for the refusals.</Summary>
+
+**When it runs.** In [`openForm`](#fn-openForm), for Title, Kind and Text.
+
+**What goes in / what comes out.** `l`, `[ label, name ]`, and `control`, the field's HTML. It hands back the box.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="field">
+  <Step lines="1-3">The name. A `cic-rel-p__field` box with `data-name`, so [`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors) finds it, the label for `cic-rel-kp-f-` and the name, and the control. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A refusal would no longer land under its field.
+
+**Related.** Used by [`openForm`](#fn-openForm).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="redrawPicker" hash="9e8a71f9a9">
+<Summary>Draws one picker again after Add or Remove, the focus on its select.</Summary>
+
+**When it runs.** In [`pick`](#fn-pick) and [`unpick`](#fn-unpick).
+
+**What goes in / what comes out.** `list`, the picker's key. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="redrawPicker">
+  <Step lines="1-3">The name. Its box in the form; nothing when it isn't there.</Step>
+  <Step lines="4">The box replaced by a new one ([`picker`](#fn-picker)).</Step>
+  <Step lines="5-6">The focus to its select, so someone using the keyboard carries on there. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The other fields keep what was typed: only this box is drawn again.
+
+**Related.** Uses [`picker`](#fn-picker).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="load" hash="8331ebf334">
+<Summary>Loads every page from `GET rel/knowledge` and draws the list; only the latest load draws. It hands back whether it loaded.</Summary>
+
+**When it runs.** In [`show`](#fn-show), each time the tab opens, and after a save or a delete.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a promise of true when the pages loaded, false otherwise.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="load">
+  <Step lines="1-2">The name. This load's number.</Step>
+  <Step lines="3-4">Asks [`cicRel.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api). An answer to an older load is dropped.</Step>
+  <Step lines="5-7">Keeps the pages and draws the list ([`drawList`](#fn-drawList)), whichever view shows.</Step>
+  <Step lines="8-12">On a failure: "Couldn’t load knowledge pages. Reload the page to try again." in the count line, which a screen reader says, and in the list.</Step>
+  <Step lines="13-14">The end of the request and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The route answers every page in one go, with no paging; the list pages them.
+
+**Related.** Uses [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) and [`drawList`](#fn-drawList). The site's side is [`cic_rel_rest_kp_list`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_list).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="keep" hash="0c6fcfd509">
+<Summary>Puts a saved page into the loaded pages, in the route's order: updated last first, then by title, then by ID.</Summary>
+
+**When it runs.** In [`save`](#fn-save), when a save is answered.
+
+**What goes in / what comes out.** `page`, the page the site answered with. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="keep">
+  <Step lines="1-2">The name. The page in place of the old one, or added.</Step>
+  <Step lines="3-8">Sorted: the later date first, then the title, capitals aside, then the smaller ID. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The page shows at once with "Saved.", before the list loads again.
+
+**Related.** Used by [`save`](#fn-save). The same order as [`cic_kp_sort`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_sort).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="save" hash="abaca66a0a">
+<Summary>Saves the form, a new page or a change; on success shows the page with "Saved.", on a refusal marks the fields, and on any other failure says so with the focus back on its button.</Summary>
+
+**When it runs.** When the form is sent ("Save page", or Enter in Title).
+
+**What goes in / what comes out.** `form`, the form. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="save">
+  <Step lines="1-2">The name. The values ([`values`](#fn-values)), the form's buttons that are on, and what has the focus (`had`, the button pressed, or Title after Enter).</Step>
+  <Step lines="3">The body: the title, kind and text, and each list of choices as IDs joined with commas, the form the routes read.</Step>
+  <Step lines="4-6">Clears the last refusals ([`relClearErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors)), says "Saving…" ([`say`](#fn-say)) and turns the buttons off, so a double click saves once.</Step>
+  <Step lines="7">Posts to `rel/knowledge/{id}` for a change, `rel/knowledge` for a new page.</Step>
+  <Step lines="8-12">On success: the buttons on, the page kept ([`keep`](#fn-keep)) and shown ([`openPage`](#fn-openPage)), "Saved." in the status line, and the list loaded again ([`load`](#fn-load)).</Step>
+  <Step lines="13-16">On a refusal with fields (400): the buttons on, "Not saved. Check the fields marked below." and each message under its field ([`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors)), which moves the focus to the first. What was typed stays.</Step>
+  <Step lines="17">404: the site's message ("That record isn’t there any more."), and the list loaded again ([`load`](#fn-load)). The same 404 comes for the page itself gone and for a record newly linked in the form gone (an Event put in the Trash since it was chosen), and the answer doesn't say which, so the list is read again rather than the page taken off it: a page still there stays listed, and one gone leaves. Anything else: "Something went wrong. Reload the page and try again.". The form stays, so what was typed can be copied.</Step>
+  <Step lines="18-20">The focus back on the button that had it: a button that is turned off loses the focus to the page itself, and a keyboard or screen reader user would lose their place. The end of the request and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 saves with no title (refused, the text kept), adds a page, edits one and adds an Organization, and saves a page after the Event just linked went to the Trash (the message, the focus on Save page, and the page still listed), and saves a page deleted behind the tab's back (the message, the focus, and the list without it).
+
+**Related.** Uses [`values`](#fn-values), [`say`](#fn-say), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`keep`](#fn-keep), [`openPage`](#fn-openPage) and [`load`](#fn-load). The site's side is [`cic_rel_rest_kp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add) and [`cic_rel_rest_kp_update`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="drop" hash="6cac502de1">
+<Summary>Takes a page off the list of pages: one deleted, or one found gone.</Summary>
+
+**When it runs.** In [`remove`](#fn-remove)'s [`gone`](#fn-remove-gone), when the page was deleted or found gone.
+
+**What goes in / what comes out.** `id`, the page's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="drop">
+  <Step lines="1-2">The name. The pages without that one.</Step>
+  <Step lines="3-4">When it was the row last opened, no row is marked any more. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 deletes a page, and one already gone, and checks the list doesn't show it. [`save`](#fn-save) doesn't use it: its 404 can mean a linked record went, with the page still there, so it loads the list again instead.
+
+**Related.** Used by [`gone`](#fn-remove-gone).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="remove" hash="289c005cf0">
+<Summary>Deletes the open page after "Delete “\{title\}”? This can’t be undone.", then shows the list with "Page deleted." and the focus on "Add a page"; a page already gone shows the list the same way, saying so.</Summary>
+
+**When it runs.** When staff press Delete on a page.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="remove">
+  <Step lines="1-3">The name. The open page ([`pageOf`](#fn-pageOf)); nothing happens without it or when staff say no.</Step>
+  <Step lines="4-6">Turns Delete off and says "Deleting…".</Step>
+  <Step lines="7-15">[`gone`](#fn-remove-gone): what shows once the page is gone, with the line to show.</Step>
+  <Step lines="16">Sends `DELETE rel/knowledge/{id}`; on success, [`gone`](#fn-remove-gone) with "Page deleted.".</Step>
+  <Step lines="17">On 404 (someone else deleted it first): [`gone`](#fn-remove-gone) with "That page isn’t there any more.", as the page is gone either way.</Step>
+  <Step lines="18-21">Any other failure: Delete on again with the focus back on it, as a button that is turned off loses the focus, and "Something went wrong. Reload the page and try again.". The end of the request and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 says no to the question, then yes, and checks the line, the focus and that the page is gone; and deletes a page already deleted behind the tab's back.
+
+**Related.** Uses [`pageOf`](#fn-pageOf), [`say`](#fn-say), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) and [`gone`](#fn-remove-gone). The site's side is [`cic_rel_rest_kp_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_delete).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="remove.gone" hash="f41108fe46">
+<Summary>Shows the list once the open page is gone, with a line saying so and the focus on "Add a page".</Summary>
+
+**When it runs.** In [`remove`](#fn-remove), when the delete worked ("Page deleted.") or the page was already gone ("That page isn’t there any more.").
+
+**What goes in / what comes out.** `msg`, the line for the count. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="remove.gone">
+  <Step lines="1-4">The name. The page out of the list ([`drop`](#fn-drop)), no row marked, and the status line cleared of "Deleting…".</Step>
+  <Step lines="5-7">The list shown ([`showList`](#fn-showList)), the line in its count, and the focus on "Add a page", since the page's row is gone.</Step>
+  <Step lines="8-9">Loads the list again, and says the line again once it is drawn, as the draw writes the count. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 checks both lines and the focus.
+
+**Related.** Uses [`drop`](#fn-drop), [`say`](#fn-say), [`showList`](#fn-showList) and [`load`](#fn-load).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="route" hash="38aec64c94">
+<Summary>Shows what the address asks for, once the pages and the index are in: Add a page with a record chosen (`&kp_event`, `&kp_expo` or `&kp_org`, on the visit the page was loaded with), a page (`#kn-{id}`), or the list.</Summary>
+
+**When it runs.** In [`show`](#fn-show), when the pages loaded.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="route">
+  <Step lines="1-3">The name. The address the page was loaded with (`START`), which is then forgotten, so only the first visit reads it; the `#kn-{id}` in the address; and the choices to fill in.</Step>
+  <Step lines="4-8">For each of `kp_event`, `kp_expo` and `kp_org` in that address, notes that the link asked for an Add.</Step>
+  <Step lines="9-12">Its ID is chosen only when its picker lists it ([`choices`](#fn-choices)): one that can't be linked, or a wrong one, is left out.</Step>
+  <Step lines="13-17">With an Add asked for: the kind is Event wrap-up when an Event or Expo was given, else How-to; the three come out of the address ([`address`](#fn-address)), so a reload doesn't add again; and the form opens ([`openForm`](#fn-openForm)).</Step>
+  <Step lines="18-19">Otherwise, with `#kn-{id}`, that page opens ([`openPage`](#fn-openPage)).</Step>
+  <Step lines="20-21">Otherwise the list ([`showList`](#fn-showList)). The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** My tasks keeps `&event` and `&expo` in the address for its filter, and they stay there while staff visit this tab, so this tab must never read them: with those names, a reload of a page opened after My tasks would open an Add a page form instead, and taking them out of the address would lose My tasks' filter. Hence the tab's own `kp_` names, and reading them only on the first visit. Spec 49 opens a page from the address, Add a page from an Organization's link, and checks that going from `&tab=tasks&event=` to this tab shows the list, that a page opened there survives a reload, and that My tasks is still filtered.
+
+**Related.** Uses [`choices`](#fn-choices), [`address`](#fn-address), [`openForm`](#fn-openForm), [`openPage`](#fn-openPage) and [`showList`](#fn-showList).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="show" hash="032759ebea">
+<Summary>Shows the tab: draws its frame, starts the state again, shows "Loading…", then loads the pages and waits for the index before doing what the address asks.</Summary>
+
+**When it runs.** From [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) in `relationships.js`, as `cicRel.kp.show`, each time staff open the tab, and when the file loads with the tab already open.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="show">
+  <Step lines="1-2">The name. The frame ([`frame`](#fn-frame)).</Step>
+  <Step lines="3-9">No pages, no search, All, 25 rows, nothing open or marked, no form.</Step>
+  <Step lines="10-12">The list's view ([`view`](#fn-view)), the segments with no counts ([`bars`](#fn-bars)), and "Loading…" in the list.</Step>
+  <Step lines="13-14">Loads the pages ([`load`](#fn-load)) and waits for the page's first load of the index (`cicRel.ready`), which the Organizations picker and Linked to read; when the pages loaded, [`route`](#fn-route). The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The pages are loaded on each visit, so pages saved by other staff show. Spec 49 opens the tab by its button and from the address.
+
+**Related.** Uses [`frame`](#fn-frame), [`view`](#fn-view), [`bars`](#fn-bars), [`load`](#fn-load) and [`route`](#fn-route). Called by [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="open" hash="db5839d9d0">
+<Summary>The `open` action: a row's title opens its page.</Summary>
+
+**When it runs.** On a click on a title in the list.
+
+**What goes in / what comes out.** `id`, the page's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="open">
+  <Step lines="1">Empties the status line ([`say`](#fn-say)) and opens the page ([`openPage`](#fn-openPage)).</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 opens pages this way.
+
+**Related.** Uses [`say`](#fn-say) and [`openPage`](#fn-openPage).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="back" hash="15e87aacdc">
+<Summary>The `back` action: "All knowledge pages" shows the list, the focus on the row last opened, or on "Add a page" when there is no such row.</Summary>
+
+**When it runs.** On a click on "All knowledge pages".
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="back">
+  <Step lines="1-2">The name. Nothing happens when staff keep the form ([`leave`](#fn-leave)).</Step>
+  <Step lines="3-4">The list, the focus on the row last opened ([`showList`](#fn-showList)). When no row took it (none was opened, or that page has gone, as after a save that found it deleted), the focus goes to "Add a page": the button pressed is hidden by then, and the focus would fall to the page itself. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 goes back from a page and from the form, and from the form of a page found gone on Save, checking "Add a page" has the focus.
+
+**Related.** Uses [`leave`](#fn-leave) and [`showList`](#fn-showList).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="add" hash="ab4fb47277">
+<Summary>The `add` action: "Add a page" opens an empty form.</Summary>
+
+**When it runs.** On a click on "Add a page".
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="add">
+  <Step lines="1">No page open; the form for a new page ([`openForm`](#fn-openForm)).</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 adds pages this way.
+
+**Related.** Uses [`openForm`](#fn-openForm).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="edit" hash="ea3dd3462a">
+<Summary>The `edit` action: Edit opens the form for the open page.</Summary>
+
+**When it runs.** On a click on Edit.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="edit">
+  <Step lines="1">The open page ([`pageOf`](#fn-pageOf)) in the form ([`openForm`](#fn-openForm)).</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 edits a page.
+
+**Related.** Uses [`pageOf`](#fn-pageOf) and [`openForm`](#fn-openForm).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="cancel" hash="5e86dce7e8">
+<Summary>The `cancel` action: Cancel puts the form away, back to the page it was editing, or to the list with the focus on "Add a page".</Summary>
+
+**When it runs.** On a click on Cancel.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="cancel">
+  <Step lines="1-2">The name. Nothing happens when staff keep the form ([`leave`](#fn-leave)).</Step>
+  <Step lines="3">Editing a page that is still there: that page ([`openPage`](#fn-openPage)).</Step>
+  <Step lines="4-6">A new page: the list ([`showList`](#fn-showList)), the focus on "Add a page". The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 cancels with something typed and says no, then yes.
+
+**Related.** Uses [`leave`](#fn-leave), [`pageOf`](#fn-pageOf), [`openPage`](#fn-openPage) and [`showList`](#fn-showList).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="more~2" hash="45ef2e5703">
+<Summary>The `more` action: "Show … more" shows 25 rows more and puts the focus on the first new one.</Summary>
+
+**When it runs.** On a click on "Show … more".
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="more~2">
+  <Step lines="1-4">The name. How many showed, 25 more, and the list drawn again ([`drawList`](#fn-drawList)).</Step>
+  <Step lines="5-7">The focus on the first new row's title, so someone using the keyboard carries on there. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The button itself is gone after the draw, so the focus has to move.
+
+**Related.** Uses [`drawList`](#fn-drawList). Its button is drawn by [`more`](#fn-more).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="pick" hash="1215de285b">
+<Summary>The `pick` action: a picker's Add adds the choice in its select as a chip.</Summary>
+
+**When it runs.** On a click on a picker's Add.
+
+**What goes in / what comes out.** `t`, the button, whose `data-list` names the picker. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="pick">
+  <Step lines="1-2">The name. The picker's key, its select and the ID chosen.</Step>
+  <Step lines="3">"Choose…": the focus back on the select, nothing added.</Step>
+  <Step lines="4-6">The ID added once, and the picker drawn again ([`redrawPicker`](#fn-redrawPicker)). The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 49 adds an Organization this way.
+
+**Related.** Uses [`redrawPicker`](#fn-redrawPicker).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="unpick" hash="a352e855f8">
+<Summary>The `unpick` action: a chip's Remove takes the choice out.</Summary>
+
+**When it runs.** On a click on a chip's Remove.
+
+**What goes in / what comes out.** `id`, the choice, and `t`, the button, whose `data-list` names the picker. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="unpick">
+  <Step lines="1-2">The name. The picker's key.</Step>
+  <Step lines="3-5">The ID taken out, and the picker drawn again ([`redrawPicker`](#fn-redrawPicker)), the choice back in its select. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A record the picker doesn't list (an Event past the 500 cut-off, or one put in the Trash) can't be chosen again once removed.
+
+**Related.** Uses [`redrawPicker`](#fn-redrawPicker).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="hash" hash="185b4d1745">
+<Summary>The address's `#` for what the tab shows: `#kn-{id}` while a page is open or being changed, otherwise nothing.</Summary>
+
+**When it runs.** When the Organization side panel closes ([`close`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close)), as `cicRel.kp.hash()`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `#kn-{id}` or `''`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="hash">
+  <Step lines="1-3">The name. With the tab showing and a page open (or its Edit form), `#kn-` and its ID; otherwise `''`. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An Organization named under Linked to opens its panel, which puts `#org-{id}` in the address; without this, closing the panel would leave the address with no `#`, and a reload or a copied link would show the list. Spec 49 closes the panel with Escape, checks the address ends `#kn-{id}`, and reloads.
+
+**Related.** Called by [`close`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close).
+</Function>
+

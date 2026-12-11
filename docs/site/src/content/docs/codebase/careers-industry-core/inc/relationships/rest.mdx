@@ -1,6 +1,6 @@
 ---
 title: rest.php
-description: The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, the Staff task and Plan template routes, the CSV export, import preview and import, and the saved jobs report.
+description: The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, the Staff task and Plan template routes, the CSV export, import preview and import, the saved jobs report, and the knowledge pages.
 source: careers-industry-core/inc/relationships/rest.php
 ---
 
@@ -14,7 +14,7 @@ import Step from '../../../../../../components/Step.astro';
 
 The Relationships page is a staff screen built in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This <Term k="file">file</Term> holds the addresses it asks, called <Term k="route">routes</Term>, and the functions that answer them.
 
-There are twenty-three routes, all under `ci/v1/rel/`. One gives the page its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. One exports every record of a kind as a CSV file, one previews what importing a file would do, and one imports it. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note. Four more list, add, change and delete [Staff tasks](/domain-words/#staff-task), and the panels and lists carry each record's tasks. One more gives a staff member their private calendar link and, when asked with `POST`, replaces it. Two list, make, change and delete [Plan templates](/domain-words/#plan-template), the lists of steps an [Event plan](/domain-words/#event-plan) is copied from, one applies a changed template to the open steps of upcoming Events' and Expos' plans, one starts an Event's or an Expo's plan from one, and two serve the "To link" list: the [people who took part in an Expo or Review Event](/codebase/careers-industry-core/inc/relationships/people/) that the site couldn't link to a Contact on its own, and what staff do with each. The last three serve the Saved jobs tab: the [saved jobs report](/codebase/careers-industry-core/inc/relationships/saved/) (which students saved which postings, by Organization, and the employers in the job feed that aren't Organizations yet), the same report as a CSV file, and Add as prospect, which makes one of those employers a Prospect. An Organization's panel also carries its own saved jobs.
+There are twenty-five routes, all under `ci/v1/rel/`. One gives the page its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. One exports every record of a kind as a CSV file, one previews what importing a file would do, and one imports it. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note. Four more list, add, change and delete [Staff tasks](/domain-words/#staff-task), and the panels and lists carry each record's tasks. One more gives a staff member their private calendar link and, when asked with `POST`, replaces it. Two list, make, change and delete [Plan templates](/domain-words/#plan-template), the lists of steps an [Event plan](/domain-words/#event-plan) is copied from, one applies a changed template to the open steps of upcoming Events' and Expos' plans, one starts an Event's or an Expo's plan from one, and two serve the "To link" list: the [people who took part in an Expo or Review Event](/codebase/careers-industry-core/inc/relationships/people/) that the site couldn't link to a Contact on its own, and what staff do with each. Three serve the Saved jobs tab: the [saved jobs report](/codebase/careers-industry-core/inc/relationships/saved/) (which students saved which postings, by Organization, and the employers in the job feed that aren't Organizations yet), the same report as a CSV file, and Add as prospect, which makes one of those employers a Prospect. An Organization's panel also carries its own saved jobs. The last two list, add, change and delete [Knowledge pages](/domain-words/#knowledge-page), the School's How-tos, Policies and Event wrap-ups, for the Knowledge tab, and an Organization's panel carries the pages linked to it.
 
 Everything here is staff-only. Only an Administrator given **Manage relationships**, with the module on, gets an answer. Everyone else gets a refusal with nothing in it.
 
@@ -28,8 +28,9 @@ Everything here is staff-only. Only an Administrator given **Manage relationship
 - A Contact is saved in the order the Contact box uses ([`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save)), so a Contact connected to an account keeps the account's name, email, phone, job title, class year and degree.
 - The export is built by [`cic_imp_export`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_export) in [`import.php`](/codebase/careers-industry-core/inc/relationships/import/), the preview by its [`cic_imp_plan`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_plan) and the import by its [`cic_imp_apply`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_apply), and an unknown kind is refused with its [`cic_imp_bad_kind`](/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_bad_kind). The import writes through this file's [`cic_rel_org_save`](#fn-cic_rel_org_save) and [`cic_rel_contact_save`](#fn-cic_rel_contact_save), so an imported row passes the same checks as an edit on the page.
 - The saved jobs routes and the panel's `saved` read through [`saved.php`](/codebase/careers-industry-core/inc/relationships/saved/): [`cic_sj_report`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_report), [`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org) and [`cic_sj_csv`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_csv), and Add as prospect writes through its [`cic_sj_add_prospect`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_add_prospect), which holds every rule about them.
+- The knowledge page routes and the panel's `knowledge` read and write through [`knowledge.php`](/codebase/careers-industry-core/inc/relationships/knowledge/): [`cic_kp_list`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_list), [`cic_kp_row`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_row), [`cic_kp_for`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_for), [`cic_kp_add`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_add), [`cic_kp_update`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_update) and [`cic_kp_delete`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_delete), which hold every rule about a page.
 - A refused save answers with `cic_bad` from [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/): status 400, with each refusal under the name of the field it is about.
-- The Relationships page's scripts call these routes. Spec `43-relationships-page` calls each one directly, as every kind of person, spec `44-relationships-import` calls the export, the preview and the import, spec `46-event-plans` calls the template routes, and spec `48-saved-jobs` calls the saved jobs routes.
+- The Relationships page's scripts call these routes. Spec `43-relationships-page` calls each one directly, as every kind of person, spec `44-relationships-import` calls the export, the preview and the import, spec `46-event-plans` calls the template routes, spec `48-saved-jobs` calls the saved jobs routes, and spec `49-knowledge-pages` calls the knowledge page routes.
 
 ## Before reading this
 
@@ -37,18 +38,18 @@ Everything here is staff-only. Only an Administrator given **Manage relationship
 
 ## What runs when the file loads
 
-The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. It sets the <Term k="constant">constant</Term>s `CIC_REL_CONTACT_KEYS`, the names a Contact edit can send, and `CIC_REL_TASK_KEYS`, the text, repeat, checklist and links names a task add or change can send. Then it adds one hook:
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. It sets the <Term k="constant">constant</Term>s `CIC_REL_CONTACT_KEYS`, the names a Contact edit can send, `CIC_REL_TASK_KEYS`, the text, repeat, checklist and links names a task add or change can send, and `CIC_REL_KP_KEYS`, the names a knowledge page add or change can send (`title`, `kind`, `text`, `events`, `expos`, `orgs`). Then it adds one hook:
 
 | Hook | Function | Why |
 |---|---|---|
-| `rest_api_init` | [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes) | Registers the twenty-three routes. |
+| `rest_api_init` | [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes) | Registers the twenty-five routes. |
 
 ## The routes
 
 | Method and route | Function | Answers |
 |---|---|---|
 | `GET /ci/v1/rel/index` | [`cic_rel_rest_index`](#fn-cic_rel_rest_index) | The lists. |
-| `GET /ci/v1/rel/org/{id}` | [`cic_rel_rest_org`](#fn-cic_rel_rest_org) | An Organization's panel, with its saved jobs under `saved`. |
+| `GET /ci/v1/rel/org/{id}` | [`cic_rel_rest_org`](#fn-cic_rel_rest_org) | An Organization's panel, with its saved jobs under `saved` and its knowledge pages under `knowledge`. |
 | `POST /ci/v1/rel/org/{id}` | [`cic_rel_rest_org_save`](#fn-cic_rel_rest_org_save) | Saves the edit, then the panel. |
 | `GET /ci/v1/rel/contact/{id}` | [`cic_rel_rest_contact`](#fn-cic_rel_rest_contact) | A Contact's panel. |
 | `POST /ci/v1/rel/contact/{id}` | [`cic_rel_rest_contact_save`](#fn-cic_rel_rest_contact_save) | Saves the edit, then the panel. |
@@ -76,6 +77,10 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 | `GET /ci/v1/rel/saved` | [`cic_rel_rest_saved`](#fn-cic_rel_rest_saved) | The saved jobs report: `{ orgs, none, total, feed, employers }`. |
 | `GET /ci/v1/rel/saved/export` | [`cic_rel_rest_saved_export`](#fn-cic_rel_rest_saved_export) | The saved jobs report as a CSV file: `{ filename, rows, csv }`. |
 | `POST /ci/v1/rel/saved/prospect` | [`cic_rel_rest_saved_prospect`](#fn-cic_rel_rest_saved_prospect) | Adds the employer `name` names from the job feed as a Prospect: `{ id, name, message }`, status 201. |
+| `GET /ci/v1/rel/knowledge` | [`cic_rel_rest_kp_list`](#fn-cic_rel_rest_kp_list) | `{ pages }`: every knowledge page, the most recently saved first, with no paging. |
+| `POST /ci/v1/rel/knowledge` | [`cic_rel_rest_kp_add`](#fn-cic_rel_rest_kp_add) | Adds a page: `{ page }`, status 201. |
+| `POST /ci/v1/rel/knowledge/{id}` | [`cic_rel_rest_kp_update`](#fn-cic_rel_rest_kp_update) | Changes the fields sent: `{ page }`. |
+| `DELETE /ci/v1/rel/knowledge/{id}` | [`cic_rel_rest_kp_delete`](#fn-cic_rel_rest_kp_delete) | `{ deleted: id }`, or a 500 when WordPress couldn't delete it. |
 | `POST /ci/v1/rel/import/preview` | [`cic_rel_rest_import_preview`](#fn-cic_rel_rest_import_preview) | What importing the file would do, row by row, writing nothing: the plan. |
 | `POST /ci/v1/rel/import` | [`cic_rel_rest_import`](#fn-cic_rel_rest_import) | Imports the file if the plan is still the preview's: the result, or a 409 when something changed. |
 
@@ -223,8 +228,8 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** Calls [`cic_tp_last_dates`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates), [`cic_task_open_counts`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_open_counts), [`cic_tp_name`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_name), [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship) and [`cic_rel_find`](#fn-cic_rel_find).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_panel" hash="c0ba031575">
-<Summary>Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks and saved jobs.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_panel" hash="ef3e3dafcb">
+<Summary>Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks, saved jobs and knowledge pages.</Summary>
 
 **When it runs.** The Organization routes, and the touchpoint and note routes when they answer with the panel they were sent from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)).
 
@@ -236,12 +241,13 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="16-28">Every Contact outside the Trash whose current Organization is this one, by name.</Step>
   <Step lines="29-39">For each, the fields the panel's Contacts fold shows, and `locked`: the fields its account owns ([`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked)), which the panel shows as text.</Step>
   <Step lines="40-58">Its touchpoints and its tasks ([`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list)), and the panel: its Relationship, Partnership level, location, website, domains, the address of its edit screen, its notes (newest first), `tasks` (the open ones, then those done in the last 30 days), and `last`, its latest touchpoint's day.</Step>
-  <Step lines="59-61">`saved`, its saved jobs from [`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org): `{ students, postings }`, the number of distinct students who saved any of its postings and those postings, each with its students (`0` and `[]` when none). The end of the function.</Step>
+  <Step lines="59">`saved`, its saved jobs from [`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org): `{ students, postings }`, the number of distinct students who saved any of its postings and those postings, each with its students (`0` and `[]` when none).</Step>
+  <Step lines="60-62">`knowledge`, the knowledge pages linked to it from [`cic_kp_for`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_for): short rows `{ id, title, kind, at, by }`, the most recently saved first (`[]` when none). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The panel shows only what this sends. Spec `43-relationships-page` reads it after each change, and spec `48-saved-jobs` checks its `saved` has the report's numbers. `saved` names students, which is fine only because the panel is staff-only.
+**If you changed this.** The panel shows only what this sends. Spec `43-relationships-page` reads it after each change, spec `48-saved-jobs` checks its `saved` has the report's numbers, and spec `49-knowledge-pages` checks its `knowledge` lists the pages linked to it. `saved` names students and `knowledge` names staff-only pages, which is fine only because the panel is staff-only.
 
-**Related.** Calls [`cic_rel_is`](#fn-cic_rel_is), [`cic_tp_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_list), [`cic_note_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_list), [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) and [`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org).
+**Related.** Calls [`cic_rel_is`](#fn-cic_rel_is), [`cic_tp_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_list), [`cic_note_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_list), [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), [`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org) and [`cic_kp_for`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_for).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_contact_panel" hash="eba153672e">
@@ -927,6 +933,73 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** [`cic_rel_org_save`](#fn-cic_rel_org_save) makes it a Prospect.
 </Function>
 
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_list" hash="221864b423">
+<Summary>Answers `GET /ci/v1/rel/knowledge`: every knowledge page, for the Knowledge tab.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes: the Knowledge tab loads it each time it opens, and again after a save or a delete.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ pages }`, every page as [`cic_kp_row`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_row) builds it (`id`, `title`, `kind`, `text`, `events`, `expos`, `orgs`, `at` and `by`), the most recently saved first, then by title, then by ID, with no paging: the tab searches and pages them itself.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_list">
+  <Step lines="1-3">The whole function: [`cic_kp_list`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_list)'s rows under `pages`, through [`cic_rel_private`](#fn-cic_rel_private), so the answer is never cached.</Step>
+</Walkthrough>
+
+**If you changed this.** The answer holds every page's title and text, so the route must stay behind `cic_rel_rest_can`. `dev/checks.php` checks how it is registered and that it answers through `cic_rel_private`; spec `49-knowledge-pages` checks the order, the row's shape, the 401 signed out and the 403 for a student and for an Administrator without Manage relationships.
+
+**Related.** [`cic_rel_rest_kp_add`](#fn-cic_rel_rest_kp_add) and [`cic_rel_rest_kp_update`](#fn-cic_rel_rest_kp_update) answer with one row.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_add" hash="5ec2ff3eea">
+<Summary>Answers `POST /ci/v1/rel/knowledge`: adds a knowledge page as the signed-in staff member.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes: **Save page** on the Knowledge tab's Add a page form.
+
+**What goes in / what comes out.** `$r`, the request, with `title`, `kind`, `text`, and `events`, `expos` and `orgs`, each a comma-separated list of IDs (`"12,40"`), all as text. It hands back `{ page }`, the new page's row, with status 201. A refusal is a 400 with "Not saved. Check the fields marked below." and each field's message under `fields`: "Title: give the page a title.", "Kind: choose How-to, Policy or Event wrap-up.", "Text: keep it under 50,000 characters.", and "Events: choose at most 50." (the same for Expos and Organizations). A link to an Event or Organization that isn't there or is in the Trash, or to an Expo that isn't there, is a 404 with "That record isn’t there any more.".
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_add">
+  <Step lines="1-2">The name. Only the fields of `CIC_REL_KP_KEYS` that the request has ([`cic_rel_body`](#fn-cic_rel_body)) go to [`cic_kp_add`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_add), with the signed-in staff member as the page's author and last editor. It cleans every field, checks every link and saves the page `private`.</Step>
+  <Step lines="3-4">A refusal goes back as it is; otherwise the page's row from [`cic_kp_row`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_row), status 201. Both go through [`cic_rel_private`](#fn-cic_rel_private). The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** This route makes records, so it must stay behind `cic_rel_rest_can`, and every rule stays in `cic_kp_add`. `dev/checks.php` checks how it is registered and that it passes the signed-in staff member; spec `49-knowledge-pages` adds one, checks it is stored `private` with its meta, and sends every refusal at once.
+
+**Related.** [`cic_rel_rest_kp_update`](#fn-cic_rel_rest_kp_update).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_update" hash="8cfb31bfac">
+<Summary>Answers `POST /ci/v1/rel/knowledge/{id}`: changes the fields of a knowledge page that the request sends.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes: **Save page** on the Knowledge tab's Edit form.
+
+**What goes in / what comes out.** `$r`, the request, with the page's `id` in the address and any of the six fields [`cic_rel_rest_kp_add`](#fn-cic_rel_rest_kp_add) takes. A field the request leaves out keeps what is stored; a list sent empty removes its links. It hands back `{ page }`, the page's row. A refusal is the same 400 as adding one, for the fields sent; a page that isn't there, or a new link to a record that isn't there, is a 404; the Knowledge tab answers a 404 by loading the list again, since it can't tell which of the two it was.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_update">
+  <Step lines="1-2">The name. Only the fields the request has go to [`cic_kp_update`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_update), as the signed-in staff member, who becomes the last editor. A link already stored is kept even when its record has since gone, so a page about a deleted Event can still be saved.</Step>
+  <Step lines="3-4">A refusal goes back as it is; otherwise the page's row, through [`cic_rel_private`](#fn-cic_rel_private). The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Sending every field, rather than only those in the request, would clear what the form didn't send. `dev/checks.php` checks that only the request's fields go on; spec `49-knowledge-pages` changes a title and adds an Organization, refuses an empty title, gets the 404 for an Organization in the Trash, and saves a page whose Event was put in the Trash with that link kept.
+
+**Related.** [`cic_rel_body`](#fn-cic_rel_body) picks the fields.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_delete" hash="73b1805674">
+<Summary>Answers `DELETE /ci/v1/rel/knowledge/{id}`: deletes a knowledge page for good, logged.</Summary>
+
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes: **Delete** on a page in the Knowledge tab, after staff confirm.
+
+**What goes in / what comes out.** `$r`, the request, with the page's `id`. It hands back `{ deleted: id }`. Anything that isn't a page is a 404, and a delete WordPress couldn't do is a 500 with "That couldn’t be deleted. Reload the page and try again.".
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_kp_delete">
+  <Step lines="1-3">The name, the ID, and [`cic_kp_delete`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_delete) as the signed-in staff member. It deletes the page for good, then logs `knowledge_deleted` ("Knowledge page deleted") with the page's title, so this route logs nothing itself.</Step>
+  <Step lines="4-5">A refusal goes back as it is; otherwise `{ deleted: id }`, through [`cic_rel_private`](#fn-cic_rel_private). The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It is the only way a page is deleted, so it must stay behind `cic_rel_rest_can`, and logging here too would log each delete twice. `dev/checks.php` checks it passes the signed-in staff member and doesn't name `knowledge_deleted`; spec `49-knowledge-pages` deletes one, finds the log line with its title, and gets a 404 the second time.
+
+**Related.** Unlike the other deletes it doesn't go through [`cic_rel_deleted`](#fn-cic_rel_deleted), because it answers with the page's ID.
+</Function>
+
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_import_preview" hash="97b8efd761">
 <Summary>Answers `POST /ci/v1/rel/import/preview`: what importing a CSV file would do, writing nothing.</Summary>
 
@@ -979,8 +1052,8 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="41ed82e7b5">
-<Summary>Registers the twenty-three `ci/v1/rel/` routes, each with the one permission check.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="7228f53bf6">
+<Summary>Registers the twenty-five `ci/v1/rel/` routes, each with the one permission check.</Summary>
 
 **When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.
 
@@ -1012,9 +1085,11 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="300-309">`GET /rel/export` with its one field, `kind`.</Step>
   <Step lines="310-327">`GET /rel/saved` for the saved jobs report and `GET /rel/saved/export` for it as a file, neither with fields.</Step>
   <Step lines="328-337">`POST /rel/saved/prospect` with `name` as text.</Step>
-  <Step lines="338-347">`POST /rel/import/preview` with `kind` and `csv` as text and `overwrite` as 0 or 1.</Step>
-  <Step lines="348-357">`POST /rel/import` with the same, plus the preview's `token` and the file's `name`.</Step>
-  <Step lines="358-382">`GET /rel/people` for the held people, with no fields, and `POST /rel/people/{key}`: the key limited to lowercase letters, digits and dashes (`^[a-z0-9-]+$`), `action` as text and `contact` as a whole number. The end of the function.</Step>
+  <Step lines="338-354">`/rel/knowledge`: GET for every page, with no fields, and POST to add one, with `title`, `kind`, `text`, `events`, `expos` and `orgs` as text (the three lists as comma-separated IDs).</Step>
+  <Step lines="355-372">`/rel/knowledge/{id}`: POST to change one, with the same fields, and DELETE to delete it, with only the ID.</Step>
+  <Step lines="373-382">`POST /rel/import/preview` with `kind` and `csv` as text and `overwrite` as 0 or 1.</Step>
+  <Step lines="383-392">`POST /rel/import` with the same, plus the preview's `token` and the file's `name`.</Step>
+  <Step lines="393-417">`GET /rel/people` for the held people, with no fields, and `POST /rel/people/{key}`: the key limited to lowercase letters, digits and dashes (`^[a-z0-9-]+$`), `action` as text and `contact` as a whole number. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** A route registered without `cic_rel_rest_can` would answer anyone. `dev/checks.php` checks every method of every route has it, and that no other file registers a `/rel/` route.

@@ -98,6 +98,10 @@ _Avoid_: checklist, runbook
 The reusable, named list of steps an Event plan is made from: each step has a title, days from the event, an optional owner (otherwise whoever starts the plan), notes, a checklist, links and an optional self-tick. Deleting a template keeps the plans made from it. Staff only.
 _Avoid_: checklist, runbook
 
+**Knowledge page**:
+A staff-only page of the School's know-how: a How-to, a Policy or an Event wrap-up, with a title and text, linked to any number of Events, Expos and Organizations. Staff read and write them on the Relationships page; each shows who saved it last and when. Deleting a linked record keeps the page. Never public, and never in a privacy export.
+_Avoid_: wiki, article, doc, note (a note is staff's free text on one Organization or Contact)
+
 ## Illinois Design Expo
 
 **Expo**:

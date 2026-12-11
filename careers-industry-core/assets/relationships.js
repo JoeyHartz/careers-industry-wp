@@ -1,4 +1,4 @@
-/*! Careers & Industry Core: the Relationships page's lists and search. Its data comes from ci/v1/rel/index (inc/relationships/rest.php); the side panel is relationships-panel.js, the Contacts tab's To link list relationships-people.js, and the Saved jobs tab relationships-saved.js. */
+/*! Careers & Industry Core: the Relationships page's lists and search. Its data comes from ci/v1/rel/index (inc/relationships/rest.php); the side panel is relationships-panel.js, the Contacts tab's To link list relationships-people.js, the Saved jobs tab relationships-saved.js and the Knowledge tab relationships-knowledge.js. */
 
 /* The shared helpers. They are top-level so relationships-panel.js can use them and dev/checks.php can lift and run them. */
 
@@ -115,10 +115,10 @@ function relClassLine(c) {
   };
   var FAIL = 'Something went wrong. Reload the page and try again.';
   var S = { tab: 'orgs', q: '', seg: { orgs: 'active', contacts: 'all' }, type: 'all', tag: '', year: '', shown: PAGE, data: null, byOrg: {} };
-  var qEl = $('#cic-rel-q'), barsEl = $('#cic-rel-bars'), countEl = $('#cic-rel-count'), listEl = $('#cic-rel-list'), bodyEl = $('#cic-rel-body'), ioEl = $('#cic-rel-io'), tasksEl = $('#cic-rel-tasks'), plansEl = $('#cic-rel-plans'), savedEl = $('#cic-rel-saved');
-  var TABS = ['tasks', 'orgs', 'contacts', 'io', 'plans', 'saved'];
+  var qEl = $('#cic-rel-q'), barsEl = $('#cic-rel-bars'), countEl = $('#cic-rel-count'), listEl = $('#cic-rel-list'), bodyEl = $('#cic-rel-body'), ioEl = $('#cic-rel-io'), tasksEl = $('#cic-rel-tasks'), plansEl = $('#cic-rel-plans'), savedEl = $('#cic-rel-saved'), kpEl = $('#cic-rel-knowledge');
+  var TABS = ['tasks', 'orgs', 'contacts', 'io', 'plans', 'saved', 'knowledge'];
   /** Whether a tab has a panel of its own (drawn by another script), not the lists. */
-  function own(tab) { return tab === 'io' || tab === 'tasks' || tab === 'plans' || tab === 'saved'; }
+  function own(tab) { return tab === 'io' || tab === 'tasks' || tab === 'plans' || tab === 'saved' || tab === 'knowledge'; }
 
   /** Whether a record is in a segment. To link holds people, not Contacts: relationships-people.js draws it. */
   function inSeg(kind, seg, x) {
@@ -251,17 +251,25 @@ function relClassLine(c) {
   /**
    * Shows a tab: My tasks (which hides the list and calls cicRel.tasks.show()), the Organizations list, the Contacts list or
    * Import and export (which hides the list and calls cicRel.io.show()), Plan templates (which hides the list and calls
-   * cicRel.plans.show()) or Saved jobs (which hides the list and calls cicRel.saved.show(), loading the report again on each
-   * visit). Keeps it in the address (&tab=tasks, &tab=contacts, &tab=io, &tab=plans, &tab=saved) so a reload stays there.
+   * cicRel.plans.show()), Saved jobs (which hides the list and calls cicRel.saved.show(), loading the report again on each
+   * visit) or Knowledge (which hides the list and calls cicRel.kp.show(), loading the pages again on each visit). Leaving
+   * Knowledge, or choosing it again while it's open (which draws it afresh), asks first, through cicRel.kp.leave(), when its
+   * form has typed changes; staying keeps the tab as it is.
+   * Keeps the tab in the address (&tab=tasks, &tab=contacts, &tab=io, &tab=plans, &tab=saved, &tab=knowledge) so a reload
+   * stays there; leaving Knowledge takes its #kn-{id} off it.
    */
   function setTab(tab, focus) {
-    S.tab = TABS.indexOf(tab) === -1 ? 'orgs' : tab;
-    var io = S.tab === 'io', tasks = S.tab === 'tasks', plans = S.tab === 'plans', saved = S.tab === 'saved', lists = !own(S.tab);
+    tab = TABS.indexOf(tab) === -1 ? 'orgs' : tab;
+    if (S.tab === 'knowledge' && R.kp && typeof R.kp.leave === 'function' && !R.kp.leave()) return;
+    var left = S.tab === 'knowledge' && tab !== 'knowledge';
+    S.tab = tab;
+    var io = S.tab === 'io', tasks = S.tab === 'tasks', plans = S.tab === 'plans', saved = S.tab === 'saved', kp = S.tab === 'knowledge', lists = !own(S.tab);
     bodyEl.hidden = !lists;
     ioEl.hidden = !io;
     tasksEl.hidden = !tasks;
     plansEl.hidden = !plans;
     savedEl.hidden = !saved;
+    kpEl.hidden = !kp;
     S.shown = PAGE;
     $$('[role="tab"]', root).forEach(function (t) {
       var on = t.getAttribute('data-tab') === S.tab;
@@ -273,12 +281,14 @@ function relClassLine(c) {
     try {
       var u = new URL(location.href);
       if (S.tab !== 'orgs') u.searchParams.set('tab', S.tab); else u.searchParams.delete('tab');
+      if (left && /^#kn-/.test(u.hash)) u.hash = '';
       history.replaceState(history.state, '', u.toString());
     } catch (e) { /* an old browser keeps the address as it was */ }
     if (io) { if (R.io && typeof R.io.show === 'function') R.io.show(); return; }
     if (tasks) { if (R.tasks && typeof R.tasks.show === 'function') R.tasks.show(); return; }
     if (plans) { if (R.plans && typeof R.plans.show === 'function') R.plans.show(); return; }
     if (saved) { if (R.saved && typeof R.saved.show === 'function') R.saved.show(); return; }
+    if (kp) { if (R.kp && typeof R.kp.show === 'function') R.kp.show(); return; }
     drawBars();
     render();
   }
@@ -386,7 +396,7 @@ function relClassLine(c) {
   if (start === 'contacts' && SEGS.contacts.some(function (s) { return s[0] === startSeg; })) S.seg.contacts = startSeg;
   if (start === 'saved' && startSeg === 'employers') R.savedSeg = 'employers';
   setTab(start);
-  R.load();
+  R.ready = R.load(); // the index's first load: the Knowledge tab waits for it before it reads the Organizations or the address
   // relationships-panel.js runs after this file, so a panel named in the address opens once both have run
   R.fromHash = fromHash;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fromHash); else setTimeout(fromHash, 0);

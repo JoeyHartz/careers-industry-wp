@@ -119,6 +119,230 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-import.js#drawColumns`
 - `careers-industry-core/assets/relationships-import.js#drawOut`
 
+## `careers-industry-core/assets/relationships-knowledge.js#$`
+
+- `careers-industry-core/assets/relationships-knowledge.js#back`
+- `careers-industry-core/assets/relationships-knowledge.js#bars`
+- `careers-industry-core/assets/relationships-knowledge.js#cancel`
+- `careers-industry-core/assets/relationships-knowledge.js#drawList`
+- `careers-industry-core/assets/relationships-knowledge.js#load`
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+- `careers-industry-core/assets/relationships-knowledge.js#pick`
+- `careers-industry-core/assets/relationships-knowledge.js#redrawPicker`
+- `careers-industry-core/assets/relationships-knowledge.js#remove`
+- `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
+- `careers-industry-core/assets/relationships-knowledge.js#say`
+- `careers-industry-core/assets/relationships-knowledge.js#show`
+- `careers-industry-core/assets/relationships-knowledge.js#showList`
+- `careers-industry-core/assets/relationships-knowledge.js#values`
+
+## `careers-industry-core/assets/relationships-knowledge.js#$$`
+
+- `careers-industry-core/assets/relationships-knowledge.js#bars`
+- `careers-industry-core/assets/relationships-knowledge.js#more~2`
+- `careers-industry-core/assets/relationships-knowledge.js#save`
+
+## `careers-industry-core/assets/relationships-knowledge.js#address`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+- `careers-industry-core/assets/relationships-knowledge.js#route`
+- `careers-industry-core/assets/relationships-knowledge.js#showList`
+
+## `careers-industry-core/assets/relationships-knowledge.js#bars`
+
+- `careers-industry-core/assets/relationships-knowledge.js#drawList`
+- `careers-industry-core/assets/relationships-knowledge.js#show`
+
+## `careers-industry-core/assets/relationships-knowledge.js#choices`
+
+- `careers-industry-core/assets/relationships-knowledge.js#nameOf`
+- `careers-industry-core/assets/relationships-knowledge.js#picker`
+- `careers-industry-core/assets/relationships-knowledge.js#route`
+
+## `careers-industry-core/assets/relationships-knowledge.js#drawList`
+
+- `careers-industry-core/assets/relationships-knowledge.js#load`
+- `careers-industry-core/assets/relationships-knowledge.js#more~2`
+- `careers-industry-core/assets/relationships-knowledge.js#showList`
+
+## `careers-industry-core/assets/relationships-knowledge.js#drop`
+
+- `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
+
+## `careers-industry-core/assets/relationships-knowledge.js#field`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+
+## `careers-industry-core/assets/relationships-knowledge.js#found`
+
+- `careers-industry-core/assets/relationships-knowledge.js#bars`
+- `careers-industry-core/assets/relationships-knowledge.js#drawList`
+- `careers-industry-core/assets/relationships-knowledge.js#showList`
+
+## `careers-industry-core/assets/relationships-knowledge.js#frame`
+
+- `careers-industry-core/assets/relationships-knowledge.js#show`
+
+## `careers-industry-core/assets/relationships-knowledge.js#hash`
+
+- `careers-industry-core/assets/relationships-panel.js#close`
+
+## `careers-industry-core/assets/relationships-knowledge.js#keep`
+
+- `careers-industry-core/assets/relationships-knowledge.js#save`
+
+## `careers-industry-core/assets/relationships-knowledge.js#leave`
+
+- `careers-industry-core/assets/relationships-knowledge.js#back`
+- `careers-industry-core/assets/relationships-knowledge.js#cancel`
+- `careers-industry-core/assets/relationships.js#setTab`
+
+## `careers-industry-core/assets/relationships-knowledge.js#links`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+
+## `careers-industry-core/assets/relationships-knowledge.js#load`
+
+- `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
+- `careers-industry-core/assets/relationships-knowledge.js#save`
+- `careers-industry-core/assets/relationships-knowledge.js#show`
+
+## `careers-industry-core/assets/relationships-knowledge.js#more`
+
+- `careers-industry-core/assets/relationships-knowledge.js#drawList`
+
+## `careers-industry-core/assets/relationships-knowledge.js#nameOf`
+
+- `careers-industry-core/assets/relationships-knowledge.js#picker`
+
+## `careers-industry-core/assets/relationships-knowledge.js#openForm`
+
+- `careers-industry-core/assets/relationships-knowledge.js#add`
+- `careers-industry-core/assets/relationships-knowledge.js#edit`
+- `careers-industry-core/assets/relationships-knowledge.js#route`
+
+## `careers-industry-core/assets/relationships-knowledge.js#openPage`
+
+- `careers-industry-core/assets/relationships-knowledge.js#cancel`
+- `careers-industry-core/assets/relationships-knowledge.js#open`
+- `careers-industry-core/assets/relationships-knowledge.js#route`
+- `careers-industry-core/assets/relationships-knowledge.js#save`
+
+## `careers-industry-core/assets/relationships-knowledge.js#opt`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+- `careers-industry-core/assets/relationships-knowledge.js#picker`
+
+## `careers-industry-core/assets/relationships-knowledge.js#pageOf`
+
+- `careers-industry-core/assets/relationships-knowledge.js#cancel`
+- `careers-industry-core/assets/relationships-knowledge.js#edit`
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+- `careers-industry-core/assets/relationships-knowledge.js#remove`
+
+## `careers-industry-core/assets/relationships-knowledge.js#picker`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+- `careers-industry-core/assets/relationships-knowledge.js#redrawPicker`
+
+## `careers-industry-core/assets/relationships-knowledge.js#redrawPicker`
+
+- `careers-industry-core/assets/relationships-knowledge.js#pick`
+- `careers-industry-core/assets/relationships-knowledge.js#unpick`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpCount`
+
+- `careers-industry-core/assets/relationships-knowledge.js#drawList`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpFormat`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpFormat.flush`
+
+- `careers-industry-core/assets/relationships-knowledge.js#relKpFormat`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpFormat.inline`
+
+- `careers-industry-core/assets/relationships-knowledge.js#relKpFormat`
+- `careers-industry-core/assets/relationships-knowledge.js#relKpFormat.flush`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpLinkLine`
+
+- `careers-industry-core/assets/relationships-knowledge.js#relKpMatch`
+- `careers-industry-core/assets/relationships-knowledge.js#row`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpLinkLine.list`
+
+- `careers-industry-core/assets/relationships-knowledge.js#relKpLinkLine`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpMatch`
+
+- `careers-industry-core/assets/relationships-knowledge.js#found`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpUpdated`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+- `careers-industry-core/assets/relationships-knowledge.js#row`
+
+## `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
+
+- `careers-industry-core/assets/relationships-knowledge.js#remove`
+
+## `careers-industry-core/assets/relationships-knowledge.js#route`
+
+- `careers-industry-core/assets/relationships-knowledge.js#show`
+
+## `careers-industry-core/assets/relationships-knowledge.js#row`
+
+- `careers-industry-core/assets/relationships-knowledge.js#drawList`
+
+## `careers-industry-core/assets/relationships-knowledge.js#say`
+
+- `careers-industry-core/assets/relationships-knowledge.js#open`
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+- `careers-industry-core/assets/relationships-knowledge.js#remove`
+- `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
+- `careers-industry-core/assets/relationships-knowledge.js#save`
+
+## `careers-industry-core/assets/relationships-knowledge.js#segs`
+
+- `careers-industry-core/assets/relationships-knowledge.js#frame`
+
+## `careers-industry-core/assets/relationships-knowledge.js#show`
+
+- `careers-industry-core/assets/relationships.js#setTab`
+
+## `careers-industry-core/assets/relationships-knowledge.js#showList`
+
+- `careers-industry-core/assets/relationships-knowledge.js#back`
+- `careers-industry-core/assets/relationships-knowledge.js#cancel`
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+- `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
+- `careers-industry-core/assets/relationships-knowledge.js#route`
+
+## `careers-industry-core/assets/relationships-knowledge.js#typed`
+
+- `careers-industry-core/assets/relationships-knowledge.js#leave`
+
+## `careers-industry-core/assets/relationships-knowledge.js#values`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+- `careers-industry-core/assets/relationships-knowledge.js#save`
+- `careers-industry-core/assets/relationships-knowledge.js#typed`
+
+## `careers-industry-core/assets/relationships-knowledge.js#view`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+- `careers-industry-core/assets/relationships-knowledge.js#show`
+- `careers-industry-core/assets/relationships-knowledge.js#showList`
+
+## `careers-industry-core/assets/relationships-knowledge.js#words`
+
+- `careers-industry-core/assets/relationships-knowledge.js#found`
+
 ## `careers-industry-core/assets/relationships-panel.js#about`
 
 - `careers-industry-core/assets/relationships-panel.js#log~2`
@@ -132,6 +356,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships-panel.js#attr`
 
+- `careers-industry-core/assets/relationships-panel.js#knowledge`
 - `careers-industry-core/assets/relationships-panel.js#taskRow`
 
 ## `careers-industry-core/assets/relationships-panel.js#bar`
@@ -196,6 +421,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships-panel.js#items`
 
+- `careers-industry-core/assets/relationships-panel.js#knowledge`
 - `careers-industry-core/assets/relationships-panel.js#tasks`
 
 ## `careers-industry-core/assets/relationships-panel.js#link`
@@ -223,6 +449,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships-panel.js#relClearErrors`
 
+- `careers-industry-core/assets/relationships-knowledge.js#save`
 - `careers-industry-core/assets/relationships-plans.js#send`
 - `careers-industry-core/assets/relationships-tasks.js#send`
 
@@ -250,6 +477,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships-panel.js#relShowErrors`
 
+- `careers-industry-core/assets/relationships-knowledge.js#save`
 - `careers-industry-core/assets/relationships-plans.js#showRefusals`
 - `careers-industry-core/assets/relationships-tasks.js#send`
 
@@ -728,6 +956,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships.js#R.api`
 
+- `careers-industry-core/assets/relationships-knowledge.js#load`
+- `careers-industry-core/assets/relationships-knowledge.js#remove`
+- `careers-industry-core/assets/relationships-knowledge.js#save`
 - `careers-industry-core/assets/relationships-panel.js#open`
 - `careers-industry-core/assets/relationships-panel.js#reload`
 - `careers-industry-core/assets/relationships-panel.js#send`
@@ -792,6 +1023,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships.js#relDate`
 
+- `careers-industry-core/assets/relationships-knowledge.js#choices`
+- `careers-industry-core/assets/relationships-knowledge.js#relKpUpdated`
+- `careers-industry-core/assets/relationships-panel.js#knowledge`
 - `careers-industry-core/assets/relationships-panel.js#relFoldSummary`
 - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
 - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
@@ -812,6 +1046,19 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships.js#relEsc`
 
+- `careers-industry-core/assets/relationships-knowledge.js#field`
+- `careers-industry-core/assets/relationships-knowledge.js#frame`
+- `careers-industry-core/assets/relationships-knowledge.js#links`
+- `careers-industry-core/assets/relationships-knowledge.js#load`
+- `careers-industry-core/assets/relationships-knowledge.js#more`
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+- `careers-industry-core/assets/relationships-knowledge.js#opt`
+- `careers-industry-core/assets/relationships-knowledge.js#picker`
+- `careers-industry-core/assets/relationships-knowledge.js#relKpFormat`
+- `careers-industry-core/assets/relationships-knowledge.js#relKpFormat.inline`
+- `careers-industry-core/assets/relationships-knowledge.js#row`
+- `careers-industry-core/assets/relationships-knowledge.js#segs`
+- `careers-industry-core/assets/relationships-panel.js#knowledge`
 - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
 - `careers-industry-core/assets/relationships-panel.js#relTaskForm.field`
 - `careers-industry-core/assets/relationships-panel.js#relTaskForm.input`
@@ -1340,6 +1587,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_apply`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_export`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`
 - `careers-industry-core/inc/relationships/people.php#cic_people_run`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_apply`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_delete`
@@ -1435,6 +1683,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_validate`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_org_name`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_template`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
@@ -2275,6 +2524,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_bad_file`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_bad_kind`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
 - `careers-industry-core/inc/relationships/people.php#cic_people_link`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_save`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
@@ -3160,6 +3411,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_status`
 - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_events`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
 - `careers-industry-core/inc/relationships/people.php#cic_people_of_expo`
 - `careers-industry-core/inc/relationships/people.php#cic_people_of_review`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`
@@ -4261,6 +4515,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/expos.php#cic_expo_front`
 - `careers-industry-core/inc/expo/returns.php#cic_expo_previous`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos`
 - `careers-industry-core/inc/relationships/people.php#cic_people_events`
 - `careers-industry-core/inc/relationships/tasks.php#cic_task_expos`
 
@@ -4390,6 +4645,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
 - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_view`
 - `careers-industry-core/inc/privacy.php#cic_priv_groups`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
 - `careers-industry-core/inc/relationships/people.php#cic_people_run`
 - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_facts`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`
@@ -6711,6 +6968,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/connect.php#cic_contact_told_seen_post`
 - `careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice`
 - `careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box_add`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can`
 - `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve`
 - `careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok`
@@ -6982,6 +7243,85 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/relationships/import.php#cic_imp_write_task`
 
 - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`
+
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_box_list`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_for`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`
+
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_delete`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_events`
+
+- `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos`
+
+- `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_for`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_box_list`
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_ids`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_is`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_list`
+
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_list`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_list`
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add`
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_set_links`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_sort`
+
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_for`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_list`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
+
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update`
 
 ## `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
 
@@ -7373,6 +7713,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add`
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
@@ -7436,6 +7778,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
 - `careers-industry-core/inc/relationships/import.php#cic_imp_event_name`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
 - `careers-industry-core/inc/relationships/people.php#cic_people_held_rows`
 - `careers-industry-core/inc/relationships/people.php#cic_people_link`
 - `careers-industry-core/inc/relationships/people.php#cic_people_org_tp`
@@ -7454,6 +7798,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
 
 - `careers-industry-core/inc/relationships/import.php#cic_imp_write_step`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
 - `careers-industry-core/inc/relationships/people.php#cic_people_create`
 - `careers-industry-core/inc/relationships/people.php#cic_people_later`
 - `careers-industry-core/inc/relationships/people.php#cic_people_link`
@@ -7493,6 +7840,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add`
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_delete`
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_list`
+- `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save`
@@ -7847,6 +8198,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert`
 
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_save`
 - `careers-industry-core/inc/relationships/tasks.php#cic_task_add`
 - `careers-industry-core/inc/relationships/tasks.php#cic_task_spawn`
@@ -7875,6 +8228,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted`
 
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_delete`
 - `careers-industry-core/inc/relationships/tasks.php#cic_task_delete`
 - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
@@ -7899,6 +8253,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text`
 
+- `careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_clean_steps`
 - `careers-industry-core/inc/relationships/plans.php#cic_plan_clean_title`
 - `careers-industry-core/inc/relationships/tasks.php#cic_task_clean`
@@ -15056,6 +15411,16 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tests/e2e/specs/48-saved-jobs.spec.js#rel`
 
 - `tests/e2e/specs/48-saved-jobs.spec.js#report`
+
+## `tests/e2e/specs/49-knowledge-pages.spec.js#helper`
+
+- `tests/e2e/specs/49-knowledge-pages.spec.js#makeEvent`
+- `tests/e2e/specs/49-knowledge-pages.spec.js#makeExpo`
+- `tests/e2e/specs/49-knowledge-pages.spec.js#seed`
+
+## `tests/e2e/specs/49-knowledge-pages.spec.js#rel`
+
+- `tests/e2e/specs/49-knowledge-pages.spec.js#relOk`
 
 ## `tools/copy-migration.js#byHeadline`
 

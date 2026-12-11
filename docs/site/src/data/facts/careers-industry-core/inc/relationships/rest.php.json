@@ -75,7 +75,8 @@
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list",
    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list",
    "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
-   "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
+   "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org",
+   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_for"
   ],
   "reads": [
    { "kind": "post-meta", "name": "cic_contact_org", "note": "to find its Contacts" },
@@ -426,6 +427,80 @@
    { "kind": "response", "name": "201 { id, name, message }", "note": "message \"Added {name} as a Prospect.\"" },
    { "kind": "response", "name": "400 cic_invalid with fields.name", "note": "\"That employer is already an Organization.\" or \"That employer isn’t in the job feed any more.\"" },
    { "kind": "log", "name": "org_created", "note": "and org_relationship, from the writers" }
+  ]
+ },
+ "cic_rel_rest_kp_list": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/knowledge" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_list",
+   "cic_rel_private"
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { pages }", "note": "every page's row, newest Updated first" }
+  ]
+ },
+ "cic_rel_rest_kp_add": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/knowledge" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_add",
+   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_row",
+   "cic_rel_body",
+   "cic_rel_private"
+  ],
+  "reads": [
+   { "kind": "request", "name": "title, kind, text, events, expos, orgs" }
+  ],
+  "writes": [
+   { "kind": "post", "name": "ci_knowledge", "note": "a new private page, through cic_kp_add" }
+  ],
+  "sends": [
+   { "kind": "response", "name": "201 { page }" },
+   { "kind": "response", "name": "400 cic_invalid with fields", "note": "\"Not saved. Check the fields marked below.\" and one message a field" },
+   { "kind": "response", "name": "404 cic_rel_missing", "note": "a new link to a record that is gone" }
+  ]
+ },
+ "cic_rel_rest_kp_update": {
+  "triggers": [
+   { "kind": "rest", "name": "POST /ci/v1/rel/knowledge/(?P<id>\\d+)" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_update",
+   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_row",
+   "cic_rel_body",
+   "cic_rel_private"
+  ],
+  "reads": [
+   { "kind": "request", "name": "id, and whichever of title, kind, text, events, expos, orgs were sent" }
+  ],
+  "writes": [
+   { "kind": "post", "name": "ci_knowledge", "note": "only the fields sent, through cic_kp_update" }
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { page }" },
+   { "kind": "response", "name": "400 cic_invalid with fields" },
+   { "kind": "response", "name": "404 cic_rel_missing", "note": "no such page, or a new link to a record that is gone" }
+  ]
+ },
+ "cic_rel_rest_kp_delete": {
+  "triggers": [
+   { "kind": "rest", "name": "DELETE /ci/v1/rel/knowledge/(?P<id>\\d+)" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete",
+   "cic_rel_private"
+  ],
+  "writes": [
+   { "kind": "post", "name": "ci_knowledge", "note": "deleted for good, through cic_kp_delete" }
+  ],
+  "sends": [
+   { "kind": "response", "name": "200 { deleted }" },
+   { "kind": "response", "name": "404 cic_rel_missing" },
+   { "kind": "response", "name": "500 cic_rel_not_deleted", "note": "when the delete failed" },
+   { "kind": "log", "name": "knowledge_deleted", "note": "by cic_kp_delete, not the route" }
   ]
  },
  "cic_rel_args": {

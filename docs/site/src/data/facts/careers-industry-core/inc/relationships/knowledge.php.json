@@ -1,0 +1,464 @@
+{
+ "cic_kp_register": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "init"
+   }
+  ],
+  "assumes": [
+   "Every capability of the post type, `read` included, maps to `cic_manage_relationships`, which only `cic_contact_grant_cap` grants.",
+   "Not public, not queryable, not in search, REST, menus or sitemaps, no rewrite or query variable, and no screens (`show_ui` false).",
+   "`delete_with_user` false and `can_export` false: deleting a staff account keeps its pages, and Tools › Export leaves them out."
+  ]
+ },
+ "cic_kp_ids": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff knowledge pages\" checks"
+   }
+  ],
+  "assumes": [
+   "The caller treats more than `$max` IDs as too many: the list stops at `$max + 1`."
+  ]
+ },
+ "cic_kp_clean": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff knowledge pages\" checks"
+   }
+  ],
+  "calls": [
+   "cic_kp_ids",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_text"
+  ],
+  "assumes": [
+   "Every place that shows the title or text escapes it: nothing but invalid UTF-8 is taken out."
+  ]
+ },
+ "cic_kp_sort": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: staff knowledge pages\" checks"
+   }
+  ]
+ },
+ "cic_kp_is": {
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_knowledge",
+    "note": "its type and status"
+   }
+  ]
+ },
+ "cic_kp_by_name": {
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_rel_manage",
+    "note": "through `cic_rel_can()`"
+   }
+  ],
+  "assumes": [
+   "Whatever shows the name escapes it."
+  ]
+ },
+ "cic_kp_events": {
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "every status but `trash` and `auto-draft`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_start"
+   }
+  ]
+ },
+ "cic_kp_expos": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_all",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "cic_expo_expos",
+    "note": "through `cic_expo_all()`"
+   }
+  ],
+  "assumes": [
+   "A Cancelled Expo is listed, its title followed by \" (cancelled)\" (Ruling 17), so Add a page from its screen can choose it."
+  ]
+ },
+ "cic_kp_links_ok": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_expo"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_org"
+   },
+   {
+    "kind": "table",
+    "name": "cic_expo_expos",
+    "note": "a new Expo link, through `cic_expo_get()`"
+   }
+  ]
+ },
+ "cic_kp_set_links": {
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_event",
+    "note": "one row per Event, only when `events` was sent"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_expo",
+    "note": "one row per Expo, only when `expos` was sent"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_org",
+    "note": "one row per Organization, only when `orgs` was sent"
+   }
+  ]
+ },
+ "cic_kp_add": {
+  "calls": [
+   "cic_kp_clean",
+   "cic_kp_links_ok",
+   "cic_kp_set_links",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_knowledge",
+    "note": "private, the title as title, the text as content, `$by` as author"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_kind"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_by",
+    "note": "`$by`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked that `$by` has Manage relationships."
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/rel/knowledge"
+   }
+  ]
+ },
+ "cic_kp_update": {
+  "calls": [
+   "cic_kp_is",
+   "cic_kp_clean",
+   "cic_kp_links_ok",
+   "cic_kp_set_links",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_knowledge",
+    "note": "written on every save, so `post_modified` is the last save"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_kind",
+    "note": "only when sent"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_by",
+    "note": "`$by`, every save"
+   }
+  ],
+  "assumes": [
+   "The caller has checked that `$by` has Manage relationships."
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/rel/knowledge/{id}"
+   }
+  ]
+ },
+ "cic_kp_delete": {
+  "calls": [
+   "cic_kp_is",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_knowledge",
+    "note": "deleted for good, with its meta"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "knowledge_deleted",
+    "note": "subject 0, the title as detail, only once WordPress deleted the page"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "DELETE /ci/v1/rel/knowledge/{id}"
+   }
+  ]
+ },
+ "cic_kp_row": {
+  "calls": [
+   "cic_kp_is",
+   "cic_kp_by_name",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_knowledge"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_kind"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_by"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_expo"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_org"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_start"
+   },
+   {
+    "kind": "table",
+    "name": "cic_expo_expos",
+    "note": "each linked Expo, through `cic_expo_get()`"
+   }
+  ],
+  "assumes": [
+   "Whatever shows the row escapes its title, text and names: they are as written."
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/rel/knowledge",
+    "note": "and POST /ci/v1/rel/knowledge/{id}, the page's row"
+   }
+  ]
+ },
+ "cic_kp_list": {
+  "calls": [
+   "cic_kp_row",
+   "cic_kp_sort"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_knowledge",
+    "note": "status `private`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_org"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/rel/knowledge"
+   }
+  ]
+ },
+ "cic_kp_for": {
+  "calls": [
+   "cic_kp_by_name",
+   "cic_kp_sort"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_knowledge",
+    "note": "status `private`, one meta query on `cic_kp_{kind}`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_kind"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_by"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/rel/org/{id}",
+    "note": "and every route that answers with an Organization panel, as its `knowledge`"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/knowledge.php",
+    "note": "cic_kp_box_list, for the Event box and the Expo section"
+   }
+  ]
+ },
+ "cic_kp_box_list": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/knowledge.php",
+    "note": "cic_kp_event_box and cic_kp_expo_section"
+   }
+  ],
+  "calls": [
+   "cic_kp_for"
+  ],
+  "assumes": [
+   "The caller has checked Manage relationships: the list holds the pages' titles."
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the list's markup, returned",
+    "note": "each page's title linking to its row on the Knowledge tab, or \"No knowledge pages about this Event yet.\" (or Expo), then an Add a page link unless $add is false"
+   }
+  ]
+ },
+ "cic_kp_event_box_add": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "add_meta_boxes_ci_event"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+    "note": "the screens test"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "the Knowledge pages box (`cic-knowledge`) in the Event editor's side column",
+    "note": "only for staff with Manage relationships, with the module on"
+   }
+  ]
+ },
+ "cic_kp_event_box": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "add_meta_boxes_ci_event",
+    "note": "as the callback of the `cic-knowledge` box"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+    "note": "the screens test"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "cic_kp_box_list"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Knowledge pages box's list"
+   }
+  ],
+  "assumes": [
+   "An auto-draft Event (Events › Add New) gets no Add a page: the tab's Events picker leaves auto-drafts out."
+  ]
+ },
+ "cic_kp_expo_section": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/expo/admin.php",
+    "note": "cic_expo_admin_expo, right after the People who took part section"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+    "note": "the screens test"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "cic_kp_box_list"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Knowledge pages section",
+    "note": "heading `#expo-knowledge-h`, list `#expo-knowledge`; nothing without Manage relationships or with the module off"
+   }
+  ]
+ }
+}

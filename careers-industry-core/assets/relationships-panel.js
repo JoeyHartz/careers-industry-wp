@@ -2,7 +2,8 @@
     ci/v1/rel/org/{id} or ci/v1/rel/contact/{id} (inc/relationships/rest.php) and saves touchpoints, notes, tasks, Contacts and
     details through the same routes. It runs after relationships.js and uses its helpers (relEsc, relDate, relSince,
     relClassLine) and cicRel.api, cicRel.open and cicRel.refresh; an Organization's Saved jobs fold draws its postings with
-    relSjPostings() from relationships-saved.js, which loads after it and opens and closes them. */
+    relSjPostings() from relationships-saved.js, which loads after it and opens and closes them; its Knowledge pages fold
+    links to the pages on the Knowledge tab (relationships-knowledge.js). */
 
 /* The panel's pure helpers. They are top-level so dev/checks.php can lift and run them. */
 
@@ -37,6 +38,7 @@ function relFoldSummary(fold, data) {
     return !count ? 'None open' : count + ' open' + (soon ? ', next due ' + relDate(soon) : '');
   }
   if (fold === 'notes') { var notes = list('notes').length; return notes ? String(notes) : 'None yet'; }
+  if (fold === 'knowledge') { var pages = list('knowledge').length; return pages ? String(pages) : 'None yet'; }
   if (fold === 'members') { var members = list('members').length; return members ? String(members) : 'None'; }
   if (fold === 'saved') {
     var sv = d.saved || {}, st = parseInt(sv.students, 10) || 0, sp = Array.isArray(sv.postings) ? sv.postings.length : 0;
@@ -210,8 +212,10 @@ function relFormValues(form) {
   var GONE = 'That record isn’t there any more.';
   var BAD = 'Not saved. Check the fields marked below.';
   var KEY = 'cicRelFolds';
-  var FOLDS = { org: ['log', 'tasks', 'touchpoints', 'saved', 'notes', 'contacts', 'members', 'details'], contact: ['log', 'tasks', 'touchpoints', 'notes', 'details'] };
-  var TITLES = { log: 'Log a touchpoint', tasks: 'Tasks', touchpoints: 'Touchpoints', saved: 'Saved jobs', notes: 'Notes', contacts: 'Contacts', members: 'Members', details: 'Details' };
+  var FOLDS = { org: ['log', 'tasks', 'touchpoints', 'saved', 'notes', 'knowledge', 'contacts', 'members', 'details'], contact: ['log', 'tasks', 'touchpoints', 'notes', 'details'] };
+  var TITLES = { log: 'Log a touchpoint', tasks: 'Tasks', touchpoints: 'Touchpoints', saved: 'Saved jobs', notes: 'Notes', knowledge: 'Knowledge pages', contacts: 'Contacts', members: 'Members', details: 'Details' };
+  var KP = 'admin.php?page=cic-relationships&tab=knowledge'; // the Knowledge tab's address, from this page's own
+  var KPK = (R.kp && R.kp.kinds) || {};
   var LOSE = 'Close without saving? What you typed will be lost.';
   // the state: which record, its panel, which folds are open, the Contact form and the note being edited, and who opened it
   var P = { kind: '', id: 0, data: null, open: {}, cform: null, nedit: 0, tedit: 0, fu: false, opener: null, back: null, seq: 0, busy: 0 };
@@ -239,7 +243,7 @@ function relFormValues(form) {
     s[[P.kind, fold].join(':')] = on;
     try { window.localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* private browsing: not kept */ }
   }
-  /** Each fold's default: Log open with no touchpoints; Tasks open with an open one; Touchpoints, Notes and Contacts open when they have any; Saved jobs closed. */
+  /** Each fold's default: Log open with no touchpoints; Tasks open with an open one; Touchpoints, Notes, Knowledge pages and Contacts open when they have any; Saved jobs closed. */
   function dflt(fold, d) {
     if (fold === 'log') return !d.touchpoints.length;
     if (fold === 'tasks') return (d.tasks || []).some(function (t) { return t.status !== 'done'; });
@@ -247,6 +251,7 @@ function relFormValues(form) {
     if (fold === 'notes') return d.notes.length > 0 || (d.kept || []).length > 0;
     if (fold === 'contacts') return (d.contacts || []).length > 0;
     if (fold === 'saved') return false;
+    if (fold === 'knowledge') return (d.knowledge || []).length > 0;
     return false;
   }
 
@@ -410,6 +415,14 @@ function relFormValues(form) {
       if (!n) return '<p class="cic-rel-p__empty">No student has saved this Organization’s postings yet.</p>';
       var line = [n, n === 1 ? ' student' : ' students', ' saved ', m, ' of its postings.'].join('');
       return '<p>' + relEsc(line) + '</p>' + (typeof relSjPostings === 'function' ? relSjPostings(s.postings, 'cic-rel-p-sj') : '');
+    },
+    knowledge: function (d) {
+      var pages = d.knowledge || [];
+      var h = pages.length ? items(pages, function (k) {
+        return '<li class="cic-rel-p__item"><div class="cic-rel-p__what"><a' + attr('href', [KP, '#kn-', k.id].join('')) + '>' + relEsc(k.title) + '</a>' +
+          '<div class="cic-rel-p__muted">' + relEsc([KPK[k.kind] || k.kind, ', updated ', relDate(k.at), ' by ', k.by].join('')) + '</div></div></li>';
+      }) : '<p class="cic-rel-p__empty">No knowledge pages about this Organization yet.</p>';
+      return h + '<p><a class="button"' + attr('href', [KP, '&kp_org=', d.id].join('')) + '>Add a page</a></p>';
     },
     members: function (d) {
       if (!d.members.length) return '<p class="cic-rel-p__empty">No one has signed up from this Organization yet.</p>';
@@ -832,7 +845,10 @@ function relFormValues(form) {
     });
   }
 
-  /** Closes the panel, takes #org-12 off the address and gives the focus back to what opened it (or that row). */
+  /**
+   * Closes the panel, takes #org-12 off the address (putting back the Knowledge tab's #kn-{id}, from cicRel.kp.hash(), when
+   * a page is open there) and gives the focus back to what opened it (or that row).
+   */
   function close() {
     if (!isOpen()) return;
     var kind = P.kind, id = P.id, opener = P.opener, back = P.back;
@@ -849,7 +865,8 @@ function relFormValues(form) {
     if (scrim) scrim.hidden = true;
     document.documentElement.classList.remove('cic-rel-locked');
     if (/^#(org|contact)-\d+$/.test(location.hash)) {
-      try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+      var kn = R.kp && typeof R.kp.hash === 'function' ? R.kp.hash() : '';
+      try { history.replaceState(history.state, '', location.pathname + location.search + kn); } catch (e) { location.hash = kn; }
     }
     var to = opener && opener.isConnected ? opener : null;
     to = to || (back && document.querySelector(back)) || document.querySelector('#cic-rel-list [data-open="' + kind + '"][data-id="' + id + '"]') || document.getElementById('cic-rel-q');

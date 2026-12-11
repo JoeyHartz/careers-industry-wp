@@ -17,45 +17,47 @@ Make the Careers & Industry website the School's one system for its relationship
 
 ## Design
 
-Phase 9: Saved jobs report and Add as prospect.
+Phase 10: Staff knowledge pages.
 
 - Users and jobs:
-  - Staff: Functional: before a conversation with an Organization, see how much students care about its postings (saves per posting, and which students saved them), and turn employers students already find in the job feed into Prospects without retyping. Emotional: walk into a partner conversation with evidence. Social: seen by employers as a program that knows its students' interest ("12 of our students saved your role").
+  - Staff: Functional: write down how something is done, a policy or what happened at an event, and find it again by search, from the Event or from the Organization. Emotional: confident that what they know survives when someone leaves. Social: a new staff member gets up to speed without asking around.
 - Last time:
-  - Staff: before a call with an employer there was no way to say how many students had saved their roles, and a company that kept showing up in the job feed wasn't in the OS until someone noticed it and typed it in by hand.
-- Motive: prove student interest to partners, and find the next partners from the jobs students already want.
-- Triggered now by: the relationships program reaching phase 9, as the OS's CRM is retired.
+  - Staff: before an Expo, a staff member went looking for last year's wrap-up and its "what to change next time" notes. They were in a Notion page or an email thread, not beside the Event, and someone who joined later couldn't find them at all.
+- Motive: keep what the program knows on the site, beside the Events and Organizations it's about, instead of in personal docs.
+- Triggered now by: the relationships program reaching phase 10, its last build phase.
 - Must not change:
-  - Saving a job for students: the Save button, the saved list, the account's Saved jobs tab and `POST /me/saved`; no student is told that staff see their saves.
-  - The job feed, the public jobs page and the Employers and Community pages, for every existing Organization; an Organization added as a Prospect never shows anywhere public.
-  - Existing Organizations: Add as prospect creates one through the existing Add organization path (`cic_org_create()`), with the name and, when the apply link's domain isn't a job site, that domain as its website, and never edits an existing Organization.
-- Success measure: on the day it ships, each Organization's panel count equals the number of student accounts whose `cic_saved` holds a key for its postings, the admin report's CSV totals match the screen, and an employer added as a Prospect is gone from the list on reload; read by staff spot-checking two Organizations against an account's Saved jobs tab.
+  - The Event edit screen and its Plan box (knowledge pages only add a list beside it).
+  - The Organization panel's existing folds, and the six existing Relationships tabs.
+  - WordPress Pages and the block editor.
+  - Every public page, feed, sitemap and REST answer for everything else.
+- Success measure: on the day it ships, a knowledge page can't be reached signed out or by any account without Manage relationships: not by its address, the site's `?s=` search, RSS feeds, `/wp-json/`, sitemaps or the admin. Staff reach an Event's wrap-up from that Event, and an Organization's pages from its panel, in one click. Read by tests of each route and by staff spot-checking one Event and one Organization.
 - Flow:
-  1. On an Organization's panel, a Saved jobs fold reads "{n} students saved {m} of its postings", with one line per posting and its count; each line opens to the students' names.
-  2. Relationships › Saved jobs (a sixth tab) › Report: one row per Organization, by students who saved, highest first, with a closed "Postings and students" opener; it opens to each posting, and each posting to its students. Feed postings that match no Organization are one last row, "Not an Organization yet", naming their companies and pointing to Not yet Organizations, so their saves aren't listed twice.
-  3. Export CSV downloads one row per saved posting per student: Organization, posting, company, student, and the date of the report.
-  4. Saved jobs › Not yet Organizations (n): one row per employer in the current feed that matches no Organization by name or domain, with its open postings and saves.
-  5. Add as prospect (its visible text kept, the employer's name added as visually hidden text) creates a Prospect; the row says "Added {name} as a Prospect." with an Open link to its panel, focus moves to that status line, and the row is gone on the next load.
+  1. Relationships › Knowledge (a seventh tab, `&tab=knowledge`): a search box over titles, the full text and linked Event and Organization names, which updates as staff type; segments with counts (All, How-to, Policy, Event wrap-up); Add a page; and rows with the title, its kind, its linked Events and Organizations, and "Updated {date} by {name}".
+  2. Opening a row replaces the list with the page, kept in the address (`#kn-{id}`): "All knowledge pages", the title, kind and updated line, Edit and Delete, the text, then "Linked to". Back to the list returns focus to that row, marked as the current one.
+  3. Add a page and Edit use one form at the tab's width: Title, Kind (How-to, Policy or Event wrap-up, exactly one), Text, Events and Organizations (any number of each). Save page saves with a button; Cancel goes back.
+  4. A "Knowledge pages" fold on each linked Organization's panel, and a list on each linked Event's edit screen, open the page in the tab; each has Add a page with that Event or Organization filled in.
 - States:
-  - Empty: "No student has saved this Organization's postings yet." (fold); "No saved jobs yet." (Report); "Every employer in the job feed is an Organization." (list).
+  - Empty: "No knowledge pages yet." with Add a page; in the fold, "No knowledge pages about this Organization yet."
   - Loading: the Relationships page's existing loading line.
-  - Error: the feed can't be read: the list says "The job feed couldn't be read, so this list is empty for now. The report still counts saved jobs."; a refused Add keeps its message on its row.
-  - Partial: while the last good copy of the feed stands in, a line reads "From the job feed as of {date, time}."
-  - Full: sorted by saves, 25 rows then Show more.
-  - No permission: without Manage relationships the tab, the fold, the CSV and the routes don't exist.
-  - Students: shown by name, program and class year, linked to their account's edit screen, never with an email.
-  - Phone: the fold and the tab work at 320 CSS px; report rows stack below 782px.
-  - Hidden for good: there is no way to hide an employer from the list for good (staffing agencies, "Confidential"); parked for later.
+  - Error: a refused save keeps what was typed and shows its message under its field.
+  - Partial: a linked Event or Organization that was deleted reads "a deleted Event" or "a deleted Organization".
+  - Full: newest updated first, 25 rows then Show more; a long page scrolls in the reading view.
+  - No permission: without Manage relationships the tab, the fold, the Event list and the routes don't exist.
+  - Phone: the tab, the page and the form work at 320 CSS px.
+  - Text: plain, with light formatting: a blank line starts a paragraph, a line starting `## ` is a heading, `- ` a list item, and web addresses become links; stored as typed and escaped when shown. Images and tables are parked.
+  - Deleting: permanent, confirmed and logged.
+  - History: no earlier versions are kept, only "Updated {date} by {name}"; version history is parked.
 - Components:
-  - careers-industry-core/assets/relationships.js (tabs, segments with counts, Show more, the loading and count lines): reused
-  - careers-industry-core/assets/relationships-panel.js (folds, kept open in cicRelFolds): reused, for the Saved jobs fold
-  - careers-industry-core/assets/relationships-people.js (phase 8's row with a status line that takes focus): reused, as the pattern for the employer row and Add as prospect
-  - careers-industry-core/inc/relationships/csv.php (cic_csv_write, cic_csv_safe) and the Import and export tab's download: reused, for Export CSV
-  - WordPress admin buttons and notices: reused
-  - The Report's Organization row, opening to its postings and then their students: new. Why it's not enough: the Organizations list rows open the side panel rather than a breakdown in the row, and a three-level count doesn't fit their one-line summary.
-- Prototype: Winner A (rows by Organization), with C's single "Not an Organization yet" row pointing to Not yet Organizations. Why: A wins with C's row; yes to keeping "Add as prospect" visible with the employer's name as hidden text, and yes to listing unmatched postings only as one row pointing to Not yet Organizations. Kept on: prototype/saved-jobs-tab at 6353927, pushed to origin
+  - careers-industry-core/assets/relationships.js (tabs, segments with counts, search, Show more, the loading and count lines): reused
+  - careers-industry-core/assets/relationships-panel.js (folds, kept open in cicRelFolds): reused, for the Knowledge pages fold
+  - careers-industry-core/inc/relationships/admin.php (`cic_plan_box()`, the Plan box's sidebar list on the Event edit screen): reused, as the pattern for the Event's list of pages
+  - WordPress admin buttons, notices and the confirm before deleting: reused
+  - The reading view: new. Why it's not enough: rows and folds on the Relationships page show one-line summaries; nothing shows long text.
+  - The light-formatting renderer: new. Why it's not enough: every staff text on the page is shown literally.
+  - A picker for several Events and Organizations: new. Why it's not enough: the task form's Event and Organization selects take one of each.
+- Prototype: Winner A (list, then the page), with B's marked current row. Why: yes to all, take your recommended answers: A has the fewest findings, one layout at every width, and full width to read and write; B's marked current row when coming back to the list; and a page kept in the address. Kept on: prototype/knowledge-tab at 80104f6, pushed to origin
 - Critique rounds:
-  - Round 1 (prototype/saved-jobs-tab variants A rows by Organization, B postings table, C list and panel): P1 A, B, C: each "Add as prospect" button's accessible name doesn't contain its visible text; P1 B: student names in "Who saved it" are links told apart by colour alone; P2 B: no per-Organization total, so staff add up rows themselves; P2 C: who saved which posting lives only in the panel, so the Report never shows a student; P3 A: postings sit behind a closed opener on every row, 32 Tab stops with everything open. Owner's answers: yes, keep "Add as prospect" visible with the employer's name as hidden text; yes, unmatched postings are one row pointing to Not yet Organizations; A wins with C's row
+  - Round 1 (prototype/knowledge-tab variants A list, then the page, B list beside the page, C page in the side panel): P1 A, B, C: the "Saved." status line is created with its text already in it, so it may not be announced; P1 C: Tab leaves the aria-modal panel for the page footer behind the scrim; P2 C: a page's Organizations open a panel over the page's panel; P2 C: the editor sits in a 560px panel with Save below the fold; P2 B: compact rows drop the linked Events and Organizations; P3 A: search and segment are lost on reload. Owner's answers: yes, keep an open page in the address (`&tab=knowledge#kn-12`); A wins with B's marked current row
 
 ## Decisions already made
 

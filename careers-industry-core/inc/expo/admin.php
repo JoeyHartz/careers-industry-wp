@@ -1033,6 +1033,9 @@ function cic_expo_admin_expo( array $e ) {
 	if ( function_exists( 'cic_people_expo_section' ) ) {
 		cic_people_expo_section( $e );
 	}
+	if ( function_exists( 'cic_kp_expo_section' ) ) {
+		cic_kp_expo_section( $e );
+	}
 	cic_expo_admin_review( $e );
 	cic_expo_admin_program( $e );
 	cic_expo_admin_pitches( $e );

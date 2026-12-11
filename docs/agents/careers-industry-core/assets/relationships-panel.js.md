@@ -6,7 +6,7 @@ On the Relationships page, pressing a name in the list opens a panel on the righ
 
 Page: `/codebase/careers-industry-core/assets/relationships-panel-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Documented: 86. With facts: 48.
+Documented: 87. With facts: 49.
 
 ## `relFoldOpen`
 
@@ -189,6 +189,7 @@ Shows a task form's Every and Counted from when Repeats is Weekly or Monthly, an
 Takes away the refusals shown in a form or field box, and their marks on the fields.
 
 - Called by:
+  - `careers-industry-core/assets/relationships-knowledge.js#save`
   - `careers-industry-core/assets/relationships-plans.js#send`
   - `careers-industry-core/assets/relationships-tasks.js#send`
 - Facts: checked, nothing to record.
@@ -211,6 +212,7 @@ Lists every element in the scope that matches a selector.
 Puts each refusal under its field and marks the field, then puts the focus on the first.
 
 - Called by:
+  - `careers-industry-core/assets/relationships-knowledge.js#save`
   - `careers-industry-core/assets/relationships-plans.js#showRefusals`
   - `careers-industry-core/assets/relationships-tasks.js#send`
 - Facts: checked, nothing to record.
@@ -312,6 +314,7 @@ How to scroll: smoothly, or at once when the person asked their computer for red
 Writes one HTML attribute with its value escaped: ` name="value"`.
 
 - Called by:
+  - `careers-industry-core/assets/relationships-panel.js#knowledge`
   - `careers-industry-core/assets/relationships-panel.js#taskRow`
 - Facts: none recorded yet.
 
@@ -323,6 +326,7 @@ Writes one HTML attribute with its value escaped: ` name="value"`.
 Builds a list of rows, each drawn by a function.
 
 - Called by:
+  - `careers-industry-core/assets/relationships-panel.js#knowledge`
   - `careers-industry-core/assets/relationships-panel.js#tasks`
 - Facts: none recorded yet.
 
@@ -570,6 +574,24 @@ The body of an Organization's "Saved jobs": how many students saved how many of 
   - output `the Saved jobs fold's body`: the line through relEsc, then the postings from relSjPostings, every value escaped
 - Assumes:
   - `relationships-saved.js` has loaded before a panel is drawn, so `relSjPostings` is there; without it only the line shows.
+
+## `knowledge`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#knowledge`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The body of an Organization's "Knowledge pages": each knowledge page linked to it, a link to the page on the Knowledge tab with its kind and updated line, then "Add a page".
+
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#items`
+  - `careers-industry-core/assets/relationships-panel.js#attr`
+  - `careers-industry-core/assets/relationships.js#relEsc`
+  - `careers-industry-core/assets/relationships.js#relDate`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `cicRel.kp.kinds`: the kinds' names, from cic_rel_page_config()
+- Sends:
+  - output `the Knowledge pages fold's body`: each title a link to &tab=knowledge#kn-{id}, then Add a page to &tab=knowledge&kp_org={id}; every value through relEsc
 
 ## `members`
 
@@ -1109,16 +1131,18 @@ Opens a record's panel: shows it, says "Loading…", fetches it and draws it wit
 - Id: `careers-industry-core/assets/relationships-panel.js#close`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Closes the panel, takes the record off the address and gives the focus back to the row that opened it.
+Closes the panel, takes the record off the address (putting back the Knowledge tab's open page) and gives the focus back to the row that opened it.
 
 - Runs when:
   - js-event `hashchange`: to an address naming no record
   - test `dev/checks.php`: checks that it gives the focus back to the opener
+- Calls:
+  - `careers-industry-core/assets/relationships-knowledge.js#hash`
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#leave`
 - Writes:
   - dom `#cic-rel-panel and #cic-rel-scrim hidden`
-  - other `location.hash removed with history.replaceState`
+  - other `location.hash removed with history.replaceState`: replaced by cicRel.kp.hash(), the Knowledge tab's #kn-{id} when a page is open there
   - global `window.cicRel.opener`
 
 ## `typed`

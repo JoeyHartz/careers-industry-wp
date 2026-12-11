@@ -1146,3 +1146,59 @@ Plan: [`2026-12-11-relationships-phase-9-saved-jobs.md`](../plans/2026-12-11-rel
 - Phase 10 (staff knowledge pages) doesn't build on this one. The Relationships page now has six tabs (`['tasks','orgs','contacts','io','plans','saved']`); a seventh is wired the way `saved` is in `relationships.js`'s `setTab()` and spec 45's tab list.
 - Read saves only through `cic_sj_saves()` (students only) and match employers through `cic_sj_match()`; never read `cic_saved` directly for a report.
 - e2e: spec 48's `sj-feed` sets the job feed's state without any network call; `sj-reset` restores it. Never run two e2e runs on one site at once: a collision looked like a `15-convert` failure in this session.
+
+## Phase 10: Staff knowledge pages
+
+- Date: 2026-12-11
+- Pull request: [#86](https://github.com/JoeyHartz/careers-industry-wp/pull/86)
+- Status: DONE
+
+Plan: [`2026-12-11-relationships-phase-10-knowledge-pages.md`](../plans/2026-12-11-relationships-phase-10-knowledge-pages.md). Design: the brief's `## Design` for phase 10 (prototype Winner A, the list then the page, with B's marked current row; kept on `prototype/knowledge-tab` at 80104f6). Branch `claude/relationships-phase-10-knowledge-pages`.
+
+### Shipped
+
+- Staff with Manage relationships keep private knowledge pages (How-to, Policy, Event wrap-up) on a seventh Relationships tab, Knowledge: a searchable list in three kinds, a reading view kept in the address (`#kn-{id}`), and one form for adding and editing. Text takes light formatting (paragraphs, `##` headings, `-` lists, web addresses as links), drawn only in the browser and never as stored HTML.
+- A page links to Events, Expos and Organizations. Each Organization's panel has a Knowledge pages fold; the Event edit screen has a Knowledge pages box and each Expo's screen a Knowledge pages section, each with Add a page (prefilled through `&kp_event`, `&kp_expo`, `&kp_org`).
+- `careers-industry-core/inc/relationships/knowledge.php` (`ci_knowledge`, stored `private`, every capability mapped to `cic_manage_relationships`; `CIC_KP_KINDS`; the cleaner, lookups, writers, readers, the Event box and the Expo section), loaded after `saved` in the module loop.
+- Routes: `GET`/`POST ci/v1/rel/knowledge`, `POST`/`DELETE ci/v1/rel/knowledge/{id}`; `cic_rel_org_panel()` gains `knowledge`. Log action `knowledge_deleted` ("Knowledge page deleted"). `ci_knowledge` joins the uninstall wipe. CONTEXT.md gains **Knowledge page**.
+- `careers-industry-core/assets/relationships-knowledge.js` (`cicRel.kp`), `&tab=knowledge`.
+- Tests: `dev/checks.php` (3610 checks); spec 49 (10 tests) with helper routes `kp-reset`, `kp-seed`, `kp-get`, including every door in the plan's Review Focus 1 for someone signed out, a student, and an Administrator without the permission; the tab lists in specs 43, 45 and 48. Docs: Codebase pages and facts, the checks pages, the phase 10 section of `docs/developing.md` with Known limits (1) to (9), "Knowledge pages" in `docs/editing.md`, code notes for the open limits, `docs/agents/`.
+- Full suite: at 47f1323, 799 passed, 0 failed (40.3m), including `07-accessibility`; the Learn site's check, 40 passed.
+
+### Rulings
+
+- Ruling 1: knowledge pages link to Expos as well as Events (a third picker and a section on each Expo's screen) — the brief says "Events", but CONTEXT.md says the Expo is not an Event, and the design's own story is an Expo wrap-up — cost if wrong: one picker and one section to remove. Flagged in the pull request.
+- Ruling 2: pages are stored with `post_status` `private` — a second lock behind the closed post type — cost if wrong: none for staff; readers must name the status. Corrected in the docs during the build: WordPress restricts private posts only for queries with `perm => readable`, so the lock is the post type's closed doors (not public, no query var, not in REST or search), which spec 49 tests, with private status as defence in depth.
+- Ruling 3: links are repeated single-value meta rows (`cic_kp_event`, `cic_kp_expo`, `cic_kp_org`) — one meta query finds a record's pages — cost if wrong: none.
+- Ruling 4: text over 50,000 characters is refused, not cut — cutting loses staff's words silently — cost if wrong: a limit to change.
+- Ruling 5: the formatting is drawn only in the browser; PHP never renders a page's text — cost if wrong: a PHP twin if a later screen needs it.
+- Ruling 6: "Updated {date} by {name}" comes from `post_modified` and `cic_kp_by`; no revisions — cost if wrong: two staff saving at once, the later save wins (a Known limit). Flagged in the pull request: the final review notes pages are long shared text, so a conflict check may be worth a later phase.
+- Ruling 7: the Event picker lists every Event not in the Trash, up to 500, newest first — wrap-ups are about past Events — cost if wrong: a long select. An Event beyond the 500 opens Add a page with no Event chosen (Known limit 9).
+- Ruling 8: a search keeps the chosen segment — cost if wrong: one line.
+- Ruling 9: knowledge pages are never in a privacy export or erased by email — the School's record about no one, as phase 6 rules for tasks — cost if wrong: an exporter to add. Flagged in the pull request.
+- Ruling 10: CONTEXT.md gains **Knowledge page** — cost if wrong: one glossary entry.
+- Ruling 11: no plan-review pause; Joey reviews the plan in the pull request — the config says Plan review: pr — cost if wrong: none.
+- Ruling 12: the branch is cut from `relationships-phase-10-needs-prototype`, which carries the Design section and the NEEDS_OWNER entry this one replaces — cost if wrong: none.
+- Ruling 13: `knowledge_deleted` is logged with subject 0 and the title as its detail, in `CIC_LOG_REL_ACTIONS` only — the plan said the page ID, but any action outside `CIC_LOG_ORG_ACTIONS` is read as an account ID, so the row would land in some user's Activity and fail check A1; plan templates, People and saved-jobs exports log the same way — cost if wrong: none.
+- Ruling 14: `cic_kp_ids( $v, $max )` keeps at most `$max + 1` IDs, so the cleaner can still refuse "choose at most 50" — cost if wrong: none.
+- Ruling 15: the Expo's Knowledge pages section shows for a Cancelled Expo too (People who took part still hides) — a page about why it was cancelled is still staff knowledge — cost if wrong: one condition.
+- Ruling 16: specs 43, 45 and 48 change their tab assertions for the seventh tab — cost if wrong: none.
+- Ruling 17: `cic_kp_expos()` lists Cancelled Expos marked " (cancelled)", so Add a page from a Cancelled Expo prefills; the Event box hides Add a page while the Event is an auto-draft (it would 404 on save) — cost if wrong: one filter.
+- Ruling 18: review findings that only flag untrue docs prose are fixed, not parked — AGENTS.md requires the prose to describe the code — cost if wrong: none.
+- Ruling 19: two staff editing one page stays Ruling 6's accepted limit; flagged for Joey — cost if wrong: lost edits in a rare collision.
+- Ruling 20: the silent case of Add a page from an Event outside the 500 is Known limit (9) — cost if wrong: one sentence.
+- Ruling: the tab reads its own address names (`kp_event`, `kp_expo`, `kp_org`), not My tasks' `event`/`expo` — sharing them made a reload after My tasks' filter open Add a page instead of the page, and dropped the filter (final review, kept finding) — cost if wrong: none.
+- Ruling: a typed entity in a title (`&amp;`) shows literally in the Event box and Expo section (`htmlspecialchars` with double-encoding); the Plan box and the task `<option>`s in `admin.php` keep `esc_html()` and the problem, recorded as the open code note `plan-box-esc-html-entity-in-title` — outside this phase's files — cost if wrong: a title shows "&" where staff typed "&amp;".
+
+### Parked or left over
+
+- Open code notes (Known limits in `docs/developing.md`): an empty `## ` or `- ` line draws an empty heading or item; search and segment are lost on reload; unpressed segment counts measure 3.8:1 under the test admin's colour scheme; the Event box keeps its auto-draft form until the block editor reloads; opening a missing `#kn-{id}` moves no focus; `cic_kp_events()` loads every Event before keeping 500; `plan-box-esc-html-entity-in-title`.
+- Minor findings left as they are: pressing Cancel before the list's reload after a 404 can briefly open a gone page; in a browser without `history.replaceState`, closing the panel focuses the page heading rather than the opener; no test covers the `&kp_event`/`&kp_expo` prefill's Event wrap-up kind.
+- Final review findings dropped by the validator (17 of 18), among them: a lost response to a create can make a duplicate page on retry; link rows are rewritten delete-then-add; the list sends every page's full text; the three picker buttons are all named "Add"; the Kind select defaults to How-to; no `beforeunload` question when leaving the admin page.
+- Flags for Joey: Ruling 1 (Expos linked), Ruling 9 (no privacy export), Ruling 6/19 (the later save wins).
+
+### For the next phase
+
+- Phase 10 is the last phase in the brief. The Relationships page has seven tabs (`['tasks','orgs','contacts','io','plans','saved','knowledge']`).
+- The Knowledge tab reads only its own address names (`kp_*`); give any new tab's prefill its own names too, or a reload on another tab can pick them up.
+- e2e: spec 49's `kp-seed` writes through `cic_kp_add()` with an optional `at`; `kp-reset` deletes only pages marked `cic_e2e_kp`.
