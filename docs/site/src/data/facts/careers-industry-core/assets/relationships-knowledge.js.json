@@ -1,0 +1,597 @@
+{
+ "relKpFormat": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run on headings, lists, links, <b>, javascript: and blank lines"
+   }
+  ],
+  "calls": [
+   "relKpFormat.inline",
+   "relKpFormat.flush",
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a page's text as HTML",
+    "note": "p with br, h3, ul and links that open apart; every piece of the text through relEsc"
+   }
+  ],
+  "assumes": [
+   "Only http:// and https:// addresses become links."
+  ]
+ },
+ "relKpFormat.inline": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "assumes": [
+   "Addresses are found in the raw line and each piece escaped after, so nothing is escaped twice."
+  ]
+ },
+ "relKpFormat.flush": {
+  "calls": [
+   "relKpFormat.inline"
+  ]
+ },
+ "relKpLinkLine": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run"
+   }
+  ],
+  "calls": [
+   "relKpLinkLine.list"
+  ],
+  "assumes": [
+   "It hands back text; the caller escapes it."
+  ]
+ },
+ "relKpLinkLine.list": {},
+ "relKpUpdated": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relDate"
+  ]
+ },
+ "relKpCount": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run with and without a search"
+   }
+  ]
+ },
+ "relKpMatch": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run"
+   }
+  ],
+  "calls": [
+   "relKpLinkLine"
+  ]
+ },
+ "$": {},
+ "$$": {},
+ "words": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "S.q"
+   }
+  ]
+ },
+ "pageOf": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "S.pages"
+   }
+  ]
+ },
+ "address": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the address",
+    "note": "#kn-{id} or no hash, through history.replaceState; with drop, &event, &expo and &org taken out"
+   }
+  ]
+ },
+ "say": {
+  "calls": [
+   "$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-kp-status",
+    "note": "role=\"status\""
+   }
+  ]
+ },
+ "segs": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ]
+ },
+ "frame": {
+  "calls": [
+   "segs",
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-knowledge",
+    "note": "the list's view (search, segments, Add a page, the count line role=\"status\", the list) and the page's view (All knowledge pages, the status line role=\"status\", #cic-rel-kp-main)"
+   }
+  ]
+ },
+ "found": {
+  "calls": [
+   "words",
+   "relKpMatch"
+  ]
+ },
+ "row": {
+  "calls": [
+   "relKpLinkLine",
+   "relKpUpdated",
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "S.last",
+    "note": "the row last opened is marked is-current and aria-current"
+   }
+  ]
+ },
+ "more": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ]
+ },
+ "bars": {
+  "calls": [
+   "found",
+   "$",
+   "$$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "[data-kp-seg]",
+    "note": "aria-pressed and each segment's count"
+   }
+  ]
+ },
+ "drawList": {
+  "calls": [
+   "bars",
+   "found",
+   "row",
+   "more",
+   "relKpCount",
+   "$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-kp-count and #cic-rel-kp-list"
+   }
+  ]
+ },
+ "view": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "S.view"
+   },
+   {
+    "kind": "dom",
+    "name": "#cic-rel-kp-home and #cic-rel-kp-view",
+    "note": "hidden"
+   }
+  ]
+ },
+ "links": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "cicRel.data.orgs",
+    "note": "an Organization in the index is a data-open=\"org\" button"
+   }
+  ]
+ },
+ "openPage": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "hashchange to #kn-{id}",
+    "note": "while the tab shows and the pages are loaded"
+   }
+  ],
+  "calls": [
+   "pageOf",
+   "showList",
+   "view",
+   "relKpUpdated",
+   "relKpFormat",
+   "links",
+   "address",
+   "$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-kp-main",
+    "note": "the page; the focus to its heading"
+   }
+  ]
+ },
+ "showList": {
+  "calls": [
+   "view",
+   "address",
+   "found",
+   "drawList",
+   "$"
+  ]
+ },
+ "choices": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relDate"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "cicRel.data.orgs"
+   },
+   {
+    "kind": "global",
+    "name": "cicRel.kp.events and cicRel.kp.expos",
+    "note": "from cic_rel_page_config()"
+   }
+  ]
+ },
+ "nameOf": {
+  "calls": [
+   "choices"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "S.names"
+   }
+  ]
+ },
+ "opt": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ]
+ },
+ "picker": {
+  "calls": [
+   "choices",
+   "opt",
+   "nameOf",
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "S.picks"
+   }
+  ]
+ },
+ "values": {
+  "calls": [
+   "$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-kp-form]"
+   },
+   {
+    "kind": "other",
+    "name": "S.picks"
+   }
+  ]
+ },
+ "typed": {
+  "calls": [
+   "values"
+  ]
+ },
+ "leave": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/assets/relationships.js",
+    "note": "setTab, as cicRel.kp.leave, before another tab opens"
+   }
+  ],
+  "calls": [
+   "typed"
+  ]
+ },
+ "openForm": {
+  "calls": [
+   "view",
+   "say",
+   "opt",
+   "field",
+   "picker",
+   "values",
+   "$",
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-kp-main",
+    "note": "the form; the focus to Title"
+   },
+   {
+    "kind": "other",
+    "name": "S.picks, S.names and S.base"
+   }
+  ]
+ },
+ "field": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ]
+ },
+ "redrawPicker": {
+  "calls": [
+   "picker",
+   "$"
+  ]
+ },
+ "load": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#R.api",
+   "drawList",
+   "$",
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/rel/knowledge"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "S.pages"
+   }
+  ]
+ },
+ "keep": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "S.pages"
+   }
+  ]
+ },
+ "save": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of [data-kp-form]"
+   }
+  ],
+  "calls": [
+   "values",
+   "say",
+   "careers-industry-core/assets/relationships.js#R.api",
+   "keep",
+   "openPage",
+   "load",
+   "careers-industry-core/assets/relationships-panel.js#relClearErrors",
+   "careers-industry-core/assets/relationships-panel.js#relShowErrors",
+   "$$"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/knowledge or /rel/knowledge/{id}",
+    "note": "{ title, kind, text, events, expos, orgs }, each list as IDs joined with commas"
+   }
+  ]
+ },
+ "remove": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on Delete ([data-kp=\"delete\"])"
+   }
+  ],
+  "calls": [
+   "pageOf",
+   "say",
+   "careers-industry-core/assets/relationships.js#R.api",
+   "showList",
+   "load",
+   "$"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "DELETE /wp-json/ci/v1/rel/knowledge/{id}",
+    "note": "after window.confirm"
+   }
+  ]
+ },
+ "route": {
+  "calls": [
+   "choices",
+   "address",
+   "openForm",
+   "openPage",
+   "showList"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "event, expo and org",
+    "note": "only from the address the page was loaded with, when it named the tab"
+   },
+   {
+    "kind": "other",
+    "name": "location.hash",
+    "note": "#kn-{id}"
+   }
+  ]
+ },
+ "show": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/assets/relationships.js",
+    "note": "setTab, as cicRel.kp.show, each time the tab opens"
+   },
+   {
+    "kind": "file-load",
+    "name": "careers-industry-core/assets/relationships-knowledge.js",
+    "note": "when the page opened on the tab"
+   }
+  ],
+  "calls": [
+   "frame",
+   "view",
+   "bars",
+   "load",
+   "route",
+   "$"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "cicRel.ready",
+    "note": "the index's first load"
+   }
+  ]
+ },
+ "open": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on a row's title ([data-kp=\"open\"])"
+   }
+  ],
+  "calls": [
+   "say",
+   "openPage"
+  ]
+ },
+ "back": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on All knowledge pages ([data-kp=\"back\"])"
+   }
+  ],
+  "calls": [
+   "leave",
+   "showList",
+   "$"
+  ]
+ },
+ "add": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on Add a page ([data-kp=\"add\"])"
+   }
+  ],
+  "calls": [
+   "openForm"
+  ]
+ },
+ "edit": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on Edit ([data-kp=\"edit\"])"
+   }
+  ],
+  "calls": [
+   "pageOf",
+   "openForm"
+  ]
+ },
+ "cancel": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on Cancel ([data-kp=\"cancel\"])"
+   }
+  ],
+  "calls": [
+   "leave",
+   "pageOf",
+   "openPage",
+   "showList",
+   "$"
+  ]
+ },
+ "more~2": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on Show … more ([data-kp=\"more\"])"
+   }
+  ],
+  "calls": [
+   "drawList",
+   "$$"
+  ]
+ },
+ "pick": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on a picker's Add ([data-kp=\"pick\"])"
+   }
+  ],
+  "calls": [
+   "redrawPicker",
+   "$"
+  ]
+ },
+ "unpick": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on a chip's Remove ([data-kp=\"unpick\"])"
+   }
+  ],
+  "calls": [
+   "redrawPicker"
+  ]
+ }
+}

@@ -389,7 +389,7 @@ async function openSaved(page, query = '') {
 /** A Report row, by the Organization's name (or "Not an Organization yet"). */
 const sjRow = (page, name) => page.locator('#cic-rel-sj-list .cic-rel-sj__row').filter({ has: page.locator('.cic-rel__line', { hasText: name }) });
 
-test('the Saved jobs tab is last, opens from the address, and its Report lists each Organization by students, opening to postings and students', async ({ page, request }) => {
+test('the Saved jobs tab follows Plan templates, opens from the address, and its Report lists each Organization by students, opening to postings and students', async ({ page, request }) => {
   seed = await seedScreen(request);
   await login(page, 'admin');
   await givePermission(page);
@@ -398,7 +398,7 @@ test('the Saved jobs tab is last, opens from the address, and its Report lists e
   const [a] = seed.students;
 
   await page.goto(PAGE);
-  await expect(page.locator('.cic-rel__tabs [role="tab"]').last()).toHaveText('Saved jobs');
+  await expect(page.locator('.cic-rel__tabs [role="tab"]').nth(5)).toHaveText('Saved jobs');
   await expect(page.locator('#cic-rel-tab-saved')).toHaveAttribute('aria-controls', 'cic-rel-saved');
   await page.locator('#cic-rel-tab-saved').click();
   await expect(page).toHaveURL(/tab=saved/);

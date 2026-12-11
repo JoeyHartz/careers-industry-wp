@@ -100,6 +100,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 ## call
 
 - `careers-industry-core/assets/relationships.js`: `careers-industry-core/assets/relationships-import.js#show` (setTab calls cicRel.io.show())
+- `careers-industry-core/assets/relationships.js`: `careers-industry-core/assets/relationships-knowledge.js#leave` (setTab, as cicRel.kp.leave, before another tab opens)
+- `careers-industry-core/assets/relationships.js`: `careers-industry-core/assets/relationships-knowledge.js#show` (setTab, as cicRel.kp.show, each time the tab opens)
 - `careers-industry-core/assets/relationships.js`: `careers-industry-core/assets/relationships-saved.js#show` (setTab, as cicRel.saved.show, each time the tab opens)
 - `careers-industry-core/careers-industry-core.php`: `careers-industry-core/inc/updater.php#CI_GitHub_Updater::register` (for the plugin, as the main file loads)
 - `careers-industry-core/careers-industry-core.php`: `careers-industry/inc/updater.php#CI_GitHub_Updater::register` (for the plugin, only in a request where the theme loaded first (such as the one that activates the plugin), so the class is this copy)
@@ -433,6 +435,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 ## file-load
 
+- `careers-industry-core/assets/relationships-knowledge.js`: `careers-industry-core/assets/relationships-knowledge.js#show` (when the page opened on the tab)
 - `careers-industry-core/assets/relationships-saved.js`: `careers-industry-core/assets/relationships-saved.js#show` (when the page opened on the tab)
 - `careers-industry-core/inc/expo/notify.php`: `careers-industry-core/inc/expo/notify.php#cic_expo_attend_def` (the top-level `cic_email_def` calls for `expo_attend_confirmed`, `expo_attend_cancelled` and `expo_attend_moved`)
 - `careers-industry-core/inc/expo/notify.php`: `careers-industry-core/inc/expo/notify.php#cic_expo_mail_def` (the top-level `cic_email_def` calls for the Table Registration emails and staff's two registration alerts)
@@ -930,17 +933,23 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on **Try again** in the History panel`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.loadHist`
 - `click on .acct-btn`: `careers-industry/assets/js/site.js#window.CI_SITE.set~2`
 - `click on .ng-btn`: `careers-industry/assets/js/site.js#window.CI_SITE.openGroup`
+- `click on Add a page ([data-kp="add"])`: `careers-industry-core/assets/relationships-knowledge.js#add`
 - `click on Add as prospect ([data-sj-add])`: `careers-industry-core/assets/relationships-saved.js#add`
 - `click on Add question, Delete, Move up or Move down`: `careers-industry-core/assets/admin.js#edges`
+- `click on All knowledge pages ([data-kp="back"])`: `careers-industry-core/assets/relationships-knowledge.js#back`
+- `click on Cancel ([data-kp="cancel"])`: `careers-industry-core/assets/relationships-knowledge.js#cancel`
 - `click on Close (the ✕) or **Cancel**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.askClose`
 - `click on Close or the scrim`: `careers-industry-core/assets/relationships-panel.js#leave`
+- `click on Delete ([data-kp="delete"])`: `careers-industry-core/assets/relationships-knowledge.js#remove`
 - `click on Delete task`: `careers-industry-core/assets/relationships-panel.js#removeTask`
 - `click on Delete under a touchpoint or note`: `careers-industry-core/assets/relationships-panel.js#remove`
+- `click on Edit ([data-kp="edit"])`: `careers-industry-core/assets/relationships-knowledge.js#edit`
 - `click on Export CSV ([data-sj-csv])`: `careers-industry-core/assets/relationships-saved.js#exportCsv`
 - `click on Import N changes`: `careers-industry-core/assets/relationships-import.js#run`
 - `click on Mark done or Reopen`: `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
 - `click on Move up, Move down, Remove or + Add in a card's list`: `careers-industry/assets/js/editor.js#FieldsCards.redraw` (the button's listener in `field-editor.js` calls it after `set`)
 - `click on Preview`: `careers-industry-core/assets/relationships-import.js#preview` (and again after a 409 from the import)
+- `click on Show … more ([data-kp="more"])`: `careers-industry-core/assets/relationships-knowledge.js#more~2`
 - `click on [data-ac]`: `careers-industry/assets/js/account.js#$`
 - `click on [data-ac]`: `careers-industry/assets/js/account.js#api`
 - `click on [data-ac]`: `careers-industry/assets/js/account.js#ciList`
@@ -1026,7 +1035,10 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on [data-open] in the lists`: `careers-industry-core/assets/relationships.js#R.open`
 - `click on [data-sj-toggle] anywhere in #cic-rel`: `careers-industry-core/assets/relationships-saved.js#toggle` (the tab's openers and the panel's Saved jobs fold)
 - `click on a Link button, Create a new Contact or Not now`: `careers-industry-core/assets/relationships-people.js#act` (data-pl-link, data-pl-create, data-pl-later)
+- `click on a chip's Remove ([data-kp="unpick"])`: `careers-industry-core/assets/relationships-knowledge.js#unpick`
 - `click on a fold's button`: `careers-industry-core/assets/relationships-panel.js#remember`
+- `click on a picker's Add ([data-kp="pick"])`: `careers-industry-core/assets/relationships-knowledge.js#pick`
+- `click on a row's title ([data-kp="open"])`: `careers-industry-core/assets/relationships-knowledge.js#open`
 - `click on a segment or the last row's button`: `careers-industry-core/assets/relationships-saved.js#remember`
 - `click on a segment, a type or Show … more; change of the tag or class year select`: `careers-industry-core/assets/relationships.js#render`
 - `click on a segment, the last row's button or Show … more`: `careers-industry-core/assets/relationships-saved.js#draw`
@@ -1053,6 +1065,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `hashchange`: `careers-industry/assets/js/account.js#tabFromHash`
 - `hashchange`: `careers-industry/assets/js/account.js#tabsFor` (to check the tab in the address is one of the person's)
 - `hashchange`: `careers-industry/assets/js/site.js#window.CI_SITE.scrollToAnchor`
+- `hashchange to #kn-{id}`: `careers-industry-core/assets/relationships-knowledge.js#openPage` (while the tab shows and the pages are loaded)
 - `input (student forms)`: `careers-industry/assets/js/account.js#$`
 - `input in #expo-find`: `careers-industry-core/assets/admin.js#run`
 - `input in #f-dir-q`: `careers-industry/assets/js/account.js#drawDir`
@@ -1125,6 +1138,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `submit of #rev-book, #rev-form and form.rev-sv`: `careers-industry/assets/js/sections/review-event.js#rest`
 - `submit of #rev-form`: `careers-industry/assets/js/sections/review-event.js#badField`
 - `submit of #rev-form`: `careers-industry/assets/js/sections/review-event.js#q`
+- `submit of [data-kp-form]`: `careers-industry-core/assets/relationships-knowledge.js#save`
 - `submit of a note's edit form`: `careers-industry-core/assets/relationships-panel.js#note-edit`
 - `submit of a task's edit form`: `careers-industry-core/assets/relationships-panel.js#task-edit`
 - `submit of form.rev-sv`: `careers-industry/assets/js/sections/review-event.js#svDraw`
@@ -1723,6 +1737,11 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/assets/relationships-import.js#relImpChange` (lifted and run by the rel import checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-import.js#relImpCounts` (lifted and run by the rel import checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-import.js#relImpDecode` (lifted and run on UTF-8, Windows-1252 and a byte-order mark)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-knowledge.js#relKpCount` (lifted and run with and without a search)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-knowledge.js#relKpFormat` (lifted and run on headings, lists, links, <b>, javascript: and blank lines)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-knowledge.js#relKpLinkLine` (lifted and run)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-knowledge.js#relKpMatch` (lifted and run)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-knowledge.js#relKpUpdated` (lifted and run)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#close` (checks that it gives the focus back to the opener)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relConnected` (lifted and run by the rel panel checks)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-panel.js#relFoldOpen` (lifted with js_fn_src() and run with js_run() by the rel panel checks)
@@ -2954,11 +2973,14 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#helper` (kp-seed, plan-event, plan-expo, relp-seed, relp-switch and task-event-trash)
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#makeEvent` (the route test and the screens test)
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#makeExpo` (the route test and the screens test)
+- `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#myName` (the Knowledge tab's list test)
+- `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#openTab` (the five Knowledge tab tests)
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#rel` (every staff route the tests call signed in)
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#relOk` (the route test, for each call that should work)
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#seed` (each test, to make its pages)
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#tryDoors` (the doors test: signed out, as a student, and as an Administrator without Manage relationships)
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#uniq` (the doors test)
+- `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#width` (the 320 px test)
 - `the calendar link tests`: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
 ## timer

@@ -1,12 +1,47 @@
 # tests/e2e/specs/49-knowledge-pages.spec.js
 
-The end-to-end tests of knowledge pages. Every door a page could leak through (its address, search, feeds, /wp/v2, the sitemap, the staff route and the admin screens) shows neither its title nor its text signed out, to a student or to an Administrator without Manage relationships; staff list, add, change and delete pages through the routes, with every refusal, a 404 for a link to an Organization in the Trash, a page whose Event went to the Trash still saved with that link kept, the Organization panel's knowledge, and the delete logged; and the Event edit screen's box and the Expo screen's section list a record's pages for staff only, and not with the module switched off.
+The end-to-end tests of knowledge pages. Every door a page could leak through (its address, search, feeds, /wp/v2, the sitemap, the staff route and the admin screens) shows neither its title nor its text signed out, to a student or to an Administrator without Manage relationships; staff list, add, change and delete pages through the routes, with every refusal, a 404 for a link to an Organization in the Trash, a page whose Event went to the Trash still saved with that link kept, the Organization panel's knowledge, and the delete logged; the Event edit screen's box and the Expo screen's section list a record's pages for staff only, and not with the module switched off; and on the Knowledge tab staff list, search, open, add, edit and delete pages, follow the Organization panel's fold, see markup in a title as text, and use it 320 pixels wide.
 
-This file holds the end-to-end tests of Knowledge pages: the School's How-tos, Policies and Event wrap-ups, which staff write for each other and link to Events, Expos and Organizations. For now it has three tests. The first tries every door a page could leak through, as three kinds of people who mustn't see it. The second calls the staff routes as a signed-in Administrator given Manage relationships. The third opens an Event's edit screen and an Expo's screen. The file is serial, with a clean-up before and after.
+This file holds the end-to-end tests of Knowledge pages: the School's How-tos, Policies and Event wrap-ups, which staff write for each other and link to Events, Expos and Organizations. It has eight tests. The first tries every door a page could leak through, as three kinds of people who mustn't see it. The second calls the staff routes as a signed-in Administrator given Manage relationships. The third opens an Event's edit screen and an Expo's screen. The last five use the Relationships page's Knowledge tab and an Organization's Knowledge pages fold in the browser. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pages.spec.mdx`)
 
-Documented: 10. With facts: 10.
+Documented: 13. With facts: 13.
+
+## `myName`
+
+- Id: `tests/e2e/specs/49-knowledge-pages.spec.js#myName`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-myName` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pages.spec.mdx`)
+
+The signed-in staff member's display name, as a page's "Updated … by" line has it.
+
+- Runs when:
+  - test `tests/e2e/specs/49-knowledge-pages.spec.js`: the Knowledge tab's list test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `GET /wp-json/wp/v2/users/me`: with the page's REST nonce
+
+## `openTab`
+
+- Id: `tests/e2e/specs/49-knowledge-pages.spec.js#openTab`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-openTab` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pages.spec.mdx`)
+
+Opens the Relationships page on the Knowledge tab, with anything more in its address, and hands back the tab's panel.
+
+- Runs when:
+  - test `tests/e2e/specs/49-knowledge-pages.spec.js`: the five Knowledge tab tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `width`
+
+- Id: `tests/e2e/specs/49-knowledge-pages.spec.js#width`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-width` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pages.spec.mdx`)
+
+How wide the page is, in pixels, scroll included.
+
+- Runs when:
+  - test `tests/e2e/specs/49-knowledge-pages.spec.js`: the 320 px test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
 
 ## `givePermission`
 

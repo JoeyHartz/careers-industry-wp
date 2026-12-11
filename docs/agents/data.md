@@ -131,6 +131,26 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
+### `#cic-rel-knowledge`
+
+- Written by: `careers-industry-core/assets/relationships-knowledge.js#frame`
+
+### `#cic-rel-kp-count and #cic-rel-kp-list`
+
+- Written by: `careers-industry-core/assets/relationships-knowledge.js#drawList`
+
+### `#cic-rel-kp-home and #cic-rel-kp-view`
+
+- Written by: `careers-industry-core/assets/relationships-knowledge.js#view`
+
+### `#cic-rel-kp-main`
+
+- Written by: `careers-industry-core/assets/relationships-knowledge.js#openForm`, `careers-industry-core/assets/relationships-knowledge.js#openPage`
+
+### `#cic-rel-kp-status`
+
+- Written by: `careers-industry-core/assets/relationships-knowledge.js#say`
+
 ### `#cic-rel-list`
 
 - Read by: `tests/e2e/specs/47-people-known.spec.js#axeOk`, `tests/e2e/specs/47-people-known.spec.js#buttonNames`
@@ -871,6 +891,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry/assets/js/site.js#window.CI_SITE.fillEvSignups`
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.fillEvSignups`
 
+### `[data-kp-form]`
+
+- Read by: `careers-industry-core/assets/relationships-knowledge.js#values`
+
+### `[data-kp-seg]`
+
+- Written by: `careers-industry-core/assets/relationships-knowledge.js#bars`
+
 ### `[data-motion]`
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setupMotion`
@@ -911,7 +939,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/32-partner-orgs.spec.js#save`
 
-### `[role="tab"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans and #cic-rel-saved`
+### `[role="tab"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans, #cic-rel-saved and #cic-rel-knowledge`
 
 - Written by: `careers-industry-core/assets/relationships.js#setTab`
 
@@ -4042,6 +4070,22 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/interests.js#sender.change`
 
+### `cicRel.data.orgs`
+
+- Read by: `careers-industry-core/assets/relationships-knowledge.js#choices`, `careers-industry-core/assets/relationships-knowledge.js#links`
+
+### `cicRel.kp.events and cicRel.kp.expos`
+
+- Read by: `careers-industry-core/assets/relationships-knowledge.js#choices`
+
+### `cicRel.kp.kinds`
+
+- Read by: `careers-industry-core/assets/relationships-panel.js#knowledge`
+
+### `cicRel.ready`
+
+- Read by: `careers-industry-core/assets/relationships-knowledge.js#show`
+
 ### `cic_contact_erasing`
 
 - Read by: `careers-industry-core/inc/relationships/contacts.php#cic_contact_deleting`
@@ -4866,7 +4910,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/reviews/sessions.php#cic_rev_terms_ok`
 
-### `CIC_TP_KINDS, CIC_REL_VALUES, CIC_ACCT_MAJORS, CIC_PLAN_CHECKS`
+### `CIC_TP_KINDS, CIC_REL_VALUES, CIC_ACCT_MAJORS, CIC_PLAN_CHECKS, CIC_KP_KINDS`
 
 - Read by: `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
 
@@ -5022,6 +5066,31 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry-core/assets/relationships-people.js#row`
 - Written by: `careers-industry-core/assets/relationships-people.js#draw`
 
+### `S.last`
+
+- Read by: `careers-industry-core/assets/relationships-knowledge.js#row`
+
+### `S.names`
+
+- Read by: `careers-industry-core/assets/relationships-knowledge.js#nameOf`
+
+### `S.pages`
+
+- Read by: `careers-industry-core/assets/relationships-knowledge.js#pageOf`
+- Written by: `careers-industry-core/assets/relationships-knowledge.js#keep`, `careers-industry-core/assets/relationships-knowledge.js#load`
+
+### `S.picks`
+
+- Read by: `careers-industry-core/assets/relationships-knowledge.js#picker`, `careers-industry-core/assets/relationships-knowledge.js#values`
+
+### `S.picks, S.names and S.base`
+
+- Written by: `careers-industry-core/assets/relationships-knowledge.js#openForm`
+
+### `S.q`
+
+- Read by: `careers-industry-core/assets/relationships-knowledge.js#words`
+
 ### `S.said`
 
 - Read by: `careers-industry-core/assets/relationships-people.js#open`, `careers-industry-core/assets/relationships-people.js#row`, `careers-industry-core/assets/relationships-saved.js#employers`
@@ -5029,6 +5098,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `S.said and S.busy`
 
 - Read by: `careers-industry-core/assets/relationships-saved.js#empRow`
+
+### `S.view`
+
+- Written by: `careers-industry-core/assets/relationships-knowledge.js#view`
 
 ### `WordPress accounts`
 
@@ -5288,6 +5361,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry-core/assets/relationships-panel.js#saved`
 - Written by: `careers-industry-core/assets/relationships-panel.js#remember`
 
+### `location.hash`
+
+- Read by: `careers-industry-core/assets/relationships-knowledge.js#route`
+
 ### `location.hash #org-{id} or #contact-{id}`
 
 - Written by: `careers-industry-core/assets/relationships.js#R.open`
@@ -5524,7 +5601,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `the address`
 
-- Written by: `careers-industry/assets/js/account.js#openDeep`
+- Written by: `careers-industry-core/assets/relationships-knowledge.js#address`, `careers-industry/assets/js/account.js#openDeep`
 
 ### `the address bar and history entry`
 
@@ -7101,6 +7178,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `event`
 
 - Read by: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tasks`
+
+### `event, expo and org`
+
+- Read by: `careers-industry-core/assets/relationships-knowledge.js#route`
 
 ### `expo`
 

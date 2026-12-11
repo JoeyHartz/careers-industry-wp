@@ -1598,6 +1598,1069 @@
     "careers-industry-core/assets/relationships-import.js#drawOut"
    ]
   },
+  "careers-industry-core/assets/relationships-knowledge.js#$": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "$",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-$",
+   "pageHash": "0000000000",
+   "summary": "Finds the first element matching a selector, in the tab or in the element given.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#back",
+    "careers-industry-core/assets/relationships-knowledge.js#bars",
+    "careers-industry-core/assets/relationships-knowledge.js#cancel",
+    "careers-industry-core/assets/relationships-knowledge.js#drawList",
+    "careers-industry-core/assets/relationships-knowledge.js#load",
+    "careers-industry-core/assets/relationships-knowledge.js#openForm",
+    "careers-industry-core/assets/relationships-knowledge.js#openPage",
+    "careers-industry-core/assets/relationships-knowledge.js#pick",
+    "careers-industry-core/assets/relationships-knowledge.js#redrawPicker",
+    "careers-industry-core/assets/relationships-knowledge.js#remove",
+    "careers-industry-core/assets/relationships-knowledge.js#say",
+    "careers-industry-core/assets/relationships-knowledge.js#show",
+    "careers-industry-core/assets/relationships-knowledge.js#showList",
+    "careers-industry-core/assets/relationships-knowledge.js#values"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#$$": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "$$",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-$$",
+   "pageHash": "0000000000",
+   "summary": "Finds every element matching a selector, as a list.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#bars",
+    "careers-industry-core/assets/relationships-knowledge.js#more~2",
+    "careers-industry-core/assets/relationships-knowledge.js#save"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#add": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "add",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-add",
+   "pageHash": "0000000000",
+   "summary": "The `add` action: \"Add a page\" opens an empty form.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Add a page ([data-kp=\"add\"])"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#openForm"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#address": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "address",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-address",
+   "pageHash": "0000000000",
+   "summary": "Keeps the address in step with what shows: `#kn-{id}` while a page is open, nothing after `#` otherwise; with `drop`, it also takes out the `&event`, `&expo` and `&org` the page was loaded with.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "other",
+     "name": "the address",
+     "note": "#kn-{id} or no hash, through history.replaceState; with drop, &event, &expo and &org taken out"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#openPage",
+    "careers-industry-core/assets/relationships-knowledge.js#route",
+    "careers-industry-core/assets/relationships-knowledge.js#showList"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#back": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "back",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-back",
+   "pageHash": "0000000000",
+   "summary": "The `back` action: \"All knowledge pages\" shows the list, the focus on the row last opened, or on \"Add a page\" when there is none.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on All knowledge pages ([data-kp=\"back\"])"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#leave",
+    "careers-industry-core/assets/relationships-knowledge.js#showList",
+    "careers-industry-core/assets/relationships-knowledge.js#$"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#bars": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "bars",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-bars",
+   "pageHash": "0000000000",
+   "summary": "Sets the segments: which one is pressed, and each one's count over the pages the search matches.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#found",
+    "careers-industry-core/assets/relationships-knowledge.js#$",
+    "careers-industry-core/assets/relationships-knowledge.js#$$"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "[data-kp-seg]",
+     "note": "aria-pressed and each segment's count"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#drawList",
+    "careers-industry-core/assets/relationships-knowledge.js#show"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#cancel": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "cancel",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-cancel",
+   "pageHash": "0000000000",
+   "summary": "The `cancel` action: Cancel puts the form away, back to the page it was editing, or to the list with the focus on \"Add a page\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Cancel ([data-kp=\"cancel\"])"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#leave",
+    "careers-industry-core/assets/relationships-knowledge.js#pageOf",
+    "careers-industry-core/assets/relationships-knowledge.js#openPage",
+    "careers-industry-core/assets/relationships-knowledge.js#showList",
+    "careers-industry-core/assets/relationships-knowledge.js#$"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#choices": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "choices",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-choices",
+   "pageHash": "0000000000",
+   "summary": "The choices of one picker, as `[ id, label ]`: the Organizations of the page's index by name, or the Events and Expos from `cicRel.kp` as \"\\{title\\}, \\{date\\}\".",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relDate"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "cicRel.data.orgs"
+    },
+    {
+     "kind": "global",
+     "name": "cicRel.kp.events and cicRel.kp.expos",
+     "note": "from cic_rel_page_config()"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#nameOf",
+    "careers-industry-core/assets/relationships-knowledge.js#picker",
+    "careers-industry-core/assets/relationships-knowledge.js#route"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#drawList": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "drawList",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-drawList",
+   "pageHash": "0000000000",
+   "summary": "Draws the count line and the list: the chosen segment's pages that the search matches, the first 25 (or more), with \"Show \\{n\\} more\".",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#bars",
+    "careers-industry-core/assets/relationships-knowledge.js#found",
+    "careers-industry-core/assets/relationships-knowledge.js#row",
+    "careers-industry-core/assets/relationships-knowledge.js#more",
+    "careers-industry-core/assets/relationships-knowledge.js#relKpCount",
+    "careers-industry-core/assets/relationships-knowledge.js#$"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-kp-count and #cic-rel-kp-list"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#load",
+    "careers-industry-core/assets/relationships-knowledge.js#more~2",
+    "careers-industry-core/assets/relationships-knowledge.js#showList"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#edit": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "edit",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-edit",
+   "pageHash": "0000000000",
+   "summary": "The `edit` action: Edit opens the form for the open page.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Edit ([data-kp=\"edit\"])"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#pageOf",
+    "careers-industry-core/assets/relationships-knowledge.js#openForm"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#field": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "field",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-field",
+   "pageHash": "0000000000",
+   "summary": "Builds a labeled field of the form, in a box named for the refusals.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#openForm"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#found": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "found",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-found",
+   "pageHash": "0000000000",
+   "summary": "The loaded pages the search matches, in the route's order (updated last first).",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#words",
+    "careers-industry-core/assets/relationships-knowledge.js#relKpMatch"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#bars",
+    "careers-industry-core/assets/relationships-knowledge.js#drawList",
+    "careers-industry-core/assets/relationships-knowledge.js#showList"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#frame": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "frame",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-frame",
+   "pageHash": "0000000000",
+   "summary": "Draws the tab's frame: the list's view (search, segments and Add a page, the count line and the list) and the view of one page or the form (All knowledge pages, the status line and the place for the page or form).",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#segs",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-knowledge",
+     "note": "the list's view (search, segments, Add a page, the count line role=\"status\", the list) and the page's view (All knowledge pages, the status line role=\"status\", #cic-rel-kp-main)"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#show"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#keep": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "keep",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-keep",
+   "pageHash": "0000000000",
+   "summary": "Puts a saved page into the loaded pages, in the route's order: updated last first, then by title, then by ID.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "other",
+     "name": "S.pages"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#save"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#leave": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "leave",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-leave",
+   "pageHash": "0000000000",
+   "summary": "Says whether it is fine to put the form away: nothing typed, or staff agree to \"Leave without saving? What you typed will be lost.\"",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/assets/relationships.js",
+     "note": "setTab, as cicRel.kp.leave, before another tab opens"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#typed"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#back",
+    "careers-industry-core/assets/relationships-knowledge.js#cancel",
+    "careers-industry-core/assets/relationships.js#setTab"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#links": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "links",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-links",
+   "pageHash": "0000000000",
+   "summary": "Builds a page's Linked to list: \"Event: \\{title\\}\", \"Expo: \\{title\\}\" and \"Organization: \\{name\\}\", the name a button that opens its panel; or \"Not linked to an Event, Expo or Organization.\"",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "cicRel.data.orgs",
+     "note": "an Organization in the index is a data-open=\"org\" button"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#openPage"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#load": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "load",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-load",
+   "pageHash": "0000000000",
+   "summary": "Loads every page from `GET rel/knowledge` and draws the list; only the latest load draws. It hands back whether it loaded.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships-knowledge.js#drawList",
+    "careers-industry-core/assets/relationships-knowledge.js#$",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "S.pages"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/rel/knowledge"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#remove",
+    "careers-industry-core/assets/relationships-knowledge.js#save",
+    "careers-industry-core/assets/relationships-knowledge.js#show"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#more": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "more",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-more",
+   "pageHash": "0000000000",
+   "summary": "Builds \"Show \\{n\\} more\" under a list with rows left to show, at most 25.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#drawList"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#more~2": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "more~2",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-more~2",
+   "pageHash": "0000000000",
+   "summary": "The `more` action: \"Show … more\" shows 25 rows more and puts the focus on the first new one.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Show … more ([data-kp=\"more\"])"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#drawList",
+    "careers-industry-core/assets/relationships-knowledge.js#$$"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#nameOf": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "nameOf",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-nameOf",
+   "pageHash": "0000000000",
+   "summary": "A chosen record's name for its chip: its picker's label, else the name the page had for it, else \"a deleted Event\", \"a deleted Expo\" or \"a deleted Organization\".",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#choices"
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "S.names"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#picker"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#open": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "open",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-open",
+   "pageHash": "0000000000",
+   "summary": "The `open` action: a row's title opens its page.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on a row's title ([data-kp=\"open\"])"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#say",
+    "careers-industry-core/assets/relationships-knowledge.js#openPage"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#openForm": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "openForm",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-openForm",
+   "pageHash": "0000000000",
+   "summary": "Opens the form in place of the list or page: for the open page (Edit) or a new one, chosen records filled in from a link; the Title field takes the focus.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#view",
+    "careers-industry-core/assets/relationships-knowledge.js#say",
+    "careers-industry-core/assets/relationships-knowledge.js#opt",
+    "careers-industry-core/assets/relationships-knowledge.js#field",
+    "careers-industry-core/assets/relationships-knowledge.js#picker",
+    "careers-industry-core/assets/relationships-knowledge.js#values",
+    "careers-industry-core/assets/relationships-knowledge.js#$",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-kp-main",
+     "note": "the form; the focus to Title"
+    },
+    {
+     "kind": "other",
+     "name": "S.picks, S.names and S.base"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#add",
+    "careers-industry-core/assets/relationships-knowledge.js#edit",
+    "careers-industry-core/assets/relationships-knowledge.js#route"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#openPage": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "openPage",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-openPage",
+   "pageHash": "0000000000",
+   "summary": "Shows one page in place of the list: its heading (which takes the focus), kind and updated line, Edit and Delete, its text and Linked to, with `#kn-{id}` in the address.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "hashchange to #kn-{id}",
+     "note": "while the tab shows and the pages are loaded"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#pageOf",
+    "careers-industry-core/assets/relationships-knowledge.js#showList",
+    "careers-industry-core/assets/relationships-knowledge.js#view",
+    "careers-industry-core/assets/relationships-knowledge.js#relKpUpdated",
+    "careers-industry-core/assets/relationships-knowledge.js#relKpFormat",
+    "careers-industry-core/assets/relationships-knowledge.js#links",
+    "careers-industry-core/assets/relationships-knowledge.js#address",
+    "careers-industry-core/assets/relationships-knowledge.js#$"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-kp-main",
+     "note": "the page; the focus to its heading"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#cancel",
+    "careers-industry-core/assets/relationships-knowledge.js#open",
+    "careers-industry-core/assets/relationships-knowledge.js#route",
+    "careers-industry-core/assets/relationships-knowledge.js#save"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#opt": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "opt",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-opt",
+   "pageHash": "0000000000",
+   "summary": "Builds one option of a select, chosen or not.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#openForm",
+    "careers-industry-core/assets/relationships-knowledge.js#picker"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#pageOf": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "pageOf",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-pageOf",
+   "pageHash": "0000000000",
+   "summary": "Finds a loaded page by its ID.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "other",
+     "name": "S.pages"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#cancel",
+    "careers-industry-core/assets/relationships-knowledge.js#edit",
+    "careers-industry-core/assets/relationships-knowledge.js#openPage",
+    "careers-industry-core/assets/relationships-knowledge.js#remove"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#pick": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "pick",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-pick",
+   "pageHash": "0000000000",
+   "summary": "The `pick` action: a picker's Add adds the choice in its select as a chip.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on a picker's Add ([data-kp=\"pick\"])"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#redrawPicker",
+    "careers-industry-core/assets/relationships-knowledge.js#$"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#picker": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "picker",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-picker",
+   "pageHash": "0000000000",
+   "summary": "Builds one picker of the form: a select of what isn't chosen yet (\"Choose…\" first) with Add, then each choice as a chip with Remove.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#choices",
+    "careers-industry-core/assets/relationships-knowledge.js#opt",
+    "careers-industry-core/assets/relationships-knowledge.js#nameOf",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "S.picks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#openForm",
+    "careers-industry-core/assets/relationships-knowledge.js#redrawPicker"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#redrawPicker": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "redrawPicker",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-redrawPicker",
+   "pageHash": "0000000000",
+   "summary": "Draws one picker again after Add or Remove, the focus on its select.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#picker",
+    "careers-industry-core/assets/relationships-knowledge.js#$"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#pick",
+    "careers-industry-core/assets/relationships-knowledge.js#unpick"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#relKpCount": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "relKpCount",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpCount",
+   "pageHash": "0000000000",
+   "summary": "Writes the list's count line: \"1 knowledge page.\" or \"12 knowledge pages.\"; with a search, \"1 page matches “atrium”.\" or \"3 pages match “atrium”.\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run with and without a search"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#drawList"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#relKpFormat": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "relKpFormat",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpFormat",
+   "pageHash": "0000000000",
+   "summary": "Turns a page's text into its HTML with the light formatting: paragraphs split on blank lines, `## ` headings, `- ` lists and web addresses as links, every piece of the text escaped.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run on headings, lists, links, <b>, javascript: and blank lines"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#relKpFormat.inline",
+    "careers-industry-core/assets/relationships-knowledge.js#relKpFormat.flush",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "a page's text as HTML",
+     "note": "p with br, h3, ul and links that open apart; every piece of the text through relEsc"
+    }
+   ],
+   "assumes": [
+    "Only http:// and https:// addresses become links."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#openPage"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#relKpFormat.flush": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "relKpFormat.flush",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpFormat-flush",
+   "pageHash": "0000000000",
+   "summary": "Writes out the paragraph and the list being collected in a block, then starts both again.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#relKpFormat.inline"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#relKpFormat"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#relKpFormat.inline": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "relKpFormat.inline",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpFormat-inline",
+   "pageHash": "0000000000",
+   "summary": "Escapes one line of a page's text and makes each `http://` or `https://` address in it a link that opens in a new tab.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "assumes": [
+    "Addresses are found in the raw line and each piece escaped after, so nothing is escaped twice."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#relKpFormat",
+    "careers-industry-core/assets/relationships-knowledge.js#relKpFormat.flush"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#relKpLinkLine": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "relKpLinkLine",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpLinkLine",
+   "pageHash": "0000000000",
+   "summary": "Writes what a page is linked to as one line of text: its Events, then Expos, then Organizations, a deleted one as \"a deleted Event\", \"a deleted Expo\" or \"a deleted Organization\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#relKpLinkLine.list"
+   ],
+   "assumes": [
+    "It hands back text; the caller escapes it."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#relKpMatch",
+    "careers-industry-core/assets/relationships-knowledge.js#row"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#relKpLinkLine.list": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "relKpLinkLine.list",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpLinkLine-list",
+   "pageHash": "0000000000",
+   "summary": "Reads one of a page's lists of links, or an empty list when it isn't one.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#relKpLinkLine"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#relKpMatch": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "relKpMatch",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpMatch",
+   "pageHash": "0000000000",
+   "summary": "Says whether a page matches the search: every word is somewhere in its title, its text or what it is linked to, capitals aside.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#relKpLinkLine"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#found"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#relKpUpdated": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "relKpUpdated",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-relKpUpdated",
+   "pageHash": "0000000000",
+   "summary": "Writes a page's updated line: \"Updated May 2, 2026 by Dana Lee\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relDate"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#openPage",
+    "careers-industry-core/assets/relationships-knowledge.js#row"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#remove": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "remove",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-remove",
+   "pageHash": "0000000000",
+   "summary": "Deletes the open page after \"Delete “\\{title\\}”? This can’t be undone.\", then shows the list with \"Page deleted.\" and the focus on \"Add a page\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Delete ([data-kp=\"delete\"])"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#pageOf",
+    "careers-industry-core/assets/relationships-knowledge.js#say",
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships-knowledge.js#showList",
+    "careers-industry-core/assets/relationships-knowledge.js#load",
+    "careers-industry-core/assets/relationships-knowledge.js#$"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "DELETE /wp-json/ci/v1/rel/knowledge/{id}",
+     "note": "after window.confirm"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#route": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "route",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-route",
+   "pageHash": "0000000000",
+   "summary": "Shows what the address asks for, once the pages and the index are in: Add a page with a record chosen (`&event`, `&expo` or `&org`, on the visit the page was loaded with), a page (`#kn-{id}`), or the list.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#choices",
+    "careers-industry-core/assets/relationships-knowledge.js#address",
+    "careers-industry-core/assets/relationships-knowledge.js#openForm",
+    "careers-industry-core/assets/relationships-knowledge.js#openPage",
+    "careers-industry-core/assets/relationships-knowledge.js#showList"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "event, expo and org",
+     "note": "only from the address the page was loaded with, when it named the tab"
+    },
+    {
+     "kind": "other",
+     "name": "location.hash",
+     "note": "#kn-{id}"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#show"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#row": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "row",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-row",
+   "pageHash": "0000000000",
+   "summary": "Builds one page's row: its title (a button that opens it), its kind, its link line and, on the right, its updated line; the row last opened is marked.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#relKpLinkLine",
+    "careers-industry-core/assets/relationships-knowledge.js#relKpUpdated",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "S.last",
+     "note": "the row last opened is marked is-current and aria-current"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#drawList"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#save": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "save",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-save",
+   "pageHash": "0000000000",
+   "summary": "Saves the form, a new page or a change; on success shows the page with \"Saved.\", on a refusal marks the fields.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "submit of [data-kp-form]"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#values",
+    "careers-industry-core/assets/relationships-knowledge.js#say",
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships-knowledge.js#keep",
+    "careers-industry-core/assets/relationships-knowledge.js#openPage",
+    "careers-industry-core/assets/relationships-knowledge.js#load",
+    "careers-industry-core/assets/relationships-panel.js#relClearErrors",
+    "careers-industry-core/assets/relationships-panel.js#relShowErrors",
+    "careers-industry-core/assets/relationships-knowledge.js#$$"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/knowledge or /rel/knowledge/{id}",
+     "note": "{ title, kind, text, events, expos, orgs }, each list as IDs joined with commas"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#say": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "say",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-say",
+   "pageHash": "0000000000",
+   "summary": "Writes the status line over a page or the form: \"Saving…\", \"Saved.\", \"Deleting…\" or why it didn't work.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#$"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-kp-status",
+     "note": "role=\"status\""
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#open",
+    "careers-industry-core/assets/relationships-knowledge.js#openForm",
+    "careers-industry-core/assets/relationships-knowledge.js#remove",
+    "careers-industry-core/assets/relationships-knowledge.js#save"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#segs": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "segs",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-segs",
+   "pageHash": "0000000000",
+   "summary": "Builds the segment buttons: All, then each kind, each with an empty place for its count.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#frame"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#show": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "show",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-show",
+   "pageHash": "0000000000",
+   "summary": "Shows the tab: draws its frame, starts the state again, shows \"Loading…\", then loads the pages and waits for the index before doing what the address asks.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/assets/relationships.js",
+     "note": "setTab, as cicRel.kp.show, each time the tab opens"
+    },
+    {
+     "kind": "file-load",
+     "name": "careers-industry-core/assets/relationships-knowledge.js",
+     "note": "when the page opened on the tab"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#frame",
+    "careers-industry-core/assets/relationships-knowledge.js#view",
+    "careers-industry-core/assets/relationships-knowledge.js#bars",
+    "careers-industry-core/assets/relationships-knowledge.js#load",
+    "careers-industry-core/assets/relationships-knowledge.js#route",
+    "careers-industry-core/assets/relationships-knowledge.js#$"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "cicRel.ready",
+     "note": "the index's first load"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#setTab"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#showList": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "showList",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-showList",
+   "pageHash": "0000000000",
+   "summary": "Shows the list again; with an ID, the focus goes to that page's row, which is drawn even when it was past \"Show … more\".",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#view",
+    "careers-industry-core/assets/relationships-knowledge.js#address",
+    "careers-industry-core/assets/relationships-knowledge.js#found",
+    "careers-industry-core/assets/relationships-knowledge.js#drawList",
+    "careers-industry-core/assets/relationships-knowledge.js#$"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#back",
+    "careers-industry-core/assets/relationships-knowledge.js#cancel",
+    "careers-industry-core/assets/relationships-knowledge.js#openPage",
+    "careers-industry-core/assets/relationships-knowledge.js#remove",
+    "careers-industry-core/assets/relationships-knowledge.js#route"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#typed": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "typed",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-typed",
+   "pageHash": "0000000000",
+   "summary": "Says whether the form shows with changes not saved.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#values"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#leave"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#unpick": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "unpick",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-unpick",
+   "pageHash": "0000000000",
+   "summary": "The `unpick` action: a chip's Remove takes the choice out.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on a chip's Remove ([data-kp=\"unpick\"])"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#redrawPicker"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#values": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "values",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-values",
+   "pageHash": "0000000000",
+   "summary": "What the form holds: title, kind, text and the three lists of choices.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-knowledge.js#$"
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "[data-kp-form]"
+    },
+    {
+     "kind": "other",
+     "name": "S.picks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#openForm",
+    "careers-industry-core/assets/relationships-knowledge.js#save",
+    "careers-industry-core/assets/relationships-knowledge.js#typed"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#view": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "view",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-view",
+   "pageHash": "0000000000",
+   "summary": "Shows the list's view, or the view of a page or the form, and hides the other.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "other",
+     "name": "S.view"
+    },
+    {
+     "kind": "dom",
+     "name": "#cic-rel-kp-home and #cic-rel-kp-view",
+     "note": "hidden"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#openForm",
+    "careers-industry-core/assets/relationships-knowledge.js#openPage",
+    "careers-industry-core/assets/relationships-knowledge.js#show",
+    "careers-industry-core/assets/relationships-knowledge.js#showList"
+   ]
+  },
+  "careers-industry-core/assets/relationships-knowledge.js#words": {
+   "file": "careers-industry-core/assets/relationships-knowledge.js",
+   "name": "words",
+   "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-words",
+   "pageHash": "0000000000",
+   "summary": "The search's words, lowercased, without empty ones.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "other",
+     "name": "S.q"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#found"
+   ]
+  },
   "careers-industry-core/assets/relationships-panel.js#$": {
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "$",
@@ -1658,6 +2721,7 @@
    "summary": "Writes one HTML attribute with its value escaped: ` name=\"value\"`.",
    "hasFacts": false,
    "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#knowledge",
     "careers-industry-core/assets/relationships-panel.js#taskRow"
    ]
   },
@@ -1977,7 +3041,36 @@
    "summary": "Builds a list of rows, each drawn by a function.",
    "hasFacts": false,
    "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#knowledge",
     "careers-industry-core/assets/relationships-panel.js#tasks"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#knowledge": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "knowledge",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge",
+   "pageHash": "0000000000",
+   "summary": "The body of an Organization's \"Knowledge pages\": each knowledge page linked to it, a link to the page on the Knowledge tab with its kind and updated line, then \"Add a page\".",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#items",
+    "careers-industry-core/assets/relationships-panel.js#attr",
+    "careers-industry-core/assets/relationships.js#relEsc",
+    "careers-industry-core/assets/relationships.js#relDate"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "cicRel.kp.kinds",
+     "note": "the kinds' names, from cic_rel_page_config()"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the Knowledge pages fold's body",
+     "note": "each title a link to &tab=knowledge#kn-{id}, then Add a page to &tab=knowledge&org={id}; every value through relEsc"
+    }
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#leave": {
@@ -2245,6 +3338,7 @@
    "summary": "Takes away the refusals shown in a form or field box, and their marks on the fields.",
    "hasFacts": true,
    "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#save",
     "careers-industry-core/assets/relationships-plans.js#send",
     "careers-industry-core/assets/relationships-tasks.js#send"
    ]
@@ -2389,6 +3483,7 @@
    "summary": "Puts each refusal under its field and marks the field, then puts the focus on the first.",
    "hasFacts": true,
    "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#save",
     "careers-industry-core/assets/relationships-plans.js#showRefusals",
     "careers-industry-core/assets/relationships-tasks.js#send"
    ]
@@ -5459,6 +6554,9 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#load",
+    "careers-industry-core/assets/relationships-knowledge.js#remove",
+    "careers-industry-core/assets/relationships-knowledge.js#save",
     "careers-industry-core/assets/relationships-panel.js#open",
     "careers-industry-core/assets/relationships-panel.js#reload",
     "careers-industry-core/assets/relationships-panel.js#send",
@@ -5699,7 +6797,7 @@
    "name": "own",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-own",
    "pageHash": "f7bf0ab1d5",
-   "summary": "Says whether a tab has a panel of its own, drawn by another script, instead of the lists: My tasks, Import and export, Plan templates and Saved jobs.",
+   "summary": "Says whether a tab has a panel of its own, drawn by another script, instead of the lists: My tasks, Import and export, Plan templates, Saved jobs and Knowledge.",
    "hasFacts": true,
    "calledBy": [
     "careers-industry-core/assets/relationships.js#drawBars",
@@ -5746,6 +6844,9 @@
     "Not used by this file's lists: it is shared with the panel's script."
    ],
    "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#choices",
+    "careers-industry-core/assets/relationships-knowledge.js#relKpUpdated",
+    "careers-industry-core/assets/relationships-panel.js#knowledge",
     "careers-industry-core/assets/relationships-panel.js#relFoldSummary",
     "careers-industry-core/assets/relationships-panel.js#relTaskForm",
     "careers-industry-core/assets/relationships-panel.js#setTaskStatus",
@@ -5818,6 +6919,19 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/assets/relationships-knowledge.js#field",
+    "careers-industry-core/assets/relationships-knowledge.js#frame",
+    "careers-industry-core/assets/relationships-knowledge.js#links",
+    "careers-industry-core/assets/relationships-knowledge.js#load",
+    "careers-industry-core/assets/relationships-knowledge.js#more",
+    "careers-industry-core/assets/relationships-knowledge.js#openForm",
+    "careers-industry-core/assets/relationships-knowledge.js#opt",
+    "careers-industry-core/assets/relationships-knowledge.js#picker",
+    "careers-industry-core/assets/relationships-knowledge.js#relKpFormat",
+    "careers-industry-core/assets/relationships-knowledge.js#relKpFormat.inline",
+    "careers-industry-core/assets/relationships-knowledge.js#row",
+    "careers-industry-core/assets/relationships-knowledge.js#segs",
+    "careers-industry-core/assets/relationships-panel.js#knowledge",
     "careers-industry-core/assets/relationships-panel.js#relTaskForm",
     "careers-industry-core/assets/relationships-panel.js#relTaskForm.field",
     "careers-industry-core/assets/relationships-panel.js#relTaskForm.input",
@@ -5994,7 +7108,7 @@
    "name": "setTab",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-setTab",
    "pageHash": "1af26a0efb",
-   "summary": "Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates or Saved jobs, and keeps the choice in the page's address so a reload stays on it.",
+   "summary": "Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates, Saved jobs or Knowledge, and keeps the choice in the page's address so a reload stays on it. Leaving Knowledge with typed changes in its form asks first.",
    "hasFacts": true,
    "triggers": [
     {
@@ -6011,16 +7125,19 @@
     "careers-industry-core/assets/relationships.js#own",
     "careers-industry-core/assets/relationships.js#drawBars",
     "careers-industry-core/assets/relationships.js#render",
-    "careers-industry-core/assets/relationships.js#$$"
+    "careers-industry-core/assets/relationships.js#$$",
+    "careers-industry-core/assets/relationships-knowledge.js#leave",
+    "careers-industry-core/assets/relationships-knowledge.js#show"
    ],
    "writes": [
     {
      "kind": "dom",
-     "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans and #cic-rel-saved"
+     "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans, #cic-rel-saved and #cic-rel-knowledge"
     },
     {
      "kind": "other",
-     "name": "the address's tab parameter, through history.replaceState"
+     "name": "the address's tab parameter, through history.replaceState",
+     "note": "leaving Knowledge also takes off its #kn-{id}"
     }
    ]
   },
@@ -51040,6 +52157,9 @@
      "kind": "post-meta",
      "name": "cic_ev_start"
     }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/page.php#cic_rel_page_config"
    ]
   },
   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section": {
@@ -51093,6 +52213,9 @@
      "name": "cic_expo_expos",
      "note": "through `cic_expo_all()`"
     }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/page.php#cic_rel_page_config"
    ]
   },
   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_for": {
@@ -51435,7 +52558,7 @@
    "name": "cic_rel_page",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page",
    "pageHash": "b5c792cc21",
-   "summary": "Prints the page's frame: the heading, the six tabs, the search box, empty places for the segments, the count line and the list, the My tasks, Import and export, Plan templates and Saved jobs panels, and the empty side panel.",
+   "summary": "Prints the page's frame: the heading, the seven tabs, the search box, empty places for the segments, the count line and the list, the My tasks, Import and export, Plan templates, Saved jobs and Knowledge panels, and the empty side panel.",
    "hasFacts": true,
    "triggers": [
     {
@@ -51460,7 +52583,7 @@
    "name": "cic_rel_page_assets",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets",
    "pageHash": "58299f9a0e",
-   "summary": "Loads the page's styles and its seven scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, the \"To link\" list, then the Saved jobs tab), and the settings before them, on the Relationships page and nowhere else.",
+   "summary": "Loads the page's styles and its eight scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, the \"To link\" list, the Saved jobs tab, then the Knowledge tab), and the settings before them, on the Relationships page and nowhere else.",
    "hasFacts": true,
    "triggers": [
     {
@@ -51479,7 +52602,12 @@
     },
     {
      "kind": "output",
-     "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, expos, feed, plans, io }",
+     "name": "the page's other scripts: relationships-panel, -tasks, -import, -plans, -people, -saved and -knowledge (handles cic-relationships-…)",
+     "note": "each after relationships.js, the knowledge script last"
+    },
+    {
+     "kind": "output",
+     "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, expos, feed, plans, io, kp }",
      "note": "an inline script before relationships.js, with JSON_HEX_TAG"
     }
    ],
@@ -51492,18 +52620,20 @@
    "name": "cic_rel_page_config",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config",
    "pageHash": "e0d8c26e96",
-   "summary": "Gathers the settings the page's scripts need: where the routes are, a security code, today's date, the fixed lists of words, and for tasks who is signed in, who can be assigned, which Events and Expos a task can be about, that the calendar link exists, and the Plan templates and self-ticking checks.",
+   "summary": "Gathers the settings the page's scripts need: where the routes are, a security code, today's date, the fixed lists of words, and for tasks who is signed in, who can be assigned, which Events and Expos a task can be about, that the calendar link exists, and the Plan templates and self-ticking checks; for the Knowledge tab, the kinds of page and the Events and Expos a page can link to.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/tasks.php#cic_task_staff",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_events",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_expos",
-    "careers-industry-core/inc/relationships/plans.php#cic_plan_templates"
+    "careers-industry-core/inc/relationships/plans.php#cic_plan_templates",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_events",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos"
    ],
    "reads": [
     {
      "kind": "other",
-     "name": "CIC_TP_KINDS, CIC_REL_VALUES, CIC_ACCT_MAJORS, CIC_PLAN_CHECKS"
+     "name": "CIC_TP_KINDS, CIC_REL_VALUES, CIC_ACCT_MAJORS, CIC_PLAN_CHECKS, CIC_KP_KINDS"
     }
    ],
    "assumes": [
@@ -118060,6 +119190,43 @@
     }
    ]
   },
+  "tests/e2e/specs/49-knowledge-pages.spec.js#myName": {
+   "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
+   "name": "myName",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-myName",
+   "pageHash": "0000000000",
+   "summary": "The signed-in staff member's display name, as a page's \"Updated … by\" line has it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "the Knowledge tab's list test"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/wp/v2/users/me",
+     "note": "with the page's REST nonce"
+    }
+   ]
+  },
+  "tests/e2e/specs/49-knowledge-pages.spec.js#openTab": {
+   "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
+   "name": "openTab",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-openTab",
+   "pageHash": "0000000000",
+   "summary": "Opens the Relationships page on the Knowledge tab, with anything more in its address, and hands back the tab's panel.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "the five Knowledge tab tests"
+    }
+   ]
+  },
   "tests/e2e/specs/49-knowledge-pages.spec.js#rel": {
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "rel",
@@ -118154,6 +119321,21 @@
      "kind": "test",
      "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
      "note": "the doors test"
+    }
+   ]
+  },
+  "tests/e2e/specs/49-knowledge-pages.spec.js#width": {
+   "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
+   "name": "width",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-width",
+   "pageHash": "0000000000",
+   "summary": "How wide the page is, in pixels, scroll included.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "the 320 px test"
     }
    ]
   },

@@ -119,6 +119,216 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/assets/relationships-import.js#drawColumns`
 - `careers-industry-core/assets/relationships-import.js#drawOut`
 
+## `careers-industry-core/assets/relationships-knowledge.js#$`
+
+- `careers-industry-core/assets/relationships-knowledge.js#back`
+- `careers-industry-core/assets/relationships-knowledge.js#bars`
+- `careers-industry-core/assets/relationships-knowledge.js#cancel`
+- `careers-industry-core/assets/relationships-knowledge.js#drawList`
+- `careers-industry-core/assets/relationships-knowledge.js#load`
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+- `careers-industry-core/assets/relationships-knowledge.js#pick`
+- `careers-industry-core/assets/relationships-knowledge.js#redrawPicker`
+- `careers-industry-core/assets/relationships-knowledge.js#remove`
+- `careers-industry-core/assets/relationships-knowledge.js#say`
+- `careers-industry-core/assets/relationships-knowledge.js#show`
+- `careers-industry-core/assets/relationships-knowledge.js#showList`
+- `careers-industry-core/assets/relationships-knowledge.js#values`
+
+## `careers-industry-core/assets/relationships-knowledge.js#$$`
+
+- `careers-industry-core/assets/relationships-knowledge.js#bars`
+- `careers-industry-core/assets/relationships-knowledge.js#more~2`
+- `careers-industry-core/assets/relationships-knowledge.js#save`
+
+## `careers-industry-core/assets/relationships-knowledge.js#address`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+- `careers-industry-core/assets/relationships-knowledge.js#route`
+- `careers-industry-core/assets/relationships-knowledge.js#showList`
+
+## `careers-industry-core/assets/relationships-knowledge.js#bars`
+
+- `careers-industry-core/assets/relationships-knowledge.js#drawList`
+- `careers-industry-core/assets/relationships-knowledge.js#show`
+
+## `careers-industry-core/assets/relationships-knowledge.js#choices`
+
+- `careers-industry-core/assets/relationships-knowledge.js#nameOf`
+- `careers-industry-core/assets/relationships-knowledge.js#picker`
+- `careers-industry-core/assets/relationships-knowledge.js#route`
+
+## `careers-industry-core/assets/relationships-knowledge.js#drawList`
+
+- `careers-industry-core/assets/relationships-knowledge.js#load`
+- `careers-industry-core/assets/relationships-knowledge.js#more~2`
+- `careers-industry-core/assets/relationships-knowledge.js#showList`
+
+## `careers-industry-core/assets/relationships-knowledge.js#field`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+
+## `careers-industry-core/assets/relationships-knowledge.js#found`
+
+- `careers-industry-core/assets/relationships-knowledge.js#bars`
+- `careers-industry-core/assets/relationships-knowledge.js#drawList`
+- `careers-industry-core/assets/relationships-knowledge.js#showList`
+
+## `careers-industry-core/assets/relationships-knowledge.js#frame`
+
+- `careers-industry-core/assets/relationships-knowledge.js#show`
+
+## `careers-industry-core/assets/relationships-knowledge.js#keep`
+
+- `careers-industry-core/assets/relationships-knowledge.js#save`
+
+## `careers-industry-core/assets/relationships-knowledge.js#leave`
+
+- `careers-industry-core/assets/relationships-knowledge.js#back`
+- `careers-industry-core/assets/relationships-knowledge.js#cancel`
+- `careers-industry-core/assets/relationships.js#setTab`
+
+## `careers-industry-core/assets/relationships-knowledge.js#links`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+
+## `careers-industry-core/assets/relationships-knowledge.js#load`
+
+- `careers-industry-core/assets/relationships-knowledge.js#remove`
+- `careers-industry-core/assets/relationships-knowledge.js#save`
+- `careers-industry-core/assets/relationships-knowledge.js#show`
+
+## `careers-industry-core/assets/relationships-knowledge.js#more`
+
+- `careers-industry-core/assets/relationships-knowledge.js#drawList`
+
+## `careers-industry-core/assets/relationships-knowledge.js#nameOf`
+
+- `careers-industry-core/assets/relationships-knowledge.js#picker`
+
+## `careers-industry-core/assets/relationships-knowledge.js#openForm`
+
+- `careers-industry-core/assets/relationships-knowledge.js#add`
+- `careers-industry-core/assets/relationships-knowledge.js#edit`
+- `careers-industry-core/assets/relationships-knowledge.js#route`
+
+## `careers-industry-core/assets/relationships-knowledge.js#openPage`
+
+- `careers-industry-core/assets/relationships-knowledge.js#cancel`
+- `careers-industry-core/assets/relationships-knowledge.js#open`
+- `careers-industry-core/assets/relationships-knowledge.js#route`
+- `careers-industry-core/assets/relationships-knowledge.js#save`
+
+## `careers-industry-core/assets/relationships-knowledge.js#opt`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+- `careers-industry-core/assets/relationships-knowledge.js#picker`
+
+## `careers-industry-core/assets/relationships-knowledge.js#pageOf`
+
+- `careers-industry-core/assets/relationships-knowledge.js#cancel`
+- `careers-industry-core/assets/relationships-knowledge.js#edit`
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+- `careers-industry-core/assets/relationships-knowledge.js#remove`
+
+## `careers-industry-core/assets/relationships-knowledge.js#picker`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+- `careers-industry-core/assets/relationships-knowledge.js#redrawPicker`
+
+## `careers-industry-core/assets/relationships-knowledge.js#redrawPicker`
+
+- `careers-industry-core/assets/relationships-knowledge.js#pick`
+- `careers-industry-core/assets/relationships-knowledge.js#unpick`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpCount`
+
+- `careers-industry-core/assets/relationships-knowledge.js#drawList`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpFormat`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpFormat.flush`
+
+- `careers-industry-core/assets/relationships-knowledge.js#relKpFormat`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpFormat.inline`
+
+- `careers-industry-core/assets/relationships-knowledge.js#relKpFormat`
+- `careers-industry-core/assets/relationships-knowledge.js#relKpFormat.flush`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpLinkLine`
+
+- `careers-industry-core/assets/relationships-knowledge.js#relKpMatch`
+- `careers-industry-core/assets/relationships-knowledge.js#row`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpLinkLine.list`
+
+- `careers-industry-core/assets/relationships-knowledge.js#relKpLinkLine`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpMatch`
+
+- `careers-industry-core/assets/relationships-knowledge.js#found`
+
+## `careers-industry-core/assets/relationships-knowledge.js#relKpUpdated`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+- `careers-industry-core/assets/relationships-knowledge.js#row`
+
+## `careers-industry-core/assets/relationships-knowledge.js#route`
+
+- `careers-industry-core/assets/relationships-knowledge.js#show`
+
+## `careers-industry-core/assets/relationships-knowledge.js#row`
+
+- `careers-industry-core/assets/relationships-knowledge.js#drawList`
+
+## `careers-industry-core/assets/relationships-knowledge.js#say`
+
+- `careers-industry-core/assets/relationships-knowledge.js#open`
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+- `careers-industry-core/assets/relationships-knowledge.js#remove`
+- `careers-industry-core/assets/relationships-knowledge.js#save`
+
+## `careers-industry-core/assets/relationships-knowledge.js#segs`
+
+- `careers-industry-core/assets/relationships-knowledge.js#frame`
+
+## `careers-industry-core/assets/relationships-knowledge.js#show`
+
+- `careers-industry-core/assets/relationships.js#setTab`
+
+## `careers-industry-core/assets/relationships-knowledge.js#showList`
+
+- `careers-industry-core/assets/relationships-knowledge.js#back`
+- `careers-industry-core/assets/relationships-knowledge.js#cancel`
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+- `careers-industry-core/assets/relationships-knowledge.js#remove`
+- `careers-industry-core/assets/relationships-knowledge.js#route`
+
+## `careers-industry-core/assets/relationships-knowledge.js#typed`
+
+- `careers-industry-core/assets/relationships-knowledge.js#leave`
+
+## `careers-industry-core/assets/relationships-knowledge.js#values`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+- `careers-industry-core/assets/relationships-knowledge.js#save`
+- `careers-industry-core/assets/relationships-knowledge.js#typed`
+
+## `careers-industry-core/assets/relationships-knowledge.js#view`
+
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+- `careers-industry-core/assets/relationships-knowledge.js#openPage`
+- `careers-industry-core/assets/relationships-knowledge.js#show`
+- `careers-industry-core/assets/relationships-knowledge.js#showList`
+
+## `careers-industry-core/assets/relationships-knowledge.js#words`
+
+- `careers-industry-core/assets/relationships-knowledge.js#found`
+
 ## `careers-industry-core/assets/relationships-panel.js#about`
 
 - `careers-industry-core/assets/relationships-panel.js#log~2`
@@ -132,6 +342,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships-panel.js#attr`
 
+- `careers-industry-core/assets/relationships-panel.js#knowledge`
 - `careers-industry-core/assets/relationships-panel.js#taskRow`
 
 ## `careers-industry-core/assets/relationships-panel.js#bar`
@@ -196,6 +407,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships-panel.js#items`
 
+- `careers-industry-core/assets/relationships-panel.js#knowledge`
 - `careers-industry-core/assets/relationships-panel.js#tasks`
 
 ## `careers-industry-core/assets/relationships-panel.js#link`
@@ -223,6 +435,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships-panel.js#relClearErrors`
 
+- `careers-industry-core/assets/relationships-knowledge.js#save`
 - `careers-industry-core/assets/relationships-plans.js#send`
 - `careers-industry-core/assets/relationships-tasks.js#send`
 
@@ -250,6 +463,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships-panel.js#relShowErrors`
 
+- `careers-industry-core/assets/relationships-knowledge.js#save`
 - `careers-industry-core/assets/relationships-plans.js#showRefusals`
 - `careers-industry-core/assets/relationships-tasks.js#send`
 
@@ -728,6 +942,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships.js#R.api`
 
+- `careers-industry-core/assets/relationships-knowledge.js#load`
+- `careers-industry-core/assets/relationships-knowledge.js#remove`
+- `careers-industry-core/assets/relationships-knowledge.js#save`
 - `careers-industry-core/assets/relationships-panel.js#open`
 - `careers-industry-core/assets/relationships-panel.js#reload`
 - `careers-industry-core/assets/relationships-panel.js#send`
@@ -792,6 +1009,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships.js#relDate`
 
+- `careers-industry-core/assets/relationships-knowledge.js#choices`
+- `careers-industry-core/assets/relationships-knowledge.js#relKpUpdated`
+- `careers-industry-core/assets/relationships-panel.js#knowledge`
 - `careers-industry-core/assets/relationships-panel.js#relFoldSummary`
 - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
 - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
@@ -812,6 +1032,19 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/assets/relationships.js#relEsc`
 
+- `careers-industry-core/assets/relationships-knowledge.js#field`
+- `careers-industry-core/assets/relationships-knowledge.js#frame`
+- `careers-industry-core/assets/relationships-knowledge.js#links`
+- `careers-industry-core/assets/relationships-knowledge.js#load`
+- `careers-industry-core/assets/relationships-knowledge.js#more`
+- `careers-industry-core/assets/relationships-knowledge.js#openForm`
+- `careers-industry-core/assets/relationships-knowledge.js#opt`
+- `careers-industry-core/assets/relationships-knowledge.js#picker`
+- `careers-industry-core/assets/relationships-knowledge.js#relKpFormat`
+- `careers-industry-core/assets/relationships-knowledge.js#relKpFormat.inline`
+- `careers-industry-core/assets/relationships-knowledge.js#row`
+- `careers-industry-core/assets/relationships-knowledge.js#segs`
+- `careers-industry-core/assets/relationships-panel.js#knowledge`
 - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
 - `careers-industry-core/assets/relationships-panel.js#relTaskForm.field`
 - `careers-industry-core/assets/relationships-panel.js#relTaskForm.input`
@@ -7020,9 +7253,17 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_delete`
 
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_events`
+
+- `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
+
 ## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section`
 
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos`
+
+- `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
 
 ## `careers-industry-core/inc/relationships/knowledge.php#cic_kp_for`
 

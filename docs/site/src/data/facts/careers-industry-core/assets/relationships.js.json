@@ -213,16 +213,19 @@
    "own",
    "drawBars",
    "render",
-   "$$"
+   "$$",
+   "careers-industry-core/assets/relationships-knowledge.js#leave",
+   "careers-industry-core/assets/relationships-knowledge.js#show"
   ],
   "writes": [
    {
     "kind": "dom",
-    "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans and #cic-rel-saved"
+    "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans, #cic-rel-saved and #cic-rel-knowledge"
    },
    {
     "kind": "other",
-    "name": "the address's tab parameter, through history.replaceState"
+    "name": "the address's tab parameter, through history.replaceState",
+    "note": "leaving Knowledge also takes off its #kn-{id}"
    }
   ]
  },

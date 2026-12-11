@@ -1,6 +1,6 @@
 // Knowledge pages: the School's how-tos, policies and Event wrap-ups, linked to Events, Expos and Organizations.
-// Staff-only. This spec covers the routes, every door a page could leak through, and the lists on the Event and Expo
-// screens. Serial; the helper route kp-reset deletes the pages this spec makes ("E2E KP …", marked cic_e2e_kp), then
+// Staff-only. This spec covers the routes, every door a page could leak through, the lists on the Event and Expo
+// screens, the Knowledge tab on the Relationships page and the Organization panel's Knowledge pages fold. Serial; the helper route kp-reset deletes the pages this spec makes ("E2E KP …", marked cic_e2e_kp), then
 // runs plan-reset, which deletes the Events and Expos plan-event and plan-expo made, the Organizations relp-seed made,
 // turns the module back on and takes Manage relationships from the admin.
 const { test, expect } = require('@playwright/test');
@@ -12,6 +12,7 @@ const R = '/wp-json/ci-e2e/v1/';
 const REL = '/wp-json/ci/v1/rel/';
 const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=perms';
 const EXPO_ADMIN = '/wp-admin/admin.php?page=cic-events&tab=expo';
+const PAGE = '/wp-admin/admin.php?page=cic-relationships';
 const LEAD = 'Not saved. Check the fields marked below.';
 
 test.beforeAll(async ({ request }) => {
@@ -273,4 +274,270 @@ test('the Event and Expo screens list their pages for staff only, and not with t
   await expect(page.locator('#expo-knowledge-h')).toHaveCount(0);
   await expect(page.locator('#expo-knowledge')).toHaveCount(0);
   expect(await page.content()).not.toContain(`kn-${id}`);
+});
+
+/** The signed-in staff member's display name, as a page's "Updated … by" line has it. */
+async function myName(page) {
+  return (await (await page.request.get('/wp-json/wp/v2/users/me', { headers: { 'X-WP-Nonce': await restNonce(page) } })).json()).name;
+}
+
+/** Opens the Knowledge tab (address extra appended to the page's) and waits for the list or the view to be drawn. */
+async function openTab(page, extra = '') {
+  await page.goto(PAGE + '&tab=knowledge' + extra);
+  await expect(page.locator('#cic-rel-tab-knowledge')).toHaveAttribute('aria-selected', 'true');
+  return page.locator('#cic-rel-knowledge');
+}
+
+test('the Knowledge tab lists the pages by kind, searches as staff type, and opens a page in place of the list', async ({ page, request }) => {
+  await request.post(R + 'kp-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const me = await myName(page);
+  const [acme] = (await helper(request, 'relp-seed', { orgs: [{ name: 'E2E KP Acme Labs' }] })).orgs;
+  const event = await makeEvent(request, { title: 'KP Spring', start: '2027-03-04' });
+  const [dock, , spring] = await seed(request, [
+    { title: 'E2E KP Dock how-to', kind: 'howto', text: 'Book the loading dock early.', orgs: String(acme), at: '2026-03-01' },
+    { title: 'E2E KP Gifts', kind: 'policy', text: 'The gift limit is $50.', at: '2026-02-01' },
+    { title: 'E2E KP Spring wrap-up', kind: 'wrapup', text: '## Next time\n- Book the dock\n- Open early\n\nSee https://example.edu/a.', events: String(event), at: '2026-04-01' },
+    { title: 'E2E KP Older how-to', kind: 'howto', text: 'Nothing here.', at: '2025-01-01' },
+  ]);
+
+  const tab = await openTab(page);
+  const count = tab.locator('#cic-rel-kp-count');
+  const titles = tab.locator('#cic-rel-kp-list .cic-rel__name');
+  await expect(count).toHaveText('4 knowledge pages.');
+  await expect(tab.getByLabel('Search knowledge pages by title, text, Event or Organization')).toHaveAttribute('placeholder', 'Search knowledge pages by title, text, Event or Organization');
+  await expect(tab.locator('[data-kp-seg]')).toHaveText(['All 4', 'How-to 2', 'Policy 1', 'Event wrap-up 1']);
+  await expect(tab.locator('[data-kp-seg="all"]')).toHaveAttribute('aria-pressed', 'true');
+  // newest Updated first; each row its title, kind, links and "Updated … by …"
+  await expect(titles).toHaveText(['E2E KP Spring wrap-up', 'E2E KP Dock how-to', 'E2E KP Gifts', 'E2E KP Older how-to']);
+  const row = tab.locator('.cic-rel__row', { has: page.getByRole('button', { name: 'E2E KP Spring wrap-up' }) });
+  await expect(row.locator('.cic-rel__chip')).toHaveText('Event wrap-up');
+  await expect(row.locator('.cic-rel__sub')).toHaveText('E2E Plan Event KP Spring');
+  await expect(row.locator('.cic-rel__side')).toHaveText(`Updated April 1, 2026 by ${me}`);
+
+  // a segment filters, and says so
+  await tab.locator('[data-kp-seg="policy"]').click();
+  await expect(tab.locator('[data-kp-seg="policy"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tab.locator('[data-kp-seg="all"]')).toHaveAttribute('aria-pressed', 'false');
+  await expect(titles).toHaveText(['E2E KP Gifts']);
+  await expect(count).toHaveText('1 knowledge page.');
+  await tab.locator('[data-kp-seg="all"]').click();
+
+  // the search narrows as staff type, over the title, the text and the linked names; segments still filter
+  const q = tab.getByLabel('Search knowledge pages by title, text, Event or Organization');
+  await q.pressSequentially('dock');
+  await expect(count).toHaveText('2 pages match “dock”.');
+  await expect(titles).toHaveText(['E2E KP Spring wrap-up', 'E2E KP Dock how-to']);
+  await tab.locator('[data-kp-seg="howto"]').click();
+  await expect(titles).toHaveText(['E2E KP Dock how-to']);
+  await expect(count).toHaveText('1 page matches “dock”.');
+  await tab.locator('[data-kp-seg="all"]').click();
+  await q.fill('acme DOCK');
+  await expect(count).toHaveText('1 page matches “acme DOCK”.');
+  await expect(titles).toHaveText(['E2E KP Dock how-to']);
+  await q.fill('zebra');
+  await expect(count).toHaveText('0 pages match “zebra”.');
+  await expect(tab.locator('#cic-rel-kp-list')).toHaveText('No knowledge pages match.');
+  await q.fill('');
+  await expect(count).toHaveText('4 knowledge pages.');
+
+  // opening a row shows the page in place of the list, its heading focused and #kn-{id} in the address
+  await tab.getByRole('button', { name: 'E2E KP Spring wrap-up' }).click();
+  const heading = tab.locator('#cic-rel-kp-title');
+  await expect(heading).toHaveText('E2E KP Spring wrap-up');
+  await expect(heading).toBeFocused();
+  await expect(page).toHaveURL(new RegExp(`tab=knowledge#kn-${spring}$`));
+  await expect(tab.locator('#cic-rel-kp-list')).toBeHidden();
+  const text = tab.locator('.cic-rel-kp__text');
+  await expect(text.locator('h3')).toHaveText('Next time');
+  await expect(text.locator('li')).toHaveText(['Book the dock', 'Open early']);
+  await expect(text.getByRole('link', { name: 'https://example.edu/a' })).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(tab.locator('.cic-rel-kp__links li')).toHaveText(['Event: E2E Plan Event KP Spring']);
+  // a reload opens it again
+  await page.reload();
+  await expect(heading).toHaveText('E2E KP Spring wrap-up');
+  await expect(heading).toBeFocused();
+  // back returns to the list, the focus on that row, which is marked current
+  await tab.getByRole('button', { name: 'All knowledge pages' }).click();
+  const back = tab.getByRole('button', { name: 'E2E KP Spring wrap-up' });
+  await expect(back).toBeFocused();
+  await expect(back).toHaveAttribute('aria-current', 'true');
+  await expect(page).not.toHaveURL(/#kn-/);
+  // a page linked to nothing says so
+  await tab.getByRole('button', { name: 'E2E KP Gifts' }).click();
+  await expect(tab.locator('.cic-rel-kp__page')).toContainText('Not linked to an Event, Expo or Organization.');
+  await tab.getByRole('button', { name: 'All knowledge pages' }).click();
+  await expect(tab.getByRole('button', { name: 'E2E KP Gifts' })).toHaveAttribute('aria-current', 'true');
+  await expect(tab.getByRole('button', { name: 'E2E KP Spring wrap-up' })).not.toHaveAttribute('aria-current', /.*/);
+  expect(dock).toBeGreaterThan(0);
+  // My tasks keeps its own &event in the address: going from there to Knowledge shows the list, not Add a page
+  await page.goto(PAGE + '&tab=tasks&event=' + event);
+  await page.locator('#cic-rel-tab-knowledge').click();
+  await expect(count).toHaveText('4 knowledge pages.');
+  await expect(tab.locator('[data-kp-form]')).toHaveCount(0);
+});
+
+test('staff add a page, see a refusal without losing what they typed, edit it to link an Organization, and its panel lists it', async ({ page, request }) => {
+  await request.post(R + 'kp-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const [acme] = (await helper(request, 'relp-seed', { orgs: [{ name: 'E2E KP Acme Labs' }] })).orgs;
+  const tab = await openTab(page);
+  await expect(tab.locator('#cic-rel-kp-list')).toHaveText('No knowledge pages yet.');
+  await tab.getByRole('button', { name: 'Add a page' }).click();
+  const heading = tab.locator('#cic-rel-kp-title');
+  await expect(heading).toHaveText('Add a page');
+  const title = tab.getByLabel('Title', { exact: true });
+  await expect(title).toBeFocused();
+  await expect(tab.locator('[data-name="text"] .cic-rel-p__help')).toHaveText('A blank line starts a new paragraph. Start a line with ## for a heading, or - for a list. Web addresses become links.');
+  await tab.getByLabel('Text', { exact: true }).fill('Keep this text.');
+  const status = tab.locator('#cic-rel-kp-status');
+  const statusHandle = await status.elementHandle();
+
+  // an empty title: the refusal under Title, the focus there, the text kept
+  await tab.getByRole('button', { name: 'Save page' }).click();
+  await expect(tab.locator('[data-name="title"] .cic-rel-p__err')).toHaveText('Title: give the page a title.');
+  await expect(title).toBeFocused();
+  await expect(title).toHaveAttribute('aria-invalid', 'true');
+  await expect(status).toHaveText('Not saved. Check the fields marked below.');
+  await expect(tab.getByLabel('Text', { exact: true })).toHaveValue('Keep this text.');
+
+  // saved: the page, its heading focused, "Saved." in the status region that was there before
+  await title.fill('E2E KP Made in the tab');
+  await tab.getByLabel('Kind', { exact: true }).selectOption({ label: 'Policy' });
+  await tab.getByRole('button', { name: 'Save page' }).click();
+  await expect(heading).toHaveText('E2E KP Made in the tab');
+  await expect(heading).toBeFocused();
+  await expect(status).toHaveText('Saved.');
+  expect(await page.evaluate((s) => s.isConnected && s === document.getElementById('cic-rel-kp-status') && s.textContent, statusHandle)).toBe('Saved.');
+  await expect(page).toHaveURL(/#kn-\d+$/);
+  const id = Number(/#kn-(\d+)$/.exec(page.url())[1]);
+  await expect(tab.locator('.cic-rel-kp__page .cic-rel__chip')).toHaveText('Policy');
+  await expect(tab.locator('.cic-rel-kp__text')).toHaveText('Keep this text.');
+
+  // Edit: add the Organization through its picker
+  await tab.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(heading).toHaveText('Edit E2E KP Made in the tab');
+  const orgs = tab.locator('[data-name="orgs"]');
+  await expect(orgs.locator('select option').first()).toHaveText('Choose…');
+  await orgs.locator('select').selectOption({ label: 'E2E KP Acme Labs' });
+  await orgs.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(orgs.locator('.cic-rel-kp__chip')).toHaveText(['E2E KP Acme Labs Remove']);
+  await expect(orgs.getByRole('button', { name: 'Remove E2E KP Acme Labs' })).toBeVisible();
+  await expect(orgs.locator('select option', { hasText: 'E2E KP Acme Labs' })).toHaveCount(0);
+  await tab.getByRole('button', { name: 'Save page' }).click();
+  await expect(status).toHaveText('Saved.');
+  await expect(tab.locator('.cic-rel-kp__links li')).toHaveText(['Organization: E2E KP Acme Labs']);
+
+  // the Organization's panel has the Knowledge pages fold, open, with the page; its link opens the page
+  await tab.locator('.cic-rel-kp__links').getByRole('button', { name: 'E2E KP Acme Labs' }).click();
+  const fold = page.locator('#cic-rel-panel [data-fold="knowledge"]');
+  await expect(fold.locator('.cic-rel-p__fl')).toHaveText('Knowledge pages');
+  await expect(fold.locator('.cic-rel-p__ft')).toHaveAttribute('aria-expanded', 'true');
+  const folds = await page.locator('#cic-rel-panel [data-fold]').evaluateAll((s) => s.map((x) => x.getAttribute('data-fold')));
+  expect(folds.indexOf('knowledge')).toBe(folds.indexOf('notes') + 1);
+  const link = fold.getByRole('link', { name: 'E2E KP Made in the tab' });
+  await expect(link).toHaveAttribute('href', new RegExp(`page=cic-relationships&tab=knowledge#kn-${id}$`));
+  await expect(fold.locator('.cic-rel-p__muted')).toHaveText(/^Policy, updated .+ by .+$/);
+  await expect(fold.getByRole('link', { name: 'Add a page' })).toHaveAttribute('href', new RegExp(`page=cic-relationships&tab=knowledge&org=${acme}$`));
+  await link.click();
+  await expect(page.locator('#cic-rel-panel')).toBeHidden();
+  await expect(heading).toHaveText('E2E KP Made in the tab');
+  await expect(page).toHaveURL(new RegExp(`#kn-${id}$`));
+  // and from the Organizations tab, a full load of the page's address
+  await page.goto(PAGE + '#org-' + acme);
+  await page.locator('#cic-rel-panel [data-fold="knowledge"]').getByRole('link', { name: 'E2E KP Made in the tab' }).click();
+  await expect(heading).toHaveText('E2E KP Made in the tab');
+
+  // &org={id} opens Add a page with that Organization chosen
+  await openTab(page, '&org=' + acme);
+  await expect(heading).toHaveText('Add a page');
+  await expect(tab.locator('[data-name="orgs"] .cic-rel-kp__chip')).toHaveText(['E2E KP Acme Labs Remove']);
+  await expect(page).not.toHaveURL(/[?&]org=/);
+
+  // leaving with typed changes asks first: Cancel keeps the form, OK leaves it
+  await tab.getByLabel('Title', { exact: true }).fill('E2E KP Not kept');
+  const asked = [];
+  page.once('dialog', (d) => { asked.push(d.message()); d.dismiss(); });
+  await tab.getByRole('button', { name: 'Cancel' }).click();
+  await expect(heading).toHaveText('Add a page');
+  page.once('dialog', (d) => { asked.push(d.message()); d.dismiss(); });
+  await page.locator('#cic-rel-tab-orgs').click();
+  await expect(page.locator('#cic-rel-tab-knowledge')).toHaveAttribute('aria-selected', 'true');
+  page.once('dialog', (d) => { asked.push(d.message()); d.accept(); });
+  await tab.getByRole('button', { name: 'All knowledge pages' }).click();
+  await expect(tab.getByRole('button', { name: 'Add a page' })).toBeVisible();
+  expect(asked).toEqual(Array(3).fill('Leave without saving? What you typed will be lost.'));
+  await expect(tab.locator('#cic-rel-kp-list .cic-rel__name')).toHaveText(['E2E KP Made in the tab']);
+});
+
+test('Delete asks first, then the list says the page is gone', async ({ page, request }) => {
+  await request.post(R + 'kp-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const [id] = await seed(request, [{ title: 'E2E KP Delete me', kind: 'howto', text: 'x' }, { title: 'E2E KP Stays', kind: 'howto', text: 'y' }]);
+  const tab = await openTab(page, '#kn-' + id);
+  await expect(tab.locator('#cic-rel-kp-title')).toHaveText('E2E KP Delete me');
+  const asked = [];
+  page.once('dialog', (d) => { asked.push(d.message()); d.dismiss(); });
+  await tab.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(tab.locator('#cic-rel-kp-title')).toHaveText('E2E KP Delete me');
+  page.once('dialog', (d) => { asked.push(d.message()); d.accept(); });
+  await tab.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(tab.locator('#cic-rel-kp-count')).toHaveText('Page deleted.');
+  await expect(tab.getByRole('button', { name: 'Add a page' })).toBeFocused();
+  await expect(tab.locator('#cic-rel-kp-list .cic-rel__name')).toHaveText(['E2E KP Stays']);
+  expect(asked).toEqual(Array(2).fill('Delete “E2E KP Delete me”? This can’t be undone.'));
+  expect((await request.get(R + 'kp-get?id=' + id, { failOnStatusCode: false })).status()).toBe(404);
+});
+
+test('a title or text with markup shows as typed, and nothing in it runs', async ({ page, request }) => {
+  await request.post(R + 'kp-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const TITLE = 'E2E KP <img src=x onerror=alert(1)> &amp; co';
+  const [id] = await seed(request, [{ title: TITLE, kind: 'howto', text: '<img src=x onerror=alert(2)>\n## <b>Head</b>\njavascript:alert(3)' }]);
+  const dialogs = [];
+  page.on('dialog', (d) => { dialogs.push(d.message()); d.dismiss(); });
+  const tab = await openTab(page);
+  await expect(tab.getByRole('button', { name: TITLE })).toBeVisible();
+  await tab.getByRole('button', { name: TITLE }).click();
+  await expect(tab.locator('#cic-rel-kp-title')).toHaveText(TITLE);
+  await expect(tab.locator('.cic-rel-kp__text')).toContainText('<img src=x onerror=alert(2)>');
+  await expect(tab.locator('.cic-rel-kp__text h3')).toHaveText('<b>Head</b>');
+  await expect(tab.locator('.cic-rel-kp__text a')).toHaveCount(0);
+  await tab.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(tab.locator('#cic-rel-kp-title')).toHaveText('Edit ' + TITLE);
+  await expect(tab.getByLabel('Title', { exact: true })).toHaveValue(TITLE);
+  expect(await page.locator('#cic-rel img, #cic-rel b').count()).toBe(0);
+  expect(dialogs).toEqual([]);
+  expect(id).toBeGreaterThan(0);
+});
+
+test('at 320 px the list, the page and the form fit with no sideways scroll', async ({ page, request }) => {
+  await request.post(R + 'kp-reset');
+  await login(page, 'admin');
+  await givePermission(page);
+  const [acme] = (await helper(request, 'relp-seed', { orgs: [{ name: 'E2E KP An Organization With A Rather Long Name Indeed' }] })).orgs;
+  const event = await makeEvent(request, { title: 'KP A Long Event Name For A Narrow Screen', start: '2027-03-04' });
+  const [id] = await seed(request, [{
+    title: 'E2E KP A long title that has to wrap on a phone screen without scrolling',
+    kind: 'wrapup',
+    text: '## Notes\n- See https://example.edu/a/very/long/address/that/goes/on/and/on/and/on/for/a/while\n\nAveryveryveryverylongwordwithoutanyspacesatallinit',
+    events: String(event),
+    orgs: String(acme),
+  }]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+  const tab = await openTab(page);
+  await expect(tab.locator('#cic-rel-kp-count')).toHaveText('1 knowledge page.');
+  expect(await width()).toBeLessThanOrEqual(320);
+  await tab.locator('#cic-rel-kp-list .cic-rel__name').first().click();
+  await expect(tab.locator('#cic-rel-kp-title')).toBeVisible();
+  expect(await width()).toBeLessThanOrEqual(320);
+  await tab.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(tab.getByLabel('Title', { exact: true })).toBeVisible();
+  expect(await width()).toBeLessThanOrEqual(320);
+  expect(id).toBeGreaterThan(0);
 });

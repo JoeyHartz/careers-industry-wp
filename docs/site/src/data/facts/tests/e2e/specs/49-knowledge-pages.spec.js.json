@@ -78,5 +78,23 @@
   "triggers": [
    { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the doors test: signed out, as a student, and as an Administrator without Manage relationships" }
   ]
+ },
+ "myName": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the Knowledge tab's list test" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/wp/v2/users/me", "note": "with the page's REST nonce" }
+  ]
+ },
+ "openTab": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the five Knowledge tab tests" }
+  ]
+ },
+ "width": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the 320 px test" }
+  ]
  }
 }

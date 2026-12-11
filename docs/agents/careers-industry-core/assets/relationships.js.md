@@ -18,6 +18,19 @@ Makes text safe to put in HTML: `&`, `<`, `>`, `"` and `'` become their entities
 - Runs when:
   - test `dev/checks.php`: lifted with js_fn_src() and run with js_run() by the rel page checks
 - Called by:
+  - `careers-industry-core/assets/relationships-knowledge.js#field`
+  - `careers-industry-core/assets/relationships-knowledge.js#frame`
+  - `careers-industry-core/assets/relationships-knowledge.js#links`
+  - `careers-industry-core/assets/relationships-knowledge.js#load`
+  - `careers-industry-core/assets/relationships-knowledge.js#more`
+  - `careers-industry-core/assets/relationships-knowledge.js#openForm`
+  - `careers-industry-core/assets/relationships-knowledge.js#opt`
+  - `careers-industry-core/assets/relationships-knowledge.js#picker`
+  - `careers-industry-core/assets/relationships-knowledge.js#relKpFormat`
+  - `careers-industry-core/assets/relationships-knowledge.js#relKpFormat.inline`
+  - `careers-industry-core/assets/relationships-knowledge.js#row`
+  - `careers-industry-core/assets/relationships-knowledge.js#segs`
+  - `careers-industry-core/assets/relationships-panel.js#knowledge`
   - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
   - `careers-industry-core/assets/relationships-panel.js#relTaskForm.field`
   - `careers-industry-core/assets/relationships-panel.js#relTaskForm.input`
@@ -104,6 +117,9 @@ Writes a date the way the site's words do: "Dec. 4, 2026", "Sept. 9, 2026", "Jun
 - Runs when:
   - test `dev/checks.php`: lifted and run by the rel page checks
 - Called by:
+  - `careers-industry-core/assets/relationships-knowledge.js#choices`
+  - `careers-industry-core/assets/relationships-knowledge.js#relKpUpdated`
+  - `careers-industry-core/assets/relationships-panel.js#knowledge`
   - `careers-industry-core/assets/relationships-panel.js#relFoldSummary`
   - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
   - `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
@@ -181,6 +197,9 @@ Writes a Contact's class line: "GD ’19" or "ID ’05" with a degree, "Class of
 Asks one of the site's `ci/v1/` routes, signed in as the staff member, and hands back its answer, or fails with the route's message, status and data.
 
 - Called by:
+  - `careers-industry-core/assets/relationships-knowledge.js#load`
+  - `careers-industry-core/assets/relationships-knowledge.js#remove`
+  - `careers-industry-core/assets/relationships-knowledge.js#save`
   - `careers-industry-core/assets/relationships-panel.js#open`
   - `careers-industry-core/assets/relationships-panel.js#reload`
   - `careers-industry-core/assets/relationships-panel.js#send`
@@ -221,7 +240,7 @@ Finds every element that matches a selector, as a plain list.
 - Id: `careers-industry-core/assets/relationships.js#own`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-own` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Says whether a tab has a panel of its own, drawn by another script, instead of the lists: My tasks, Import and export, Plan templates and Saved jobs.
+Says whether a tab has a panel of its own, drawn by another script, instead of the lists: My tasks, Import and export, Plan templates, Saved jobs and Knowledge.
 
 - Called by:
   - `careers-industry-core/assets/relationships.js#drawBars`
@@ -372,7 +391,7 @@ Draws the count line and the list from the state: the matches of a search across
 - Id: `careers-industry-core/assets/relationships.js#setTab`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-setTab` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates or Saved jobs, and keeps the choice in the page's address so a reload stays on it.
+Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates, Saved jobs or Knowledge, and keeps the choice in the page's address so a reload stays on it. Leaving Knowledge with typed changes in its form asks first.
 
 - Runs when:
   - page-load `the Relationships page`: with the address's tab
@@ -382,10 +401,12 @@ Shows a tab: My tasks, the Organizations list, the Contacts list, Import and exp
   - `careers-industry-core/assets/relationships.js#drawBars`
   - `careers-industry-core/assets/relationships.js#render`
   - `careers-industry-core/assets/relationships.js#$$`
+  - `careers-industry-core/assets/relationships-knowledge.js#leave`
+  - `careers-industry-core/assets/relationships-knowledge.js#show`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
-  - dom `[role="tab"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans and #cic-rel-saved`
-  - other `the address's tab parameter, through history.replaceState`
+  - dom `[role="tab"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans, #cic-rel-saved and #cic-rel-knowledge`
+  - other `the address's tab parameter, through history.replaceState`: leaving Knowledge also takes off its #kn-{id}
 
 ## `fromHash`
 

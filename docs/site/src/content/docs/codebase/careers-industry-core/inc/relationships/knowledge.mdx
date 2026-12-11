@@ -16,7 +16,7 @@ A [Knowledge page](/domain-words/#knowledge-page) is a page of the School's know
 
 This <Term k="file">file</Term> sets up the record and its rules. Each page is a <Term k="post">post</Term> of the private <Term k="post-type">post type</Term> `ci_knowledge`, always saved with the status `private`. The file holds the rules that clean a page's fields and its lists of links, the lists the links are picked from, and the functions that add, change, list, find and delete pages. It also draws the Knowledge pages box on an Event's edit screen and the Knowledge pages section on an Expo's screen: the record's pages, each a link to it on the Knowledge tab, and an Add a page link. Only staff see them.
 
-Staff read and write pages through the <Term k="route">routes</Term> under `ci/v1/rel/knowledge`, in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/), which also gives the Organization panel its `knowledge`. A later part of this phase builds the Knowledge tab of the Relationships page and the panel's fold on them.
+Staff read and write pages through the <Term k="route">routes</Term> under `ci/v1/rel/knowledge`, in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/), which also gives the Organization panel its `knowledge`. The Knowledge tab of the Relationships page ([`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)) and the Organization panel's Knowledge pages fold ([`knowledge`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge)) are built on them.
 
 ## Where it fits
 
@@ -157,7 +157,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 <Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_events" hash="7acfb9b863">
 <Summary>Lists the Events a page can be linked to: every Event not in the Trash, newest first, up to 500.</Summary>
 
-**When it runs.** Nothing calls it yet; a later part of this phase gives it to the Knowledge tab's Events picker.
+**When it runs.** [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config) runs it as the Relationships page loads, for the Knowledge tab's Events picker (`cicRel.kp.events`).
 
 **What goes in / what comes out.** Nothing goes in. It hands back up to 500 Events, each with `id`, `title` and `date` (its start day in the Events' time zone, from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), or `''` with no start yet).
 
@@ -176,7 +176,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 <Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_expos" hash="3d9bf0798d">
 <Summary>Lists the Expos a page can be linked to: every Expo but the cancelled ones, newest first.</Summary>
 
-**When it runs.** Nothing calls it yet; a later part of this phase gives it to the Knowledge tab's Expos picker.
+**When it runs.** [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config) runs it as the Relationships page loads, for the Knowledge tab's Expos picker (`cicRel.kp.expos`).
 
 **What goes in / what comes out.** Nothing goes in. It hands back each Expo with `id`, `title` and `date` (its start day in the Events' time zone, or `''`).
 
@@ -364,7 +364,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 
 **If you changed this.** It is the one place the box and the section are drawn, so both would change. It doesn't check the permission itself: a new caller has to.
 
-**Related.** The Knowledge tab, which reads `#kn-` and `event=` or `expo=`, comes in a later part of this phase.
+**Related.** The Knowledge tab ([`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)) opens the page named by `#kn-`, and its [`route`](/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-route) opens Add a page with the Event or Expo chosen for `event=` or `expo=` when its picker lists it. A Cancelled Expo is not in the picker ([`cic_kp_expos`](#fn-cic_kp_expos)), so its Add a page link opens the form with nothing chosen.
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_event_box_add" hash="0000000000">

@@ -1,6 +1,6 @@
 ---
 title: 49-knowledge-pages.spec.js
-description: The end-to-end tests of knowledge pages. Every door a page could leak through (its address, search, feeds, /wp/v2, the sitemap, the staff route and the admin screens) shows neither its title nor its text signed out, to a student or to an Administrator without Manage relationships; staff list, add, change and delete pages through the routes, with every refusal, a 404 for a link to an Organization in the Trash, a page whose Event went to the Trash still saved with that link kept, the Organization panel's knowledge, and the delete logged; and the Event edit screen's box and the Expo screen's section list a record's pages for staff only, and not with the module switched off.
+description: The end-to-end tests of knowledge pages. Every door a page could leak through (its address, search, feeds, /wp/v2, the sitemap, the staff route and the admin screens) shows neither its title nor its text signed out, to a student or to an Administrator without Manage relationships; staff list, add, change and delete pages through the routes, with every refusal, a 404 for a link to an Organization in the Trash, a page whose Event went to the Trash still saved with that link kept, the Organization panel's knowledge, and the delete logged; the Event edit screen's box and the Expo screen's section list a record's pages for staff only, and not with the module switched off; and on the Knowledge tab staff list, search, open, add, edit and delete pages, follow the Organization panel's fold, see markup in a title as text, and use it 320 pixels wide.
 source: tests/e2e/specs/49-knowledge-pages.spec.js
 ---
 
@@ -12,11 +12,12 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of [Knowledge pages](/domain-words/#knowledge-page): the School's How-tos, Policies and Event wrap-ups, which staff write for each other and link to [Events](/domain-words/#event), [Expos](/domain-words/#expo) and [Organizations](/domain-words/#organization). For now it has three tests. The first tries every door a page could leak through, as three kinds of people who mustn't see it. The second calls the staff <Term k="route">routes</Term> as a signed-in Administrator given Manage relationships. The third opens an Event's edit screen and an Expo's screen. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of [Knowledge pages](/domain-words/#knowledge-page): the School's How-tos, Policies and Event wrap-ups, which staff write for each other and link to [Events](/domain-words/#event), [Expos](/domain-words/#expo) and [Organizations](/domain-words/#organization). It has eight tests. The first tries every door a page could leak through, as three kinds of people who mustn't see it. The second calls the staff <Term k="route">routes</Term> as a signed-in Administrator given Manage relationships. The third opens an Event's edit screen and an Expo's screen. The last five use the Relationships page's Knowledge tab and an Organization's Knowledge pages fold in the browser. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
 - The rules are in [`relationships/knowledge.php`](/codebase/careers-industry-core/inc/relationships/knowledge/), which also draws the Event box and the Expo section, and the routes in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): [`cic_rel_rest_kp_list`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_list), [`cic_rel_rest_kp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add), [`cic_rel_rest_kp_update`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update), [`cic_rel_rest_kp_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_delete) and the Organization panel's `knowledge` ([`cic_rel_org_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel)).
+- The Knowledge tab is [`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/), and the Organization panel's fold is [`knowledge`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge) in `relationships-panel.js`.
 - It uses the test site's helper routes `kp-reset`, `kp-seed` and `kp-get`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#knowledge-pages)), spec 46's `plan-event` and `plan-expo` for its Events and Expos, spec 43's `relp-seed` for its Organizations and `relp-switch` for the module switch, spec 45's `task-event-trash` and `task-reset`, and spec 44's `imp-log`, which reads the activity log's lines for one action.
 - `student` is a student account that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes, and `admin` (user 1) is the Administrator.
 
@@ -26,7 +27,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login` and `restNonce` from the helpers, and sets the file to run in order. It keeps `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Permissions), `EXPO_ADMIN` (the Expo screen) and `LEAD` (a refusal's message, "Not saved. Check the fields marked below."). It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`relOk`](#fn-relOk), [`helper`](#fn-helper), [`seed`](#fn-seed), [`makeEvent`](#fn-makeEvent), [`makeExpo`](#fn-makeExpo), [`eventEditor`](#fn-eventEditor) and [`uniq`](#fn-uniq).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login` and `restNonce` from the helpers, and sets the file to run in order. It keeps `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Permissions), `EXPO_ADMIN` (the Expo screen), `PAGE` (the Relationships page) and `LEAD` (a refusal's message, "Not saved. Check the fields marked below."). It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`relOk`](#fn-relOk), [`helper`](#fn-helper), [`seed`](#fn-seed), [`makeEvent`](#fn-makeEvent), [`makeExpo`](#fn-makeExpo), [`eventEditor`](#fn-eventEditor), [`uniq`](#fn-uniq), [`myName`](#fn-myName) and [`openTab`](#fn-openTab).
 
 - **Before the tests**, `kp-reset` deletes the spec's pages, Events, Expos and Organizations, switches the module on and takes Manage relationships from `admin`.
 - **After them**, `kp-reset` again.
@@ -60,7 +61,92 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 4. With the module switched off (`relp-switch`), neither screen has the box, the heading or the section, and the Expo screen doesn't hold `kn-` and the page's ID. The module is switched back on even if a check fails.
 5. After `task-reset` takes the permission away, the same: no box on the Event's edit screen, no heading or section on the Expo's screen, and no `kn-` link on either.
 
+**The Knowledge tab lists the pages by kind, searches as staff type, and opens a page in place of the list.**
+
+1. With the permission given, the test reads `admin`'s display name ([`myName`](#fn-myName)), makes the Organization "E2E KP Acme Labs" and an Event, and seeds four pages: a How-to linked to Acme, a Policy, an Event wrap-up linked to the Event (with a heading, a list and a link in its text) and an older How-to, each with its own date.
+2. On the tab ([`openTab`](#fn-openTab)), the count line says "4 knowledge pages.", the search box has its label and placeholder, the segments read "All 4", "How-to 2", "Policy 1" and "Event wrap-up 1" with All pressed, and the rows are in date order. The wrap-up's row has its kind, the Event's title and "Updated April 1, 2026 by" the name.
+3. Policy shows only the Policy, "1 knowledge page.", and is the one pressed.
+4. Typing "dock" finds the two pages with it in their title or text ("2 pages match “dock”."), How-to narrows that to one, "acme DOCK" finds the page linked to Acme whatever the capitals, and "zebra" none ("No knowledge pages match."). An empty search shows all four again.
+5. Opening the wrap-up shows it in place of the list, its heading focused and `#kn-{id}` at the end of the address. Its text has the heading, the two list items and a link with `rel="noopener noreferrer"`; Linked to lists "Event: …". A reload opens it again, focused.
+6. "All knowledge pages" shows the list, the focus on the wrap-up's title, marked `aria-current`, with no `#kn-` in the address. The Policy, linked to nothing, says "Not linked to an Event, Expo or Organization.", and going back marks it instead.
+7. From My tasks with `&event=` in the address, a click on the Knowledge tab shows the list, not the form: that `&event` is My tasks' own.
+
+**Staff add a page, see a refusal without losing what they typed, edit it to link an Organization, and its panel lists it.**
+
+1. With no pages, the list says "No knowledge pages yet.". "Add a page" opens the form, its heading "Add a page", the focus on Title, and the line on the light formatting under Text.
+2. Saving with text but no title: "Title: give the page a title." under Title, which takes the focus and is marked invalid, "Not saved. Check the fields marked below." in the status line, and the text kept.
+3. With a title and the kind Policy, the save shows the page, its heading focused, and "Saved." in the same status element that was there before the save (so a screen reader, which listens to that element, says it). The address ends in `#kn-{id}`.
+4. Edit ("Edit" and the title) opens the form. The Organizations picker starts with "Choose…"; Acme is chosen and added as a chip with "Remove E2E KP Acme Labs", and leaves the select. Saved, Linked to lists "Organization: E2E KP Acme Labs".
+5. The Organization's name opens its panel. Its Knowledge pages fold, right after Notes, is open; the page's link goes to `tab=knowledge#kn-{id}`, its line reads "Policy, updated … by …", and "Add a page" goes to `tab=knowledge&org=` and Acme's ID. The link closes the panel and opens the page. From the Organizations tab, the same link loads the page on the Knowledge tab with the page open.
+6. `&org=` and Acme's ID opens Add a page with Acme's chip, and the address loses `org`.
+7. With a title typed, Cancel, the Organizations tab and "All knowledge pages" each ask "Leave without saving? What you typed will be lost.": no keeps the form (and the Knowledge tab), yes shows the list, with only the saved page in it.
+
+**Delete asks first, then the list says the page is gone.**
+
+1. Two pages are seeded and the first opened from the address (`#kn-{id}`).
+2. Delete asks "Delete “E2E KP Delete me”? This can’t be undone."; no keeps the page. Yes shows the list with "Page deleted.", the focus on "Add a page" and only the other page; `kp-get` answers 404.
+
+**A title or text with markup shows as typed, and nothing in it runs.**
+
+1. A page is seeded with the title `E2E KP <img src=x onerror=alert(1)> &amp; co` and text holding an `img`, a `## <b>Head</b>` heading and `javascript:alert(3)`.
+2. Its row's button, the page's heading and the form's heading and Title show the title exactly as typed; the text shows the tag as text, the heading `<b>Head</b>` as text, and no link. There is no `img` or `b` element in the page, and no dialog opened.
+
+**At 320 px the list, the page and the form fit with no sideways scroll.**
+
+1. A wrap-up with a long title, a long Organization name, a long Event name, a long address and a long word is seeded.
+2. At 320 pixels wide, the page is no wider than 320 pixels ([`width`](#fn-width)) on the list, the page and the form.
+
 ## Functions
+
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="myName" hash="0000000000">
+<Summary>The signed-in staff member's display name, as a page's "Updated … by" line has it.</Summary>
+
+**When it runs.** At the start of the Knowledge tab's list test.
+
+**What goes in / what comes out.** `page`, the signed-in page. It hands back the name from `/wp/v2/users/me`.
+
+<Walkthrough file="tests/e2e/specs/49-knowledge-pages.spec.js" name="myName">
+  <Step lines="1-3">Asks `/wp/v2/users/me` with the page's REST nonce and hands back its `name`. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The row's updated line would be checked against another name.
+
+**Related.** Uses `restNonce` from the helpers.
+</Function>
+
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="openTab" hash="0000000000">
+<Summary>Opens the Relationships page on the Knowledge tab, with anything more in its address, and hands back the tab's panel.</Summary>
+
+**When it runs.** In each of the Knowledge tab's tests.
+
+**What goes in / what comes out.** `page`, and `extra`, added to the address (`&org=12`, `#kn-34`). It hands back the panel, `#cic-rel-knowledge`.
+
+<Walkthrough file="tests/e2e/specs/49-knowledge-pages.spec.js" name="openTab">
+  <Step lines="1-2">Goes to the page with `&tab=knowledge` and `extra`.</Step>
+  <Step lines="3">Waits until the tab is the one selected.</Step>
+  <Step lines="4-5">Hands back the panel. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every tab test starts here.
+
+**Related.** Used by the five Knowledge tab tests.
+</Function>
+
+<Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="width" hash="0000000000">
+<Summary>How wide the page is, in pixels, scroll included.</Summary>
+
+**When it runs.** In the 320 px test, on the list, the page and the form.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the page's `scrollWidth`.
+
+<Walkthrough file="tests/e2e/specs/49-knowledge-pages.spec.js" name="width">
+  <Step lines="1">Reads `document.documentElement.scrollWidth` in the browser.</Step>
+</Walkthrough>
+
+**If you changed this.** Wider than the screen means a sideways scroll.
+
+**Related.** None.
+</Function>
 
 <Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="givePermission" hash="0000000000">
 <Summary>Ticks Manage relationships for the signed-in `admin` on Settings › Permissions.</Summary>

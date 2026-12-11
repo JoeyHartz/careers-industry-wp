@@ -108,7 +108,8 @@ Lists the Events a page can be linked to: every Event not in the Trash, newest f
 
 - Calls:
   - `careers-industry-core/inc/events.php#cic_ev_tz`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
 - Reads:
   - post `ci_event`: every status but `trash` and `auto-draft`
   - post-meta `cic_ev_start`
@@ -123,7 +124,8 @@ Lists the Expos a page can be linked to: every Expo but the cancelled ones, newe
 - Calls:
   - `careers-industry-core/inc/expo/expos.php#cic_expo_all`
   - `careers-industry-core/inc/events.php#cic_ev_tz`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
 - Reads:
   - table `cic_expo_expos`: through `cic_expo_all()`
 

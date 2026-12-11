@@ -655,5 +655,27 @@
   "assumes": [
    "`relationships-saved.js` has loaded before a panel is drawn, so `relSjPostings` is there; without it only the line shows."
   ]
+ },
+ "knowledge": {
+  "calls": [
+   "items",
+   "attr",
+   "careers-industry-core/assets/relationships.js#relEsc",
+   "careers-industry-core/assets/relationships.js#relDate"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "cicRel.kp.kinds",
+    "note": "the kinds' names, from cic_rel_page_config()"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Knowledge pages fold's body",
+    "note": "each title a link to &tab=knowledge#kn-{id}, then Add a page to &tab=knowledge&org={id}; every value through relEsc"
+   }
+  ]
  }
 }

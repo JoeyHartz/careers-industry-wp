@@ -295,3 +295,44 @@ html.cic-rel-locked { overflow: hidden; }
 	.cic-rel .cic-rel-sj__bar .button, .cic-rel .cic-rel-sj__row .cic-rel__side .button { min-height: 40px; }
 	.cic-rel-sj__row .cic-rel__side .button { white-space: normal; text-align: left; }
 }
+
+/* The Knowledge tab (relationships-knowledge.js): the list, then one page in place of it, then the form at the tab's
+   width. The rows are the list's own (cic-rel__rows, cic-rel__row); the open row is marked with a blue edge. The page's
+   text sits in a white box at most 720px wide. Every control is at least 24 px each way. */
+.cic-rel__knowledge { max-width: 1000px; }
+.cic-rel-kp__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 8px; }
+.cic-rel-kp__segs { display: flex; flex-wrap: wrap; gap: 4px; }
+.cic-rel-kp__home[hidden], .cic-rel-kp__view[hidden] { display: none; }
+.cic-rel-kp__list .cic-rel__name { min-height: 24px; }
+.cic-rel-kp__row.is-current { box-shadow: inset 4px 0 0 #2271b1; }
+.cic-rel-kp__back { margin: 0 0 8px; }
+.cic-rel-kp__back .cic-rel__link { min-height: 24px; }
+.cic-rel-kp__status { margin: 0 0 8px; color: #1d2327; font-weight: 600; }
+.cic-rel-kp__status:empty { margin: 0; }
+.cic-rel-kp__page, .cic-rel-kp__form { max-width: 720px; padding: 16px 20px 20px; background: #fff; border: 1px solid #c3c4c7; border-radius: 4px; overflow-wrap: anywhere; }
+.cic-rel-kp__form { max-width: none; }
+.cic-rel .cic-rel-kp__title { margin: 0 0 6px; padding: 0; font-size: 20px; line-height: 1.3; }
+/* the heading takes the focus when a page opens, so a screen reader starts there; it is not a control, so no ring */
+.cic-rel-kp__title:focus, .cic-rel-kp__title:focus-visible { outline: none; box-shadow: none; }
+.cic-rel-kp__meta { margin: 0 0 10px; color: #50575e; }
+.cic-rel-kp__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
+.cic-rel .cic-rel-kp__del { min-height: 30px; padding: 0 4px; color: #b32d2e; }
+.cic-rel .cic-rel-kp__del:hover { color: #8a2424; }
+.cic-rel-kp__text { font-size: 14px; line-height: 1.6; }
+.cic-rel-kp__text p, .cic-rel-kp__text ul { margin: 0 0 12px; }
+.cic-rel-kp__text ul { padding-left: 20px; list-style: disc; }
+.cic-rel .cic-rel-kp__text h3, .cic-rel .cic-rel-kp__h { margin: 18px 0 6px; font-size: 15px; }
+.cic-rel-kp__links { margin: 0; padding-left: 20px; list-style: disc; }
+.cic-rel-kp__links .cic-rel__link { min-height: 24px; }
+.cic-rel-kp__pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cic-rel .cic-rel-kp__pick select { flex: 1 1 200px; width: auto; min-width: 0; }
+.cic-rel-kp__chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.cic-rel-kp__chip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 100%; padding: 2px 4px 2px 10px; border-radius: 3px; background: #f0f6fc; color: #135e96; }
+.cic-rel-kp__chip .button-link { min-height: 24px; min-width: 24px; padding: 0 6px; }
+@media (max-width: 782px) {
+	.cic-rel-kp__bar { display: block; }
+	.cic-rel-kp__bar > .button { margin-top: 8px; }
+	.cic-rel-kp__page, .cic-rel-kp__form { padding: 12px; }
+	.cic-rel .cic-rel-kp__bar .button, .cic-rel .cic-rel-kp__acts .button, .cic-rel .cic-rel-kp__pick .button, .cic-rel .cic-rel-kp__form .button { min-height: 40px; }
+	.cic-rel-kp__form input, .cic-rel-kp__form select, .cic-rel-kp__form textarea { font-size: 16px; }
+}
