@@ -221,8 +221,9 @@ Stands in for WordPress's `delete_transient`: it removes a saved value from memo
 
 Stands in for WordPress's `wp_parse_args`: it fills in missing settings from a list of defaults.
 
+- Runs when:
+  - test `dev/checks.php`: called by the plugin and theme functions the checks run (a full run called it when this was written)
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
-- Facts: checked, nothing to record.
 
 ## `esc_html`
 
@@ -381,8 +382,9 @@ Stands in for WordPress's `is_email`, following its rules: it says whether text 
 
 Stands in for WordPress's `absint`: it turns a value into a whole number that isn't negative.
 
+- Runs when:
+  - test `dev/checks.php`: called by the plugin and theme functions the checks run (a full run called it when this was written)
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
-- Facts: checked, nothing to record.
 
 ## `wp_unslash`
 
@@ -994,8 +996,9 @@ Known quirks:
 
 Stands in for WordPress's `is_admin`. It always says this is not a staff screen.
 
+- Runs when:
+  - test `dev/checks.php`: called by the plugin and theme functions the checks run (a full run called it when this was written)
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
-- Facts: checked, nothing to record.
 
 ## `cic_site_data_fixture`
 
@@ -1185,8 +1188,9 @@ Stands in for WordPress's `wp_unique_id`: a new id each time it is called, made 
 
 Stands in for WordPress's `is_user_logged_in`. It always says nobody is signed in.
 
+- Runs when:
+  - test `dev/checks.php`: called by the plugin and theme functions the checks run (a full run called it when this was written)
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
-- Facts: checked, nothing to record.
 
 ## `wp_get_current_user`
 

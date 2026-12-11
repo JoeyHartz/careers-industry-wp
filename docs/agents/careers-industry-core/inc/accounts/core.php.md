@@ -290,6 +290,7 @@ Says what kind of account this is, as one word the whole site uses: `admin`, `st
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
   - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
   - `careers-industry-core/inc/advising.php#cic_adv_can_book`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
   - `careers-industry-core/inc/contact.php#cic_inquiry_allowed`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_kind`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`

@@ -123,6 +123,7 @@ Writes a short status line for a staff screen: a green tick and the text, or a r
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
   - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 - Assumes:
   - PURE apart from escaping. The text is escaped here, so callers print the result as it is.

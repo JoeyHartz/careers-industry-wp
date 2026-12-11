@@ -133,6 +133,22 @@ add_action(
 			]
 		);
 		wp_add_inline_script( 'ci-site', 'window.CI = ' . wp_json_encode( ci_front_data(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
+		// PostHog analytics (the plugin's Settings › Analytics): only with a Project API key, never for Administrators;
+		// the config is the key, the hosts, the Analytics ID and the role, nothing else about the person
+		$cfg = function_exists( 'cic_analytics_front_config' ) ? cic_analytics_front_config() : null;
+		if ( is_array( $cfg ) ) {
+			wp_enqueue_script(
+				'ci-analytics',
+				ci_asset( 'assets/js/analytics.js' )[0],
+				[],
+				ci_asset( 'assets/js/analytics.js' )[1],
+				[
+					'in_footer' => true,
+					'strategy'  => 'defer',
+				]
+			);
+			wp_add_inline_script( 'ci-analytics', 'window.CIAnalytics = ' . wp_json_encode( $cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ) . ';', 'before' );
+		}
 		wp_enqueue_style( 'ci-account', ci_asset( 'assets/css/account.css' )[0], [ 'ci-wp' ], ci_asset( 'assets/css/account.css' )[1] );
 		if ( in_array( ci_current_view(), [ 'account', 'signin', 'join' ], true ) ) {
 			wp_enqueue_script(

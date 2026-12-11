@@ -33,6 +33,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `Reports › Activity log`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_activity` (the `activity` tab of the `cic-reports` screen)
 - `Settings › Accounts and sign-in`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings` (the `accounts` tab of the `cic-settings` screen)
 - `Settings › Accounts and sign-in`: `careers-industry-core/inc/accounts/signups.php#cic_test_event_ts` (the `cic_acct` setting's sanitize callback in admin.php calls it with `$renew` true when the test Event is on)
+- `Settings › Analytics`: `careers-industry-core/inc/analytics.php#cic_analytics_settings_form` (listed as the `analytics` tab by `cic_settings_hub`; an Administrator opens it)
 - `Settings › Email: a meeting email's preview`: `careers-industry-core/inc/advising.php#cic_mtg_sample_details` (called by name, as the `details` sample of each `mtg_` definition, from `cic_email_sample_vars` in `careers-industry-core/inc/emails.php`)
 - `Settings › Email: an advising email's preview`: `careers-industry-core/inc/advising.php#cic_adv_sample_details` (called by name, as the `details` sample of each `adv_` definition, from `cic_email_sample_vars` in `careers-industry-core/inc/emails.php`)
 - `Settings › Expertise Areas`: `careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page` (the `review-areas` tab of the `cic-settings` screen)
@@ -187,6 +188,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `careers-industry/assets/js/account.js`: `careers-industry/assets/js/interests.js#sender.change.busy` (before showing the server's list after a Remove)
 - `careers-industry/assets/js/account.js`: `careers-industry/assets/js/interests.js#toggle` (the click on `[data-ac=ci-remove]`, to remove and to put back on failure)
 - `careers-industry/assets/js/account.js`: `careers-industry/assets/js/site.js#ciRestUrl` (as `window.ciRestUrl`)
+- `careers-industry/assets/js/analytics.js`: `careers-industry/assets/js/analytics.js#cleanUrl` (from `cleanProps` and `clean`, for each URL of an event)
 - `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE` (`lib()`, once per drawing in the block editor, with `editor: true`)
 - `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.exHtml` (the resume bullet example)
 - `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc` (a guide drawn as one document)
@@ -257,7 +259,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `careers-industry/inc/sections.php`: `careers-industry-core/inc/events.php#cic_events_for_lists` (the `enqueue_block_editor_assets` code, for the block editor's copy of the lists)
 - `careers-industry/inc/sections.php`: `careers-industry-core/inc/events.php#cic_events_for_site` (the `enqueue_block_editor_assets` code, only when `cic_events_for_lists` does not exist)
 - `careers-industry/inc/sections.php`: `careers-industry-core/inc/expo/expos.php#cic_expo_front` (an anonymous function that gives the block editor the real Expo)
+- `careers-industry/inc/setup.php`: `careers-industry-core/inc/analytics.php#cic_analytics_front_config` (the `wp_enqueue_scripts` callback, once for each front-end page, before it loads `analytics.js`)
 - `dev/checks.php`: `dev/checks.php#add_option` (stand-in for WordPress's `add_option`, called by the lifted `cic_lock` in its option-row fallback)
+- `dev/checks.php`: `dev/checks.php#add_settings_error` (stand-in for WordPress's `add_settings_error`, called by `cic_analytics_clean` for a bad key)
 - `dev/checks.php`: `dev/checks.php#before` (the text checks that compare two positions)
 - `dev/checks.php`: `dev/checks.php#block` (the text checks that look inside one block, call or array)
 - `dev/checks.php`: `dev/checks.php#check` (once for every check, from the file's top level)
@@ -447,6 +451,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `careers-industry-core/inc/expo/notify.php`: `careers-industry-core/inc/expo/notify.php#cic_expo_place_def` (the top-level `cic_email_def` calls for the three Workshop Place emails)
 - `careers-industry-core/inc/expo/notify.php`: `careers-industry-core/inc/expo/notify.php#cic_expo_program_def` (the top-level `cic_email_def` calls for `expo_program_changed` and `expo_program_cancelled`)
 - `careers-industry-core/inc/expo/notify.php`: `careers-industry-core/inc/expo/notify.php#cic_expo_survey_def` (the top-level `cic_email_def` calls for `expo_survey` and `expo_survey_reminder`)
+- `careers-industry/assets/js/analytics.js`: `careers-industry/assets/js/analytics.js#ph.init` (once, as `window.posthog.init( key, settings )`)
 - `careers-industry/assets/js/qr.js`: `careers-industry/assets/js/qr.js#R` (the line before `window.CIQR` asks for `index` and `QRErrorCorrectLevel`; each module asks for the ones it needs as `require`)
 - `careers-industry/assets/js/sections/expo-live.js`: `careers-industry/assets/js/sections/expo-live.js#reviewLinks` (at once, when the page has been read already)
 - `careers-industry/assets/js/sections/review-event.js`: `careers-industry/assets/js/sections/review-event.js#fresh` (makes the first `RS`, with `id` `''`)
@@ -540,6 +545,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `rest_request_before_callbacks`: `careers-industry-core/inc/events/lifecycle.php#cic_event_delete_says` (from a hook in `lifecycle.php`)
 - `rest_request_before_callbacks`: `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal` (a REST DELETE of an Event (from a hook in `lifecycle.php`))
 - `sanitize_option_cic_adv`: `careers-industry-core/inc/advising.php#cic_adv_date_ok` (the `cic_adv` settings' sanitize callback (anonymous function in this file, given to `register_setting` at `admin_init`), for each blocked-date line)
+- `sanitize_option_cic_analytics`: `careers-industry-core/inc/analytics.php#cic_analytics_clean` (the `register_setting` sanitize callback at `admin_init`, with `cic_analytics_opts()` as `$old`)
+- `sanitize_option_cic_analytics`: `careers-industry-core/inc/analytics.php#cic_analytics_opts` (the `register_setting` sanitize callback at `admin_init` reads the saved settings to hand to `cic_analytics_clean`)
 - `sanitize_option_cic_jobs`: `careers-industry-core/inc/jobs.php#cic_jobs_feed_url` (the `register_setting` sanitize callback at `admin_init` calls it with the cleaned settings, to delete that address's saved copy)
 - `sanitize_option_cic_site`: `careers-industry-core/inc/contact.php#cic_inquiry_defaults` (the settings' cleaning callback, registered with `register_setting` on `admin_init`, falls back to these for a field the form didn't send)
 - `sanitize_post_meta__ci_guide_layout_for_page`: `careers-industry/inc/guide-layout.php#ci_gl_clean_saved` (the post meta's `sanitize_callback`, registered at `init`: WordPress runs it on every save of `_ci_guide_layout` on a page, which the block editor does through the REST API)
@@ -858,7 +865,10 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `Mark done`: `careers-industry-core/assets/relationships-tasks.js#done`
 - `Move down`: `careers-industry-core/assets/relationships-plans.js#down`
 - `Move up`: `careers-industry-core/assets/relationships-plans.js#up`
+- `MutationObserver on document.body`: `careers-industry/assets/js/analytics.js#checkPrivate` (any element added or removed, or a `data-ci-private` attribute changed)
 - `New template`: `careers-industry-core/assets/relationships-plans.js#new`
+- `PostHog's before_send`: `careers-industry/assets/js/analytics.js#clean` (the library calls it for every event before sending it)
+- `PostHog's loaded`: `careers-industry/assets/js/analytics.js#loaded` (the library calls it once `init` has run)
 - `Quick find opening`: `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed` (from `openPal`)
 - `Remove step`: `careers-industry-core/assets/relationships-plans.js#remove`
 - `Reopen`: `careers-industry-core/assets/relationships-tasks.js#reopen`
@@ -1842,6 +1852,13 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/advising.php#cic_ics_escape` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/advising.php#cic_ics_fold` (lifted and run through the Site calendar's and `cic_rev_ics`'s checks)
 - `dev/checks.php`: `careers-industry-core/inc/advising.php#cic_ics_param` (lifted and run through `cic_rev_ics`'s checks)
+- `dev/checks.php`: `careers-industry-core/inc/analytics.php#cic_analytics_clean` (the `analytics clean:` checks)
+- `dev/checks.php`: `careers-industry-core/inc/analytics.php#cic_analytics_front_config` (the `analytics:` checks, off and signed out)
+- `dev/checks.php`: `careers-industry-core/inc/analytics.php#cic_analytics_key_ok` (the `analytics key:` checks)
+- `dev/checks.php`: `careers-industry-core/inc/analytics.php#cic_analytics_on` (the `analytics:` checks)
+- `dev/checks.php`: `careers-industry-core/inc/analytics.php#cic_analytics_opts` (the `analytics:` checks)
+- `dev/checks.php`: `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready` (the `analytics:` checks, without the constant)
+- `dev/checks.php`: `careers-industry-core/inc/analytics.php#cic_analytics_role` (the `analytics role:` checks)
 - `dev/checks.php`: `careers-industry-core/inc/emails.php#cic_email_block` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/emails.php#cic_email_clean`
 - `dev/checks.php`: `careers-industry-core/inc/emails.php#cic_email_def` (lifted and run by the checks)
@@ -2210,6 +2227,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `dev/voice.php#ci_voice_problems` (the `voice` checks, and once over every field of `site-text.json` against `dev/voice-baseline.json`)
 - `dev/checks.php`: `dev/wp_shim.php#WP_Error::__construct` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#WP_Error::get_error_message` (called by the plugin and theme functions the checks run (a full run called it when this was written))
+- `dev/checks.php`: `dev/wp_shim.php#absint` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#apply_filters` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#current_time` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#delete_option` (called by the plugin and theme functions the checks run (a full run called it when this was written))
@@ -2222,7 +2240,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `dev/wp_shim.php#get_post_meta` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#get_transient` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#home_url` (called by the plugin and theme functions the checks run (a full run called it when this was written))
+- `dev/checks.php`: `dev/wp_shim.php#is_admin` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#is_email` (called by the plugin and theme functions the checks run (a full run called it when this was written))
+- `dev/checks.php`: `dev/wp_shim.php#is_user_logged_in` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#is_wp_error` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#sanitize_email` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#sanitize_key` (called by the plugin and theme functions the checks run (a full run called it when this was written))
@@ -2232,6 +2252,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `dev/wp_shim.php#set_transient` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#wp_date` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#wp_json_encode` (called by the plugin and theme functions the checks run (a full run called it when this was written))
+- `dev/checks.php`: `dev/wp_shim.php#wp_parse_args` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#wp_parse_url` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#wp_salt` (called by the plugin and theme functions the checks run (a full run called it when this was written))
 - `dev/checks.php`: `dev/wp_shim.php#wp_strip_all_tags` (called by the plugin and theme functions the checks run (a full run called it when this was written))
@@ -2985,6 +3006,14 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#tryDoors` (the doors test: signed out, as a student, and as an Administrator without Manage relationships)
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#uniq` (the doors test)
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `tests/e2e/specs/49-knowledge-pages.spec.js#width` (the 320 px test)
+- `tests/e2e/specs/50-analytics.spec.js`: `careers-industry-core/inc/analytics.php#cic_analytics_front_config` (`Loading`: no key, signed out, a student, an Administrator)
+- `tests/e2e/specs/50-analytics.spec.js`: `careers-industry/assets/js/analytics.js#A.paused` (as `window.CIAnalytics.paused()`)
+- `tests/e2e/specs/50-analytics.spec.js`: `careers-industry/assets/js/analytics.js#clean` (`Loading`: the URL examples, `$elements_chain`, and `$autocapture` dropped while paused)
+- `tests/e2e/specs/50-analytics.spec.js`: `tests/e2e/specs/50-analytics.spec.js#calls` (the `Loading` tests with a key)
+- `tests/e2e/specs/50-analytics.spec.js`: `tests/e2e/specs/50-analytics.spec.js#fakePostHog` (each `Loading` test, before the page opens)
+- `tests/e2e/specs/50-analytics.spec.js`: `tests/e2e/specs/50-analytics.spec.js#named` (the `Loading` tests with a key)
+- `tests/e2e/specs/50-analytics.spec.js`: `tests/e2e/specs/50-analytics.spec.js#save` (the tab's test, and `setKey`)
+- `tests/e2e/specs/50-analytics.spec.js`: `tests/e2e/specs/50-analytics.spec.js#setKey` (`beforeAll` and `afterAll` of the tests with a key)
 - `the calendar link tests`: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
 ## timer

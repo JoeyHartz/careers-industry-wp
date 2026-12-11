@@ -4,6 +4,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ## cookie
 
+### `PostHog's cookie`
+
+- Read by: `careers-industry/assets/js/analytics.js#loaded`
+
 ### `WordPress auth cookies`
 
 - Written by: `careers-industry-core/inc/accounts/external.php#cic_ext_signin_done`
@@ -815,6 +819,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.evSignupClick`
 
+### `[data-ci-private]`
+
+- Read by: `careers-industry/assets/js/analytics.js#checkPrivate`
+
 ### `[data-ci-sec="contact.form"] .eyebrow`
 
 - Read by: `tests/e2e/specs/13-features-in-blocks.spec.js#num`
@@ -1187,6 +1195,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `script#cf-ts`
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.tsLoad`
+
+### `script[src$="/static/array.js"]`
+
+- Written by: `careers-industry/assets/js/analytics.js#ph.init`
 
 ### `script[src]`
 
@@ -1986,6 +1998,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `dev/wp_shim.php#register_rest_route`
 
+### `$GLOBALS['__settings_errors']`
+
+- Written by: `dev/checks.php#add_settings_error`
+
 ### `$GLOBALS['__tr']`
 
 - Read by: `dev/wp_shim.php#get_transient`
@@ -2706,6 +2722,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry/assets/js/editor.js#valueAt`
 - Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow`, `careers-industry/assets/js/editor.js#useLive`
 
+### `CUT`
+
+- Read by: `careers-industry/assets/js/analytics.js#clean`
+
 ### `D`
 
 - Read by: `careers-industry/assets/js/account.js#loadAdmin`, `careers-industry/assets/js/account.js#loadJobs`, `careers-industry/assets/js/account.js#saveNotes`
@@ -3029,6 +3049,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `JOB_OPEN`
 
 - Read by: `careers-industry/assets/js/account.js#jobsTab`
+
+### `KEEP_HASH`
+
+- Read by: `careers-industry/assets/js/analytics.js#cleanUrl`
 
 ### `KEYLOG`
 
@@ -3942,6 +3966,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/31-expo-return.spec.js#chicagoDay`
 
+### `URL_KEY`
+
+- Read by: `careers-industry/assets/js/analytics.js#cleanProps`
+
 ### `USERS`
 
 - Read by: `tests/e2e/helpers.js#formLogin`, `tests/e2e/helpers.js#login`, `tests/e2e/helpers.js#saveLogins`
@@ -4190,6 +4218,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setupPath`
 
+### `paused`
+
+- Read by: `careers-industry/assets/js/analytics.js#A.paused`, `careers-industry/assets/js/analytics.js#clean`
+- Written by: `careers-industry/assets/js/analytics.js#checkPrivate`
+
 ### `pendingAnchor`
 
 - Read by: `careers-industry/assets/js/site.js#window.CI_SITE.scrollToAnchor`
@@ -4405,6 +4438,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/39-pathway-pages.spec.js#pick`
 
+### `window.CIAnalytics`
+
+- Read by: `careers-industry/assets/js/analytics.js#loaded`, `careers-industry/assets/js/analytics.js#ph.init`
+
 ### `window.CIGuideEditor`
 
 - Read by: `careers-industry/assets/js/editor.js#loadGuideEditor`, `careers-industry/assets/js/editor.js#loadGuideEditor.sc.onload`
@@ -4449,6 +4486,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `window.CI_SECS`
 
 - Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+
+### `window.__ph`
+
+- Read by: `tests/e2e/specs/50-analytics.spec.js#calls`
 
 ### `window.ciE2eQuiet`
 
@@ -4511,6 +4552,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `window.cicRel.staff and window.cicRel.plans.checks`
 
 - Read by: `careers-industry-core/assets/relationships-plans.js#stepHtml`
+
+### `window.posthog`
+
+- Written by: `careers-industry/assets/js/analytics.js#ph.init`
 
 ### `window.turnstile`
 
@@ -4641,6 +4686,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `cic_adv_v`
 
 - Written by: `careers-industry-core/careers-industry-core.php#cic_activate`
+
+### `cic_analytics`
+
+- Read by: `careers-industry-core/inc/analytics.php#cic_analytics_front_config`, `careers-industry-core/inc/analytics.php#cic_analytics_on`, `careers-industry-core/inc/analytics.php#cic_analytics_opts`, `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`, `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+- Written by: `tests/e2e/specs/50-analytics.spec.js#setKey`
 
 ### `cic_contact_told`
 
@@ -4925,6 +4975,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `CI_GITHUB_TOKEN`
 
 - Read by: `careers-industry-core/inc/updater.php#CI_GitHub_Updater::token`, `careers-industry/inc/updater.php#CI_GitHub_Updater::token`
+
+### `CI_POSTHOG_PERSONAL_KEY`
+
+- Read by: `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`
 
 ### `CI_THEME_VERSION`
 
@@ -5680,6 +5734,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/assets/relationships-plans.js#readForm`
 
+### `the event it is given`
+
+- Written by: `careers-industry/assets/js/analytics.js#clean`
+
 ### `the guide's steps `SH``
 
 - Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.groupOf`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.snapAll`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stepList`
@@ -5712,6 +5770,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the panel's React state`
 
 - Written by: `careers-industry/assets/js/block-options.js#apply`
+
+### `the properties object it is given`
+
+- Written by: `careers-industry/assets/js/analytics.js#cleanProps`
 
 ### `the requester's account`
 
@@ -8229,6 +8291,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/alumni.php#cic_alum_is_public`, `careers-industry-core/inc/accounts/alumni.php#cic_alum_missing`, `careers-industry-core/inc/accounts/alumni.php#cic_alumni_public`, `careers-industry-core/inc/accounts/rest.php#cic_me_data`, `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values`
 - Written by: `careers-industry-core/inc/accounts/external.php#cic_ext_create`
+
+### `cic_analytics_id`
+
+- Read by: `careers-industry-core/inc/analytics.php#cic_analytics_front_config`, `careers-industry-core/inc/analytics.php#cic_analytics_id`
+- Written by: `careers-industry-core/inc/analytics.php#cic_analytics_front_config`, `careers-industry-core/inc/analytics.php#cic_analytics_id`
 
 ### `cic_approved_at`
 

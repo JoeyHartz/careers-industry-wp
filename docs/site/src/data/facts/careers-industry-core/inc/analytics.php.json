@@ -138,9 +138,19 @@
  "cic_analytics_front_config": {
   "triggers": [
    {
+    "kind": "call",
+    "name": "careers-industry/inc/setup.php",
+    "note": "the `wp_enqueue_scripts` callback, once for each front-end page, before it loads `analytics.js`"
+   },
+   {
     "kind": "test",
     "name": "dev/checks.php",
     "note": "the `analytics:` checks, off and signed out"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Loading`: no key, signed out, a student, an Administrator"
    }
   ],
   "calls": [
@@ -176,7 +186,7 @@
  "cic_analytics_settings_form": {
   "triggers": [
    {
-    "kind": "other",
+    "kind": "admin",
     "name": "Settings › Analytics",
     "note": "listed as the `analytics` tab by `cic_settings_hub`; an Administrator opens it"
    }
@@ -185,7 +195,7 @@
    "cic_analytics_opts",
    "cic_analytics_on",
    "cic_analytics_personal_ready",
-   "cic_status_line"
+   "careers-industry-core/inc/helpers.php#cic_status_line"
   ],
   "reads": [
    {

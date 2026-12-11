@@ -21,7 +21,7 @@ A second key, the personal API key, lets the site delete a person's data from Po
 ## Where it fits
 
 - The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads this file right after `privacy.php`.
-- [`cic_analytics_front_config`](#fn-cic_analytics_front_config) is the one question the theme is meant to ask before it loads PostHog in the <Term k="browser">browser</Term>. Nothing calls it yet.
+- [`cic_analytics_front_config`](#fn-cic_analytics_front_config) is the one question the theme asks before it loads PostHog in the <Term k="browser">browser</Term>: [`setup.php`](/codebase/careers-industry/inc/setup/) adds [`analytics.js`](/codebase/careers-industry/assets/js/analytics/) only when it gives a config, and prints the config right before it as `window.CIAnalytics`.
 - [`cic_analytics_role`](#fn-cic_analytics_role) turns the kind of account from [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) in `accounts/core.php` into the role PostHog sees.
 - [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) lists the Analytics tab, which prints [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form).
 - `dev/checks.php` loads the whole file and checks the key check, the cleaning of the settings, the role map and the answers with analytics off and on.
@@ -189,7 +189,7 @@ The error, shown above the settings screen, says: "That doesn’t look like a Po
 <Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_front_config" hash="0000000000">
 <Summary>Says what the browser needs to load PostHog on this page, or `null` when the page must load nothing from it.</Summary>
 
-**When it runs.** Nothing calls it yet. It is meant to be asked once for each page, before PostHog is loaded.
+**When it runs.** Once for each front-end page, in the theme's `wp_enqueue_scripts` function in [`setup.php`](/codebase/careers-industry/inc/setup/), which checks that the function exists first, since the plugin may be off. An array means the theme adds `analytics.js` and prints the array as `window.CIAnalytics`; `null` means it adds nothing.
 
 **What goes in / what comes out.** Nothing goes in. It hands back <Term k="null">`null`</Term> when analytics is off, on a screen in wp-admin, or when the person signed in is an Administrator (anyone with the <Term k="capability">capability</Term> `manage_options`) or has no role PostHog may see. Otherwise it hands back an array:
 
@@ -213,9 +213,9 @@ The error, shown above the settings screen, says: "That doesn’t look like a Po
   <Step lines="22">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** This is the gate for everything PostHog sees from the browser. Each `null` here is a promise: nothing from PostHog with analytics off, in wp-admin or for Administrators. Never add a name, email address or user ID to the array: PostHog may know an account only by its Analytics ID and role. `dev/checks.php` checks the answer with analytics off and, signed out, with it on.
+**If you changed this.** This is the gate for everything PostHog sees from the browser. Each `null` here is a promise: nothing from PostHog with analytics off, in wp-admin or for Administrators. Never add a name, email address or user ID to the array: PostHog may know an account only by its Analytics ID and role. `dev/checks.php` checks the answer with analytics off and, signed out, with it on; the `Loading` tests in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) check it in a real site, signed out, as a student and as an Administrator.
 
-**Related.** Uses [`cic_analytics_on`](#fn-cic_analytics_on), [`cic_analytics_role`](#fn-cic_analytics_role), [`cic_analytics_id`](#fn-cic_analytics_id), [`cic_analytics_opts`](#fn-cic_analytics_opts) and [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind).
+**Related.** Uses [`cic_analytics_on`](#fn-cic_analytics_on), [`cic_analytics_role`](#fn-cic_analytics_role), [`cic_analytics_id`](#fn-cic_analytics_id), [`cic_analytics_opts`](#fn-cic_analytics_opts) and [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind). Called by the theme's [`setup.php`](/codebase/careers-industry/inc/setup/), which hands its answer to [`analytics.js`](/codebase/careers-industry/assets/js/analytics/).
 </Function>
 
 <Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_settings_form" hash="0000000000">
@@ -228,11 +228,11 @@ The error, shown above the settings screen, says: "That doesn’t look like a Po
 <Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_settings_form">
   <Step lines="1">The name. It takes nothing and hands back nothing (`: void`).</Step>
   <Step lines="2-4">Stops for anyone without `manage_options`.</Step>
-  <Step lines="6-8">Reads the saved settings ([`cic_analytics_opts`](#fn-cic_analytics_opts)), whether analytics is on ([`cic_analytics_on`](#fn-cic_analytics_on)) and whether Erasure is ready ([`cic_analytics_personal_ready`](#fn-cic_analytics_personal_ready)).</Step>
-  <Step lines="9-19">Works out the Erasure row's words. `$have` is whether `CI_POSTHOG_PERSONAL_KEY` is defined and not empty; it only tests the constant and never prints it. Ready, it says the key was found. Otherwise it names what is missing: only the Project ID, only the key, or both.</Step>
-  <Step lines="20-23">The outer box, then `settings_errors` for `cic_analytics`, which shows the key error from [`cic_analytics_clean`](#fn-cic_analytics_clean). The hub's own "Saved." notice comes from [`cic_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub). The form, with `settings_fields` for the group `cic_analytics`.</Step>
-  <Step lines="24-29">The table: Status and Erasure rows drawn by `cic_status_line`, then the Project API key field (`#cic-ph-key`, text) and the Project ID field (`#cic-ph-project`, number, 0 or more), each with its help text.</Step>
-  <Step lines="30-33">The "Save analytics settings" button, and the end of the form and function.</Step>
+  <Step lines="5-7">Reads the saved settings ([`cic_analytics_opts`](#fn-cic_analytics_opts)), whether analytics is on ([`cic_analytics_on`](#fn-cic_analytics_on)) and whether Erasure is ready ([`cic_analytics_personal_ready`](#fn-cic_analytics_personal_ready)).</Step>
+  <Step lines="8-19">Works out the Erasure row's words. `$have` is whether `CI_POSTHOG_PERSONAL_KEY` is defined and not empty; it only tests the constant and never prints it. Ready, it says the key was found. Otherwise it names what is missing: only the Project ID, only the key, or both.</Step>
+  <Step lines="20-22">The outer box, then `settings_errors` for `cic_analytics`, which shows the key error from [`cic_analytics_clean`](#fn-cic_analytics_clean). The hub's own "Saved." notice comes from [`cic_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub). The form, with `settings_fields` for the group `cic_analytics`.</Step>
+  <Step lines="23-28">The table: Status and Erasure rows drawn by `cic_status_line`, then the Project API key field (`#cic-ph-key`, text) and the Project ID field (`#cic-ph-project`, number, 0 or more), each with its help text.</Step>
+  <Step lines="29-32">The "Save analytics settings" button, and the end of the form and function.</Step>
 </Walkthrough>
 
 **If you changed this.** The field names `cic_analytics[key]` and `cic_analytics[project]` must stay as [`cic_analytics_clean`](#fn-cic_analytics_clean) reads them. The Erasure row must never show the personal API key. [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) saves a key, a wrong key and an empty key on this tab and finds the fields by `#cic-ph-key`.
