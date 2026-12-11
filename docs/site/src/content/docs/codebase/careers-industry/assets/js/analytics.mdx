@@ -62,7 +62,8 @@ The whole file is wrapped in a function that runs as soon as it is read, so its 
 | `capture_performance` | `false` | the same for network and web vitals timings |
 | `capture_pageview`, `capture_pageleave` | `true` | each page opened and left |
 | `disable_session_recording` | `false` | replay on |
-| `session_recording` | `{ maskAllInputs: true }` | replay masks every input |
+| `session_recording` | `{ maskAllInputs: true, recordHeaders: false, recordBody: false }` | replay masks every input and records no request or response headers or bodies: they would carry other people's data, the `X-WP-Nonce` header and tokens in addresses, and PostHog's project settings could otherwise turn them on |
+| `enable_recording_console_log` | `false` | replay records no console output, for the same reason |
 | `before_send` | [`clean`](#fn-clean) | every event is cleaned before it leaves |
 | `loaded` | [`loaded`](#fn-loaded) | runs once the real library is there |
 

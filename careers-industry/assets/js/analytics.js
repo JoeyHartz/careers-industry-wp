@@ -158,7 +158,9 @@
       capture_pageview: true,
       capture_pageleave: true,
       disable_session_recording: false,
-      session_recording: { maskAllInputs: true },
+      // replays would carry REST responses, the X-WP-Nonce header and tokens in request addresses, and PostHog's project settings can switch these on
+      session_recording: { maskAllInputs: true, recordHeaders: false, recordBody: false },
+      enable_recording_console_log: false,
       before_send: clean,
       // identify, reset and the pause need the real library (the stub can't answer get_property), so they wait for it
       loaded: loaded,
