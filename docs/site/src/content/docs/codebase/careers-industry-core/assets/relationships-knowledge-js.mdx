@@ -536,7 +536,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="6-7">For Events and Expos, `cicRel.kp.events` or `cicRel.kp.expos`, each labeled with its title and its date ([`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate)). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The Events and Expos lists come from [`cic_kp_events`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_events) and [`cic_kp_expos`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_expos), which leave out what can't be linked. Spec 49 adds an Organization from its picker.
+**If you changed this.** The Events and Expos lists come from [`cic_kp_events`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_events) and [`cic_kp_expos`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_expos), which list every Expo (a Cancelled one marked) and every Event that isn't in the Trash or an auto-draft, past ones included, up to 500 Events. Spec 49 adds an Organization from its picker.
 
 **Related.** Uses [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate). Used by [`picker`](#fn-picker), [`nameOf`](#fn-nameOf) and [`route`](#fn-route).
 </Function>
@@ -991,7 +991,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="3-5">The ID taken out, and the picker drawn again ([`redrawPicker`](#fn-redrawPicker)), the choice back in its select. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A record no longer listed (a past Event) can't be chosen again once removed.
+**If you changed this.** A record the picker doesn't list (an Event past the 500 cut-off, or one put in the Trash) can't be chosen again once removed.
 
 **Related.** Uses [`redrawPicker`](#fn-redrawPicker).
 </Function>

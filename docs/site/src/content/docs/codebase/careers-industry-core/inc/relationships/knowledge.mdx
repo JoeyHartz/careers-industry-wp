@@ -323,7 +323,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
   <Step lines="25-26">Builds each row, drops any empty one, and sorts them.</Step>
 </Walkthrough>
 
-**If you changed this.** The tab loads every page at once, so a site with many pages loads a long list. Leaving out `'private'` would find nothing for most people, since a query that names no status looks for published posts, and for anyone else only the private pages they wrote themselves.
+**If you changed this.** The tab loads every page at once, so a site with many pages loads a long list. Leaving out `'private'` would find nothing for everyone, staff included: `get_posts` looks only for published posts when no status is named.
 
 **Related.** [`cic_kp_for`](#fn-cic_kp_for) lists the pages of one record.
 </Function>

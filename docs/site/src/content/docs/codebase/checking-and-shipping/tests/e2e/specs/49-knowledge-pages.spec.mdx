@@ -144,7 +144,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 
 **If you changed this.** Every tab test starts here.
 
-**Related.** Used by the five Knowledge tab tests.
+**Related.** Used by six of the tests: the list, add and edit, delete, deleted-behind-the-tab, markup and 320 px ones (the Cancelled Expo test goes to the tab by its own address).
 </Function>
 
 <Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="width" hash="3375d88959">
@@ -166,7 +166,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 <Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="givePermission" hash="1a504267bd">
 <Summary>Ticks Manage relationships for the signed-in `admin` on Settings › Permissions.</Summary>
 
-**When it runs.** At the start of the route test and the screens test, after `admin` signs in.
+**When it runs.** At the start of each of the nine tests that use the staff routes or the Relationships page, after `admin` signs in.
 
 **What goes in / what comes out.** `page`, signed in as `admin`. Nothing comes back.
 
@@ -247,7 +247,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 <Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="makeEvent" hash="89f2f1447e">
 <Summary>Makes an Event through spec 46's `plan-event` and hands back its ID.</Summary>
 
-**When it runs.** In the route test and the screens test.
+**When it runs.** In five of the tests: the routes, the Event and Expo screens, the Knowledge tab list, the page deleted behind the tab and the 320 px one.
 
 **What goes in / what comes out.** `request` and the body `plan-event` takes (`title`, `start`, `status`). It hands back the Event's ID. Its title starts "E2E Plan Event", so `kp-reset` deletes it.
 
@@ -263,7 +263,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 <Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="makeExpo" hash="19fd89111f">
 <Summary>Makes an Expo through spec 46's `plan-expo` and hands back its ID.</Summary>
 
-**When it runs.** In the route test and the screens test.
+**When it runs.** In three of the tests: the routes, the Event and Expo screens and the Cancelled Expo one.
 
 **What goes in / what comes out.** `request` and the body `plan-expo` takes (`title`, `start`). It hands back the Expo's ID. Its title starts "E2E Plan Expo", so `kp-reset` deletes it.
 
