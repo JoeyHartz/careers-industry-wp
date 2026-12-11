@@ -57,7 +57,7 @@ The whole file is wrapped in a function that runs as soon as it is read, so its 
 | `persistence` | `'cookie'` | PostHog keeps its IDs in a <Term k="cookie">cookie</Term> |
 | `autocapture` | `true` | clicks and form submits, without what is typed |
 | `mask_all_element_attributes` | `true` | autocapture sends no attribute values of the clicked element or those around it: a button's `data-id="57"` on an Application's row would otherwise lead to a person |
-| `mask_all_element_text` | `true` | autocapture sends no element text, which can be a name |
+| `mask_all_text` | `true` | autocapture sends no element text, which can be a name |
 | `capture_heatmaps` | `false` | heatmaps are off; they send URLs that `before_send` doesn't see cleaned, and PostHog's project settings could otherwise turn them on |
 | `capture_performance` | `false` | the same for network and web vitals timings |
 | `capture_pageview`, `capture_pageleave` | `true` | each page opened and left |

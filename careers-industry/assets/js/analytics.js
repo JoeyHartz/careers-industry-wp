@@ -151,7 +151,7 @@
       autocapture: true,
       // autocapture sends no attribute values (data-id="57" on an Application row) and no element text
       mask_all_element_attributes: true,
-      mask_all_element_text: true,
+      mask_all_text: true,
       // both send URLs that before_send doesn't see cleaned, and either can be turned on from PostHog's project settings
       capture_heatmaps: false,
       capture_performance: false,

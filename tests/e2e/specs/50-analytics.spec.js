@@ -129,7 +129,9 @@ test.describe('Loading', () => {
       expect(init[0]).toBe('phc_e2etest');
       expect(init[1]).toMatchObject({ api_host: 'https://us.i.posthog.com', persistence: 'cookie', autocapture: true, capture_pageview: true, capture_pageleave: true, disable_session_recording: false, session_recording: { maskAllInputs: true } });
       // autocapture sends no attribute values or text; heatmaps and performance (URLs the cleaner doesn't see) stay off
-      expect(init[1]).toMatchObject({ mask_all_element_attributes: true, mask_all_element_text: true, capture_heatmaps: false, capture_performance: false });
+      expect(init[1]).toMatchObject({ mask_all_element_attributes: true, mask_all_text: true, capture_heatmaps: false, capture_performance: false });
+      // the library reads mask_all_text; a misspelt option would be ignored without a word
+      expect(Object.keys(init[1]).filter((k) => k.startsWith('mask_all_element_text'))).toEqual([]);
       expect(named(c, 'identify')).toEqual([]);
       expect(named(c, 'reset')).toEqual([]);
 
