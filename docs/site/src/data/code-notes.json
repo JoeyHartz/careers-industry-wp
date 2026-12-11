@@ -5292,7 +5292,7 @@
  {
   "id": "saved-jobs-add-cleaned-name-key",
   "unit": "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
-  "hash": "d121754313",
+  "hash": "fff4c2eb94",
   "kind": "bug",
   "status": "fixed",
   "summary": "An employer whose feed name has a tag or a `%xx` sequence (\"Wren <Labs> %41 Co\") can now be added, but `cic_org_create` stores the cleaned name (\"Wren Co\"), whose name key differs from the feed name's, so the employer stays under Not yet Organizations after a reload and a second Add as prospect makes a second Prospect.",

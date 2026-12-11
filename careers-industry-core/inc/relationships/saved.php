@@ -646,7 +646,8 @@ function cic_sj_csv( int $by ): array {
  * cic_org_create() stores (sanitized). The employer is looked up in the server's own list (cic_sj_employers()) by
  * either key, and its own name and domain are used. Refused (400, under fields.name) when
  * an Organization (any Relationship, any status but the Trash) already has either name key, or when the employer is no
- * longer in the list. Otherwise an employer Organization is made (cic_org_create(), which logs org_created and starts
+ * longer in the list, or when its name cleans to nothing (only tags or %xx sequences, which cic_org_create() would store
+ * as an empty title). Otherwise an employer Organization is made (cic_org_create(), which logs org_created and starts
  * it Engaged) and made a Prospect with its website (cic_rel_org_save(), which logs org_relationship). A failure after
  * it is made returns that WP_Error and leaves the Organization: nothing deletes on its own. $by is the staff member;
  * the writers log the signed-in user, who is $by on the route.
@@ -682,6 +683,9 @@ function cic_sj_add_prospect( string $name, int $by ) {
 	}
 	if ( ! $emp ) {
 		return $refuse( 'That employer isn’t in the job feed any more.' );
+	}
+	if ( '' === sanitize_text_field( $emp['name'] ) ) { // only tags or %xx: cic_org_create() would store an empty title
+		return $refuse( 'That employer’s name has nothing an Organization can keep. Add it from Add organization with a name you choose.' );
 	}
 	$id = cic_org_create( $emp['name'], 'employer' );
 	if ( is_wp_error( $id ) ) {

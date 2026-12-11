@@ -335,6 +335,7 @@ Adds an employer from the job feed as an Organization that is a Prospect, with i
 - Sends:
   - log `org_created`: from `cic_org_create`
   - log `org_relationship`: from `cic_rel_set`, once when the new Organization becomes Engaged and once when it becomes a Prospect
+  - response `400 refusals under `fields.name``: already an Organization; no longer in the job feed; a name that cleans to nothing ("That employer’s name has nothing an Organization can keep. Add it from Add organization with a name you choose.")
 - Assumes:
   - The caller has checked Manage relationships and the request's nonce.
   - `$by` is not used: the writers log the signed-in user.

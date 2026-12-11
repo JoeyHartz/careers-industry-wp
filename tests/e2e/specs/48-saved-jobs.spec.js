@@ -338,6 +338,24 @@ test('POST rel/saved/prospect finds an employer whose name has < or a %xx sequen
   expect((await request.post(R + 'sj-feed', { data: { postings: FEED, state: 'ok' } })).ok()).toBeTruthy();
 });
 
+test('POST rel/saved/prospect refuses an employer whose name cleans to nothing, and makes no Organization', async ({ page, request }) => {
+  await login(page, 'admin');
+  const BARE = '<E2E SJ>'; // only a tag: sanitize_text_field() leaves ''
+  const F7 = { id: 'e2e-sj-7', title: 'E2E SJ Bare role', company: BARE, location: '', link: 'https://boards.greenhouse.io/bare/7' };
+  expect((await request.post(R + 'sj-feed', { data: { postings: [...FEED, F7], state: 'ok' } })).ok()).toBeTruthy();
+  expect((await report(page)).employers.map((e) => e.name)).toContain(BARE); // still grouped and listed
+  const before = (await (await rel(page, 'GET', 'index')).json()).orgs.length;
+  const MSG = 'That employer’s name has nothing an Organization can keep. Add it from Add organization with a name you choose.';
+  for (let i = 0; i < 2; i++) {
+    const out = await rel(page, 'POST', 'saved/prospect', { name: BARE });
+    expect(out.status(), await out.text()).toBe(400);
+    expect(await out.json()).toMatchObject({ message: MSG, data: { status: 400, fields: { name: MSG } } });
+  }
+  expect((await (await rel(page, 'GET', 'index')).json()).orgs.length).toBe(before);
+  expect((await report(page)).employers.map((e) => e.name)).toContain(BARE);
+  expect((await request.post(R + 'sj-feed', { data: { postings: FEED, state: 'ok' } })).ok()).toBeTruthy();
+});
+
 /* ---------- The Saved jobs tab and the panel's Saved jobs fold ---------- */
 
 const PAGE = '/wp-admin/admin.php?page=cic-relationships';

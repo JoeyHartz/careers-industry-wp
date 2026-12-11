@@ -306,6 +306,11 @@
     "kind": "log",
     "name": "org_relationship",
     "note": "from `cic_rel_set`, once when the new Organization becomes Engaged and once when it becomes a Prospect"
+   },
+   {
+    "kind": "response",
+    "name": "400 refusals under `fields.name`",
+    "note": "already an Organization; no longer in the job feed; a name that cleans to nothing (\"That employer’s name has nothing an Organization can keep. Add it from Add organization with a name you choose.\")"
    }
   ],
   "assumes": [
