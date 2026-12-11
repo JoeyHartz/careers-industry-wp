@@ -22902,7 +22902,7 @@
    "file": "careers-industry-core/inc/analytics.php",
    "name": "cic_analytics_settings_form",
    "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_settings_form",
-   "pageHash": "688449e9c6",
+   "pageHash": "4fb22fe1bc",
    "summary": "Draws the Analytics tab of Settings: whether analytics is on, whether Erasure can delete from PostHog, and the two fields, Project API key and Project ID.",
    "hasFacts": true,
    "triggers": [

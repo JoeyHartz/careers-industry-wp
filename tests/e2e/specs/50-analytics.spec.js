@@ -21,6 +21,7 @@ test.describe('Analytics tab', () => {
       await page.goto(TAB);
       await expect(page.locator('.nav-tab-active')).toHaveText('Analytics');
       await expect(body).toContainText('Analytics is off. The site loads nothing from PostHog.');
+      await expect(page.locator('#cic-ph-project')).toHaveValue('');
 
       await save(page, 'phc_e2etest');
       await expect(page.locator('.notice-success', { hasText: 'Saved.' })).toBeVisible();
