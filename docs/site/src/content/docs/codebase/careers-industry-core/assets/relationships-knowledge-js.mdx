@@ -277,7 +277,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 <Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="address">
   <Step lines="1-3">The name. The address as a `URL`.</Step>
-  <Step lines="4">With `drop`, takes out `event`, `expo` and `org`, so a reload doesn't open Add a page again.</Step>
+  <Step lines="4">With `drop`, takes out `kp_event`, `kp_expo` and `kp_org`, so a reload doesn't open Add a page again; My tasks' `event` and `expo` stay.</Step>
   <Step lines="5">The hash: `#kn-` and the ID, or none.</Step>
   <Step lines="6">Puts it in place of the current address with `history.replaceState`, so it adds no step to Back and fires no `hashchange`.</Step>
   <Step lines="7-8">An old browser keeps the address as it was. The end of the function.</Step>
