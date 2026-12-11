@@ -9,16 +9,42 @@ Industry Relations can't see how people use the site today: which pages bring pe
 
 ## Design
 
-The only new screen is an **Analytics** tab in the plugin's Settings hub (`cic_settings_hub()` in `careers-industry-core/inc/admin-menu.php`). It uses the same `cic_hub` tab and the form layout the other tabs use (for example Inquiries, Email), with no new components or styles. Visitors see no new interface: no banner and no control. The privacy notice changes in wording only (Decision 14).
+- Users and jobs:
+  - Staff: Functional: switch analytics on or off after the university approves it, and see that Erasure can reach PostHog. Emotional: sure the site isn't sending anything before approval. Social: can show the university what is and isn't sent.
+- Last time:
+  - Staff: Open: no story given; the tab is new, and the nearest precedent is the Turnstile key, set in wp-config.php with a status line in Settings › Accounts and sign-in.
+- Motive: turning analytics on is a staff decision that waits on the university, so it needs a switch staff hold themselves, without a developer.
+- Triggered now by: the PostHog analytics program (this brief).
+- Must not change:
+  - The other Settings tabs and their order (`cic_settings_hub()`).
+  - What visitors see: no banner and no control (Decision 7).
+  - How the Turnstile secret is set (wp-config.php).
+- Success measure: after launch, the status line reads on with no warning, and nobody has to ask a developer to check whether analytics is on.
+- Flow:
+  1. Staff open Careers & Industry › Settings › Analytics.
+  2. They read the status rows: analytics on or off, and whether Erasure can reach PostHog.
+  3. They paste the Project API key and the Project ID from their PostHog project settings, then press **Save analytics settings**.
+  4. The page reloads with WordPress's "Settings saved." notice, and the status rows show the new state.
+- States:
+  - Empty: both fields empty. The status rows read "✕ Analytics is off. The site loads nothing from PostHog." and "✕ Erasure can't delete from PostHog: add define( 'CI_POSTHOG_PERSONAL_KEY', '…' ); and the Project ID."
+  - Loading: none (a plain form post).
+  - Error: a Project API key that doesn't start with `phc_` isn't saved. The old value is kept, and a WordPress settings error reads "That doesn’t look like a PostHog project API key. It starts with phc_ and is on your project’s settings page." A Project ID that isn't a whole number above 0 is saved as empty.
+  - Partial: Project API key set, personal key or Project ID missing. Row 1 reads "✓ Analytics is on. Recordings and events go to PostHog’s US cloud." Row 2 reads "✕ Erasure can’t delete from PostHog until you add a personal API key: add define( 'CI_POSTHOG_PERSONAL_KEY', '…' ); to wp-config.php, and the Project ID." (whichever is missing is named).
+  - Full: everything set. Row 1 as in Partial, row 2 reads "✓ Personal API key found in wp-config.php; Erasure deletes from PostHog".
+  - No permission: anyone without `manage_options` gets nothing, as `cic_hub()` already does.
+- Components:
+  - `cic_hub()` tabs in `careers-industry-core/inc/admin-menu.php`: reused (a new `analytics` tab).
+  - WordPress `form-table` with `settings_fields()` / `register_setting()`, as `cic_inquiry_settings_form()` in `careers-industry-core/inc/contact.php`: reused.
+  - `cic_status_line()` in `careers-industry-core/inc/helpers.php`: reused for the status rows, as the Turnstile row in `careers-industry-core/inc/accounts/admin.php` does.
+- Prototype: Winner A (the Inquiries tab's form-table layout with cic_status_line rows), with no variants built at the owner's choice. Why: "Reuse, no prototype variants": two fields in an established pattern, and staff screens use WordPress admin's own classes (docs/design.md). Kept on: none, no prototype branch
+- Critique rounds: none (no variants built; the owner chose the existing pattern)
 
-The tab's fields, in order:
+The fields, under the status rows:
 
-1. **Project API key**: text. Help: "From your PostHog project settings. Leave empty to turn analytics off: the site then loads nothing from PostHog."
-2. **Project ID**: number. Help: "From your PostHog project settings. Used to delete a person's data from PostHog when you erase it here."
-3. **Personal API key**: password field, write-only. Once saved, it shows "Saved" with a **Replace** button, never the value. Help: "A PostHog personal API key with permission to delete persons. Kept on the server and never sent to browsers."
-4. A status line: "Analytics is off." / "Analytics is on. Recordings and events go to PostHog's US cloud." And, when the Project API key is set but the Personal API key isn't: "Erasure can't delete from PostHog until you add a personal API key."
+1. **Project API key**: text (`regular-text`). Help: "From your PostHog project settings. It starts with phc_. Leave empty to turn analytics off: the site then loads nothing from PostHog."
+2. **Project ID**: number. Help: "From your PostHog project settings. Used with the personal API key to delete a person’s data from PostHog when you erase it here."
 
-Wording in wp-admin follows docs/voice.md. "staff" is fine there, because only staff read it.
+The Personal API key has no field (Decision 17). Wording in wp-admin follows docs/voice.md; "staff" is fine there, because only staff read it.
 
 ## Decisions already made
 
@@ -31,7 +57,7 @@ Wording in wp-admin follows docs/voice.md. "staff" is fine there, because only s
 7. **PostHog keeps its cookie in the browser (`persistence: cookie`).** There is no consent banner, no opt-out, and Global Privacy Control and Do Not Track are not honoured. Why: owner's choice, recorded in ADR 0006; the privacy notice says so.
 8. **Named events are sent from the server, by PHP, when the site accepts the person's own submission:** `account_created`, `event_signed_up`, `review_session_booked`, `advising_request_sent`, `inquiry_sent`, `expo_registered`, `job_saved`. Waitlisted sign-ups count, with `waitlisted: true`. `expo_registered` means an Expo Attendee sign-up only, not an Exhibitor's Table Registration. A later staff confirmation sends no event. Each carries `role` and only non-personal context, such as the Event Type or a Pathway's slug. It never carries a name, email address, free text a person typed, or a record ID that leads to a person. Why: reliable counts that ad blockers can't hide.
 9. **An Erasure or Account Deletion also deletes the person and their events and recordings from PostHog,** through PostHog's API, by Analytics ID. A deletion that fails is retried until it succeeds, and the outcome is written to the activity log. An Export does not include PostHog data. Why: keeps the promise that Erasure removes a person's Personal Data.
-10. **Settings live on a new Analytics tab in the plugin's Settings hub; an empty Project API key means off.** With no key, no page loads anything from PostHog and the server sends nothing. Development and end-to-end sites stay silent. Why: one place for staff, safe by default.
+10. **The Project API key and Project ID live on a new Analytics tab in the plugin's Settings hub; an empty Project API key means off.** The Personal API key is in wp-config.php (Decision 17). With no key, no page loads anything from PostHog and the server sends nothing. Development and end-to-end sites stay silent. Why: one place for staff, safe by default.
 11. **Launch waits for the university's written approval.** The code merges switched off; the owner enters the key after approval. Why: identified accounts and replay on a student site need the privacy office's or IT's sign-off, including on FERPA.
 12. **Retention in PostHog: events 1 year, recordings 30 days.** These are set in the PostHog project and stated in the privacy notice. Why: matches the owner's plan; the notice must match the project.
 13. **Launch steps for the owner** (not code): create the PostHog project in the US region, set the retention in Decision 12, enter the keys, edit the live Privacy page to the new wording (the plugin's generated page doesn't update itself on existing sites), then Accounts › Settings › **Ask everyone to agree again**.
@@ -46,6 +72,9 @@ Wording in wp-admin follows docs/voice.md. "staff" is fine there, because only s
 15. **Everything sent to PostHog loses its query string, except `utm_*` tags:** page addresses, referrers, and the addresses of clicked links. Why: several addresses hold private-link tokens (Reviewer and survey links, the Expo Survey's `sig`, Portfolio PDF `token`) or a student's ID (`?student=`).
 16. **An Erasure replaces the account's Analytics ID.** The old ID is queued for deletion in PostHog and cleared from the account. The next visit makes a new one and resets PostHog in the browser. Why: what the person does afterwards can't be linked to their erased history, and a delete retry can't remove newer data.
 
+17. **The Personal API key is set in wp-config.php as `CI_POSTHOG_PERSONAL_KEY`, like the Turnstile secret,** and the Analytics tab shows only whether it's found. Why: the secret that can delete people from PostHog never sits in the database, so a database export or backup can't leak it. (Amends the brief's first draft, which had a write-only field.)
+18. **A Project API key that doesn't start with `phc_` isn't saved;** the old value is kept and the tab says why (Design, Error). Why: a mistyped key never goes live.
+
 ## Builder's calls
 
 1. How the browser library is loaded (PostHog's snippet, or the library served from the plugin's assets), as long as nothing loads when Decision 10 or 6 says off, and `17-scripts` still passes.
@@ -54,7 +83,7 @@ Wording in wp-admin follows docs/voice.md. "staff" is fine there, because only s
 4. The distinct ID for a named event from a signed-out visitor: PostHog's own cookie ID when present; otherwise the event is skipped. Never invent an ID from personal details.
 5. The retry mechanism for a failed PostHog deletion (WP-Cron with backoff), as long as a pending deletion survives a failed request and is visible to staff in the activity log.
 6. Where the Analytics ID is stored (user meta is the obvious place), and its exact format.
-7. Which PostHog delete endpoint is used, and the API key scope it needs. Verify against PostHog's current API docs: it must delete the person's events and recordings, not only the person. When the scope differs from "permission to delete persons", correct field 3's help text to name it (the owner reviews that wording in the pull request).
+7. Which PostHog delete endpoint is used, and the API key scope it needs. Verify against PostHog's current API docs: it must delete the person's events and recordings, not only the person. Phase 3 names the scope in the tab's status row and in docs/developing.md (the owner reviews that wording in the pull request).
 
 ## Anti-goals
 
@@ -88,11 +117,11 @@ Kickoff line for each phase: "Plan and build phase N of docs/superpowers/specs/2
 
 ## Phases
 
-1. **Settings and the browser library.** The Analytics tab (Design). With a Project API key set, every front-end page loads PostHog for visitors and non-Administrator accounts, configured for the US cloud, cookie persistence, autocapture, and replay with every input masked. Signed-in accounts are identified by Analytics ID (made on first need, Decision 5) with a `role` person property. Nothing loads with no key, for Administrators, or in wp-admin. Autocapture and replay pause on the screens in Decision 6. Query strings are stripped as in Decision 15.
+1. **Settings and the browser library.** The Analytics tab (Design), with its status rows for the Personal API key (Decision 17) even though Phase 3 is what uses it. With a Project API key set, every front-end page loads PostHog for visitors and non-Administrator accounts, configured for the US cloud, cookie persistence, autocapture, and replay with every input masked. Signed-in accounts are identified by Analytics ID (made on first need, Decision 5) with a `role` person property. Nothing loads with no key, for Administrators, or in wp-admin. Autocapture and replay pause on the screens in Decision 6. Query strings are stripped as in Decision 15.
    - Done when: an end-to-end spec shows that with no key no page requests anything from PostHog. With a test key (requests to PostHog intercepted in the test), a signed-out page sends event requests with no Analytics ID. A student's account screen sends event requests (not replay snapshots) holding the Analytics ID and `role` and no name, email address, NetID, WordPress user ID or query string beyond `utm_*`. An Administrator's pages and wp-admin send none. Opening the Students tab as a partner, the "Booked with you" list as a Reviewer and the Attending students list as an Exhibitor each stops recording. `php dev/checks.php` covers the pure rules (who gets PostHog, the Analytics ID format).
 2. **Named events from the server.** The seven events in Decision 8, sent from the places where each action is confirmed, with `role` and only non-personal context. They are sent only when a key is set, never block or fail the person's request, and fall back as in Builder's call 4.
    - Done when: an end-to-end spec with a test key and an intercepted PostHog endpoint (a test mu-plugin may capture outgoing requests) shows each of the seven actions sending exactly one event with the expected name, distinct ID and properties, and no personal details. A request with PostHog unreachable still succeeds for the person.
-3. **Erasure, Account Deletion and the privacy notice.** The PostHog deletion on Erasure and Account Deletion (Decision 9), with retry and activity log entries, using the Personal API key and Project ID. The privacy notice wording in Decision 14. The Settings tab's warning when the Personal API key is missing. The docs and README note the launch steps in Decision 13.
+3. **Erasure, Account Deletion and the privacy notice.** The PostHog deletion on Erasure and Account Deletion (Decision 9), with retry and activity log entries, using `CI_POSTHOG_PERSONAL_KEY` and the Project ID. The privacy notice wording in Decision 14. The docs and README note the launch steps in Decision 13.
    - Done when: an end-to-end spec shows an Erasure and an Account Deletion each calling PostHog's delete endpoint (intercepted) for the account's Analytics ID, and the account then has a new Analytics ID (Decision 16). A failed call is retried by the next cron run and logged, and with no key nothing is called. `16-privacy` passes with the new notice, which matches Decision 14 word for word.
 
 ## Global constraints
