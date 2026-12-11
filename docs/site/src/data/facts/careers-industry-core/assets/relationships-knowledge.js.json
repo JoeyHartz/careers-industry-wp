@@ -413,8 +413,7 @@
    "load",
    "careers-industry-core/assets/relationships-panel.js#relClearErrors",
    "careers-industry-core/assets/relationships-panel.js#relShowErrors",
-   "$$",
-   "drop"
+   "$$"
   ],
   "sends": [
    {
@@ -422,6 +421,9 @@
     "name": "POST /wp-json/ci/v1/rel/knowledge or /rel/knowledge/{id}",
     "note": "{ title, kind, text, events, expos, orgs }, each list as IDs joined with commas"
    }
+  ],
+  "assumes": [
+   "A 404 is the page gone or a record newly linked gone (both cic_rel_missing), so it loads the list again rather than taking the page off it."
   ]
  },
  "remove": {
@@ -618,7 +620,7 @@
    {
     "kind": "call",
     "name": "careers-industry-core/assets/relationships-knowledge.js",
-    "note": "save on a 404, and remove.gone"
+    "note": "remove.gone"
    }
   ],
   "writes": [

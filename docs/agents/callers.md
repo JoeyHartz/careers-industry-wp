@@ -169,7 +169,6 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/assets/relationships-knowledge.js#drop`
 
 - `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
-- `careers-industry-core/assets/relationships-knowledge.js#save`
 
 ## `careers-industry-core/assets/relationships-knowledge.js#field`
 

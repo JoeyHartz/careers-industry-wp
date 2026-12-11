@@ -99,7 +99,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 ## call
 
-- `careers-industry-core/assets/relationships-knowledge.js`: `careers-industry-core/assets/relationships-knowledge.js#drop` (save on a 404, and remove.gone)
+- `careers-industry-core/assets/relationships-knowledge.js`: `careers-industry-core/assets/relationships-knowledge.js#drop` (remove.gone)
 - `careers-industry-core/assets/relationships-knowledge.js`: `careers-industry-core/assets/relationships-knowledge.js#remove.gone` (remove, once the page is deleted or found gone)
 - `careers-industry-core/assets/relationships-panel.js`: `careers-industry-core/assets/relationships-knowledge.js#hash` (close, as cicRel.kp.hash, when the Organization panel closes)
 - `careers-industry-core/assets/relationships.js`: `careers-industry-core/assets/relationships-import.js#show` (setTab calls cicRel.io.show())

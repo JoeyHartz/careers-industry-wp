@@ -755,19 +755,19 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="7">Posts to `rel/knowledge/{id}` for a change, `rel/knowledge` for a new page.</Step>
   <Step lines="8-12">On success: the buttons on, the page kept ([`keep`](#fn-keep)) and shown ([`openPage`](#fn-openPage)), "Saved." in the status line, and the list loaded again ([`load`](#fn-load)).</Step>
   <Step lines="13-16">On a refusal with fields (400): the buttons on, "Not saved. Check the fields marked below." and each message under its field ([`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors)), which moves the focus to the first. What was typed stays.</Step>
-  <Step lines="17">404 (the page, or a linked record, is gone): the page out of the list ([`drop`](#fn-drop)), so All knowledge pages doesn't list it, and the site's message ("That record isn’t there any more."). Anything else: "Something went wrong. Reload the page and try again.". The form stays, so what was typed can be copied.</Step>
+  <Step lines="17">404: the site's message ("That record isn’t there any more."), and the list loaded again ([`load`](#fn-load)). The same 404 comes for the page itself gone and for a record newly linked in the form gone (an Event put in the Trash since it was chosen), and the answer doesn't say which, so the list is read again rather than the page taken off it: a page still there stays listed, and one gone leaves. Anything else: "Something went wrong. Reload the page and try again.". The form stays, so what was typed can be copied.</Step>
   <Step lines="18-20">The focus back on the button that had it: a button that is turned off loses the focus to the page itself, and a keyboard or screen reader user would lose their place. The end of the request and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 49 saves with no title (refused, the text kept), adds a page, edits one and adds an Organization, and saves a page deleted behind the tab's back (the message, the focus on Save page, and the list without it).
+**If you changed this.** Spec 49 saves with no title (refused, the text kept), adds a page, edits one and adds an Organization, and saves a page after the Event just linked went to the Trash (the message, the focus on Save page, and the page still listed), and saves a page deleted behind the tab's back (the message, the focus, and the list without it).
 
-**Related.** Uses [`values`](#fn-values), [`say`](#fn-say), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`keep`](#fn-keep), [`openPage`](#fn-openPage), [`drop`](#fn-drop) and [`load`](#fn-load). The site's side is [`cic_rel_rest_kp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add) and [`cic_rel_rest_kp_update`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update).
+**Related.** Uses [`values`](#fn-values), [`say`](#fn-say), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`keep`](#fn-keep), [`openPage`](#fn-openPage) and [`load`](#fn-load). The site's side is [`cic_rel_rest_kp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add) and [`cic_rel_rest_kp_update`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-knowledge.js" name="drop" hash="0000000000">
 <Summary>Takes a page off the list of pages: one deleted, or one found gone.</Summary>
 
-**When it runs.** In [`save`](#fn-save) when the page has gone (404), and in [`remove`](#fn-remove)'s [`gone`](#fn-remove-gone).
+**When it runs.** In [`remove`](#fn-remove)'s [`gone`](#fn-remove-gone), when the page was deleted or found gone.
 
 **What goes in / what comes out.** `id`, the page's ID. Nothing comes back.
 
@@ -776,9 +776,9 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="3-4">When it was the row last opened, no row is marked any more. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 49 deletes a page behind the tab's back and checks the list doesn't show it after a failed save.
+**If you changed this.** Spec 49 deletes a page, and one already gone, and checks the list doesn't show it. [`save`](#fn-save) doesn't use it: its 404 can mean a linked record went, with the page still there, so it loads the list again instead.
 
-**Related.** Used by [`save`](#fn-save) and [`gone`](#fn-remove-gone).
+**Related.** Used by [`gone`](#fn-remove-gone).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-knowledge.js" name="remove" hash="0000000000">

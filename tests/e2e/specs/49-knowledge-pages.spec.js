@@ -516,8 +516,30 @@ test('a page deleted behind the tab: Save and Delete say so and keep the focus, 
   await login(page, 'admin');
   await givePermission(page);
   const [a, b] = await seed(request, [{ title: 'E2E KP Gone A', kind: 'howto', text: 'x' }, { title: 'E2E KP Gone B', kind: 'howto', text: 'y' }]);
-  const tab = await openTab(page, '#kn-' + a);
+  const ev = await makeEvent(request, { title: 'KP Gone link', start: '2027-06-01' });
+  const count = page.locator('#cic-rel-kp-count');
+
+  // an Event linked in the form and put in the Trash before Save: the same 404, but the page is still there and still listed
+  let tab = await openTab(page, '#kn-' + b);
   const heading = tab.locator('#cic-rel-kp-title');
+  await expect(heading).toHaveText('E2E KP Gone B');
+  await tab.getByRole('button', { name: 'Edit', exact: true }).click();
+  const events = tab.locator('[data-name="events"]');
+  await events.locator('select').selectOption(String(ev));
+  await events.getByRole('button', { name: 'Add', exact: true }).click();
+  await helper(request, 'task-event-trash', { id: ev });
+  await tab.getByRole('button', { name: 'Save page' }).click();
+  await expect(tab.locator('#cic-rel-kp-status')).toHaveText('That record isn’t there any more.');
+  await expect(tab.getByRole('button', { name: 'Save page' })).toBeFocused();
+  await expect(count).toHaveText('2 knowledge pages.'); // loaded again, both still there
+  page.once('dialog', (d) => d.accept());
+  await tab.getByRole('button', { name: 'Cancel' }).click();
+  await expect(heading).toHaveText('E2E KP Gone B');
+  await tab.getByRole('button', { name: 'All knowledge pages' }).click();
+  await expect(tab.locator('#cic-rel-kp-list .cic-rel__name')).toHaveCount(2);
+
+  // the page itself deleted before Save
+  tab = await openTab(page, '#kn-' + a);
   await expect(heading).toHaveText('E2E KP Gone A');
   await tab.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(heading).toHaveText('Edit E2E KP Gone A');
@@ -527,6 +549,7 @@ test('a page deleted behind the tab: Save and Delete say so and keep the focus, 
   await expect(tab.locator('#cic-rel-kp-status')).toHaveText('That record isn’t there any more.');
   await expect(save).toBeFocused();
   await expect(tab.getByLabel('Title', { exact: true })).toHaveValue('E2E KP Gone A');
+  await expect(count).toHaveText('1 knowledge page.'); // loaded again, without it
   await tab.getByRole('button', { name: 'Cancel' }).click();
   await expect(tab.locator('#cic-rel-kp-list .cic-rel__name')).toHaveText(['E2E KP Gone B']);
 

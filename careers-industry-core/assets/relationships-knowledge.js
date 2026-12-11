@@ -373,8 +373,8 @@ function relKpMatch(page, words) {
   /**
    * Saves the form: POST rel/knowledge (new) or rel/knowledge/{id}. A refusal goes under its fields; on success the page
    * shows, "Saved." in the status line. Any other failure says so in the status line and gives the focus back to the
-   * button that had it (the buttons are disabled while the request runs); when the page has gone (404) it also leaves
-   * the list, and the form stays so what was typed isn't lost.
+   * button that had it (the buttons are disabled while the request runs). A 404 is the page gone or a record newly linked
+   * gone, which the answer doesn't tell apart, so it loads the list again; the form stays so what was typed isn't lost.
    */
   function save(form) {
     var d = values(), buttons = $$('button', form).filter(function (b) { return !b.disabled; }), had = document.activeElement;
@@ -392,7 +392,7 @@ function relKpMatch(page, words) {
       buttons.forEach(function (b) { b.disabled = false; });
       var fields = e.data && e.data.fields;
       if (e.status === 400 && fields && typeof fields === 'object') { say(BAD); relShowErrors(form, fields); return; }
-      if (e.status === 404) { drop(S.cur); say(e.message); } else say(FAIL);
+      if (e.status === 404) { say(e.message); load(); } else say(FAIL);
       if (had && had.isConnected && buttons.indexOf(had) !== -1) had.focus();
     });
   }

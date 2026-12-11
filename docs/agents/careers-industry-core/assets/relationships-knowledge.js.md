@@ -614,10 +614,11 @@ Saves the form, a new page or a change; on success shows the page with "Saved.",
   - `careers-industry-core/assets/relationships-panel.js#relClearErrors`
   - `careers-industry-core/assets/relationships-panel.js#relShowErrors`
   - `careers-industry-core/assets/relationships-knowledge.js#$$`
-  - `careers-industry-core/assets/relationships-knowledge.js#drop`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `POST /wp-json/ci/v1/rel/knowledge or /rel/knowledge/{id}`: { title, kind, text, events, expos, orgs }, each list as IDs joined with commas
+- Assumes:
+  - A 404 is the page gone or a record newly linked gone (both cic_rel_missing), so it loads the list again rather than taking the page off it.
 
 ## `drop`
 
@@ -627,10 +628,9 @@ Saves the form, a new page or a change; on success shows the page with "Saved.",
 Takes a page off the list of pages: one deleted, or one found gone.
 
 - Runs when:
-  - call `careers-industry-core/assets/relationships-knowledge.js`: save on a 404, and remove.gone
+  - call `careers-industry-core/assets/relationships-knowledge.js`: remove.gone
 - Called by:
   - `careers-industry-core/assets/relationships-knowledge.js#remove.gone`
-  - `careers-industry-core/assets/relationships-knowledge.js#save`
 - Writes:
   - global `the tab's list of pages (S.pages)`
 

@@ -89,9 +89,11 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 
 **A page deleted behind the tab: Save and Delete say so and keep the focus, and the list drops it.**
 
-1. Two pages are seeded and the first opened from the address, then Edit. The test deletes it through `DELETE rel/knowledge/{id}`.
-2. Save page says "That record isn’t there any more." in the status line, the focus stays on Save page and the title typed is kept. Cancel shows the list with only the other page.
-3. The other page is opened and deleted the same way; Delete, confirmed, shows the list with "That page isn’t there any more.", the focus on "Add a page", and "No knowledge pages yet.".
+1. Two pages and an Event are seeded. The second page is opened from the address, then Edit; the Event is chosen in its picker and added, then put in the Trash (`task-event-trash`).
+2. Save page says "That record isn’t there any more.", the focus stays on Save page, and the list, loaded again, counts "2 knowledge pages.": the page is still there. Cancel (confirmed) shows the page, and the list has both.
+3. The first page is opened from the address, then Edit. The test deletes it through `DELETE rel/knowledge/{id}`.
+4. Save page says "That record isn’t there any more." in the status line, the focus stays on Save page and the title typed is kept, and the list, loaded again, counts "1 knowledge page.". Cancel shows the list with only the other page.
+5. The other page is opened and deleted the same way; Delete, confirmed, shows the list with "That page isn’t there any more.", the focus on "Add a page", and "No knowledge pages yet.".
 
 **A Cancelled Expo is in the picker, marked, and Add a page from its screen opens with it chosen.**
 
