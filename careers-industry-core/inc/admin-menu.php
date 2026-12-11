@@ -224,7 +224,12 @@ function cic_hub( $page, $title, $tabs, $intro = '' ) {
 	} elseif ( $msg ) {
 		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
 	}
-	if ( ! empty( $_GET['settings-updated'] ) ) {
+	// a save the sanitizer refused leaves an error of its own; the tab prints that, so "Saved." would contradict it
+	$refused = array_filter(
+		get_settings_errors(),
+		fn( $e ) => 'error' === ( $e['type'] ?? '' )
+	);
+	if ( ! empty( $_GET['settings-updated'] ) && ! $refused ) {
 		echo '<div class="notice notice-success is-dismissible"><p>Saved.</p></div>';
 	}
 	echo '<nav class="nav-tab-wrapper">';

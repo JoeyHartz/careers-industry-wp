@@ -25,6 +25,7 @@ test.describe('Analytics tab', () => {
       await save('wrong');
       await expect(page.getByText('That doesn’t look like a PostHog project API key. It starts with phc_ and is on your project’s settings page.')).toHaveCount(1);
       await expect(page.locator('#cic-ph-key')).toHaveValue('phc_e2etest');
+      await expect(page.locator('.notice-success', { hasText: 'Saved.' })).toHaveCount(0);
 
       await save('');
       await expect(body).toContainText('Analytics is off. The site loads nothing from PostHog.');
