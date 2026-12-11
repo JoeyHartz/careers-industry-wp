@@ -117,8 +117,10 @@ function relClassLine(c) {
   var S = { tab: 'orgs', q: '', seg: { orgs: 'active', contacts: 'all' }, type: 'all', tag: '', year: '', shown: PAGE, data: null, byOrg: {} };
   var qEl = $('#cic-rel-q'), barsEl = $('#cic-rel-bars'), countEl = $('#cic-rel-count'), listEl = $('#cic-rel-list'), bodyEl = $('#cic-rel-body'), ioEl = $('#cic-rel-io'), tasksEl = $('#cic-rel-tasks'), plansEl = $('#cic-rel-plans'), savedEl = $('#cic-rel-saved');
   var TABS = ['tasks', 'orgs', 'contacts', 'io', 'plans', 'saved'];
+  var knEl = $('#cic-rel-knowledge'); // prototype
+  if (window.cicRelKnowledge && knEl) TABS.push('knowledge'); // prototype: the Knowledge tab, only while ?variant= is set
   /** Whether a tab has a panel of its own (drawn by another script), not the lists. */
-  function own(tab) { return tab === 'io' || tab === 'tasks' || tab === 'plans' || tab === 'saved'; }
+  function own(tab) { return tab === 'io' || tab === 'tasks' || tab === 'plans' || tab === 'saved' || tab === 'knowledge'; } // prototype: knowledge
 
   /** Whether a record is in a segment. To link holds people, not Contacts: relationships-people.js draws it. */
   function inSeg(kind, seg, x) {
@@ -262,6 +264,7 @@ function relClassLine(c) {
     tasksEl.hidden = !tasks;
     plansEl.hidden = !plans;
     savedEl.hidden = !saved;
+    if (knEl) knEl.hidden = S.tab !== 'knowledge'; // prototype
     S.shown = PAGE;
     $$('[role="tab"]', root).forEach(function (t) {
       var on = t.getAttribute('data-tab') === S.tab;
@@ -279,6 +282,7 @@ function relClassLine(c) {
     if (tasks) { if (R.tasks && typeof R.tasks.show === 'function') R.tasks.show(); return; }
     if (plans) { if (R.plans && typeof R.plans.show === 'function') R.plans.show(); return; }
     if (saved) { if (R.saved && typeof R.saved.show === 'function') R.saved.show(); return; }
+    if (S.tab === 'knowledge') { window.cicRelKnowledge.show(knEl); return; } // prototype
     drawBars();
     render();
   }

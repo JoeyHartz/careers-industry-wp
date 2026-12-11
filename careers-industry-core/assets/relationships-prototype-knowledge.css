@@ -1,0 +1,45 @@
+/* Prototype: the Knowledge tab's three variants, the panel's Knowledge pages fold and the switcher bar. Throwaway: lives only on
+   prototype/knowledge-tab. Staff screens use WordPress admin's colours (docs/design.md); each new value is marked provisional. */
+.cic-rel__knowledge { max-width: 1000px; }
+.cic-kn__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 8px 0; }
+.cic-kn__back { margin: 0 0 12px; }
+.cic-kn__solo { max-width: 720px; } /* provisional */
+.cic-kn .cic-kn__title { margin: 0 0 6px; font-size: 20px; line-height: 1.3; }
+.cic-kn__title:focus { outline: none; }
+.cic-kn__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 0; }
+.cic-kn .cic-kn__del { color: #b32d2e; }
+.cic-kn__status:empty { margin: 0; }
+.cic-kn__text { margin-top: 16px; padding: 16px 20px; background: #fff; border: 1px solid #c3c4c7; font-size: 14px; line-height: 1.6; } /* provisional */
+.cic-kn__text h3 { margin: 18px 0 6px; font-size: 15px; } /* provisional */
+.cic-kn__text h3:first-child { margin-top: 0; }
+.cic-kn__text ul { margin: 0 0 12px 20px; list-style: disc; }
+.cic-kn .cic-kn__h { margin: 20px 0 6px; font-size: 14px; }
+.cic-kn__links, .cic-kn__fold { margin: 0; padding: 0; list-style: none; }
+.cic-kn__links li, .cic-kn__fold li { margin: 6px 0; }
+.cic-kn__hint { margin: 0 0 6px; color: #50575e; }
+.cic-kn__err { margin: 4px 0 0; color: #b32d2e; }
+.cic-kn__pickrow { display: flex; gap: 8px; }
+.cic-kn__pickrow select { flex: 1; min-width: 0; }
+.cic-kn__picks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.cic-kn__pick { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 10px; background: #f0f0f1; border-radius: 3px; }
+.cic-kn__pick .button-link { min-height: 24px; }
+.cic-kn textarea { width: 100%; font-family: inherit; }
+.cic-rel__row.is-current { background: #f0f6fc; box-shadow: inset 4px 0 0 #2271b1; }
+.cic-kn__pick-one { padding: 16px 20px; color: #50575e; background: #fff; border: 1px dashed #c3c4c7; }
+
+/* B: the list beside the page */
+.cic-kn__split { display: grid; grid-template-columns: minmax(240px, 34%) 1fr; gap: 20px; align-items: start; } /* provisional */
+.cic-kn--B .cic-kn__back { display: none; }
+.cic-kn__left .cic-rel__row { padding: 10px 12px; } /* provisional */
+@media (max-width: 782px) {
+  .cic-kn__split { display: block; }
+  .cic-kn__split.has-page .cic-kn__left { display: none; }
+  .cic-kn__split:not(.has-page) .cic-kn__right { display: none; }
+  .cic-kn--B .cic-kn__back { display: block; }
+  .cic-kn__text { padding: 12px 14px; } /* provisional */
+}
+
+/* The switcher bar: unlike the page on purpose. */
+.cic-proto-bar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 100001; display: flex; align-items: center; gap: 12px; /* provisional */
+  padding: 8px 14px; background: #000; color: #fff; border-radius: 999px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); font: 600 14px/1.2 system-ui, sans-serif; } /* provisional */
+.cic-proto-bar button { background: #fff; color: #000; border: 0; border-radius: 999px; width: 32px; height: 32px; cursor: pointer; font-size: 16px; } /* provisional */

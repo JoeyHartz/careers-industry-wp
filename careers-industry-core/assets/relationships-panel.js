@@ -36,6 +36,7 @@ function relFoldSummary(fold, data) {
     var count = open.length;
     return !count ? 'None open' : count + ' open' + (soon ? ', next due ' + relDate(soon) : '');
   }
+  if (fold === 'knowledge' && window.cicRelKnowledge) return window.cicRelKnowledge.foldSummary(d); // prototype
   if (fold === 'notes') { var notes = list('notes').length; return notes ? String(notes) : 'None yet'; }
   if (fold === 'members') { var members = list('members').length; return members ? String(members) : 'None'; }
   if (fold === 'saved') {
@@ -211,7 +212,8 @@ function relFormValues(form) {
   var BAD = 'Not saved. Check the fields marked below.';
   var KEY = 'cicRelFolds';
   var FOLDS = { org: ['log', 'tasks', 'touchpoints', 'saved', 'notes', 'contacts', 'members', 'details'], contact: ['log', 'tasks', 'touchpoints', 'notes', 'details'] };
-  var TITLES = { log: 'Log a touchpoint', tasks: 'Tasks', touchpoints: 'Touchpoints', saved: 'Saved jobs', notes: 'Notes', contacts: 'Contacts', members: 'Members', details: 'Details' };
+  if (window.cicRelKnowledge) FOLDS.org.splice(FOLDS.org.indexOf('notes') + 1, 0, 'knowledge'); // prototype: the Knowledge pages fold
+  var TITLES = { knowledge: 'Knowledge pages', log: 'Log a touchpoint', tasks: 'Tasks', touchpoints: 'Touchpoints', saved: 'Saved jobs', notes: 'Notes', contacts: 'Contacts', members: 'Members', details: 'Details' };
   var LOSE = 'Close without saving? What you typed will be lost.';
   // the state: which record, its panel, which folds are open, the Contact form and the note being edited, and who opened it
   var P = { kind: '', id: 0, data: null, open: {}, cform: null, nedit: 0, tedit: 0, fu: false, opener: null, back: null, seq: 0, busy: 0 };
@@ -247,6 +249,7 @@ function relFormValues(form) {
     if (fold === 'notes') return d.notes.length > 0 || (d.kept || []).length > 0;
     if (fold === 'contacts') return (d.contacts || []).length > 0;
     if (fold === 'saved') return false;
+    if (fold === 'knowledge') return window.cicRelKnowledge.foldSummary(d) !== 'None yet'; // prototype
     return false;
   }
 
@@ -331,6 +334,7 @@ function relFormValues(form) {
   function submit(text, id) { return '<button type="submit" class="button button-primary"' + (id ? attr('id', id) : '') + '>' + relEsc(text) + '</button>'; }
 
   var BODY = {
+    knowledge: function (d) { return window.cicRelKnowledge.foldBody(d); }, // prototype
     log: function (d) {
       var kinds = Object.keys(KINDS).map(function (k) { return [k, KINDS[k]]; });
       var with_ = '';
