@@ -134,6 +134,7 @@ Reads a user meta value that should be an array, and gives an empty array when t
   - `careers-industry-core/inc/accounts/perms.php#cic_perm_overrides`
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
   - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_saves`
 - Reads:
   - user-meta `$key`: whichever key the caller names
 - Assumes:
@@ -181,6 +182,7 @@ Reads a post's title as it is saved, without the "Private:" WordPress puts in fr
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_template`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_save`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name`
 - Reads:
@@ -292,6 +294,7 @@ Says what kind of account this is, as one word the whole site uses: `admin`, `st
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values`
   - `careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_saves`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student`
   - `careers-industry/inc/chrome.php#ci_account_button`
@@ -393,6 +396,7 @@ Gives a student's major in words: Graphic Design, Industrial Design, or what the
   - `careers-industry-core/inc/accounts/directory.php#cic_dir_card`
   - `careers-industry-core/inc/accounts/reports.php#cic_report`
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_students`
 - Reads:
   - user-meta `cic_major`
   - user-meta `cic_major_other`: only when `cic_major` is `other`
@@ -569,6 +573,7 @@ Writes one line in the activity log: what happened, to whom, by whom and the det
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_delete`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_set`
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_csv`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_delete`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete`

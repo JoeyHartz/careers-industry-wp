@@ -898,6 +898,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/relationships/plan-follow.php, `cic_plan_moved` (returns at once for an empty `$to_day`; with an empty `$from_day` it sets a due date only where `cic_task_due` is empty).
 
+### careers-industry-core/inc/relationships/saved.php
+
+- `cic_sj_postings`, **question, open** (`saved-jobs-stale-state-rare`, found relationships phase 9, task 1): The saved jobs report calls the job feed `stale` only while the transient `cic_jobs_fail` is set, but `cic_jobs_fetch` sets it only when it has no last good copy to answer with, so a copy served after a failure reads as `ok` and the "From the job feed as of …" line almost never shows.
+
+  The phase 9 plan's rule is "a copy older than its Refresh every time while `cic_jobs_fail` is set is `stale`", and the code follows it. In `cic_jobs_fetch`, a failed fetch with a last good copy keeps the copy for 5 minutes and answers with it without setting `cic_jobs_fail`; the transient is set only on the path that answers with a `WP_Error` (state `failed`) and deletes the feed's cached copy. So in production the state is `ok` or `failed`. Reading `cic_jobs_last_error` (set on every failure, deleted on success) together with the copy's age would make `stale` reachable.
+
+  Evidence: careers-industry-core/inc/jobs.php, `cic_jobs_fetch` (`set_transient( 'cic_jobs_fail', … )` only after `$stale` is empty); careers-industry-core/inc/relationships/saved.php, `cic_sj_postings` (`! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' )`).
+
 ### careers-industry-core/inc/reviews/admin.php
 
 - `cic_rev_admin_reviewers`, **performance, open** (`rev-admin-reviewers-reads-twice`, found batch 1 (Reviews)): It reads the Reviewers a second time only to see whether there are none.

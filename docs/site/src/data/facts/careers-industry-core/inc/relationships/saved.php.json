@@ -1,0 +1,270 @@
+{
+ "cic_sj_key": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+   }
+  ],
+  "assumes": [
+   "The job board in `site.js` builds the key the same way, from the same raw feed values."
+  ]
+ },
+ "cic_sj_parse_key": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+   }
+  ],
+  "assumes": [
+   "Only the title can hold a `|`; a link, company or location with one is read back wrong."
+  ]
+ },
+ "cic_sj_host": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+   }
+  ]
+ },
+ "cic_sj_job_site": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "CIC_SJ_JOB_SITES"
+   }
+  ]
+ },
+ "cic_sj_match": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+   "cic_sj_host",
+   "cic_sj_job_site"
+  ],
+  "assumes": [
+   "`$look` holds only published Organizations, so an `org` in the Trash or a draft is passed over."
+  ]
+ },
+ "cic_sj_group": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+   }
+  ],
+  "calls": [
+   "cic_sj_parse_key",
+   "cic_sj_match",
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key"
+  ],
+  "assumes": [
+   "Each saved key's student IDs are the students to count; the caller has left out everyone who isn't a student."
+  ]
+ },
+ "cic_sj_employers": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+   "cic_sj_match",
+   "cic_sj_host",
+   "cic_sj_job_site"
+  ],
+  "assumes": [
+   "A posting with `partner` true is a partner job and has its own Organization."
+  ]
+ },
+ "cic_sj_postings": {
+  "calls": [
+   "cic_sj_key",
+   "careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public",
+   "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
+   "careers-industry-core/inc/jobs.php#cic_jobs_fresh"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org",
+    "note": "on each approved `ci_job_sub`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_jobs_fail"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs_stale",
+    "note": "its `time`, for `asOf`"
+   }
+  ]
+ },
+ "cic_sj_look": {
+  "calls": [
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+   "cic_sj_host"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "published only"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_domains"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_site"
+   }
+  ]
+ },
+ "cic_sj_saves": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_saved",
+    "note": "accounts with the `ci_student` role"
+   }
+  ]
+ },
+ "cic_sj_students": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_major_label"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_grad_year"
+   }
+  ],
+  "assumes": [
+   "The rows are for staff only; no email is read."
+  ]
+ },
+ "cic_sj_data": {
+  "calls": [
+   "cic_sj_postings",
+   "cic_sj_saves",
+   "cic_sj_look",
+   "cic_sj_group",
+   "cic_sj_students",
+   "cic_sj_employers",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship"
+  ],
+  "assumes": [
+   "It is built on each call, with no cache (ruling 6 of the phase's plan)."
+  ]
+ },
+ "cic_sj_report": {
+  "calls": [
+   "cic_sj_data"
+  ],
+  "assumes": [
+   "The caller has checked Manage relationships: the report names students."
+  ]
+ },
+ "cic_sj_for_org": {
+  "calls": [
+   "cic_sj_report"
+  ]
+ },
+ "cic_sj_csv": {
+  "calls": [
+   "cic_sj_data",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/relationships/csv.php#cic_csv_write"
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "saved_export",
+    "note": "subject 0, `{n} rows`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked Manage relationships: the file names students."
+  ]
+ },
+ "cic_sj_add_prospect": {
+  "calls": [
+   "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "cic_sj_postings",
+   "cic_sj_employers",
+   "cic_sj_look",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_create",
+   "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "every status but the Trash, for the name key"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "a new employer Organization"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_relationship",
+    "note": "`prospect`, through `cic_rel_org_save`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_site",
+    "note": "through `cic_rel_org_save`, when the employer has a domain"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "org_created",
+    "note": "from `cic_org_create`"
+   },
+   {
+    "kind": "log",
+    "name": "org_relationship",
+    "note": "from `cic_rel_set`, once when the new Organization becomes Engaged and once when it becomes a Prospect"
+   }
+  ],
+  "assumes": [
+   "The caller has checked Manage relationships and the request's nonce.",
+   "`$by` is not used: the writers log the signed-in user."
+  ]
+ }
+}

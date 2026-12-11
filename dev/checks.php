@@ -3792,7 +3792,7 @@ $relMain = (string) file_get_contents( "$ROOT/careers-industry-core/careers-indu
 $rpA = strpos( $relMain, "'inc/accounts/' . \$cic_part" );
 $rpC = strpos( $relMain, "'inc/relationships/' . \$cic_part" );
 check( 'relationships: the plugin loads inc/relationships/ after inc/accounts/', in_order( $rpA, $rpC ) );
-check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
+check( 'relationships: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{\s*require_once CIC_DIR \. 'inc\/relationships\/'/", $relMain ) );
 lift( "$core/relationships/core.php", 'cic_rel_on' );
 lift( "$core/relationships/core.php", 'cic_rel_can' );
 if ( ! function_exists( 'get_option' ) ) {
@@ -5137,7 +5137,7 @@ $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
-check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
+check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
 check( 'rel page: the menu order has Relationships after Accounts and before Contacts', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
 $rpM = fn_body( $rpFile, 'cic_rel_page_menu' );
@@ -5458,7 +5458,7 @@ check( 'people: the touchpoint summary joins the role labels with " and "', $plH
 check( 'people: the Organization summary is Exhibitor at {title}. or Took part in {title}.', $plHas && 'Exhibitor at X.' === cic_people_org_summary( true, 'X' ) && 'Took part in Spring Reviews.' === cic_people_org_summary( false, 'Spring Reviews' ) );
 $plNow = 1800000000;
 check( 'people: in the window 29 days after the end, not 31, not before it ends', $plHas && cic_people_in_window( $plNow - 29 * DAY_IN_SECONDS, $plNow ) && ! cic_people_in_window( $plNow - 31 * DAY_IN_SECONDS, $plNow ) && ! cic_people_in_window( $plNow + 3600, $plNow ) );
-check( 'people: the module loads people right after plan-follow', false !== strpos( $relMain, "'plans', 'plan-follow', 'people', 'csv'" ) );
+check( 'people: the module loads people right after plan-follow', false !== strpos( $relMain, "'plans', 'plan-follow', 'people', 'saved'" ) );
 $plExpo = $plSrc ? fn_body( $plFile, 'cic_people_of_expo' ) : '';
 $plRvs  = $plSrc ? fn_body( $plFile, 'cic_people_reviewers' ) : '';
 check( 'people: cic_people_of_expo reads accepted Panelists and moderators on published items, and never presenters', false !== strpos( $plExpo, "p.role IN ( 'panelist', 'moderator' ) AND p.status = 'accepted'" ) && false !== strpos( $plExpo, "i.status = 'published'" ) && false === strpos( $plExpo, "'presenter'" ) );
@@ -5554,6 +5554,68 @@ check( 'people screens: the Expo section skips a cancelled Expo, the Review Even
 check( 'people screens: the Expo screen calls the section after the Plan and before the portfolio review, guarded by function_exists', in_order( strpos( $psExpo, "cic_plan_expo_section( \$e );" ), strpos( $psExpo, "if ( function_exists( 'cic_people_expo_section' ) ) {\n\t\tcic_people_expo_section( \$e );\n\t}" ), strpos( $psExpo, 'cic_expo_admin_review( $e );' ) ) );
 $pxRev = fn_body( "$core/reviews/admin.php", 'cic_rev_admin_event' );
 check( 'people screens: the Review Event screen calls the section after the Reviewers and before the grid, guarded by function_exists', in_order( strpos( $pxRev, 'cic_rev_admin_reviewers( $row );' ), strpos( $pxRev, "if ( function_exists( 'cic_people_rev_section' ) ) {\n\t\tcic_people_rev_section( \$row );\n\t}" ), strpos( $pxRev, 'cic_rev_admin_grid( $row );' ) ) );
+
+// ---------- Relationships: saved jobs ----------
+$sjFile = "$core/relationships/saved.php";
+$sjSrc  = is_file( $sjFile ) ? (string) file_get_contents( $sjFile ) : '';
+check( 'saved jobs: inc/relationships/saved.php exists', '' !== $sjSrc );
+if ( ! defined( 'CIC_SJ_JOB_SITES' ) && preg_match( '/^const CIC_SJ_JOB_SITES = (.*?);$/ms', $sjSrc, $sjM ) ) {
+	define( 'CIC_SJ_JOB_SITES', eval( 'return ' . $sjM[1] . ';' ) );
+}
+check( 'saved jobs: CIC_SJ_JOB_SITES lists the 28 job-site hosts, Handshake first and illinois.edu last', defined( 'CIC_SJ_JOB_SITES' ) && 28 === count( CIC_SJ_JOB_SITES ) && 'joinhandshake.com' === CIC_SJ_JOB_SITES[0] && 'illinois.edu' === CIC_SJ_JOB_SITES[27] && ! array_diff( [ 'greenhouse.io', 'lever.co', 'myworkdayjobs.com', 'linkedin.com', 'indeed.com', 'breezy.hr', 'taleo.net', 'adp.com' ], CIC_SJ_JOB_SITES ) );
+lift( "$core/relationships/csv.php", 'cic_imp_name_key' );
+if ( '' !== $sjSrc ) {
+	foreach ( [ 'cic_sj_key', 'cic_sj_parse_key', 'cic_sj_host', 'cic_sj_job_site', 'cic_sj_match', 'cic_sj_group', 'cic_sj_employers' ] as $sjFn ) {
+		lift( $sjFile, $sjFn );
+	}
+}
+$sjHas = function_exists( 'cic_sj_key' ) && function_exists( 'cic_sj_parse_key' ) && function_exists( 'cic_sj_host' ) && function_exists( 'cic_sj_job_site' ) && function_exists( 'cic_sj_match' ) && function_exists( 'cic_sj_group' ) && function_exists( 'cic_sj_employers' );
+check( 'saved jobs: cic_sj_key joins link, title, company and location with |, a missing field as \'\'', $sjHas && 'https://x.co/1|Intern|Acme|Remote' === cic_sj_key( [ 'link' => 'https://x.co/1', 'title' => 'Intern', 'company' => 'Acme', 'location' => 'Remote' ] ) && '|Intern||' === cic_sj_key( [ 'title' => 'Intern' ] ) && '|||' === cic_sj_key( [] ) );
+$sjPk = $sjHas ? cic_sj_parse_key( 'https://x.co/1|UX | UI Intern|Acme|Remote' ) : [];
+check( 'saved jobs: cic_sj_parse_key takes the link first, the location last, the company second to last and the title from every part between', [ 'link' => 'https://x.co/1', 'title' => 'UX | UI Intern', 'company' => 'Acme', 'location' => 'Remote' ] === $sjPk );
+check( 'saved jobs: cic_sj_parse_key gives a key without | as the title, and \'\' four empty fields', $sjHas && [ 'link' => '', 'title' => 'job-abc', 'company' => '', 'location' => '' ] === cic_sj_parse_key( 'job-abc' ) && [ 'link' => '', 'title' => '', 'company' => '', 'location' => '' ] === cic_sj_parse_key( '' ) );
+check( 'saved jobs: cic_sj_parse_key reads back what cic_sj_key built', $sjHas && [ 'link' => 'https://k.com/a', 'title' => 'Designer', 'company' => 'Kestrel', 'location' => '' ] === cic_sj_parse_key( cic_sj_key( [ 'link' => 'https://k.com/a', 'title' => 'Designer', 'company' => 'Kestrel' ] ) ) );
+check( 'saved jobs: cic_sj_host lowercases the host and drops a leading www.; not a web address is \'\'', $sjHas && 'acme.com' === cic_sj_host( 'https://www.Acme.com/jobs?x=1' ) && 'jobs.acme.com' === cic_sj_host( 'http://jobs.acme.com' ) && '' === cic_sj_host( 'not a url' ) && '' === cic_sj_host( 'javascript:alert(1)' ) && '' === cic_sj_host( '' ) );
+check( 'saved jobs: cic_sj_job_site is true for a job site or a host ending in . plus one, false otherwise', $sjHas && cic_sj_job_site( 'acme.wd5.myworkdayjobs.com' ) && cic_sj_job_site( 'boards.greenhouse.io' ) && cic_sj_job_site( 'illinois.edu' ) && ! cic_sj_job_site( 'acme.com' ) && ! cic_sj_job_site( 'notgreenhouse.io' ) && ! cic_sj_job_site( '' ) );
+$sjLook = [ 'ids' => [ 5 => true, 6 => true, 7 => true ], 'name' => [ 'acme labs' => [ 5 ], 'twin studio' => [ 6, 7 ] ], 'host' => [ 'acme.com' => [ 5 ], 'shared.com' => [ 6, 7 ] ] ];
+$sjM5 = fn( array $p ) => $sjHas ? cic_sj_match( $p + [ 'org' => 0, 'company' => '', 'link' => '' ], $sjLook ) : -1;
+check( 'saved jobs: a partner job matches its own Organization', 5 === $sjM5( [ 'org' => 5, 'company' => 'Someone else' ] ) );
+check( 'saved jobs: an Organization not in the lookup (trashed, a draft) is not matched; the company\'s name key is', 5 === $sjM5( [ 'org' => 9, 'company' => 'Acme  Labs' ] ) && 0 === $sjM5( [ 'org' => 9, 'company' => 'Nobody' ] ) );
+check( 'saved jobs: a link host matches an Organization\'s domain, a subdomain its parent', 5 === $sjM5( [ 'company' => 'Other', 'link' => 'https://jobs.acme.com/1' ] ) && 5 === $sjM5( [ 'company' => 'Other', 'link' => 'https://www.acme.com/1' ] ) );
+check( 'saved jobs: a job site\'s host never matches', 0 === $sjM5( [ 'company' => 'Other', 'link' => 'https://boards.greenhouse.io/acme/1' ] ) && 0 === $sjM5( [ 'company' => 'Other', 'link' => 'https://acme.com.greenhouse.io/1' ] ) );
+check( 'saved jobs: two Organizations with one name key or one host count as no match', 0 === $sjM5( [ 'company' => 'Twin Studio' ] ) && 0 === $sjM5( [ 'company' => 'Other', 'link' => 'https://shared.com/1' ] ) );
+$sjP = [
+	[ 'key' => 'k1', 'title' => 'Big', 'company' => 'Acme Labs', 'location' => '', 'link' => '', 'org' => 5, 'live' => true ],
+	[ 'key' => 'k2', 'title' => 'Small', 'company' => 'Acme Labs', 'location' => '', 'link' => '', 'org' => 5, 'live' => true ],
+	[ 'key' => 'k3', 'title' => 'Lone', 'company' => 'Lone Studio', 'location' => 'Remote', 'link' => '', 'org' => 0, 'live' => true ],
+];
+$sjG = $sjHas ? cic_sj_group( $sjP, [ 'k2' => [ 2 ], 'k1' => [ 1, 2 ], 'k3' => [ 3 ] ], $sjLook ) : [];
+check( 'saved jobs: cic_sj_group gives Organization 5 two distinct students and its postings by student count', 1 === count( $sjG['orgs'] ?? [] ) && 5 === ( $sjG['orgs'][0]['id'] ?? 0 ) && 2 === ( $sjG['orgs'][0]['students'] ?? 0 ) && [ 'Big', 'Small' ] === array_column( $sjG['orgs'][0]['postings'] ?? [], 'title' ) && [ 1, 2 ] === ( $sjG['orgs'][0]['postings'][0]['students'] ?? [] ) );
+check( 'saved jobs: cic_sj_group counts the unmatched save under none with its company, and the totals over all', [ 1, 1, [ 'Lone Studio' ] ] === [ $sjG['none']['students'] ?? 0, $sjG['none']['postings'] ?? 0, $sjG['none']['companies'] ?? [] ] && [ 'students' => 3, 'postings' => 3 ] === ( $sjG['total'] ?? [] ) );
+$sjG2 = $sjHas ? cic_sj_group( [], [ 'https://gone.example/1|Old role|Gone Co|Remote' => [ 4, 4 ], 'https://gone.example/2|Other|gone  co|' => [ 4 ] ], $sjLook ) : [];
+check( 'saved jobs: a saved key no longer in the feed still counts, parsed, not live, a student once, a company by its first spelling', [ 1, 2, [ 'Gone Co' ] ] === [ $sjG2['none']['students'] ?? 0, $sjG2['none']['postings'] ?? 0, $sjG2['none']['companies'] ?? [] ] && false === ( $sjG2['none']['list'][0]['live'] ?? null ) && 'Old role' === ( $sjG2['none']['list'][0]['title'] ?? '' ) && [ 4 ] === ( $sjG2['none']['list'][0]['students'] ?? [] ) );
+$sjFeed = [
+	[ 'key' => 'e1', 'title' => 'A', 'company' => 'Kestrel Mobility', 'location' => '', 'link' => 'https://boards.greenhouse.io/kestrel/1', 'org' => 0, 'live' => true ],
+	[ 'key' => 'e2', 'title' => 'B', 'company' => 'Kestrel  mobility', 'location' => '', 'link' => 'https://www.kestrel.com/jobs/2', 'org' => 0, 'live' => true ],
+	[ 'key' => 'e3', 'title' => 'C', 'company' => 'Acme Labs', 'location' => '', 'link' => '', 'org' => 0, 'live' => true ],
+	[ 'key' => 'e4', 'title' => 'D', 'company' => '', 'location' => '', 'link' => 'https://nameless.com/1', 'org' => 0, 'live' => true ],
+	[ 'key' => 'e5', 'title' => 'E', 'company' => 'Gone Co', 'location' => '', 'link' => '', 'org' => 0, 'live' => false ],
+	[ 'key' => 'e6', 'title' => 'F', 'company' => 'Bluebird', 'location' => '', 'link' => '', 'org' => 0, 'live' => true ],
+	[ 'key' => 'e7', 'title' => 'G', 'company' => 'Corvid', 'location' => '', 'link' => '', 'org' => 0, 'live' => true ],
+	[ 'key' => 'e8', 'title' => 'H', 'company' => 'Corvid', 'location' => '', 'link' => '', 'org' => 0, 'live' => true ],
+	[ 'key' => 'e9', 'title' => 'I', 'company' => 'Partner Co', 'location' => '', 'link' => '', 'org' => 0, 'live' => true, 'partner' => true ],
+];
+$sjE = $sjHas ? cic_sj_employers( $sjFeed, [ 'e1' => [ 1, 2 ], 'e2' => [ 2, 3 ], 'e3' => [ 9 ] ], $sjLook ) : [];
+check( 'saved jobs: cic_sj_employers groups the feed by name key, takes a non-job-site host, counts open postings and distinct saves', [ 'name' => 'Kestrel Mobility', 'domain' => 'kestrel.com', 'open' => 2, 'saves' => 3 ] === ( $sjE[0] ?? null ) );
+check( 'saved jobs: cic_sj_employers leaves out matched employers, an empty company, postings no longer live and partner jobs, and orders by saves, then open, then name', [ 'Kestrel Mobility', 'Corvid', 'Bluebird' ] === array_column( $sjE, 'name' ) && [ 'name' => 'Bluebird', 'domain' => '', 'open' => 1, 'saves' => 0 ] === ( $sjE[2] ?? null ) );
+check( 'saved jobs: the module loop loads saved right after people', (bool) preg_match( "/'people', 'saved', 'csv'/", (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" ) ) );
+check( 'saved jobs: saved.php deletes nothing and writes no user meta', '' !== $sjSrc && ! array_filter( [ 'wp_delete_post', 'delete_post_meta', 'update_user_meta', 'delete_user_meta', 'wp_trash_post' ], fn( $f ) => false !== strpos( $sjSrc, $f ) ) );
+$sjSaves = '' !== $sjSrc ? fn_body( $sjFile, 'cic_sj_saves' ) : '';
+check( 'saved jobs: cic_sj_saves reads students with cic_saved in one get_users() and counts only those whose kind is student', false !== strpos( $sjSaves, "'role'     => 'ci_student'" ) && 1 === substr_count( $sjSaves, 'get_users(' ) && false !== strpos( $sjSaves, "'student' !== cic_user_kind(" ) && false !== strpos( $sjSaves, "cic_umeta_arr( \$uid, 'cic_saved' )" ) );
+$sjAdd = '' !== $sjSrc ? fn_body( $sjFile, 'cic_sj_add_prospect' ) : '';
+check( 'saved jobs: Add as prospect refuses an existing Organization before one no longer in the feed, then creates an employer and makes it a Prospect', in_order( strpos( $sjAdd, 'That employer is already an Organization.' ), strpos( $sjAdd, 'That employer isn’t in the job feed any more.' ), strpos( $sjAdd, "cic_org_create( \$emp['name'], 'employer' )" ), strpos( $sjAdd, "'relationship' => 'prospect'" ) ) );
+check( 'saved jobs: the export logs saved_export with its rows', false !== strpos( '' !== $sjSrc ? fn_body( $sjFile, 'cic_sj_csv' ) : '', "cic_log( 'saved_export', 0," ) );
+check( 'saved jobs: no student email is read into the report', '' !== $sjSrc && false === strpos( $sjSrc, 'user_email' ) );
 
 /* The one-time copy migration (1.55.0): saved wording that still equals an old default moves to the new one; anything edited by hand stays. */
 $cmFile = "$theme/copy-migration.php";

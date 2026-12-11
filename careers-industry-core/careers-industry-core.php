@@ -51,7 +51,7 @@ require_once CIC_DIR . 'inc/privacy.php';
 foreach ( [ 'core', 'policies', 'signin', 'files', 'signups', 'seniors', 'external', 'orgs', 'org-public', 'org-move', 'perms', 'invites', 'submissions', 'directory', 'career-interests', 'alumni', 'convert', 'actas', 'reports', 'rest', 'manage', 'admin', 'dashboard' ] as $cic_part ) {
 	require_once CIC_DIR . 'inc/accounts/' . $cic_part . '.php';
 }
-foreach ( [ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' ] as $cic_part ) {
+foreach ( [ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' ] as $cic_part ) {
 	require_once CIC_DIR . 'inc/relationships/' . $cic_part . '.php';
 }
 foreach ( [ 'schema', 'events', 'sessions', 'notify', 'reviewers', 'change', 'lifecycle', 'survey', 'rest', 'admin' ] as $cic_part ) {

@@ -104,6 +104,7 @@ Makes a new, published Organization with a name, a type and, if given, one email
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`
   - `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
   - `careers-industry-core/inc/seed.php#cic_seed_employers`
 - Writes:
   - post `ci_org`: a new published post, titled with the cleaned name

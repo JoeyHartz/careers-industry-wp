@@ -5268,5 +5268,15 @@
   "summary": "A tags cell that holds a typed `&amp;` is split at its semicolon, so `R &amp; D` becomes two tags, `R &` and `D`.",
   "detail": "Tags are separated by semicolons or commas, and the split doesn't know about entities. A tag typed as `R & D` is one tag, as expected; only the literal text `&amp;` is split. Re-importing the same file or its export still changes nothing. Recognising `&amp;` (or decoding entities before splitting) would keep it one tag.\n\nEvidence: careers-industry-core/inc/relationships/import.php, `cic_imp_plan_contact` (`cic_imp_list( $in['tags'] ?? '', true )`); careers-industry-core/inc/relationships/csv.php, `cic_imp_list` (`preg_split( '/[;,]/', … )`). Spec 44 imports `E2E Imp x<y; E2E Imp R &amp; D` and gets three tags.",
   "found": "WordPress 7.2 end-to-end failures"
+ },
+ {
+  "id": "saved-jobs-stale-state-rare",
+  "unit": "careers-industry-core/inc/relationships/saved.php#cic_sj_postings",
+  "hash": "968a828970",
+  "kind": "question",
+  "status": "open",
+  "summary": "The saved jobs report calls the job feed `stale` only while the transient `cic_jobs_fail` is set, but `cic_jobs_fetch` sets it only when it has no last good copy to answer with, so a copy served after a failure reads as `ok` and the \"From the job feed as of …\" line almost never shows.",
+  "detail": "The phase 9 plan's rule is \"a copy older than its Refresh every time while `cic_jobs_fail` is set is `stale`\", and the code follows it. In `cic_jobs_fetch`, a failed fetch with a last good copy keeps the copy for 5 minutes and answers with it without setting `cic_jobs_fail`; the transient is set only on the path that answers with a `WP_Error` (state `failed`) and deletes the feed's cached copy. So in production the state is `ok` or `failed`. Reading `cic_jobs_last_error` (set on every failure, deleted on success) together with the copy's age would make `stale` reachable.\n\nEvidence: careers-industry-core/inc/jobs.php, `cic_jobs_fetch` (`set_transient( 'cic_jobs_fail', … )` only after `$stale` is empty); careers-industry-core/inc/relationships/saved.php, `cic_sj_postings` (`! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' )`).",
+  "found": "relationships phase 9, task 1"
  }
 ]
