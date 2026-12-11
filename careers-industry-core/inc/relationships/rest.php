@@ -152,7 +152,7 @@ function cic_rel_index_data(): array {
 	];
 }
 
-/** The Organization panel: its details, Members, Contacts, touchpoints, notes, tasks (open, then done in the last 30 days) and saved jobs (cic_sj_for_org()); [] when it isn't an Organization or is in the Trash. */
+/** The Organization panel: its details, Members, Contacts, touchpoints, notes, tasks (open, then done in the last 30 days), saved jobs (cic_sj_for_org()) and knowledge pages (cic_kp_for(), short rows); [] when it isn't an Organization or is in the Trash. */
 function cic_rel_org_panel( int $oid ): array {
 	if ( ! cic_rel_is( $oid, 'ci_org' ) ) {
 		return [];
@@ -212,6 +212,7 @@ function cic_rel_org_panel( int $oid ): array {
 		'tasks'       => array_merge( $tasks['open'], $tasks['done'] ),
 		'last'        => $tps ? $tps[0]['date'] : '',
 		'saved'       => cic_sj_for_org( $oid ),
+		'knowledge'   => cic_kp_for( 'org', $oid ),
 	];
 }
 
@@ -795,6 +796,37 @@ function cic_rel_rest_saved_prospect( WP_REST_Request $r ) {
 	return cic_rel_private( is_wp_error( $done ) ? $done : $done + [ 'message' => 'Added ' . $done['name'] . ' as a Prospect.' ], 201 );
 }
 
+/** The body names of a knowledge page's fields, as cic_kp_add() and cic_kp_update() take them; the three lists as comma-separated IDs. */
+const CIC_REL_KP_KEYS = [ 'title', 'kind', 'text', 'events', 'expos', 'orgs' ];
+
+/** GET /rel/knowledge: { pages } of every knowledge page (cic_kp_list()), newest Updated first; no paging. */
+function cic_rel_rest_kp_list() {
+	return cic_rel_private( [ 'pages' => cic_kp_list() ] );
+}
+
+/** POST /rel/knowledge: adds one as the signed-in staff member (cic_kp_add()); 201 { page }, or its refusal (400 with the fields, 404 for a link to a record that isn't there). */
+function cic_rel_rest_kp_add( WP_REST_Request $r ) {
+	$id = cic_kp_add( cic_rel_body( $r, CIC_REL_KP_KEYS ), get_current_user_id() );
+	return cic_rel_private( is_wp_error( $id ) ? $id : [ 'page' => cic_kp_row( $id ) ], 201 );
+}
+
+/**
+ * POST /rel/knowledge/{id}: only the keys the request has go to cic_kp_update() (an empty list removes its links), as
+ * the signed-in staff member; { page }, or its refusal (404 for anything not a page or a new link to a record that
+ * isn't there, 400 with the fields).
+ */
+function cic_rel_rest_kp_update( WP_REST_Request $r ) {
+	$id = cic_kp_update( (int) $r['id'], cic_rel_body( $r, CIC_REL_KP_KEYS ), get_current_user_id() );
+	return cic_rel_private( is_wp_error( $id ) ? $id : [ 'page' => cic_kp_row( $id ) ] );
+}
+
+/** DELETE /rel/knowledge/{id}: deleted for good as the signed-in staff member, which cic_kp_delete() logs; { deleted: id }, or 404 for anything not a page. */
+function cic_rel_rest_kp_delete( WP_REST_Request $r ) {
+	$id   = (int) $r['id'];
+	$done = cic_kp_delete( $id, get_current_user_id() );
+	return cic_rel_private( is_wp_error( $done ) ? $done : [ 'deleted' => $id ] );
+}
+
 /** POST /rel/import/preview: what importing the file would do, writing nothing; the plan. */
 function cic_rel_rest_import_preview( WP_REST_Request $r ) {
 	$kind = (string) $r['kind'];
@@ -1239,6 +1271,41 @@ function cic_rel_rest_routes(): void {
 			'permission_callback' => 'cic_rel_rest_can',
 			'callback'            => 'cic_rel_rest_saved_prospect',
 			'args'                => cic_rel_args( [ 'name' ] ),
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/knowledge',
+		[
+			[
+				'methods'             => 'GET',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_kp_list',
+			],
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_kp_add',
+				'args'                => cic_rel_args( [ 'title', 'kind', 'text', 'events', 'expos', 'orgs' ] ),
+			],
+		]
+	);
+	register_rest_route(
+		$ns,
+		'/rel/knowledge/(?P<id>\d+)',
+		[
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_kp_update',
+				'args'                => $id + cic_rel_args( [ 'title', 'kind', 'text', 'events', 'expos', 'orgs' ] ),
+			],
+			[
+				'methods'             => 'DELETE',
+				'permission_callback' => 'cic_rel_rest_can',
+				'callback'            => 'cic_rel_rest_kp_delete',
+				'args'                => $id,
+			],
 		]
 	);
 	register_rest_route(

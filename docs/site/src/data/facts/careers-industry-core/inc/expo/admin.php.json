@@ -967,6 +967,7 @@
    "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_close_ts",
    "cic_expo_details_rows",
    "careers-industry-core/inc/relationships/admin.php#cic_plan_expo_section",
+   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section",
    "cic_expo_admin_review",
    "cic_expo_admin_program",
    "cic_expo_admin_pitches",

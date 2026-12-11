@@ -9,10 +9,12 @@
  * ID), cic_kp_expo (an Expo's row ID) or cic_kp_org (an Organization's post ID), so one meta query finds the pages about
  * a record. "Updated" is post_modified: every save writes the post. The post type is registered as ci_task is, with no
  * screens of its own, so nothing about it is in /wp/v2, search, feeds or sitemaps, and only people with Manage
- * relationships (cic_contact_grant_cap()) hold its capability. Nothing deletes a page but a staff member
- * (cic_kp_delete(), logged): deleting a linked Event, Expo or Organization, or a staff account, leaves the page, which
- * shows the link as gone. Pages are never in a privacy export or erased by email: they are the School's record, about
- * no one.
+ * relationships (cic_contact_grant_cap()) hold its capability. Staff read and write pages on the Relationships page's
+ * Knowledge tab, through the ci/v1/rel/knowledge routes (rest.php); the Event edit screen's Knowledge pages box and the
+ * Expo screen's Knowledge pages section list the pages about that record, for staff only. Nothing deletes a page but a
+ * staff member (cic_kp_delete(), logged): deleting a linked Event, Expo or Organization, or a staff account, leaves the
+ * page, which shows the link as gone. Pages are never in a privacy export or erased by email: they are the School's
+ * record, about no one.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -488,4 +490,58 @@ function cic_kp_for( string $kind, int $id ): array {
 		];
 	}
 	return cic_kp_sort( $out );
+}
+
+/**
+ * The pages about an Event or Expo ($kind event or expo, $id its ID), as the Event box and the Expo section show them: a
+ * list of the titles, newest Updated first, each a link to the page on the Knowledge tab (#kn-{id}); or "No knowledge
+ * pages about this Event yet." (or Expo); then "Add a page", which opens the tab's form with this record linked. Every
+ * title and address is escaped.
+ */
+function cic_kp_box_list( string $kind, int $id ): string {
+	$pages = cic_kp_for( $kind, $id );
+	$out   = '';
+	if ( $pages ) {
+		$out .= '<ul>';
+		foreach ( $pages as $p ) {
+			$out .= '<li><a href="' . esc_url( admin_url( 'admin.php?page=cic-relationships&tab=knowledge#kn-' . $p['id'] ) ) . '">' . esc_html( $p['title'] ) . '</a></li>';
+		}
+		$out .= '</ul>';
+	} else {
+		$out .= '<p>' . esc_html( 'No knowledge pages about this ' . ( 'event' === $kind ? 'Event' : 'Expo' ) . ' yet.' ) . '</p>';
+	}
+	return $out . '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-relationships&tab=knowledge&' . $kind . '=' . $id ) ) . '">Add a page</a></p>';
+}
+
+/**
+ * The Knowledge pages box on the Event edit screen (box cic-knowledge, side), for people with Manage relationships
+ * only: cic_rel_can() is false for everyone while the module is switched off, so the box isn't added then either.
+ */
+function cic_kp_event_box_add() {
+	if ( ! cic_rel_can() ) {
+		return;
+	}
+	add_meta_box( 'cic-knowledge', 'Knowledge pages', 'cic_kp_event_box', 'ci_event', 'side', 'default' );
+}
+add_action( 'add_meta_boxes_ci_event', 'cic_kp_event_box_add' );
+
+/** What the Knowledge pages box shows: the Event's pages (cic_kp_box_list()). Draws nothing without Manage relationships. */
+function cic_kp_event_box( WP_Post $post ) {
+	if ( ! cic_rel_can() ) {
+		return;
+	}
+	echo cic_kp_box_list( 'event', (int) $post->ID ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in cic_kp_box_list()
+}
+
+/**
+ * The Knowledge pages section of an Expo's screen, after People who took part: the Expo's pages (cic_kp_box_list()),
+ * cancelled or not. Nothing without Manage relationships, or while the module is switched off (cic_rel_can()).
+ */
+function cic_kp_expo_section( array $e ) {
+	if ( ! cic_rel_can() ) {
+		return;
+	}
+	echo '<h3 style="margin-top:28px" id="expo-knowledge-h">Knowledge pages</h3><div id="expo-knowledge">';
+	echo cic_kp_box_list( 'expo', (int) $e['id'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in cic_kp_box_list()
+	echo '</div>';
 }

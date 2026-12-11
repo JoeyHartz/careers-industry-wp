@@ -1558,6 +1558,7 @@ Draws one Expo's screen: its heading and buttons, the Report once the day has st
   - `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_close_ts`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_details_rows`
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_expo_section`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_review`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`

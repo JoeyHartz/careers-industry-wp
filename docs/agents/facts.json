@@ -27537,6 +27537,7 @@
     "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_close_ts",
     "careers-industry-core/inc/expo/admin.php#cic_expo_details_rows",
     "careers-industry-core/inc/relationships/admin.php#cic_plan_expo_section",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_review",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_program",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches",
@@ -49349,6 +49350,9 @@
     "careers-industry-core/inc/relationships/contacts-admin.php#cic_contact_told_notice",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_grant_cap",
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box_add",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can",
     "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
@@ -50801,6 +50805,12 @@
    "pageHash": "1e268f46f0",
    "summary": "Adds a knowledge page, saved private, with its kind, links and who made it.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/knowledge"
+    }
+   ],
    "calls": [
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean",
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok",
@@ -50826,6 +50836,41 @@
    ],
    "assumes": [
     "The caller has checked that `$by` has Manage relationships."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add"
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_box_list": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_box_list",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_box_list",
+   "pageHash": "0000000000",
+   "summary": "The list of an Event's or an Expo's knowledge pages, as the Event box and the Expo section show it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/knowledge.php",
+     "note": "cic_kp_event_box and cic_kp_expo_section"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_for"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the list's markup, returned",
+     "note": "each page's title linking to its row on the Knowledge tab, or \"No knowledge pages about this Event yet.\" (or Expo), then an Add a page link"
+    }
+   ],
+   "assumes": [
+    "The caller has checked Manage relationships: the list holds the pages' titles."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section"
    ]
   },
   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name": {
@@ -50886,6 +50931,12 @@
    "pageHash": "ab21c76ce4",
    "summary": "Deletes a knowledge page for good, then writes it in the activity log.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "DELETE /ci/v1/rel/knowledge/{id}"
+    }
+   ],
    "calls": [
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_is",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
@@ -50904,6 +50955,68 @@
      "kind": "log",
      "name": "knowledge_deleted",
      "note": "subject 0, the title as detail, only once WordPress deleted the page"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_delete"
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_event_box",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_event_box",
+   "pageHash": "0000000000",
+   "summary": "Draws the Knowledge pages box: the Event's pages and an Add a page link.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "add_meta_boxes_ci_event",
+     "note": "as the callback of the `cic-knowledge` box"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "the screens test"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_box_list"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the Knowledge pages box's list"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box_add": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_event_box_add",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_event_box_add",
+   "pageHash": "0000000000",
+   "summary": "Adds the Knowledge pages box to an Event's edit screen, for staff only.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "add_meta_boxes_ci_event"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "the screens test"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+   ],
+   "sends": [
+    {
+     "kind": "other",
+     "name": "the Knowledge pages box (`cic-knowledge`) in the Event editor's side column",
+     "note": "only for staff with Manage relationships, with the module on"
     }
    ]
   },
@@ -50927,6 +51040,40 @@
      "kind": "post-meta",
      "name": "cic_ev_start"
     }
+   ]
+  },
+  "careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section": {
+   "file": "careers-industry-core/inc/relationships/knowledge.php",
+   "name": "cic_kp_expo_section",
+   "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_expo_section",
+   "pageHash": "0000000000",
+   "summary": "Draws the Knowledge pages section of an Expo's screen, for staff only.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/expo/admin.php",
+     "note": "cic_expo_admin_expo, right after the People who took part section"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "the screens test"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_box_list"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the Knowledge pages section",
+     "note": "heading `#expo-knowledge-h`, list `#expo-knowledge`; nothing without Manage relationships or with the module off"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo"
    ]
   },
   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_expos": {
@@ -50955,6 +51102,18 @@
    "pageHash": "872a53a60b",
    "summary": "Lists the pages linked to one Event, Expo or Organization, as short rows.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/org/{id}",
+     "note": "and every route that answers with an Organization panel, as its `knowledge`"
+    },
+    {
+     "kind": "call",
+     "name": "careers-industry-core/inc/relationships/knowledge.php",
+     "note": "cic_kp_box_list, for the Event box and the Expo section"
+    }
+   ],
    "calls": [
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name",
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_sort"
@@ -50973,6 +51132,10 @@
      "kind": "post-meta",
      "name": "cic_kp_by"
     }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_box_list",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
    ]
   },
   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_ids": {
@@ -51059,6 +51222,12 @@
    "pageHash": "546d06a799",
    "summary": "Lists every knowledge page as rows, the most recently saved first.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/knowledge"
+    }
+   ],
    "calls": [
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_row",
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_sort"
@@ -51077,6 +51246,9 @@
      "kind": "post-meta",
      "name": "cic_kp_org"
     }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_list"
    ]
   },
   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_register": {
@@ -51105,6 +51277,13 @@
    "pageHash": "e024feb884",
    "summary": "Builds one page as the Knowledge tab and the list route show it, with its links named and its last save.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/knowledge",
+     "note": "and POST /ci/v1/rel/knowledge/{id}, the page's row"
+    }
+   ],
    "calls": [
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_is",
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name",
@@ -51152,7 +51331,9 @@
     "Whatever shows the row escapes its title, text and names: they are as written."
    ],
    "calledBy": [
-    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_list"
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_list",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update"
    ]
   },
   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_set_links": {
@@ -51210,6 +51391,12 @@
    "pageHash": "2e67c4ffd1",
    "summary": "Changes a knowledge page: the fields sent, the links added or removed, and who saved it last.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/knowledge/{id}"
+    }
+   ],
    "calls": [
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_is",
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean",
@@ -51238,6 +51425,9 @@
    ],
    "assumes": [
     "The caller has checked that `$by` has Manage relationships."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update"
    ]
   },
   "careers-industry-core/inc/relationships/page.php#cic_rel_page": {
@@ -53878,6 +54068,8 @@
    "calledBy": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_add",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save",
@@ -54221,7 +54413,7 @@
    "name": "cic_rel_org_panel",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel",
    "pageHash": "c0ba031575",
-   "summary": "Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks and saved jobs.",
+   "summary": "Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks, saved jobs and knowledge pages.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
@@ -54235,7 +54427,8 @@
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
-    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_for"
    ],
    "reads": [
     {
@@ -54360,6 +54553,10 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_delete",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_list",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_delete",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save",
@@ -54645,6 +54842,173 @@
     }
    ]
   },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_kp_add",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add",
+   "pageHash": "0000000000",
+   "summary": "Answers `POST /ci/v1/rel/knowledge`: adds a knowledge page as the signed-in staff member.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/knowledge"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_add",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_row",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_body",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "title, kind, text, events, expos, orgs"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_knowledge",
+     "note": "a new private page, through cic_kp_add"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "201 { page }"
+    },
+    {
+     "kind": "response",
+     "name": "400 cic_invalid with fields",
+     "note": "\"Not saved. Check the fields marked below.\" and one message a field"
+    },
+    {
+     "kind": "response",
+     "name": "404 cic_rel_missing",
+     "note": "a new link to a record that is gone"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_delete": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_kp_delete",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_delete",
+   "pageHash": "0000000000",
+   "summary": "Answers `DELETE /ci/v1/rel/knowledge/{id}`: deletes a knowledge page for good, logged.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "DELETE /ci/v1/rel/knowledge/(?P<id>\\d+)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_knowledge",
+     "note": "deleted for good, through cic_kp_delete"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 { deleted }"
+    },
+    {
+     "kind": "response",
+     "name": "404 cic_rel_missing"
+    },
+    {
+     "kind": "response",
+     "name": "500 cic_rel_not_deleted",
+     "note": "when the delete failed"
+    },
+    {
+     "kind": "log",
+     "name": "knowledge_deleted",
+     "note": "by cic_kp_delete, not the route"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_list": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_kp_list",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_list",
+   "pageHash": "0000000000",
+   "summary": "Answers `GET /ci/v1/rel/knowledge`: every knowledge page, for the Knowledge tab.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/knowledge"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_list",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 { pages }",
+     "note": "every page's row, newest Updated first"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_kp_update",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update",
+   "pageHash": "0000000000",
+   "summary": "Answers `POST /ci/v1/rel/knowledge/{id}`: changes the fields of a knowledge page that the request sends.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/knowledge/(?P<id>\\d+)"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_update",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_row",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_body",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "id, and whichever of title, kind, text, events, expos, orgs were sent"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_knowledge",
+     "note": "only the fields sent, through cic_kp_update"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 { page }"
+    },
+    {
+     "kind": "response",
+     "name": "400 cic_invalid with fields"
+    },
+    {
+     "kind": "response",
+     "name": "404 cic_rel_missing",
+     "note": "no such page, or a new link to a record that is gone"
+    }
+   ]
+  },
   "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_add": {
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_note_add",
@@ -54892,7 +55256,7 @@
    "name": "cic_rel_rest_routes",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes",
    "pageHash": "41ed82e7b5",
-   "summary": "Registers the twenty-three `ci/v1/rel/` routes, each with the one permission check.",
+   "summary": "Registers the twenty-five `ci/v1/rel/` routes, each with the one permission check.",
    "hasFacts": true,
    "triggers": [
     {
@@ -117582,6 +117946,214 @@
      "kind": "test",
      "name": "tests/e2e/specs/48-saved-jobs.spec.js",
      "note": "the Export CSV test"
+    }
+   ]
+  },
+  "tests/e2e/specs/49-knowledge-pages.spec.js#eventEditor": {
+   "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
+   "name": "eventEditor",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-eventEditor",
+   "pageHash": "0000000000",
+   "summary": "Opens an Event's edit screen with its boxes showing, as spec 46 does.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "the screens test, for each look at the Event box"
+    }
+   ]
+  },
+  "tests/e2e/specs/49-knowledge-pages.spec.js#givePermission": {
+   "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
+   "name": "givePermission",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-givePermission",
+   "pageHash": "0000000000",
+   "summary": "Ticks Manage relationships for the signed-in `admin` on Settings › Permissions.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "the route test and the screens test, after admin signs in"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
+     "note": "the Manage relationships form on Settings › Permissions"
+    }
+   ]
+  },
+  "tests/e2e/specs/49-knowledge-pages.spec.js#helper": {
+   "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
+   "name": "helper",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-helper",
+   "pageHash": "0000000000",
+   "summary": "Posts to a test helper route and hands back its JSON, after checking it worked.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "kp-seed, plan-event, plan-expo, relp-seed, relp-switch and task-event-trash"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/…"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/49-knowledge-pages.spec.js#makeEvent",
+    "tests/e2e/specs/49-knowledge-pages.spec.js#makeExpo",
+    "tests/e2e/specs/49-knowledge-pages.spec.js#seed"
+   ]
+  },
+  "tests/e2e/specs/49-knowledge-pages.spec.js#makeEvent": {
+   "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
+   "name": "makeEvent",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-makeEvent",
+   "pageHash": "0000000000",
+   "summary": "Makes an Event through spec 46's `plan-event` and hands back its ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "the route test and the screens test"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/49-knowledge-pages.spec.js#helper"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/plan-event"
+    }
+   ]
+  },
+  "tests/e2e/specs/49-knowledge-pages.spec.js#makeExpo": {
+   "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
+   "name": "makeExpo",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-makeExpo",
+   "pageHash": "0000000000",
+   "summary": "Makes an Expo through spec 46's `plan-expo` and hands back its ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "the route test and the screens test"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/49-knowledge-pages.spec.js#helper"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/plan-expo"
+    }
+   ]
+  },
+  "tests/e2e/specs/49-knowledge-pages.spec.js#rel": {
+   "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
+   "name": "rel",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-rel",
+   "pageHash": "0000000000",
+   "summary": "Sends a request to a `ci/v1/rel/` route as whoever the page is signed in as.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "every staff route the tests call signed in"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "/wp-json/ci/v1/rel/…",
+     "note": "with the page's REST nonce as `X-WP-Nonce`"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/49-knowledge-pages.spec.js#relOk"
+   ]
+  },
+  "tests/e2e/specs/49-knowledge-pages.spec.js#relOk": {
+   "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
+   "name": "relOk",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-relOk",
+   "pageHash": "0000000000",
+   "summary": "A staff route's answer, after checking its status.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "the route test, for each call that should work"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/49-knowledge-pages.spec.js#rel"
+   ]
+  },
+  "tests/e2e/specs/49-knowledge-pages.spec.js#seed": {
+   "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
+   "name": "seed",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-seed",
+   "pageHash": "0000000000",
+   "summary": "Makes knowledge pages through `kp-seed` and hands back their IDs.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "each test, to make its pages"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/49-knowledge-pages.spec.js#helper"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/kp-seed"
+    }
+   ]
+  },
+  "tests/e2e/specs/49-knowledge-pages.spec.js#tryDoors": {
+   "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
+   "name": "tryDoors",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-tryDoors",
+   "pageHash": "0000000000",
+   "summary": "Tries every door as one person and checks none shows the page.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "the doors test: signed out, as a student, and as an Administrator without Manage relationships"
+    }
+   ]
+  },
+  "tests/e2e/specs/49-knowledge-pages.spec.js#uniq": {
+   "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
+   "name": "uniq",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-uniq",
+   "pageHash": "0000000000",
+   "summary": "Six random letters and digits, to make the words a test looks for unique.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+     "note": "the doors test"
     }
    ]
   },

@@ -1,12 +1,12 @@
 # careers-industry-core/inc/relationships/knowledge.php
 
-Knowledge pages, staff's How-tos, Policies and Event wrap-ups linked to Events, Expos and Organizations. The private post type, the rules that clean a page and its links, the lists the links are picked from, and the functions that add, change, list, find and delete pages.
+Knowledge pages, staff's How-tos, Policies and Event wrap-ups linked to Events, Expos and Organizations. The private post type, the rules that clean a page and its links, the lists the links are picked from, the functions that add, change, list, find and delete pages, and the lists of a record's pages on an Event's edit screen and an Expo's screen.
 
 A Knowledge page is a page of the School's know-how that staff write for each other: a How-to ("Booking the atrium"), a Policy ("Gifts from partners") or an Event wrap-up ("Spring Expo 2026: what we'd change"). Each has a title, a kind and text, and can be linked to any number of Events, Expos and Organizations. Knowledge pages are staff-only: never on a public page, in a feed, in search, in a public REST answer, in an email or in a privacy export.
 
 Page: `/codebase/careers-industry-core/inc/relationships/knowledge/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/knowledge.mdx`)
 
-Documented: 16. With facts: 16.
+Documented: 20. With facts: 20.
 
 ## `cic_kp_register`
 
@@ -169,13 +169,16 @@ Saves each list of links that was sent, one post meta row per link.
 
 Adds a knowledge page, saved private, with its kind, links and who made it.
 
+- Runs when:
+  - rest `POST /ci/v1/rel/knowledge`
 - Calls:
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean`
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_set_links`
   - `careers-industry-core/inc/accounts/rest.php#cic_bad`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add`
 - Writes:
   - post `ci_knowledge`: private, the title as title, the text as content, `$by` as author
   - post-meta `cic_kp_kind`
@@ -190,6 +193,8 @@ Adds a knowledge page, saved private, with its kind, links and who made it.
 
 Changes a knowledge page: the fields sent, the links added or removed, and who saved it last.
 
+- Runs when:
+  - rest `POST /ci/v1/rel/knowledge/{id}`
 - Calls:
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_is`
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_clean`
@@ -198,7 +203,8 @@ Changes a knowledge page: the fields sent, the links added or removed, and who s
   - `careers-industry-core/inc/accounts/rest.php#cic_bad`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update`
 - Writes:
   - post `ci_knowledge`: written on every save, so `post_modified` is the last save
   - post-meta `cic_kp_kind`: only when sent
@@ -213,12 +219,15 @@ Changes a knowledge page: the fields sent, the links added or removed, and who s
 
 Deletes a knowledge page for good, then writes it in the activity log.
 
+- Runs when:
+  - rest `DELETE /ci/v1/rel/knowledge/{id}`
 - Calls:
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_is`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_not_deleted`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_delete`
 - Writes:
   - post `ci_knowledge`: deleted for good, with its meta
 - Sends:
@@ -231,6 +240,8 @@ Deletes a knowledge page for good, then writes it in the activity log.
 
 Builds one page as the Knowledge tab and the list route show it, with its links named and its last save.
 
+- Runs when:
+  - rest `POST /ci/v1/rel/knowledge`: and POST /ci/v1/rel/knowledge/{id}, the page's row
 - Calls:
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_is`
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name`
@@ -240,6 +251,8 @@ Builds one page as the Knowledge tab and the list route show it, with its links 
   - `careers-industry-core/inc/events.php#cic_ev_tz`
 - Called by:
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_list`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update`
 - Reads:
   - post `ci_knowledge`
   - post-meta `cic_kp_kind`
@@ -259,10 +272,13 @@ Builds one page as the Knowledge tab and the list route show it, with its links 
 
 Lists every knowledge page as rows, the most recently saved first.
 
+- Runs when:
+  - rest `GET /ci/v1/rel/knowledge`
 - Calls:
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_sort`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_list`
 - Reads:
   - post `ci_knowledge`: status `private`
   - post-meta `cic_kp_event`
@@ -275,11 +291,86 @@ Lists every knowledge page as rows, the most recently saved first.
 
 Lists the pages linked to one Event, Expo or Organization, as short rows.
 
+- Runs when:
+  - rest `GET /ci/v1/rel/org/{id}`: and every route that answers with an Organization panel, as its `knowledge`
+  - call `careers-industry-core/inc/relationships/knowledge.php`: cic_kp_box_list, for the Event box and the Expo section
 - Calls:
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name`
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_sort`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_box_list`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - Reads:
   - post `ci_knowledge`: status `private`, one meta query on `cic_kp_{kind}`
   - post-meta `cic_kp_kind`
   - post-meta `cic_kp_by`
+
+## `cic_kp_box_list`
+
+- Id: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_box_list`
+- Page: `/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_box_list` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/knowledge.mdx`)
+
+The list of an Event's or an Expo's knowledge pages, as the Event box and the Expo section show it.
+
+- Runs when:
+  - call `careers-industry-core/inc/relationships/knowledge.php`: cic_kp_event_box and cic_kp_expo_section
+- Calls:
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_for`
+- Called by:
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section`
+- Sends:
+  - output `the list's markup, returned`: each page's title linking to its row on the Knowledge tab, or "No knowledge pages about this Event yet." (or Expo), then an Add a page link
+- Assumes:
+  - The caller has checked Manage relationships: the list holds the pages' titles.
+
+## `cic_kp_event_box_add`
+
+- Id: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box_add`
+- Page: `/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_event_box_add` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/knowledge.mdx`)
+
+Adds the Knowledge pages box to an Event's edit screen, for staff only.
+
+- Runs when:
+  - hook `add_meta_boxes_ci_event`
+  - test `tests/e2e/specs/49-knowledge-pages.spec.js`: the screens test
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - other `the Knowledge pages box (`cic-knowledge`) in the Event editor's side column`: only for staff with Manage relationships, with the module on
+
+## `cic_kp_event_box`
+
+- Id: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box`
+- Page: `/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_event_box` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/knowledge.mdx`)
+
+Draws the Knowledge pages box: the Event's pages and an Add a page link.
+
+- Runs when:
+  - hook `add_meta_boxes_ci_event`: as the callback of the `cic-knowledge` box
+  - test `tests/e2e/specs/49-knowledge-pages.spec.js`: the screens test
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_box_list`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - output `the Knowledge pages box's list`
+
+## `cic_kp_expo_section`
+
+- Id: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section`
+- Page: `/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_expo_section` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/knowledge.mdx`)
+
+Draws the Knowledge pages section of an Expo's screen, for staff only.
+
+- Runs when:
+  - call `careers-industry-core/inc/expo/admin.php`: cic_expo_admin_expo, right after the People who took part section
+  - test `tests/e2e/specs/49-knowledge-pages.spec.js`: the screens test
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_box_list`
+- Called by:
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+- Sends:
+  - output `the Knowledge pages section`: heading `#expo-knowledge-h`, list `#expo-knowledge`; nothing without Manage relationships or with the module off

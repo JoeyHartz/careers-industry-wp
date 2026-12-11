@@ -173,6 +173,12 @@
   ],
   "assumes": [
    "The caller has checked that `$by` has Manage relationships."
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/rel/knowledge"
+   }
   ]
  },
  "cic_kp_update": {
@@ -204,6 +210,12 @@
   ],
   "assumes": [
    "The caller has checked that `$by` has Manage relationships."
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/rel/knowledge/{id}"
+   }
   ]
  },
  "cic_kp_delete": {
@@ -225,6 +237,12 @@
     "kind": "log",
     "name": "knowledge_deleted",
     "note": "subject 0, the title as detail, only once WordPress deleted the page"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "DELETE /ci/v1/rel/knowledge/{id}"
    }
   ]
  },
@@ -274,6 +292,13 @@
   ],
   "assumes": [
    "Whatever shows the row escapes its title, text and names: they are as written."
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/rel/knowledge",
+    "note": "and POST /ci/v1/rel/knowledge/{id}, the page's row"
+   }
   ]
  },
  "cic_kp_list": {
@@ -295,6 +320,12 @@
     "kind": "post-meta",
     "name": "cic_kp_org"
    }
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/rel/knowledge"
+   }
   ]
  },
  "cic_kp_for": {
@@ -315,6 +346,112 @@
    {
     "kind": "post-meta",
     "name": "cic_kp_by"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/rel/org/{id}",
+    "note": "and every route that answers with an Organization panel, as its `knowledge`"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/knowledge.php",
+    "note": "cic_kp_box_list, for the Event box and the Expo section"
+   }
+  ]
+ },
+ "cic_kp_box_list": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/relationships/knowledge.php",
+    "note": "cic_kp_event_box and cic_kp_expo_section"
+   }
+  ],
+  "calls": [
+   "cic_kp_for"
+  ],
+  "assumes": [
+   "The caller has checked Manage relationships: the list holds the pages' titles."
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the list's markup, returned",
+    "note": "each page's title linking to its row on the Knowledge tab, or \"No knowledge pages about this Event yet.\" (or Expo), then an Add a page link"
+   }
+  ]
+ },
+ "cic_kp_event_box_add": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "add_meta_boxes_ci_event"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+    "note": "the screens test"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "the Knowledge pages box (`cic-knowledge`) in the Event editor's side column",
+    "note": "only for staff with Manage relationships, with the module on"
+   }
+  ]
+ },
+ "cic_kp_event_box": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "add_meta_boxes_ci_event",
+    "note": "as the callback of the `cic-knowledge` box"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+    "note": "the screens test"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "cic_kp_box_list"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Knowledge pages box's list"
+   }
+  ]
+ },
+ "cic_kp_expo_section": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/expo/admin.php",
+    "note": "cic_expo_admin_expo, right after the People who took part section"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
+    "note": "the screens test"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "cic_kp_box_list"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Knowledge pages section",
+    "note": "heading `#expo-knowledge-h`, list `#expo-knowledge`; nothing without Manage relationships or with the module off"
    }
   ]
  }

@@ -5900,7 +5900,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `ci_knowledge`
 
 - Read by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_for`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_is`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_list`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
-- Written by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
+- Written by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_add`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_delete`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`, `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add`, `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_delete`, `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update`
 
 ### `ci_org`
 
@@ -7146,6 +7146,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/inc/guide-layout.php#ci_gl_history`
 
+### `id, and whichever of title, kind, text, events, expos, orgs were sent`
+
+- Read by: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update`
+
 ### `interest`
 
 - Read by: `careers-industry/assets/js/site.js#window.CI_SITE.mount`
@@ -7437,6 +7441,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `title`
 
 - Read by: `careers-industry-core/inc/accounts/submissions.php#cic_job_fields`
+
+### `title, kind, text, events, expos, orgs`
+
+- Read by: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_add`
 
 ### `title, start, end, space_id, audience, fixed`
 

@@ -1,0 +1,82 @@
+{
+ "givePermission": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the route test and the screens test, after admin signs in" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms", "note": "the Manage relationships form on Settings › Permissions" }
+  ]
+ },
+ "rel": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "every staff route the tests call signed in" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "/wp-json/ci/v1/rel/…", "note": "with the page's REST nonce as `X-WP-Nonce`" }
+  ]
+ },
+ "relOk": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the route test, for each call that should work" }
+  ],
+  "calls": [
+   "rel"
+  ]
+ },
+ "helper": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "kp-seed, plan-event, plan-expo, relp-seed, relp-switch and task-event-trash" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/…" }
+  ]
+ },
+ "seed": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "each test, to make its pages" }
+  ],
+  "calls": [
+   "helper"
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/kp-seed" }
+  ]
+ },
+ "makeEvent": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the route test and the screens test" }
+  ],
+  "calls": [
+   "helper"
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/plan-event" }
+  ]
+ },
+ "makeExpo": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the route test and the screens test" }
+  ],
+  "calls": [
+   "helper"
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/plan-expo" }
+  ]
+ },
+ "eventEditor": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the screens test, for each look at the Event box" }
+  ]
+ },
+ "uniq": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the doors test" }
+  ]
+ },
+ "tryDoors": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the doors test: signed out, as a student, and as an Administrator without Manage relationships" }
+  ]
+ }
+}
