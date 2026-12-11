@@ -1723,7 +1723,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/assets/relationships-plans.js#relPlanResult` (lifted and run)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-plans.js#relPlanUse` (lifted and run on 0, 1 and several uses)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-saved.js#relSjCount` (lifted and run on 1 and 2, 3 and 1, zeros and nothing)
-- `dev/checks.php`: `careers-industry-core/assets/relationships-saved.js#relSjEmpCount` (lifted and run on two, one and no employers)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-saved.js#relSjEmpCount` (lifted and run on two, one and no employers, and with the feed failed (empty) and stale)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-saved.js#relSjFeedLine` (lifted and run on stale, failed and ok)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-saved.js#relSjKey` (lifted and run)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-saved.js#relSjPostings` (lifted and run)

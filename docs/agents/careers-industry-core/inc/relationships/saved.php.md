@@ -139,7 +139,7 @@ Reads today's postings, the approved partner jobs and the job feed, and says whe
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
 - Reads:
-  - post-meta `cic_org`: on each approved `ci_job_sub`
+  - post-meta `cic_org`: on each approved `ci_job_sub`, primed for all of them at once with `update_meta_cache()`
   - option `cic_jobs_last_error`: set: a fetch failed since the last good one, so the state is `stale`
   - option `cic_jobs_stale`: its `time`, for `asOf`
 
@@ -337,3 +337,11 @@ Adds an employer from the job feed as an Organization that is a Prospect, with i
 - Assumes:
   - The caller has checked Manage relationships and the request's nonce.
   - `$by` is not used: the writers log the signed-in user.
+
+Known quirks:
+
+- **bug, open** (`saved-jobs-add-cleaned-name-key`, found relationships phase 9, final review fix wave): An employer whose feed name has a tag or a `%xx` sequence ("Wren <Labs> %41 Co") can now be added, but `cic_org_create` stores the cleaned name ("Wren Co"), whose name key differs from the feed name's, so the employer stays under Not yet Organizations after a reload and a second Add as prospect makes a second Prospect.
+
+  `cic_sj_add_prospect` keys the name as sent, as the list keys the feed's raw names (final review finding 3). `cic_org_create` runs `sanitize_text_field` on the title, which strips tags and `%xx` octets. The already-an-Organization check and `cic_sj_look` key the stored, cleaned title, so neither sees the new Organization as the feed's employer. Seen on the test site in spec 48's Wren test: after the Add, `GET rel/saved` still lists the employer. Keying both sides with the cleaned name, or refusing when the cleaned name's key is an Organization's, would close it.
+
+  Evidence: careers-industry-core/inc/relationships/saved.php, `cic_sj_add_prospect`; careers-industry-core/inc/accounts/orgs.php, `cic_org_create` (`'post_title' => sanitize_text_field( $name )`).

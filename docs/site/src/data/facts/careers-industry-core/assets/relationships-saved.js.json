@@ -13,7 +13,7 @@
    {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "lifted and run on two, one and no employers"
+    "note": "lifted and run on two, one and no employers, and with the feed failed (empty) and stale"
    }
   ]
  },

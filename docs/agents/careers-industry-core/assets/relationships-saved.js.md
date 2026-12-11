@@ -26,10 +26,10 @@ Writes the Report's count line: "1 student saved 2 postings.", "3 students saved
 - Id: `careers-industry-core/assets/relationships-saved.js#relSjEmpCount`
 - Page: `/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjEmpCount` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
-Writes Not yet Organizations' count line: "2 employers in the job feed aren’t Organizations yet.", "1 employer in the job feed isn’t an Organization yet." or "Every employer in the job feed is an Organization."
+Writes Not yet Organizations' count line: "2 employers in the job feed aren’t Organizations yet.", "1 employer in the job feed isn’t an Organization yet." or "Every employer in the job feed is an Organization.", and nothing when the job feed couldn't be read.
 
 - Runs when:
-  - test `dev/checks.php`: lifted and run on two, one and no employers
+  - test `dev/checks.php`: lifted and run on two, one and no employers, and with the feed failed (empty) and stale
 - Called by:
   - `careers-industry-core/assets/relationships-saved.js#draw`
   - `careers-industry-core/assets/relationships-saved.js#load`

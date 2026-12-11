@@ -109,7 +109,7 @@
    {
     "kind": "post-meta",
     "name": "cic_org",
-    "note": "on each approved `ci_job_sub`"
+    "note": "on each approved `ci_job_sub`, primed for all of them at once with `update_meta_cache()`"
    },
    {
     "kind": "option",

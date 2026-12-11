@@ -69,21 +69,22 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`draw`](#fn-draw) and [`load`](#fn-load).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="relSjEmpCount" hash="16d6589e1d">
-<Summary>Writes Not yet Organizations' count line: "2 employers in the job feed aren’t Organizations yet.", "1 employer in the job feed isn’t an Organization yet." or "Every employer in the job feed is an Organization."</Summary>
+<Function file="careers-industry-core/assets/relationships-saved.js" name="relSjEmpCount" hash="b107d13537">
+<Summary>Writes Not yet Organizations' count line: "2 employers in the job feed aren’t Organizations yet.", "1 employer in the job feed isn’t an Organization yet." or "Every employer in the job feed is an Organization.", and nothing when the job feed couldn't be read.</Summary>
 
 **When it runs.** When Not yet Organizations is drawn ([`draw`](#fn-draw)) and when the report loads again after an Add ([`load`](#fn-load)).
 
-**What goes in / what comes out.** `data`, the report; only its `employers` are counted. It hands back the line.
+**What goes in / what comes out.** `data`, the report; its `employers` are counted, and its `feed.state` is read. It hands back the line, or `''` when the feed `failed`: then the list is empty because the feed couldn't be read, not because every employer is an Organization, and the feed line over the list ([`relSjFeedLine`](#fn-relSjFeedLine)) says so. [`draw`](#fn-draw) and [`load`](#fn-load) both write this line, so neither says the false line; the segment's own count, set in [`bars`](#fn-bars), is already empty with no employers.
 
 <Walkthrough file="careers-industry-core/assets/relationships-saved.js" name="relSjEmpCount">
   <Step lines="1-2">The name. How many employers.</Step>
-  <Step lines="3">None: "Every employer in the job feed is an Organization."</Step>
-  <Step lines="4">One: "1 employer … isn’t an Organization yet."; more: "\{n\} employers … aren’t Organizations yet."</Step>
-  <Step lines="5">The end of the function.</Step>
+  <Step lines="3">The feed `failed`: nothing, so the failed line stands alone.</Step>
+  <Step lines="4">None: "Every employer in the job feed is an Organization."</Step>
+  <Step lines="5">One: "1 employer … isn’t an Organization yet."; more: "\{n\} employers … aren’t Organizations yet."</Step>
+  <Step lines="6">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** `dev/checks.php` runs it on two, one and none.
+**If you changed this.** `dev/checks.php` runs it on two, one and none, on none and one with the feed `failed` (empty both times) and on none with it `stale` (the "Every employer" line). Spec 48 checks the count line is empty and the false line absent with the feed `failed`.
 
 **Related.** Used by [`draw`](#fn-draw) and [`load`](#fn-load).
 </Function>

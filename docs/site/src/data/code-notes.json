@@ -5272,7 +5272,7 @@
  {
   "id": "saved-jobs-stale-state-rare",
   "unit": "careers-industry-core/inc/relationships/saved.php#cic_sj_postings",
-  "hash": "6261c9e28d",
+  "hash": "b0913c60ab",
   "kind": "question",
   "status": "fixed",
   "summary": "The saved jobs report calls the job feed `stale` only while the transient `cic_jobs_fail` is set, but `cic_jobs_fetch` sets it only when it has no last good copy to answer with, so a copy served after a failure reads as `ok` and the \"From the job feed as of …\" line almost never shows.",
@@ -5288,5 +5288,15 @@
   "summary": "A student row's `name` is the display name as WordPress stores it, with `&`, `<` and `>` already written as entities, so a name such as \"Tom & Jerry\" shows as \"Tom &amp; Jerry\" in the Saved jobs tab, the panel's fold and the CSV export.",
   "detail": "WordPress runs `pre_user_display_name` through `_wp_specialchars` when an account is saved (checked on the test site: \"Tom & Jerry <b>x</b>\" is stored as `Tom &amp; Jerry x`). `cic_sj_students` sends `$u->display_name` as it is, and the screen escapes it again with `relEsc`, as it must, since the report's fields are untrusted. The report already decodes Organization names (`wp_specialchars_decode( …, ENT_QUOTES )`); doing the same for the display name in `cic_sj_students` would fix the tab, the fold and the export together. Found while writing the screen (task 3), whose file list doesn't include `saved.php`.\n\nFixed in phase 9, task 3, fix round 1 (controller's ruling): `cic_sj_students` decodes the display name with `wp_specialchars_decode( …, ENT_QUOTES )`, as the report does Organization names.",
   "found": "relationships phase 9, task 3"
+ },
+ {
+  "id": "saved-jobs-add-cleaned-name-key",
+  "unit": "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
+  "hash": "997930eb2e",
+  "kind": "bug",
+  "status": "open",
+  "summary": "An employer whose feed name has a tag or a `%xx` sequence (\"Wren <Labs> %41 Co\") can now be added, but `cic_org_create` stores the cleaned name (\"Wren Co\"), whose name key differs from the feed name's, so the employer stays under Not yet Organizations after a reload and a second Add as prospect makes a second Prospect.",
+  "detail": "`cic_sj_add_prospect` keys the name as sent, as the list keys the feed's raw names (final review finding 3). `cic_org_create` runs `sanitize_text_field` on the title, which strips tags and `%xx` octets. The already-an-Organization check and `cic_sj_look` key the stored, cleaned title, so neither sees the new Organization as the feed's employer. Seen on the test site in spec 48's Wren test: after the Add, `GET rel/saved` still lists the employer. Keying both sides with the cleaned name, or refusing when the cleaned name's key is an Organization's, would close it.\n\nEvidence: careers-industry-core/inc/relationships/saved.php, `cic_sj_add_prospect`; careers-industry-core/inc/accounts/orgs.php, `cic_org_create` (`'post_title' => sanitize_text_field( $name )`).",
+  "found": "relationships phase 9, final review fix wave"
  }
 ]
