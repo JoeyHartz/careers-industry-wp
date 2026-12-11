@@ -475,7 +475,7 @@ function cic_sj_saves(): array {
 }
 
 /**
- * Student rows for these IDs, each built once: id => { id, name (display name), program, year (0 when none), edit }.
+ * Student rows for these IDs, each built once: id => { id, name (display name, decoded, as WordPress stores & < > as entities), program, year (0 when none), edit }.
  * Never an email. The accounts and their user meta are read in one go first; an account deleted since is left out.
  */
 function cic_sj_students( array $ids ): array {
@@ -493,7 +493,7 @@ function cic_sj_students( array $ids ): array {
 		}
 		$rows[ $id ] = [
 			'id'      => $id,
-			'name'    => (string) $u->display_name,
+			'name'    => wp_specialchars_decode( (string) $u->display_name, ENT_QUOTES ), // WordPress stores & < > as entities
 			'program' => (string) cic_user_major_label( $id ),
 			'year'    => (int) get_user_meta( $id, 'cic_grad_year', true ),
 			'edit'    => (string) get_edit_user_link( $id ),

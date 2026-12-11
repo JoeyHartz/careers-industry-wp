@@ -30,6 +30,11 @@ function relSjFeedLine(feed) {
   return '';
 }
 
+/** An employer's key in the tab: its name lowercased, with spaces at the ends dropped and runs of spaces made one, so a row keeps its state through any redraw. */
+function relSjKey(name) {
+  return String(name == null ? '' : name).toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
 /** A student's line, as markup: the name as a link to their account, then " {Program}, {year}" with whichever are present. */
 function relSjStudent(s) {
   var x = s || {}, more = [x.program, parseInt(x.year, 10) || ''].filter(Boolean).join(', ');
@@ -63,9 +68,10 @@ function relSjPostings(postings, id) {
   var FAIL = 'Couldn’t load saved jobs. Reload the page to try again.';
   var NOEXPORT = 'Couldn’t export. Try again.';
   var SOMETHING = 'Something went wrong. Reload the page and try again.';
-  // the state: the report, the open segment, how many rows show in each, the employers as drawn, the Adds waiting for an
-  // answer, the latest load's number and whether an export is out
-  var S = { data: null, seg: R.savedSeg === 'employers' ? 'employers' : 'report', shown: { report: PAGE, employers: PAGE }, emp: [], busy: {}, seq: 0, exporting: false };
+  // the state: the report, the open segment, how many rows show in each, the employers as drawn, and, by employer key
+  // (relSjKey), the Adds waiting for an answer and each Add's result ({ ok, msg, id, name, at }: kept until the page
+  // reloads, so any redraw shows it), the latest load's number and whether an export is out
+  var S = { data: null, seg: R.savedSeg === 'employers' ? 'employers' : 'report', shown: { report: PAGE, employers: PAGE }, emp: [], busy: {}, said: {}, seq: 0, exporting: false };
   var $ = function (s, r) { return (r || el).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || el).querySelectorAll(s)); };
 
@@ -104,14 +110,44 @@ function relSjPostings(postings, id) {
       '<p class="cic-rel-sj__to">Add them from <button type="button" class="cic-rel__link" data-sj-seg="employers">Not yet Organizations</button>.</p></div></li>';
   }
 
-  /** One employer's row: name, counts and domain, Add as prospect, and its status line (which takes the focus after Add). */
-  function empRow(e, i) {
+  /**
+   * One employer's row, drawn from the state alone: name, counts and domain, its status line (which takes the focus after
+   * Add) with the Add's result, and Add as prospect unless the Add worked; off while its request is out.
+   */
+  function empRow(e) {
+    var key = relSjKey(e.name), said = S.said[key], busy = !!S.busy[key], done = !!(said && said.ok);
     var sub = [count(parseInt(e.open, 10) || 0, 'open posting', 'open postings'), count(parseInt(e.saves, 10) || 0, 'save', 'saves')].concat(e.domain ? [e.domain] : []).join(' · ');
-    return '<li class="cic-rel__row cic-rel-sj__row" data-sj-row="' + relEsc(i) + '"><div class="cic-rel__main">' +
+    var msg = said ? relEsc(said.msg) : '';
+    if (done) msg += ' <button type="button" class="cic-rel__link" data-open="org" data-id="' + relEsc(said.id) + '">Open<span class="screen-reader-text"> ' + relEsc(said.name) + '</span></button>';
+    return '<li class="cic-rel__row cic-rel-sj__row" data-sj-row="' + relEsc(key) + '"' + (busy ? ' aria-busy="true"' : '') + '><div class="cic-rel__main">' +
       '<div class="cic-rel__line"><strong class="cic-rel-sj__emp">' + relEsc(e.name) + '</strong></div>' +
       '<div class="cic-rel__sub">' + relEsc(sub) + '</div>' +
-      '<p class="cic-rel-sj__said" tabindex="-1"></p></div>' +
-      '<div class="cic-rel__side"><button type="button" class="button" data-sj-add="' + relEsc(i) + '">Add as prospect<span class="screen-reader-text"> ' + relEsc(e.name) + '</span></button></div></li>';
+      '<p class="cic-rel-sj__said' + (said && !said.ok ? ' is-bad' : '') + '" tabindex="-1">' + msg + '</p></div>' +
+      (done ? '' : '<div class="cic-rel__side"><button type="button" class="button" data-sj-add="' + relEsc(key) + '"' + (busy ? ' disabled' : '') + '>Add as prospect<span class="screen-reader-text"> ' + relEsc(e.name) + '</span></button></div>') + '</li>';
+  }
+
+  /** The employers to draw: the report's, with each employer added here put back at its place, as it has left the report. */
+  function employers(d) {
+    var list = (d.employers || []).slice(), have = {};
+    list.forEach(function (e) { have[relSjKey(e.name)] = true; });
+    Object.keys(S.said).filter(function (k) { return S.said[k].ok && !have[k]; }).sort(function (a, b) { return S.said[a].at - S.said[b].at; }).forEach(function (k) {
+      list.splice(Math.min(S.said[k].at, list.length), 0, S.said[k].emp);
+    });
+    return list;
+  }
+
+  /** The row of the employer with this key, when it is on screen, or null. */
+  function rowOf(key) {
+    return $$('.cic-rel-sj__list [data-sj-row]').filter(function (li) { return li.getAttribute('data-sj-row') === key; })[0] || null;
+  }
+
+  /** Draws one employer's row again from the state, when it is on screen; with focus, its status line takes the focus. */
+  function redrawRow(e, focus) {
+    var li = rowOf(relSjKey(e.name));
+    if (!li) return;
+    li.outerHTML = empRow(e);
+    li = rowOf(relSjKey(e.name));
+    if (focus && li) $('.cic-rel-sj__said', li).focus();
   }
 
   /** "Show {n} more" under a list with more rows than show. */
@@ -139,7 +175,7 @@ function relSjPostings(postings, id) {
     bars();
     if (!d) return;
     if (S.seg === 'employers') {
-      S.emp = (d.employers || []).slice();
+      S.emp = employers(d);
       rest = S.emp.length - S.shown.employers;
       html = S.emp.slice(0, S.shown.employers).map(empRow).join('');
       html = html ? '<ul class="cic-rel__rows">' + html + '</ul>' + more(rest) : '';
@@ -227,35 +263,30 @@ function relSjPostings(postings, id) {
   }
 
   /**
-   * Adds an employer as a Prospect. The button is off while the request is out, so a double click can't make two. On
-   * success the button goes, the row's status line says so with an Open button for the new Prospect's panel and takes
-   * the focus, and the report and the page's index load again (the rows on screen stay). On a refusal the status line
-   * says why, takes the focus, and the button stays.
+   * Adds an employer as a Prospect. Its key is busy while the request is out, which turns its button off in every redraw,
+   * so a double click can't make two. The answer goes in the state by the employer's key, and the row is drawn again from
+   * it wherever it is: on success the button goes, the status line says so with an Open button for the new Prospect's
+   * panel and takes the focus (when the row is on screen), and the report and the page's index load again (the rows on
+   * screen stay); on a refusal the status line says why and takes the focus, and the button stays.
    */
   function add(b) {
-    var i = parseInt(b.getAttribute('data-sj-add'), 10), e = S.emp[i], li = b.closest('[data-sj-row]');
-    if (!e || !li || S.busy[i]) return;
-    S.busy[i] = true;
-    b.disabled = true;
-    li.setAttribute('aria-busy', 'true');
-    var said = $('.cic-rel-sj__said', li);
+    var key = b.getAttribute('data-sj-add'), at = -1, e = null;
+    S.emp.forEach(function (x, n) { if (!e && relSjKey(x.name) === key) { e = x; at = n; } });
+    if (!e || S.busy[key]) return;
+    S.busy[key] = true;
+    b.disabled = true; // this row on screen; any redraw draws it off from S.busy
+    b.closest('[data-sj-row]').setAttribute('aria-busy', 'true');
     R.api('rel/saved/prospect', { body: { name: e.name } }).then(function (d) {
-      var side = $('.cic-rel__side', li);
-      if (side) side.parentNode.removeChild(side);
-      said.classList.remove('is-bad');
-      said.innerHTML = relEsc(d.message) + ' <button type="button" class="cic-rel__link" data-open="org" data-id="' + relEsc(d.id) + '">Open<span class="screen-reader-text"> ' + relEsc(d.name) + '</span></button>';
-      said.focus();
+      S.busy[key] = false;
+      S.said[key] = { ok: true, msg: String(d.message), id: d.id, name: d.name, emp: e, at: at };
+      redrawRow(e, true);
       load(true);
       if (typeof R.refresh === 'function') R.refresh();
     }, function (err) {
       var fields = err && err.data && err.data.fields;
-      said.classList.add('is-bad');
-      said.textContent = fields && fields.name ? String(fields.name) : err && err.status ? err.message : SOMETHING;
-      b.disabled = false;
-      said.focus();
-    }).then(function () {
-      S.busy[i] = false;
-      li.removeAttribute('aria-busy');
+      S.busy[key] = false;
+      S.said[key] = { ok: false, msg: fields && fields.name ? String(fields.name) : err && err.status ? err.message : SOMETHING };
+      redrawRow(e, true);
     });
   }
 
@@ -274,7 +305,8 @@ function relSjPostings(postings, id) {
       var from = S.shown[S.seg];
       S.shown[S.seg] += PAGE;
       draw();
-      var next = $$(S.seg === 'employers' ? '.cic-rel-sj__list [data-sj-add]' : '.cic-rel-sj__list .cic-rel__name')[from];
+      var next = $$(S.seg === 'employers' ? '.cic-rel-sj__list [data-sj-row]' : '.cic-rel-sj__list .cic-rel__name')[from];
+      if (next && S.seg === 'employers') next = $('[data-sj-add]', next) || $('.cic-rel-sj__said', next);
       if (next) next.focus();
       return;
     }

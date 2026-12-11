@@ -485,6 +485,45 @@ test('Not yet Organizations: Add as prospect once, the status line takes the foc
   await expect(blue.getByRole('button', { name: 'Add as prospect ' + BLUEBIRD })).toBeEnabled();
 });
 
+test('an Add whose answer comes after staff switched segments keeps its result in the row, and blocks only its own row', async ({ page, request }) => {
+  seed = await seedScreen(request); // Corvid and Bluebird are employers again
+  await login(page, 'admin');
+  let release;
+  const held = new Promise((r) => { release = r; });
+  await page.route('**/ci/v1/rel/saved/prospect*', async (route) => {
+    await held; // the answer waits until staff have switched segments twice
+    await route.continue();
+  });
+  await openSaved(page, '&seg=employers');
+  const rowOf = (name) => page.locator('#cic-rel-sj-list .cic-rel-sj__row').filter({ hasText: name });
+  await rowOf(CORVID).getByRole('button', { name: 'Add as prospect ' + CORVID }).click();
+  await expect(rowOf(CORVID).getByRole('button', { name: 'Add as prospect ' + CORVID })).toBeDisabled();
+  // switching segments draws the rows again: Corvid's stays off while its request is out, Bluebird's stays on
+  await page.locator('.cic-rel-sj__segs [data-sj-seg="report"]').click();
+  await page.locator('.cic-rel-sj__segs [data-sj-seg="employers"]').click();
+  await expect(rowOf(CORVID).getByRole('button', { name: 'Add as prospect ' + CORVID })).toBeDisabled();
+  await expect(rowOf(CORVID)).toHaveAttribute('aria-busy', 'true');
+  await expect(rowOf(BLUEBIRD).getByRole('button', { name: 'Add as prospect ' + BLUEBIRD })).toBeEnabled();
+  release();
+  // the answer lands in the row on screen, which takes the focus
+  const said = rowOf(CORVID).locator('.cic-rel-sj__said');
+  await expect(said).toContainText(`Added ${CORVID} as a Prospect.`);
+  await expect(said).toBeFocused();
+  await expect(rowOf(CORVID).getByRole('button', { name: /^Add as prospect/ })).toHaveCount(0);
+  await expect(page.locator('.cic-rel-sj__segs [data-sj-seg="employers"] .cic-rel__n')).toHaveText('1');
+  // another redraw still shows the result and Open, from the tab's state, and Bluebird's Add still works
+  await page.locator('.cic-rel-sj__segs [data-sj-seg="report"]').click();
+  await page.locator('.cic-rel-sj__segs [data-sj-seg="employers"]').click();
+  await expect(rowOf(CORVID).locator('.cic-rel-sj__said')).toContainText(`Added ${CORVID} as a Prospect.`);
+  await expect(rowOf(CORVID).getByRole('button', { name: 'Open ' + CORVID })).toBeVisible();
+  await expect(rowOf(CORVID).getByRole('button', { name: /^Add as prospect/ })).toHaveCount(0);
+  await page.unroute('**/ci/v1/rel/saved/prospect*');
+  await rowOf(BLUEBIRD).getByRole('button', { name: 'Add as prospect ' + BLUEBIRD }).click();
+  await expect(rowOf(BLUEBIRD).locator('.cic-rel-sj__said')).toContainText(`Added ${BLUEBIRD} as a Prospect.`);
+  expect((await report(page)).orgs.filter((o) => o.name === CORVID).length).toBe(1);
+  seed = await seedScreen(request); // the next tests start from the seed
+});
+
 test('the feed line: stale says when the list is from, failed says it is empty and the Report still counts partner jobs', async ({ page, request }) => {
   await login(page, 'admin');
   const asOf = Math.floor(Date.now() / 1000) - 2 * 3600;
@@ -605,4 +644,24 @@ test('an empty site: no saved jobs, every employer an Organization, and the fold
   await expect(fold.locator('.cic-rel-p__fs')).toHaveText('None yet');
   await fold.locator('.cic-rel-p__ft').click();
   await expect(fold.locator('.cic-rel-p__fb')).toHaveText('No student has saved this Organization’s postings yet.');
+});
+
+test('a student name with & shows as written in the tab and the export, not as &amp;', async ({ page, request }) => {
+  const AMP = 'E2E SJ Tom & Jerry <Co>';
+  seed = await seedScreen(request);
+  const r = await request.post(R + 'sj-seed', { data: { students: [{ name: AMP, major: '', year: 0, saved: [key(F1)] }] } });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  await login(page, 'admin');
+  // WordPress drops the tag-like <Co> and stores & as &amp;; the report sends it decoded
+  const body = await report(page);
+  const names = body.orgs.find((o) => o.id === seed.orgs[0]).postings[0].students.map((s) => s.name);
+  expect(names).toContain('E2E SJ Tom & Jerry');
+  expect(JSON.stringify(body)).not.toContain('&amp;');
+  await openSaved(page);
+  await sjRow(page, KESTREL).getByRole('button', { name: 'Postings and students' }).click();
+  await sjRow(page, KESTREL).locator('.cic-rel-sj__postings > li > button').first().click();
+  await expect(sjRow(page, KESTREL).getByRole('link', { name: 'E2E SJ Tom & Jerry', exact: true })).toBeVisible();
+  const file = await (await rel(page, 'GET', 'saved/export')).json();
+  expect(file.csv).toContain('E2E SJ Tom & Jerry');
+  expect(file.csv).not.toContain('&amp;');
 });
