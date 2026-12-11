@@ -1,0 +1,23 @@
+/* Prototype: the Saved jobs tab's three variants, the panel's Saved jobs fold and the switcher bar. Throwaway: lives only on
+   prototype/saved-jobs-tab. Staff screens use WordPress admin's colours (docs/design.md); each new value is marked provisional. */
+.cic-sj__bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 4px; }
+.cic-sj__csv { margin-left: auto !important; }
+.cic-sj__muted { color: #646970; }
+.cic-sj__plist { margin: 6px 0 0; padding: 0; list-style: none; }
+.cic-sj__plist > li { margin: 4px 0; }
+.cic-sj__people { margin: 4px 0 6px; padding-left: 22px; list-style: disc; } /* provisional */
+.cic-sj__more { margin-top: 6px; }
+.cic-sj__more summary, .cic-sj__plist summary { cursor: pointer; min-height: 24px; }
+.cic-sj__big { font-size: 22px; font-weight: 600; } /* provisional */
+.cic-sj__done { margin: 8px 0 0; padding: 6px 10px; background: #edfaef; border-left: 4px solid #00a32a; } /* provisional */
+.cic-sj__table td, .cic-sj__table th { vertical-align: top; }
+@media (max-width: 782px) {
+  .cic-sj__table thead { display: none; }
+  .cic-sj__table, .cic-sj__table tbody, .cic-sj__table tr, .cic-sj__table td { display: block; width: auto; }
+  .cic-sj__table tr { border-bottom: 1px solid #dcdcde; padding: 8px 0; } /* provisional */
+  .cic-sj__table td[data-th]::before { content: attr(data-th) ": "; font-weight: 600; }
+}
+/* The switcher bar: unlike the page on purpose. */
+.cic-proto-bar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 100000; display: flex; align-items: center; gap: 12px; /* provisional */
+  padding: 8px 14px; background: #000; color: #fff; border-radius: 999px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); font: 600 14px/1.2 system-ui, sans-serif; } /* provisional */
+.cic-proto-bar button { background: #fff; color: #000; border: 0; border-radius: 999px; width: 32px; height: 32px; cursor: pointer; font-size: 16px; } /* provisional */

@@ -60,7 +60,13 @@ function cic_rel_page_assets( string $hook ): void {
 		return;
 	}
 	wp_enqueue_style( 'cic-relationships', CIC_URL . 'assets/relationships.css', [], CIC_VERSION );
-	wp_enqueue_script( 'cic-relationships', CIC_URL . 'assets/relationships.js', [], CIC_VERSION, true );
+	// Prototype: the Saved jobs variants load first, and only while ?variant= is in the address.
+	$proto = isset( $_GET['variant'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	if ( $proto ) {
+		wp_enqueue_style( 'cic-relationships-prototype', CIC_URL . 'assets/relationships-prototype-saved-jobs.css', [ 'cic-relationships' ], CIC_VERSION );
+		wp_enqueue_script( 'cic-relationships-prototype', CIC_URL . 'assets/relationships-prototype-saved-jobs.js', [], CIC_VERSION, true );
+	}
+	wp_enqueue_script( 'cic-relationships', CIC_URL . 'assets/relationships.js', $proto ? [ 'cic-relationships-prototype' ] : [], CIC_VERSION, true );
 	wp_enqueue_script( 'cic-relationships-panel', CIC_URL . 'assets/relationships-panel.js', [ 'cic-relationships' ], CIC_VERSION, true );
 	wp_enqueue_script( 'cic-relationships-tasks', CIC_URL . 'assets/relationships-tasks.js', [ 'cic-relationships' ], CIC_VERSION, true );
 	wp_enqueue_script( 'cic-relationships-import', CIC_URL . 'assets/relationships-import.js', [ 'cic-relationships' ], CIC_VERSION, true );
@@ -85,6 +91,9 @@ function cic_rel_page(): void {
 			<button type="button" class="nav-tab" role="tab" id="cic-rel-tab-contacts" data-tab="contacts" aria-selected="false" aria-controls="cic-rel-body" tabindex="-1">Contacts</button>
 			<button type="button" class="nav-tab" role="tab" id="cic-rel-tab-io" data-tab="io" aria-selected="false" aria-controls="cic-rel-io" tabindex="-1">Import and export</button>
 			<button type="button" class="nav-tab" role="tab" id="cic-rel-tab-plans" data-tab="plans" aria-selected="false" aria-controls="cic-rel-plans" tabindex="-1">Plan templates</button>
+			<?php if ( isset( $_GET['variant'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- prototype ?>
+			<button type="button" class="nav-tab" role="tab" id="cic-rel-tab-saved" data-tab="saved" aria-selected="false" aria-controls="cic-rel-saved" tabindex="-1">Saved jobs</button>
+			<?php endif; ?>
 		</div>
 		<div class="cic-rel__body" id="cic-rel-body" role="tabpanel" aria-labelledby="cic-rel-tab-orgs">
 			<div class="cic-rel__search">
@@ -104,6 +113,7 @@ function cic_rel_page(): void {
 		</div>
 		<div class="cic-rel__io" id="cic-rel-io" role="tabpanel" aria-labelledby="cic-rel-tab-io" hidden></div>
 		<div class="cic-rel__plans" id="cic-rel-plans" role="tabpanel" aria-labelledby="cic-rel-tab-plans" hidden></div>
+		<div class="cic-rel__saved" id="cic-rel-saved" role="tabpanel" aria-labelledby="cic-rel-tab-saved" hidden></div><?php // prototype ?>
 		<div class="cic-rel__scrim" id="cic-rel-scrim" hidden></div>
 		<div class="cic-rel__panel" id="cic-rel-panel" role="dialog" aria-modal="true" aria-labelledby="cic-rel-p-name" hidden></div>
 	</div>

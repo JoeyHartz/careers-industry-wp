@@ -117,6 +117,8 @@ function relClassLine(c) {
   var S = { tab: 'orgs', q: '', seg: { orgs: 'active', contacts: 'all' }, type: 'all', tag: '', year: '', shown: PAGE, data: null, byOrg: {} };
   var qEl = $('#cic-rel-q'), barsEl = $('#cic-rel-bars'), countEl = $('#cic-rel-count'), listEl = $('#cic-rel-list'), bodyEl = $('#cic-rel-body'), ioEl = $('#cic-rel-io'), tasksEl = $('#cic-rel-tasks'), plansEl = $('#cic-rel-plans');
   var TABS = ['tasks', 'orgs', 'contacts', 'io', 'plans'];
+  var savedEl = $('#cic-rel-saved'); // prototype
+  if (window.cicRelSaved && savedEl) TABS.push('saved'); // prototype: the Saved jobs tab, only while ?variant= is set
 
   /** Whether a record is in a segment. To link holds people, not Contacts: relationships-people.js draws it. */
   function inSeg(kind, seg, x) {
@@ -178,7 +180,7 @@ function relClassLine(c) {
 
   /** The segment bar and filters of the open tab, drawn again when the tab or the data changes. */
   function drawBars() {
-    if (S.tab === 'io' || S.tab === 'tasks' || S.tab === 'plans') return;
+    if (S.tab === 'io' || S.tab === 'tasks' || S.tab === 'plans' || S.tab === 'saved') return; // prototype: saved
     var kind = S.tab, d = S.data || { tags: [], years: [] };
     if (S.tag && d.tags.indexOf(S.tag) === -1) S.tag = '';
     if (S.year && d.years.indexOf(S.year) === -1) S.year = '';
@@ -223,7 +225,7 @@ function relClassLine(c) {
    * The Contacts tab's To link segment is handed to cicRel.people.show() (relationships-people.js), which draws both.
    */
   function render() {
-    if (!S.data || S.tab === 'io' || S.tab === 'tasks' || S.tab === 'plans') return;
+    if (!S.data || S.tab === 'io' || S.tab === 'tasks' || S.tab === 'plans' || S.tab === 'saved') return; // prototype: saved
     syncBars();
     var q = S.q.trim(), html, count;
     if (!q && S.tab === 'contacts' && S.seg.contacts === 'tolink') {
@@ -253,7 +255,8 @@ function relClassLine(c) {
    */
   function setTab(tab, focus) {
     S.tab = TABS.indexOf(tab) === -1 ? 'orgs' : tab;
-    var io = S.tab === 'io', tasks = S.tab === 'tasks', plans = S.tab === 'plans', lists = !io && !tasks && !plans;
+    var io = S.tab === 'io', tasks = S.tab === 'tasks', plans = S.tab === 'plans', saved = S.tab === 'saved', lists = !io && !tasks && !plans && !saved; // prototype: saved
+    if (savedEl) savedEl.hidden = !saved; // prototype
     bodyEl.hidden = !lists;
     ioEl.hidden = !io;
     tasksEl.hidden = !tasks;
@@ -274,6 +277,7 @@ function relClassLine(c) {
     if (io) { if (R.io && typeof R.io.show === 'function') R.io.show(); return; }
     if (tasks) { if (R.tasks && typeof R.tasks.show === 'function') R.tasks.show(); return; }
     if (plans) { if (R.plans && typeof R.plans.show === 'function') R.plans.show(); return; }
+    if (saved) { window.cicRelSaved.show(savedEl); return; } // prototype
     drawBars();
     render();
   }
