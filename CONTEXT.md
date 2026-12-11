@@ -306,6 +306,10 @@ _Avoid_: Erasure, deactivation, closing
 How long the site keeps a kind of record before deleting it on its own, with no one asking, such as unconfirmed sign-ups, old Advising Requests and old Inquiries.
 _Avoid_: expiry (that is Expired), archiving, clean-up (on its own)
 
+**Analytics ID**:
+A random ID the site gives each account, and the only thing that tells PostHog (the analytics service) which account did something. It is never a name, email address, NetID or WordPress user ID. What PostHog holds under an Analytics ID is not part of an Export; an Erasure or Account Deletion also deletes it from PostHog, and an Erasure gives the account a new Analytics ID.
+_Avoid_: tracking ID, user ID, distinct ID
+
 ## Distinctions
 
 - A **Pathway** is not an **Expertise Area**. Pathways describe where graduates work and are what students tick as Career Interests; Expertise Areas are the list Reviewers and students match on at a Review Event.
