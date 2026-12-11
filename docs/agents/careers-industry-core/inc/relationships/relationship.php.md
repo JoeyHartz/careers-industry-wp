@@ -56,6 +56,7 @@ Hands back an Organization's Relationship, as staff see it.
   - `careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
 - Reads:
   - post-meta `cic_relationship`
   - post-meta `cic_org_level`

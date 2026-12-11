@@ -113,6 +113,7 @@ Hands back the list of postings: the saved copy when there is one, otherwise a f
   - `careers-industry-core/careers-industry-core.php#cic_activate`
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
   - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 - Reads:
   - transient `cic_jobs_<md5 of the feed address>`: skipped when `$force`
   - option `cic_jobs_stale`: the last good copy `{key, time, data}`, used through `cic_feed_copy` while under `CIC_JOBS_STALE_MAX` (one day) old and for the same key

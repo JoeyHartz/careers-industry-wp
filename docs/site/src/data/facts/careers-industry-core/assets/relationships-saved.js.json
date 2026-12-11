@@ -1,0 +1,355 @@
+{
+ "relSjCount": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run on 1 and 2, 3 and 1, zeros and nothing"
+   }
+  ]
+ },
+ "relSjEmpCount": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run on two, one and no employers, and with the feed failed (empty) and stale"
+   }
+  ]
+ },
+ "relSjFeedLine": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run on stale, failed and ok"
+   }
+  ]
+ },
+ "relSjKey": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run"
+   }
+  ]
+ },
+ "relSjStudent": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run with a name holding `<b>`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "assumes": [
+   "A student row has no email: the report never sends one."
+  ]
+ },
+ "relSjPostings": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run"
+   }
+  ],
+  "calls": [
+   "relSjStudent",
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a list of postings",
+    "note": "each a button with `aria-expanded` and `aria-controls`, its students' list `hidden`; every value through relEsc"
+   }
+  ],
+  "assumes": [
+   "`id` is unique on the page, so the lists' IDs are."
+  ]
+ },
+ "$": {},
+ "$$": {},
+ "count": {},
+ "frame": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-saved",
+    "note": "the segments, Export CSV, the feed line, the count line (`role=\"status\"`) and the list"
+   }
+  ]
+ },
+ "orgRow": {
+  "calls": [
+   "count",
+   "relSjPostings",
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "one Organization's row",
+    "note": "its name a `data-open=\"org\"` button, which relationships.js opens"
+   }
+  ]
+ },
+ "noneRow": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ]
+ },
+ "empRow": {
+  "calls": [
+   "relSjKey",
+   "count",
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "S.said and S.busy",
+    "note": "by the employer's key"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "one employer's row",
+    "note": "Add as prospect (off while busy, gone after a good Add) with the name in screen-reader text, and the status line with `tabindex=\"-1\"`, the result and Open"
+   }
+  ]
+ },
+ "employers": {
+  "calls": [
+   "relSjKey"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "S.said",
+    "note": "the Adds that worked, with the employer and its place"
+   }
+  ]
+ },
+ "rowOf": {
+  "calls": [
+   "$$"
+  ]
+ },
+ "redrawRow": {
+  "calls": [
+   "rowOf",
+   "relSjKey",
+   "empRow",
+   "$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the employer's row, and the focus on its status line"
+   }
+  ]
+ },
+ "more": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relEsc"
+  ]
+ },
+ "bars": {
+  "calls": [
+   "relSjFeedLine",
+   "$",
+   "$$"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "S.data and S.seg"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "[data-sj-seg] aria-pressed and button-primary; the employers' count; [data-sj-csv] and .cic-rel-sj__feed hidden"
+   }
+  ]
+ },
+ "draw": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on a segment, the last row's button or Show … more"
+   }
+  ],
+  "calls": [
+   "bars",
+   "employers",
+   "empRow",
+   "orgRow",
+   "noneRow",
+   "more",
+   "relSjCount",
+   "relSjEmpCount",
+   "$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-sj-count text and #cic-rel-sj-list"
+   },
+   {
+    "kind": "other",
+    "name": "S.emp",
+    "note": "the employers as drawn, where add finds one by its key"
+   }
+  ]
+ },
+ "remember": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on a segment or the last row's button"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the address's seg parameter, through history.replaceState"
+   }
+  ]
+ },
+ "load": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#R.api",
+   "draw",
+   "bars",
+   "relSjCount",
+   "relSjEmpCount",
+   "careers-industry-core/assets/relationships.js#relEsc",
+   "$"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/rel/saved"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "S.data"
+   }
+  ]
+ },
+ "show": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/assets/relationships.js",
+    "note": "setTab, as cicRel.saved.show, each time the tab opens"
+   },
+   {
+    "kind": "file-load",
+    "name": "careers-industry-core/assets/relationships-saved.js",
+    "note": "when the page opened on the tab"
+   }
+  ],
+  "calls": [
+   "frame",
+   "bars",
+   "load",
+   "careers-industry-core/assets/relationships.js#relEsc",
+   "$"
+  ]
+ },
+ "toggle": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-sj-toggle] anywhere in #cic-rel",
+    "note": "the tab's openers and the panel's Saved jobs fold"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the button's aria-expanded and its box's hidden"
+   }
+  ]
+ },
+ "exportCsv": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on Export CSV ([data-sj-csv])"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/assets/relationships.js#R.api",
+   "download",
+   "$"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/rel/saved/export",
+    "note": "logged by the site as saved_export"
+   }
+  ]
+ },
+ "download": {
+  "sends": [
+   {
+    "kind": "other",
+    "name": "a file download",
+    "note": "through a link to a Blob, text/csv"
+   }
+  ]
+ },
+ "add": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on Add as prospect ([data-sj-add])"
+   }
+  ],
+  "calls": [
+   "relSjKey",
+   "careers-industry-core/assets/relationships.js#R.api",
+   "redrawRow",
+   "load",
+   "careers-industry-core/assets/relationships.js#R.refresh"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "S.emp",
+    "note": "the employer by its key"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/rel/saved/prospect",
+    "note": "{ name }; the button is off while it is out"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "S.busy and S.said",
+    "note": "by the employer's key"
+   },
+   {
+    "kind": "dom",
+    "name": "the button off and the row busy while the request is out"
+   }
+  ]
+ }
+}

@@ -137,7 +137,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls [`cic_log_subject`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_subject), [`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail), [`cic_fmt_mysql`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_mysql), [`cic_log_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label) and [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url). The rows are written by `cic_log`, in `core.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_activity" hash="472693f740">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_activity" hash="2562408730">
 <Summary>Draws Reports › Activity log: a filter by kind of action and the log, newest first, 100 lines to a page.</Summary>
 
 **When it runs.** When staff open the Activity log tab of Careers & Industry › Reports. `cic_reports_hub`, in `careers-industry-core/inc/admin-menu.php`, names it as that tab's function.
@@ -149,7 +149,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="4">The kind of action to show, or `''` for all.</Step>
   <Step lines="5-8">100 lines a page. `$off` is how many lines to skip to reach this page.</Step>
   <Step lines="9-10">Two <Term k="query">queries</Term>: how many lines there are, and this page of them, newest first, with or without `WHERE action = %s`.</Step>
-  <Step lines="11-15">A line saying entries older than 90 days are deleted, and a filter form. It sends the <Term k="browser">browser</Term> to Reports › Activity log with `act` set. Its list offers 56 kinds of action, each named by `cic_log_label`, the last sixteen being the Relationships ones (`rel_switch`, `rel_permission`, `rel_upgrade`, `org_relationship`), the Contact ones (`contact_connected`, `contact_invited`, `contact_deleted`, `contact_erased`), the staff deletes (`touchpoint_deleted`, `note_deleted`, `task_deleted`), the imports and exports (`rel_import`, `rel_export`), the Plan template ones (`plan_template_deleted`, `plan_template_applied`) and `people_logged`, "Who took part logged".</Step>
+  <Step lines="11-15">A line saying entries older than 90 days are deleted, and a filter form. It sends the <Term k="browser">browser</Term> to Reports › Activity log with `act` set. Its list offers 57 kinds of action, each named by `cic_log_label`, the last seventeen being the Relationships ones (`rel_switch`, `rel_permission`, `rel_upgrade`, `org_relationship`), the Contact ones (`contact_connected`, `contact_invited`, `contact_deleted`, `contact_erased`), the staff deletes (`touchpoint_deleted`, `note_deleted`, `task_deleted`), the imports and exports (`rel_import`, `rel_export`), the Plan template ones (`plan_template_deleted`, `plan_template_applied`), `people_logged`, "Who took part logged", and `saved_export`, "Saved jobs exported".</Step>
   <Step lines="16-19">The page buttons, the table from [`cic_log_table`](#fn-cic_log_table), and the page buttons again.</Step>
 </Walkthrough>
 

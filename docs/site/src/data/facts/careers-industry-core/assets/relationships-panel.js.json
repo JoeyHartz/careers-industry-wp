@@ -639,5 +639,21 @@
   "calls": [
    "relPlanLines"
   ]
+ },
+ "saved~2": {
+  "calls": [
+   "careers-industry-core/assets/relationships.js#relEsc",
+   "careers-industry-core/assets/relationships-saved.js#relSjPostings"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Saved jobs fold's body",
+    "note": "the line through relEsc, then the postings from relSjPostings, every value escaped"
+   }
+  ],
+  "assumes": [
+   "`relationships-saved.js` has loaded before a panel is drawn, so `relSjPostings` is there; without it only the line shows."
+  ]
  }
 }

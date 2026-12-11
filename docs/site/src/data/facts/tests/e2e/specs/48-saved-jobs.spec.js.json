@@ -1,0 +1,107 @@
+{
+ "key": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "when the file loads" }
+  ],
+  "assumes": [
+   "The job board (site.js) and the plugin's cic_sj_key build a saved key the same way."
+  ]
+ },
+ "givePermission": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the test of the report's counts, after admin signs in" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms", "note": "the Manage relationships form on Settings › Permissions" }
+  ]
+ },
+ "rel": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "every staff route the tests call" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "/wp-json/ci/v1/rel/…", "note": "with the page's REST nonce as `X-WP-Nonce`" }
+  ]
+ },
+ "report": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the tests of the counts, the feed's states and Add as prospect" }
+  ],
+  "calls": [
+   "rel"
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci/v1/rel/saved" }
+  ]
+ },
+ "parseCsv": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the export test" }
+  ]
+ },
+ "posting": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the test of the report's counts" }
+  ]
+ },
+ "row": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the test of the report's counts" }
+  ]
+ },
+ "names": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the test of the report's counts" }
+  ]
+ },
+ "today": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the Export CSV test" }
+  ]
+ },
+ "seedScreen": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the first screen test" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/sj-reset, sj-feed and sj-seed" }
+  ]
+ },
+ "openSaved": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the screen tests" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-admin/admin.php?page=cic-relationships&tab=saved" }
+  ]
+ },
+ "sjRow": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the Report, feed line and markup tests" }
+  ]
+ },
+ "named": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the markup test, through swap" }
+  ]
+ },
+ "swap": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the markup test, on the answers of GET rel/saved and GET rel/org/{id}" }
+  ],
+  "calls": ["named"]
+ },
+ "small": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the phone test, once on each segment" }
+  ],
+  "reads": [
+   { "kind": "dom", "name": "#cic-rel-saved button" }
+  ]
+ },
+ "rowOf": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the test of an Add answered after a segment switch" }
+  ]
+ }
+}

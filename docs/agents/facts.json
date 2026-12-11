@@ -1843,7 +1843,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "dflt",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-dflt",
-   "pageHash": "65a3011f44",
+   "pageHash": "b55dcec0ca",
    "summary": "Each fold's default when staff haven't chosen.",
    "hasFacts": false,
    "calledBy": [
@@ -2304,7 +2304,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "relFoldSummary",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFoldSummary",
-   "pageHash": "ae445a5084",
+   "pageHash": "9b2aac860e",
    "summary": "The text a closed fold shows on its right.",
    "hasFacts": true,
    "triggers": [
@@ -2678,6 +2678,28 @@
    "calledBy": [
     "careers-industry-core/assets/relationships-panel.js#open",
     "careers-industry-core/assets/relationships-panel.js#remember"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#saved~2": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "saved~2",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-saved~2",
+   "pageHash": "84b4aa4203",
+   "summary": "The body of an Organization's \"Saved jobs\": how many students saved how many of its postings, then each posting, opening to the students who saved it.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc",
+    "careers-industry-core/assets/relationships-saved.js#relSjPostings"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the Saved jobs fold's body",
+     "note": "the line through relEsc, then the postings from relSjPostings, every value escaped"
+    }
+   ],
+   "assumes": [
+    "`relationships-saved.js` has loaded before a panel is drawn, so `relSjPostings` is there; without it only the line shows."
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#say": {
@@ -4077,6 +4099,598 @@
     "careers-industry-core/assets/relationships-plans.js#move"
    ]
   },
+  "careers-industry-core/assets/relationships-saved.js#$": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "$",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-$",
+   "pageHash": "27b60e29fd",
+   "summary": "Finds the first element matching a selector, in the tab or in the element given.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#bars",
+    "careers-industry-core/assets/relationships-saved.js#draw",
+    "careers-industry-core/assets/relationships-saved.js#exportCsv",
+    "careers-industry-core/assets/relationships-saved.js#load",
+    "careers-industry-core/assets/relationships-saved.js#redrawRow",
+    "careers-industry-core/assets/relationships-saved.js#show"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#$$": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "$$",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-$$",
+   "pageHash": "ec40f09ca5",
+   "summary": "Finds every element matching a selector, as a list.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#bars",
+    "careers-industry-core/assets/relationships-saved.js#rowOf"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#add": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "add",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-add",
+   "pageHash": "64d4525c53",
+   "summary": "Adds an employer from the job feed as a Prospect, keeps the answer in the tab's state by the employer's key, and draws its row again from it: \"Added \\{name\\} as a Prospect.\" with an Open button and the focus, or why it was refused.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Add as prospect ([data-sj-add])"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-saved.js#relSjKey",
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships-saved.js#redrawRow",
+    "careers-industry-core/assets/relationships-saved.js#load",
+    "careers-industry-core/assets/relationships.js#R.refresh"
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "S.emp",
+     "note": "the employer by its key"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "S.busy and S.said",
+     "note": "by the employer's key"
+    },
+    {
+     "kind": "dom",
+     "name": "the button off and the row busy while the request is out"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/rel/saved/prospect",
+     "note": "{ name }; the button is off while it is out"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#bars": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "bars",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-bars",
+   "pageHash": "7c5daddf4f",
+   "summary": "Sets the tab's bar: which segment is pressed, the employers' count on \"Not yet Organizations\", Export CSV (on the Report only) and the feed line (on Not yet Organizations only).",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-saved.js#relSjFeedLine",
+    "careers-industry-core/assets/relationships-saved.js#$",
+    "careers-industry-core/assets/relationships-saved.js#$$"
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "S.data and S.seg"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "[data-sj-seg] aria-pressed and button-primary; the employers' count; [data-sj-csv] and .cic-rel-sj__feed hidden"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#draw",
+    "careers-industry-core/assets/relationships-saved.js#load",
+    "careers-industry-core/assets/relationships-saved.js#show"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#count": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "count",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-count",
+   "pageHash": "3e33e56457",
+   "summary": "Writes a number and a word, the word plural unless the number is 1: \"1 student\", \"2 students\".",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#empRow",
+    "careers-industry-core/assets/relationships-saved.js#orgRow"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#download": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "download",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-download",
+   "pageHash": "477a39c994",
+   "summary": "Saves text as a file, through a link to it made in the browser, as the Import and export tab does.",
+   "hasFacts": true,
+   "sends": [
+    {
+     "kind": "other",
+     "name": "a file download",
+     "note": "through a link to a Blob, text/csv"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#exportCsv"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#draw": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "draw",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-draw",
+   "pageHash": "5b7b7726fc",
+   "summary": "Draws the open segment from the report: its count line, its first rows, and \"Show \\{n\\} more\" when there are more.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on a segment, the last row's button or Show … more"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-saved.js#bars",
+    "careers-industry-core/assets/relationships-saved.js#employers",
+    "careers-industry-core/assets/relationships-saved.js#empRow",
+    "careers-industry-core/assets/relationships-saved.js#orgRow",
+    "careers-industry-core/assets/relationships-saved.js#noneRow",
+    "careers-industry-core/assets/relationships-saved.js#more",
+    "careers-industry-core/assets/relationships-saved.js#relSjCount",
+    "careers-industry-core/assets/relationships-saved.js#relSjEmpCount",
+    "careers-industry-core/assets/relationships-saved.js#$"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-sj-count text and #cic-rel-sj-list"
+    },
+    {
+     "kind": "other",
+     "name": "S.emp",
+     "note": "the employers as drawn, where add finds one by its key"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#load"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#empRow": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "empRow",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-empRow",
+   "pageHash": "4b3161733c",
+   "summary": "Builds one employer's row in Not yet Organizations from the tab's state alone: its name, \"\\{n\\} open postings · \\{n\\} saves\" and its domain, its status line with the result of an Add, and \"Add as prospect\" unless the Add worked, off while its request is out.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-saved.js#relSjKey",
+    "careers-industry-core/assets/relationships-saved.js#count",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "S.said and S.busy",
+     "note": "by the employer's key"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "one employer's row",
+     "note": "Add as prospect (off while busy, gone after a good Add) with the name in screen-reader text, and the status line with `tabindex=\"-1\"`, the result and Open"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#draw",
+    "careers-industry-core/assets/relationships-saved.js#redrawRow"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#employers": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "employers",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-employers",
+   "pageHash": "c99ffa170e",
+   "summary": "The employers Not yet Organizations draws: the report's, with each employer added as a Prospect in this visit put back where it was, since it has left the report.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-saved.js#relSjKey"
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "S.said",
+     "note": "the Adds that worked, with the employer and its place"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#draw"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#exportCsv": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "exportCsv",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-exportCsv",
+   "pageHash": "0715ed7ebb",
+   "summary": "Downloads the report as a CSV file, `saved-jobs-\\{date\\}.csv`. Export CSV is off while the request is out.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on Export CSV ([data-sj-csv])"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships-saved.js#download",
+    "careers-industry-core/assets/relationships-saved.js#$"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/rel/saved/export",
+     "note": "logged by the site as saved_export"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#frame": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "frame",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-frame",
+   "pageHash": "a8fc36905b",
+   "summary": "Draws the tab's frame once: the two segments, Export CSV, the feed line, the count line and an empty list.",
+   "hasFacts": true,
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-saved",
+     "note": "the segments, Export CSV, the feed line, the count line (`role=\"status\"`) and the list"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#show"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#load": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "load",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-load",
+   "pageHash": "66d8b4207d",
+   "summary": "Fetches the report and draws the open segment, or, after an Add, sets only the counts and keeps the rows on screen.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships-saved.js#draw",
+    "careers-industry-core/assets/relationships-saved.js#bars",
+    "careers-industry-core/assets/relationships-saved.js#relSjCount",
+    "careers-industry-core/assets/relationships-saved.js#relSjEmpCount",
+    "careers-industry-core/assets/relationships.js#relEsc",
+    "careers-industry-core/assets/relationships-saved.js#$"
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "S.data"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/rel/saved"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#add",
+    "careers-industry-core/assets/relationships-saved.js#show"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#more": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "more",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-more",
+   "pageHash": "ca082faba4",
+   "summary": "Builds \"Show \\{n\\} more\" under a list that has more rows than show: 25, or however many are left.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#draw"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#noneRow": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "noneRow",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-noneRow",
+   "pageHash": "6a7bfb1265",
+   "summary": "Builds the Report's last row, for saved postings that match no Organization: \"Not an Organization yet\", the companies' names, and \"Add them from Not yet Organizations.\"",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#draw"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#orgRow": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "orgRow",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-orgRow",
+   "pageHash": "bb2da6443d",
+   "summary": "Builds one Organization's row in the Report: its name, which opens its panel, \"\\{n\\} students · \\{m\\} postings\", and \"Postings and students\", which opens its postings.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-saved.js#count",
+    "careers-industry-core/assets/relationships-saved.js#relSjPostings",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "one Organization's row",
+     "note": "its name a `data-open=\"org\"` button, which relationships.js opens"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#draw"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#redrawRow": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "redrawRow",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-redrawRow",
+   "pageHash": "e2fa9be633",
+   "summary": "Draws one employer's row again from the state, when it is on screen, and with `focus` moves the focus to its status line.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-saved.js#rowOf",
+    "careers-industry-core/assets/relationships-saved.js#relSjKey",
+    "careers-industry-core/assets/relationships-saved.js#empRow",
+    "careers-industry-core/assets/relationships-saved.js#$"
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "the employer's row, and the focus on its status line"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#add"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#relSjCount": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "relSjCount",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjCount",
+   "pageHash": "d45c59102b",
+   "summary": "Writes the Report's count line: \"1 student saved 2 postings.\", \"3 students saved 7 postings.\", or \"No saved jobs yet.\"",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run on 1 and 2, 3 and 1, zeros and nothing"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#draw",
+    "careers-industry-core/assets/relationships-saved.js#load"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#relSjEmpCount": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "relSjEmpCount",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjEmpCount",
+   "pageHash": "b107d13537",
+   "summary": "Writes Not yet Organizations' count line: \"2 employers in the job feed aren’t Organizations yet.\", \"1 employer in the job feed isn’t an Organization yet.\" or \"Every employer in the job feed is an Organization.\", and nothing when the job feed couldn't be read.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run on two, one and no employers, and with the feed failed (empty) and stale"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#draw",
+    "careers-industry-core/assets/relationships-saved.js#load"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#relSjFeedLine": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "relSjFeedLine",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjFeedLine",
+   "pageHash": "a24720bd65",
+   "summary": "Writes the line about the job feed over Not yet Organizations: \"From the job feed as of \\{date\\}.\" when the feed is an old copy, a line saying it couldn't be read, or nothing when it is fine.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run on stale, failed and ok"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#bars"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#relSjKey": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "relSjKey",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjKey",
+   "pageHash": "700be67770",
+   "summary": "An employer's key in the tab: its name lowercased, spaces at either end dropped and each run of spaces made one.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#add",
+    "careers-industry-core/assets/relationships-saved.js#empRow",
+    "careers-industry-core/assets/relationships-saved.js#employers",
+    "careers-industry-core/assets/relationships-saved.js#redrawRow"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#relSjPostings": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "relSjPostings",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjPostings",
+   "pageHash": "18e9c629d8",
+   "summary": "Builds a list of postings: each a button, \"\\{title\\} · \\{n\\} students\", with \" (no longer in the job feed)\" when it isn't in today's feed, that opens the students who saved it, one per line.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-saved.js#relSjStudent",
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "a list of postings",
+     "note": "each a button with `aria-expanded` and `aria-controls`, its students' list `hidden`; every value through relEsc"
+    }
+   ],
+   "assumes": [
+    "`id` is unique on the page, so the lists' IDs are."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#saved~2",
+    "careers-industry-core/assets/relationships-saved.js#orgRow"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#relSjStudent": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "relSjStudent",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjStudent",
+   "pageHash": "60784c3e7d",
+   "summary": "Builds a student's line: their name as a link to their account, then their program and class year, whichever are there (\"Graphic Design, 2027\").",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run with a name holding `<b>`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "assumes": [
+    "A student row has no email: the report never sends one."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#relSjPostings"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#remember": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "remember",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-remember",
+   "pageHash": "c0019ac876",
+   "summary": "Keeps the open segment in the page's address, `&seg=employers` for Not yet Organizations, so a reload stays there.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on a segment or the last row's button"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "the address's seg parameter, through history.replaceState"
+    }
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#rowOf": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "rowOf",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-rowOf",
+   "pageHash": "5c001b26b6",
+   "summary": "Finds the row of the employer with a key, when it is on screen.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-saved.js#$$"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-saved.js#redrawRow"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#show": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "show",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-show",
+   "pageHash": "85c2a03b4f",
+   "summary": "Shows the tab: draws its frame the first time, then shows \"Loading…\" and loads the report again.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/assets/relationships.js",
+     "note": "setTab, as cicRel.saved.show, each time the tab opens"
+    },
+    {
+     "kind": "file-load",
+     "name": "careers-industry-core/assets/relationships-saved.js",
+     "note": "when the page opened on the tab"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-saved.js#frame",
+    "careers-industry-core/assets/relationships-saved.js#bars",
+    "careers-industry-core/assets/relationships-saved.js#load",
+    "careers-industry-core/assets/relationships.js#relEsc",
+    "careers-industry-core/assets/relationships-saved.js#$"
+   ]
+  },
+  "careers-industry-core/assets/relationships-saved.js#toggle": {
+   "file": "careers-industry-core/assets/relationships-saved.js",
+   "name": "toggle",
+   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-toggle",
+   "pageHash": "d8b750a6e9",
+   "summary": "Opens or closes what an opener controls: an Organization's postings, or a posting's students, in the tab or in the side panel.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "click on [data-sj-toggle] anywhere in #cic-rel",
+     "note": "the tab's openers and the panel's Saved jobs fold"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "the button's aria-expanded and its box's hidden"
+    }
+   ]
+  },
   "careers-industry-core/assets/relationships-tasks.js#$": {
    "file": "careers-industry-core/assets/relationships-tasks.js",
    "name": "$",
@@ -4848,6 +5462,9 @@
     "careers-industry-core/assets/relationships-panel.js#open",
     "careers-industry-core/assets/relationships-panel.js#reload",
     "careers-industry-core/assets/relationships-panel.js#send",
+    "careers-industry-core/assets/relationships-saved.js#add",
+    "careers-industry-core/assets/relationships-saved.js#exportCsv",
+    "careers-industry-core/assets/relationships-saved.js#load",
     "careers-industry-core/assets/relationships.js#R.load"
    ]
   },
@@ -4942,7 +5559,8 @@
     "careers-industry-core/assets/relationships-panel.js#send",
     "careers-industry-core/assets/relationships-panel.js#setTaskStatus",
     "careers-industry-core/assets/relationships-panel.js#task",
-    "careers-industry-core/assets/relationships-panel.js#task-edit"
+    "careers-industry-core/assets/relationships-panel.js#task-edit",
+    "careers-industry-core/assets/relationships-saved.js#add"
    ]
   },
   "careers-industry-core/assets/relationships.js#contactRow": {
@@ -4965,7 +5583,7 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "drawBars",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-drawBars",
-   "pageHash": "45a16c79f5",
+   "pageHash": "f86aabd384",
    "summary": "Draws the open tab's segment buttons and filters: the type buttons for Organizations, or the tag and class year selects for Contacts.",
    "hasFacts": true,
    "triggers": [
@@ -4980,6 +5598,7 @@
     }
    ],
    "calls": [
+    "careers-industry-core/assets/relationships.js#own",
     "careers-industry-core/assets/relationships.js#relEsc"
    ],
    "writes": [
@@ -5073,6 +5692,19 @@
    ],
    "calledBy": [
     "careers-industry-core/assets/relationships.js#rows"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#own": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "own",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-own",
+   "pageHash": "f7bf0ab1d5",
+   "summary": "Says whether a tab has a panel of its own, drawn by another script, instead of the lists: My tasks, Import and export, Plan templates and Saved jobs.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#drawBars",
+    "careers-industry-core/assets/relationships.js#render",
+    "careers-industry-core/assets/relationships.js#setTab"
    ]
   },
   "careers-industry-core/assets/relationships.js#relClassLine": {
@@ -5189,6 +5821,7 @@
     "careers-industry-core/assets/relationships-panel.js#relTaskForm",
     "careers-industry-core/assets/relationships-panel.js#relTaskForm.field",
     "careers-industry-core/assets/relationships-panel.js#relTaskForm.input",
+    "careers-industry-core/assets/relationships-panel.js#saved~2",
     "careers-industry-core/assets/relationships-panel.js#taskRow",
     "careers-industry-core/assets/relationships-people.js#choices",
     "careers-industry-core/assets/relationships-people.js#compare",
@@ -5197,6 +5830,14 @@
     "careers-industry-core/assets/relationships-people.js#row",
     "careers-industry-core/assets/relationships-people.js#show",
     "careers-industry-core/assets/relationships-people.js#suggestion",
+    "careers-industry-core/assets/relationships-saved.js#empRow",
+    "careers-industry-core/assets/relationships-saved.js#load",
+    "careers-industry-core/assets/relationships-saved.js#more",
+    "careers-industry-core/assets/relationships-saved.js#noneRow",
+    "careers-industry-core/assets/relationships-saved.js#orgRow",
+    "careers-industry-core/assets/relationships-saved.js#relSjPostings",
+    "careers-industry-core/assets/relationships-saved.js#relSjStudent",
+    "careers-industry-core/assets/relationships-saved.js#show",
     "careers-industry-core/assets/relationships.js#R.load",
     "careers-industry-core/assets/relationships.js#contactRow",
     "careers-industry-core/assets/relationships.js#drawBars",
@@ -5299,7 +5940,7 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "render",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-render",
-   "pageHash": "ddebbfb0e4",
+   "pageHash": "67125abbbc",
    "summary": "Draws the count line and the list from the state: the matches of a search across both lists, or the open tab's segment after its filters. The Contacts tab's \"To link\" segment it hands to `cicRel.people.show()`.",
    "hasFacts": true,
    "triggers": [
@@ -5313,6 +5954,7 @@
     }
    ],
    "calls": [
+    "careers-industry-core/assets/relationships.js#own",
     "careers-industry-core/assets/relationships.js#syncBars",
     "careers-industry-core/assets/relationships.js#relMatch",
     "careers-industry-core/assets/relationships.js#filtered",
@@ -5351,8 +5993,8 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "setTab",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-setTab",
-   "pageHash": "e3fb7bc600",
-   "summary": "Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export or Plan templates, and keeps the choice in the page's address so a reload stays on it.",
+   "pageHash": "1af26a0efb",
+   "summary": "Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates or Saved jobs, and keeps the choice in the page's address so a reload stays on it.",
    "hasFacts": true,
    "triggers": [
     {
@@ -5366,6 +6008,7 @@
     }
    ],
    "calls": [
+    "careers-industry-core/assets/relationships.js#own",
     "careers-industry-core/assets/relationships.js#drawBars",
     "careers-industry-core/assets/relationships.js#render",
     "careers-industry-core/assets/relationships.js#$$"
@@ -5373,7 +6016,7 @@
    "writes": [
     {
      "kind": "dom",
-     "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of the five panels"
+     "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans and #cic-rel-saved"
     },
     {
      "kind": "other",
@@ -5824,7 +6467,7 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_activity",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity",
-   "pageHash": "472693f740",
+   "pageHash": "2562408730",
    "summary": "Draws Reports › Activity log: a filter by kind of action and the log, newest first, 100 lines to a page.",
    "hasFacts": true,
    "triggers": [
@@ -8871,6 +9514,7 @@
     "careers-industry-core/inc/relationships/plans.php#cic_plan_delete",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_set",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_upgrade",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_csv",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_delete",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_delete",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_delete",
@@ -8924,7 +9568,7 @@
    "file": "careers-industry-core/inc/accounts/core.php",
    "name": "cic_log_label",
    "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label",
-   "pageHash": "413cea2355",
+   "pageHash": "3ef6c14406",
    "summary": "Turns an activity log key, like `approved`, into the words staff see, like \"Approved\".",
    "hasFacts": true,
    "triggers": [
@@ -9157,6 +9801,7 @@
     "careers-industry-core/inc/relationships/plans.php#cic_plan_template",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_row",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_name"
    ]
@@ -9195,7 +9840,8 @@
     "careers-industry-core/inc/accounts/orgs.php#cic_emp_req",
     "careers-industry-core/inc/accounts/perms.php#cic_perm_overrides",
     "careers-industry-core/inc/accounts/rest.php#cic_me_data",
-    "careers-industry-core/inc/accounts/signin.php#cic_me_front"
+    "careers-industry-core/inc/accounts/signin.php#cic_me_front",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_saves"
    ]
   },
   "careers-industry-core/inc/accounts/core.php#cic_user_kind": {
@@ -9252,6 +9898,7 @@
     "careers-industry-core/inc/expo/returns.php#cic_expo_return_list",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_account_values",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_saves",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok",
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student",
     "careers-industry/inc/chrome.php#ci_account_button"
@@ -9288,7 +9935,8 @@
     "careers-industry-core/inc/accounts/core.php#cic_acct_mail_new_request",
     "careers-industry-core/inc/accounts/directory.php#cic_dir_card",
     "careers-industry-core/inc/accounts/reports.php#cic_report",
-    "careers-industry-core/inc/accounts/rest.php#cic_me_data"
+    "careers-industry-core/inc/accounts/rest.php#cic_me_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_students"
    ]
   },
   "careers-industry-core/inc/accounts/core.php#cic_user_netid": {
@@ -14368,6 +15016,7 @@
     "careers-industry-core/inc/accounts/org-move.php#cic_org_move_run",
     "careers-industry-core/inc/accounts/orgs.php#cic_emp_decide",
     "careers-industry-core/inc/relationships/import.php#cic_imp_write",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
     "careers-industry-core/inc/seed.php#cic_seed_employers"
    ]
   },
@@ -16187,6 +16836,7 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_note_save",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tp_add",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_add",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_update",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_profile",
@@ -18157,6 +18807,9 @@
    ],
    "assumes": [
     "A job whose apply-by day ends can stay in the kept list for up to an hour."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_postings"
    ]
   },
   "careers-industry-core/inc/accounts/submissions.php#cic_notify_ir": {
@@ -44254,7 +44907,8 @@
    "calledBy": [
     "careers-industry-core/careers-industry-core.php#cic_activate",
     "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
-    "careers-industry-core/inc/jobs.php#cic_jobs_settings_page"
+    "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_postings"
    ]
   },
   "careers-industry-core/inc/jobs.php#cic_jobs_fresh": {
@@ -48878,7 +49532,8 @@
     "careers-industry-core/inc/helpers.php#cic_csv_safe"
    ],
    "calledBy": [
-    "careers-industry-core/inc/relationships/import.php#cic_imp_export"
+    "careers-industry-core/inc/relationships/import.php#cic_imp_export",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_csv"
    ]
   },
   "careers-industry-core/inc/relationships/csv.php#cic_imp_choice": {
@@ -49063,7 +49718,13 @@
     "careers-industry-core/inc/relationships/import.php#cic_imp_task_key",
     "careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups",
     "careers-industry-core/inc/relationships/import.php#cic_imp_write_step",
-    "careers-industry-core/inc/relationships/people.php#cic_people_values"
+    "careers-industry-core/inc/relationships/people.php#cic_people_values",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_employers",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_group",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_look",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_match",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_postings"
    ]
   },
   "careers-industry-core/inc/relationships/csv.php#cic_imp_offset_cell": {
@@ -50126,8 +50787,8 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page",
-   "pageHash": "5d91e27bf5",
-   "summary": "Prints the page's frame: the heading, the five tabs, the search box, empty places for the segments, the count line and the list, the My tasks, Import and export and Plan templates panels, and the empty side panel.",
+   "pageHash": "b5c792cc21",
+   "summary": "Prints the page's frame: the heading, the six tabs, the search box, empty places for the segments, the count line and the list, the My tasks, Import and export, Plan templates and Saved jobs panels, and the empty side panel.",
    "hasFacts": true,
    "triggers": [
     {
@@ -50151,8 +50812,8 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page_assets",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets",
-   "pageHash": "ca2a561e8d",
-   "summary": "Loads the page's styles and its six scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, then the \"To link\" list), and the settings before them, on the Relationships page and nowhere else.",
+   "pageHash": "58299f9a0e",
+   "summary": "Loads the page's styles and its seven scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, the \"To link\" list, then the Saved jobs tab), and the settings before them, on the Relationships page and nowhere else.",
    "hasFacts": true,
    "triggers": [
     {
@@ -52410,7 +53071,8 @@
     "careers-industry-core/inc/relationships/relationship.php#cic_org_is_prospect",
     "careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data",
-    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data"
    ]
   },
   "careers-industry-core/inc/relationships/relationship.php#cic_rel_clean_choice": {
@@ -53096,8 +53758,8 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_org_panel",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel",
-   "pageHash": "59d31ffc4f",
-   "summary": "Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes and tasks.",
+   "pageHash": "c0ba031575",
+   "summary": "Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks and saved jobs.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
@@ -53110,7 +53772,8 @@
     "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list",
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list",
-    "careers-industry-core/inc/relationships/tasks.php#cic_task_list"
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
    ],
    "reads": [
     {
@@ -53209,7 +53872,8 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/import.php#cic_imp_write",
-    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save"
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect"
    ]
   },
   "careers-industry-core/inc/relationships/rest.php#cic_rel_private": {
@@ -53242,6 +53906,9 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_plan_start",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_export",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_feed",
@@ -53762,8 +54429,8 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_routes",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes",
-   "pageHash": "22e40d8fec",
-   "summary": "Registers the twenty `ci/v1/rel/` routes, each with the one permission check.",
+   "pageHash": "41ed82e7b5",
+   "summary": "Registers the twenty-three `ci/v1/rel/` routes, each with the one permission check.",
    "hasFacts": true,
    "triggers": [
     {
@@ -53779,6 +54446,116 @@
     "Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private.",
     "A task's `checklist` items may be text or objects and its `links` only objects; the cleaners in tasks.php judge what they hold.",
     "A template step's `checklist` and `links` list text before array, so WordPress keeps a string a string; the cleaners in plans.php judge what they hold."
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_saved",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved",
+   "pageHash": "3a0725e5c1",
+   "summary": "Answers `GET /ci/v1/rel/saved`: the saved jobs report, built afresh on each request.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/saved"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_report",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_saved",
+     "note": "every student account's, through cic_sj_report"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 { orgs, none, total, feed, employers }",
+     "note": "built on each request, never cached"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_export": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_saved_export",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_export",
+   "pageHash": "738ae268c1",
+   "summary": "Answers `GET /ci/v1/rel/saved/export`: the saved jobs report as a CSV file, logged.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/saved/export"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_csv",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "200 { filename, rows, csv }"
+    },
+    {
+     "kind": "log",
+     "name": "saved_export",
+     "note": "from cic_sj_csv, as the signed-in staff member"
+    }
+   ]
+  },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_saved_prospect",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_prospect",
+   "pageHash": "fa464e7609",
+   "summary": "Answers `POST /ci/v1/rel/saved/prospect`: makes an employer from the job feed a Prospect Organization.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/saved/prospect"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "name",
+     "note": "only a key: the employer is looked up in the server's own list"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "a new employer Organization, made a Prospect, through cic_sj_add_prospect"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "201 { id, name, message }",
+     "note": "message \"Added {name} as a Prospect.\""
+    },
+    {
+     "kind": "response",
+     "name": "400 cic_invalid with fields.name",
+     "note": "\"That employer is already an Organization.\" or \"That employer isn’t in the job feed any more.\""
+    },
+    {
+     "kind": "log",
+     "name": "org_created",
+     "note": "and org_relationship, from the writers"
+    }
    ]
   },
   "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add": {
@@ -54171,6 +54948,515 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_add_prospect",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_add_prospect",
+   "pageHash": "fff4c2eb94",
+   "summary": "Adds an employer from the job feed as an Organization that is a Prospect, with its website when the feed gives one.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/rel/saved/prospect"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+    "careers-industry-core/inc/accounts/rest.php#cic_bad",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_postings",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_employers",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_look",
+    "careers-industry-core/inc/accounts/orgs.php#cic_org_create",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_save"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "every status but the Trash, for the name key"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "a new employer Organization"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_relationship",
+     "note": "`prospect`, through `cic_rel_org_save`"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_site",
+     "note": "through `cic_rel_org_save`, when the employer has a domain"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "log",
+     "name": "org_created",
+     "note": "from `cic_org_create`"
+    },
+    {
+     "kind": "log",
+     "name": "org_relationship",
+     "note": "from `cic_rel_set`, once when the new Organization becomes Engaged and once when it becomes a Prospect"
+    },
+    {
+     "kind": "response",
+     "name": "400 refusals under `fields.name`",
+     "note": "already an Organization; no longer in the job feed; a name that cleans to nothing (\"That employer’s name has nothing an Organization can keep. Add it from Add organization with a name you choose.\")"
+    }
+   ],
+   "assumes": [
+    "The caller has checked Manage relationships and the request's nonce.",
+    "`$by` is not used: the writers log the signed-in user."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_csv": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_csv",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_csv",
+   "pageHash": "b60c331ddf",
+   "summary": "The report as a CSV file, one row per saved posting per student, logged in the activity log.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/saved/export"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/accounts/core.php#cic_log",
+    "careers-industry-core/inc/relationships/csv.php#cic_csv_write"
+   ],
+   "sends": [
+    {
+     "kind": "log",
+     "name": "saved_export",
+     "note": "subject 0, `{n} rows`; in `CIC_LOG_REL_ACTIONS`, labelled \"Saved jobs exported\""
+    }
+   ],
+   "assumes": [
+    "The caller has checked Manage relationships: the file names students."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_export"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_data": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_data",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_data",
+   "pageHash": "3cfa9937fd",
+   "summary": "Builds the whole report, with the list of unmatched postings the export needs.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_postings",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_saves",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_look",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_group",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_ids",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_students",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_with_rows",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_employers",
+    "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+    "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship"
+   ],
+   "assumes": [
+    "It is built on each call, with no cache (ruling 6 of the phase's plan)."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_csv",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_report"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_employers": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_employers",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_employers",
+   "pageHash": "3fc6c51dcc",
+   "summary": "Lists the employers in today's job feed that aren't Organizations yet, with how many open postings they have and how many students saved them.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_match",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_host",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_job_site"
+   ],
+   "assumes": [
+    "A posting with `partner` true is a partner job and has its own Organization."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_for_org",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org",
+   "pageHash": "09c93a5ca8",
+   "summary": "One Organization's saved jobs, for its panel: how many students saved its postings, and the postings.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/org/{id}",
+     "note": "and every route that answers with an Organization panel, as its `saved`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_postings",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_group",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_saves",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_look",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_with_rows",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_students",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_ids"
+   ],
+   "assumes": [
+    "The caller has checked Manage relationships: the postings name students."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_group": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_group",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_group",
+   "pageHash": "5727c96962",
+   "summary": "Groups the saved postings by the Organization each matches, counts the ones that match none, and counts the students and postings in all.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_parse_key",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_match",
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key"
+   ],
+   "assumes": [
+    "Each saved key's student IDs are the students to count; the caller has left out everyone who isn't a student."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_host": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_host",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_host",
+   "pageHash": "d53978cacd",
+   "summary": "Finds the host of a web address: the part such as `acme.com`, lowercased, without a leading `www.`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_employers",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_look",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_match"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_ids": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_ids",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_ids",
+   "pageHash": "650987aead",
+   "summary": "Lists every student in some postings, each once.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_job_site": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_job_site",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_job_site",
+   "pageHash": "6a2952549f",
+   "summary": "Says whether a host is a job site, or a shared hosting or form host, whose links say nothing about the employer.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "CIC_SJ_JOB_SITES"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_employers",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_match"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_key": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_key",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_key",
+   "pageHash": "521d1b1955",
+   "summary": "Makes a posting's saved key, the same way the job board does: its link, title, company and location, joined with `|`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+    }
+   ],
+   "assumes": [
+    "The job board in `site.js` builds the key the same way, from the same raw feed values."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_postings"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_look": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_look",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_look",
+   "pageHash": "acd065b281",
+   "summary": "Reads every published Organization's ID, name key and hosts, for matching postings to them.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_host"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_org",
+     "note": "published only"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_domains"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_site"
+    }
+   ],
+   "assumes": [
+    "WordPress may store `&` in a title as `&amp;`, so titles are decoded before their name key, as the import does."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_match": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_match",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_match",
+   "pageHash": "14fc6f4279",
+   "summary": "Finds the Organization a posting belongs to: a partner job's own, else the one with the company's name (as written, then cleaned), else the one whose website or email domain is the apply link's host.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_host",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_job_site"
+   ],
+   "assumes": [
+    "`$look` holds only published Organizations, so an `org` in the Trash or a draft is passed over."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_employers",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_group"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_parse_key": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_parse_key",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_parse_key",
+   "pageHash": "8ae3e24e8f",
+   "summary": "Reads a saved key back into its link, title, company and location, for a saved posting that is no longer in the feed.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+    }
+   ],
+   "assumes": [
+    "Only the title can hold a `|`; a link, company or location with one is read back wrong."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_group"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_postings": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_postings",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_postings",
+   "pageHash": "978c46763d",
+   "summary": "Reads today's postings, the approved partner jobs and the job feed, and says whether the feed could be read.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_key",
+    "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
+    "careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public",
+    "careers-industry-core/inc/jobs.php#cic_jobs_fetch"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_org",
+     "note": "on each approved `ci_job_sub`, primed for all of them at once with `update_meta_cache()`"
+    },
+    {
+     "kind": "option",
+     "name": "cic_jobs_last_error",
+     "note": "set: a fetch failed since the last good one, so the state is `stale`"
+    },
+    {
+     "kind": "option",
+     "name": "cic_jobs_stale",
+     "note": "its `time`, for `asOf`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_report": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_report",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_report",
+   "pageHash": "7d43e7306d",
+   "summary": "The saved jobs report as staff read it: each Organization's saved postings and students, the saves that match no Organization, the totals, the feed's state and the employers that aren't Organizations yet.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/saved"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data"
+   ],
+   "assumes": [
+    "The caller has checked Manage relationships: the report names students."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_saves": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_saves",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_saves",
+   "pageHash": "2594290112",
+   "summary": "Reads which students saved which postings: each saved key with the IDs of the students who saved it.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+    "careers-industry-core/inc/accounts/core.php#cic_umeta_arr"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_saved",
+     "note": "accounts with the `ci_student` role"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_students": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_students",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_students",
+   "pageHash": "1d9a3f5b57",
+   "summary": "Builds the row the report shows for each student, once per student: name, program, class year and a link to the account. Never an email.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/accounts/core.php#cic_user_major_label"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_grad_year"
+    }
+   ],
+   "assumes": [
+    "The rows are for staff only; no email is read.",
+    "Each student's row is built once per call; callers pass every ID they need at once."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
+   ]
+  },
+  "careers-industry-core/inc/relationships/saved.php#cic_sj_with_rows": {
+   "file": "careers-industry-core/inc/relationships/saved.php",
+   "name": "cic_sj_with_rows",
+   "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_with_rows",
+   "pageHash": "964a0c32ee",
+   "summary": "Swaps each posting's student IDs for the students' rows, ordered by name.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted and run by the \"Relationships: saved jobs\" checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
    ]
   },
   "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_entries": {
@@ -115540,6 +116826,299 @@
     }
    ]
   },
+  "tests/e2e/specs/48-saved-jobs.spec.js#givePermission": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "givePermission",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-givePermission",
+   "pageHash": "1a504267bd",
+   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 45 does.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the test of the report's counts, after admin signs in"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
+     "note": "the Manage relationships form on Settings › Permissions"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#key": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "key",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-key",
+   "pageHash": "88f3419d11",
+   "summary": "A posting's saved key, as the job board builds it: its link, title, company and location joined with `|`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "when the file loads"
+    }
+   ],
+   "assumes": [
+    "The job board (site.js) and the plugin's cic_sj_key build a saved key the same way."
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#named": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "named",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-named",
+   "pageHash": "626a3c4005",
+   "summary": "A student row renamed `MARKUP`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the markup test, through swap"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/48-saved-jobs.spec.js#swap"
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#names": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "names",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-names",
+   "pageHash": "81bb2f520f",
+   "summary": "The names of a posting's students, in the report's order.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the test of the report's counts"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#openSaved": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "openSaved",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-openSaved",
+   "pageHash": "a39de5d82d",
+   "summary": "Opens the Relationships page on the Saved jobs tab, with a segment when asked, and waits until the report has loaded.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the screen tests"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-admin/admin.php?page=cic-relationships&tab=saved"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#parseCsv": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "parseCsv",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-parseCsv",
+   "pageHash": "605113877b",
+   "summary": "Reads a CSV file's text into rows of cells: quoted cells, `\"\"` inside them, and CRLF line endings.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the export test"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#posting": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "posting",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-posting",
+   "pageHash": "f0e6a24a59",
+   "summary": "A posting as the report gives it, for comparing: title, company, location, whether it is live, and its students.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the test of the report's counts"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#rel": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "rel",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-rel",
+   "pageHash": "cbfb13659d",
+   "summary": "Calls a `ci/v1/rel/` route as whoever the page is signed in as, and hands back the response.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "every staff route the tests call"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "/wp-json/ci/v1/rel/…",
+     "note": "with the page's REST nonce as `X-WP-Nonce`"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/48-saved-jobs.spec.js#report"
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#report": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "report",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-report",
+   "pageHash": "dd72d3b9d8",
+   "summary": "Reads the saved jobs report, expecting a 200 that isn't cached.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the tests of the counts, the feed's states and Add as prospect"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/48-saved-jobs.spec.js#rel"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/rel/saved"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#row": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "row",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-row",
+   "pageHash": "2b811dd060",
+   "summary": "One Organization's line in the report, found by its ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the test of the report's counts"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#rowOf": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "rowOf",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-rowOf",
+   "pageHash": "7574d43ac3",
+   "summary": "A row of Not yet Organizations, by the employer's name.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the test of an Add answered after a segment switch"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#seedScreen": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "seedScreen",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-seedScreen",
+   "pageHash": "7cb64c0174",
+   "summary": "Puts the site back to this file's seed for the screen tests: the job feed, Kestrel and Birch, the three students, an alum and the partner job.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the first screen test"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/sj-reset, sj-feed and sj-seed"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#sjRow": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "sjRow",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-sjRow",
+   "pageHash": "01ded86f3b",
+   "summary": "A row of the Saved jobs tab whose first line has a name: an Organization's, or \"Not an Organization yet\".",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the Report, feed line and markup tests"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#small": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "small",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-small",
+   "pageHash": "af0e850f83",
+   "summary": "Lists every visible button in the Saved jobs tab smaller than 24 by 24 pixels, as its text and size.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the phone test, once on each segment"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-saved button"
+    }
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#swap": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "swap",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-swap",
+   "pageHash": "3f77888638",
+   "summary": "Renames every student of some postings `MARKUP`, in place.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the markup test, on the answers of GET rel/saved and GET rel/org/{id}"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/48-saved-jobs.spec.js#named"
+   ]
+  },
+  "tests/e2e/specs/48-saved-jobs.spec.js#today": {
+   "file": "tests/e2e/specs/48-saved-jobs.spec.js",
+   "name": "today",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-today",
+   "pageHash": "23694402e6",
+   "summary": "Today's date in Chicago as Y-m-d, as the site writes it in the CSV's name.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the Export CSV test"
+    }
+   ]
+  },
   "tools/copy-migration.js#build": {
    "file": "tools/copy-migration.js",
    "name": "build",
@@ -117314,10 +118893,10 @@
   {
    "id": "activity-filter-misses-actions",
    "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
-   "hash": "472693f740",
+   "hash": "2562408730",
    "kind": "question",
    "status": "open",
-   "summary": "The Activity log's filter lists 56 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, rel_import and rel_export, plan_template_deleted and plan_template_applied, and people_logged were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
+   "summary": "The Activity log's filter lists 57 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, rel_import and rel_export, plan_template_deleted and plan_template_applied, people_logged and saved_export were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
    "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:883 (the list); :237, :243, :309 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:823 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
    "found": "batch 3 (Accounts)"
   },
@@ -119714,11 +121293,11 @@
   {
    "id": "log-actions-without-labels",
    "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
-   "hash": "413cea2355",
+   "hash": "3ef6c14406",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "Several actions that other files log have no label, so the Activity log, its filter and the dashboard show staff the raw key. Examples: rev_shift, rev_event, advising_move_undo_failed, expo_survey_sent, expo_survey_reminded, expo_survey_failed, expo_returns_sent, expo_returns_failed, expo_cancelled, expo_day_before, expo_review, expo_places, expo_reg_create, expo_reg_update, expo_pitch_create and expo_pitch_resubmit, plus the expo_reg_*, expo_reg_pay_* and expo_pitch_* keys built at run time.",
-   "detail": "For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.\n\nEvidence: The labels are at careers-industry-core/inc/accounts/core.php:375-470, and the function falls back to the key at :471. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.",
+   "detail": "For example, the advising move route writes `advising_move_undo_failed` when it can't release its new time, and `cic_log_label` has only `advising_cancelled` and `advising_moved` among the advising keys, so `?? $action` falls back to the key, which the account dashboard then shows. `dev/checks.php` checks labels only for the actions the org*.php files log.\n\nEvidence: The labels are at careers-industry-core/inc/accounts/core.php:375-472, and the function falls back to the key at :473. Unlabeled keys are logged in reviews/lifecycle.php:106 and expo/review.php:250 (rev_shift), events/booking.php:98, 214, 224, 318 and events/lifecycle.php:640 (rev_event, rev_shift), accounts/manage.php:208 (advising_move_undo_failed), expo/survey.php, expo/returns.php, expo/day.php, expo/myexpo.php, expo/registrations.php and expo/pitches.php. accounts/dashboard.php:238 shows the label. dev/checks.php:1078-1086.",
    "found": "batch 3 (Accounts)"
   },
   {
@@ -120950,6 +122529,36 @@
    "summary": "A Role Title's Major box is still shown and can be ticked, though its major is meant to follow its Pathways: on the edit screen the ticks are silently replaced on Update, and from Quick Edit (or Bulk Edit) they stick, so the major can disagree with the Pathway fields until the next full save.",
    "detail": "`ci_major` is registered with `show_ui` and `hierarchical` on `ci_role` (collections.php:181-197), so the Major box and Quick Edit's Majors list appear; nothing removes them for Role Titles. The `save_post` code calls `cic_role_sync_majors` only when the Details box's nonce `cic_fields_nonce` is present (lines 384, 401-403), which Quick Edit and Bulk Edit don't send. The Role Title screen's help says \"Major is set automatically from the two Pathway fields\" (line 109). Should the Major box be hidden for Role Titles, or the sync run on every Role Title save?\n\nEvidence: careers-industry-core/inc/collections.php:106-110, 181-197, 384, 401-403",
    "found": "batch 4 (rest of the plugin)"
+  },
+  {
+   "id": "saved-jobs-add-cleaned-name-key",
+   "unit": "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
+   "hash": "fff4c2eb94",
+   "kind": "bug",
+   "status": "fixed",
+   "summary": "An employer whose feed name has a tag or a `%xx` sequence (\"Wren <Labs> %41 Co\") can now be added, but `cic_org_create` stores the cleaned name (\"Wren Co\"), whose name key differs from the feed name's, so the employer stays under Not yet Organizations after a reload and a second Add as prospect makes a second Prospect.",
+   "detail": "`cic_sj_add_prospect` keys the name as sent, as the list keys the feed's raw names (final review finding 3). `cic_org_create` runs `sanitize_text_field` on the title, which strips tags and `%xx` octets. The already-an-Organization check and `cic_sj_look` key the stored, cleaned title, so neither sees the new Organization as the feed's employer. Seen on the test site in spec 48's Wren test: after the Add, `GET rel/saved` still lists the employer. Keying both sides with the cleaned name, or refusing when the cleaned name's key is an Organization's, would close it.\n\nEvidence: careers-industry-core/inc/relationships/saved.php, `cic_sj_add_prospect`; careers-industry-core/inc/accounts/orgs.php, `cic_org_create` (`'post_title' => sanitize_text_field( $name )`).\n\nFixed in the phase 9 final review fix wave, round 2 (controller's ruling): `cic_sj_postings` gives each posting `alt`, the cleaned name's key when it differs; `cic_sj_match` tries the raw key, then `alt`; `cic_sj_add_prospect` finds the employer by either key and refuses when an Organization's decoded title key is either. Spec 48 checks that Wren is not listed again, its save counts on \"E2E SJ Wren Co\", and a second Add answers \"That employer is already an Organization.\"",
+   "found": "relationships phase 9, final review fix wave"
+  },
+  {
+   "id": "saved-jobs-stale-state-rare",
+   "unit": "careers-industry-core/inc/relationships/saved.php#cic_sj_postings",
+   "hash": "978c46763d",
+   "kind": "question",
+   "status": "fixed",
+   "summary": "The saved jobs report calls the job feed `stale` only while the transient `cic_jobs_fail` is set, but `cic_jobs_fetch` sets it only when it has no last good copy to answer with, so a copy served after a failure reads as `ok` and the \"From the job feed as of …\" line almost never shows.",
+   "detail": "The phase 9 plan's rule is \"a copy older than its Refresh every time while `cic_jobs_fail` is set is `stale`\", and the code follows it. In `cic_jobs_fetch`, a failed fetch with a last good copy keeps the copy for 5 minutes and answers with it without setting `cic_jobs_fail`; the transient is set only on the path that answers with a `WP_Error` (state `failed`) and deletes the feed's cached copy. So in production the state is `ok` or `failed`. Reading `cic_jobs_last_error` (set on every failure, deleted on success) together with the copy's age would make `stale` reachable.\n\nEvidence: careers-industry-core/inc/jobs.php, `cic_jobs_fetch` (`set_transient( 'cic_jobs_fail', … )` only after `$stale` is empty); careers-industry-core/inc/relationships/saved.php, `cic_sj_postings` (`! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' )`).\n\nFixed in phase 9, task 1, fix round 1 (controller's ruling): `cic_sj_postings` now calls the feed `stale` when `cic_jobs_fetch` answers with postings while the option `cic_jobs_last_error` is set (set on every failure, deleted on every good fetch), as of the `cic_jobs_stale` option's time.",
+   "found": "relationships phase 9, task 1"
+  },
+  {
+   "id": "saved-jobs-student-name-entities",
+   "unit": "careers-industry-core/inc/relationships/saved.php#cic_sj_students",
+   "hash": "1d9a3f5b57",
+   "kind": "bug",
+   "status": "fixed",
+   "summary": "A student row's `name` is the display name as WordPress stores it, with `&`, `<` and `>` already written as entities, so a name such as \"Tom & Jerry\" shows as \"Tom &amp; Jerry\" in the Saved jobs tab, the panel's fold and the CSV export.",
+   "detail": "WordPress runs `pre_user_display_name` through `_wp_specialchars` when an account is saved (checked on the test site: \"Tom & Jerry <b>x</b>\" is stored as `Tom &amp; Jerry x`). `cic_sj_students` sends `$u->display_name` as it is, and the screen escapes it again with `relEsc`, as it must, since the report's fields are untrusted. The report already decodes Organization names (`wp_specialchars_decode( …, ENT_QUOTES )`); doing the same for the display name in `cic_sj_students` would fix the tab, the fold and the export together. Found while writing the screen (task 3), whose file list doesn't include `saved.php`.\n\nFixed in phase 9, task 3, fix round 1 (controller's ruling): `cic_sj_students` decodes the display name with `wp_specialchars_decode( …, ENT_QUOTES )`, as the report does Organization names.",
+   "found": "relationships phase 9, task 3"
   },
   {
    "id": "search-results-headed-archives",

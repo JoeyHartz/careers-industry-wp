@@ -264,3 +264,34 @@ html.cic-rel-locked { overflow: hidden; }
 	.cic-rel-pl__table { display: none; }
 	.cic-rel-pl__blocks { display: block; }
 }
+
+/* The Saved jobs tab (relationships-saved.js) and the postings in the panel's Saved jobs fold. Each row stacks below 782 px
+   (.cic-rel__row above); every control in it is at least 24 px. */
+.cic-rel__saved { max-width: 1000px; }
+.cic-rel-sj__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 8px; }
+.cic-rel-sj__segs { display: flex; flex-wrap: wrap; gap: 4px; }
+.cic-rel-sj__feed { margin: 8px 0; padding: 8px 12px; background: #fff; border-left: 4px solid #dba617; }
+.cic-rel-sj__feed[hidden], .cic-rel .cic-rel-sj__csv[hidden] { display: none; }
+.cic-rel-sj__list .cic-rel__name, .cic-rel-sj__list .cic-rel__link, .cic-rel-sj__said .cic-rel__link { min-height: 24px; min-width: 24px; }
+.cic-rel .cic-rel-sj__toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; min-width: 24px; margin-top: 4px; padding: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.cic-rel-sj__toggle:focus { box-shadow: 0 0 0 2px #2271b1; outline: 2px solid transparent; border-radius: 2px; }
+.cic-rel-sj__chev { flex: none; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.cic-rel-sj__toggle[aria-expanded="true"] > .cic-rel-sj__chev { transform: rotate(45deg); }
+.cic-rel-sj__postings, .cic-rel-sj__students { margin: 4px 0 0; padding: 0 0 0 16px; list-style: none; }
+.cic-rel-sj__postings > li { margin: 2px 0; }
+.cic-rel-sj__students > li { margin: 4px 0; }
+.cic-rel-sj__students a { display: inline-block; min-height: 24px; line-height: 24px; }
+.cic-rel-sj__more { color: #50575e; }
+.cic-rel-sj__to { margin: 4px 0 0; }
+.cic-rel-sj__emp { font-size: 14px; }
+.cic-rel-sj__row[aria-busy="true"] .cic-rel__side { opacity: .6; }
+.cic-rel-sj__said { margin: 8px 0 0; padding: 6px 10px; background: #edfaef; border-left: 4px solid #00a32a; color: #1d2327; }
+.cic-rel-sj__said.is-bad { background: #fcf0f1; border-left-color: #d63638; }
+.cic-rel-sj__said:empty { margin: 0; padding: 0; border: 0; }
+.cic-rel-sj__said:focus { outline: 2px solid #2271b1; outline-offset: 1px; }
+@media (max-width: 782px) {
+	.cic-rel-sj__bar { display: block; }
+	.cic-rel-sj__csv { margin-top: 8px; }
+	.cic-rel .cic-rel-sj__bar .button, .cic-rel .cic-rel-sj__row .cic-rel__side .button { min-height: 40px; }
+	.cic-rel-sj__row .cic-rel__side .button { white-space: normal; text-align: left; }
+}

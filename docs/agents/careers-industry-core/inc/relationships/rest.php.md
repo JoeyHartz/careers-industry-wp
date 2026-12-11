@@ -1,12 +1,12 @@
 # careers-industry-core/inc/relationships/rest.php
 
-The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, the Staff task and Plan template routes, and the CSV export, import preview and import.
+The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, the Staff task and Plan template routes, the CSV export, import preview and import, and the saved jobs report.
 
 The Relationships page is a staff screen built in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This file holds the addresses it asks, called routes, and the functions that answer them.
 
 Page: `/codebase/careers-industry-core/inc/relationships/rest/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Documented: 49. With facts: 49.
+Documented: 52. With facts: 52.
 
 ## `cic_rel_rest_can`
 
@@ -47,6 +47,9 @@ Turns an answer, or an error, into the route's response, and tells every browser
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_plan_start`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_export`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_delete`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_feed`
@@ -190,7 +193,7 @@ Builds the page's two lists, every Organization and every Contact, each with the
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes and tasks.
+Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks and saved jobs.
 
 - Calls:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
@@ -204,6 +207,7 @@ Builds an Organization's panel: its details, Members, Contacts, touchpoints, not
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_list`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_note_list`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_list`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
@@ -265,6 +269,7 @@ Saves an Organization's name, Relationship, website, location and email domains 
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
 - Reads:
   - request `name, relationship, site, loc, domains`: each only when sent
 - Writes:
@@ -913,6 +918,63 @@ Answers `GET /ci/v1/rel/export`: every Organization, Contact or touchpoint as a 
   - response `200 { kind, filename, rows, csv }`
   - response `400 cic_invalid "Not exported. Check the fields marked below."`: a missing or unknown kind, with `fields.kind`
 
+## `cic_rel_rest_saved`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `GET /ci/v1/rel/saved`: the saved jobs report, built afresh on each request.
+
+- Runs when:
+  - rest `GET /ci/v1/rel/saved`
+- Calls:
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_report`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - user-meta `cic_saved`: every student account's, through cic_sj_report
+- Sends:
+  - response `200 { orgs, none, total, feed, employers }`: built on each request, never cached
+
+## `cic_rel_rest_saved_export`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_export`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_export` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `GET /ci/v1/rel/saved/export`: the saved jobs report as a CSV file, logged.
+
+- Runs when:
+  - rest `GET /ci/v1/rel/saved/export`
+- Calls:
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_csv`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `200 { filename, rows, csv }`
+  - log `saved_export`: from cic_sj_csv, as the signed-in staff member
+
+## `cic_rel_rest_saved_prospect`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_prospect` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Answers `POST /ci/v1/rel/saved/prospect`: makes an employer from the job feed a Prospect Organization.
+
+- Runs when:
+  - rest `POST /ci/v1/rel/saved/prospect`
+- Calls:
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `name`: only a key: the employer is looked up in the server's own list
+- Writes:
+  - post `ci_org`: a new employer Organization, made a Prospect, through cic_sj_add_prospect
+- Sends:
+  - response `201 { id, name, message }`: message "Added {name} as a Prospect."
+  - response `400 cic_invalid with fields.name`: "That employer is already an Organization." or "That employer isn’t in the job feed any more."
+  - log `org_created`: and org_relationship, from the writers
+
 ## `cic_rel_rest_import_preview`
 
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_import_preview`
@@ -978,7 +1040,7 @@ Describes a route's fields for WordPress: each text a string, each ID a whole nu
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Registers the twenty `ci/v1/rel/` routes, each with the one permission check.
+Registers the twenty-three `ci/v1/rel/` routes, each with the one permission check.
 
 - Runs when:
   - hook `rest_api_init`

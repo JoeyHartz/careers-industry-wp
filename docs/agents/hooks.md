@@ -100,6 +100,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 ## call
 
 - `careers-industry-core/assets/relationships.js`: `careers-industry-core/assets/relationships-import.js#show` (setTab calls cicRel.io.show())
+- `careers-industry-core/assets/relationships.js`: `careers-industry-core/assets/relationships-saved.js#show` (setTab, as cicRel.saved.show, each time the tab opens)
 - `careers-industry-core/careers-industry-core.php`: `careers-industry-core/inc/updater.php#CI_GitHub_Updater::register` (for the plugin, as the main file loads)
 - `careers-industry-core/careers-industry-core.php`: `careers-industry/inc/updater.php#CI_GitHub_Updater::register` (for the plugin, only in a request where the theme loaded first (such as the one that activates the plugin), so the class is this copy)
 - `careers-industry-core/inc/accounts/convert.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
@@ -429,6 +430,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 ## file-load
 
+- `careers-industry-core/assets/relationships-saved.js`: `careers-industry-core/assets/relationships-saved.js#show` (when the page opened on the tab)
 - `careers-industry-core/inc/expo/notify.php`: `careers-industry-core/inc/expo/notify.php#cic_expo_attend_def` (the top-level `cic_email_def` calls for `expo_attend_confirmed`, `expo_attend_cancelled` and `expo_attend_moved`)
 - `careers-industry-core/inc/expo/notify.php`: `careers-industry-core/inc/expo/notify.php#cic_expo_mail_def` (the top-level `cic_email_def` calls for the Table Registration emails and staff's two registration alerts)
 - `careers-industry-core/inc/expo/notify.php`: `careers-industry-core/inc/expo/notify.php#cic_expo_panel_def` (the top-level `cic_email_def` calls for `expo_panel_invite` and `expo_panel_reminder`)
@@ -922,11 +924,13 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on **Try again** in the History panel`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.loadHist`
 - `click on .acct-btn`: `careers-industry/assets/js/site.js#window.CI_SITE.set~2`
 - `click on .ng-btn`: `careers-industry/assets/js/site.js#window.CI_SITE.openGroup`
+- `click on Add as prospect ([data-sj-add])`: `careers-industry-core/assets/relationships-saved.js#add`
 - `click on Add question, Delete, Move up or Move down`: `careers-industry-core/assets/admin.js#edges`
 - `click on Close (the ✕) or **Cancel**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.askClose`
 - `click on Close or the scrim`: `careers-industry-core/assets/relationships-panel.js#leave`
 - `click on Delete task`: `careers-industry-core/assets/relationships-panel.js#removeTask`
 - `click on Delete under a touchpoint or note`: `careers-industry-core/assets/relationships-panel.js#remove`
+- `click on Export CSV ([data-sj-csv])`: `careers-industry-core/assets/relationships-saved.js#exportCsv`
 - `click on Import N changes`: `careers-industry-core/assets/relationships-import.js#run`
 - `click on Mark done or Reopen`: `careers-industry-core/assets/relationships-panel.js#setTaskStatus`
 - `click on Move up, Move down, Remove or + Add in a card's list`: `careers-industry/assets/js/editor.js#FieldsCards.redraw` (the button's listener in `field-editor.js` calls it after `set`)
@@ -1014,9 +1018,12 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on [data-ax]`: `careers-industry/assets/js/account.js#val`
 - `click on [data-cic-ret-all]`: `careers-industry-core/assets/admin.js#count`
 - `click on [data-open] in the lists`: `careers-industry-core/assets/relationships.js#R.open`
+- `click on [data-sj-toggle] anywhere in #cic-rel`: `careers-industry-core/assets/relationships-saved.js#toggle` (the tab's openers and the panel's Saved jobs fold)
 - `click on a Link button, Create a new Contact or Not now`: `careers-industry-core/assets/relationships-people.js#act` (data-pl-link, data-pl-create, data-pl-later)
 - `click on a fold's button`: `careers-industry-core/assets/relationships-panel.js#remember`
+- `click on a segment or the last row's button`: `careers-industry-core/assets/relationships-saved.js#remember`
 - `click on a segment, a type or Show … more; change of the tag or class year select`: `careers-industry-core/assets/relationships.js#render`
+- `click on a segment, the last row's button or Show … more`: `careers-industry-core/assets/relationships-saved.js#draw`
 - `click on a tab`: `careers-industry-core/assets/relationships.js#drawBars`
 - `click on a tab; ArrowLeft, ArrowRight, Home or End in the tab list`: `careers-industry-core/assets/relationships.js#setTab`
 - `click on an Export button`: `careers-industry-core/assets/relationships-import.js#exportKind`
@@ -1380,7 +1387,12 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `GET /ci/v1/rel/index`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can` (and every other ci/v1/rel/ route, as its permission_callback)
 - `GET /ci/v1/rel/index`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
 - `GET /ci/v1/rel/org/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
+- `GET /ci/v1/rel/org/{id}`: `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org` (and every route that answers with an Organization panel, as its `saved`)
 - `GET /ci/v1/rel/people`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people`
+- `GET /ci/v1/rel/saved`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved`
+- `GET /ci/v1/rel/saved`: `careers-industry-core/inc/relationships/saved.php#cic_sj_report`
+- `GET /ci/v1/rel/saved/export`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_export`
+- `GET /ci/v1/rel/saved/export`: `careers-industry-core/inc/relationships/saved.php#cic_sj_csv`
 - `GET /ci/v1/rel/tasks`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_tasks`
 - `GET /ci/v1/rel/tasks`: `careers-industry-core/inc/relationships/rest.php#cic_rel_valid_who` (as the validate_callback of who)
 - `GET /ci/v1/rel/tasks/feed`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_feed`
@@ -1635,6 +1647,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `POST /ci/v1/rel/org/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org_save`
 - `POST /ci/v1/rel/people/{key}`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_people_act`
 - `POST /ci/v1/rel/plans`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_plan_start`
+- `POST /ci/v1/rel/saved/prospect`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_saved_prospect`
+- `POST /ci/v1/rel/saved/prospect`: `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
 - `POST /ci/v1/rel/tasks`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_add`
 - `POST /ci/v1/rel/tasks/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_save`
 - `POST /ci/v1/rel/tasks/feed`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_task_feed`
@@ -1708,6 +1722,12 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/assets/relationships-people.js#relPeopleSame` (lifted and run)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-plans.js#relPlanResult` (lifted and run)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-plans.js#relPlanUse` (lifted and run on 0, 1 and several uses)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-saved.js#relSjCount` (lifted and run on 1 and 2, 3 and 1, zeros and nothing)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-saved.js#relSjEmpCount` (lifted and run on two, one and no employers, and with the feed failed (empty) and stale)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-saved.js#relSjFeedLine` (lifted and run on stale, failed and ok)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-saved.js#relSjKey` (lifted and run)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-saved.js#relSjPostings` (lifted and run)
+- `dev/checks.php`: `careers-industry-core/assets/relationships-saved.js#relSjStudent` (lifted and run with a name holding `<b>`)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-tasks.js#relTaskDetail` (lifted and run with markup in an item and a javascript: link)
 - `dev/checks.php`: `careers-industry-core/assets/relationships-tasks.js#relTaskGroup` (lifted and run on the days around a Sunday)
 - `dev/checks.php`: `careers-industry-core/assets/relationships.js#relClassLine` (lifted and run by the rel page checks)
@@ -2032,6 +2052,15 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_resolve` (lifted and run by the "Relationships: the rules" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/rest.php#cic_rel_args` (lifted and run by the "Relationships: the staff routes" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/rest.php#cic_rel_find` (lifted and run by the "Relationships: the staff routes" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/saved.php#cic_sj_employers` (lifted and run by the "Relationships: saved jobs" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/saved.php#cic_sj_group` (lifted and run by the "Relationships: saved jobs" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/saved.php#cic_sj_host` (lifted and run by the "Relationships: saved jobs" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/saved.php#cic_sj_ids` (lifted and run by the "Relationships: saved jobs" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/saved.php#cic_sj_job_site` (lifted and run by the "Relationships: saved jobs" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/saved.php#cic_sj_key` (lifted and run by the "Relationships: saved jobs" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/saved.php#cic_sj_match` (lifted and run by the "Relationships: saved jobs" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/saved.php#cic_sj_parse_key` (lifted and run by the "Relationships: saved jobs" checks)
+- `dev/checks.php`: `careers-industry-core/inc/relationships/saved.php#cic_sj_with_rows` (lifted and run by the "Relationships: saved jobs" checks)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_entries` (lifted and run, then built into calendar text with the Site calendar's builders)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_parse` (lifted and run: 12- and 32 letters and digits, and every shape it must refuse)
 - `dev/checks.php`: `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_token` (reads its body for wp_generate_password( 32, false ) and the user meta)
@@ -2882,6 +2911,22 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#state` (each test)
 - `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#stateOf` (the Review Focus tests)
 - `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#targetsOk` (the tests of the page)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#givePermission` (the test of the report's counts, after admin signs in)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#key` (when the file loads)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#named` (the markup test, through swap)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#names` (the test of the report's counts)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#openSaved` (the screen tests)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#parseCsv` (the export test)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#posting` (the test of the report's counts)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#rel` (every staff route the tests call)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#report` (the tests of the counts, the feed's states and Add as prospect)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#row` (the test of the report's counts)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#rowOf` (the test of an Add answered after a segment switch)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#seedScreen` (the first screen test)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#sjRow` (the Report, feed line and markup tests)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#small` (the phone test, once on each segment)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#swap` (the markup test, on the answers of GET rel/saved and GET rel/org/{id})
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#today` (the Export CSV test)
 - `the calendar link tests`: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
 ## timer

@@ -67,6 +67,7 @@ Turns rows into the text of a CSV file that Excel opens as UTF-8, with formulas 
   - `careers-industry-core/inc/helpers.php#cic_csv_safe`
 - Called by:
   - `careers-industry-core/inc/relationships/import.php#cic_imp_export`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_csv`
 
 ## `cic_imp_header`
 
@@ -174,6 +175,12 @@ Makes a name comparable: lowercase, one space between words, trimmed.
   - `careers-industry-core/inc/relationships/import.php#cic_imp_task_lookups`
   - `careers-industry-core/inc/relationships/import.php#cic_imp_write_step`
   - `careers-industry-core/inc/relationships/people.php#cic_people_values`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_employers`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_group`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_look`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_match`
+  - `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 
 ## `cic_imp_merge`
 

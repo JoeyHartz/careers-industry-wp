@@ -1082,3 +1082,67 @@ Plan: [`2026-12-10-relationships-phase-8-people-known.md`](../plans/2026-12-10-r
 - Partner and alumni presenters (Program presenters) are not logged as people. Decide whether they should be.
 - `cic_people_done` grows by one key per person and Organization per event (marked `shortcut:`). Prune keys of events past `CIC_PEOPLE_DAYS` once the option passes a few hundred KB.
 - Later code that reads or writes `cic_people_held` or `cic_people_done` takes the lock through `cic_people_lock()`, never `cic_lock( 'people' )` directly.
+
+## Phase 9: Saved jobs report and Add as prospect
+
+- Date: 2026-12-11
+- Pull request: [#83](https://github.com/JoeyHartz/careers-industry-wp/pull/83)
+- Status: DONE
+
+Plan: [`2026-12-11-relationships-phase-9-saved-jobs.md`](../plans/2026-12-11-relationships-phase-9-saved-jobs.md). Design: the brief's `## Design` for phase 9 (prototype Winner A with C's "Not an Organization yet" row, kept on `prototype/saved-jobs-tab` at 6353927). Branch `claude/relationships-phase-9-saved-jobs`.
+
+### Shipped
+
+- Staff with Manage relationships see which students saved which job postings, counted per Organization: on a sixth Relationships tab, Saved jobs (Report, with Export CSV), and in a Saved jobs fold on each Organization's panel. Students show by name, program and class year, linked to their account, never with an email.
+- Saved jobs › Not yet Organizations lists the employers in the job feed that match no Organization by name or domain, each with Add as prospect, which makes it a Prospect and takes it off the list. Prospects stay off every public page.
+- `careers-industry-core/inc/relationships/saved.php` (`cic_sj_*`: keys, hosts, the job-site list `CIC_SJ_JOB_SITES`, matching, grouping, the report, the panel's `saved`, the CSV, Add as prospect), loaded after `people` in the module loop.
+- Routes: `GET ci/v1/rel/saved`, `GET ci/v1/rel/saved/export`, `POST ci/v1/rel/saved/prospect`; `cic_rel_org_panel()` gains `saved`. Log action `saved_export` ("Saved jobs exported").
+- `careers-industry-core/assets/relationships-saved.js` (`cicRel.saved.show`), `&tab=saved` and `&tab=saved&seg=employers`.
+- Tests: `dev/checks.php` (3526 checks), spec 48 (17 tests) with helper routes `sj-reset`, `sj-seed` and `sj-feed`; spec 45's tab list. Docs: Codebase pages and facts, the checks pages, "Relationships: saved jobs report and Add as prospect (phase 9)" in `docs/developing.md` with Known limits (1) to (7), "Saved jobs" in `docs/editing.md`, `docs/agents/`.
+- Full suite at fef1e48: 786 passed, 1 failed (`15-convert`, unrelated: it passed 4 of 4 alone on a rebuilt site). After the final review's fixes, the Relationships, Jobs and smoke specs passed 287 of 287.
+
+### Rulings
+
+- Ruling: only accounts whose kind is `student` count as students who saved — the brief says "which students saved which jobs", and alumni and partner saves would muddy "student interest" — cost if wrong: staff miss alumni interest; adding alumni is a one-line change in `cic_sj_saves()`.
+- Ruling: a saved posting that has left the feed still counts, matched by its key's company and link, and is marked "(no longer in the job feed)" — the brief's success measure counts every account's `cic_saved`, and saves outlive postings — cost if wrong: counts include old postings; a filter is small.
+- Ruling: matching is partner job's Organization, then exact name key, then a non-job-site link host against the Organization's email domains and website — the brief says "by domain or name", and feed postings carry no employer domain, only an apply link, often a job site's — cost if wrong: a few employers listed under the wrong heading; the job-site list is one constant.
+- Ruling: an ambiguous match (two Organizations with one name key, or one host) counts as no match — a wrong Organization would put students' interest on the wrong record — cost if wrong: the employer shows under Not yet Organizations, where Add refuses it as already an Organization.
+- Ruling: Add as prospect creates through `cic_org_create()` then `cic_rel_org_save()`, as the import does, so the log shows `org_created` and two `org_relationship` rows (none → engaged, engaged → prospect) — reusing the writers keeps Prospect rules and cache busts in one place — cost if wrong: one extra log row.
+- Ruling: no cache; the report is built on each request — staff-only, opened rarely, and a cache would show stale counts right after an Add — cost if wrong: a slow tab on a very large site; a transient keyed on the feed and a saves stamp can be added.
+- Ruling: the export is logged (`saved_export`, "{n} rows"), as phase 5 logs `rel_export` — it is a file of student names leaving the site — cost if wrong: one log row per export.
+- Ruling: the student link goes to the account's edit screen (`get_edit_user_link()`), and no email is in the report or the CSV — the design's answer to question 12 — cost if wrong: staff look the email up on the account.
+- Ruling: no domain word is added; "Saved jobs" is the screen's name — the brief names it a report, not a record — cost if wrong: a glossary line.
+- Ruling: the Design section's Partial state shows only on the Not yet Organizations segment (the Report doesn't depend on the feed being fresh beyond `live`) — the prototype placed it there — cost if wrong: one line on the Report.
+- Ruling: no plan-review pause, as in phases 2 to 8; Joey reviews the plan in the pull request — the config says Plan review: pr — cost if wrong: none.
+- Ruling: the phase branch is `claude/relationships-phase-9-saved-jobs`, cut from `relationships-phase-9-needs-prototype`, which carries the Design section and the NEEDS_OWNER log entry this phase's entry replaces — cost if wrong: none.
+- Ruling: the feed is `stale` when cic_jobs_fetch() returns data while the option cic_jobs_last_error is set (a fetch failed since the last good one; the option is deleted on success), with asOf from cic_jobs_stale's time — the plan's "cic_jobs_fail while not fresh" never happens in the code (cic_jobs_fail is set only with no last good copy) — cost if wrong: the stale line shows a few minutes late or early.
+- Ruling: Task 1 registers saved_export in core.php (CIC_LOG_REL_ACTIONS, cic_log_label) and admin.php's Filter list, moved from Task 2, because the existing generic checks fail on any logged action without them — cost if wrong: none.
+- Ruling: implementer's choices accepted: a `partner` flag on postings; a shared name key falls through to the host step; Add checks "already an Organization" before "not in the feed"; helpers cic_sj_students and cic_sj_data; $by unused in cic_sj_add_prospect (the writers log the signed-in user) — cost if wrong: small.
+- Ruling: shared hosting and form hosts are added to CIC_SJ_JOB_SITES (google.com, forms.gle, github.io, office.com, microsoft.com, notion.site, wixsite.com, squarespace.com, typeform.com, airtable.com, jotform.com, dropbox.com, box.com), so a link there never credits the company owning the parent domain — a posting linking to docs.google.com isn't Google's — cost if wrong: an Organization like Google matches by name only, never by link.
+- Ruling: every panel answer (reads and writes) builds the Organization's saved jobs, as the brief's panel shape asks; the feed comes from its transient and saves from one users query — a lazy fold load would add a route and a second request — cost if wrong: a slower panel on a very large site.
+- Ruling: spec 48 checks the site-wide totals as growth over a reading taken before seeding, and the seeded Organizations and employers exactly — other specs' students share the site — cost if wrong: none.
+- Ruling: Task 3 may change spec 45's tab-list assertion (one line), which counts the Relationships tabs — the sixth tab is the brief's — cost if wrong: none.
+- Ruling: implementer's choices accepted: "1 employer in the job feed isn’t an Organization yet."; an export failure shows in the count line; after a refusal focus moves to the row's status line; relSjPostings as a fifth top-level helper; the display-name markup test rewrites route answers with page.route (WordPress strips tags from display names) — cost if wrong: small.
+- Ruling: the feed time keeps the plan's "M j, Y, g:i a" format, staff-only — cost if wrong: a format string.
+- Ruling: student display names are decoded (wp_specialchars_decode) in cic_sj_students(), so "&" doesn't show as "&amp;"; saved.php joins Task 3's files for this fix — cost if wrong: none.
+- Ruling: an added employer keeps its row ("Added … as a Prospect." with Open) until the page reloads, while the segment count drops at once — staff keep their place and the Open button — cost if wrong: a count lower than the rows shown until reload.
+- Ruling: the fix wave takes the final review's Nice 1 (no "Every employer … is an Organization." under the failed-feed line), 3 (key the raw name in Add as prospect) and 4 (prime partner jobs' meta), plus the Known limits numbering — each is a small, visible or cheap fix — cost if wrong: none.
+- Ruling: Nice 2 (a company split between a matched and a job-site posting drops the latter's saves into "Not an Organization yet") is recorded as a Known limit, not fixed — grouping across postings changes the matching rule the plan fixed — cost if wrong: an Organization's count runs low for such companies.
+- Ruling: the failure is unrelated to this branch (it changes no theme or public page; the Task 4 agent's rerun collided with a controller run on the same site) — cost if wrong: CI's e2e run would show it.
+- Ruling: a feed company whose name sanitize_text_field() changes ("Wren <Labs> %41 Co") is matched on both name keys: postings carry the cleaned name's key too (set in cic_sj_postings), cic_sj_match and cic_sj_employers try it after the raw key, and Add as prospect refuses when either key names an existing Organization — the fix wave's raw-key change otherwise lets a second Add make a duplicate Prospect — cost if wrong: none.
+- Ruling: a saved key of a posting no longer in the feed has no cleaned-name key, so a company that matches an Organization only once cleaned counts under "Not an Organization yet" — documented as a Known limit — cost if wrong: a rare low count for such companies.
+- Ruling: Add as prospect refuses a name that sanitize_text_field() empties ("<Confidential>", "%41%42") with 400 under fields.name: "That employer’s name has nothing an Organization can keep. Add it from Add organization with a name you choose." — otherwise each click makes a nameless Prospect — cost if wrong: none.
+- Ruling: the round 3 fix (one refusal, a check and a spec case) matched the ruling line for line; read by the controller, no second re-review — cost if wrong: CI and the PR review
+
+### Parked or left over
+
+- Minor findings left as they are (judged by the final review as not worth fixing before merge): two Add as prospect requests in the same instant can make two Prospects (no lock; the button disables while its request is out); `&seg=employers` stays in the address on other tabs; spec 43's no-tab assertion is vacuous; spec 48's stale test checks the time's format, not its source; spec 48 can fail falsely on a local site where a failed spec 16 left its `job-abc` student; an Add answered while staff are on the Report announces nothing.
+- Known limits (1) to (7) in `docs/developing.md` (phase 9), among them: ambiguous matches count as none; a company split between a matched posting and a job-site posting; a read-back key has no cleaned-name key.
+- Flag for Joey: students can save any text as a job (`POST /me/saved`), and under ruling 2 it counts as a posting "(no longer in the job feed)". It is escaped everywhere, but a student could inflate an Organization's count with a made-up key naming its company.
+- No email, cache or alumni count (rulings 1 and 6).
+
+### For the next phase
+
+- Phase 10 (staff knowledge pages) doesn't build on this one. The Relationships page now has six tabs (`['tasks','orgs','contacts','io','plans','saved']`); a seventh is wired the way `saved` is in `relationships.js`'s `setTab()` and spec 45's tab list.
+- Read saves only through `cic_sj_saves()` (students only) and match employers through `cic_sj_match()`; never read `cic_saved` directly for a report.
+- e2e: spec 48's `sj-feed` sets the job feed's state without any network call; `sj-reset` restores it. Never run two e2e runs on one site at once: a collision looked like a `15-convert` failure in this session.

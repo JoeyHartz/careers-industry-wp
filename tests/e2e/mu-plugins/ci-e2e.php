@@ -5946,6 +5946,220 @@ add_action(
 				},
 			]
 		);
+		// Spec 48 (saved jobs report). Everything these make is named "E2E SJ …" (accounts: logins e2e-sj-…) and marked
+		// with the meta cic_e2e_sj. sj-reset POST: deletes the Organizations (any status, the Trash too), job submissions and
+		// accounts so marked or named, and puts the job feed back as setup.sh left it (the feed's cached copy, cic_jobs_fail,
+		// cic_jobs_stale and cic_jobs_last_error deleted, then fetched again from the fixture: the HTTP stub above answers,
+		// so nothing reaches GitHub); { deleted }. sj-seed POST { orgs: [ { name, domains, site } ], students: [ { name, major,
+		// year, saved: [ keys ] } ], others: [ { kind (alumni or faculty), saved } ], partner: [ { title, company, org (index
+		// into orgs), link, location } ] }: employer Organizations, student accounts, other accounts and live partner jobs;
+		// { orgs, students, others, partner } of their IDs. sj-feed POST { postings, state (ok, stale or failed), time }: the
+		// job feed as cic_jobs_fetch() will read it, with no network call: ok, the cached copy alone; stale, the cached copy,
+		// cic_jobs_stale as of time (default an hour ago) and cic_jobs_last_error; failed, no copy at all and cic_jobs_fail and
+		// cic_jobs_last_error set, so cic_jobs_fetch() answers a WP_Error; { state, key }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/sj-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					$like  = $wpdb->esc_like( 'E2E SJ ' ) . '%';
+					$posts = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type IN ( 'ci_org', 'ci_job_sub' ) AND post_title LIKE %s", $like ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$posts = array_values(
+						array_unique(
+							array_merge(
+								$posts,
+								get_posts(
+									[
+										'post_type'   => [ 'ci_org', 'ci_job_sub' ],
+										'post_status' => array_keys( get_post_stati() ),
+										'numberposts' => -1,
+										'fields'      => 'ids',
+										'meta_key'    => 'cic_e2e_sj', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+									]
+								)
+							)
+						)
+					);
+					foreach ( $posts as $id ) {
+						wp_delete_post( $id, true );
+					}
+					require_once ABSPATH . 'wp-admin/includes/user.php';
+					$users = array_unique(
+						array_merge(
+							get_users(
+								[
+									'search'         => 'e2e-sj-*',
+									'search_columns' => [ 'user_login' ],
+									'fields'         => 'ID',
+								]
+							),
+							get_users(
+								[
+									'meta_key' => 'cic_e2e_sj', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+									'fields'   => 'ID',
+								]
+							)
+						)
+					);
+					foreach ( $users as $uid ) {
+						wp_delete_user( (int) $uid );
+					}
+					delete_transient( 'cic_jobsub_public' );
+					delete_transient( cic_jobs_key() );
+					delete_transient( 'cic_jobs_fail' );
+					delete_option( 'cic_jobs_stale' );
+					delete_option( 'cic_jobs_last_error' );
+					cic_jobs_fetch( true ); // the fixture's postings, as setup.sh fetched them
+					return new WP_REST_Response( [ 'deleted' => count( $posts ) + count( $users ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/sj-seed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$out = [
+						'orgs'     => [],
+						'students' => [],
+						'others'   => [],
+						'partner'  => [],
+					];
+					foreach ( (array) $r['orgs'] as $o ) {
+						$id = cic_org_create( (string) ( $o['name'] ?? '' ), 'employer' );
+						if ( is_wp_error( $id ) ) {
+							return $id;
+						}
+						update_post_meta( $id, 'cic_domains', cic_clean_domains( (array) ( $o['domains'] ?? [] ) ) );
+						if ( ! empty( $o['site'] ) ) {
+							update_post_meta( $id, 'cic_org_site', esc_url_raw( (string) $o['site'] ) );
+						}
+						update_post_meta( $id, 'cic_e2e_sj', 1 );
+						$out['orgs'][] = (int) $id;
+					}
+					$n    = 0;
+					$user = function ( string $role, string $name, array $saved ) use ( &$n ) {
+						++$n;
+						$login = 'e2e-sj-' . $n . '-' . strtolower( wp_generate_password( 6, false ) );
+						$uid   = wp_insert_user(
+							[
+								'user_login'   => $login,
+								'user_email'   => $login . '@example.com',
+								'user_pass'    => wp_generate_password( 20 ),
+								'display_name' => $name,
+								'role'         => $role,
+							]
+						);
+						if ( is_wp_error( $uid ) ) {
+							return $uid;
+						}
+						update_user_meta( $uid, 'cic_saved', array_values( array_map( 'strval', $saved ) ) );
+						update_user_meta( $uid, 'cic_status', 'approved' );
+						update_user_meta( $uid, 'cic_e2e_sj', 1 );
+						return (int) $uid;
+					};
+					foreach ( (array) $r['students'] as $s ) {
+						$uid = $user( 'ci_student', (string) ( $s['name'] ?? '' ), (array) ( $s['saved'] ?? [] ) );
+						if ( is_wp_error( $uid ) ) {
+							return $uid;
+						}
+						if ( ! empty( $s['major'] ) ) {
+							update_user_meta( $uid, 'cic_major', (string) $s['major'] );
+						}
+						if ( ! empty( $s['year'] ) ) {
+							update_user_meta( $uid, 'cic_grad_year', (int) $s['year'] );
+						}
+						$out['students'][] = $uid;
+					}
+					foreach ( (array) $r['others'] as $o ) {
+						$kind = 'faculty' === ( $o['kind'] ?? '' ) ? 'faculty' : 'alumni';
+						$uid  = $user( 'ci_' . $kind, 'E2E SJ ' . ucfirst( $kind ), (array) ( $o['saved'] ?? [] ) );
+						if ( is_wp_error( $uid ) ) {
+							return $uid;
+						}
+						$out['others'][] = $uid;
+					}
+					foreach ( (array) $r['partner'] as $j ) {
+						$jid = wp_insert_post(
+							[
+								'post_type'   => 'ci_job_sub',
+								'post_status' => 'private',
+								'post_title'  => sanitize_text_field( (string) ( $j['title'] ?? '' ) ),
+								'meta_input'  => [
+									'cic_company'  => (string) ( $j['company'] ?? '' ),
+									'cic_location' => (string) ( $j['location'] ?? '' ),
+									'cic_link'     => (string) ( $j['link'] ?? '' ),
+									'cic_type'     => 'Internship',
+									'cic_org'      => (int) ( $out['orgs'][ (int) ( $j['org'] ?? -1 ) ] ?? 0 ),
+									'cic_status'   => 'live',
+									'cic_live_at'  => time(),
+									'cic_e2e_sj'   => 1,
+								],
+							],
+							true
+						);
+						if ( is_wp_error( $jid ) ) {
+							return $jid;
+						}
+						$out['partner'][] = (int) $jid;
+					}
+					delete_transient( 'cic_jobsub_public' );
+					return new WP_REST_Response( $out );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/sj-feed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$key      = cic_jobs_key();
+					$postings = array_values( array_filter( (array) $r['postings'], 'is_array' ) );
+					$state    = (string) $r['state'];
+					$error    = [
+						'time' => time(),
+						'msg'  => 'E2E',
+					];
+					if ( 'failed' === $state ) {
+						delete_transient( $key );
+						delete_option( 'cic_jobs_stale' );
+						set_transient( 'cic_jobs_fail', 'E2E', HOUR_IN_SECONDS );
+						update_option( 'cic_jobs_last_error', $error, false );
+					} else {
+						$state = 'stale' === $state ? 'stale' : 'ok';
+						set_transient( $key, $postings, HOUR_IN_SECONDS );
+						delete_transient( 'cic_jobs_fail' );
+						if ( 'stale' === $state ) {
+							update_option(
+								'cic_jobs_stale',
+								[
+									'key'  => $key,
+									'time' => (int) $r['time'] ? (int) $r['time'] : time() - HOUR_IN_SECONDS,
+									'data' => $postings,
+								],
+								false
+							);
+							update_option( 'cic_jobs_last_error', $error, false );
+						} else {
+							delete_option( 'cic_jobs_last_error' );
+						}
+					}
+					return new WP_REST_Response(
+						[
+							'state' => $state,
+							'key'   => $key,
+						]
+					);
+				},
+			]
+		);
 		// Remove a partner from their organization, the way staff or a colleague does: ?login=<login>
 		register_rest_route(
 			'ci-e2e/v1',
