@@ -3121,6 +3121,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/analytics.php#cic_analytics_on`
 
 - `careers-industry-core/inc/analytics.php#cic_analytics_capture`
+- `careers-industry-core/inc/analytics.php#cic_analytics_erase`
 - `careers-industry-core/inc/analytics.php#cic_analytics_flush`
 - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
 - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`

@@ -87,15 +87,15 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 
 **Server events, emptying the key while an event waits.** An inquiry with the cookie queues an event; the key is saved empty and `cic_analytics_flush` runs: no request. With the key saved again, `phEvents` gives nothing: the event was dropped, not kept. This test runs last, as the key it leaves is emptied after the group.
 
-**Erasure and Account Deletion, an Erasure.** A throwaway student gets an Analytics ID (`privacy` with `aid`) and a waiting `job_saved` event (`queue`), then is erased: the `cic-account` eraser's messages include `MSG`. The account then holds no Analytics ID, its activity log has `posthog_queued` but not `posthog_deleted`, and one deletion waits. `phDeletes` gives exactly one request: to `DEL_URL`, with the body `distinct_ids` (that ID), `delete_events` and `delete_recordings` both `true`, `ok` and `auth` `true`, and nothing more. `phEvents` gives no event for that ID (the waiting one was dropped), and no request the test site kept holds the stand-in key. The log then has `posthog_deleted`, none waits, the account's next Analytics ID is a new UUID, and another run sends nothing more.
+**Erasure and Account Deletion, an Erasure.** A throwaway student gets an Analytics ID (`privacy` with `aid`) and a waiting `job_saved` event (`queue`), then is erased: the `cic-account` eraser's messages include `MSG`. The account then holds no Analytics ID, its activity log has `posthog_queued` but not `posthog_deleted`, and one deletion waits. `phDeletes` gives exactly one request: to `DEL_URL`, with the body `distinct_ids` (that ID), `delete_events` and `delete_recordings` both `true`, `ok` and `auth` `true`, and nothing more. `phEvents` gives no event for that ID (the waiting one was dropped), and no request the test site kept holds the stand-in key. The log then has `posthog_deleted`, one deletion still waits (the second pass, due a day on), the account's next Analytics ID is a new UUID, and another run sends nothing more. After [`due`](#fn-due), the next `phDeletes` gives a second request for the same ID, which went through; the log still has `posthog_deleted` once, none waits, and another run sends nothing more.
 
-**Erasure and Account Deletion, an Account Deletion.** A throwaway student with an Analytics ID is deleted (`privacy` with `delete`): `phDeletes` gives exactly the one request for that ID.
+**Erasure and Account Deletion, an Account Deletion.** A throwaway student with an Analytics ID is deleted (`privacy` with `delete`): `phDeletes` gives exactly the one request for that ID, and one deletion waits. After [`due`](#fn-due), the second pass sends the same request again and none waits.
 
-**Erasure and Account Deletion, PostHog unreachable.** With `phDown(true)`, a student is erased: `phDeletes` gives one request, marked `ok: false`; the log has `posthog_failed` and not `posthog_deleted`, and the deletion still waits. After `phDown(false)`, the next `phDeletes` gives a second request for the same ID, which went through, `posthog_deleted` is logged and none waits.
+**Erasure and Account Deletion, PostHog unreachable.** With `phDown(true)`, a student is erased: `phDeletes` gives one request, marked `ok: false`; the log has `posthog_failed` and not `posthog_deleted`, and the deletion still waits. After `phDown(false)`, a run at once sends nothing more (the failed one waits five minutes); after [`due`](#fn-due), the next `phDeletes` gives a second request for the same ID, which went through, `posthog_deleted` is logged and the second pass waits.
 
-**Erasure and Account Deletion, no personal API key.** With `phPersonal(false)`, a student is erased: its Analytics ID is gone and `posthog_queued` is logged, but `phDeletes` gives no request and the deletion waits. With `phPersonal(true)`, the next `phDeletes` sends it, and none waits.
+**Erasure and Account Deletion, no personal API key.** With `phPersonal(false)`, a student is erased: its Analytics ID is gone and `posthog_queued` is logged, but `phDeletes` gives no request and the deletion waits. With `phPersonal(true)`, the next `phDeletes` sends it, and the second pass waits.
 
-**Erasure and Account Deletion, no keys.** With the key and Project ID saved empty and the personal key off, a throwaway student who never had an Analytics ID is erased: the messages don't include `MSG`, the log has no `posthog_queued`, nothing waits, and the test site kept no request at all. This test runs last, as the keys it empties stay empty after the group.
+**Erasure and Account Deletion, the project API key empty.** A throwaway student with an Analytics ID; the key is saved empty with Project ID `42` kept, and the personal key stays on, so only analytics being off stops a send. The student is erased: the messages include `MSG`, the Analytics ID is gone and `posthog_queued` is logged, but `phDeletes` gives nothing, the test site kept no request at all, and the deletion waits. A second throwaway student who never had an Analytics ID is erased too: the messages don't include `MSG`, the log has no `posthog_queued`, and still only the one deletion waits. With `phc_e2etest` saved again, `phDeletes` sends the first student's deletion, `posthog_deleted` is logged and the second pass waits. The test saves the key empty at its end; it runs last, as the group's `afterAll` empties the key too.
 
 **What these tests leave behind.** Each throwaway student is deleted after the group, but their activity log rows stay: `posthog_queued`, `posthog_deleted` and `posthog_failed`, with an empty detail, under the deleted account's user ID. No test route removes them; the log keeps rows for 90 days. Deleting a student also queues a deletion for the Analytics ID it had then, which the group's last `phClear` drops unsent.
 
@@ -447,7 +447,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 
 **When it runs.** In the `Erasure and Account Deletion` tests, and from [`student`](#fn-student).
 
-**What goes in / what comes out.** A Playwright `request`, `what` (`aid`, `queue`, `erase`, `delete` or `state`) and the student's `email`. It hands back the route's answer, read as <Term k="json">JSON</Term>.
+**What goes in / what comes out.** A Playwright `request`, `what` (`aid`, `queue`, `erase`, `delete`, `state` or `due`) and the student's `email`. It hands back the route's answer, read as <Term k="json">JSON</Term>.
 
 <Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="privacy">
   <Step lines="1">An arrow function kept in a constant, inside the group.</Step>
@@ -511,4 +511,36 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **If you changed this.** It is the shape [`cic_analytics_erase_request`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase_request) builds; a deletion that dropped the events or recordings would fail here.
 
 **Related.** Used with `DEL_URL`.
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="due" hash="4d90db7f45">
+<Summary>Makes every pending PostHog deletion due now, so the next run sends a second pass, or a failed one's next try, without waiting a day or five minutes.</Summary>
+
+**When it runs.** In the `Erasure and Account Deletion` tests, before the [`phDeletes`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDeletes) that should send the second pass or the retry.
+
+**What goes in / what comes out.** A Playwright `request`. It hands back the route's answer, `{ due }`: how many pending deletions it changed.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="due">
+  <Step lines="1">Runs [`privacy`](#fn-privacy) with `due` and an empty address: the route sets `next` to `0` in every `cic_analytics_del_` option, anyone's.</Step>
+</Walkthrough>
+
+**If you changed this.** [`cic_analytics_erase`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase) sends only deletions whose `next` has come, so without this a test would have to wait a day for the second pass.
+
+**Related.** Uses [`privacy`](#fn-privacy). The route is on [Routes: mail and privacy](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/).
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="count" hash="570c408fa8">
+<Summary>Counts how many times one action is in a list of activity log actions.</Summary>
+
+**When it runs.** In the Erasure test, to check that the second pass logs no second `posthog_deleted`.
+
+**What goes in / what comes out.** `list`, the action names from `state`'s `logActions`, and `action`, a name. It hands back how many entries equal it.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="count">
+  <Step lines="1">Keeps the entries equal to `action` with `filter` and hands back how many there are.</Step>
+</Walkthrough>
+
+**If you changed this.** `toContain` would pass with two rows as well as one; the count is what shows the second pass adds none.
+
+**Related.** Reads [`privacy`](#fn-privacy)'s `state` answer.
 </Function>

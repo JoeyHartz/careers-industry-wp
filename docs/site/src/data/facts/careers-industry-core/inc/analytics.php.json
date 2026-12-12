@@ -494,7 +494,7 @@
    {
     "kind": "option",
     "name": "cic_analytics_del_<Analytics ID>",
-    "note": "added, not autoloaded: `[ 'id', 'uid', 'tries' => 0, 'at' => time() ]`; one already there for the ID is left as it was and counts as queued"
+    "note": "added, not autoloaded: `[ 'id', 'uid', 'tries' => 0, 'at' => time(), 'next' => time(), 'pass' => 1 ]`; one already there for the ID is left as it was and counts as queued"
    },
    {
     "kind": "table",
@@ -511,7 +511,7 @@
    {
     "kind": "other",
     "name": "cron `cic_analytics_erase`",
-    "note": "at `time() + 60`, unless one is already scheduled, so a flush under way finishes first"
+    "note": "at `time() + 60`, so a flush under way finishes first; a run already scheduled within the minute is kept, a later one is cleared (`wp_clear_scheduled_hook`) and replaced, so only one is ever scheduled"
    }
   ],
   "assumes": [
@@ -547,7 +547,7 @@
    {
     "kind": "cron",
     "name": "cic_analytics_erase",
-    "note": "scheduled by `cic_analytics_forget` (60 seconds on) and `cic_schedule_cron` (60 seconds on, when a deletion waits and none is scheduled); by itself again 60 seconds on when it found the lock held, 300 seconds on when a delete failed, an hour on when not ready and a deletion waits, after `cic_analytics_erase_wait` after a failure, and at `time()` after a run that read 5 and sent them all"
+    "note": "scheduled by `cic_analytics_forget` (60 seconds on) and `cic_schedule_cron` (60 seconds on, when a deletion waits and none is scheduled); by itself again 60 seconds on when it found the lock held, 300 seconds on when saving or deleting after a 2xx failed, an hour on when analytics is off or not ready and a deletion waits, at `time()` when due deletions were left unsent, and otherwise at the soonest remaining `next`, at least 60 seconds on"
    },
    {
     "kind": "test",
@@ -558,6 +558,7 @@
   "calls": [
    "careers-industry-core/inc/helpers.php#cic_lock",
    "careers-industry-core/inc/helpers.php#cic_unlock",
+   "cic_analytics_on",
    "cic_analytics_personal_ready",
    "cic_analytics_erase_request",
    "cic_analytics_opts",
@@ -568,7 +569,7 @@
    {
     "kind": "option",
     "name": "cic_analytics_del_<Analytics ID>",
-    "note": "at most 5, by a `$wpdb` query ordered by `option_id` with `LIMIT 5`"
+    "note": "up to 200, by a `$wpdb` query ordered by `option_id` with `LIMIT 200`; due when `next` is now or earlier (a missing `next` is 0 and a missing `pass` 1); at most 5 due ones sent a run"
    },
    {
     "kind": "other",
@@ -578,19 +579,19 @@
    {
     "kind": "option",
     "name": "cic_analytics",
-    "note": "`project`, through `cic_analytics_personal_ready` and `cic_analytics_opts`"
+    "note": "`key` through `cic_analytics_on` and `project` through `cic_analytics_personal_ready` and `cic_analytics_opts`"
    }
   ],
   "writes": [
    {
     "kind": "option",
     "name": "cic_analytics_del_<Analytics ID>",
-    "note": "deleted after a 2xx (a `delete_option` that fails stops the run, logs nothing and retries in 300 seconds); after anything else saved again with `tries` one higher (autoload off)"
+    "note": "after a 2xx on pass 1, saved as `pass` 2, `tries` 0, `next` a day on; after a 2xx on pass 2, deleted; a save or delete that fails there stops the run, logs nothing and retries in 300 seconds; after anything else saved with `tries` one higher and `next` `cic_analytics_erase_wait( tries )` on (autoload off)"
    },
    {
     "kind": "table",
     "name": "wp_cic_log",
-    "note": "`posthog_deleted` (only once the option is gone) or `posthog_failed`, subject the account, actor 0 (the System), empty detail"
+    "note": "`posthog_deleted` after pass 1's 2xx, once pass 2 is stored (nothing after pass 2), or `posthog_failed`; subject the account, actor 0 (the System), empty detail"
    },
    {
     "kind": "other",
@@ -602,16 +603,16 @@
    {
     "kind": "http",
     "name": "POST https://us.posthog.com/api/projects/<Project ID>/persons/bulk_delete/",
-    "note": "one per pending deletion; headers `Authorization: Bearer <CI_POSTHOG_PERSONAL_KEY>` and `Content-Type: application/json`; JSON `{ distinct_ids: [ id ], delete_events: true, delete_recordings: true }`; `timeout` 10, `blocking`"
+    "note": "one per due pending deletion, at most 5 a run, each ID twice (pass 1, then pass 2 a day on); headers `Authorization: Bearer <CI_POSTHOG_PERSONAL_KEY>` and `Content-Type: application/json`; JSON `{ distinct_ids: [ id ], delete_events: true, delete_recordings: true }`; `timeout` 10, `blocking`; never while analytics is off or not ready"
    },
    {
     "kind": "other",
     "name": "cron `cic_analytics_erase`",
-    "note": "at `time() + 60` when the lock was held, `time() + 300` after a failed delete, `time() + HOUR_IN_SECONDS` when not ready and a deletion waits, `time() + cic_analytics_erase_wait( fewest tries )` after a failure, or `time()` after 5 all sent, each unless one is already scheduled"
+    "note": "one run scheduled at a time (a sooner one is kept, a later one cleared and moved): `time() + 60` when the lock was held, `time() + 300` after a failed save or delete, `time() + HOUR_IN_SECONDS` when off or not ready and a deletion waits, `time()` when more than 5 were due, else `max( time() + 60, soonest next )` while any remains"
    }
   ],
   "assumes": [
-   "Runs in cron, never in a person's request. One run at a time, under the lock. Any 2xx is a success (PostHog answers 202); a `WP_Error` or any other code is a failure. A pending deletion is never dropped; a value that isn't an array is sent by the ID in its option name. Without `CI_POSTHOG_PERSONAL_KEY` or a Project ID it sends and logs nothing."
+   "Runs in cron, never in a person's request. One run at a time, under the lock. Any 2xx is a success (PostHog answers 202); a `WP_Error` or any other code is a failure. A pending deletion is never dropped, and a failing one never holds up a due one behind it; a value that isn't an array is sent by the ID in its option name. With analytics off (no project API key), or without `CI_POSTHOG_PERSONAL_KEY` or a Project ID, it sends and logs nothing."
   ]
  }
 }

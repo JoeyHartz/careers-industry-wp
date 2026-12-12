@@ -6,7 +6,7 @@ This file holds the end-to-end tests of analytics: the Settings › Analytics ta
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
 
-Documented: 23. With facts: 23.
+Documented: 25. With facts: 23.
 
 ## `save`
 
@@ -353,3 +353,21 @@ The body PostHog's delete endpoint should get for one Analytics ID.
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
   - The shape `cic_analytics_erase_request()` builds: one distinct ID, events and recordings deleted too.
+
+## `due`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#due`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-due` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Makes every pending PostHog deletion due now, so the next run sends a second pass, or a failed one's next try, without waiting a day or five minutes.
+
+- Facts: none recorded yet.
+
+## `count`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#count`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-count` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Counts how many times one action is in a list of activity log actions.
+
+- Facts: none recorded yet.

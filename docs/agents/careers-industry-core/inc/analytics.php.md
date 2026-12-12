@@ -76,6 +76,7 @@ Says whether analytics is on: a project API key is saved.
   - `careers-industry-core/inc/analytics.php#cic_analytics_opts`
 - Called by:
   - `careers-industry-core/inc/analytics.php#cic_analytics_capture`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_erase`
   - `careers-industry-core/inc/analytics.php#cic_analytics_flush`
   - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
   - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
@@ -338,7 +339,7 @@ Sends the queued server events to PostHog, oldest first: at most 500 a run, 100 
 - Id: `careers-industry-core/inc/analytics.php#cic_analytics_forget`
 - Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
 
-Queues the deletion of an account's Analytics ID from PostHog. It drops the account's events still waiting in the queue, deletes the Analytics ID, keeps one pending deletion and asks cron to send it a minute later. It never contacts PostHog itself, never waits and never stops with an error.
+Queues the deletion of an account's Analytics ID from PostHog. It drops the account's events still waiting in the queue, deletes the Analytics ID, keeps one pending deletion, due now, and asks cron to run a minute later. It never contacts PostHog itself, never waits and never stops with an error.
 
 - Runs when:
   - hook `delete_user`: priority 5, through the arrow function this file adds, before WordPress deletes the user meta (Account Deletion: an Administrator, the person's own `POST /ci/v1/me/delete`, or the accounts' cron clean-ups)
@@ -356,11 +357,11 @@ Queues the deletion of an account's Analytics ID from PostHog. It drops the acco
 - Writes:
   - option `cic_analytics_q_<uuid>`: deleted with `delete_option` when the unserialized payload's `distinct_id` is exactly the Analytics ID
   - user-meta `cic_analytics_id`: deleted, only after the pending deletion is stored (`add_option`, then read back with `get_option`); kept when it couldn't be
-  - option `cic_analytics_del_<Analytics ID>`: added, not autoloaded: `[ 'id', 'uid', 'tries' => 0, 'at' => time() ]`; one already there for the ID is left as it was and counts as queued
+  - option `cic_analytics_del_<Analytics ID>`: added, not autoloaded: `[ 'id', 'uid', 'tries' => 0, 'at' => time(), 'next' => time(), 'pass' => 1 ]`; one already there for the ID is left as it was and counts as queued
   - table `wp_cic_log`: `posthog_queued`, subject the account, actor whoever is signed in, empty detail
   - other `analytics_flush`: the flush's lock, through `cic_lock` with no wait; goes on without it when a flush holds it, and lets go only a lock it took
 - Sends:
-  - other `cron `cic_analytics_erase``: at `time() + 60`, unless one is already scheduled, so a flush under way finishes first
+  - other `cron `cic_analytics_erase``: at `time() + 60`, so a flush under way finishes first; a run already scheduled within the minute is kept, a later one is cleared (`wp_clear_scheduled_hook`) and replaced, so only one is ever scheduled
 - Assumes:
   - Returns `false` and does nothing when the account has no Analytics ID, and returns `false` keeping the Analytics ID, logging and scheduling nothing, when the pending deletion couldn't be stored. Runs whether or not analytics is on now. Can run in a person's own request, so it never waits, makes no request, and catches every error (`false`).
 
@@ -397,14 +398,15 @@ Builds PostHog's request to delete one person, with their events and recordings:
 - Id: `careers-industry-core/inc/analytics.php#cic_analytics_erase`
 - Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
 
-Sends the pending deletions to PostHog, oldest first, at most 5 a run, one request each, and writes each outcome to the activity log. A deletion that fails is kept and tried again later; none is ever dropped.
+Sends the pending deletions that are due to PostHog, at most 5 a run, one request each, and writes the outcome to the activity log. Each Analytics ID is deleted twice, a day apart. A deletion that fails is kept and tried again later without holding up the others; none is ever dropped.
 
 - Runs when:
-  - cron `cic_analytics_erase`: scheduled by `cic_analytics_forget` (60 seconds on) and `cic_schedule_cron` (60 seconds on, when a deletion waits and none is scheduled); by itself again 60 seconds on when it found the lock held, 300 seconds on when a delete failed, an hour on when not ready and a deletion waits, after `cic_analytics_erase_wait` after a failure, and at `time()` after a run that read 5 and sent them all
+  - cron `cic_analytics_erase`: scheduled by `cic_analytics_forget` (60 seconds on) and `cic_schedule_cron` (60 seconds on, when a deletion waits and none is scheduled); by itself again 60 seconds on when it found the lock held, 300 seconds on when saving or deleting after a 2xx failed, an hour on when analytics is off or not ready and a deletion waits, at `time()` when due deletions were left unsent, and otherwise at the soonest remaining `next`, at least 60 seconds on
   - test `dev/checks.php`: the `analytics erase:` checks, with a stand-in `$wpdb`
 - Calls:
   - `careers-industry-core/inc/helpers.php#cic_lock`
   - `careers-industry-core/inc/helpers.php#cic_unlock`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_on`
   - `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`
   - `careers-industry-core/inc/analytics.php#cic_analytics_erase_request`
   - `careers-industry-core/inc/analytics.php#cic_analytics_opts`
@@ -412,15 +414,15 @@ Sends the pending deletions to PostHog, oldest first, at most 5 a run, one reque
   - `careers-industry-core/inc/accounts/core.php#cic_log`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
-  - option `cic_analytics_del_<Analytics ID>`: at most 5, by a `$wpdb` query ordered by `option_id` with `LIMIT 5`
+  - option `cic_analytics_del_<Analytics ID>`: up to 200, by a `$wpdb` query ordered by `option_id` with `LIMIT 200`; due when `next` is now or earlier (a missing `next` is 0 and a missing `pass` 1); at most 5 due ones sent a run
   - other `CI_POSTHOG_PERSONAL_KEY`: a constant in `wp-config.php`; its value goes only into the `Authorization` header
-  - option `cic_analytics`: `project`, through `cic_analytics_personal_ready` and `cic_analytics_opts`
+  - option `cic_analytics`: `key` through `cic_analytics_on` and `project` through `cic_analytics_personal_ready` and `cic_analytics_opts`
 - Writes:
-  - option `cic_analytics_del_<Analytics ID>`: deleted after a 2xx (a `delete_option` that fails stops the run, logs nothing and retries in 300 seconds); after anything else saved again with `tries` one higher (autoload off)
-  - table `wp_cic_log`: `posthog_deleted` (only once the option is gone) or `posthog_failed`, subject the account, actor 0 (the System), empty detail
+  - option `cic_analytics_del_<Analytics ID>`: after a 2xx on pass 1, saved as `pass` 2, `tries` 0, `next` a day on; after a 2xx on pass 2, deleted; a save or delete that fails there stops the run, logs nothing and retries in 300 seconds; after anything else saved with `tries` one higher and `next` `cic_analytics_erase_wait( tries )` on (autoload off)
+  - table `wp_cic_log`: `posthog_deleted` after pass 1's 2xx, once pass 2 is stored (nothing after pass 2), or `posthog_failed`; subject the account, actor 0 (the System), empty detail
   - other `analytics_erase`: a lock through `cic_lock` with no wait; let go in `finally`
 - Sends:
-  - http `POST https://us.posthog.com/api/projects/<Project ID>/persons/bulk_delete/`: one per pending deletion; headers `Authorization: Bearer <CI_POSTHOG_PERSONAL_KEY>` and `Content-Type: application/json`; JSON `{ distinct_ids: [ id ], delete_events: true, delete_recordings: true }`; `timeout` 10, `blocking`
-  - other `cron `cic_analytics_erase``: at `time() + 60` when the lock was held, `time() + 300` after a failed delete, `time() + HOUR_IN_SECONDS` when not ready and a deletion waits, `time() + cic_analytics_erase_wait( fewest tries )` after a failure, or `time()` after 5 all sent, each unless one is already scheduled
+  - http `POST https://us.posthog.com/api/projects/<Project ID>/persons/bulk_delete/`: one per due pending deletion, at most 5 a run, each ID twice (pass 1, then pass 2 a day on); headers `Authorization: Bearer <CI_POSTHOG_PERSONAL_KEY>` and `Content-Type: application/json`; JSON `{ distinct_ids: [ id ], delete_events: true, delete_recordings: true }`; `timeout` 10, `blocking`; never while analytics is off or not ready
+  - other `cron `cic_analytics_erase``: one run scheduled at a time (a sooner one is kept, a later one cleared and moved): `time() + 60` when the lock was held, `time() + 300` after a failed save or delete, `time() + HOUR_IN_SECONDS` when off or not ready and a deletion waits, `time()` when more than 5 were due, else `max( time() + 60, soonest next )` while any remains
 - Assumes:
-  - Runs in cron, never in a person's request. One run at a time, under the lock. Any 2xx is a success (PostHog answers 202); a `WP_Error` or any other code is a failure. A pending deletion is never dropped; a value that isn't an array is sent by the ID in its option name. Without `CI_POSTHOG_PERSONAL_KEY` or a Project ID it sends and logs nothing.
+  - Runs in cron, never in a person's request. One run at a time, under the lock. Any 2xx is a success (PostHog answers 202); a `WP_Error` or any other code is a failure. A pending deletion is never dropped, and a failing one never holds up a due one behind it; a value that isn't an array is sent by the ID in its option name. With analytics off (no project API key), or without `CI_POSTHOG_PERSONAL_KEY` or a Project ID, it sends and logs nothing.

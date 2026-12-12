@@ -22842,14 +22842,14 @@
    "file": "careers-industry-core/inc/analytics.php",
    "name": "cic_analytics_erase",
    "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase",
-   "pageHash": "3f0786720c",
-   "summary": "Sends the pending deletions to PostHog, oldest first, at most 5 a run, one request each, and writes each outcome to the activity log. A deletion that fails is kept and tried again later; none is ever dropped.",
+   "pageHash": "95ce7d9b04",
+   "summary": "Sends the pending deletions that are due to PostHog, at most 5 a run, one request each, and writes the outcome to the activity log. Each Analytics ID is deleted twice, a day apart. A deletion that fails is kept and tried again later without holding up the others; none is ever dropped.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "cron",
      "name": "cic_analytics_erase",
-     "note": "scheduled by `cic_analytics_forget` (60 seconds on) and `cic_schedule_cron` (60 seconds on, when a deletion waits and none is scheduled); by itself again 60 seconds on when it found the lock held, 300 seconds on when a delete failed, an hour on when not ready and a deletion waits, after `cic_analytics_erase_wait` after a failure, and at `time()` after a run that read 5 and sent them all"
+     "note": "scheduled by `cic_analytics_forget` (60 seconds on) and `cic_schedule_cron` (60 seconds on, when a deletion waits and none is scheduled); by itself again 60 seconds on when it found the lock held, 300 seconds on when saving or deleting after a 2xx failed, an hour on when analytics is off or not ready and a deletion waits, at `time()` when due deletions were left unsent, and otherwise at the soonest remaining `next`, at least 60 seconds on"
     },
     {
      "kind": "test",
@@ -22860,6 +22860,7 @@
    "calls": [
     "careers-industry-core/inc/helpers.php#cic_lock",
     "careers-industry-core/inc/helpers.php#cic_unlock",
+    "careers-industry-core/inc/analytics.php#cic_analytics_on",
     "careers-industry-core/inc/analytics.php#cic_analytics_personal_ready",
     "careers-industry-core/inc/analytics.php#cic_analytics_erase_request",
     "careers-industry-core/inc/analytics.php#cic_analytics_opts",
@@ -22870,7 +22871,7 @@
     {
      "kind": "option",
      "name": "cic_analytics_del_<Analytics ID>",
-     "note": "at most 5, by a `$wpdb` query ordered by `option_id` with `LIMIT 5`"
+     "note": "up to 200, by a `$wpdb` query ordered by `option_id` with `LIMIT 200`; due when `next` is now or earlier (a missing `next` is 0 and a missing `pass` 1); at most 5 due ones sent a run"
     },
     {
      "kind": "other",
@@ -22880,19 +22881,19 @@
     {
      "kind": "option",
      "name": "cic_analytics",
-     "note": "`project`, through `cic_analytics_personal_ready` and `cic_analytics_opts`"
+     "note": "`key` through `cic_analytics_on` and `project` through `cic_analytics_personal_ready` and `cic_analytics_opts`"
     }
    ],
    "writes": [
     {
      "kind": "option",
      "name": "cic_analytics_del_<Analytics ID>",
-     "note": "deleted after a 2xx (a `delete_option` that fails stops the run, logs nothing and retries in 300 seconds); after anything else saved again with `tries` one higher (autoload off)"
+     "note": "after a 2xx on pass 1, saved as `pass` 2, `tries` 0, `next` a day on; after a 2xx on pass 2, deleted; a save or delete that fails there stops the run, logs nothing and retries in 300 seconds; after anything else saved with `tries` one higher and `next` `cic_analytics_erase_wait( tries )` on (autoload off)"
     },
     {
      "kind": "table",
      "name": "wp_cic_log",
-     "note": "`posthog_deleted` (only once the option is gone) or `posthog_failed`, subject the account, actor 0 (the System), empty detail"
+     "note": "`posthog_deleted` after pass 1's 2xx, once pass 2 is stored (nothing after pass 2), or `posthog_failed`; subject the account, actor 0 (the System), empty detail"
     },
     {
      "kind": "other",
@@ -22904,16 +22905,16 @@
     {
      "kind": "http",
      "name": "POST https://us.posthog.com/api/projects/<Project ID>/persons/bulk_delete/",
-     "note": "one per pending deletion; headers `Authorization: Bearer <CI_POSTHOG_PERSONAL_KEY>` and `Content-Type: application/json`; JSON `{ distinct_ids: [ id ], delete_events: true, delete_recordings: true }`; `timeout` 10, `blocking`"
+     "note": "one per due pending deletion, at most 5 a run, each ID twice (pass 1, then pass 2 a day on); headers `Authorization: Bearer <CI_POSTHOG_PERSONAL_KEY>` and `Content-Type: application/json`; JSON `{ distinct_ids: [ id ], delete_events: true, delete_recordings: true }`; `timeout` 10, `blocking`; never while analytics is off or not ready"
     },
     {
      "kind": "other",
      "name": "cron `cic_analytics_erase`",
-     "note": "at `time() + 60` when the lock was held, `time() + 300` after a failed delete, `time() + HOUR_IN_SECONDS` when not ready and a deletion waits, `time() + cic_analytics_erase_wait( fewest tries )` after a failure, or `time()` after 5 all sent, each unless one is already scheduled"
+     "note": "one run scheduled at a time (a sooner one is kept, a later one cleared and moved): `time() + 60` when the lock was held, `time() + 300` after a failed save or delete, `time() + HOUR_IN_SECONDS` when off or not ready and a deletion waits, `time()` when more than 5 were due, else `max( time() + 60, soonest next )` while any remains"
     }
    ],
    "assumes": [
-    "Runs in cron, never in a person's request. One run at a time, under the lock. Any 2xx is a success (PostHog answers 202); a `WP_Error` or any other code is a failure. A pending deletion is never dropped; a value that isn't an array is sent by the ID in its option name. Without `CI_POSTHOG_PERSONAL_KEY` or a Project ID it sends and logs nothing."
+    "Runs in cron, never in a person's request. One run at a time, under the lock. Any 2xx is a success (PostHog answers 202); a `WP_Error` or any other code is a failure. A pending deletion is never dropped, and a failing one never holds up a due one behind it; a value that isn't an array is sent by the ID in its option name. With analytics off (no project API key), or without `CI_POSTHOG_PERSONAL_KEY` or a Project ID, it sends and logs nothing."
    ]
   },
   "careers-industry-core/inc/analytics.php#cic_analytics_erase_request": {
@@ -23054,8 +23055,8 @@
    "file": "careers-industry-core/inc/analytics.php",
    "name": "cic_analytics_forget",
    "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget",
-   "pageHash": "9d7f13cbfe",
-   "summary": "Queues the deletion of an account's Analytics ID from PostHog. It drops the account's events still waiting in the queue, deletes the Analytics ID, keeps one pending deletion and asks cron to send it a minute later. It never contacts PostHog itself, never waits and never stops with an error.",
+   "pageHash": "31e180cbaa",
+   "summary": "Queues the deletion of an account's Analytics ID from PostHog. It drops the account's events still waiting in the queue, deletes the Analytics ID, keeps one pending deletion, due now, and asks cron to run a minute later. It never contacts PostHog itself, never waits and never stops with an error.",
    "hasFacts": true,
    "triggers": [
     {
@@ -23104,7 +23105,7 @@
     {
      "kind": "option",
      "name": "cic_analytics_del_<Analytics ID>",
-     "note": "added, not autoloaded: `[ 'id', 'uid', 'tries' => 0, 'at' => time() ]`; one already there for the ID is left as it was and counts as queued"
+     "note": "added, not autoloaded: `[ 'id', 'uid', 'tries' => 0, 'at' => time(), 'next' => time(), 'pass' => 1 ]`; one already there for the ID is left as it was and counts as queued"
     },
     {
      "kind": "table",
@@ -23121,7 +23122,7 @@
     {
      "kind": "other",
      "name": "cron `cic_analytics_erase`",
-     "note": "at `time() + 60`, unless one is already scheduled, so a flush under way finishes first"
+     "note": "at `time() + 60`, so a flush under way finishes first; a run already scheduled within the minute is kept, a later one is cleared (`wp_clear_scheduled_hook`) and replaced, so only one is ever scheduled"
     }
    ],
    "assumes": [
@@ -23260,6 +23261,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/analytics.php#cic_analytics_capture",
+    "careers-industry-core/inc/analytics.php#cic_analytics_erase",
     "careers-industry-core/inc/analytics.php#cic_analytics_flush",
     "careers-industry-core/inc/analytics.php#cic_analytics_front_config",
     "careers-industry-core/inc/analytics.php#cic_analytics_settings_form"
@@ -48046,7 +48048,7 @@
    "file": "careers-industry-core/inc/privacy.php",
    "name": "cic_priv_groups",
    "page": "/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups",
-   "pageHash": "79fb50f438",
+   "pageHash": "da7afa4697",
    "summary": "Builds every group of personal data the plugin keeps. Each group has a label, an export that lists the person's data, and an eraser that erases it.",
    "hasFacts": true,
    "triggers": [
@@ -48277,7 +48279,7 @@
     {
      "kind": "user-meta",
      "name": "every `cic_` key",
-     "note": "cic-account eraser: deleted unless in CIC_PRIV_KEEP_META or `cic_files`/`cic_photo`"
+     "note": "cic-account eraser: deleted unless in CIC_PRIV_KEEP_META or `cic_files`/`cic_photo`; `cic_analytics_id` is deleted by `cic_analytics_forget` when it queued a deletion, and kept by the loop when it didn't"
     },
     {
      "kind": "user-meta",
@@ -48600,7 +48602,7 @@
    "file": "careers-industry-core/inc/privacy.php",
    "name": "cic_privacy_settings",
    "page": "/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings",
-   "pageHash": "4c74446157",
+   "pageHash": "ff9459cc80",
    "summary": "Draws the Personal data tab: a note on how to answer requests about personal data, and the form with the \"Also delete all of its data\" checkbox.",
    "hasFacts": true,
    "triggers": [
@@ -106005,8 +106007,8 @@
    "file": "dev/wp_shim.php",
    "name": "update_option",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-update_option",
-   "pageHash": "09fd55fbc7",
-   "summary": "Stands in for WordPress's `update_option`: it saves an option in the list in memory.",
+   "pageHash": "fefa24d390",
+   "summary": "Stands in for WordPress's `update_option`: it saves an option in the list in memory, or refuses while a check says the database refuses.",
    "hasFacts": true,
    "writes": [
     {
@@ -106046,8 +106048,8 @@
    "file": "dev/wp_shim.php",
    "name": "wp_clear_scheduled_hook",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-wp_clear_scheduled_hook",
-   "pageHash": "65be5d0ed7",
-   "summary": "Stands in for WordPress's `wp_clear_scheduled_hook`. It does nothing.",
+   "pageHash": "bd5278708b",
+   "summary": "Stands in for WordPress's `wp_clear_scheduled_hook`. It cancels nothing, and records the hook it was given.",
    "hasFacts": true
   },
   "dev/wp_shim.php#wp_create_nonce": {
@@ -106156,7 +106158,7 @@
    "file": "dev/wp_shim.php",
    "name": "wp_next_scheduled",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-wp_next_scheduled",
-   "pageHash": "65be5d0ed7",
+   "pageHash": "bd5278708b",
    "summary": "Stands in for WordPress's `wp_next_scheduled`. It says the job is already scheduled, unless a check says it isn't.",
    "hasFacts": true
   },
@@ -106257,7 +106259,7 @@
    "file": "dev/wp_shim.php",
    "name": "wp_schedule_event",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-wp_schedule_event",
-   "pageHash": "65be5d0ed7",
+   "pageHash": "bd5278708b",
    "summary": "Stands in for WordPress's `wp_schedule_event`. It does nothing.",
    "hasFacts": true
   },
@@ -121151,6 +121153,14 @@
     "`null` while the page is paused, the event otherwise."
    ]
   },
+  "tests/e2e/specs/50-analytics.spec.js#count": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "count",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-count",
+   "pageHash": "570c408fa8",
+   "summary": "Counts how many times one action is in a list of activity log actions.",
+   "hasFacts": false
+  },
   "tests/e2e/specs/50-analytics.spec.js#delBody": {
    "file": "tests/e2e/specs/50-analytics.spec.js",
    "name": "delBody",
@@ -121168,6 +121178,14 @@
    "assumes": [
     "The shape `cic_analytics_erase_request()` builds: one distinct ID, events and recordings deleted too."
    ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#due": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "due",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-due",
+   "pageHash": "4d90db7f45",
+   "summary": "Makes every pending PostHog deletion due now, so the next run sends a second pass, or a failed one's next try, without waiting a day or five minutes.",
+   "hasFacts": false
   },
   "tests/e2e/specs/50-analytics.spec.js#expectNoPerson": {
    "file": "tests/e2e/specs/50-analytics.spec.js",
@@ -126336,7 +126354,7 @@
   {
    "id": "priv-expo-erasers-ignore-ownership-guard",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "79fb50f438",
+   "hash": "da7afa4697",
    "kind": "bug",
    "status": "fixed",
    "summary": "When an account that never proved it owns its address is deleted, the delete_user closure passes an empty address to the erasers on purpose. But the Expo's Program and Expo Survey erasers look up the account's own email anyway, so data matched by that address (Program roles, co-presenter entries, Expo Survey rows) is erased even though it may belong to the real owner of the address.",
@@ -126346,7 +126364,7 @@
   {
    "id": "priv-export-mixes-utc-and-local-times",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "79fb50f438",
+   "hash": "da7afa4697",
    "kind": "question",
    "status": "open",
    "summary": "Several export groups print stored UTC datetimes as they are, with no zone named (consent When, Event sign-up Signed up, invitation Sent, Reviewer sign-up Signed up, Review Session Booked, waitlist Joined, email Queued and Sent, activity When). The Expo group converts its UTC times to Chicago or the site's zone, so one export mixes clocks.",
@@ -126356,7 +126374,7 @@
   {
    "id": "priv-log-eraser-matches-substring",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "79fb50f438",
+   "hash": "da7afa4697",
    "kind": "question",
    "status": "open",
    "summary": "The cic-log eraser blanks the detail of every activity log row whose detail contains the address anywhere, so erasing one address also empties rows about longer addresses that contain it (erasing `ann@…` also matches `joann@…`).",
@@ -126366,7 +126384,7 @@
   {
    "id": "priv-rev-erasers-count-failures-as-busy",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "79fb50f438",
+   "hash": "da7afa4697",
    "kind": "question",
    "status": "open",
    "summary": "The rev_reviewers and rev_sessions erasers count any cic_rev_change error other than cic_rev_none as busy. So a failed write (cic_rev_save) or a data-rule error is reported to staff as CIC_PRIV_REV_BUSY. During account deletion ($must), rev_sessions then returns early and leaves the student's sessions in place, pointing at an account that is about to be deleted.",
@@ -126376,7 +126394,7 @@
   {
    "id": "priv-secret-meta-constant-unused",
    "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-   "hash": "79fb50f438",
+   "hash": "da7afa4697",
    "kind": "dead-code",
    "status": "open",
    "summary": "Nothing reads CIC_PRIV_SECRET_META. Its comment (\"erased, never exported\") is only half true: cic_2fa, cic_2fa_secret, cic_2fa_step and cic_fails are also in CIC_PRIV_KEEP_META, so the account eraser keeps them.",
@@ -126396,7 +126414,7 @@
   {
    "id": "privacy-settings-list-leaves-out-groups",
    "unit": "careers-industry-core/inc/privacy.php#cic_privacy_settings",
-   "hash": "4c74446157",
+   "hash": "ff9459cc80",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "Settings › Personal data says the export and erase tools cover \"the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, Contacts staff keep about the person, emails sent and the activity log\". They also cover job postings and studio proposals, the four portfolio review groups and the Illinois Design Expo.",

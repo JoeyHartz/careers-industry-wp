@@ -266,15 +266,15 @@ To find which stand-ins the checks really use, every call was counted during a f
 **Related.** Reads what [`update_option`](#fn-update_option) writes. [`delete_option`](#fn-delete_option) removes it.
 </Function>
 
-<Function file="dev/wp_shim.php" name="update_option" hash="09fd55fbc7">
-<Summary>Stands in for WordPress's `update_option`: it saves an option in the list in memory.</Summary>
+<Function file="dev/wp_shim.php" name="update_option" hash="fefa24d390">
+<Summary>Stands in for WordPress's `update_option`: it saves an option in the list in memory, or refuses while a check says the database refuses.</Summary>
 
-**When it runs.** When code the checks run saves a setting. A full run of the checks never called it when this page was written.
+**When it runs.** When code the checks run saves a setting: the `analytics erase:` checks in [the reviews part](/codebase/checking-and-shipping/dev/checks/reviews/) call it through [`cic_analytics_erase`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase), which saves a pending deletion's next try or its second pass.
 
-**What goes in / what comes out.** The name and the value. It stores the value in `$GLOBALS['__opt']` and always hands back `true`. WordPress hands back `false` when the value was already the same, and some code reads that answer.
+**What goes in / what comes out.** The name and the value. While a check has set `$GLOBALS['__upd_fail']`, it stores nothing and hands back `false`, as WordPress does when the database refuses. Otherwise it stores the value in `$GLOBALS['__opt']` and hands back `true`. WordPress also hands back `false` when the value was already the same; this stand-in doesn't.
 
 <Walkthrough file="dev/wp_shim.php" name="update_option">
-  <Step lines="1">One assignment, then `return true;`.</Step>
+  <Step lines="1">With `$GLOBALS['__upd_fail']` set (`! empty`), `return false;`. Otherwise one assignment, then `return true;`. The comment at the end of the line says why the switch is there.</Step>
 </Walkthrough>
 
 **If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
@@ -1112,15 +1112,15 @@ To find which stand-ins the checks really use, every call was counted during a f
 **Related.** [`register_activation_hook`](#fn-register_activation_hook) shares its line.
 </Function>
 
-<Function file="dev/wp_shim.php" name="wp_next_scheduled" hash="65be5d0ed7">
+<Function file="dev/wp_shim.php" name="wp_next_scheduled" hash="bd5278708b">
 <Summary>Stands in for WordPress's `wp_next_scheduled`. It says the job is already scheduled, unless a check says it isn't.</Summary>
 
 **When it runs.** When code the checks run asks whether a <Term k="cron">cron</Term> job is waiting. The `analytics flush:` checks in [the reviews part](/codebase/checking-and-shipping/dev/checks/reviews/) call it through [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush), and [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture) through the `analytics events:` checks, and [`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget) and [`cic_analytics_erase`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase) through the phase 3 checks.
 
-**What goes in / what comes out.** The hook's name. It hands back `$GLOBALS["__next"][ $h ]` when a check set it, and `true` otherwise. WordPress hands back the time of the next run, or `false`. Code that schedules a job only when none is waiting never schedules here, unless a check sets that hook's entry to `false`.
+**What goes in / what comes out.** The hook's name. It hands back `$GLOBALS["__next"][ $h ]` when a check set it, and `true` otherwise. WordPress hands back the time of the next run, or `false`. Code that schedules a job only when none is waiting never schedules here, unless a check sets that hook's entry to `false`. A check can set a time instead, as the `analytics forget:` and `analytics erase:` checks do, to see whether a run due later is moved; code that compares `true` with a time reads it as `1`, a run already due.
 
 <Walkthrough file="dev/wp_shim.php" name="wp_next_scheduled">
-  <Step lines="1">This line holds three stand-ins and, at its end, a comment about this one. `wp_next_scheduled( $h = "" ) { return $GLOBALS["__next"][ $h ] ?? true; }` is the first: `??` gives `true` when the check set nothing for the hook.</Step>
+  <Step lines="1">This line holds three stand-ins and, at its end, a comment about this one and the third. `wp_next_scheduled( $h = "" ) { return $GLOBALS["__next"][ $h ] ?? true; }` is the first: `??` gives `true` when the check set nothing for the hook.</Step>
 </Walkthrough>
 
 **If you changed this.** Only the checks would notice. Run `php dev/checks.php`. Every check that sets an entry should remove it afterwards, as the analytics flush and erase checks do, so later checks see `true` again.
@@ -1128,7 +1128,7 @@ To find which stand-ins the checks really use, every call was counted during a f
 **Related.** [`wp_schedule_event`](#fn-wp_schedule_event) and [`wp_clear_scheduled_hook`](#fn-wp_clear_scheduled_hook) share its line. The checks' stand-in [`wp_schedule_single_event`](/codebase/checking-and-shipping/dev/checks/reviews/#fn-wp_schedule_single_event) records what would be scheduled.
 </Function>
 
-<Function file="dev/wp_shim.php" name="wp_schedule_event" hash="65be5d0ed7">
+<Function file="dev/wp_shim.php" name="wp_schedule_event" hash="bd5278708b">
 <Summary>Stands in for WordPress's `wp_schedule_event`. It does nothing.</Summary>
 
 **When it runs.** When code the checks run schedules a repeating job. A full run of the checks never called it when this page was written.
@@ -1144,18 +1144,18 @@ To find which stand-ins the checks really use, every call was counted during a f
 **Related.** [`wp_next_scheduled`](#fn-wp_next_scheduled).
 </Function>
 
-<Function file="dev/wp_shim.php" name="wp_clear_scheduled_hook" hash="65be5d0ed7">
-<Summary>Stands in for WordPress's `wp_clear_scheduled_hook`. It does nothing.</Summary>
+<Function file="dev/wp_shim.php" name="wp_clear_scheduled_hook" hash="bd5278708b">
+<Summary>Stands in for WordPress's `wp_clear_scheduled_hook`. It cancels nothing, and records the hook it was given.</Summary>
 
-**When it runs.** When code the checks run cancels a scheduled job. A full run of the checks never called it when this page was written.
+**When it runs.** When code the checks run cancels a scheduled job: [`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget) and [`cic_analytics_erase`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase) clear a run due later before they schedule a sooner one.
 
-**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+**What goes in / what comes out.** The hook's name. It adds it to `$GLOBALS["__cleared"]`, which the analytics checks read and empty. Nothing comes back.
 
 <Walkthrough file="dev/wp_shim.php" name="wp_clear_scheduled_hook">
-  <Step lines="1">The third stand-in on the line, with an empty body.</Step>
+  <Step lines="1">The third stand-in on the line: one line that adds `$h` to `$GLOBALS["__cleared"]`. The comment at the end of the line says so.</Step>
 </Walkthrough>
 
-**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+**If you changed this.** Only the checks would notice: the `analytics forget:` and `analytics erase:` checks that a later run is moved would fail. Run `php dev/checks.php`.
 
 **Related.** [`wp_schedule_event`](#fn-wp_schedule_event).
 </Function>

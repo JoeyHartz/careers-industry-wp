@@ -2242,7 +2242,7 @@
  {
   "id": "priv-expo-erasers-ignore-ownership-guard",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "79fb50f438",
+  "hash": "da7afa4697",
   "kind": "bug",
   "status": "fixed",
   "summary": "When an account that never proved it owns its address is deleted, the delete_user closure passes an empty address to the erasers on purpose. But the Expo's Program and Expo Survey erasers look up the account's own email anyway, so data matched by that address (Program roles, co-presenter entries, Expo Survey rows) is erased even though it may belong to the real owner of the address.",
@@ -2252,7 +2252,7 @@
  {
   "id": "priv-secret-meta-constant-unused",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "79fb50f438",
+  "hash": "da7afa4697",
   "kind": "dead-code",
   "status": "open",
   "summary": "Nothing reads CIC_PRIV_SECRET_META. Its comment (\"erased, never exported\") is only half true: cic_2fa, cic_2fa_secret, cic_2fa_step and cic_fails are also in CIC_PRIV_KEEP_META, so the account eraser keeps them.",
@@ -2262,7 +2262,7 @@
  {
   "id": "privacy-settings-list-leaves-out-groups",
   "unit": "careers-industry-core/inc/privacy.php#cic_privacy_settings",
-  "hash": "4c74446157",
+  "hash": "ff9459cc80",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Settings › Personal data says the export and erase tools cover \"the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, Contacts staff keep about the person, emails sent and the activity log\". They also cover job postings and studio proposals, the four portfolio review groups and the Illinois Design Expo.",
@@ -2272,7 +2272,7 @@
  {
   "id": "priv-export-mixes-utc-and-local-times",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "79fb50f438",
+  "hash": "da7afa4697",
   "kind": "question",
   "status": "open",
   "summary": "Several export groups print stored UTC datetimes as they are, with no zone named (consent When, Event sign-up Signed up, invitation Sent, Reviewer sign-up Signed up, Review Session Booked, waitlist Joined, email Queued and Sent, activity When). The Expo group converts its UTC times to Chicago or the site's zone, so one export mixes clocks.",
@@ -2282,7 +2282,7 @@
  {
   "id": "priv-rev-erasers-count-failures-as-busy",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "79fb50f438",
+  "hash": "da7afa4697",
   "kind": "question",
   "status": "open",
   "summary": "The rev_reviewers and rev_sessions erasers count any cic_rev_change error other than cic_rev_none as busy. So a failed write (cic_rev_save) or a data-rule error is reported to staff as CIC_PRIV_REV_BUSY. During account deletion ($must), rev_sessions then returns early and leaves the student's sessions in place, pointing at an account that is about to be deleted.",
@@ -2292,7 +2292,7 @@
  {
   "id": "priv-log-eraser-matches-substring",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "79fb50f438",
+  "hash": "da7afa4697",
   "kind": "question",
   "status": "open",
   "summary": "The cic-log eraser blanks the detail of every activity log row whose detail contains the address anywhere, so erasing one address also empties rows about longer addresses that contain it (erasing `ann@…` also matches `joann@…`).",
