@@ -21,7 +21,7 @@ The numbers come from the coverage check. Every <Term k="build">build</Term> and
 - **Orphan** means an entry for a function or file that is no longer in the repository, because it was renamed or removed. Delete the entry, or point it at the new name.
 - **Stale** means the function changed after its entry was written. Read the entry again. If it still matches the <Term k="code">code</Term>, run the <Term k="command">command</Term> `cd docs/site && node scripts/stamp.mjs src/content/docs/codebase/<path>.mdx`, with the page's own path, to record the function's new <Term k="hash">hash</Term>. If it doesn't, update the prose first.
 
-Only pages under Codebase count toward the percentage. On Learn pages, each `<Walkthrough>` carries the hash of the function it walks through, so a changed function makes it **stale** too, with the same fix: check its steps, then run `stamp.mjs` on the lesson. The Contributing section never counts toward coverage, though every page is read for bad MDX (below).
+Only pages under Codebase count toward the percentage. On Learn pages, each `<Walkthrough>` carries the hash of the function it walks through, so a changed function makes it **stale** too, with the same fix: check its steps, then run `stamp.mjs` on the lesson. A stale walkthrough is a warning, never a failure, so a code change doesn't have to rewrite a lesson; a walkthrough of a function that no longer exists is an orphan and still fails. The Contributing section never counts toward coverage, though every page is read for bad MDX (below).
 
 ## Facts and code notes
 

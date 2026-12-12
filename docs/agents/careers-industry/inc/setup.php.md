@@ -33,7 +33,7 @@ Known quirks:
 
 - **comment-mismatch, open** (`inter-font-comment-says-see-readme`, found batch 5 (theme PHP)): The comment above `ci_local_inter_css` says Inter Tight is "self-hosted if you add the files to assets/fonts/ (see README), otherwise Google Fonts", but the theme ships the files in assets/fonts/ and the theme README says nothing about fonts (docs/developing.md covers them).
 
-  Evidence: careers-industry/inc/setup.php:20; careers-industry/assets/fonts/InterTight-Variable.woff2 and InterTight-Italic-Variable.woff2 are tracked; careers-industry/README.md has no mention of fonts; docs/developing.md:215-222 ("Both fonts are self-hosted ... Nothing loads from Google Fonts").
+  Evidence: careers-industry/inc/setup.php:20; careers-industry/assets/fonts/InterTight-Variable.woff2 and InterTight-Italic-Variable.woff2 are tracked; careers-industry/README.md has no mention of fonts; docs/developing/site-building.md:61 ("Both fonts are self-hosted ... Nothing loads from Google Fonts").
 
 ## `ci_tokens_css`
 

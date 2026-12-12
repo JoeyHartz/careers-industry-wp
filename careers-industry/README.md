@@ -53,7 +53,7 @@ Every page starts out made of *Careers & Industry section* blocks that draw it; 
 ## Editing and developing
 
 - **Editing the site** (pages and blocks, the original pages and converting them, the resume and portfolio guides, the header, footer and menus, snapshots, personal data): [docs/editing.md](../docs/editing.md).
-- **Working on the code** (the design system, sections and wording, converting, snapshots, fonts, speed, build and tests): [docs/developing.md](../docs/developing.md).
+- **Working on the code** (the design system, sections and wording, converting, snapshots, fonts, speed, build and tests): [docs/developing.md](../docs/developing.md), with the theme's details in [docs/developing/site-building.md](../docs/developing/site-building.md).
 
 **Dated copy to update each year:** the spring fair date and time (Fairs & Events page, the fair section's side panel), the Expo season, the Portfolio Review Night line on the Resume and Portfolio pages, the "Proposals due" labels, and the fair dates on the Employers and Community tiles.
 

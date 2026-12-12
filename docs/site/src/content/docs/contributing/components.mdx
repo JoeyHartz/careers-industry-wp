@@ -68,7 +68,7 @@ The `lines` on a step count from 1 at the function's first line, not from the to
 A few rules keep walkthroughs useful:
 
 - Put the steps in the order the code runs, and cover every line once.
-- On a Learn page, a walkthrough also has a `hash`, like a `<Function>` entry: `node scripts/stamp.mjs` adds or refreshes it, and the coverage check reports the walkthrough as stale when its function changes. Inside a `<Function>` entry it needs none, because the entry's own hash covers it.
+- On a Learn page, a walkthrough also has a `hash`, like a `<Function>` entry: `node scripts/stamp.mjs` adds or refreshes it, and the coverage check warns that the walkthrough is stale when its function changes. Inside a `<Function>` entry it needs none, because the entry's own hash covers it.
 - Keep each step to one idea. If a step needs three sentences, split its lines into two steps.
 - If the function gets shorter and a step now points past its end, the build stops and names the step, so you can fix it:
 

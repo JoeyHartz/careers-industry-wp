@@ -327,3 +327,22 @@ describe('stampText on Learn walkthroughs', () => {
     expect(stampText(text, index)).toBe(text);
   });
 });
+
+describe('stale Learn walkthroughs', () => {
+  const r = {
+    orphans: [], stale: [], missingFiles: [], missingUnits: [], noFacts: [], staleNotes: [], badMdx: [],
+    staleLearn: [{ page: 'learn/01.mdx', id: 'a/one.php#alpha', was: '0000000000', now: 'aaaaaaaaaa' }],
+  };
+  it('are warnings even when strict, and the summary counts them apart', () => {
+    const lines = formatProblems(r, true);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^::warning::.*a\/one\.php#alpha/);
+    expect(formatSummary(r, true)).toContain('| Stale walkthrough (warning) | 1 |');
+  });
+  it('the CLI warns on a stale walkthrough and still fails on an orphan one', () => {
+    const page = '<Walkthrough file="a/one.php" name="alpha" hash="0000000000">\n</Walkthrough>\n<Walkthrough file="a/one.php" name="gone" hash="x">\n</Walkthrough>\n';
+    const out = cliRun(true, [], {}, undefined, { 'src/content/docs/learn/01.mdx': page }).out;
+    expect(out).toMatch(/::warning::.*a\/one\.php#alpha/);
+    expect(out).toMatch(/::error::.*a\/one\.php#gone/);
+  });
+});

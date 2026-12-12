@@ -85,6 +85,8 @@ export function checkCoverage(index, pages) {
  * The Learn pages' walkthroughs: each <Walkthrough file name hash> under learn/ quotes a function line by line, so it
  * goes stale when the function changes, as a Codebase entry does. They never count toward the percentage. Returns the
  * stale and orphan walkthroughs, in the shape checkCoverage uses; a walkthrough with no hash yet counts as stale.
+ * A stale walkthrough is only a warning (main keeps it apart as staleLearn), so a code change needn't rewrite a lesson;
+ * an orphan fails strict mode like any orphan, since its function is gone.
  */
 export function checkLearn(index, learnPages) {
   const unitsById = new Map(index.units.map((u) => [u.id, u]));
@@ -148,6 +150,7 @@ export function formatProblems(r, strict) {
     ...(r.badMdx ?? []).map((b) => `::error::${badMdxLine(b)}`),
     ...r.orphans.map((o) => tag + orphanLine(o)),
     ...r.stale.map((s) => tag + staleLine(s)),
+    ...(r.staleLearn ?? []).map((s) => `::warning::${staleLine(s)}`),
     ...(r.staleNotes ?? []).map((n) => tag + staleNoteLine(n)),
     ...extraLines(r).map((l) => `::warning::${l}`),
     ...r.missingFiles.map((p) => `${tag}missing file ${p}`),
@@ -156,8 +159,8 @@ export function formatProblems(r, strict) {
   ];
 }
 
-// The problems that fail the check when strict: everything but no-facts and the orphan facts and notes (the build
-// stops on those). A stale note fails it, so a change that fixes or moves a code note's problem updates the note too.
+// The problems that fail the check when strict: everything but no-facts, stale Learn walkthroughs and the orphan facts
+// and notes (the build stops on those). A stale note fails it, so a change that fixes or moves a code note's problem updates the note too.
 // A page MDX can't parse fails it strict or not, as it fails the build.
 const strictProblems = (r) =>
   r.orphans.length + r.stale.length + (r.staleNotes ?? []).length + r.missingFiles.length + r.missingUnits.length;
@@ -175,13 +178,14 @@ export function formatSummary(r, strict) {
     `| Missing functions | ${r.missingUnits.length} |`,
     `| Orphan | ${r.orphans.length} |`,
     `| Stale | ${r.stale.length} |`,
+    `| Stale walkthrough (warning) | ${(r.staleLearn ?? []).length} |`,
     `| No facts | ${(r.noFacts ?? []).length} |`,
     `| Stale note | ${(r.staleNotes ?? []).length} |`,
     `| Orphan note | ${(r.orphanNotes ?? []).length} |`,
     `| Orphan facts | ${(r.orphanFacts ?? []).length} |`,
     `| Bad MDX | ${(r.badMdx ?? []).length} |`,
   ];
-  const listed = [...(r.badMdx ?? []).map(badMdxLine), ...r.orphans.map(orphanLine), ...r.stale.map(staleLine), ...(r.staleNotes ?? []).map(staleNoteLine), ...extraLines(r)];
+  const listed = [...(r.badMdx ?? []).map(badMdxLine), ...r.orphans.map(orphanLine), ...r.stale.map(staleLine), ...(r.staleLearn ?? []).map(staleLine), ...(r.staleNotes ?? []).map(staleNoteLine), ...extraLines(r)];
   if (listed.length) lines.push('', ...listed.map((l) => `- ${l}`));
   return `${lines.join('\n')}\n`;
 }
@@ -254,9 +258,8 @@ function main() {
   }
   const base = checkCoverage(index, loadPages(siteDir));
   const learn = checkLearn(index, readLearnPages(siteDir));
-  base.stale.push(...learn.stale);
   base.orphans.push(...learn.orphans);
-  const r = { ...base, ...checkExtras(base, loadFactsAndNotes(siteDir, index)), badMdx: checkMdx(readPages(siteDir, '')) };
+  const r = { ...base, staleLearn: learn.stale, ...checkExtras(base, loadFactsAndNotes(siteDir, index)), badMdx: checkMdx(readPages(siteDir, '')) };
   const problems = formatProblems(r, strict);
   if (!report) for (const line of problems) console.log(line);
   console.log(`coverage: ${r.percent}% of ${r.total} files and functions`);
