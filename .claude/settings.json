@@ -11,5 +11,17 @@
       "Read(//tmp/dev-skills/**)",
       "mcp__claude-code-remote__add_repo"
     ]
+  },
+  "enabledPlugins": {
+    "design@synced": false,
+    "product-management@synced": false,
+    "sales@synced": false,
+    "pdf-viewer@synced": false,
+    "humanizer@synced": false,
+    "skill-creator@synced": false,
+    "skills-demand-tracker@synced": false,
+    "tracker@synced": false,
+    "tracker-report@synced": false,
+    "tracker-weekly-review@synced": false
   }
 }
