@@ -538,6 +538,8 @@ Writes one line in the activity log: what happened, to whom, by whom and the det
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_checkin`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_promote`
   - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_erase`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_forget`
   - `careers-industry-core/inc/emails.php#cic_email_save`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_drop`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_ensure`

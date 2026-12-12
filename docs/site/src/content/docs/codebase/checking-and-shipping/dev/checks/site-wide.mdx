@@ -79,7 +79,7 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first, f
 **Related.** Used by [`inline_script_calls`](#fn-inline_script_calls). [`block`](/codebase/checking-and-shipping/dev/checks/harness/#fn-block) cuts a call out of plain text, with no line number and without skipping strings.
 </Function>
 
-<Function file="dev/checks.php" name="add_option" hash="4233d7f372">
+<Function file="dev/checks.php" name="add_option" hash="9b0e145471">
 <Summary>A stand-in for WordPress's `add_option`: it adds an option only when there is no option of that name yet, and refuses every one while a check asks it to.</Summary>
 
 **When it runs.** When `cic_lock`, lifted from [`helpers.php`](/codebase/careers-industry-core/inc/helpers/), uses its fallback because the database stand-in has no `GET_LOCK`, and when the analytics checks run [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture) and [`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget). It is declared right before the lock checks, inside `if ( ! function_exists( 'add_option' ) )`, because `wp_shim.php` has no `add_option`.

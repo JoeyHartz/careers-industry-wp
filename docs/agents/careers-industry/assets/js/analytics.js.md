@@ -106,7 +106,7 @@ Stops replay when a `data-ci-private` element appears on the page, and starts it
 - Id: `careers-industry/assets/js/analytics.js#loaded`
 - Page: `/codebase/careers-industry/assets/js/analytics/#fn-loaded` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/analytics.mdx`)
 
-Runs once PostHog's real library is ready: identifies the account by its Analytics ID and role, or resets a browser that is signed out now, and starts watching for private screens.
+Runs once PostHog's real library is ready: identifies the account by its Analytics ID and role (resetting first a browser identified as a different ID), or resets a browser that is signed out now, and starts watching for private screens.
 
 - Runs when:
   - js-event `PostHog's loaded`: the library calls it once `init` has run
@@ -116,6 +116,7 @@ Runs once PostHog's real library is ready: identifies the account by its Analyti
 - Reads:
   - global `window.CIAnalytics`: `id` and `role`
   - cookie `PostHog's cookie`: `$user_state`, through `get_property`
+  - cookie `PostHog's cookie`: the distinct ID, through `get_distinct_id`, compared with the account's Analytics ID
 - Sends:
   - other `posthog.identify( id, { role } )`: signed in
   - other `posthog.reset()`: signed out in a browser PostHog still knows as identified

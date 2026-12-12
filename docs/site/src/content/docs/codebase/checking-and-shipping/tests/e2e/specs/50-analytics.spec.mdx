@@ -122,7 +122,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** Called by [`setKey`](#fn-setKey).
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="setKey" hash="9a20edd02f">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="setKey" hash="6fee9e4a1a">
 <Summary>Sets the Project API key through the tab as `admin`, in a browser context of its own, so the test's own page keeps its sign-in.</Summary>
 
 **When it runs.** Before the tests with a key, with `phc_e2etest` (and Project ID `42` for the `Erasure and Account Deletion` tests), and after them, with `''`.
@@ -442,7 +442,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** Uses [`member`](#fn-member)'s person and [`post`](#fn-post).
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="privacy" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="privacy" hash="cde0c1b767">
 <Summary>Runs one of the test site's `privacy/run` actions for an address and hands back its answer, failing the test on an error answer.</Summary>
 
 **When it runs.** In the `Erasure and Account Deletion` tests, and from [`student`](#fn-student).
@@ -461,7 +461,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** The route is on [Routes: mail and privacy](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/).
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="kept" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="kept" hash="becf09bc40">
 <Summary>Reads every PostHog request the test site kept since the last clear, events and deletions, failed ones too, without running a task.</Summary>
 
 **When it runs.** In the `Erasure and Account Deletion` tests, to check that the stand-in key is in no request kept, and that nothing at all was sent.
@@ -477,7 +477,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** Reads what [`phDeletes`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDeletes) reads.
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="student" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="student" hash="fbab0f6e3f">
 <Summary>Makes a throwaway student, and gives it an Analytics ID unless asked not to.</Summary>
 
 **When it runs.** At the start of each `Erasure and Account Deletion` test.
@@ -497,7 +497,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** Uses [`privacy`](#fn-privacy).
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="delBody" hash="0000000000">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="delBody" hash="31b19b67e9">
 <Summary>The body PostHog's delete endpoint should get for one Analytics ID.</Summary>
 
 **When it runs.** In the `Erasure and Account Deletion` tests, to compare with each request [`phDeletes`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDeletes) gives.

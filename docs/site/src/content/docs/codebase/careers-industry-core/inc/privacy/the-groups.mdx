@@ -74,7 +74,7 @@ Much of the function reads the plugin's own <Term k="table">tables</Term> in the
 
 ## Functions
 
-<Function file="careers-industry-core/inc/privacy.php" name="cic_priv_groups" hash="8049d5972f">
+<Function file="careers-industry-core/inc/privacy.php" name="cic_priv_groups" hash="79fb50f438">
 <Summary>Builds every group of personal data the plugin keeps. Each group has a label, an export that lists the person's data, and an eraser that erases it.</Summary>
 
 **When it runs.** Each time WordPress collects the exporters or the erasers, through the anonymous functions this file adds to the filters `wp_privacy_personal_data_exporters` and `wp_privacy_personal_data_erasers`. And each time an account is deleted, through the one this file adds to the <Term k="action">action</Term> `delete_user`. [Connecting to WordPress](/codebase/careers-industry-core/inc/privacy/connecting-to-wordpress/#what-runs-at-the-hooks) explains all three. Building the groups reads and changes nothing: only running an export or an eraser does.

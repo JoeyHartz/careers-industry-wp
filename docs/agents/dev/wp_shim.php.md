@@ -173,7 +173,7 @@ Stands in for WordPress's `delete_option`: it removes an option from the list in
   - test `dev/checks.php`: called by the plugin and theme functions the checks run (a full run called it when this was written)
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
-  - global `$GLOBALS['__opt']`: unsets the key
+  - global `$GLOBALS['__opt']`: unsets the key; hands back whether it was there
 
 ## `get_transient`
 

@@ -219,7 +219,7 @@ Each lasts two hours, is `active`, and has empty settings (`{}`), so it uses the
 **Related.** The requests are kept by the `pre_http_request` function above and removed by [`ci_e2e_ph_clear`](#fn-ci_e2e_ph_clear).
 </Function>
 
-<Function file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_ph_clear" hash="25be882c08">
+<Function file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_ph_clear" hash="3529838b47">
 <Summary>Forgets the kept PostHog requests, the server events still waiting in the site's queue and the deletions still waiting to be sent, with the erase task's next run, so a test starts from none.</Summary>
 
 **When it runs.** When a test asks `DELETE /wp-json/ci-e2e/v1/posthog` ([`phClear`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phClear) in `helpers.js`).

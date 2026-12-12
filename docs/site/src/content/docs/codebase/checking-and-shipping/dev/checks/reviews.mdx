@@ -187,7 +187,7 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. T
 **Related.** Called by [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush), [`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget) and [`cic_analytics_erase`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase). Pairs with [`wp_next_scheduled`](/codebase/checking-and-shipping/dev/wp_shim/#fn-wp_next_scheduled) in `wp_shim.php`.
 </Function>
 
-<Function file="dev/checks.php" name="get_user_meta" hash="0000000000">
+<Function file="dev/checks.php" name="get_user_meta" hash="5f02c402b6">
 <Summary>A stand-in for WordPress's `get_user_meta`: it answers one account's value from a list a check fills.</Summary>
 
 **When it runs.** When [`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget) reads an account's Analytics ID in the `analytics forget:` checks. It is declared right before them, inside `if ( ! function_exists( 'get_user_meta' ) )`, because `wp_shim.php` has none.
@@ -203,7 +203,7 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. T
 **Related.** Called by [`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget), and by the relationships code those later checks run.
 </Function>
 
-<Function file="dev/checks.php" name="delete_user_meta" hash="0000000000">
+<Function file="dev/checks.php" name="delete_user_meta" hash="b702e4f57e">
 <Summary>A stand-in for WordPress's `delete_user_meta`: it removes one account's value from the list `get_user_meta` reads.</Summary>
 
 **When it runs.** When [`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget) deletes the Analytics ID in the `analytics forget:` checks. It is declared right before them, inside `if ( ! function_exists( 'delete_user_meta' ) )`.
@@ -219,7 +219,7 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. T
 **Related.** Called by [`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget). Pairs with [`get_user_meta`](#fn-get_user_meta).
 </Function>
 
-<Function file="dev/checks.php" name="cic_log" hash="0000000000">
+<Function file="dev/checks.php" name="cic_log" hash="57849e11cb">
 <Summary>A stand-in for the plugin's activity log, [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log): it records each row it was asked to write, exactly as given.</Summary>
 
 **When it runs.** When [`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget) and [`cic_analytics_erase`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase) write to the activity log in the phase 3 checks. It is declared right before them, inside `if ( ! function_exists( 'cic_log' ) )`. The checks never lift the real one, so this stand-in can't hide it.

@@ -357,7 +357,7 @@ The last line hands out the helpers, `USERS`, `NOTICE` and `ERROR_NOTICE` to who
 **Related.** Goes with [`phEvents`](#fn-phEvents), [`phDeletes`](#fn-phDeletes) and [`phClear`](#fn-phClear).
 </Function>
 
-<Function file="tests/e2e/helpers.js" name="phDeletes" hash="0000000000">
+<Function file="tests/e2e/helpers.js" name="phDeletes" hash="a79606ebf7">
 <Summary>Sends the deletions an Erasure or Account Deletion queued now, and hands back every request the test site caught for PostHog's delete endpoint, failed ones too, oldest first.</Summary>
 
 **When it runs.** In the `Erasure and Account Deletion` tests in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/), after an Erasure or an Account Deletion, and again to see a failed deletion sent on the next run.
@@ -377,7 +377,7 @@ The last line hands out the helpers, `USERS`, `NOTICE` and `ERROR_NOTICE` to who
 **Related.** Uses [`runCron`](#fn-runCron). The route and the catching are in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/). Goes with [`phPersonal`](#fn-phPersonal), [`phClear`](#fn-phClear) and [`phDown`](#fn-phDown).
 </Function>
 
-<Function file="tests/e2e/helpers.js" name="phPersonal" hash="0000000000">
+<Function file="tests/e2e/helpers.js" name="phPersonal" hash="c02b336473">
 <Summary>Gives the test site a stand-in personal API key for PostHog (`true`), so Erasure can delete from it, or takes it away (`false`).</Summary>
 
 **When it runs.** Before the `Erasure and Account Deletion` and `Analytics tab, Erasure ready` tests, in the tests of what happens without the key, and after each group, to leave it off.

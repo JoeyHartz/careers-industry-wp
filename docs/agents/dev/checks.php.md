@@ -4,7 +4,7 @@ The seventh part of checks.php. The checks added by the audit of accounts, Event
 
 Page: `/codebase/checking-and-shipping/dev/checks/audit/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
 
-Documented: 44. With facts: 40.
+Documented: 47. With facts: 43.
 
 ## `fn_body`
 
@@ -476,7 +476,7 @@ A stand-in for WordPress's `wp_generate_uuid4`: it hands back `u-1`, `u-2` and s
 A stand-in for WordPress's `maybe_unserialize`: it turns text PHP's `serialize` wrote back into the value, and leaves anything else as it was.
 
 - Runs when:
-  - call `dev/checks.php`: stand-in for WordPress's `maybe_unserialize`, called by `cic_analytics_flush` in the `analytics flush:` checks
+  - call `dev/checks.php`: stand-in for WordPress's `maybe_unserialize`, called by `cic_analytics_flush` in the `analytics flush:` checks and by `cic_analytics_forget` and `cic_analytics_erase` in the phase 3 checks
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
   - Declared only when no `maybe_unserialize` exists; a string `unserialize` can't read comes back unchanged.
@@ -504,7 +504,7 @@ A stand-in for WordPress's `wp_cache_delete`: it records each cache entry it was
 A stand-in for WordPress's `wp_remote_post`: it records each request instead of sending it, and answers with what the check chose.
 
 - Runs when:
-  - call `dev/checks.php`: stand-in for WordPress's `wp_remote_post`, called by `cic_analytics_flush` in the `analytics flush:` checks
+  - call `dev/checks.php`: stand-in for WordPress's `wp_remote_post`, called by `cic_analytics_flush` in the `analytics flush:` checks and by `cic_analytics_erase` in the `analytics erase:` checks
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - global `$GLOBALS['__post_res']`: the answer a check chose; code 200 when unset
@@ -521,12 +521,57 @@ A stand-in for WordPress's `wp_remote_post`: it records each request instead of 
 A stand-in for WordPress's `wp_schedule_single_event`: it records each one-off job it was asked to schedule.
 
 - Runs when:
-  - call `dev/checks.php`: stand-in for WordPress's `wp_schedule_single_event`, called by `cic_analytics_flush` in the `analytics flush:` checks
+  - call `dev/checks.php`: stand-in for WordPress's `wp_schedule_single_event`, called by `cic_analytics_flush` in the `analytics flush:` checks and by `cic_analytics_forget` and `cic_analytics_erase` in the phase 3 checks
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
   - global `$GLOBALS['__single']`: one `[ time, hook ]` per call
 - Assumes:
   - Declared only when no `wp_schedule_single_event` exists.
+
+## `get_user_meta`
+
+- Id: `dev/checks.php#get_user_meta`
+- Page: `/codebase/checking-and-shipping/dev/checks/reviews/#fn-get_user_meta` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/reviews.mdx`)
+
+A stand-in for WordPress's `get_user_meta`: it answers one account's value from a list a check fills.
+
+- Runs when:
+  - call `dev/checks.php`: stand-in for WordPress's `get_user_meta`, called by `cic_analytics_forget` in the `analytics forget:` checks, and by the relationships code the later checks run
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `$GLOBALS['__um']`: `[ user ID ][ key ]`; `''` when unset
+- Assumes:
+  - Declared only when no `get_user_meta` exists; answers as the relationships checks' own stand-in does.
+
+## `delete_user_meta`
+
+- Id: `dev/checks.php#delete_user_meta`
+- Page: `/codebase/checking-and-shipping/dev/checks/reviews/#fn-delete_user_meta` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/reviews.mdx`)
+
+A stand-in for WordPress's `delete_user_meta`: it removes one account's value from the list `get_user_meta` reads.
+
+- Runs when:
+  - call `dev/checks.php`: stand-in for WordPress's `delete_user_meta`, called by `cic_analytics_forget` in the `analytics forget:` checks
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - global `$GLOBALS['__um']`: `[ user ID ][ key ]` removed
+- Assumes:
+  - Declared only when no `delete_user_meta` exists.
+
+## `cic_log`
+
+- Id: `dev/checks.php#cic_log`
+- Page: `/codebase/checking-and-shipping/dev/checks/reviews/#fn-cic_log` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/reviews.mdx`)
+
+A stand-in for the plugin's activity log, `cic_log`: it records each row it was asked to write, exactly as given.
+
+- Runs when:
+  - call `dev/checks.php`: stand-in for the plugin's `cic_log`, called by `cic_analytics_forget` and `cic_analytics_erase` in the phase 3 checks
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - global `$GLOBALS['__log']`: one `[ action, subject, detail, actor ]` per call
+- Assumes:
+  - Declared only when no `cic_log` exists; the checks never lift the real one.
 
 ## `js_fn_src`
 
@@ -641,14 +686,14 @@ Finds every call of a named function in a PHP file and hands back each call's ar
 - Id: `dev/checks.php#add_option`
 - Page: `/codebase/checking-and-shipping/dev/checks/site-wide/#fn-add_option` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/site-wide.mdx`)
 
-A stand-in for WordPress's `add_option`: it adds an option only when there is no option of that name yet.
+A stand-in for WordPress's `add_option`: it adds an option only when there is no option of that name yet, and refuses every one while a check asks it to.
 
 - Runs when:
-  - call `dev/checks.php`: stand-in for WordPress's `add_option`, called by the lifted `cic_lock` in its option-row fallback
+  - call `dev/checks.php`: stand-in for WordPress's `add_option`, called by the lifted `cic_lock` in its option-row fallback, and by `cic_analytics_capture` and `cic_analytics_forget` in the analytics checks
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - global `$GLOBALS['__opt']`: the options `wp_shim.php` keeps
 - Writes:
-  - global `$GLOBALS['__opt']`: only when the name isn't there yet
+  - global `$GLOBALS['__opt']`: only when the name isn't there yet and `$GLOBALS['__add_fail']` isn't set
 - Assumes:
   - Declared only when no `add_option` exists; `wp_shim.php` has none.
