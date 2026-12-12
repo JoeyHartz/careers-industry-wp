@@ -390,9 +390,10 @@ add_action( 'delete_user', fn( $uid ) => cic_analytics_forget( (int) $uid ), 5 )
 /**
  * Queue the deletion of $uid's Analytics ID from PostHog, during an Erasure (the cic-account eraser) or an Account
  * Deletion (delete_user, before WordPress deletes the user meta). Drops the account's events still waiting in the server
- * queue, deletes the Analytics ID (so the account gets a new one the next time it's needed), stores one pending deletion
- * (cic_analytics_del_<Analytics ID>), logs posthog_queued and has the cic_analytics_erase cron send it a minute on. Returns
- * true when one was queued; false, doing nothing, when the account has no Analytics ID. Runs whether or not analytics
+ * queue, stores one pending deletion (cic_analytics_del_<Analytics ID>), and only once it is stored deletes the Analytics
+ * ID (so the account gets a new one the next time it's needed), logs posthog_queued and has the cic_analytics_erase cron
+ * send it a minute on. Returns true when one was queued; false, doing nothing more, when the account has no Analytics ID
+ * or the pending deletion couldn't be stored (the Analytics ID is then kept, for a later try). Runs whether or not analytics
  * is on now: the ID only exists if it was on once. It makes no request and never throws.
  */
 function cic_analytics_forget( int $uid ): bool {
@@ -419,7 +420,6 @@ function cic_analytics_forget( int $uid ): bool {
 				cic_unlock( 'analytics_flush' );
 			}
 		}
-		delete_user_meta( $uid, 'cic_analytics_id' );
 		add_option(
 			'cic_analytics_del_' . $id,
 			[
@@ -431,6 +431,10 @@ function cic_analytics_forget( int $uid ): bool {
 			'',
 			false
 		);
+		if ( ! get_option( 'cic_analytics_del_' . $id ) ) {
+			return false; // not queued: the Analytics ID stays, so a later Erasure or Account Deletion can try again
+		}
+		delete_user_meta( $uid, 'cic_analytics_id' );
 		cic_log( 'posthog_queued', $uid, '' );
 		if ( ! wp_next_scheduled( 'cic_analytics_erase' ) ) {
 			wp_schedule_single_event( time() + 60, 'cic_analytics_erase' ); // a minute on: a flush under way (at most 25 seconds) sends first

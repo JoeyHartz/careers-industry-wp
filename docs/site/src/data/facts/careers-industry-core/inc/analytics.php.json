@@ -473,6 +473,11 @@
     "kind": "option",
     "name": "cic_analytics_q_<uuid>",
     "note": "those whose value holds the Analytics ID (`option_value LIKE`), by a `$wpdb` query"
+   },
+   {
+    "kind": "option",
+    "name": "cic_analytics_del_<Analytics ID>",
+    "note": "read back with `get_option` after `add_option`, to know it is stored"
    }
   ],
   "writes": [
@@ -484,12 +489,12 @@
    {
     "kind": "user-meta",
     "name": "cic_analytics_id",
-    "note": "deleted"
+    "note": "deleted, only after the pending deletion is stored (`add_option`, then read back with `get_option`); kept when it couldn't be"
    },
    {
     "kind": "option",
     "name": "cic_analytics_del_<Analytics ID>",
-    "note": "added, not autoloaded: `[ 'id', 'uid', 'tries' => 0, 'at' => time() ]`"
+    "note": "added, not autoloaded: `[ 'id', 'uid', 'tries' => 0, 'at' => time() ]`; one already there for the ID is left as it was and counts as queued"
    },
    {
     "kind": "table",
@@ -510,7 +515,7 @@
    }
   ],
   "assumes": [
-   "Returns `false` and does nothing when the account has no Analytics ID. Runs whether or not analytics is on now. Can run in a person's own request, so it never waits, makes no request, and catches every error (`false`)."
+   "Returns `false` and does nothing when the account has no Analytics ID, and returns `false` keeping the Analytics ID, logging and scheduling nothing, when the pending deletion couldn't be stored. Runs whether or not analytics is on now. Can run in a person's own request, so it never waits, makes no request, and catches every error (`false`)."
   ]
  },
  "cic_analytics_erase_wait": {

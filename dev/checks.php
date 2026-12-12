@@ -145,7 +145,7 @@ check( 'snapshots: a capture drops the signed-in person', strpos( $snap, "unset(
 check( 'snapshots: a stale snapshot is never printed', (bool) preg_match( "/\\\$s\\['sig'\\] === ci_snapshot_sig\\( \\\$post \\)/", $snap ) );
 
 /* The booking lock: MySQL's GET_LOCK when there is one, otherwise a unique option row. */
-if ( ! function_exists( 'add_option' ) ) { function add_option( $k, $v ) { if ( array_key_exists( $k, $GLOBALS['__opt'] ) ) return false; $GLOBALS['__opt'][ $k ] = $v; return true; } }
+if ( ! function_exists( 'add_option' ) ) { function add_option( $k, $v ) { if ( array_key_exists( $k, $GLOBALS['__opt'] ) || ! empty( $GLOBALS['__add_fail'] ) ) return false; $GLOBALS['__opt'][ $k ] = $v; return true; } }
 foreach ( [ 'cic_lock', 'cic_unlock', 'cic_lock_name' ] as $fn ) lift( "$core/helpers.php", $fn );
 $GLOBALS['wpdb'] = new class {
 	public $prefix = 'wp_'; public $held = []; public $mysql = true;
@@ -561,8 +561,17 @@ $GLOBALS['wpdb']->busy = true;
 $GLOBALS['__next']['cic_analytics_erase'] = true;
 check( 'analytics forget: when the flush lock stays held it goes on without it, and lets go of no lock it didn\'t take', true === $ph_call( 'cic_analytics_forget', 32 ) && isset( $GLOBALS['__opt']['cic_analytics_del_aid-32'] ) && 0 === $GLOBALS['wpdb']->held && [] === $GLOBALS['__single'] );
 $GLOBALS['wpdb']->busy = false;
-foreach ( [ 'cic_analytics_q_b', 'cic_analytics_del_aid-31', 'cic_analytics_del_aid-32' ] as $k ) unset( $GLOBALS['__opt'][ $k ] );
-unset( $GLOBALS['__um'][31], $GLOBALS['__um'][32] );
+$GLOBALS['__um'][33] = [ 'cic_analytics_id' => 'aid-33' ];
+$ph_r3( [] );
+$GLOBALS['__add_fail'] = true; // the database refuses the pending deletion
+check( 'analytics forget: when the pending deletion can\'t be stored, it keeps the Analytics ID for a later try, logs and schedules nothing, and says false', false === $ph_call( 'cic_analytics_forget', 33 ) && 'aid-33' === ( $GLOBALS['__um'][33]['cic_analytics_id'] ?? null ) && ! isset( $GLOBALS['__opt']['cic_analytics_del_aid-33'] ) && [] === $GLOBALS['__log'] && [] === $GLOBALS['__single'] && 0 === $GLOBALS['wpdb']->held );
+unset( $GLOBALS['__add_fail'] );
+$GLOBALS['__opt']['cic_analytics_del_aid-33'] = [ 'id' => 'aid-33', 'uid' => 33, 'tries' => 2, 'at' => 1 ];
+$ph_r3( [] );
+check( 'analytics forget: a deletion already queued for the same Analytics ID counts: the ID goes, the queued one is kept as it was', true === $ph_call( 'cic_analytics_forget', 33 ) && ! isset( $GLOBALS['__um'][33]['cic_analytics_id'] ) && 2 === $GLOBALS['__opt']['cic_analytics_del_aid-33']['tries'] && [ [ 'posthog_queued', 33, '', null ] ] === $GLOBALS['__log'] );
+check( 'analytics forget: the pending deletion is stored before the Analytics ID is deleted', before( fn_body( "$core/analytics.php", 'cic_analytics_forget' ), "add_option(", "delete_user_meta( \$uid, 'cic_analytics_id' )" ) );
+foreach ( [ 'cic_analytics_q_b', 'cic_analytics_del_aid-31', 'cic_analytics_del_aid-32', 'cic_analytics_del_aid-33' ] as $k ) unset( $GLOBALS['__opt'][ $k ] );
+unset( $GLOBALS['__um'][31], $GLOBALS['__um'][32], $GLOBALS['__um'][33] );
 
 // the cron: a pending deletion as its row, kept in __opt too so the cron's delete_option and update_option reach it
 $ph_del3 = function ( $id, $tries = 0, $raw = null ) {

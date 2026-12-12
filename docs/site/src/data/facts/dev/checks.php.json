@@ -80,13 +80,13 @@
  },
  "add_option": {
   "triggers": [
-   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `add_option`, called by the lifted `cic_lock` in its option-row fallback" }
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `add_option`, called by the lifted `cic_lock` in its option-row fallback, and by `cic_analytics_capture` and `cic_analytics_forget` in the analytics checks" }
   ],
   "reads": [
    { "kind": "global", "name": "$GLOBALS['__opt']", "note": "the options `wp_shim.php` keeps" }
   ],
   "writes": [
-   { "kind": "global", "name": "$GLOBALS['__opt']", "note": "only when the name isn't there yet" }
+   { "kind": "global", "name": "$GLOBALS['__opt']", "note": "only when the name isn't there yet and `$GLOBALS['__add_fail']` isn't set" }
   ],
   "assumes": [
    "Declared only when no `add_option` exists; `wp_shim.php` has none."
