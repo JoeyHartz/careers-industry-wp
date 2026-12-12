@@ -626,7 +626,6 @@ test.describe('Server events', () => {
     const pass = 'Partner-e2e-Pass1!';
     const join = { role: 'employer', first: 'Analytics', last: 'E2e', email, title: 'Lead', org: 'Analytics e2e Org', password: pass, agree: true };
     const ctx = await browser.newContext({ baseURL });
-    let uid = 0;
     try {
       await clearMail(request);
       expect((await ctx.request.post(REST + 'auth/join', { data: join })).status()).toBe(201);
@@ -642,16 +641,20 @@ test.describe('Server events', () => {
       expect((await ctx.request.post(REST + 'auth/join', { data: join })).status()).toBe(201);
       expect(await phEvents(request)).toEqual(events);
 
-      // the new account's Analytics ID is the event's distinct ID: confirm the email, sign in, and read what the page hands the library
+      // the new account's Analytics ID is the event's distinct ID: confirm the email, finish two-step verification by email
+      // (the sign-in cookie is set only then), and read what the page hands the library
       await ctx.request.get(linkIn(await waitForMail(request, (x) => x.to.includes(email) && /cic_verify=/.test(x.message)), /cic_verify=/));
       expect((await ctx.request.post(REST + 'auth/signin', { data: { email, password: pass } })).ok()).toBe(true);
+      expect((await ctx.request.post(REST + 'auth/setup', { data: { method: 'email' } })).status()).toBe(200);
+      const codeMail = await waitForMail(request, (x) => x.to.includes(email) && /\b\d{6}\b/.test(x.subject + x.message.replace(/<[^>]+>/g, ' ')) && !/cic_verify=/.test(x.message));
+      const code = (codeMail.subject + ' ' + codeMail.message.replace(/<[^>]+>/g, ' ')).match(/\b(\d{6})\b/)[1];
+      expect((await ctx.request.post(REST + 'auth/setup/confirm', { data: { code } })).status()).toBe(200);
       const page = await ctx.newPage();
       await fakePostHog(page);
       await page.goto('/');
       expect(await page.evaluate(() => window.CIAnalytics.id)).toBe(events[0].distinct_id);
-      uid = (await (await page.request.get('/wp-json/wp/v2/users/me?context=edit', { headers: { 'X-WP-Nonce': await restNonce(page) } })).json()).id;
     } finally {
-      if (uid) await request.post(E2E + 'contact-delete-user', { data: { id: uid } });
+      await request.post(E2E + 'privacy/run?what=delete&email=' + encodeURIComponent(email));
       await ctx.close();
     }
   });
@@ -684,7 +687,7 @@ test.describe('Server events', () => {
   test('a signed-out advising request with the cookie sends advising_request_sent as that visitor; a student moving theirs sends nothing', async ({ browser, baseURL, request }) => {
     const d = await (await request.get(REST + 'advising')).json();
     const slots = d.days.flatMap((x) => x.slots).filter((s) => s.open);
-    test.skip(slots.length < 3, 'needs three open advising times');
+    expect(slots.length, 'three open advising times').toBeGreaterThanOrEqual(3);
     const anon = 'e2e-anon-' + uniq();
     const ctx = await visitor(browser, baseURL, anon);
     const ada = await member(browser, baseURL, 'student');
@@ -713,9 +716,10 @@ test.describe('Server events', () => {
       const moved = await post(ada, 'me/advising/move', { id: mine, ts: slots[2].ts });
       expect(moved.status(), await moved.text()).toBe(200);
       expect(await phEvents(request)).toEqual(after);
-      const now = await (await ada.page.request.get(REST + 'me', { headers: ada.h })).json();
-      for (const a of (now.advising || []).filter((x) => x.canChange)) await post(ada, 'me/advising/cancel', { id: a.id }); // so the next run starts with none open
     } finally {
+      // so a retry or the next run starts with none open
+      const now = await (await ada.page.request.get(REST + 'me', { headers: ada.h })).json();
+      for (const a of (now.advising || []).filter((x) => x.canChange)) await post(ada, 'me/advising/cancel', { id: a.id });
       await ctx.close();
       await ada.ctx.close();
     }
