@@ -103,6 +103,8 @@
   function loaded(ph) {
     try {
       if (A.id) {
+        // a browser still holding another account's Analytics ID (say, an erased one) starts over first
+        if (ph.get_property('$user_state') === 'identified' && ph.get_distinct_id() !== A.id) ph.reset();
         ph.identify(A.id, { role: A.role });
       } else if (ph.get_property('$user_state') === 'identified') {
         ph.reset(); // signed out now: stop using the account's Analytics ID

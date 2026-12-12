@@ -399,6 +399,9 @@ $GLOBALS['__opt']['cic_analytics'] = [ 'key' => 'phc_e2etest', 'project' => 5 ];
 check( 'analytics: on with a key; signed out, the front config carries no ID or role', cic_analytics_on() && [ 'key' => 'phc_e2etest', 'host' => 'https://us.i.posthog.com', 'assets' => 'https://us-assets.i.posthog.com', 'id' => null, 'role' => null ] === cic_analytics_front_config() );
 check( 'analytics: without CI_POSTHOG_PERSONAL_KEY, erasure is not ready', ! cic_analytics_personal_ready() );
 unset( $GLOBALS['__opt']['cic_analytics'] );
+$anSrc = (string) file_get_contents( "$core/analytics.php" );
+check( 'analytics settings form: the Erasure row names the person:write scope', str_contains( $anSrc, 'with the person:write scope' ) && str_contains( $anSrc, 'The key needs the person:write scope.' ) );
+check( 'analytics.js: loaded resets a browser whose distinct ID is not the Analytics ID', (bool) preg_match( '/get_distinct_id\(\) !== A\.id\) ph\.reset\(\)/', (string) file_get_contents( "$ROOT/careers-industry/assets/js/analytics.js" ) ) );
 
 /* Analytics, phase 2: what a server event may carry, the anonymous cookie's distinct ID, and the payload. */
 check( 'analytics props: event_signed_up keeps its two keys and drops a name and an email address', cic_analytics_props( 'event_signed_up', [ 'event_type' => 'workshops', 'waitlisted' => true, 'name' => 'Ann', 'email' => 'a@b.c' ] ) === [ 'event_type' => 'workshops', 'waitlisted' => true ] );

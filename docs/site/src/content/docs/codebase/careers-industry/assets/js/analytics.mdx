@@ -32,7 +32,7 @@ Choose Next to follow one page view with a key set.
   <Stage label="Ask" who="theme">At `wp_enqueue_scripts`, [`setup.php`](/codebase/careers-industry/inc/setup/) asks the plugin's [`cic_analytics_front_config`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_front_config) whether this page may load PostHog. With no key, in wp-admin, for an Administrator, or for an account with no role PostHog may see, the answer is <Term k="null">`null`</Term> and nothing more happens.</Stage>
   <Stage label="Config" who="theme">Otherwise it adds this file and prints `window.CIAnalytics = {…}` right before it: the key, PostHog's two US addresses, the Analytics ID and the role (both `null` signed out).</Stage>
   <Stage label="Stub" who="browser">This file sets up PostHog's standard stub ([`ph.init`](#fn-ph-init)), which keeps every call in a queue and asks `https://us-assets.i.posthog.com/static/array.js` for the real library.</Stage>
-  <Stage label="Library" who="browser">The library arrives and replaces the stub. It runs the `init`, which ends by calling [`loaded`](#fn-loaded): `identify` for an account, `reset` for a browser that was identified but is now signed out, and the first check for a private screen. Then it replays the other queued calls, such as a `$pageview` from a hash change.</Stage>
+  <Stage label="Library" who="browser">The library arrives and replaces the stub. It runs the `init`, which ends by calling [`loaded`](#fn-loaded): `identify` for an account (after a `reset` when the browser was identified as a different ID), `reset` for a browser that was identified but is now signed out, and the first check for a private screen. Then it replays the other queued calls, such as a `$pageview` from a hash change.</Stage>
   <Stage label="Send" who="browser">Before each event leaves, PostHog hands it to [`clean`](#fn-clean), which cuts the URLs and drops autocapture events while paused.</Stage>
 </Flow>
 
@@ -184,7 +184,7 @@ Any error in steps 4 and 5 is caught and ignored.
 </Function>
 
 <Function file="careers-industry/assets/js/analytics.js" name="loaded" hash="77f28dd7a9">
-<Summary>Runs once PostHog's real library is ready: identifies the account by its Analytics ID and role, or resets a browser that is signed out now, and starts watching for private screens.</Summary>
+<Summary>Runs once PostHog's real library is ready: identifies the account by its Analytics ID and role (resetting first a browser identified as a different ID), or resets a browser that is signed out now, and starts watching for private screens.</Summary>
 
 **When it runs.** PostHog calls it once, at the end of `init` and before it replays the calls the stub queued, because it is the `loaded` setting. It waits for the library because the stub can't answer `get_property`.
 
@@ -192,15 +192,17 @@ Any error in steps 4 and 5 is caught and ignored.
 
 <Walkthrough file="careers-industry/assets/js/analytics.js" name="loaded">
   <Step lines="1-2">The function's name, and a `try`.</Step>
-  <Step lines="3-4">Signed in (the config has an `id`): `identify` with the Analytics ID and `{ role }`, nothing else.</Step>
-  <Step lines="5-6">Signed out, but PostHog still knows this browser as identified: `reset`, so the next events don't carry the account's Analytics ID.</Step>
-  <Step lines="7-8">The end of that part; an error is ignored.</Step>
-  <Step lines="9">Checks once for a private screen ([`checkPrivate`](#fn-checkPrivate)).</Step>
-  <Step lines="10-12">Sets up a `MutationObserver` on the page's `<body>` that runs `checkPrivate` whenever an element is added or removed anywhere inside it, or a `data-ci-private` attribute changes. An error is ignored.</Step>
-  <Step lines="13">The end of the function.</Step>
+  <Step lines="3-4">Signed in (the config has an `id`).</Step>
+  <Step lines="5">If PostHog knows this browser as identified, but by a different distinct ID than the account's Analytics ID (another account's, or one an Erasure deleted), `reset` first, so the new ID starts clean. A browser already identified as this account is not reset.</Step>
+  <Step lines="6">`identify` with the Analytics ID and `{ role }`, nothing else.</Step>
+  <Step lines="7-8">Signed out, but PostHog still knows this browser as identified: `reset`, so the next events don't carry the account's Analytics ID.</Step>
+  <Step lines="9-10">The end of that part; an error is ignored.</Step>
+  <Step lines="11">Checks once for a private screen ([`checkPrivate`](#fn-checkPrivate)).</Step>
+  <Step lines="12-14">Sets up a `MutationObserver` on the page's `<body>` that runs `checkPrivate` whenever an element is added or removed anywhere inside it, or a `data-ci-private` attribute changes. An error is ignored.</Step>
+  <Step lines="15">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Sending more than `role` to `identify` would put it in PostHog's person record. The `Loading` tests check `identify` for a student and `reset` for a browser that was identified.
+**If you changed this.** Sending more than `role` to `identify` would put it in PostHog's person record. The `Loading` tests check `identify` for a student, `reset` for a browser that was identified, `reset` before `identify` for one identified as someone else, and no `reset` for one already identified as that student.
 
 **Related.** Calls [`checkPrivate`](#fn-checkPrivate). The Analytics ID comes from [`cic_analytics_id`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_id) and the role from [`cic_analytics_role`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_role).
 </Function>

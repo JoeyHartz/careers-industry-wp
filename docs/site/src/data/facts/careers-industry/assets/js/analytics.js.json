@@ -148,6 +148,11 @@
     "kind": "cookie",
     "name": "PostHog's cookie",
     "note": "`$user_state`, through `get_property`"
+   },
+   {
+    "kind": "cookie",
+    "name": "PostHog's cookie",
+    "note": "the distinct ID, through `get_distinct_id`, compared with the account's Analytics ID"
    }
   ],
   "sends": [

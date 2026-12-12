@@ -142,9 +142,9 @@ function cic_analytics_settings_form(): void {
 	$ready = cic_analytics_personal_ready();
 	$have  = defined( 'CI_POSTHOG_PERSONAL_KEY' ) && '' !== (string) CI_POSTHOG_PERSONAL_KEY;
 	$need  = 'Erasure can’t delete from PostHog until you add ';
-	$key   = 'a personal API key: add define( \'CI_POSTHOG_PERSONAL_KEY\', \'…\' ); to wp-config.php';
+	$key   = 'a personal API key with the person:write scope: add define( \'CI_POSTHOG_PERSONAL_KEY\', \'…\' ); to wp-config.php';
 	if ( $ready ) {
-		$erase = 'Personal API key found in wp-config.php; Erasure deletes from PostHog';
+		$erase = 'Personal API key found in wp-config.php; Erasure deletes from PostHog. The key needs the person:write scope.';
 	} elseif ( $have ) {
 		$erase = $need . 'the Project ID.';
 	} elseif ( $o['project'] > 0 ) {
