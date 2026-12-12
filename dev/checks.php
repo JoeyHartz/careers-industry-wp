@@ -534,6 +534,9 @@ check( 'analytics erase: cic_schedule_cron re-arms the erase a minute on when a 
 unset( $ph_sc );
 check( 'analytics erase: the pending deletion is a non-autoloaded option', (bool) preg_match( "/add_option\(\s*'cic_analytics_del_' \. \\\$id,\s*\[.*?\],\s*'',\s*false\s*\)/s", fn_body( "$core/analytics.php", 'cic_analytics_forget' ) ) );
 lift( "$core/accounts/core.php", 'cic_log_label' );
+$ph_sf = fn_body( "$core/analytics.php", 'cic_analytics_settings_form' );
+check( 'analytics settings: the Erasure row is ready only with analytics on too; with the key empty it says Erasure waits', false !== strpos( $ph_sf, 'cic_status_line( $ready && $on, $erase )' ) && before( $ph_sf, "if ( \$ready && \$on ) {\n\t\t\$erase = 'Personal API key found in wp-config.php; Erasure deletes from PostHog. The key needs the person:write scope.';", "} elseif ( \$ready ) {" ) && false !== strpos( $ph_sf, "'Personal API key found in wp-config.php. Erasure waits while analytics is off: deletions go to PostHog once the project API key is saved again. The key needs the person:write scope.'" ) );
+unset( $ph_sf );
 check( 'analytics erase: the activity log names the three PostHog actions', 'Queued for deletion from PostHog' === cic_log_label( 'posthog_queued' ) && 'Deleted from PostHog' === cic_log_label( 'posthog_deleted' ) && 'Deletion from PostHog failed; trying again' === cic_log_label( 'posthog_failed' ) );
 unset( $ph_src, $ph_priv, $ph_acct, $ph_era, $ph_eb, $ph_kl, $ph_lm );
 
@@ -667,6 +670,10 @@ $ph_wipe();
 $ph_r3( array_map( fn( $i ) => $ph_del3( "aid-$i", 1 ), range( 100, 104 ) ), [ 'code' => 500, 'body' => '' ] );
 $ph_call( 'cic_analytics_erase' );
 check( 'analytics erase: 5 due that all fail wait for the soonest failure, never run again now', 5 === count( $GLOBALS['__posts'] ) && 5 === count( $ph_pend() ) && 1 === count( $GLOBALS['__single'] ) && time() + 1799 <= $GLOBALS['__single'][0][0] && time() + 1800 >= $GLOBALS['__single'][0][0] );
+$ph_wipe();
+$ph_r3( array_map( fn( $i ) => $ph_del3( "aid-$i", 1 ), range( 100, 105 ) ), [ 'code' => 500, 'body' => '' ] );
+$ph_call( 'cic_analytics_erase' );
+check( 'analytics erase: 6 due with a failed send leave the sixth for a run a minute on, never now', 5 === count( $GLOBALS['__posts'] ) && 6 === count( $ph_pend() ) && 1 === count( $GLOBALS['__single'] ) && abs( $GLOBALS['__single'][0][0] - ( time() + 60 ) ) <= 1 );
 $ph_wipe();
 $ph_rows = [ $ph_del3( 'aid-51', 0, null, [ 'next' => 0, 'pass' => 2 ] ), $ph_del3( 'aid-52', 0, null, [ 'next' => 0, 'pass' => 2 ] ) ];
 unset( $GLOBALS['__opt']['cic_analytics_del_aid-51'] ); // read, but its delete_option will find nothing to delete: a delete that fails

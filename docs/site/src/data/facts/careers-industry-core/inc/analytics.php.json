@@ -221,7 +221,7 @@
    {
     "kind": "output",
     "name": "HTML",
-    "note": "`settings_errors( 'cic_analytics' )`, the Status and Erasure rows and the form posting to `options.php`"
+    "note": "`settings_errors( 'cic_analytics' )`, the Status and Erasure rows (Erasure marked ready only when `cic_analytics_personal_ready()` and analytics is on; ready with analytics off, it says Erasure waits until the project API key is saved again) and the form posting to `options.php`"
    }
   ]
  },
@@ -547,7 +547,7 @@
    {
     "kind": "cron",
     "name": "cic_analytics_erase",
-    "note": "scheduled by `cic_analytics_forget` (60 seconds on) and `cic_schedule_cron` (60 seconds on, when a deletion waits and none is scheduled); by itself again 60 seconds on when it found the lock held, 300 seconds on when saving or deleting after a 2xx failed, an hour on when analytics is off or not ready and a deletion waits, at `time()` when due deletions were left unsent, and otherwise at the soonest remaining `next`, at least 60 seconds on"
+    "note": "scheduled by `cic_analytics_forget` (60 seconds on) and `cic_schedule_cron` (60 seconds on, when a deletion waits and none is scheduled); by itself again 60 seconds on when it found the lock held, 300 seconds on when saving or deleting after a 2xx failed, an hour on when analytics is off or not ready and a deletion waits, at `time()` when due deletions were left unsent (60 seconds on when a send failed in that run), and otherwise at the soonest remaining `next`, at least 60 seconds on"
    },
    {
     "kind": "test",
@@ -608,7 +608,7 @@
    {
     "kind": "other",
     "name": "cron `cic_analytics_erase`",
-    "note": "one run scheduled at a time (a sooner one is kept, a later one cleared and moved): `time() + 60` when the lock was held, `time() + 300` after a failed save or delete, `time() + HOUR_IN_SECONDS` when off or not ready and a deletion waits, `time()` when more than 5 were due, else `max( time() + 60, soonest next )` while any remains"
+    "note": "one run scheduled at a time (a sooner one is kept, a later one cleared and moved): `time() + 60` when the lock was held, `time() + 300` after a failed save or delete, `time() + HOUR_IN_SECONDS` when off or not ready and a deletion waits, `time()` when more than 5 were due and none failed (`time() + 60` when one failed), else `max( time() + 60, soonest next )` while any remains"
    }
   ],
   "assumes": [

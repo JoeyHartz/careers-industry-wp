@@ -181,7 +181,7 @@ Draws the Analytics tab of Settings: whether analytics is on, whether Erasure ca
   - option `cic_analytics`: through `cic_analytics_opts`
   - other `CI_POSTHOG_PERSONAL_KEY`: a constant in `wp-config.php`; only tested for being defined and not empty
 - Sends:
-  - output `HTML`: `settings_errors( 'cic_analytics' )`, the Status and Erasure rows and the form posting to `options.php`
+  - output `HTML`: `settings_errors( 'cic_analytics' )`, the Status and Erasure rows (Erasure marked ready only when `cic_analytics_personal_ready()` and analytics is on; ready with analytics off, it says Erasure waits until the project API key is saved again) and the form posting to `options.php`
 - Assumes:
   - Only tests that `CI_POSTHOG_PERSONAL_KEY` is defined and not empty; it never prints it.
 
@@ -401,7 +401,7 @@ Builds PostHog's request to delete one person, with their events and recordings:
 Sends the pending deletions that are due to PostHog, at most 5 a run, one request each, and writes the outcome to the activity log. Each Analytics ID is deleted twice, a day apart. A deletion that fails is kept and tried again later without holding up the others; none is ever dropped.
 
 - Runs when:
-  - cron `cic_analytics_erase`: scheduled by `cic_analytics_forget` (60 seconds on) and `cic_schedule_cron` (60 seconds on, when a deletion waits and none is scheduled); by itself again 60 seconds on when it found the lock held, 300 seconds on when saving or deleting after a 2xx failed, an hour on when analytics is off or not ready and a deletion waits, at `time()` when due deletions were left unsent, and otherwise at the soonest remaining `next`, at least 60 seconds on
+  - cron `cic_analytics_erase`: scheduled by `cic_analytics_forget` (60 seconds on) and `cic_schedule_cron` (60 seconds on, when a deletion waits and none is scheduled); by itself again 60 seconds on when it found the lock held, 300 seconds on when saving or deleting after a 2xx failed, an hour on when analytics is off or not ready and a deletion waits, at `time()` when due deletions were left unsent (60 seconds on when a send failed in that run), and otherwise at the soonest remaining `next`, at least 60 seconds on
   - test `dev/checks.php`: the `analytics erase:` checks, with a stand-in `$wpdb`
 - Calls:
   - `careers-industry-core/inc/helpers.php#cic_lock`
@@ -423,6 +423,6 @@ Sends the pending deletions that are due to PostHog, at most 5 a run, one reques
   - other `analytics_erase`: a lock through `cic_lock` with no wait; let go in `finally`
 - Sends:
   - http `POST https://us.posthog.com/api/projects/<Project ID>/persons/bulk_delete/`: one per due pending deletion, at most 5 a run, each ID twice (pass 1, then pass 2 a day on); headers `Authorization: Bearer <CI_POSTHOG_PERSONAL_KEY>` and `Content-Type: application/json`; JSON `{ distinct_ids: [ id ], delete_events: true, delete_recordings: true }`; `timeout` 10, `blocking`; never while analytics is off or not ready
-  - other `cron `cic_analytics_erase``: one run scheduled at a time (a sooner one is kept, a later one cleared and moved): `time() + 60` when the lock was held, `time() + 300` after a failed save or delete, `time() + HOUR_IN_SECONDS` when off or not ready and a deletion waits, `time()` when more than 5 were due, else `max( time() + 60, soonest next )` while any remains
+  - other `cron `cic_analytics_erase``: one run scheduled at a time (a sooner one is kept, a later one cleared and moved): `time() + 60` when the lock was held, `time() + 300` after a failed save or delete, `time() + HOUR_IN_SECONDS` when off or not ready and a deletion waits, `time()` when more than 5 were due and none failed (`time() + 60` when one failed), else `max( time() + 60, soonest next )` while any remains
 - Assumes:
   - Runs in cron, never in a person's request. One run at a time, under the lock. Any 2xx is a success (PostHog answers 202); a `WP_Error` or any other code is a failure. A pending deletion is never dropped, and a failing one never holds up a due one behind it; a value that isn't an array is sent by the ID in its option name. With analytics off (no project API key), or without `CI_POSTHOG_PERSONAL_KEY` or a Project ID, it sends and logs nothing.

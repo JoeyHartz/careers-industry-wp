@@ -964,9 +964,11 @@ test.describe('Erasure and Account Deletion', () => {
   });
 });
 
-// The Analytics tab once Erasure can delete from PostHog: a group of its own, so the serial Erasure tests above don't
-// stop at it. The switches are turned off first after it, then the key and Project ID emptied.
+// The Analytics tab once Erasure can delete from PostHog, and while it waits because the key is empty: a group of its
+// own, so the serial Erasure tests above don't stop at it. The switches are turned off first after it, then the key and
+// Project ID emptied.
 test.describe('Analytics tab, Erasure ready', () => {
+  test.describe.configure({ mode: 'serial' }); // the second test empties the key the first needs
   test.beforeAll(async ({ browser, baseURL, request }) => {
     await phPersonal(request, true);
     await setKey(browser, baseURL, 'phc_e2etest', '42');
@@ -981,6 +983,16 @@ test.describe('Analytics tab, Erasure ready', () => {
     await page.goto(TAB);
     const body = page.locator('.cic-hub-body');
     await expect(body).toContainText('Personal API key found in wp-config.php; Erasure deletes from PostHog. The key needs the person:write scope.');
+    await expect(body).not.toContainText('phx_e2e_personal');
+  });
+
+  test('with the key empty but the personal API key and Project ID set, the Analytics tab says Erasure waits', async ({ browser, baseURL, page }) => {
+    await setKey(browser, baseURL, '', '42');
+    await login(page, 'admin');
+    await page.goto(TAB);
+    const body = page.locator('.cic-hub-body');
+    await expect(body).toContainText('Personal API key found in wp-config.php. Erasure waits while analytics is off: deletions go to PostHog once the project API key is saved again. The key needs the person:write scope.');
+    await expect(body).not.toContainText('Erasure deletes from PostHog');
     await expect(body).not.toContainText('phx_e2e_personal');
   });
 });

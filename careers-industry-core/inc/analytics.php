@@ -144,8 +144,10 @@ function cic_analytics_settings_form(): void {
 	$have  = defined( 'CI_POSTHOG_PERSONAL_KEY' ) && '' !== (string) CI_POSTHOG_PERSONAL_KEY;
 	$need  = 'Erasure can’t delete from PostHog until you add ';
 	$key   = 'a personal API key with the person:write scope: add define( \'CI_POSTHOG_PERSONAL_KEY\', \'…\' ); to wp-config.php';
-	if ( $ready ) {
+	if ( $ready && $on ) {
 		$erase = 'Personal API key found in wp-config.php; Erasure deletes from PostHog. The key needs the person:write scope.';
+	} elseif ( $ready ) { // cic_analytics_erase sends nothing while analytics is off
+		$erase = 'Personal API key found in wp-config.php. Erasure waits while analytics is off: deletions go to PostHog once the project API key is saved again. The key needs the person:write scope.';
 	} elseif ( $have ) {
 		$erase = $need . 'the Project ID.';
 	} elseif ( $o['project'] > 0 ) {
@@ -158,7 +160,7 @@ function cic_analytics_settings_form(): void {
 		<form method="post" action="options.php"><?php settings_fields( 'cic_analytics' ); ?>
 		<table class="form-table" role="presentation">
 			<tr><th scope="row">Status</th><td><?php echo cic_status_line( $on, $on ? 'Analytics is on. Recordings and events go to PostHog’s US cloud.' : 'Analytics is off. The site loads nothing from PostHog.' ); // phpcs:ignore -- escaped in cic_status_line ?></td></tr>
-			<tr><th scope="row">Erasure</th><td><?php echo cic_status_line( $ready, $erase ); // phpcs:ignore -- escaped in cic_status_line ?></td></tr>
+			<tr><th scope="row">Erasure</th><td><?php echo cic_status_line( $ready && $on, $erase ); // phpcs:ignore -- escaped in cic_status_line ?></td></tr>
 			<tr><th scope="row"><label for="cic-ph-key">Project API key</label></th><td><input id="cic-ph-key" type="text" name="cic_analytics[key]" value="<?php echo esc_attr( $o['key'] ); ?>" class="regular-text" autocomplete="off"><p class="description">From your PostHog project settings. It starts with phc_. Leave empty to turn analytics off: the site then loads nothing from PostHog.</p></td></tr>
 			<tr><th scope="row"><label for="cic-ph-project">Project ID</label></th><td><input id="cic-ph-project" type="number" min="1" name="cic_analytics[project]" value="<?php echo $o['project'] > 0 ? (int) $o['project'] : ''; ?>" style="width:120px"><p class="description">From your PostHog project settings. Used with the personal API key to delete a person’s data from PostHog when you erase it here.</p></td></tr>
 		</table>
@@ -487,8 +489,9 @@ function cic_analytics_erase_request( string $id, int $project ): array {
  * a 2xx on the second pass deletes the pending deletion and logs nothing. If the pending deletion can't be updated or
  * deleted after a 2xx the run stops and tries again in five minutes, logging nothing. Anything else keeps it with one
  * more try and the next try cic_analytics_erase_wait() on, and logs posthog_failed; a failing deletion never holds up
- * one behind it. Afterwards a run that left due deletions unsent runs again at once; otherwise, while any deletion
- * waits, the next run is at the earliest one's time, at least a minute on. With analytics off, or without the personal
+ * one behind it. Afterwards a run that left due deletions unsent runs again at once, or a minute on when a send failed
+ * (so a database refusing writes can't make a tight loop); otherwise, while any deletion waits, the next run is at the
+ * earliest one's time, at least a minute on. With analytics off, or without the personal
  * API key or the Project ID, it sends and logs nothing and tries again in an hour while any deletion waits. A pending
  * deletion is never dropped. One run at a time (a run that finds the lock held tries again in a minute), and one run
  * scheduled at a time. The personal API key goes only into the Authorization header.
@@ -519,9 +522,10 @@ function cic_analytics_erase(): void {
 			}
 			return;
 		}
-		$now  = time();
-		$due  = [];
-		$wait = []; // when each pending deletion this run leaves is next due
+		$now    = time();
+		$failed = false; // a send failed this run: no run again at once, so a database refusing writes can't make a tight loop
+		$due    = [];
+		$wait   = []; // when each pending deletion this run leaves is next due
 		foreach ( $rows as $row ) {
 			$d  = maybe_unserialize( $row->option_value );
 			$d  = is_array( $d ) ? $d : [];
@@ -584,9 +588,12 @@ function cic_analytics_erase(): void {
 			update_option( $name, $p, false );
 			cic_log( 'posthog_failed', $p['uid'], '', 0 );
 			$wait[] = $p['next'];
+			$failed = true;
 		}
-		if ( count( $due ) > 5 ) {
+		if ( count( $due ) > 5 && ! $failed ) {
 			$at( time() );
+		} elseif ( count( $due ) > 5 ) {
+			$at( time() + 60 ); // a send failed: the due ones left go a minute on, never at once
 		} elseif ( $wait ) {
 			$at( max( time() + 60, min( $wait ) ) );
 		}
