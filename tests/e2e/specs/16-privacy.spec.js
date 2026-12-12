@@ -500,3 +500,20 @@ test('export lists a waiting request to list an organization the person made', a
   }
   expect((await (await request.get(R + '?name=Beta%20Co')).json()).req).toBeNull();
 });
+
+test('the privacy notice says what PostHog collects, how long it’s kept and that deleting an account deletes it', async ({ page }) => {
+  await page.goto('/privacy-notice/');
+  const body = page.locator('body');
+  for (const s of [
+    'This notice explains what we collect when you visit this site or have an account on it, who can see it, how long we keep it and the choices you have.',
+    'PostHog, an analytics service, records how people use the site so we can make it better: pages visited, clicks, forms sent and recordings of what happens on the page. What you type is hidden in recordings. If you’re signed in, PostHog gets a random ID for your account and your role, such as student or partner, but never your name, email address or NetID. PostHog stores this in the United States (PostHog privacy policy).',
+    'The site uses cookies to keep you signed in, to remember settings such as dark mode, and to count visits for PostHog. It doesn’t use advertising cookies.',
+    'You can delete your account from your profile. This also deletes what PostHog holds about your account. A partner’s organization submissions stay with the organization.',
+  ]) await expect(body).toContainText(s);
+  await expect(body).not.toContainText('when you have an account on this site');
+  await expect(page.locator('a', { hasText: 'PostHog privacy policy' })).toHaveAttribute('href', 'https://posthog.com/privacy');
+  const first = page.locator('table').first().locator('tbody tr').first().locator('td');
+  await expect(first).toHaveText(['Everyone who visits', 'The pages you visit, what you click, the forms you send, your browser and device, and roughly where you are from your IP address. This is recorded by PostHog (see Services we use).']);
+  const last = page.locator('table').nth(1).locator('tbody tr').last().locator('td');
+  await expect(last).toHaveText(['Analytics in PostHog', 'Events for 1 year, recordings for 30 days']);
+});

@@ -3876,6 +3876,22 @@ $pol = (string) file_get_contents( "$core/accounts/policies.php" );
 check( 'sharing: Career Interests are the fifth item, last, and the consent wording is dated', (bool) preg_match( "/'profile'\\s+=> 'My profile details[^\\n]+\\n\\s+'career_interests' => 'My career interests',\\n\\];/", $pol ) && str_contains( $pol, "const CIC_CONSENT_VERSION = '2026-11-24';" ) );
 check( 'privacy notice: says who sees career interests', str_contains( $pol, '<strong>Career interests</strong> a student ticks (the Pathways and Industries they want to work in) are seen by Industry Relations staff, and by faculty, partners and alumni only if the student chooses to share them.' ) && str_contains( $pol, 'the Pathways and Industries you tick as career interests' ) );
 check( 'privacy notice: nobody is asked to agree again', str_contains( $pol, "get_option( 'cic_policy_version', '2026-11-11' )" ) );
+/* The privacy notice says what PostHog collects (PostHog analytics, Decision 14, word for word) */
+$ph14 = fn_body( "$core/accounts/policies.php", 'cic_policy_privacy_html' );
+foreach (
+	[
+		'intro'    => 'This notice explains what we collect when you visit this site or have an account on it, who can see it, how long we keep it and the choices you have.',
+		'row'      => "[ 'Everyone who visits', 'The pages you visit, what you click, the forms you send, your browser and device, and roughly where you are from your IP address. This is recorded by PostHog (see Services we use).' ],",
+		'service'  => '\'PostHog, an analytics service, records how people use the site so we can make it better: pages visited, clicks, forms sent and recordings of what happens on the page. What you type is hidden in recordings. If you’re signed in, PostHog gets a random ID for your account and your role, such as student or partner, but never your name, email address or NetID. PostHog stores this in the United States (<a href="https://posthog.com/privacy">PostHog privacy policy</a>).\',' . "\n\t\t\t]",
+		'cookies'  => "cic_policy_p( 'The site uses cookies to keep you signed in, to remember settings such as dark mode, and to count visits for PostHog. It doesn’t use advertising cookies.' )",
+		'kept'     => "[ 'Analytics in PostHog', 'Events for 1 year, recordings for 30 days' ],\n\t\t\t]",
+		'choices'  => "'You can delete your account from your profile. This also deletes what PostHog holds about your account. A partner’s organization submissions stay with the organization.',",
+	] as $k => $s
+) {
+	check( "privacy notice (PostHog): the $k wording is Decision 14's", '' !== $ph14 && 1 === substr_count( $ph14, $s ) );
+}
+check( 'privacy notice (PostHog): everyone who visits is the first row of What we collect', '' !== $ph14 && in_order( strpos( $ph14, "[ 'Who', 'What we collect' ]" ), strpos( $ph14, "[ 'Everyone who visits'," ), strpos( $ph14, "[ 'Everyone with an account'," ) ) );
+check( 'privacy notice (PostHog): the old intro, cookies sentence and delete bullet are gone', '' !== $ph14 && ! str_contains( $ph14, 'when you have an account on this site' ) && ! str_contains( $ph14, 'to keep you signed in and to remember settings such as dark mode. It' ) && ! str_contains( $ph14, "'You can delete your account from your profile. A partner’s" ) );
 $ij = (string) @file_get_contents( "$ROOT/careers-industry/assets/js/interests.js" );
 $ci = js_run( 'var window = {}; ' . $ij . '; var I = window.CI_INTERESTS; var a = { pathways: [1], industries: [] };
   var sent = [], land = []; var api = function (p, o) { sent.push([p, o.method, o.body.kind, o.body.id, o.body.on]); return new Promise(function (ok, no) { land.push([ok, no]); }); };

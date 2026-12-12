@@ -1,6 +1,6 @@
 ---
 title: 16-privacy.spec.js
-description: The end-to-end tests of personal data. WordPress's export and erase tools find everything the plugin keeps about a person by email, deleting an account removes what held its email, a busy Review Event or Expo is waited for, and deleting the plugin keeps its data unless that is turned on.
+description: The end-to-end tests of personal data. WordPress's export and erase tools find everything the plugin keeps about a person by email, deleting an account removes what held its email, a busy Review Event or Expo is waited for, deleting the plugin keeps its data unless that is turned on, and the privacy notice says what PostHog collects.
 source: tests/e2e/specs/16-privacy.spec.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-Anyone may ask the careers office for a copy of the personal data the site keeps about them, or ask for it to be erased. Staff answer with WordPress's own tools, Tools › Export Personal Data and Erase Personal Data, which work by <Term k="email">email</Term> address. The plugin hands those tools one exporter and one eraser for each kind of record it keeps. This <Term k="file">file</Term> holds eighteen <Term k="end-to-end-test">end-to-end tests</Term> of them. They check that an export finds every record and no secret, that erasing removes the personal data but keeps the account working, that deleting an account removes the records tied to it, that people who share a [Review Session](/domain-words/#review-session) or a [Table Registration](/domain-words/#table-registration) are told when one side is erased, and that deleting the plugin keeps its data unless staff turned that on.
+Anyone may ask the careers office for a copy of the personal data the site keeps about them, or ask for it to be erased. Staff answer with WordPress's own tools, Tools › Export Personal Data and Erase Personal Data, which work by <Term k="email">email</Term> address. The plugin hands those tools one exporter and one eraser for each kind of record it keeps. This <Term k="file">file</Term> holds nineteen <Term k="end-to-end-test">end-to-end tests</Term> of them. They check that an export finds every record and no secret, that erasing removes the personal data but keeps the account working, that deleting an account removes the records tied to it, that people who share a [Review Session](/domain-words/#review-session) or a [Table Registration](/domain-words/#table-registration) are told when one side is erased, that deleting the plugin keeps its data unless staff turned that on, and that the privacy notice says what the analytics service PostHog collects.
 
 ## Where it fits
 
@@ -64,6 +64,10 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the he
 
 17. **Erasing or deleting a requester removes their organization's waiting request.** A waiting request to list "Beta Co" names the person who made it. Erasing someone else leaves it. Erasing the requester removes it, and so does deleting another requester's account.
 18. **Export lists a waiting request to list an organization the person made.** Before the request, the account group has no "Request to list" line. After it, there is a line "Request to list Beta Co" whose value reads like `Asked 2027-02-09 14:30, waiting`.
+
+**The privacy notice.**
+
+19. **The privacy notice says what PostHog collects, how long it's kept and that deleting an account deletes it.** Signed out, `/privacy-notice/` shows the new opening sentence ("when you visit this site or have an account on it") and not the old one, the PostHog service with its link to `https://posthog.com/privacy`, the new Cookies paragraph and the new delete choice, word for word. The first row of What we collect is "Everyone who visits", and the last row of How long we keep it is "Analytics in PostHog": "Events for 1 year, recordings for 30 days". The page is the one a fresh test site makes from `cic_policy_privacy_html()`, so the test passes only after `tests/e2e/setup.sh` has run with the new wording.
 
 Most tests end by deleting the throwaway people they made.
 
