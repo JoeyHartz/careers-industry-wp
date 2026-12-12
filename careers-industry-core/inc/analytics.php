@@ -304,23 +304,31 @@ function cic_analytics_capture( string $event, int $uid, array $props = [] ): bo
 /**
  * Cron: send the queued events to PostHog, oldest first: at most 500 a run, 100 to a request. Events more than a day
  * old are dropped unsent. A request that fails keeps its events and tries again in five minutes; a run that read 500
- * and sent them all runs again at once for the rest. With analytics off, the queue is emptied and nothing is sent.
- * One flush at a time: a run that finds the lock held stops. Nothing is logged.
+ * and sent and deleted them all runs again at once for the rest; a DELETE that fails stops the run and tries again in five
+ * minutes. With analytics off, the queue is emptied and nothing is sent. One flush at a time: a run that finds the lock
+ * held stops and tries again in a minute, since the other may have read the queue before the newest event. Nothing is logged.
  */
 function cic_analytics_flush(): void {
 	global $wpdb;
+	$later = function ( int $wait ): void {
+		if ( ! wp_next_scheduled( 'cic_analytics_flush' ) ) {
+			wp_schedule_single_event( time() + $wait, 'cic_analytics_flush' );
+		}
+	};
 	if ( ! cic_lock( 'analytics_flush', 0 ) ) {
+		$later( 60 ); // the flush holding the lock may have read the queue before the newest event was added
 		return;
 	}
-	// one DELETE for a set of the queue's options; they aren't autoloaded, so only each one's own cache entry needs clearing
-	$forget = function ( array $names ) use ( $wpdb ): void {
+	// one DELETE for a set of the queue's options; they aren't autoloaded, so only each one's own cache entry needs clearing. False when the DELETE failed.
+	$forget = function ( array $names ) use ( $wpdb ): bool {
 		if ( ! $names ) {
-			return;
+			return true;
 		}
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name IN (" . implode( ',', array_fill( 0, count( $names ), '%s' ) ) . ')', $names ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- one %s per name
+		$done = $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name IN (" . implode( ',', array_fill( 0, count( $names ), '%s' ) ) . ')', $names ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- one %s per name
 		foreach ( $names as $name ) {
 			wp_cache_delete( $name, 'options' );
 		}
+		return false !== $done;
 	};
 	try {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the queue's own options, at most 500, oldest first
@@ -336,7 +344,10 @@ function cic_analytics_flush(): void {
 			}
 			$queue[ $row->option_name ] = $p;
 		}
-		$forget( $gone );
+		if ( ! $forget( $gone ) ) {
+			$later( 300 );
+			return;
+		}
 		foreach ( array_chunk( $queue, 100, true ) as $batch ) {
 			$res  = wp_remote_post(
 				'https://us.i.posthog.com/batch/',
@@ -354,16 +365,14 @@ function cic_analytics_flush(): void {
 				]
 			);
 			$code = is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
-			if ( $code < 200 || $code > 299 ) {
-				if ( ! wp_next_scheduled( 'cic_analytics_flush' ) ) {
-					wp_schedule_single_event( time() + 300, 'cic_analytics_flush' );
-				}
+			// a failed send keeps the batch; a failed DELETE would send it again, so neither runs again sooner than five minutes
+			if ( $code < 200 || $code > 299 || ! $forget( array_keys( $batch ) ) ) {
+				$later( 300 );
 				return;
 			}
-			$forget( array_keys( $batch ) );
 		}
-		if ( 500 === count( $rows ) && ! wp_next_scheduled( 'cic_analytics_flush' ) ) {
-			wp_schedule_single_event( time(), 'cic_analytics_flush' );
+		if ( 500 === count( $rows ) ) {
+			$later( 0 );
 		}
 	} finally {
 		cic_unlock( 'analytics_flush' );

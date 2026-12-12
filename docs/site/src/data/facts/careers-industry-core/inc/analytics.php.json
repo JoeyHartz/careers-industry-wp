@@ -382,7 +382,7 @@
    {
     "kind": "cron",
     "name": "cic_analytics_flush",
-    "note": "scheduled by `cic_analytics_capture`; by itself again 300 seconds on after a failed send, and at `time()` after a run that read 500 and sent them all"
+    "note": "scheduled by `cic_analytics_capture`; by itself again 60 seconds on when it found the lock held, 300 seconds on after a failed send or delete, and at `time()` after a run that read 500 and sent and deleted them all"
    },
    {
     "kind": "test",
@@ -417,12 +417,12 @@
    {
     "kind": "option",
     "name": "cic_analytics_q_<uuid>",
-    "note": "deleted by one prepared `DELETE … WHERE option_name IN (…)` per set, each one's `options` cache entry cleared: the rows read with analytics off, any more than 24 hours old or not an event, and each batch PostHog answered 2xx"
+    "note": "deleted by one prepared `DELETE … WHERE option_name IN (…)` per set, each one's `options` cache entry cleared: the rows read with analytics off, any more than 24 hours old or not an event, and each batch PostHog answered 2xx. A DELETE that hands back `false` stops the run"
    },
    {
     "kind": "other",
     "name": "analytics_flush",
-    "note": "a lock through `cic_lock` with no wait: a MySQL `GET_LOCK`, or an option `cic_lock_<md5>`; when another run holds it, this run does nothing; let go in `finally`"
+    "note": "a lock through `cic_lock` with no wait: a MySQL `GET_LOCK`, or an option `cic_lock_<md5>`; when another run holds it, this run reads and sends nothing and schedules a retry 60 seconds on; let go in `finally`"
    }
   ],
   "sends": [
@@ -434,11 +434,11 @@
    {
     "kind": "other",
     "name": "cron `cic_analytics_flush`",
-    "note": "at `time() + 300` after a failed send, or at `time()` after a full read of 500 all sent, each unless one is already scheduled"
+    "note": "at `time() + 60` when the lock was held, `time() + 300` after a failed send or delete, or `time()` after a full read of 500 all sent and deleted, each unless one is already scheduled"
    }
   ],
   "assumes": [
-   "Runs in cron, never in a person's request. One run at a time, under the lock. A `WP_Error` or a code outside 200–299 keeps that batch and the rest, schedules a retry unless one is waiting, and stops. Writes nothing to the activity log."
+   "Runs in cron, never in a person's request. One run at a time, under the lock. A `WP_Error`, a code outside 200–299 or a failed DELETE keeps that batch and the rest, schedules a retry unless one is waiting, and stops; only a run whose deletes all worked schedules one at `time()`. Writes nothing to the activity log."
   ]
  }
 }

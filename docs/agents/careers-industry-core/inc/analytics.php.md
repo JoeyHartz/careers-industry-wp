@@ -314,10 +314,10 @@ Queues one server event and asks the background tasks to send it soon. It never 
 - Id: `careers-industry-core/inc/analytics.php#cic_analytics_flush`
 - Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
 
-Sends the queued server events to PostHog, oldest first: at most 500 a run, 100 to a request. Events more than a day old are dropped unsent; a failed request keeps its events and tries again in five minutes, and a run that read 500 and sent them all runs again at once for the rest. With analytics off, it empties the queue and sends nothing. Only one runs at a time.
+Sends the queued server events to PostHog, oldest first: at most 500 a run, 100 to a request. Events more than a day old are dropped unsent; a failed request, or a delete that failed, stops the run and tries again in five minutes, and a run that read 500 and sent and deleted them all runs again at once for the rest. With analytics off, it empties the queue and sends nothing. Only one runs at a time; a run that finds another going tries again in a minute.
 
 - Runs when:
-  - cron `cic_analytics_flush`: scheduled by `cic_analytics_capture`; by itself again 300 seconds on after a failed send, and at `time()` after a run that read 500 and sent them all
+  - cron `cic_analytics_flush`: scheduled by `cic_analytics_capture`; by itself again 60 seconds on when it found the lock held, 300 seconds on after a failed send or delete, and at `time()` after a run that read 500 and sent and deleted them all
   - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`, through `phEvents` and the test site's cron address
   - test `dev/checks.php`: the `analytics flush:` checks, with a stand-in `$wpdb`
 - Calls:
@@ -330,10 +330,10 @@ Sends the queued server events to PostHog, oldest first: at most 500 a run, 100 
   - option `cic_analytics_q_<uuid>`: at most 500, by a `$wpdb` query ordered by `option_id` with `LIMIT 500`
   - option `cic_analytics`: through `cic_analytics_on` and `cic_analytics_opts`
 - Writes:
-  - option `cic_analytics_q_<uuid>`: deleted by one prepared `DELETE … WHERE option_name IN (…)` per set, each one's `options` cache entry cleared: the rows read with analytics off, any more than 24 hours old or not an event, and each batch PostHog answered 2xx
-  - other `analytics_flush`: a lock through `cic_lock` with no wait: a MySQL `GET_LOCK`, or an option `cic_lock_<md5>`; when another run holds it, this run does nothing; let go in `finally`
+  - option `cic_analytics_q_<uuid>`: deleted by one prepared `DELETE … WHERE option_name IN (…)` per set, each one's `options` cache entry cleared: the rows read with analytics off, any more than 24 hours old or not an event, and each batch PostHog answered 2xx. A DELETE that hands back `false` stops the run
+  - other `analytics_flush`: a lock through `cic_lock` with no wait: a MySQL `GET_LOCK`, or an option `cic_lock_<md5>`; when another run holds it, this run reads and sends nothing and schedules a retry 60 seconds on; let go in `finally`
 - Sends:
   - http `POST https://us.i.posthog.com/batch/`: JSON `{ api_key, historical_migration: false, batch }`, at most 100 events, `timeout` 5, `blocking`
-  - other `cron `cic_analytics_flush``: at `time() + 300` after a failed send, or at `time()` after a full read of 500 all sent, each unless one is already scheduled
+  - other `cron `cic_analytics_flush``: at `time() + 60` when the lock was held, `time() + 300` after a failed send or delete, or `time()` after a full read of 500 all sent and deleted, each unless one is already scheduled
 - Assumes:
-  - Runs in cron, never in a person's request. One run at a time, under the lock. A `WP_Error` or a code outside 200–299 keeps that batch and the rest, schedules a retry unless one is waiting, and stops. Writes nothing to the activity log.
+  - Runs in cron, never in a person's request. One run at a time, under the lock. A `WP_Error`, a code outside 200–299 or a failed DELETE keeps that batch and the rest, schedules a retry unless one is waiting, and stops; only a run whose deletes all worked schedules one at `time()`. Writes nothing to the activity log.

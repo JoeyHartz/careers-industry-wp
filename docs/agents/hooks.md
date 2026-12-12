@@ -434,7 +434,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `cic_acct_daily`: `careers-industry-core/inc/reviews/notify.php#cic_rev_remind` (the daily handler in accounts/core.php calls it (7 am))
 - `cic_acct_mailq`: `careers-industry-core/inc/accounts/core.php#cic_mailq_run` (every 5 minutes (`cic_5min`), scheduled on `init` in this file)
 - `cic_adv_refresh`: `careers-industry-core/inc/advising.php#cic_adv_fetch` (a single event this function schedules; the anonymous function in this file calls it with `true`)
-- `cic_analytics_flush`: `careers-industry-core/inc/analytics.php#cic_analytics_flush` (scheduled by `cic_analytics_capture`; by itself again 300 seconds on after a failed send, and at `time()` after a run that read 500 and sent them all)
+- `cic_analytics_flush`: `careers-industry-core/inc/analytics.php#cic_analytics_flush` (scheduled by `cic_analytics_capture`; by itself again 60 seconds on when it found the lock held, 300 seconds on after a failed send or delete, and at `time()` after a run that read 500 and sent and deleted them all)
 - `cic_cron_advising`: `careers-industry-core/inc/advising.php#cic_adv_expire_pending` (every 5 minutes, from the anonymous function in `careers-industry-core/careers-industry-core.php`)
 - `cic_cron_advising`: `careers-industry-core/inc/advising.php#cic_adv_fetch` (every 5 minutes (`cic_5min`), from the anonymous function in `careers-industry-core/careers-industry-core.php`, with `true`)
 - `cic_cron_advising`: `careers-industry-core/inc/contact.php#cic_site_opts` (the anonymous function in this file that deletes old inquiries reads `retention`)

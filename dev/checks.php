@@ -419,18 +419,20 @@ check( 'analytics who: a visitor is its cookie ID and the role visitor, with no 
 foreach ( array_keys( $GLOBALS['__opt'] ) as $k ) if ( str_starts_with( $k, 'cic_analytics_q_' ) ) unset( $GLOBALS['__opt'][ $k ] );
 unset( $_COOKIE['ph_phc_e2etest_posthog'], $ph_took );
 
+// These four WordPress stand-ins stay defined for the rest of the run (PHP can't undefine a function). Each records into, or answers from, its own
+// $GLOBALS entry (__cache_del, __posts, __post_res, __single), which nothing after this block reads, and none of them is defined by wp_shim.php or later.
 if ( ! function_exists( 'maybe_unserialize' ) ) { function maybe_unserialize( $v ) { return is_string( $v ) && false !== ( $u = @unserialize( $v ) ) ? $u : $v; } }
 if ( ! function_exists( 'wp_cache_delete' ) ) { function wp_cache_delete( $k, $g = '' ) { $GLOBALS['__cache_del'][] = [ $k, $g ]; return true; } }
 if ( ! function_exists( 'wp_remote_post' ) ) { function wp_remote_post( $url, $a = [] ) { $GLOBALS['__posts'][] = [ $url, $a ]; return $GLOBALS['__post_res'] ?? [ 'code' => 200, 'body' => '' ]; } }
 if ( ! function_exists( 'wp_schedule_single_event' ) ) { function wp_schedule_single_event( $ts, $hook ) { $GLOBALS['__single'][] = [ $ts, $hook ]; return true; } }
 $ph_db = $GLOBALS['wpdb'];
 $GLOBALS['wpdb'] = new class {
-	public $prefix = 'wp_'; public $options = 'wp_options'; public $busy = false; public $rows = []; public $asked = []; public $ran = []; public $held = 0;
+	public $prefix = 'wp_'; public $options = 'wp_options'; public $busy = false; public $del_fail = false; public $rows = []; public $asked = []; public $ran = []; public $held = 0;
 	function suppress_errors( $s = true ) { return false; }
 	function esc_like( $s ) { return addcslashes( $s, '_%\\' ); }
 	function prepare( $q, ...$a ) { if ( 1 === count( $a ) && is_array( $a[0] ) ) $a = $a[0]; return [ $q, $a ]; }
 	function get_var( $q ) { if ( $this->busy ) return '0'; $this->held++; return '1'; } // GET_LOCK
-	function query( $q ) { if ( str_starts_with( $q[0], 'SELECT RELEASE_LOCK' ) ) { $this->held--; return 1; } $this->ran[] = $q; return count( $q[1] ); }
+	function query( $q ) { if ( str_starts_with( $q[0], 'SELECT RELEASE_LOCK' ) ) { $this->held--; return 1; } $this->ran[] = $q; return $this->del_fail && str_starts_with( $q[0], 'DELETE' ) ? false : count( $q[1] ); }
 	function get_results( $q ) { $this->asked[] = $q; return $this->rows; }
 };
 $ph_row = fn( $i, $age = 0 ) => (object) [ 'option_name' => "cic_analytics_q_$i", 'option_value' => serialize( [ 'event' => 'job_saved', 'uuid' => "u$i", 'timestamp' => gmdate( 'c', time() - $age ) ] ) ];
@@ -441,6 +443,11 @@ $ph_reset( [ $ph_row( 1 ) ] );
 $GLOBALS['wpdb']->busy = true;
 cic_analytics_flush();
 check( 'analytics flush: another flush holding the lock means this one reads and sends nothing', [] === $GLOBALS['wpdb']->asked && [] === $GLOBALS['__posts'] && [] === $GLOBALS['wpdb']->ran );
+check( 'analytics flush: ... and, with no flush waiting, schedules one a minute on, so an event queued after the other one read is not left behind', 1 === count( $GLOBALS['__single'] ) && 'cic_analytics_flush' === $GLOBALS['__single'][0][1] && time() + 60 >= $GLOBALS['__single'][0][0] && time() + 59 <= $GLOBALS['__single'][0][0] );
+$ph_reset( [ $ph_row( 1 ) ] );
+$GLOBALS['__next']['cic_analytics_flush'] = true;
+cic_analytics_flush();
+check( 'analytics flush: with the lock held and a flush already waiting, it schedules nothing', [] === $GLOBALS['__single'] && [] === $GLOBALS['wpdb']->asked );
 $GLOBALS['wpdb']->busy = false;
 
 $ph_reset( array_map( $ph_row, range( 1, 3 ) ) );
@@ -466,6 +473,15 @@ check( 'analytics flush: a failed send keeps its batch, stops, retries in five m
 $ph_reset( [ $ph_row( 1, 2 * DAY_IN_SECONDS ), $ph_row( 2 ), (object) [ 'option_name' => 'cic_analytics_q_3', 'option_value' => 'junk' ] ] );
 cic_analytics_flush();
 check( 'analytics flush: an event over a day old and a value that isn\'t one are deleted unsent, in one DELETE', 1 === count( $GLOBALS['__posts'] ) && [ 'u2' ] === array_column( json_decode( $GLOBALS['__posts'][0][1]['body'], true )['batch'], 'uuid' ) && [ [ 'cic_analytics_q_1', 'cic_analytics_q_3' ], [ 'cic_analytics_q_2' ] ] === array_column( $ph_del(), 1 ) );
+
+$ph_reset( array_map( $ph_row, range( 1, 500 ) ) );
+$GLOBALS['wpdb']->del_fail = true;
+cic_analytics_flush();
+check( 'analytics flush: a sent batch whose DELETE fails stops the run, retries in five minutes and never schedules one now', 1 === count( $GLOBALS['__posts'] ) && 1 === count( $ph_del() ) && 1 === count( $GLOBALS['__single'] ) && time() + 299 <= $GLOBALS['__single'][0][0] && time() + 300 >= $GLOBALS['__single'][0][0] && 0 === $GLOBALS['wpdb']->held );
+$ph_reset( [ $ph_row( 1, 2 * DAY_IN_SECONDS ), $ph_row( 2 ) ] );
+cic_analytics_flush();
+check( 'analytics flush: a failed DELETE of old rows stops before sending, and retries in five minutes', [] === $GLOBALS['__posts'] && 1 === count( $GLOBALS['__single'] ) && time() + 299 <= $GLOBALS['__single'][0][0] && 0 === $GLOBALS['wpdb']->held );
+$GLOBALS['wpdb']->del_fail = false;
 
 unset( $GLOBALS['__opt']['cic_analytics'] );
 $ph_reset( array_map( $ph_row, range( 1, 2 ) ) );
