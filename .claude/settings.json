@@ -13,23 +13,15 @@
     ]
   },
   "enabledPlugins": {
-    "engineering@synced": false,
     "design@synced": false,
     "product-management@synced": false,
-    "productivity@synced": false,
-    "brand-voice@synced": false,
-    "data@synced": false,
-    "finance@synced": false,
-    "legal@synced": false,
-    "marketing@synced": false,
-    "operations@synced": false,
     "sales@synced": false,
-    "small-business@synced": false,
-    "social-media-skills@synced": false,
-    "market-researcher@synced": false,
     "pdf-viewer@synced": false,
-    "cowork-plugin-management@synced": false,
-    "plugin-dev@synced": false,
-    "skills-demand-tracker@synced": false
+    "humanizer@synced": false,
+    "skill-creator@synced": false,
+    "skills-demand-tracker@synced": false,
+    "tracker@synced": false,
+    "tracker-report@synced": false,
+    "tracker-weekly-review@synced": false
   }
 }
