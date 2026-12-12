@@ -18751,7 +18751,7 @@
    "file": "careers-industry-core/inc/accounts/signups.php",
    "name": "cic_signup_add",
    "page": "/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_add",
-   "pageHash": "a53b90de61",
+   "pageHash": "673a9d9c84",
    "summary": "Signs a person up for an Event at one start: takes the lock, lets `cic_signup_add_locked` decide and save, lets go, then sends the email.",
    "hasFacts": true,
    "triggers": [
@@ -18770,7 +18770,11 @@
     "careers-industry-core/inc/helpers.php#cic_lock",
     "careers-industry-core/inc/helpers.php#cic_unlock",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked",
-    "careers-industry-core/inc/accounts/signups.php#cic_signup_mail"
+    "careers-industry-core/inc/accounts/signups.php#cic_signup_mail",
+    "careers-industry-core/inc/accounts/signups.php#cic_test_event_key",
+    "careers-industry-core/inc/events/store.php#cic_event_by_key",
+    "careers-industry-core/inc/events/store.php#cic_event_facts",
+    "careers-industry-core/inc/analytics.php#cic_analytics_capture"
    ],
    "writes": [
     {
@@ -18794,6 +18798,11 @@
      "kind": "email",
      "name": "event_waitlist",
      "note": "when waitlisted, with the place in line; sent at once after the lock is let go"
+    },
+    {
+     "kind": "other",
+     "name": "analytics event `event_signed_up`",
+     "note": "queued after the lock is let go, only for a new sign-up (the answer carries an email) and not for the test Event; `event_type` and `waitlisted` as its properties"
     }
    ],
    "assumes": [
@@ -19726,6 +19735,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events",
+    "careers-industry-core/inc/accounts/signups.php#cic_signup_add",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_cap",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_enabled",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy",
@@ -22665,6 +22675,11 @@
      "note": "`advising_request_sent`, after `cic_adv_create` handed back a request ID"
     },
     {
+     "kind": "rest",
+     "name": "POST /ci/v1/expo/attend",
+     "note": "`expo_registered`, after `cic_expo_attend` succeeded, from the route callback in `expo/rest.php`; not for staff adds or a booking's own sign-up"
+    },
+    {
      "kind": "test",
      "name": "tests/e2e/specs/50-analytics.spec.js",
      "note": "`Server events`"
@@ -22691,6 +22706,10 @@
    ],
    "assumes": [
     "Never makes an HTTP request and never throws: any error inside hands back `false`. Only the seven event names are queued."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/signups.php#cic_signup_add",
+    "careers-industry-core/inc/reviews/sessions.php#cic_rev_book"
    ]
   },
   "careers-industry-core/inc/analytics.php#cic_analytics_clean": {
@@ -28433,6 +28452,7 @@
     "The Event has its key stored as `cic_ev_key` (written by `cic_event_apply` and by a Series copy); one never saved through those is not found."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/signups.php#cic_signup_add",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_cap",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_enabled",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy",
@@ -28474,6 +28494,7 @@
     "`$id` is an Event; it does not check the post type."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/signups.php#cic_signup_add",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_cap",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_enabled",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy",
@@ -41204,7 +41225,8 @@
     "PURE. Letter case and spaces around the uid don't matter; anything but `expo-` and digits gives 0."
    ],
    "calledBy": [
-    "careers-industry-core/inc/expo/review.php#cic_expo_review_booked"
+    "careers-industry-core/inc/expo/review.php#cic_expo_review_booked",
+    "careers-industry-core/inc/reviews/sessions.php#cic_rev_book"
    ]
   },
   "careers-industry-core/inc/expo/review.php#cic_expo_review_follow": {
@@ -65173,7 +65195,7 @@
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_book",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book",
-   "pageHash": "8b2f8c91c9",
+   "pageHash": "0e2682b7d0",
    "summary": "Books a Slot with a Reviewer for a student. It checks who is booking and cleans what they share, then hands the booking to a Session Change, so two students choosing the same Slot at once get exactly one booking.",
    "hasFacts": true,
    "triggers": [
@@ -65189,7 +65211,9 @@
     "careers-industry-core/inc/reviews/events.php#cic_rev_event",
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_share_clean",
     "careers-industry-core/inc/accounts/rest.php#cic_bad",
-    "careers-industry-core/inc/reviews/change.php#cic_rev_change"
+    "careers-industry-core/inc/reviews/change.php#cic_rev_change",
+    "careers-industry-core/inc/analytics.php#cic_analytics_capture",
+    "careers-industry-core/inc/expo/review.php#cic_expo_review_expo_id"
    ],
    "writes": [
     {
@@ -65208,6 +65232,11 @@
      "kind": "email",
      "name": "the booking emails",
      "note": "sent by the Session Change, not here"
+    },
+    {
+     "kind": "other",
+     "name": "analytics event `review_session_booked`",
+     "note": "queued after `cic_rev_booked`, unless `$staff` (a walk-in); `at_expo` is true when the Review Event's `uid` belongs to an Expo"
     }
    ],
    "assumes": [
@@ -106135,6 +106164,7 @@
     "tests/e2e/specs/35-review-events-on-events.spec.js#signedIn",
     "tests/e2e/specs/36-series-and-site-calendar.spec.js#as",
     "tests/e2e/specs/38-career-interests.spec.js#cards",
+    "tests/e2e/specs/50-analytics.spec.js#member",
     "tests/e2e/specs/50-analytics.spec.js#who"
    ]
   },
@@ -106344,6 +106374,7 @@
     "tests/e2e/specs/40-job-pay.spec.js#submit",
     "tests/e2e/specs/42-contacts.spec.js#formNonce",
     "tests/e2e/specs/43-relationships-page.spec.js#rel",
+    "tests/e2e/specs/50-analytics.spec.js#member",
     "tests/e2e/specs/50-analytics.spec.js#who"
    ]
   },
@@ -120487,6 +120518,24 @@
     "`null` while the page is paused, the event otherwise."
    ]
   },
+  "tests/e2e/specs/50-analytics.spec.js#expectNoPerson": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "expectNoPerson",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-expectNoPerson",
+   "pageHash": "322bc619a6",
+   "summary": "Expects that none of the events holds a person's email address, name or WordPress user ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`: Event sign-ups, Review Sessions and Expo sign-ups"
+    }
+   ],
+   "assumes": [
+    "Checks the email address and names as text, and the user ID only against whole values, so a date doesn't match it."
+   ]
+  },
   "tests/e2e/specs/50-analytics.spec.js#fakePostHog": {
    "file": "tests/e2e/specs/50-analytics.spec.js",
    "name": "fakePostHog",
@@ -120533,6 +120582,43 @@
     "Expects 201; the rate limits were cleared before the test (`DELETE /ci-e2e/v1/limits`)."
    ]
   },
+  "tests/e2e/specs/50-analytics.spec.js#member": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "member",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-member",
+   "pageHash": "4736be9e52",
+   "summary": "Signs a fixture account in, in a browser context of its own, and hands back what a test needs to act as them and to recognise their events: the REST headers, their Analytics ID and what must never reach PostHog.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`: Event sign-ups, Review Sessions and Expo sign-ups, and `offerTwo`"
+    }
+   ],
+   "calls": [
+    "tests/e2e/helpers.js#login",
+    "tests/e2e/helpers.js#restNonce"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/wp/v2/users/me?context=edit",
+     "note": "the person's email, names and user ID, so tests can check none reaches PostHog"
+    },
+    {
+     "kind": "http",
+     "name": "GET /account/",
+     "note": "to read `window.CIAnalytics.id`"
+    }
+   ],
+   "assumes": [
+    "Analytics is on (the key is saved), so the account page prints `window.CIAnalytics` with the person's Analytics ID."
+   ],
+   "calledBy": [
+    "tests/e2e/specs/50-analytics.spec.js#offerTwo"
+   ]
+  },
   "tests/e2e/specs/50-analytics.spec.js#named": {
    "file": "tests/e2e/specs/50-analytics.spec.js",
    "name": "named",
@@ -120551,6 +120637,45 @@
     "PURE."
    ]
   },
+  "tests/e2e/specs/50-analytics.spec.js#offerTwo": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "offerTwo",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-offerTwo",
+   "pageHash": "71ede59fbb",
+   "summary": "Makes the Reviewer account an approved Reviewer at a Review Event with two times offered, and hands back her sign-up and the two times.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`: the two Review Session tests"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/50-analytics.spec.js#member",
+    "tests/e2e/specs/50-analytics.spec.js#post"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/reviews/<id>/reviewers",
+     "note": "the Reviewer signs up"
+    },
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/rev-approve/<rid>",
+     "note": "approves her"
+    },
+    {
+     "kind": "http",
+     "name": "PATCH /wp-json/ci/v1/reviews/reviewer/<rid>",
+     "note": "offers the first two times"
+    }
+   ],
+   "assumes": [
+    "The Review Event offers at least two times; the Reviewer fixture is `reviewer`."
+   ]
+  },
   "tests/e2e/specs/50-analytics.spec.js#paused": {
    "file": "tests/e2e/specs/50-analytics.spec.js",
    "name": "paused",
@@ -120567,6 +120692,31 @@
    ],
    "calls": [
     "careers-industry/assets/js/analytics.js#A.paused"
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#post": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "post",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-post",
+   "pageHash": "bf84dc7ee7",
+   "summary": "Posts to a `ci/v1` route as a person from `member`, with their REST nonce.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/<path>",
+     "note": "through the person's own request, with their REST nonce"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/50-analytics.spec.js#offerTwo"
    ]
   },
   "tests/e2e/specs/50-analytics.spec.js#requests": {

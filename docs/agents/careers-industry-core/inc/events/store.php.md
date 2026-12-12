@@ -96,6 +96,7 @@ Makes an Event's sign-up key: a code of 32 letters and digits made from its ID, 
 Finds the Event that has a given sign-up key, in any status but the Trash.
 
 - Called by:
+  - `careers-industry-core/inc/accounts/signups.php#cic_signup_add`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_cap`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_enabled`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`
@@ -118,6 +119,7 @@ Reads every fact of an Event from its post meta, each as the right kind of value
   - call `careers-industry-core/inc/events/calendar.php`: the `template_redirect` code for an Event's `?ics=1` download
   - call `careers-industry-core/inc/events/admin.php`: the `admin_post_cic_event_cancel` code, after a refused cancel
 - Called by:
+  - `careers-industry-core/inc/accounts/signups.php#cic_signup_add`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_cap`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_enabled`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`

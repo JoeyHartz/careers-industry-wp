@@ -1,12 +1,12 @@
 # tests/e2e/specs/50-analytics.spec.js
 
-The end-to-end tests of analytics. The Settings › Analytics tab turns PostHog on with a project API key, refuses a wrong one and turns it off with an empty one. With no key nothing loads PostHog; with one, a signed-out visitor gets PostHog with its settings and no identify, a student is identified by Analytics ID and role only, an Administrator loads nothing on the site or in wp-admin, a browser that was identified is reset, the cleaner cuts query strings and hashes, a hash change is a pageview, and a private screen pauses recording. A signed-out inquiry sends inquiry_sent from the server only with PostHog's cookie, carrying nothing about the sender, and is sent again after PostHog was down; emptying the key drops a waiting event. No request ever reaches PostHog.
+The end-to-end tests of analytics. The Settings › Analytics tab turns PostHog on with a project API key, refuses a wrong one and turns it off with an empty one. With no key nothing loads PostHog; with one, a signed-out visitor gets PostHog with its settings and no identify, a student is identified by Analytics ID and role only, an Administrator loads nothing on the site or in wp-admin, a browser that was identified is reset, the cleaner cuts query strings and hashes, a hash change is a pageview, and a private screen pauses recording. A student signing up for an Event, booking a Review Session (at an Expo or not) or registering as an Expo Attendee each send one named event from the server, and a staff walk-in or a staff-added Attendee send none. A signed-out inquiry sends inquiry_sent from the server only with PostHog's cookie, carrying nothing about the sender, and is sent again after PostHog was down; emptying the key drops a waiting event. No request ever reaches PostHog.
 
-This file holds the end-to-end tests of analytics: the Settings › Analytics tab where staff set PostHog's Project API key, and who gets PostHog loaded in their browser once a key is set. It also tests the named events the server sends PostHog itself. It has fourteen tests: one of the tab, six under `Loading`, three under `Private screens` and four under `Server events`.
+This file holds the end-to-end tests of analytics: the Settings › Analytics tab where staff set PostHog's Project API key, and who gets PostHog loaded in their browser once a key is set. It also tests the named events the server sends PostHog itself. It has eighteen tests: one of the tab, six under `Loading`, three under `Private screens` and eight under `Server events`.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
 
-Documented: 14. With facts: 14.
+Documented: 18. With facts: 18.
 
 ## `save`
 
@@ -207,3 +207,70 @@ Reads every PostHog request the test site kept since the last clear, failed ones
   - http `GET /wp-json/ci-e2e/v1/posthog`
 - Assumes:
   - Doesn't run the flush, and keeps requests with `ok` false.
+
+## `member`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#member`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-member` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Signs a fixture account in, in a browser context of its own, and hands back what a test needs to act as them and to recognise their events: the REST headers, their Analytics ID and what must never reach PostHog.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`: Event sign-ups, Review Sessions and Expo sign-ups, and `offerTwo`
+- Calls:
+  - `tests/e2e/helpers.js#login`
+  - `tests/e2e/helpers.js#restNonce`
+- Called by:
+  - `tests/e2e/specs/50-analytics.spec.js#offerTwo`
+- Sends:
+  - http `GET /wp-json/wp/v2/users/me?context=edit`: the person's email, names and user ID, so tests can check none reaches PostHog
+  - http `GET /account/`: to read `window.CIAnalytics.id`
+- Assumes:
+  - Analytics is on (the key is saved), so the account page prints `window.CIAnalytics` with the person's Analytics ID.
+
+## `post`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#post`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-post` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Posts to a `ci/v1` route as a person from `member`, with their REST nonce.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`
+- Called by:
+  - `tests/e2e/specs/50-analytics.spec.js#offerTwo`
+- Sends:
+  - http `POST /wp-json/ci/v1/<path>`: through the person's own request, with their REST nonce
+
+## `expectNoPerson`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#expectNoPerson`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-expectNoPerson` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Expects that none of the events holds a person's email address, name or WordPress user ID.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`: Event sign-ups, Review Sessions and Expo sign-ups
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - Checks the email address and names as text, and the user ID only against whole values, so a date doesn't match it.
+
+## `offerTwo`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#offerTwo`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-offerTwo` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Makes the Reviewer account an approved Reviewer at a Review Event with two times offered, and hands back her sign-up and the two times.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`: the two Review Session tests
+- Calls:
+  - `tests/e2e/specs/50-analytics.spec.js#member`
+  - `tests/e2e/specs/50-analytics.spec.js#post`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci/v1/reviews/<id>/reviewers`: the Reviewer signs up
+  - http `POST /wp-json/ci-e2e/v1/rev-approve/<rid>`: approves her
+  - http `PATCH /wp-json/ci/v1/reviews/reviewer/<rid>`: offers the first two times
+- Assumes:
+  - The Review Event offers at least two times; the Reviewer fixture is `reviewer`.

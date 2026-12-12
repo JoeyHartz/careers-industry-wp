@@ -184,6 +184,8 @@ Books a Slot with a Reviewer for a student. It checks who is booking and cleans 
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_share_clean`
   - `careers-industry-core/inc/accounts/rest.php#cic_bad`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_capture`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_expo_id`
 - Called by:
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_walkin`
 - Writes:
@@ -191,6 +193,7 @@ Books a Slot with a Reviewer for a student. It checks who is booking and cleans 
 - Sends:
   - event `cic_rev_booked`: a WordPress action, `( $sid, $student_id, $event_id )`, after the event's lock (the Expo signs the student up to attend)
   - email `the booking emails`: sent by the Session Change, not here
+  - other `analytics event `review_session_booked``: queued after `cic_rev_booked`, unless `$staff` (a walk-in); `at_expo` is true when the Review Event's `uid` belongs to an Expo
 - Assumes:
   - The rules (open, closed, approved Reviewer, offered and free Slot, limit, overlap) are checked by the Session Change under the event's lock, not here.
   - With `$staff`, a missing portfolio and an empty note are allowed; a note that is given is still checked.

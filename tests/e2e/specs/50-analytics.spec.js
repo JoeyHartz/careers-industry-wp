@@ -470,6 +470,158 @@ test.describe('Server events', () => {
     }
   });
 
+  const E2E = '/wp-json/ci-e2e/v1/';
+  const REST = '/wp-json/ci/v1/';
+  const PLAIN = { $lib: 'careers-industry', $geoip_disable: true };
+
+  /** A person signed in, in a context of their own: the REST headers, their Analytics ID (as the account page hands it to the browser library) and what must never reach PostHog. */
+  async function member(browser, baseURL, name) {
+    const ctx = await browser.newContext({ baseURL });
+    const page = await ctx.newPage();
+    await login(page, name);
+    const h = { 'X-WP-Nonce': await restNonce(page) };
+    const me = await (await page.request.get('/wp-json/wp/v2/users/me?context=edit', { headers: h })).json();
+    await page.goto('/account/');
+    const id = await page.evaluate(() => window.CIAnalytics.id);
+    expect(id).toMatch(UUID);
+    return { ctx, page, h, id, me };
+  }
+  const post = (u, path, data) => u.page.request.post(REST + path, { headers: u.h, data });
+  /** No event holds this person's email, names or WordPress user ID. */
+  function expectNoPerson(events, u) {
+    const json = JSON.stringify(events);
+    for (const v of [u.me.email, u.me.name, u.me.first_name, u.me.last_name].filter(Boolean)) expect(json).not.toContain(v);
+    for (const e of events) expect([e.distinct_id, ...Object.values(e.properties)].map(String)).not.toContain(String(u.me.id));
+  }
+
+  test('a student signing up for an Event sends event_signed_up once, with its type; a full Event sends waitlisted', async ({ browser, baseURL, request }) => {
+    const title = 'Analytics e2e signup ' + uniq();
+    const made = await (await request.post(E2E + 'event', { data: { title, date: day(5), from: '16:00', to: '17:00', loc: 'Room 145', type: 'workshops', cap: '1' } })).json();
+    expect(made.error).toBe('');
+    const ts = (await (await request.get(E2E + 'event-signups?id=' + made.id)).json()).start;
+    const ada = await member(browser, baseURL, 'student');
+    const sam = await member(browser, baseURL, 'student2');
+    try {
+      expect((await post(ada, 'signups', { key: made.key, ts })).ok()).toBe(true);
+      let events = await phEvents(request);
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ event: 'event_signed_up', distinct_id: ada.id });
+      expect(events[0].properties).toEqual({ event_type: 'workshops', waitlisted: false, role: 'student', ...PLAIN });
+      expectNoPerson(events, ada);
+
+      // signing up again changes nothing: no new event
+      expect((await post(ada, 'signups', { key: made.key, ts })).ok()).toBe(true);
+      expect(await phEvents(request)).toHaveLength(1);
+
+      // another student on the full Event is waitlisted
+      expect((await post(sam, 'signups', { key: made.key, ts })).ok()).toBe(true);
+      events = await phEvents(request);
+      expect(events).toHaveLength(2);
+      expect(events[1]).toMatchObject({ event: 'event_signed_up', distinct_id: sam.id });
+      expect(events[1].properties).toEqual({ event_type: 'workshops', waitlisted: true, role: 'student', ...PLAIN });
+      expectNoPerson(events, sam);
+    } finally {
+      await request.post(E2E + 'event-cancel', { data: { id: made.id } });
+      await ada.ctx.close();
+      await sam.ctx.close();
+    }
+  });
+
+  /** A Reviewer (Rae) approved at a Review Event with two times offered: the times' labels and Unix times. */
+  async function offerTwo(browser, baseURL, request, evId, slug) {
+    const rae = await member(browser, baseURL, 'reviewer');
+    try {
+      expect((await post(rae, 'reviews/' + evId + '/reviewers', { areas: ['Packaging'] })).status()).toBe(201);
+      const rid = (await (await request.get(E2E + 'rev-reviewer?email=reviewer@illinois.edu&event=' + evId)).json()).id;
+      expect((await request.post(E2E + 'rev-approve/' + rid)).ok()).toBeTruthy();
+      const grid = (await (await rae.page.request.get(REST + 'reviews/' + slug, { headers: rae.h })).json()).mine.grid;
+      expect((await rae.page.request.fetch(REST + 'reviews/reviewer/' + rid, { method: 'PATCH', headers: rae.h, data: { slots: [grid[0].ts, grid[1].ts] } })).status()).toBe(200);
+      return { rid, times: [grid[0].ts, grid[1].ts] };
+    } finally {
+      await rae.ctx.close();
+    }
+  }
+  const BOOK = { areas: ['Packaging'], note: 'Analytics e2e', url: 'https://example.com/portfolio', pdf: false };
+
+  test('a student booking a Review Session sends review_session_booked with at_expo false; a staff walk-in sends nothing', async ({ browser, baseURL, request, page }) => {
+    const title = 'Analytics e2e reviews ' + uniq();
+    const made = await (await request.post(E2E + 'event', { data: { title, date: day(3), from: '10:00', to: '14:00', type: 'reviews', loc: 'Art and Design 145', booking: '1' } })).json();
+    expect(made.error).toBe('');
+    const ev = (await (await request.get(E2E + 'event-rev?id=' + made.id)).json()).row;
+    const ada = await member(browser, baseURL, 'student');
+    const sam = await member(browser, baseURL, 'student2');
+    try {
+      const { rid, times } = await offerTwo(browser, baseURL, request, ev.id, ev.slug);
+      await phClear(request);
+      const b = await post(ada, 'reviews/' + ev.id + '/book', { reviewer: rid, slot: times[0], ...BOOK });
+      expect(b.status(), await b.text()).toBe(200);
+      const events = await phEvents(request);
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ event: 'review_session_booked', distinct_id: ada.id });
+      expect(events[0].properties).toEqual({ at_expo: false, role: 'student', ...PLAIN });
+      expectNoPerson(events, ada);
+
+      // staff add the other student as a walk-in on the grid: nothing is sent for it
+      const label = (await (await ada.page.request.get(REST + 'reviews/' + ev.slug, { headers: ada.h })).json()).reviewers.find((r) => r.name === 'Rae Viewer').times.find((t) => t.ts === times[1]).label;
+      await login(page, 'admin');
+      await page.goto('/wp-admin/admin.php?page=cic-events&tab=reviews&ev=' + ev.id);
+      const cell = page.locator('#rev-grid tbody tr').filter({ has: page.locator('th', { hasText: 'Rae Viewer' }) }).locator('td[data-label="' + label + '"]');
+      await cell.locator('summary').click();
+      await cell.locator('input[name=email]').fill('student2@illinois.edu');
+      await cell.getByRole('button', { name: 'Add' }).click();
+      await expect(page.locator('.notice-success')).toContainText('Added');
+      expect(await phEvents(request)).toEqual(events);
+    } finally {
+      await request.post(E2E + 'event-cancel', { data: { id: made.id } });
+      await ada.ctx.close();
+      await sam.ctx.close();
+    }
+  });
+
+  test('a booking at an Expo’s Review Event sends review_session_booked with at_expo true, and no expo_registered', async ({ browser, baseURL, request }) => {
+    expect((await request.post(E2E + 'expo-seed')).ok()).toBeTruthy();
+    const rev = await (await request.post(E2E + 'expo-review?create=1')).json();
+    await request.post(E2E + 'expo-review?book_days=60'); // the Expo is 40 days out: open booking now
+    const ada = await member(browser, baseURL, 'student3');
+    try {
+      const { rid, times } = await offerTwo(browser, baseURL, request, rev.id, rev.slug);
+      await phClear(request);
+      const b = await post(ada, 'reviews/' + rev.id + '/book', { reviewer: rid, slot: times[0], ...BOOK });
+      expect(b.status(), await b.text()).toBe(200);
+      const events = await phEvents(request);
+      expect(events.map((e) => e.event)).toEqual(['review_session_booked']);
+      expect(events[0]).toMatchObject({ distinct_id: ada.id });
+      expect(events[0].properties).toEqual({ at_expo: true, role: 'student', ...PLAIN });
+      expectNoPerson(events, ada);
+    } finally {
+      await ada.ctx.close();
+    }
+  });
+
+  test('a student registering as an Expo Attendee sends expo_registered with only its role; staff adding one sends nothing', async ({ browser, baseURL, request, page }) => {
+    const seed = await (await request.post(E2E + 'expo-seed')).json();
+    const ada = await member(browser, baseURL, 'student');
+    try {
+      await phClear(request);
+      expect((await post(ada, 'expo/attend')).status()).toBe(201);
+      const events = await phEvents(request);
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ event: 'expo_registered', distinct_id: ada.id });
+      expect(events[0].properties).toEqual({ role: 'student', ...PLAIN });
+      expectNoPerson(events, ada);
+
+      // staff "Add an Expo Attendee": nothing more
+      await login(page, 'admin');
+      await page.goto('/wp-admin/admin.php?page=cic-events&tab=expo&expo=' + seed.id);
+      await page.fill('#expo-attend-email', 'student2@illinois.edu');
+      await Promise.all([page.waitForNavigation(), page.locator('#expo-attend-add button').click()]);
+      await expect(page.locator('.notice-success')).toContainText('Added Sam student2 as an Expo Attendee');
+      expect(await phEvents(request)).toEqual(events);
+    } finally {
+      await ada.ctx.close();
+    }
+  });
+
   // last: it empties the key (afterAll leaves it empty too)
   test('emptying the key while an event waits sends nothing, and drops the event', async ({ browser, baseURL, request }) => {
     const ctx = await visitor(browser, baseURL, 'e2e-anon-' + uniq());

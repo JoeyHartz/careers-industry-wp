@@ -311,6 +311,11 @@
     "note": "`advising_request_sent`, after `cic_adv_create` handed back a request ID"
    },
    {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/attend",
+    "note": "`expo_registered`, after `cic_expo_attend` succeeded, from the route callback in `expo/rest.php`; not for staff adds or a booking's own sign-up"
+   },
+   {
     "kind": "test",
     "name": "tests/e2e/specs/50-analytics.spec.js",
     "note": "`Server events`"

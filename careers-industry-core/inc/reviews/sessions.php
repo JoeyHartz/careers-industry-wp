@@ -229,6 +229,11 @@ function cic_rev_book( int $student_id, int $reviewer_id, int $slot_ts, array $s
 	$sid = (int) $ok['sessions'][0];
 	// after the event's lock: the Expo signs a student who books its Review Event up to attend (inc/expo/review.php)
 	do_action( 'cic_rev_booked', $sid, $student_id, (string) $r['event_id'] );
+	// one named event for a student's own booking (not a walk-in added by staff); at_expo when the Review Event is an Expo's
+	if ( ! $staff ) {
+		$rev = cic_rev_event( $r['event_id'] );
+		cic_analytics_capture( 'review_session_booked', $student_id, [ 'at_expo' => $rev && function_exists( 'cic_expo_review_expo_id' ) && cic_expo_review_expo_id( (string) ( $rev['uid'] ?? '' ) ) > 0 ] );
+	}
 	return $sid;
 }
 

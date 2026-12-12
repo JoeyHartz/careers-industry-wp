@@ -352,7 +352,11 @@
    "careers-industry-core/inc/helpers.php#cic_lock",
    "careers-industry-core/inc/helpers.php#cic_unlock",
    "cic_signup_add_locked",
-   "cic_signup_mail"
+   "cic_signup_mail",
+   "cic_test_event_key",
+   "careers-industry-core/inc/events/store.php#cic_event_by_key",
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "careers-industry-core/inc/analytics.php#cic_analytics_capture"
   ],
   "writes": [
    {
@@ -376,6 +380,11 @@
     "kind": "email",
     "name": "event_waitlist",
     "note": "when waitlisted, with the place in line; sent at once after the lock is let go"
+   },
+   {
+    "kind": "other",
+    "name": "analytics event `event_signed_up`",
+    "note": "queued after the lock is let go, only for a new sign-up (the answer carries an email) and not for the test Event; `event_type` and `waitlisted` as its properties"
    }
   ],
   "assumes": [

@@ -150,7 +150,9 @@
    "careers-industry-core/inc/reviews/events.php#cic_rev_event",
    "cic_rev_share_clean",
    "careers-industry-core/inc/accounts/rest.php#cic_bad",
-   "careers-industry-core/inc/reviews/change.php#cic_rev_change"
+   "careers-industry-core/inc/reviews/change.php#cic_rev_change",
+   "careers-industry-core/inc/analytics.php#cic_analytics_capture",
+   "careers-industry-core/inc/expo/review.php#cic_expo_review_expo_id"
   ],
   "writes": [
    {
@@ -169,6 +171,11 @@
     "kind": "email",
     "name": "the booking emails",
     "note": "sent by the Session Change, not here"
+   },
+   {
+    "kind": "other",
+    "name": "analytics event `review_session_booked`",
+    "note": "queued after `cic_rev_booked`, unless `$staff` (a walk-in); `at_expo` is true when the Review Event's `uid` belongs to an Expo"
    }
   ],
   "assumes": [

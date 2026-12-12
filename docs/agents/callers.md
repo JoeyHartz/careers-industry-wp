@@ -2716,6 +2716,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/signups.php#cic_test_event_key`
 
 - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_events`
+- `careers-industry-core/inc/accounts/signups.php#cic_signup_add`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_cap`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_enabled`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`
@@ -3077,6 +3078,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/advising.php#cic_mtg_sample_details`
 
 - `careers-industry-core/inc/emails.php#cic_email_sample_vars`
+
+## `careers-industry-core/inc/analytics.php#cic_analytics_capture`
+
+- `careers-industry-core/inc/accounts/signups.php#cic_signup_add`
+- `careers-industry-core/inc/reviews/sessions.php#cic_rev_book`
 
 ## `careers-industry-core/inc/analytics.php#cic_analytics_cookie_id`
 
@@ -3958,6 +3964,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/events/store.php#cic_event_by_key`
 
+- `careers-industry-core/inc/accounts/signups.php#cic_signup_add`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_cap`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_enabled`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`
@@ -3965,6 +3972,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/events/store.php#cic_event_facts`
 
+- `careers-industry-core/inc/accounts/signups.php#cic_signup_add`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_cap`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_enabled`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`
@@ -5684,6 +5692,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/expo/review.php#cic_expo_review_expo_id`
 
 - `careers-industry-core/inc/expo/review.php#cic_expo_review_booked`
+- `careers-industry-core/inc/reviews/sessions.php#cic_rev_book`
 
 ## `careers-industry-core/inc/expo/review.php#cic_expo_review_follow`
 
@@ -15009,6 +15018,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `tests/e2e/specs/35-review-events-on-events.spec.js#signedIn`
 - `tests/e2e/specs/36-series-and-site-calendar.spec.js#as`
 - `tests/e2e/specs/38-career-interests.spec.js#cards`
+- `tests/e2e/specs/50-analytics.spec.js#member`
 - `tests/e2e/specs/50-analytics.spec.js#who`
 
 ## `tests/e2e/helpers.js#mail`
@@ -15058,6 +15068,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `tests/e2e/specs/40-job-pay.spec.js#submit`
 - `tests/e2e/specs/42-contacts.spec.js#formNonce`
 - `tests/e2e/specs/43-relationships-page.spec.js#rel`
+- `tests/e2e/specs/50-analytics.spec.js#member`
 - `tests/e2e/specs/50-analytics.spec.js#who`
 
 ## `tests/e2e/helpers.js#runCron`
@@ -15507,6 +15518,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tests/e2e/specs/50-analytics.spec.js#fakePostHog`
 
 - `tests/e2e/specs/50-analytics.spec.js#who`
+
+## `tests/e2e/specs/50-analytics.spec.js#member`
+
+- `tests/e2e/specs/50-analytics.spec.js#offerTwo`
+
+## `tests/e2e/specs/50-analytics.spec.js#post`
+
+- `tests/e2e/specs/50-analytics.spec.js#offerTwo`
 
 ## `tests/e2e/specs/50-analytics.spec.js#save`
 

@@ -207,6 +207,95 @@
    "Expects 201; the rate limits were cleared before the test (`DELETE /ci-e2e/v1/limits`)."
   ]
  },
+ "member": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Server events`: Event sign-ups, Review Sessions and Expo sign-ups, and `offerTwo`"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#login",
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/wp/v2/users/me?context=edit",
+    "note": "the person's email, names and user ID, so tests can check none reaches PostHog"
+   },
+   {
+    "kind": "http",
+    "name": "GET /account/",
+    "note": "to read `window.CIAnalytics.id`"
+   }
+  ],
+  "assumes": [
+   "Analytics is on (the key is saved), so the account page prints `window.CIAnalytics` with the person's Analytics ID."
+  ]
+ },
+ "post": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Server events`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/<path>",
+    "note": "through the person's own request, with their REST nonce"
+   }
+  ]
+ },
+ "expectNoPerson": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Server events`: Event sign-ups, Review Sessions and Expo sign-ups"
+   }
+  ],
+  "assumes": [
+   "Checks the email address and names as text, and the user ID only against whole values, so a date doesn't match it."
+  ]
+ },
+ "offerTwo": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Server events`: the two Review Session tests"
+   }
+  ],
+  "calls": [
+   "member",
+   "post"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/reviews/<id>/reviewers",
+    "note": "the Reviewer signs up"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/rev-approve/<rid>",
+    "note": "approves her"
+   },
+   {
+    "kind": "http",
+    "name": "PATCH /wp-json/ci/v1/reviews/reviewer/<rid>",
+    "note": "offers the first two times"
+   }
+  ],
+  "assumes": [
+   "The Review Event offers at least two times; the Reviewer fixture is `reviewer`."
+  ]
+ },
  "requests": {
   "triggers": [
    {

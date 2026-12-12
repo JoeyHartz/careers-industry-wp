@@ -268,12 +268,15 @@ Queues one server event and asks the background tasks to send it soon. It never 
 - Runs when:
   - rest `POST /ci/v1/inquiry`: `inquiry_sent`, after `wp_insert_post` handed back a post ID, before the 201
   - rest `POST /ci/v1/advising/request`: `advising_request_sent`, after `cic_adv_create` handed back a request ID
+  - rest `POST /ci/v1/expo/attend`: `expo_registered`, after `cic_expo_attend` succeeded, from the route callback in `expo/rest.php`; not for staff adds or a booking's own sign-up
   - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`
 - Calls:
   - `careers-industry-core/inc/analytics.php#cic_analytics_on`
   - `careers-industry-core/inc/analytics.php#cic_analytics_who`
   - `careers-industry-core/inc/analytics.php#cic_analytics_payload`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/accounts/signups.php#cic_signup_add`
+  - `careers-industry-core/inc/reviews/sessions.php#cic_rev_book`
 - Writes:
   - option `cic_analytics_q_<uuid>`: the payload, added with autoload off
 - Sends:

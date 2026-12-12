@@ -37,6 +37,7 @@ Reads the Expo's number back out of a Review Event's `uid`, or 0 when the Review
   - `careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid`
 - Called by:
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_booked`
+  - `careers-industry-core/inc/reviews/sessions.php#cic_rev_book`
 - Assumes:
   - PURE. Letter case and spaces around the uid don't matter; anything but `expo-` and digits gives 0.
 
