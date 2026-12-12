@@ -1641,7 +1641,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Evidence: editor.css:3-6 (loaded with add_editor_style in setup.php:14); editor-canvas.css:29-31 (enqueued at enqueue_block_assets in sections.php:576). editor.js:992 and 1007 draw .ci-ed-card.
 - `ci_local_inter_css`, **comment-mismatch, open** (`inter-font-comment-says-see-readme`, found batch 5 (theme PHP)): The comment above `ci_local_inter_css` says Inter Tight is "self-hosted if you add the files to assets/fonts/ (see README), otherwise Google Fonts", but the theme ships the files in assets/fonts/ and the theme README says nothing about fonts (docs/developing.md covers them).
 
-  Evidence: careers-industry/inc/setup.php:20; careers-industry/assets/fonts/InterTight-Variable.woff2 and InterTight-Italic-Variable.woff2 are tracked; careers-industry/README.md has no mention of fonts; docs/developing.md:215-222 ("Both fonts are self-hosted ... Nothing loads from Google Fonts").
+  Evidence: careers-industry/inc/setup.php:20; careers-industry/assets/fonts/InterTight-Variable.woff2 and InterTight-Italic-Variable.woff2 are tracked; careers-industry/README.md has no mention of fonts; docs/developing/site-building.md:61 ("Both fonts are self-hosted ... Nothing loads from Google Fonts").
 - `ci_meta_description`, **question, open** (`event-meta-description-no-ellipsis`, found batch 5 (theme PHP)): An Event's description is cut to 155 characters with `mb_substr` before the 160-character check, so a long Event description is cut mid-word with no `…`, while every other description over 160 is cut to 157 and gets `…`.
 
   Evidence: careers-industry/inc/setup.php:336 (`mb_substr( trim( preg_replace( '/\s+/', ' ', ... ['desc'] ) ), 0, 155 )`) and :346 (`mb_strlen( $d ) > 160 ? rtrim( mb_substr( $d, 0, 157 ) ) . '…' : $d`), which can never apply to it.
@@ -1716,7 +1716,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   This matters on a newer PHP. A function deprecated in a later version would fail CI on that version, with a `FAIL  PHP:` line. That may be wanted, but the comments should say so. Unit chosen because the handler is top-level code, and `check` is the other thing that adds to `$fails`.
 
-  Evidence: dev/checks.php:3 and :11 say "any PHP warning or notice". dev/checks.php:12 sets error_reporting( E_ALL ), and :13's handler adds to $fails for any $no that error_reporting() includes. docs/developing.md:12 and :241 repeat "warning or notice".
+  Evidence: dev/checks.php:3 and :11 say "any PHP warning or notice". dev/checks.php:12 sets error_reporting( E_ALL ), and :13's handler adds to $fails for any $no that error_reporting() includes. docs/developing.md:27 and docs/developing/audit-fixes.md:11 repeat "warning or notice".
 - `js_fn_src`, **comment-mismatch, open** (`checks-js-fn-src-not-top-level`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): The comment says the helper finds a top-level `function name(`, but its pattern allows leading spaces, so it finds nested functions too. The site.js functions it is used on are nested.
 
   The code works as the checks need it to. Only the comment is wrong. Because the pattern allows nested functions, two functions with the same name at different depths in one script would both match, and the first in the file would be taken.

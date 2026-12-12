@@ -365,7 +365,7 @@ Known quirks:
 
   This matters on a newer PHP. A function deprecated in a later version would fail CI on that version, with a `FAIL  PHP:` line. That may be wanted, but the comments should say so. Unit chosen because the handler is top-level code, and `check` is the other thing that adds to `$fails`.
 
-  Evidence: dev/checks.php:3 and :11 say "any PHP warning or notice". dev/checks.php:12 sets error_reporting( E_ALL ), and :13's handler adds to $fails for any $no that error_reporting() includes. docs/developing.md:12 and :241 repeat "warning or notice".
+  Evidence: dev/checks.php:3 and :11 say "any PHP warning or notice". dev/checks.php:12 sets error_reporting( E_ALL ), and :13's handler adds to $fails for any $no that error_reporting() includes. docs/developing.md:27 and docs/developing/audit-fixes.md:11 repeat "warning or notice".
 
 ## `lift`
 

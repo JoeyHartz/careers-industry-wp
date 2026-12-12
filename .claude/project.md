@@ -44,7 +44,7 @@ Cheapest first. Each row says what the check proves and which changes it is enou
 - Shortcut log: none (code shortcuts are `shortcut:` markers)
 - Debt baselines: dev/voice-baseline.json (voice problems; read by the voice check)
 - Tried already: none
-- Developer reference: docs/developing.md; code reference in docs/agents/ (start at docs/agents/README.md)
+- Developer reference: docs/developing.md, with each feature's notes in its own file under docs/developing/ (listed in its table); code reference in docs/agents/ (start at docs/agents/README.md)
 - Living docs: yes (see AGENTS.md, "Every code change updates the docs")
   - Writing guide: `docs/site/WRITING.md`
   - Entries: pages under `docs/site/src/content/docs/codebase/`, one per source file; each unit's entry is a `<Function>` tag with its file, name and hash; Learn walkthroughs under `docs/site/src/content/docs/learn/` carry a hash too
@@ -52,14 +52,14 @@ Cheapest first. Each row says what the check proves and which changes it is enou
   - Code notes: `docs/site/src/data/code-notes.json`
   - Index units: `cd docs/site && npm run index`
   - Coverage report: `cd docs/site && npm run coverage`
-  - Strict: on (`docs/site/coverage.config.json`)
+  - Strict: on (`docs/site/coverage.config.json`); a stale Learn walkthrough is only a warning
   - Stamp a checked page: `cd docs/site && node scripts/stamp.mjs {page}`
   - Stamp a code note: `cd docs/site && npm run stamp-notes -- {id}`
   - Regenerate agent docs: `cd docs/site && npm run agents`
   - Docs check: `cd docs/site && npm run index && npm run coverage && npm run agents -- --check`
   - Unit extractors: PHP `docs/site/scripts/units/php-units.php`; JavaScript `js-units.mjs`; Python `py-units.py`; shell `sh-units.mjs`; YAML `yml-units.mjs`
   - Exclude from coverage: careers-industry/assets/js/qr.js should be (a bundled third-party QR code library the project calls but does not maintain), but `inScope()` in `docs/site/scripts/index-source.mjs` does not exclude it yet, so today it is still covered
-- Prose that no check covers, to sweep after a change: `docs/site/src/content/docs/` overviews, tours, lessons and quizzes; `docs/site/src/data/glossary.json`; `docs/*.md`; the READMEs; CONTEXT.md
+- Prose that no check covers, to sweep after a change: `docs/site/src/content/docs/` overviews, tours, lessons and quizzes; `docs/site/src/data/glossary.json`; `docs/*.md` and `docs/developing/`; the READMEs; CONTEXT.md
 - Generated files, never edited by hand: `docs/agents/`: `cd docs/site && npm run agents`; `careers-industry/inc/site-text.json`: `node tools/site-text.js`; the copy migration map: `npm run copy-map`; minified assets: `bash tools/build-assets.sh`; block patterns: `python3 tools/patterns.py`
 
 ## Workflow

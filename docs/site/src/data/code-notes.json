@@ -2926,7 +2926,7 @@
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The comment above `ci_local_inter_css` says Inter Tight is \"self-hosted if you add the files to assets/fonts/ (see README), otherwise Google Fonts\", but the theme ships the files in assets/fonts/ and the theme README says nothing about fonts (docs/developing.md covers them).",
-  "detail": "Evidence: careers-industry/inc/setup.php:20; careers-industry/assets/fonts/InterTight-Variable.woff2 and InterTight-Italic-Variable.woff2 are tracked; careers-industry/README.md has no mention of fonts; docs/developing.md:215-222 (\"Both fonts are self-hosted ... Nothing loads from Google Fonts\").",
+  "detail": "Evidence: careers-industry/inc/setup.php:20; careers-industry/assets/fonts/InterTight-Variable.woff2 and InterTight-Italic-Variable.woff2 are tracked; careers-industry/README.md has no mention of fonts; docs/developing/site-building.md:61 (\"Both fonts are self-hosted ... Nothing loads from Google Fonts\").",
   "found": "batch 5 (theme PHP)"
  },
  {
@@ -4286,7 +4286,7 @@
   "kind": "comment-mismatch",
   "status": "open",
   "summary": "The file's comments and developing.md say a PHP warning or notice fails the run. The handler counts every message `error_reporting()` includes (E_ALL), so deprecation messages fail it too.",
-  "detail": "This matters on a newer PHP. A function deprecated in a later version would fail CI on that version, with a `FAIL  PHP:` line. That may be wanted, but the comments should say so. Unit chosen because the handler is top-level code, and `check` is the other thing that adds to `$fails`.\n\nEvidence: dev/checks.php:3 and :11 say \"any PHP warning or notice\". dev/checks.php:12 sets error_reporting( E_ALL ), and :13's handler adds to $fails for any $no that error_reporting() includes. docs/developing.md:12 and :241 repeat \"warning or notice\".",
+  "detail": "This matters on a newer PHP. A function deprecated in a later version would fail CI on that version, with a `FAIL  PHP:` line. That may be wanted, but the comments should say so. Unit chosen because the handler is top-level code, and `check` is the other thing that adds to `$fails`.\n\nEvidence: dev/checks.php:3 and :11 say \"any PHP warning or notice\". dev/checks.php:12 sets error_reporting( E_ALL ), and :13's handler adds to $fails for any $no that error_reporting() includes. docs/developing.md:27 and docs/developing/audit-fixes.md:11 repeat \"warning or notice\".",
   "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
  },
  {
