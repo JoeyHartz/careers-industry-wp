@@ -287,10 +287,10 @@ To find which stand-ins the checks really use, every call was counted during a f
 
 **When it runs.** When code the checks run removes a setting, such as `cic_unlock` letting go of a lock. A full run of the checks calls it.
 
-**What goes in / what comes out.** The option's name. It removes it from `$GLOBALS['__opt']` and hands back nothing. WordPress hands back `true` or `false`, so code that tests the answer would see `null` here.
+**What goes in / what comes out.** The option's name. It removes it from `$GLOBALS['__opt']` and hands back `true` when there was one to remove, `false` when there wasn't, as WordPress's does. [`cic_analytics_erase`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase) tests the answer, and the `analytics erase:` checks make it `false` by removing the option first.
 
 <Walkthrough file="dev/wp_shim.php" name="delete_option">
-  <Step lines="1">`unset` removes the entry; a name that isn't there is no error.</Step>
+  <Step lines="1">`$had` notes whether the name is there, `unset` removes the entry (a name that isn't there is no error), and `$had` is handed back. The comment says why.</Step>
 </Walkthrough>
 
 **If you changed this.** Only the checks would notice. Run `php dev/checks.php`.

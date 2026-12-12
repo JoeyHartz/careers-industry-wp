@@ -41,18 +41,20 @@
    { "kind": "option", "name": "cron", "note": "every scheduled `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_mailq`, `cic_acct_daily`, `cic_expo_daily`, `cic_expo_hourly`, `cic_rev_hourly`, `cic_adv_refresh`, `cic_jobs_refresh`, `cic_analytics_flush` and `cic_analytics_erase` removed (`wp_clear_scheduled_hook`)" }
   ],
   "assumes": [
-   "Each task is put back when the plugin runs again: `cic_schedule_cron` at activation and `admin_init`, the others by their own `init` code; `cic_analytics_flush` by the next `cic_analytics_capture`; `cic_analytics_erase` by the next `cic_analytics_forget`."
+   "Each task is put back when the plugin runs again: `cic_schedule_cron` at activation and `admin_init`, the others by their own `init` code; `cic_analytics_flush` by the next `cic_analytics_capture`; `cic_analytics_erase` by `cic_schedule_cron` when a deletion waits, or by the next `cic_analytics_forget`."
   ]
  },
  "cic_schedule_cron": {
   "triggers": [
-   { "kind": "hook", "name": "admin_init", "note": "every dashboard page, so a task lost in a move is put back" }
+   { "kind": "hook", "name": "admin_init", "note": "every dashboard page, so a task lost in a move is put back" },
+   { "kind": "test", "name": "dev/checks.php", "note": "the `analytics erase:` source check that it re-arms `cic_analytics_erase`" }
   ],
   "reads": [
-   { "kind": "option", "name": "cron", "note": "`wp_next_scheduled` for each of the two hooks" }
+   { "kind": "option", "name": "cron", "note": "`wp_next_scheduled` for each of the two hooks, and for `cic_analytics_erase`" },
+   { "kind": "option", "name": "cic_analytics_del_<Analytics ID>", "note": "whether any exists (`LIMIT 1`), only when `cic_analytics_erase` isn't scheduled" }
   ],
   "writes": [
-   { "kind": "option", "name": "cron", "note": "`cic_cron_feeds` every 10 minutes (`cic_10min`), first in 60 seconds; `cic_cron_advising` every 5 minutes (`cic_5min`), first in 90 seconds; each only when not already scheduled" }
+   { "kind": "option", "name": "cron", "note": "`cic_cron_feeds` every 10 minutes (`cic_10min`), first in 60 seconds; `cic_cron_advising` every 5 minutes (`cic_5min`), first in 90 seconds; each only when not already scheduled; `cic_analytics_erase` once, 60 seconds on, when a deletion waits and none is scheduled" }
   ],
   "assumes": [
    "The `cic_5min` and `cic_10min` schedules exist: this file's `cron_schedules` filter adds them as it loads."

@@ -15,7 +15,7 @@ function has_action() { return false; }
 function remove_action() {}
 function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['__opt'] ) ? $GLOBALS['__opt'][ $k ] : $d; }
 function update_option( $k, $v ) { $GLOBALS['__opt'][ $k ] = $v; return true; }
-function delete_option( $k ) { unset( $GLOBALS['__opt'][ $k ] ); }
+function delete_option( $k ) { $had = array_key_exists( $k, $GLOBALS['__opt'] ); unset( $GLOBALS['__opt'][ $k ] ); return $had; } // true when there was one to delete, as WordPress's
 function get_transient( $k ) { return $GLOBALS['__tr'][ $k ] ?? false; }
 function set_transient( $k, $v ) { $GLOBALS['__tr'][ $k ] = $v; }
 function delete_transient( $k ) { unset( $GLOBALS['__tr'][ $k ] ); }

@@ -451,7 +451,7 @@
    {
     "kind": "hook",
     "name": "delete_user",
-    "note": "priority 5, through the arrow function this file adds, before WordPress deletes the user meta (Account Deletion)"
+    "note": "priority 5, through the arrow function this file adds, before WordPress deletes the user meta (Account Deletion: an Administrator, the person's own `POST /ci/v1/me/delete`, or the accounts' cron clean-ups)"
    },
    {
     "kind": "test",
@@ -499,18 +499,18 @@
    {
     "kind": "other",
     "name": "analytics_flush",
-    "note": "the flush's lock, through `cic_lock` with a 10-second wait; goes on without it when the wait runs out, and lets go only a lock it took"
+    "note": "the flush's lock, through `cic_lock` with no wait; goes on without it when a flush holds it, and lets go only a lock it took"
    }
   ],
   "sends": [
    {
     "kind": "other",
     "name": "cron `cic_analytics_erase`",
-    "note": "at `time()`, unless one is already scheduled"
+    "note": "at `time() + 60`, unless one is already scheduled, so a flush under way finishes first"
    }
   ],
   "assumes": [
-   "Returns `false` and does nothing when the account has no Analytics ID. Runs whether or not analytics is on now. Makes no request, and catches every error (`false`)."
+   "Returns `false` and does nothing when the account has no Analytics ID. Runs whether or not analytics is on now. Can run in a person's own request, so it never waits, makes no request, and catches every error (`false`)."
   ]
  },
  "cic_analytics_erase_wait": {
@@ -542,7 +542,7 @@
    {
     "kind": "cron",
     "name": "cic_analytics_erase",
-    "note": "scheduled by `cic_analytics_forget`; by itself again 60 seconds on when it found the lock held, an hour on when not ready and a deletion waits, after `cic_analytics_erase_wait` after a failure, and at `time()` after a run that read 20 and sent them all"
+    "note": "scheduled by `cic_analytics_forget` (60 seconds on) and `cic_schedule_cron` (60 seconds on, when a deletion waits and none is scheduled); by itself again 60 seconds on when it found the lock held, 300 seconds on when a delete failed, an hour on when not ready and a deletion waits, after `cic_analytics_erase_wait` after a failure, and at `time()` after a run that read 5 and sent them all"
    },
    {
     "kind": "test",
@@ -563,7 +563,7 @@
    {
     "kind": "option",
     "name": "cic_analytics_del_<Analytics ID>",
-    "note": "at most 20, by a `$wpdb` query ordered by `option_id` with `LIMIT 20`"
+    "note": "at most 5, by a `$wpdb` query ordered by `option_id` with `LIMIT 5`"
    },
    {
     "kind": "other",
@@ -580,12 +580,12 @@
    {
     "kind": "option",
     "name": "cic_analytics_del_<Analytics ID>",
-    "note": "deleted after a 2xx; after anything else saved again with `tries` one higher (autoload off)"
+    "note": "deleted after a 2xx (a `delete_option` that fails stops the run, logs nothing and retries in 300 seconds); after anything else saved again with `tries` one higher (autoload off)"
    },
    {
     "kind": "table",
     "name": "wp_cic_log",
-    "note": "`posthog_deleted` or `posthog_failed`, subject the account, actor 0 (the System), empty detail"
+    "note": "`posthog_deleted` (only once the option is gone) or `posthog_failed`, subject the account, actor 0 (the System), empty detail"
    },
    {
     "kind": "other",
@@ -602,7 +602,7 @@
    {
     "kind": "other",
     "name": "cron `cic_analytics_erase`",
-    "note": "at `time() + 60` when the lock was held, `time() + HOUR_IN_SECONDS` when not ready and a deletion waits, `time() + cic_analytics_erase_wait( fewest tries )` after a failure, or `time()` after 20 all sent, each unless one is already scheduled"
+    "note": "at `time() + 60` when the lock was held, `time() + 300` after a failed delete, `time() + HOUR_IN_SECONDS` when not ready and a deletion waits, `time() + cic_analytics_erase_wait( fewest tries )` after a failure, or `time()` after 5 all sent, each unless one is already scheduled"
    }
   ],
   "assumes": [

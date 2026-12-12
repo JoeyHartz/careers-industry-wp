@@ -104,6 +104,14 @@ function cic_schedule_cron() {
 	if ( ! wp_next_scheduled( 'cic_cron_advising' ) ) {
 		wp_schedule_event( time() + 90, 'cic_5min', 'cic_cron_advising' );
 	}
+	// pending deletions from PostHog left without a run (the plugin was turned off and on again): send them a minute on
+	if ( ! wp_next_scheduled( 'cic_analytics_erase' ) ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- is any deletion waiting; only when no run is scheduled
+		if ( $wpdb->get_var( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s LIMIT 1", $wpdb->esc_like( 'cic_analytics_del_' ) . '%' ) ) ) {
+			wp_schedule_single_event( time() + 60, 'cic_analytics_erase' );
+		}
+	}
 }
 
 add_filter(

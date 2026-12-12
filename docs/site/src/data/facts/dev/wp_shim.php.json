@@ -110,7 +110,7 @@
    {
     "kind": "global",
     "name": "$GLOBALS['__opt']",
-    "note": "unsets the key"
+    "note": "unsets the key; hands back whether it was there"
    }
   ]
  },

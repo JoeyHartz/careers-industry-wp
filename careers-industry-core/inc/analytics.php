@@ -391,7 +391,7 @@ add_action( 'delete_user', fn( $uid ) => cic_analytics_forget( (int) $uid ), 5 )
  * Queue the deletion of $uid's Analytics ID from PostHog, during an Erasure (the cic-account eraser) or an Account
  * Deletion (delete_user, before WordPress deletes the user meta). Drops the account's events still waiting in the server
  * queue, deletes the Analytics ID (so the account gets a new one the next time it's needed), stores one pending deletion
- * (cic_analytics_del_<Analytics ID>), logs posthog_queued and has the cic_analytics_erase cron send it soon. Returns
+ * (cic_analytics_del_<Analytics ID>), logs posthog_queued and has the cic_analytics_erase cron send it a minute on. Returns
  * true when one was queued; false, doing nothing, when the account has no Analytics ID. Runs whether or not analytics
  * is on now: the ID only exists if it was on once. It makes no request and never throws.
  */
@@ -402,8 +402,9 @@ function cic_analytics_forget( int $uid ): bool {
 		if ( '' === $id ) {
 			return false;
 		}
-		// under the flush's lock, so a flush can't send these events while they're being dropped; a flush that holds it for more than 10 seconds is let be
-		$held = cic_lock( 'analytics_flush', 10 );
+		// under the flush's lock when it's free, so a flush can't send these events while they're being dropped. Never waits: this
+		// can run in a person's own request (deleting their own account). A flush already under way finishes before the first erase run.
+		$held = cic_lock( 'analytics_flush', 0 );
 		try {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the queue's own options that may hold the ID; each is confirmed below
 			$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s AND option_value LIKE %s", $wpdb->esc_like( 'cic_analytics_q_' ) . '%', '%' . $wpdb->esc_like( $id ) . '%' ) );
@@ -432,7 +433,7 @@ function cic_analytics_forget( int $uid ): bool {
 		);
 		cic_log( 'posthog_queued', $uid, '' );
 		if ( ! wp_next_scheduled( 'cic_analytics_erase' ) ) {
-			wp_schedule_single_event( time(), 'cic_analytics_erase' );
+			wp_schedule_single_event( time() + 60, 'cic_analytics_erase' ); // a minute on: a flush under way (at most 25 seconds) sends first
 		}
 		return true;
 	} catch ( \Throwable $e ) {
@@ -465,10 +466,10 @@ function cic_analytics_erase_request( string $id, int $project ): array {
 }
 
 /**
- * Cron: send the pending deletions to PostHog, oldest first, at most 20 a run, one request each. A 2xx deletes the
- * pending deletion and logs posthog_deleted; anything else keeps it with one more try, logs posthog_failed, and the
- * next run waits cic_analytics_erase_wait() for the fewest tries among this run's failures. A run that read 20 and sent
- * them all runs again at once for the rest. Without the personal API key or the Project ID it sends and logs nothing
+ * Cron: send the pending deletions to PostHog, oldest first, at most 5 a run, one request each. A 2xx deletes the
+ * pending deletion and logs posthog_deleted (a delete that fails stops the run and tries again in five minutes);
+ * anything else keeps it with one more try, logs posthog_failed, and the next run waits cic_analytics_erase_wait() for
+ * the fewest tries among this run's failures. A run that read 5 and sent them all runs again at once for the rest. Without the personal API key or the Project ID it sends and logs nothing
  * and tries again in an hour while any deletion waits. A pending deletion is never dropped. One run at a time: a run
  * that finds the lock held tries again in a minute. The personal API key goes only into the Authorization header.
  */
@@ -484,8 +485,8 @@ function cic_analytics_erase(): void {
 		return;
 	}
 	try {
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the pending deletions, at most 20, oldest first
-		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id LIMIT %d", $wpdb->esc_like( 'cic_analytics_del_' ) . '%', 20 ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the pending deletions, at most 5 (5 × 10 seconds stays inside the lock's 60), oldest first
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id LIMIT %d", $wpdb->esc_like( 'cic_analytics_del_' ) . '%', 5 ) );
 		if ( ! cic_analytics_personal_ready() ) {
 			if ( $rows ) {
 				$later( HOUR_IN_SECONDS );
@@ -514,7 +515,10 @@ function cic_analytics_erase(): void {
 			);
 			$code = is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
 			if ( $code >= 200 && $code <= 299 ) {
-				delete_option( $row->option_name );
+				if ( ! delete_option( $row->option_name ) ) {
+					$later( 300 ); // still pending: logged as done only once it's gone, and sent again then (PostHog's delete can be repeated)
+					return;
+				}
 				cic_log( 'posthog_deleted', $uid, '', 0 );
 				continue;
 			}
@@ -534,7 +538,7 @@ function cic_analytics_erase(): void {
 		}
 		if ( $failed ) {
 			$later( cic_analytics_erase_wait( min( $failed ) ) );
-		} elseif ( 20 === count( $rows ) ) {
+		} elseif ( 5 === count( $rows ) ) {
 			$later( 0 );
 		}
 	} finally {
