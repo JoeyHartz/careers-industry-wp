@@ -198,6 +198,25 @@ $types = array_values( array_unique( $types ) );
 check( 'uninstall wipe: every post type (' . implode( ', ', array_diff( $types, $list( 'CIC_WIPE_POST_TYPES' ) ) ) . ')', count( $types ) >= 5 && ! array_diff( $types, $list( 'CIC_WIPE_POST_TYPES' ) ) );
 preg_match_all( "/^\t\t'(ci_[a-z]+)'\s*=>\s*\[/m", $acct, $rm ); // the roles list in cic_acct_install_roles()
 check( 'uninstall wipe: every role', $rm[1] && ! array_diff( $rm[1], $list( 'CIC_WIPE_ROLES' ) ) );
+// Every cron hook the plugin schedules is cleared on deactivation and on wipe. A schedule call's last
+// quoted cic_ name is its hook (wp_schedule_event's recurrence, such as 'cic_5min', comes before it).
+// cic_analytics_flush once shipped in neither list until a review caught it (pull request #90).
+$hooks = [];
+foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( dirname( $core ) ) ) as $f ) {
+	if ( substr( $f, -4 ) === '.php' && strpos( (string) $f, '/vendor/' ) === false && preg_match_all( '/wp_schedule_(?:single_)?event\s*\(([^;]*)\)\s*;/', (string) file_get_contents( $f ), $sm ) ) {
+		foreach ( $sm[1] as $args ) {
+			if ( preg_match_all( "/'(cic_[a-z0-9_]+)'/", $args, $hm ) ) {
+				$hooks[] = end( $hm[1] );
+			}
+		}
+	}
+}
+$hooks = array_values( array_unique( $hooks ) );
+preg_match( '/function cic_deactivate\(\) \{\s*foreach \( \[([^\]]*)\]/', (string) file_get_contents( dirname( $core ) . '/careers-industry-core.php' ), $dm );
+preg_match_all( "/'([a-z0-9_]+)'/", $dm[1] ?? '', $dh );
+check( 'cron: every scheduled hook is cleared on deactivation (' . implode( ', ', array_diff( $hooks, $dh[1] ) ) . ')', count( $hooks ) >= 8 && ! array_diff( $hooks, $dh[1] ) );
+check( 'cron: every scheduled hook is cleared on wipe (' . implode( ', ', array_diff( $hooks, $list( 'CIC_WIPE_CRON' ) ) ) . ')', count( $hooks ) >= 8 && ! array_diff( $hooks, $list( 'CIC_WIPE_CRON' ) ) );
+unset( $hooks, $dm, $dh );
 
 check( 'uninstall wipe: removes a files folder only with this site\'s mark, never a link', strpos( $wipe, "is_file( \$d . '/.cic-private' )" ) !== false && strpos( $wipe, '! is_link( $d )' ) !== false && strpos( (string) file_get_contents( "$core/accounts/files.php" ), "'/.cic-private'" ) !== false );
 check( 'uninstall wipe: option patterns are the plugin\'s own prefixes', strpos( $wipe, "'\\_transient\\_%cic" ) === false && strpos( $wipe, "'cic\\_%'" ) !== false );
