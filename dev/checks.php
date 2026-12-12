@@ -114,6 +114,15 @@ foreach ( array_merge( iterator_to_array( $it ), array_map( fn( $f ) => new SplF
 /* The theme and the plugin ship the same updater. */
 check( 'updater copies match', md5_file( "$theme/updater.php" ) === md5_file( "$core/updater.php" ) );
 
+/* Every end-to-end spec has its row under "What's covered" in tests/e2e/README.md. */
+$specRows = (string) file_get_contents( "$ROOT/tests/e2e/README.md" );
+$specFiles = glob( "$ROOT/tests/e2e/specs/*.spec.js" );
+check( 'e2e README: the specs are found', count( $specFiles ) >= 40 );
+foreach ( $specFiles as $f ) {
+	$spec = basename( $f, '.spec.js' );
+	if ( strpos( $specRows, "\n| `$spec` | " ) === false ) check( "e2e README: $spec has a row under What's covered", false );
+}
+
 /* The calendar reader still reads a recurring Outlook event. */
 require_once "$core/ics.php";
 $ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:w\r\nSUMMARY:Busy\r\nDTSTART;TZID=Central Standard Time:20261103T100000\r\nDTEND;TZID=Central Standard Time:20261103T113000\r\nRRULE:FREQ=WEEKLY;COUNT=4;BYDAY=TU\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
