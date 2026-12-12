@@ -1,7 +1,8 @@
-// Analytics: the Settings › Analytics tab, and loading PostHog on front-end pages. The option is always left empty so no
-// other spec loads PostHog. No request here ever reaches PostHog: the library is a fake that records its calls.
+// Analytics: the Settings › Analytics tab, loading PostHog on front-end pages, and the named events the server sends. The
+// option is always left empty so no other spec loads PostHog. No request here ever reaches PostHog: the library is a fake
+// that records its calls, and the test site keeps the server's requests to PostHog instead of sending them.
 const { test, expect } = require('@playwright/test');
-const { login, restNonce, day, uniq } = require('../helpers');
+const { login, restNonce, day, uniq, runCron, phEvents, phClear, phDown } = require('../helpers');
 
 const TAB = '/wp-admin/admin.php?page=cic-settings&tab=analytics';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -375,6 +376,114 @@ test.describe('Private screens', () => {
       await request.post(E2E + 'dir-terms?login=employer2&on=0');
       await rest(ada, 'POST', 'me/share', { items: [] });
       for (const u of [ada, ex, admin]) await u.ctx.close();
+    }
+  });
+});
+
+// Named events the server sends: queued in the person's request, sent to PostHog's batch endpoint by the
+// cic_analytics_flush cron (phEvents runs it). Signed out, the person is the distinct ID in the browser library's cookie.
+test.describe('Server events', () => {
+  test.describe.configure({ mode: 'serial' });
+  const COOKIE = 'ph_phc_e2etest_posthog';
+
+  /** A signed-out browser context, with the browser library's cookie when anon is given. */
+  async function visitor(browser, baseURL, anon) {
+    const ctx = await browser.newContext({ baseURL });
+    if (anon) await ctx.addCookies([{ name: COOKIE, value: encodeURIComponent(JSON.stringify({ distinct_id: anon })), url: baseURL }]);
+    return ctx;
+  }
+  /** Send an inquiry from ctx, as the Start an Inquiry form does, and return what it sent. */
+  async function inquire(ctx) {
+    const sent = { name: 'Analytics e2e Sender ' + uniq(), email: 'analytics-' + uniq() + '@acme-e2e.example', org: 'Analytics e2e Org', msg: 'Analytics e2e message ' + uniq(), interest: 'Other' };
+    const r = await ctx.request.post('/wp-json/ci/v1/inquiry', { data: sent });
+    expect(r.status()).toBe(201);
+    return sent;
+  }
+  const requests = async (request) => (await (await request.get('/wp-json/ci-e2e/v1/posthog')).json()).requests;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    await setKey(browser, baseURL, 'phc_e2etest');
+  });
+  test.afterAll(async ({ browser, baseURL, request }) => {
+    await phDown(request, false);
+    await phClear(request);
+    await setKey(browser, baseURL, ''); // always left empty, so no other spec loads PostHog
+  });
+  test.beforeEach(async ({ request }) => {
+    await request.delete('/wp-json/ci-e2e/v1/limits');
+    await phClear(request);
+  });
+
+  test('a signed-out inquiry with the cookie sends inquiry_sent as that visitor, with nothing about the sender', async ({ browser, baseURL, request }) => {
+    const anon = 'e2e-anon-' + uniq();
+    const ctx = await visitor(browser, baseURL, anon);
+    try {
+      const sent = await inquire(ctx);
+      const events = await phEvents(request);
+      expect(events).toHaveLength(1);
+      const e = events[0];
+      expect(e.event).toBe('inquiry_sent');
+      expect(e.distinct_id).toBe(anon);
+      expect(e.properties).toEqual({ interest: 'Other', role: 'visitor', $lib: 'careers-industry', $geoip_disable: true, $process_person_profile: false });
+      const json = JSON.stringify(events);
+      for (const s of [sent.name, sent.email, sent.msg, sent.org]) expect(json).not.toContain(s);
+      // one request, to the batch endpoint's shape, with the project API key
+      const reqs = await requests(request);
+      expect(reqs).toHaveLength(1);
+      expect(reqs[0].ok).toBe(true);
+      expect(reqs[0].body).toMatchObject({ api_key: 'phc_e2etest', historical_migration: false });
+      // sent once: a second flush sends nothing more
+      expect(await phEvents(request)).toEqual(events);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test('the same inquiry with no cookie succeeds and sends nothing', async ({ browser, baseURL, request }) => {
+    const ctx = await visitor(browser, baseURL);
+    try {
+      await inquire(ctx);
+      expect(await phEvents(request)).toEqual([]);
+      expect(await requests(request)).toEqual([]);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test('with PostHog unreachable, the inquiry still succeeds and its event is sent on the next flush', async ({ browser, baseURL, request }) => {
+    const anon = 'e2e-anon-' + uniq();
+    const ctx = await visitor(browser, baseURL, anon);
+    try {
+      await phDown(request, true);
+      await inquire(ctx);
+      expect(await phEvents(request)).toEqual([]);
+      const reqs = await requests(request);
+      expect(reqs).toHaveLength(1);
+      expect(reqs[0].ok).toBe(false);
+      await phDown(request, false);
+      const events = await phEvents(request);
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ event: 'inquiry_sent', distinct_id: anon });
+    } finally {
+      await phDown(request, false);
+      await ctx.close();
+    }
+  });
+
+  // last: it empties the key (afterAll leaves it empty too)
+  test('emptying the key while an event waits sends nothing, and drops the event', async ({ browser, baseURL, request }) => {
+    const ctx = await visitor(browser, baseURL, 'e2e-anon-' + uniq());
+    try {
+      await inquire(ctx); // queued, not flushed
+      await setKey(browser, baseURL, '');
+      await runCron(request, 'cic_analytics_flush');
+      expect(await requests(request)).toEqual([]);
+      // the queue was emptied, not kept: with the key back, there is nothing to send
+      await setKey(browser, baseURL, 'phc_e2etest');
+      expect(await phEvents(request)).toEqual([]);
+      expect(await requests(request)).toEqual([]);
+    } finally {
+      await ctx.close();
     }
   });
 });

@@ -241,6 +241,24 @@ add_filter(
 				'filename' => null,
 			];
 		};
+		// PostHog's batch endpoint (the server events' flush): each request's body is kept as ci_e2e_ph_<i>, i from a
+		// counter (ci_e2e_ph_next) that clearing leaves alone; with ci_e2e_ph_down set, it is kept as failed and the
+		// request fails as an unreachable host would. Flushes run one at a time in the tests, so no lock
+		if ( 'us.i.posthog.com' === $host ) {
+			$down = (bool) get_option( 'ci_e2e_ph_down' );
+			$i    = (int) get_option( 'ci_e2e_ph_next', 0 );
+			update_option( 'ci_e2e_ph_next', $i + 1, false );
+			add_option(
+				'ci_e2e_ph_' . $i,
+				[
+					'body' => json_decode( (string) ( $args['body'] ?? '' ), true ),
+					'ok'   => ! $down,
+				],
+				'',
+				false
+			);
+			return $down ? new WP_Error( 'ci_e2e_ph_down', 'PostHog is down (test switch).' ) : $ok( '{"status":1}', 'application/json' );
+		}
 		if ( 'outlook.e2e.test' === $host ) {
 			return $ok( ci_e2e_outlook_ics(), 'text/calendar' );
 		}
@@ -267,6 +285,24 @@ function ci_e2e_mail_list( $after = null ) {
 function ci_e2e_mail_clear() {
 	global $wpdb;
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'ci_e2e_m_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+}
+
+/** The requests the server events' flush sent to PostHog, oldest first: [ [ 'body' => decoded JSON, 'ok' => bool ] ]. */
+function ci_e2e_ph_list() {
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the test's own options, read in one query (not the counter or the switch)
+	$rows = (array) $wpdb->get_col( "SELECT option_value FROM {$wpdb->options} WHERE option_name REGEXP '^ci_e2e_ph_[0-9]+$' ORDER BY CAST( SUBSTRING( option_name, 11 ) AS UNSIGNED )" );
+	return array_values( array_filter( array_map( 'maybe_unserialize', $rows ), 'is_array' ) );
+}
+
+/** Forget the captured PostHog requests, and the server events still waiting to be sent, so each test starts from none. */
+function ci_e2e_ph_clear() {
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the test's own options and the analytics queue
+	$names = (array) $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name REGEXP '^ci_e2e_ph_[0-9]+$' OR option_name LIKE %s", $wpdb->esc_like( 'cic_analytics_q_' ) . '%' ) );
+	foreach ( $names as $name ) {
+		delete_option( $name );
+	}
 }
 
 /* Email is captured, never sent. */
@@ -344,6 +380,35 @@ add_action(
 					'permission_callback' => $open,
 					'callback'            => function () {
 						ci_e2e_mail_clear();
+						return new WP_REST_Response( [ 'ok' => true ] );
+					},
+				],
+			]
+		);
+		// What the server events' flush sent to PostHog, oldest first; DELETE forgets it (and the events still queued);
+		// POST { down: true } makes PostHog unreachable until POST { down: false }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/posthog',
+			[
+				[
+					'methods'             => 'GET',
+					'permission_callback' => $open,
+					'callback'            => fn() => new WP_REST_Response( [ 'requests' => ci_e2e_ph_list() ] ),
+				],
+				[
+					'methods'             => 'DELETE',
+					'permission_callback' => $open,
+					'callback'            => function () {
+						ci_e2e_ph_clear();
+						return new WP_REST_Response( [ 'ok' => true ] );
+					},
+				],
+				[
+					'methods'             => 'POST',
+					'permission_callback' => $open,
+					'callback'            => function ( WP_REST_Request $r ) {
+						update_option( 'ci_e2e_ph_down', rest_sanitize_boolean( $r['down'] ) ? 1 : 0, false );
 						return new WP_REST_Response( [ 'ok' => true ] );
 					},
 				],
@@ -7298,7 +7363,7 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
-					$allowed = [ 'cic_acct_mailq', 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_daily', 'cic_rev_hourly', 'cic_expo_daily' ];
+					$allowed = [ 'cic_acct_mailq', 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_daily', 'cic_rev_hourly', 'cic_expo_daily', 'cic_analytics_flush' ];
 					if ( ! in_array( $r['hook'], $allowed, true ) ) {
 						return new WP_Error( 'ci_e2e', 'Not a test task.', [ 'status' => 400 ] );
 					}

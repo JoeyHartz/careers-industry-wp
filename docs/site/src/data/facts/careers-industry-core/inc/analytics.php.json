@@ -219,5 +219,171 @@
     "note": "`settings_errors( 'cic_analytics' )`, the Status and Erasure rows and the form posting to `options.php`"
    }
   ]
+ },
+ "cic_analytics_props": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics props:` checks"
+   }
+  ],
+  "assumes": [
+   "PURE. An unknown event hands back `[]`; `inquiry_sent`'s `interest` is only checked to be a string of at most 80 characters with no `@` and no run of 5 or more digits: the caller resolves it to one of `cic_interests()` or `'Other'`."
+  ]
+ },
+ "cic_analytics_cookie_id": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics cookie:` checks"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "cookie",
+    "name": "ph_<project API key>_posthog",
+    "note": "from the `$cookies` array it is given (`$_COOKIE` in `cic_analytics_who`)"
+   }
+  ],
+  "assumes": [
+   "PURE. Never throws: a missing cookie, a value that isn't a string or JSON, or a `distinct_id` that doesn't match `/^[A-Za-z0-9._:-]{1,200}$/` gives `''`."
+  ]
+ },
+ "cic_analytics_payload": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics payload:` checks"
+   }
+  ],
+  "calls": [
+   "cic_analytics_props"
+  ],
+  "assumes": [
+   "PURE. `properties` is the filtered details + `role`, `$lib` `careers-industry` and `$geoip_disable` `true`, + `$process_person_profile` `false` only for the role `visitor`; the details can't replace those keys."
+  ]
+ },
+ "cic_analytics_who": {
+  "calls": [
+   "cic_analytics_role",
+   "cic_analytics_id",
+   "cic_analytics_cookie_id",
+   "cic_analytics_opts",
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/actas.php#cic_acting_admin"
+  ],
+  "reads": [
+   {
+    "kind": "cookie",
+    "name": "ph_<project API key>_posthog",
+    "note": "signed out only, through `cic_analytics_cookie_id`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_analytics_id",
+    "note": "through `cic_analytics_id`, for an account"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_analytics_id",
+    "note": "through `cic_analytics_id`, the first time an account PostHog may see needs one"
+   }
+  ],
+  "assumes": [
+   "Runs in the person's own request: the cookie it reads is that request's. `null` for a missing user, `manage_options`, an admin acting as someone (when `cic_acting_admin` exists) or a role of `''`; signed out, `null` with no usable cookie."
+  ]
+ },
+ "cic_analytics_capture": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/inquiry",
+    "note": "`inquiry_sent`, after `wp_insert_post` handed back a post ID, before the 201"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/advising/request",
+    "note": "`advising_request_sent`, after `cic_adv_create` handed back a request ID"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Server events`"
+   }
+  ],
+  "calls": [
+   "cic_analytics_on",
+   "cic_analytics_who",
+   "cic_analytics_payload"
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_analytics_q_<uuid>",
+    "note": "the payload, added with autoload off"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "cron `cic_analytics_flush`",
+    "note": "a single event at `time()`, unless one is already scheduled"
+   }
+  ],
+  "assumes": [
+   "Never makes an HTTP request and never throws: any error inside hands back `false`. Only the seven event names are queued."
+  ]
+ },
+ "cic_analytics_flush": {
+  "triggers": [
+   {
+    "kind": "cron",
+    "name": "cic_analytics_flush",
+    "note": "scheduled by `cic_analytics_capture`, and again 300 seconds on after a failed send"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Server events`, through `phEvents` and the test site's cron address"
+   }
+  ],
+  "calls": [
+   "cic_analytics_on",
+   "cic_analytics_opts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_analytics_q_<uuid>",
+    "note": "every one, by a `$wpdb` query ordered by `option_id`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_analytics",
+    "note": "through `cic_analytics_on` and `cic_analytics_opts`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_analytics_q_<uuid>",
+    "note": "deleted: all of them with analytics off, any more than 24 hours old, and each batch PostHog answered 2xx"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST https://us.i.posthog.com/batch/",
+    "note": "JSON `{ api_key, historical_migration: false, batch }`, at most 100 events, `timeout` 5, `blocking`"
+   }
+  ],
+  "assumes": [
+   "Runs in cron, never in a person's request. A `WP_Error` or a code outside 200–299 keeps that batch and the rest, schedules a retry unless one is waiting, and stops. Writes nothing to the activity log."
+  ]
  }
 }

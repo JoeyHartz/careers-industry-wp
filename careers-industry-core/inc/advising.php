@@ -1443,6 +1443,14 @@ add_action(
 		return $id;
 			}
 			$r = cic_adv_req( $id );
+			cic_analytics_capture(
+				'advising_request_sent',
+				get_current_user_id(),
+				[
+					'request_type' => $r['type'],
+					'format'       => $r['format'],
+				]
+			);
 			return new WP_REST_Response(
 				[
 					'ok'    => true,

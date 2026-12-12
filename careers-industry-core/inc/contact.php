@@ -159,7 +159,7 @@ add_action(
 
 					$body = "Interest: {$interest}\nName: {$name}\nOrganization: {$org}\nEmail: {$email}\n\n{$msg}";
 					// slashed, because wp_insert_post() unslashes what it's given (a backslash in a message would go)
-					wp_insert_post(
+					$post_id = wp_insert_post(
 						wp_slash(
 							[
 								'post_type'    => 'ci_inquiry',
@@ -170,7 +170,7 @@ add_action(
 							]
 						)
 					);
-					$rows = '';
+					$rows    = '';
 					foreach ( [
 						'Interest'     => $interest,
 						'Name'         => $name,
@@ -216,6 +216,9 @@ add_action(
 							$body .= '<p style="margin:4px 0 0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#C84500;font-weight:bold;">Your message</p><p style="margin:6px 0 0;padding:14px;background:#F8F6F2;white-space:pre-wrap;color:#34476A;">' . esc_html( $msg ) . '</p>';
 						}
 						cic_mail( $email, $subj, $body, [ 'reply_to' => cic_inquiry_recipients()[0] ] );
+					}
+					if ( is_int( $post_id ) && $post_id > 0 ) {
+						cic_analytics_capture( 'inquiry_sent', get_current_user_id(), [ 'interest' => $interest ] );
 					}
 					return new WP_REST_Response(
 						[

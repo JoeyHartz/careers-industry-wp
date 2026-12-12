@@ -1,12 +1,12 @@
 # careers-industry-core/inc/analytics.php
 
-The site's PostHog analytics settings. It keeps the project API key and Project ID, checks the key, gives each account a random Analytics ID and a role PostHog may see, and tells the theme whether a page may load PostHog.
+The site's PostHog analytics settings. It keeps the project API key and Project ID, checks the key, gives each account a random Analytics ID and a role PostHog may see, tells the theme whether a page may load PostHog, and queues the named events the server sends and sends them from a background task.
 
 PostHog is an analytics service: it counts which pages people open and what they click, and can record a visit to play back later. This file holds the site's side of it on the server. It keeps two settings, the project API key and the Project ID. It checks that a key typed in looks like a PostHog project API key. It also decides what PostHog may know about a person.
 
 Page: `/codebase/careers-industry-core/inc/analytics/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
 
-Documented: 9. With facts: 9.
+Documented: 15. With facts: 15.
 
 ## `cic_analytics_opts`
 
@@ -19,10 +19,12 @@ Reads the analytics settings, with the empty ones filled in: no key and Project 
   - filter `sanitize_option_cic_analytics`: the `register_setting` sanitize callback at `admin_init` reads the saved settings to hand to `cic_analytics_clean`
   - test `dev/checks.php`: the `analytics:` checks
 - Called by:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_flush`
   - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
   - `careers-industry-core/inc/analytics.php#cic_analytics_on`
   - `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`
   - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_who`
 - Reads:
   - option `cic_analytics`: missing keys filled with `key` `''` and `project` `0`
 - Assumes:
@@ -72,6 +74,8 @@ Says whether analytics is on: a project API key is saved.
 - Calls:
   - `careers-industry-core/inc/analytics.php#cic_analytics_opts`
 - Called by:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_capture`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_flush`
   - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
   - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
 - Reads:
@@ -105,6 +109,7 @@ Turns the kind of account into the role PostHog sees. Employers and community me
   - test `dev/checks.php`: the `analytics role:` checks
 - Called by:
   - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_who`
 - Assumes:
   - PURE. `employer` and `community` are both `partner`; `admin` and any kind not listed are `''`, which keeps PostHog away from that account.
 
@@ -117,6 +122,7 @@ Gives an account its Analytics ID: a random code made the first time it's needed
 
 - Called by:
   - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_who`
 - Reads:
   - user-meta `cic_analytics_id`
 - Writes:
@@ -181,3 +187,120 @@ Draws the Analytics tab of Settings: whether analytics is on, whether Erasure ca
   - output `HTML`: `settings_errors( 'cic_analytics' )`, the Status and Erasure rows and the form posting to `options.php`
 - Assumes:
   - Only tests that `CI_POSTHOG_PERSONAL_KEY` is defined and not empty; it never prints it.
+
+## `cic_analytics_props`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_props`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_props` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Keeps only the details a server event is allowed to carry. Each event has its own short list of allowed keys, each with the kind of value it may hold; everything else is dropped, so nothing about a person reaches PostHog.
+
+- Runs when:
+  - test `dev/checks.php`: the `analytics props:` checks
+- Called by:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_payload`
+- Assumes:
+  - PURE. An unknown event hands back `[]`; `inquiry_sent`'s `interest` is only checked to be a string of at most 80 characters with no `@` and no run of 5 or more digits: the caller resolves it to one of `cic_interests()` or `'Other'`.
+
+## `cic_analytics_cookie_id`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_cookie_id`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_cookie_id` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Reads the anonymous ID that PostHog's browser library keeps in its cookie, so a signed-out visitor's server events join their visits. Hands back `''` when there is no usable ID.
+
+- Runs when:
+  - test `dev/checks.php`: the `analytics cookie:` checks
+- Called by:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_who`
+- Reads:
+  - cookie `ph_<project API key>_posthog`: from the `$cookies` array it is given (`$_COOKIE` in `cic_analytics_who`)
+- Assumes:
+  - PURE. Never throws: a missing cookie, a value that isn't a string or JSON, or a `distinct_id` that doesn't match `/^[A-Za-z0-9._:-]{1,200}$/` gives `''`.
+
+## `cic_analytics_payload`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_payload`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_payload` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Builds one event the way PostHog's batch address takes it: the name, who it is, a unique ID, the time, and the allowed details with the role.
+
+- Runs when:
+  - test `dev/checks.php`: the `analytics payload:` checks
+- Calls:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_props`
+- Called by:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_capture`
+- Assumes:
+  - PURE. `properties` is the filtered details + `role`, `$lib` `careers-industry` and `$geoip_disable` `true`, + `$process_person_profile` `false` only for the role `visitor`; the details can't replace those keys.
+
+## `cic_analytics_who`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_who`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_who` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Says who PostHog sees for a server event: an account's Analytics ID and role, or a signed-out visitor's cookie ID. Hands back `null` when the event must not be sent.
+
+- Calls:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_role`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_id`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_cookie_id`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_opts`
+  - `careers-industry-core/inc/accounts/core.php#cic_user_kind`
+  - `careers-industry-core/inc/accounts/actas.php#cic_acting_admin`
+- Called by:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_capture`
+- Reads:
+  - cookie `ph_<project API key>_posthog`: signed out only, through `cic_analytics_cookie_id`
+  - user-meta `cic_analytics_id`: through `cic_analytics_id`, for an account
+- Writes:
+  - user-meta `cic_analytics_id`: through `cic_analytics_id`, the first time an account PostHog may see needs one
+- Assumes:
+  - Runs in the person's own request: the cookie it reads is that request's. `null` for a missing user, `manage_options`, an admin acting as someone (when `cic_acting_admin` exists) or a role of `''`; signed out, `null` with no usable cookie.
+
+## `cic_analytics_capture`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_capture`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Queues one server event and asks the background tasks to send it soon. It never contacts PostHog itself and never stops with an error, so it can't slow or break what the person was doing.
+
+- Runs when:
+  - rest `POST /ci/v1/inquiry`: `inquiry_sent`, after `wp_insert_post` handed back a post ID, before the 201
+  - rest `POST /ci/v1/advising/request`: `advising_request_sent`, after `cic_adv_create` handed back a request ID
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`
+- Calls:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_on`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_who`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_payload`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - option `cic_analytics_q_<uuid>`: the payload, added with autoload off
+- Sends:
+  - other `cron `cic_analytics_flush``: a single event at `time()`, unless one is already scheduled
+- Assumes:
+  - Never makes an HTTP request and never throws: any error inside hands back `false`. Only the seven event names are queued.
+
+## `cic_analytics_flush`
+
+- Id: `careers-industry-core/inc/analytics.php#cic_analytics_flush`
+- Page: `/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/analytics.mdx`)
+
+Sends the queued server events to PostHog, 100 to a request, oldest first. Events more than a day old are dropped unsent; a failed request keeps its events and tries again in five minutes. With analytics off, it empties the queue and sends nothing.
+
+- Runs when:
+  - cron `cic_analytics_flush`: scheduled by `cic_analytics_capture`, and again 300 seconds on after a failed send
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`, through `phEvents` and the test site's cron address
+- Calls:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_on`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_opts`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - option `cic_analytics_q_<uuid>`: every one, by a `$wpdb` query ordered by `option_id`
+  - option `cic_analytics`: through `cic_analytics_on` and `cic_analytics_opts`
+- Writes:
+  - option `cic_analytics_q_<uuid>`: deleted: all of them with analytics off, any more than 24 hours old, and each batch PostHog answered 2xx
+- Sends:
+  - http `POST https://us.i.posthog.com/batch/`: JSON `{ api_key, historical_migration: false, batch }`, at most 100 events, `timeout` 5, `blocking`
+- Assumes:
+  - Runs in cron, never in a person's request. A `WP_Error` or a code outside 200–299 keeps that batch and the rest, schedules a retry unless one is waiting, and stops. Writes nothing to the activity log.

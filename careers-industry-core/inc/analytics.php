@@ -2,7 +2,8 @@
 /**
  * Analytics (PostHog): the stored settings (Settings › Analytics), the project API key check, each account's
  * Analytics ID and the role PostHog sees, and the one function the theme asks before it loads the browser library:
- * cic_analytics_front_config().
+ * cic_analytics_front_config(). Server events (phase 2): cic_analytics_capture() queues a named event during a person's
+ * request, and the cic_analytics_flush cron sends the queue to PostHog's batch endpoint, so PostHog never slows a request.
  *
  * PostHog only ever knows an account by its Analytics ID (a random UUID kept in user meta) and its role, never by a
  * name, email address, NetID or WordPress user ID. With the project API key empty, nothing loads from PostHog.
@@ -160,4 +161,183 @@ function cic_analytics_settings_form(): void {
 		<?php submit_button( 'Save analytics settings' ); ?></form>
 	</div>
 	<?php
+}
+
+/* ---------- Server events (phase 2): named events queued during a person's request and sent to PostHog from cron ---------- */
+
+add_action( 'cic_analytics_flush', 'cic_analytics_flush' );
+
+/**
+ * The properties a server event may carry: only the keys allowed for $event, and only values of the allowed type, so
+ * no name, email address, typed text or record ID reaches PostHog. An unknown event carries nothing. Pure.
+ */
+function cic_analytics_props( string $event, array $props ): array {
+	$one_of = fn( array $list ) => fn( $v ) => is_string( $v ) && in_array( $v, $list, true );
+	$bool   = fn( $v ) => is_bool( $v );
+	$rules  = [
+		'account_created'       => [
+			'via'            => $one_of( [ 'email', 'netid' ] ),
+			'requested_role' => $one_of( [ 'partner', 'alumni' ] ),
+		],
+		'event_signed_up'       => [
+			'event_type' => fn( $v ) => is_string( $v ) && preg_match( '/^[a-z-]{0,40}$/', $v ),
+			'waitlisted' => $bool,
+		],
+		'review_session_booked' => [ 'at_expo' => $bool ],
+		'advising_request_sent' => [
+			'request_type' => $one_of( [ 'advising', 'meeting' ] ),
+			'format'       => $one_of( [ 'virtual', 'in-person' ] ),
+		],
+		// the caller passes the resolved interest (one of cic_interests(), or 'Other'); this only makes sure it can't be a person's details
+		'inquiry_sent'          => [ 'interest' => fn( $v ) => is_string( $v ) && mb_strlen( $v ) <= 80 && false === strpos( $v, '@' ) && ! preg_match( '/\d{5,}/', $v ) ],
+		'expo_registered'       => [],
+		'job_saved'             => [],
+	];
+	$out = [];
+	foreach ( $rules[ $event ] ?? [] as $k => $ok ) {
+		if ( array_key_exists( $k, $props ) && $ok( $props[ $k ] ) ) {
+			$out[ $k ] = $props[ $k ];
+		}
+	}
+	return $out;
+}
+
+/**
+ * The distinct ID the browser library keeps in its cookie (ph_<project API key>_posthog, URL-encoded JSON), or '' when
+ * the cookie is missing, isn't JSON, or holds an ID with other characters. Never throws. Pure.
+ */
+function cic_analytics_cookie_id( array $cookies, string $key ): string {
+	$raw = $cookies[ 'ph_' . $key . '_posthog' ] ?? null;
+	if ( ! is_string( $raw ) ) {
+		return '';
+	}
+	$data = json_decode( rawurldecode( wp_unslash( $raw ) ), true );
+	$id   = is_array( $data ) ? ( $data['distinct_id'] ?? null ) : null;
+	return is_string( $id ) && preg_match( '/^[A-Za-z0-9._:-]{1,200}$/', $id ) ? $id : '';
+}
+
+/**
+ * One event as PostHog's batch endpoint takes it. A visitor (signed out) makes no person profile in PostHog; nothing
+ * looks up where anyone is from the server's address. Pure.
+ */
+function cic_analytics_payload( string $event, string $distinct, string $role, array $props, int $ts, string $uuid ): array {
+	$anon = 'visitor' === $role;
+	return [
+		'event'       => $event,
+		'distinct_id' => $distinct,
+		'uuid'        => $uuid,
+		'timestamp'   => gmdate( 'c', $ts ),
+		'properties'  => cic_analytics_props( $event, $props ) + [
+			'role'           => $role,
+			'$lib'           => 'careers-industry',
+			'$geoip_disable' => true,
+		] + ( $anon ? [ '$process_person_profile' => false ] : [] ),
+	];
+}
+
+/**
+ * Who PostHog sees for $uid: [ 'id', 'role', 'anon' ], or null when nothing is sent. An account is its Analytics ID and
+ * role (never an Administrator, an admin acting as someone, or an account with no role PostHog may see); signed out
+ * ($uid 0), the distinct ID from the browser library's cookie, as a visitor, or null when there's no cookie.
+ */
+function cic_analytics_who( int $uid ): ?array {
+	if ( $uid > 0 ) {
+		if ( ! get_userdata( $uid ) || user_can( $uid, 'manage_options' ) || ( function_exists( 'cic_acting_admin' ) && cic_acting_admin() ) ) {
+			return null;
+		}
+		$role = cic_analytics_role( cic_user_kind( $uid ) );
+		if ( '' === $role ) {
+			return null;
+		}
+		return [
+			'id'   => cic_analytics_id( $uid ),
+			'role' => $role,
+			'anon' => false,
+		];
+	}
+	$id = cic_analytics_cookie_id( $_COOKIE, cic_analytics_opts()['key'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- checked against a strict pattern in cic_analytics_cookie_id()
+	return '' === $id ? null : [
+		'id'   => $id,
+		'role' => 'visitor',
+		'anon' => true,
+	];
+}
+
+/**
+ * Queue one server event for $uid (0 signed out) and have cron send it soon. Returns false, queuing nothing, when
+ * analytics is off, the event isn't one of the seven, or there's no one PostHog may see. It makes no request and never
+ * throws: a person's request is never slowed or broken by analytics. Who it is, cookie included, is read now, in
+ * that person's request; the flush runs later in another.
+ */
+function cic_analytics_capture( string $event, int $uid, array $props = [] ): bool {
+	try {
+		if ( ! cic_analytics_on() || ! in_array( $event, [ 'account_created', 'event_signed_up', 'review_session_booked', 'advising_request_sent', 'inquiry_sent', 'expo_registered', 'job_saved' ], true ) ) {
+			return false;
+		}
+		$who = cic_analytics_who( $uid );
+		if ( null === $who ) {
+			return false;
+		}
+		$uuid = wp_generate_uuid4();
+		add_option( 'cic_analytics_q_' . $uuid, cic_analytics_payload( $event, $who['id'], $who['role'], $props, time(), $uuid ), '', false );
+		if ( ! wp_next_scheduled( 'cic_analytics_flush' ) ) {
+			wp_schedule_single_event( time(), 'cic_analytics_flush' );
+		}
+		return true;
+	} catch ( \Throwable $e ) {
+		return false;
+	}
+}
+
+/**
+ * Cron: send the queued events to PostHog, 100 to a request, oldest first. Events more than a day old are dropped
+ * unsent. A request that fails keeps its events and tries again in five minutes. With analytics off, the queue is
+ * emptied and nothing is sent. Nothing is logged.
+ */
+function cic_analytics_flush(): void {
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the queue's own options, read in one query, oldest first
+	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id", $wpdb->esc_like( 'cic_analytics_q_' ) . '%' ) );
+	if ( ! cic_analytics_on() ) {
+		foreach ( $rows as $row ) {
+			delete_option( $row->option_name );
+		}
+		return;
+	}
+	$queue = [];
+	foreach ( $rows as $row ) {
+		$p = maybe_unserialize( $row->option_value );
+		if ( ! is_array( $p ) || strtotime( (string) ( $p['timestamp'] ?? '' ) ) < time() - DAY_IN_SECONDS ) {
+			delete_option( $row->option_name );
+			continue;
+		}
+		$queue[ $row->option_name ] = $p;
+	}
+	foreach ( array_chunk( $queue, 100, true ) as $batch ) {
+		$res  = wp_remote_post(
+			'https://us.i.posthog.com/batch/',
+			[
+				'timeout'  => 5,
+				'blocking' => true,
+				'headers'  => [ 'Content-Type' => 'application/json' ],
+				'body'     => wp_json_encode(
+					[
+						'api_key'              => cic_analytics_opts()['key'],
+						'historical_migration' => false,
+						'batch'                => array_values( $batch ),
+					]
+				),
+			]
+		);
+		$code = is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
+		if ( $code < 200 || $code > 299 ) {
+			if ( ! wp_next_scheduled( 'cic_analytics_flush' ) ) {
+				wp_schedule_single_event( time() + 300, 'cic_analytics_flush' );
+			}
+			return;
+		}
+		foreach ( array_keys( $batch ) as $name ) {
+			delete_option( $name );
+		}
+	}
 }

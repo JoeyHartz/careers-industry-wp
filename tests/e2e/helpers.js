@@ -168,6 +168,24 @@ async function runCron(request, hook) {
   expect(r.ok()).toBeTruthy();
 }
 
+/**
+ * The server events PostHog got: runs the cic_analytics_flush cron, then returns every event from the batches that
+ * reached it (requests while PostHog was down are left out), flattened, oldest first. The test site sends nothing out.
+ */
+async function phEvents(request) {
+  await runCron(request, 'cic_analytics_flush');
+  const { requests } = await (await request.get('/wp-json/ci-e2e/v1/posthog')).json();
+  return requests.filter((r) => r.ok).flatMap((r) => (r.body && r.body.batch) || []);
+}
+/** Forget what PostHog got, and the server events still waiting to be sent. */
+async function phClear(request) {
+  expect((await request.delete('/wp-json/ci-e2e/v1/posthog')).ok()).toBeTruthy();
+}
+/** Make PostHog unreachable (true) or reachable again (false). */
+async function phDown(request, down) {
+  expect((await request.post('/wp-json/ci-e2e/v1/posthog', { data: { down } })).ok()).toBeTruthy();
+}
+
 /** Lines in the PHP debug log that come from the theme or plugin. */
 async function ourPhpErrors(request) {
   const { log } = await (await request.get('/wp-json/ci-e2e/v1/debug-log')).json();
@@ -217,4 +235,4 @@ async function leaveDashboard(browser) {
 const NOTICE = '.components-notice, .notices-inline-notices__notice';
 const ERROR_NOTICE = '.components-notice.is-error, .notices-inline-notices__notice.is-error';
 
-module.exports = { NOTICE, ERROR_NOTICE, USERS, login, formLogin, saveLogins, mail, clearMail, waitForMail, linkIn, runCron, ourPhpErrors, watchErrors, watchQuiet, leaveDashboard, restNonce, day, uniq };
+module.exports = { NOTICE, ERROR_NOTICE, USERS, login, formLogin, saveLogins, mail, clearMail, waitForMail, linkIn, runCron, phEvents, phClear, phDown, ourPhpErrors, watchErrors, watchQuiet, leaveDashboard, restNonce, day, uniq };

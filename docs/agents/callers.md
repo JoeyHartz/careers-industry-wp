@@ -1129,6 +1129,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/actas.php#cic_acting_admin`
 
 - `careers-industry-core/inc/accounts/core.php#cic_log`
+- `careers-industry-core/inc/analytics.php#cic_analytics_who`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions`
 
 ## `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
@@ -1736,6 +1737,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
 - `careers-industry-core/inc/advising.php#cic_adv_can_book`
 - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
+- `careers-industry-core/inc/analytics.php#cic_analytics_who`
 - `careers-industry-core/inc/contact.php#cic_inquiry_allowed`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_kind`
 - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
@@ -3076,9 +3078,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/emails.php#cic_email_sample_vars`
 
+## `careers-industry-core/inc/analytics.php#cic_analytics_cookie_id`
+
+- `careers-industry-core/inc/analytics.php#cic_analytics_who`
+
 ## `careers-industry-core/inc/analytics.php#cic_analytics_id`
 
 - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
+- `careers-industry-core/inc/analytics.php#cic_analytics_who`
 
 ## `careers-industry-core/inc/analytics.php#cic_analytics_key_ok`
 
@@ -3086,27 +3093,44 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/analytics.php#cic_analytics_on`
 
+- `careers-industry-core/inc/analytics.php#cic_analytics_capture`
+- `careers-industry-core/inc/analytics.php#cic_analytics_flush`
 - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
 - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
 
 ## `careers-industry-core/inc/analytics.php#cic_analytics_opts`
 
+- `careers-industry-core/inc/analytics.php#cic_analytics_flush`
 - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
 - `careers-industry-core/inc/analytics.php#cic_analytics_on`
 - `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`
 - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+- `careers-industry-core/inc/analytics.php#cic_analytics_who`
+
+## `careers-industry-core/inc/analytics.php#cic_analytics_payload`
+
+- `careers-industry-core/inc/analytics.php#cic_analytics_capture`
 
 ## `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`
 
 - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
 
+## `careers-industry-core/inc/analytics.php#cic_analytics_props`
+
+- `careers-industry-core/inc/analytics.php#cic_analytics_payload`
+
 ## `careers-industry-core/inc/analytics.php#cic_analytics_role`
 
 - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
+- `careers-industry-core/inc/analytics.php#cic_analytics_who`
 
 ## `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
 
 - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+
+## `careers-industry-core/inc/analytics.php#cic_analytics_who`
+
+- `careers-industry-core/inc/analytics.php#cic_analytics_capture`
 
 ## `careers-industry-core/inc/collections.php#cic_clean_field`
 
@@ -15038,6 +15062,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `tests/e2e/helpers.js#runCron`
 
+- `tests/e2e/helpers.js#phEvents`
 - `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp`
 - `tests/e2e/specs/24-expo-registrations.spec.js#bothAcme`
 - `tests/e2e/specs/26-expo-attendees.spec.js#flushQueue`

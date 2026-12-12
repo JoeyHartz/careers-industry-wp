@@ -381,6 +381,26 @@ check( 'analytics: on with a key; signed out, the front config carries no ID or 
 check( 'analytics: without CI_POSTHOG_PERSONAL_KEY, erasure is not ready', ! cic_analytics_personal_ready() );
 unset( $GLOBALS['__opt']['cic_analytics'] );
 
+/* Analytics, phase 2: what a server event may carry, the anonymous cookie's distinct ID, and the payload. */
+check( 'analytics props: event_signed_up keeps its two keys and drops a name and an email address', cic_analytics_props( 'event_signed_up', [ 'event_type' => 'workshops', 'waitlisted' => true, 'name' => 'Ann', 'email' => 'a@b.c' ] ) === [ 'event_type' => 'workshops', 'waitlisted' => true ] );
+check( 'analytics props: an event_type that isn\'t a lower-case slug is dropped', cic_analytics_props( 'event_signed_up', [ 'event_type' => 'Workshops!' ] ) === [] );
+check( 'analytics props: an unknown request_type is dropped, the format kept', cic_analytics_props( 'advising_request_sent', [ 'request_type' => 'other', 'format' => 'virtual' ] ) === [ 'format' => 'virtual' ] );
+check( 'analytics props: an interest that holds an email address is dropped', cic_analytics_props( 'inquiry_sent', [ 'interest' => 'a@b.c' ] ) === [] );
+check( 'analytics props: an interest with a run of five digits, or past 80 characters, is dropped; a plain one is kept', cic_analytics_props( 'inquiry_sent', [ 'interest' => 'Call 21712' ] ) === [] && cic_analytics_props( 'inquiry_sent', [ 'interest' => str_repeat( 'a', 81 ) ] ) === [] && cic_analytics_props( 'inquiry_sent', [ 'interest' => 'Hire our students' ] ) === [ 'interest' => 'Hire our students' ] );
+check( 'analytics props: a value of the wrong type is dropped', cic_analytics_props( 'event_signed_up', [ 'waitlisted' => 1 ] ) === [] && cic_analytics_props( 'review_session_booked', [ 'at_expo' => 'yes' ] ) === [] && cic_analytics_props( 'review_session_booked', [ 'at_expo' => false ] ) === [ 'at_expo' => false ] );
+check( 'analytics props: account_created keeps via and requested_role from their lists', cic_analytics_props( 'account_created', [ 'via' => 'netid', 'requested_role' => 'partner' ] ) === [ 'via' => 'netid', 'requested_role' => 'partner' ] && cic_analytics_props( 'account_created', [ 'via' => 'google', 'requested_role' => 'student' ] ) === [] );
+check( 'analytics props: job_saved carries nothing', cic_analytics_props( 'job_saved', [ 'link' => 'x' ] ) === [] );
+check( 'analytics props: an unknown event carries nothing', cic_analytics_props( 'nope', [ 'a' => 1 ] ) === [] );
+check( 'analytics cookie: the distinct ID in the PostHog cookie', cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => rawurlencode( '{"distinct_id":"abc-1"}' ) ], 'phc_x' ) === 'abc-1' );
+check( 'analytics cookie: a missing cookie is empty', cic_analytics_cookie_id( [], 'phc_x' ) === '' && cic_analytics_cookie_id( [ 'ph_phc_y_posthog' => rawurlencode( '{"distinct_id":"abc-1"}' ) ], 'phc_x' ) === '' );
+check( 'analytics cookie: a cookie that isn\'t JSON is empty', cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => 'not json' ], 'phc_x' ) === '' );
+check( 'analytics cookie: a distinct ID with characters outside the list is empty', cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => rawurlencode( '{"distinct_id":"<script>"}' ) ], 'phc_x' ) === '' && cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => rawurlencode( '{"distinct_id":5}' ) ], 'phc_x' ) === '' && cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => [ 'x' ] ], 'phc_x' ) === '' );
+$ph_v = cic_analytics_payload( 'inquiry_sent', 'anon-1', 'visitor', [ 'interest' => 'Other', 'email' => 'a@b.c' ], 1700000000, 'u-1' );
+$ph_s = cic_analytics_payload( 'job_saved', 'id-2', 'student', [], 1700000000, 'u-2' );
+check( 'analytics payload: a visitor makes no person profile; the props are filtered and the library named', $ph_v === [ 'event' => 'inquiry_sent', 'distinct_id' => 'anon-1', 'uuid' => 'u-1', 'timestamp' => gmdate( 'c', 1700000000 ), 'properties' => [ 'interest' => 'Other', 'role' => 'visitor', '$lib' => 'careers-industry', '$geoip_disable' => true, '$process_person_profile' => false ] ] );
+check( 'analytics payload: a student\'s has the role and no $process_person_profile', 'student' === $ph_s['properties']['role'] && ! array_key_exists( '$process_person_profile', $ph_s['properties'] ) && gmdate( 'c', 1700000000 ) === $ph_s['timestamp'] );
+unset( $ph_v, $ph_s );
+
 /* Portfolio reviews: the calendar invite and where a session is held */
 foreach ( [ 'cic_ics_param', 'cic_ics_fold' ] as $fn ) lift( "$core/advising.php", $fn );
 lift( "$core/reviews/notify.php", 'cic_rev_where' );

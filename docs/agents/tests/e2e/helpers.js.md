@@ -1,12 +1,12 @@
 # tests/e2e/helpers.js
 
-The shared helpers of the end-to-end tests. They sign the test people in, read the email the test site caught, wait for a page to stop moving, run background tasks, and make dates and names.
+The shared helpers of the end-to-end tests. They sign the test people in, read the email and the analytics events the test site caught, wait for a page to stop moving, run background tasks, and make dates and names.
 
 The end-to-end tests in `tests/e2e/specs/` do the same few jobs again and again: sign someone in, check what was emailed, wait for a page to settle. This file does each of those jobs once, so every spec can borrow it. It is JavaScript, run by Node.js inside Playwright, the tool that drives the browser in these tests.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/helpers/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/helpers.mdx`)
 
-Documented: 18. With facts: 18.
+Documented: 21. With facts: 21.
 
 ## `formLogin`
 
@@ -260,6 +260,7 @@ Runs one of the site's background tasks now, such as the hourly Portfolio review
 - Runs when:
   - test `tests/e2e/specs/*.spec.js`: the site's WP-Cron is off (`DISABLE_WP_CRON`), so background tasks run only when a test asks
 - Called by:
+  - `tests/e2e/helpers.js#phEvents`
   - `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp`
   - `tests/e2e/specs/24-expo-registrations.spec.js#bothAcme`
   - `tests/e2e/specs/26-expo-attendees.spec.js#flushQueue`
@@ -274,7 +275,55 @@ Runs one of the site's background tasks now, such as the hourly Portfolio review
   - http `POST /wp-json/ci-e2e/v1/cron/<hook>`
 - Assumes:
   - A failed answer fails the test (`expect(r.ok()).toBeTruthy()`).
-  - The route runs only `cic_acct_mailq`, `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_daily`, `cic_rev_hourly` and `cic_expo_daily`; any other hook answers 400, which fails the test.
+  - The route runs only `cic_acct_mailq`, `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_daily`, `cic_rev_hourly`, `cic_expo_daily` and `cic_analytics_flush`; any other hook answers 400, which fails the test.
+
+## `phEvents`
+
+- Id: `tests/e2e/helpers.js#phEvents`
+- Page: `/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/helpers.mdx`)
+
+Sends the server's queued analytics events now, and hands back every event PostHog would have got, oldest first. The test site keeps those requests instead of sending them.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`
+- Calls:
+  - `tests/e2e/helpers.js#runCron`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci-e2e/v1/cron/cic_analytics_flush`: through `runCron`
+  - http `GET /wp-json/ci-e2e/v1/posthog`
+- Assumes:
+  - Only requests with `ok` true count: one caught while PostHog was down (`phDown`) gives no events.
+
+## `phClear`
+
+- Id: `tests/e2e/helpers.js#phClear`
+- Page: `/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phClear` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/helpers.mdx`)
+
+Forgets the PostHog requests the test site caught, and the server events still waiting to be sent, so a test starts from none.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`, before each test and after the last
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `DELETE /wp-json/ci-e2e/v1/posthog`: forgets the caught requests and the queued `cic_analytics_q_` options
+- Assumes:
+  - A failed answer fails the test.
+
+## `phDown`
+
+- Id: `tests/e2e/helpers.js#phDown`
+- Page: `/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDown` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/helpers.mdx`)
+
+Makes PostHog unreachable for the test site (`true`), or reachable again (`false`).
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci-e2e/v1/posthog`: `{ down }`
+- Assumes:
+  - A failed answer fails the test. The switch stays as set until set again.
 
 ## `ourPhpErrors`
 

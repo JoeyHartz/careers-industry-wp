@@ -1,12 +1,12 @@
 # tests/e2e/specs/50-analytics.spec.js
 
-The end-to-end tests of analytics. The Settings › Analytics tab turns PostHog on with a project API key, refuses a wrong one and turns it off with an empty one. With no key nothing loads PostHog; with one, a signed-out visitor gets PostHog with its settings and no identify, a student is identified by Analytics ID and role only, an Administrator loads nothing on the site or in wp-admin, a browser that was identified is reset, the cleaner cuts query strings and hashes, a hash change is a pageview, and a private screen pauses recording. No request ever reaches PostHog.
+The end-to-end tests of analytics. The Settings › Analytics tab turns PostHog on with a project API key, refuses a wrong one and turns it off with an empty one. With no key nothing loads PostHog; with one, a signed-out visitor gets PostHog with its settings and no identify, a student is identified by Analytics ID and role only, an Administrator loads nothing on the site or in wp-admin, a browser that was identified is reset, the cleaner cuts query strings and hashes, a hash change is a pageview, and a private screen pauses recording. A signed-out inquiry sends inquiry_sent from the server only with PostHog's cookie, carrying nothing about the sender, and is sent again after PostHog was down; emptying the key drops a waiting event. No request ever reaches PostHog.
 
-This file holds the end-to-end tests of analytics: the Settings › Analytics tab where staff set PostHog's Project API key, and who gets PostHog loaded in their browser once a key is set. It has ten tests: one of the tab, six under `Loading`, and three under `Private screens`.
+This file holds the end-to-end tests of analytics: the Settings › Analytics tab where staff set PostHog's Project API key, and who gets PostHog loaded in their browser once a key is set. It also tests the named events the server sends PostHog itself. It has fourteen tests: one of the tab, six under `Loading`, three under `Private screens` and four under `Server events`.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
 
-Documented: 11. With facts: 11.
+Documented: 14. With facts: 14.
 
 ## `save`
 
@@ -162,3 +162,48 @@ A ci/v1 request as one of those people.
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `/wp-json/ci/v1/<path>`: or `/wp-json<path>` with `wp`, with the person's nonce header
+
+## `visitor`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#visitor`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-visitor` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Opens a signed-out browser context, with PostHog's cookie holding a made-up anonymous ID when one is given.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: every `Server events` test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - cookie `ph_phc_e2etest_posthog`: only with `anon`: URL-encoded JSON `{ distinct_id: anon }`, for `baseURL`
+- Assumes:
+  - The test closes the context it hands back.
+
+## `inquire`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#inquire`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-inquire` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Sends an inquiry from a context, as the Start an Inquiry form does, and expects 201.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: every `Server events` test
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci/v1/inquiry`: through the context's own request, so its cookies go with it
+- Assumes:
+  - Expects 201; the rate limits were cleared before the test (`DELETE /ci-e2e/v1/limits`).
+
+## `requests`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#requests`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-requests` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Reads every PostHog request the test site kept since the last clear, failed ones too, without running the flush.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `GET /wp-json/ci-e2e/v1/posthog`
+- Assumes:
+  - Doesn't run the flush, and keeps requests with `ok` false.

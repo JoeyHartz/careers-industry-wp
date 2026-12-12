@@ -168,5 +168,61 @@
     "note": "or `/wp-json<path>` with `wp`, with the person's nonce header"
    }
   ]
+ },
+ "visitor": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "every `Server events` test"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "cookie",
+    "name": "ph_phc_e2etest_posthog",
+    "note": "only with `anon`: URL-encoded JSON `{ distinct_id: anon }`, for `baseURL`"
+   }
+  ],
+  "assumes": [
+   "The test closes the context it hands back."
+  ]
+ },
+ "inquire": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "every `Server events` test"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/inquiry",
+    "note": "through the context's own request, so its cookies go with it"
+   }
+  ],
+  "assumes": [
+   "Expects 201; the rate limits were cleared before the test (`DELETE /ci-e2e/v1/limits`)."
+  ]
+ },
+ "requests": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Server events`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/posthog"
+   }
+  ],
+  "assumes": [
+   "Doesn't run the flush, and keeps requests with `ok` false."
+  ]
  }
 }
