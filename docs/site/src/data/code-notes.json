@@ -5384,7 +5384,7 @@
   "unit": "careers-industry-core/inc/analytics.php#cic_analytics_id",
   "hash": "6af96ea778",
   "kind": "question",
-  "status": "open",
+  "status": "fixed",
   "summary": "CONTEXT.md's Analytics ID says an Erasure or Account Deletion also deletes it from PostHog and an Erasure gives the account a new Analytics ID, but no code does either yet, and `cic_analytics_id`'s comment says the ID is \"never changed\".",
   "detail": "The deletion from PostHog and the new ID on Erasure are phase 3 of the analytics design (docs/superpowers/specs/2026-12-11-posthog-analytics-design.md). Until then an Erasure leaves the user meta `cic_analytics_id` and PostHog's data as they are. When phase 3 lands, the comment on `cic_analytics_id` needs to change with it.\n\nEvidence: careers-industry-core/inc/analytics.php#cic_analytics_id (\"kept in user meta, never changed\") against CONTEXT.md, **Analytics ID** (\"an Erasure gives the account a new Analytics ID\"); `cic_analytics_id` is the only code that writes `cic_analytics_id`.",
   "found": "PostHog analytics phase 1 docs close-out"

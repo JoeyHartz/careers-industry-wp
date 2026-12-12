@@ -347,7 +347,7 @@
  },
  "maybe_unserialize": {
   "triggers": [
-   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `maybe_unserialize`, called by `cic_analytics_flush` in the `analytics flush:` checks" }
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `maybe_unserialize`, called by `cic_analytics_flush` in the `analytics flush:` checks and by `cic_analytics_forget` and `cic_analytics_erase` in the phase 3 checks" }
   ],
   "assumes": [
    "Declared only when no `maybe_unserialize` exists; a string `unserialize` can't read comes back unchanged."
@@ -366,7 +366,7 @@
  },
  "wp_remote_post": {
   "triggers": [
-   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `wp_remote_post`, called by `cic_analytics_flush` in the `analytics flush:` checks" }
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `wp_remote_post`, called by `cic_analytics_flush` in the `analytics flush:` checks and by `cic_analytics_erase` in the `analytics erase:` checks" }
   ],
   "reads": [
    { "kind": "global", "name": "$GLOBALS['__post_res']", "note": "the answer a check chose; code 200 when unset" }
@@ -380,13 +380,46 @@
  },
  "wp_schedule_single_event": {
   "triggers": [
-   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `wp_schedule_single_event`, called by `cic_analytics_flush` in the `analytics flush:` checks" }
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `wp_schedule_single_event`, called by `cic_analytics_flush` in the `analytics flush:` checks and by `cic_analytics_forget` and `cic_analytics_erase` in the phase 3 checks" }
   ],
   "writes": [
    { "kind": "global", "name": "$GLOBALS['__single']", "note": "one `[ time, hook ]` per call" }
   ],
   "assumes": [
    "Declared only when no `wp_schedule_single_event` exists."
+  ]
+ },
+ "get_user_meta": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `get_user_meta`, called by `cic_analytics_forget` in the `analytics forget:` checks, and by the relationships code the later checks run" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "$GLOBALS['__um']", "note": "`[ user ID ][ key ]`; `''` when unset" }
+  ],
+  "assumes": [
+   "Declared only when no `get_user_meta` exists; answers as the relationships checks' own stand-in does."
+  ]
+ },
+ "delete_user_meta": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `delete_user_meta`, called by `cic_analytics_forget` in the `analytics forget:` checks" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$GLOBALS['__um']", "note": "`[ user ID ][ key ]` removed" }
+  ],
+  "assumes": [
+   "Declared only when no `delete_user_meta` exists."
+  ]
+ },
+ "cic_log": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for the plugin's `cic_log`, called by `cic_analytics_forget` and `cic_analytics_erase` in the phase 3 checks" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$GLOBALS['__log']", "note": "one `[ action, subject, detail, actor ]` per call" }
+  ],
+  "assumes": [
+   "Declared only when no `cic_log` exists; the checks never lift the real one."
   ]
  }
 }

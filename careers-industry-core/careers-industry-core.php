@@ -92,7 +92,7 @@ function cic_activate() {
 }
 
 function cic_deactivate() {
-	foreach ( [ 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_mailq', 'cic_acct_daily', 'cic_expo_daily', 'cic_expo_hourly', 'cic_rev_hourly', 'cic_adv_refresh', 'cic_jobs_refresh', 'cic_analytics_flush' ] as $hook ) {
+	foreach ( [ 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_mailq', 'cic_acct_daily', 'cic_expo_daily', 'cic_expo_hourly', 'cic_rev_hourly', 'cic_adv_refresh', 'cic_jobs_refresh', 'cic_analytics_flush', 'cic_analytics_erase' ] as $hook ) {
 		wp_clear_scheduled_hook( $hook );
 	}
 }

@@ -4,11 +4,14 @@
  * Analytics ID and the role PostHog sees, and the one function the theme asks before it loads the browser library:
  * cic_analytics_front_config(). Server events (phase 2): cic_analytics_capture() queues a named event during a person's
  * request, and the cic_analytics_flush cron sends the queue to PostHog's batch endpoint, so PostHog never slows a request.
+ * Erasure and Account Deletion (phase 3): cic_analytics_forget() queues the deletion of the account's Analytics ID, and
+ * the cic_analytics_erase cron asks PostHog to delete that person, with their events and recordings.
  *
  * PostHog only ever knows an account by its Analytics ID (a random UUID kept in user meta) and its role, never by a
  * name, email address, NetID or WordPress user ID. With the project API key empty, nothing loads from PostHog.
- * The personal API key, which erasure needs, lives only in wp-config.php as CI_POSTHOG_PERSONAL_KEY: this file only
- * checks that it is there, and never reads it out.
+ * The personal API key, which erasure needs, lives only in wp-config.php as CI_POSTHOG_PERSONAL_KEY: this file reads
+ * it out only into the Authorization header of cic_analytics_erase()'s request, never into a log, an option, a
+ * message or a page.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -92,7 +95,7 @@ function cic_analytics_role( string $kind ): string {
 	return $map[ $kind ] ?? '';
 }
 
-/** The account's Analytics ID: a random UUID made the first time it's needed and kept in user meta, never changed. */
+/** The account's Analytics ID: a random UUID made the first time it's needed and kept in user meta. Only cic_analytics_forget() deletes it, so after an Erasure the account gets a new one. */
 function cic_analytics_id( int $uid ): string {
 	$id = (string) get_user_meta( $uid, 'cic_analytics_id', true );
 	if ( '' === $id ) {
@@ -376,5 +379,165 @@ function cic_analytics_flush(): void {
 		}
 	} finally {
 		cic_unlock( 'analytics_flush' );
+	}
+}
+
+/* ---------- Erasure and Account Deletion (phase 3): the account's Analytics ID is deleted from PostHog, from cron ---------- */
+
+add_action( 'cic_analytics_erase', 'cic_analytics_erase' );
+add_action( 'delete_user', fn( $uid ) => cic_analytics_forget( (int) $uid ), 5 );
+
+/**
+ * Queue the deletion of $uid's Analytics ID from PostHog, during an Erasure (the cic-account eraser) or an Account
+ * Deletion (delete_user, before WordPress deletes the user meta). Drops the account's events still waiting in the server
+ * queue, deletes the Analytics ID (so the account gets a new one the next time it's needed), stores one pending deletion
+ * (cic_analytics_del_<Analytics ID>), logs posthog_queued and has the cic_analytics_erase cron send it soon. Returns
+ * true when one was queued; false, doing nothing, when the account has no Analytics ID. Runs whether or not analytics
+ * is on now: the ID only exists if it was on once. It makes no request and never throws.
+ */
+function cic_analytics_forget( int $uid ): bool {
+	global $wpdb;
+	try {
+		$id = (string) get_user_meta( $uid, 'cic_analytics_id', true );
+		if ( '' === $id ) {
+			return false;
+		}
+		// under the flush's lock, so a flush can't send these events while they're being dropped; a flush that holds it for more than 10 seconds is let be
+		$held = cic_lock( 'analytics_flush', 10 );
+		try {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the queue's own options that may hold the ID; each is confirmed below
+			$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s AND option_value LIKE %s", $wpdb->esc_like( 'cic_analytics_q_' ) . '%', '%' . $wpdb->esc_like( $id ) . '%' ) );
+			foreach ( $rows as $row ) {
+				$p = maybe_unserialize( $row->option_value );
+				if ( is_array( $p ) && ( $p['distinct_id'] ?? null ) === $id ) {
+					delete_option( $row->option_name );
+				}
+			}
+		} finally {
+			if ( $held ) {
+				cic_unlock( 'analytics_flush' );
+			}
+		}
+		delete_user_meta( $uid, 'cic_analytics_id' );
+		add_option(
+			'cic_analytics_del_' . $id,
+			[
+				'id'    => $id,
+				'uid'   => $uid,
+				'tries' => 0,
+				'at'    => time(),
+			],
+			'',
+			false
+		);
+		cic_log( 'posthog_queued', $uid, '' );
+		if ( ! wp_next_scheduled( 'cic_analytics_erase' ) ) {
+			wp_schedule_single_event( time(), 'cic_analytics_erase' );
+		}
+		return true;
+	} catch ( \Throwable $e ) {
+		return false;
+	}
+}
+
+/** Seconds before the cron tries a failed deletion again, after $tries failed sends: 5 minutes, 30 minutes, 2 hours, then every 6 hours. 0 for none. Pure. */
+function cic_analytics_erase_wait( int $tries ): int {
+	if ( $tries <= 0 ) {
+		return 0;
+	}
+	return [
+		1 => 300,
+		2 => 1800,
+		3 => 7200,
+	][ $tries ] ?? 21600;
+}
+
+/** PostHog's request to delete the person with distinct ID $id, with their events and recordings, from project $project: [ 'url', 'body' ]. Pure. */
+function cic_analytics_erase_request( string $id, int $project ): array {
+	return [
+		'url'  => 'https://us.posthog.com/api/projects/' . $project . '/persons/bulk_delete/',
+		'body' => [
+			'distinct_ids'      => [ $id ],
+			'delete_events'     => true,
+			'delete_recordings' => true,
+		],
+	];
+}
+
+/**
+ * Cron: send the pending deletions to PostHog, oldest first, at most 20 a run, one request each. A 2xx deletes the
+ * pending deletion and logs posthog_deleted; anything else keeps it with one more try, logs posthog_failed, and the
+ * next run waits cic_analytics_erase_wait() for the fewest tries among this run's failures. A run that read 20 and sent
+ * them all runs again at once for the rest. Without the personal API key or the Project ID it sends and logs nothing
+ * and tries again in an hour while any deletion waits. A pending deletion is never dropped. One run at a time: a run
+ * that finds the lock held tries again in a minute. The personal API key goes only into the Authorization header.
+ */
+function cic_analytics_erase(): void {
+	global $wpdb;
+	$later = function ( int $wait ): void {
+		if ( ! wp_next_scheduled( 'cic_analytics_erase' ) ) {
+			wp_schedule_single_event( time() + $wait, 'cic_analytics_erase' );
+		}
+	};
+	if ( ! cic_lock( 'analytics_erase', 0 ) ) {
+		$later( 60 );
+		return;
+	}
+	try {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the pending deletions, at most 20, oldest first
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id LIMIT %d", $wpdb->esc_like( 'cic_analytics_del_' ) . '%', 20 ) );
+		if ( ! cic_analytics_personal_ready() ) {
+			if ( $rows ) {
+				$later( HOUR_IN_SECONDS );
+			}
+			return;
+		}
+		$failed = [];
+		foreach ( $rows as $row ) {
+			$d    = maybe_unserialize( $row->option_value );
+			$d    = is_array( $d ) ? $d : [];
+			$id   = (string) ( $d['id'] ?? '' );
+			$id   = '' !== $id ? $id : substr( $row->option_name, strlen( 'cic_analytics_del_' ) ); // a value that isn't one still names the ID
+			$uid  = (int) ( $d['uid'] ?? 0 );
+			$req  = cic_analytics_erase_request( $id, cic_analytics_opts()['project'] );
+			$res  = wp_remote_post(
+				$req['url'],
+				[
+					'timeout'  => 10,
+					'blocking' => true,
+					'headers'  => [
+						'Authorization' => 'Bearer ' . CI_POSTHOG_PERSONAL_KEY,
+						'Content-Type'  => 'application/json',
+					],
+					'body'     => wp_json_encode( $req['body'] ),
+				]
+			);
+			$code = is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
+			if ( $code >= 200 && $code <= 299 ) {
+				delete_option( $row->option_name );
+				cic_log( 'posthog_deleted', $uid, '', 0 );
+				continue;
+			}
+			$tries = (int) ( $d['tries'] ?? 0 ) + 1;
+			update_option(
+				$row->option_name,
+				[
+					'id'    => $id,
+					'uid'   => $uid,
+					'tries' => $tries,
+					'at'    => (int) ( $d['at'] ?? time() ),
+				],
+				false
+			);
+			cic_log( 'posthog_failed', $uid, '', 0 );
+			$failed[] = $tries;
+		}
+		if ( $failed ) {
+			$later( cic_analytics_erase_wait( min( $failed ) ) );
+		} elseif ( 20 === count( $rows ) ) {
+			$later( 0 );
+		}
+	} finally {
+		cic_unlock( 'analytics_erase' );
 	}
 }

@@ -87,6 +87,11 @@
     "kind": "test",
     "name": "dev/checks.php",
     "note": "the `analytics:` checks, without the constant"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics erase:` checks, through `cic_analytics_erase`, with no Project ID"
    }
   ],
   "calls": [
@@ -96,7 +101,7 @@
    {
     "kind": "other",
     "name": "CI_POSTHOG_PERSONAL_KEY",
-    "note": "a constant in `wp-config.php`; only tested for being defined and not empty, never read out"
+    "note": "a constant in `wp-config.php`; only tested here for being defined and not empty, never read out (only `cic_analytics_erase` reads its value)"
    },
    {
     "kind": "option",
@@ -128,7 +133,7 @@
    {
     "kind": "user-meta",
     "name": "cic_analytics_id",
-    "note": "a new `wp_generate_uuid4()`, only when there was none; never changed once saved"
+    "note": "a new `wp_generate_uuid4()`, only when there was none; never changed once saved (only `cic_analytics_forget` deletes it)"
    }
   ],
   "assumes": [
@@ -439,6 +444,169 @@
   ],
   "assumes": [
    "Runs in cron, never in a person's request. One run at a time, under the lock. A `WP_Error`, a code outside 200–299 or a failed DELETE keeps that batch and the rest, schedules a retry unless one is waiting, and stops; only a run whose deletes all worked schedules one at `time()`. Writes nothing to the activity log."
+  ]
+ },
+ "cic_analytics_forget": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "delete_user",
+    "note": "priority 5, through the arrow function this file adds, before WordPress deletes the user meta (Account Deletion)"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics forget:` checks, with a stand-in `$wpdb`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_analytics_id"
+   },
+   {
+    "kind": "option",
+    "name": "cic_analytics_q_<uuid>",
+    "note": "those whose value holds the Analytics ID (`option_value LIKE`), by a `$wpdb` query"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_analytics_q_<uuid>",
+    "note": "deleted with `delete_option` when the unserialized payload's `distinct_id` is exactly the Analytics ID"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_analytics_id",
+    "note": "deleted"
+   },
+   {
+    "kind": "option",
+    "name": "cic_analytics_del_<Analytics ID>",
+    "note": "added, not autoloaded: `[ 'id', 'uid', 'tries' => 0, 'at' => time() ]`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`posthog_queued`, subject the account, actor whoever is signed in, empty detail"
+   },
+   {
+    "kind": "other",
+    "name": "analytics_flush",
+    "note": "the flush's lock, through `cic_lock` with a 10-second wait; goes on without it when the wait runs out, and lets go only a lock it took"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "cron `cic_analytics_erase`",
+    "note": "at `time()`, unless one is already scheduled"
+   }
+  ],
+  "assumes": [
+   "Returns `false` and does nothing when the account has no Analytics ID. Runs whether or not analytics is on now. Makes no request, and catches every error (`false`)."
+  ]
+ },
+ "cic_analytics_erase_wait": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics erase wait:` check, -1 to 5"
+   }
+  ],
+  "assumes": [
+   "Pure: `0` for 0 or less, then 300, 1800, 7200, and 21600 for 4 or more."
+  ]
+ },
+ "cic_analytics_erase_request": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics erase request:` check, `'abc'` and `42`"
+   }
+  ],
+  "assumes": [
+   "Pure. Holds no key: `cic_analytics_erase` adds the `Authorization` header."
+  ]
+ },
+ "cic_analytics_erase": {
+  "triggers": [
+   {
+    "kind": "cron",
+    "name": "cic_analytics_erase",
+    "note": "scheduled by `cic_analytics_forget`; by itself again 60 seconds on when it found the lock held, an hour on when not ready and a deletion waits, after `cic_analytics_erase_wait` after a failure, and at `time()` after a run that read 20 and sent them all"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics erase:` checks, with a stand-in `$wpdb`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "cic_analytics_personal_ready",
+   "cic_analytics_erase_request",
+   "cic_analytics_opts",
+   "cic_analytics_erase_wait",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_analytics_del_<Analytics ID>",
+    "note": "at most 20, by a `$wpdb` query ordered by `option_id` with `LIMIT 20`"
+   },
+   {
+    "kind": "other",
+    "name": "CI_POSTHOG_PERSONAL_KEY",
+    "note": "a constant in `wp-config.php`; its value goes only into the `Authorization` header"
+   },
+   {
+    "kind": "option",
+    "name": "cic_analytics",
+    "note": "`project`, through `cic_analytics_personal_ready` and `cic_analytics_opts`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_analytics_del_<Analytics ID>",
+    "note": "deleted after a 2xx; after anything else saved again with `tries` one higher (autoload off)"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`posthog_deleted` or `posthog_failed`, subject the account, actor 0 (the System), empty detail"
+   },
+   {
+    "kind": "other",
+    "name": "analytics_erase",
+    "note": "a lock through `cic_lock` with no wait; let go in `finally`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST https://us.posthog.com/api/projects/<Project ID>/persons/bulk_delete/",
+    "note": "one per pending deletion; headers `Authorization: Bearer <CI_POSTHOG_PERSONAL_KEY>` and `Content-Type: application/json`; JSON `{ distinct_ids: [ id ], delete_events: true, delete_recordings: true }`; `timeout` 10, `blocking`"
+   },
+   {
+    "kind": "other",
+    "name": "cron `cic_analytics_erase`",
+    "note": "at `time() + 60` when the lock was held, `time() + HOUR_IN_SECONDS` when not ready and a deletion waits, `time() + cic_analytics_erase_wait( fewest tries )` after a failure, or `time()` after 20 all sent, each unless one is already scheduled"
+   }
+  ],
+  "assumes": [
+   "Runs in cron, never in a person's request. One run at a time, under the lock. Any 2xx is a success (PostHog answers 202); a `WP_Error` or any other code is a failure. A pending deletion is never dropped; a value that isn't an array is sent by the ID in its option name. Without `CI_POSTHOG_PERSONAL_KEY` or a Project ID it sends and logs nothing."
   ]
  }
 }

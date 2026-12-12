@@ -218,7 +218,13 @@ function cic_priv_groups() {
 			if ( ! $u ) {
 				return [ false, false, [] ];
 			}
-			$n = 0;
+			$n   = 0;
+			$msg = [ 'The account itself (name, email address and role) is kept. Delete the user to remove it.' ];
+			// before the meta loop below would delete the Analytics ID: PostHog is asked to delete it from cron
+			if ( function_exists( 'cic_analytics_forget' ) && cic_analytics_forget( $u->ID ) ) {
+				++$n; // the Analytics ID was deleted
+				$msg[] = 'What PostHog holds about this account is being deleted from it. The activity log shows when it’s done.';
+			}
 			foreach ( array_keys( get_user_meta( $u->ID ) ) as $k ) {
 				if ( 0 === strpos( $k, 'cic_' ) && ! in_array( $k, CIC_PRIV_KEEP_META, true ) && ! in_array( $k, [ 'cic_files', 'cic_photo' ], true ) ) {
 					delete_user_meta( $u->ID, $k );
@@ -231,7 +237,7 @@ function cic_priv_groups() {
 			if ( function_exists( 'cic_bust_site_data' ) ) {
 				cic_bust_site_data(); // an alumni profile may have been on the site
 			}
-			return [ $n > 0, true, [ 'The account itself (name, email address and role) is kept. Delete the user to remove it.' ] ];
+			return [ $n > 0, true, $msg ];
 		},
 	];
 

@@ -506,6 +506,109 @@ unset( $GLOBALS['__opt']['cic_analytics'] );
 $ph_reset( array_map( $ph_row, range( 1, 2 ) ) );
 cic_analytics_flush();
 check( 'analytics flush: with analytics off, the rows read are deleted in one DELETE and nothing is sent', [] === $GLOBALS['__posts'] && [ [ 'cic_analytics_q_1', 'cic_analytics_q_2' ] ] === array_column( $ph_del(), 1 ) && 0 === $GLOBALS['wpdb']->held );
+/* Analytics, phase 3: Erasure and Account Deletion delete the account from PostHog (the deletion queue and its cron). */
+$ph_has = function_exists( 'cic_analytics_forget' ) && function_exists( 'cic_analytics_erase' ) && function_exists( 'cic_analytics_erase_wait' ) && function_exists( 'cic_analytics_erase_request' );
+check( 'analytics erase: the four phase 3 functions exist', $ph_has );
+$ph_call = fn( string $f, ...$a ) => function_exists( $f ) ? $f( ...$a ) : null;
+check( 'analytics erase wait: 0, 5 minutes, 30 minutes, 2 hours, then 6 hours, for 0 to 5 failed tries; below 0 is 0', array_map( fn( $n ) => $ph_call( 'cic_analytics_erase_wait', $n ), range( -1, 5 ) ) === [ 0, 0, 300, 1800, 7200, 21600, 21600 ] );
+check( 'analytics erase request: PostHog\'s bulk delete for the project, the events and recordings with it', $ph_call( 'cic_analytics_erase_request', 'abc', 42 ) === [ 'url' => 'https://us.posthog.com/api/projects/42/persons/bulk_delete/', 'body' => [ 'distinct_ids' => [ 'abc' ], 'delete_events' => true, 'delete_recordings' => true ] ] );
+$ph_src  = (string) file_get_contents( "$core/analytics.php" );
+$ph_priv = (string) file_get_contents( "$core/privacy.php" );
+$ph_acct = substr( $ph_priv, (int) strpos( $ph_priv, "\$g['cic-account'] = [" ), (int) strpos( $ph_priv, "\$g['cic-consent'] = [" ) - (int) strpos( $ph_priv, "\$g['cic-account'] = [" ) );
+$ph_era  = substr( $ph_acct, (int) strpos( $ph_acct, 'return [ false, false, [] ];' ) );
+check( 'analytics erase: the cic-account eraser calls cic_analytics_forget() (if it is there) before its delete_user_meta loop, and says so only when a deletion was queued', false !== strpos( $ph_era, "function_exists( 'cic_analytics_forget' ) && cic_analytics_forget( \$u->ID )" ) && before( $ph_era, 'cic_analytics_forget( $u->ID )', 'delete_user_meta( $u->ID, $k )' ) && false !== strpos( $ph_era, "'What PostHog holds about this account is being deleted from it. The activity log shows when it’s done.'" ) );
+check( 'analytics erase: Account Deletion queues the deletion at delete_user priority 5, before WordPress deletes the user meta', false !== strpos( $ph_src, "add_action( 'delete_user', fn( \$uid ) => cic_analytics_forget( (int) \$uid ), 5 );" ) );
+check( 'analytics erase: the cron hook runs cic_analytics_erase', false !== strpos( $ph_src, "add_action( 'cic_analytics_erase', 'cic_analytics_erase' );" ) );
+check( 'cron: the analytics erase is cleared on deactivation and on wipe', (bool) preg_match( "/function cic_deactivate\(\) \{\s*foreach \( \[[^\]]*'cic_analytics_erase'/", (string) file_get_contents( dirname( $core ) . '/careers-industry-core.php' ) ) && (bool) preg_match( "/const CIC_WIPE_CRON\s*=\s*\[[^\]]*'cic_analytics_erase'/", (string) file_get_contents( "$core/uninstall-wipe.php" ) ) );
+$ph_eb   = fn_body( "$core/analytics.php", 'cic_analytics_erase' );
+$ph_kl   = array_values( array_filter( explode( "\n", $ph_eb ), fn( $l ) => false !== strpos( $l, 'CI_POSTHOG_PERSONAL_KEY' ) ) );
+preg_match_all( '/cic_log\((?:[^;]*)\)\s*;/s', $ph_eb, $ph_lm );
+check( 'analytics erase: the personal API key is read only into the Authorization header, and no cic_log() call holds it', 1 === count( $ph_kl ) && (bool) preg_match( "/^\t+'Authorization'\s*=> 'Bearer ' \. CI_POSTHOG_PERSONAL_KEY,$/", $ph_kl[0] ) && $ph_lm[0] && ! array_filter( $ph_lm[0], fn( $c ) => false !== strpos( $c, 'CI_POSTHOG_PERSONAL_KEY' ) ) );
+check( 'analytics erase: the pending deletion is a non-autoloaded option', (bool) preg_match( "/add_option\(\s*'cic_analytics_del_' \. \\\$id,\s*\[.*?\],\s*'',\s*false\s*\)/s", fn_body( "$core/analytics.php", 'cic_analytics_forget' ) ) );
+lift( "$core/accounts/core.php", 'cic_log_label' );
+check( 'analytics erase: the activity log names the three PostHog actions', 'Queued for deletion from PostHog' === cic_log_label( 'posthog_queued' ) && 'Deleted from PostHog' === cic_log_label( 'posthog_deleted' ) && 'Deletion from PostHog failed; trying again' === cic_log_label( 'posthog_failed' ) );
+unset( $ph_src, $ph_priv, $ph_acct, $ph_era, $ph_eb, $ph_kl, $ph_lm );
+
+// The queue and the cron against the stand-in $wpdb above. These three stand-ins stay defined for the rest of the run, guarded like the ones above;
+// get_user_meta answers from $GLOBALS['__um'] as the relationships checks' stand-in does. cic_log is never lifted, so a stand-in can't hide the real one.
+if ( ! function_exists( 'get_user_meta' ) ) { function get_user_meta( $u, $k, $s = false ) { return $GLOBALS['__um'][ $u ][ $k ] ?? ''; } }
+if ( ! function_exists( 'delete_user_meta' ) ) { function delete_user_meta( $u, $k ) { unset( $GLOBALS['__um'][ $u ][ $k ] ); return true; } }
+if ( ! function_exists( 'cic_log' ) ) { function cic_log( $action, $subject_id = 0, $detail = '', $actor_id = null ) { $GLOBALS['__log'][] = [ $action, $subject_id, $detail, $actor_id ]; } }
+$ph_q3 = fn( $i, $d ) => (object) [ 'option_name' => "cic_analytics_q_$i", 'option_value' => serialize( [ 'event' => 'job_saved', 'distinct_id' => $d ] ) ];
+$ph_r3 = function ( $rows, $res = null ) use ( $ph_reset ) { $ph_reset( $rows, $res ); $GLOBALS['__log'] = []; $GLOBALS['__next']['cic_analytics_erase'] = false; };
+
+$GLOBALS['__um'][31] = [ 'cic_analytics_id' => 'aid-31', 'cic_other' => 'x' ];
+$GLOBALS['__opt']['cic_analytics_q_a'] = unserialize( $ph_q3( 'a', 'aid-31' )->option_value );
+$GLOBALS['__opt']['cic_analytics_q_b'] = unserialize( $ph_q3( 'b', 'aid-31x' )->option_value );
+$ph_r3( [ $ph_q3( 'a', 'aid-31' ), $ph_q3( 'b', 'aid-31x' ) ] );
+$ph_ok = $ph_call( 'cic_analytics_forget', 31 );
+$ph_q  = $GLOBALS['wpdb']->asked[0] ?? [ '', [] ];
+$ph_d  = $GLOBALS['__opt']['cic_analytics_del_aid-31'] ?? null;
+check( 'analytics forget: finds the queued events that may be the account\'s by their value', 1 === count( $GLOBALS['wpdb']->asked ) && str_contains( $ph_q[0], 'option_value LIKE %s' ) && [ 'cic\_analytics\_q\_%', '%aid-31%' ] === $ph_q[1] );
+check( 'analytics forget: deletes the queued event whose distinct_id is the Analytics ID, and keeps one that only holds it', ! isset( $GLOBALS['__opt']['cic_analytics_q_a'] ) && isset( $GLOBALS['__opt']['cic_analytics_q_b'] ) );
+check( 'analytics forget: deletes the Analytics ID and queues one deletion, tries 0', true === $ph_ok && ! isset( $GLOBALS['__um'][31]['cic_analytics_id'] ) && 'x' === $GLOBALS['__um'][31]['cic_other'] && is_array( $ph_d ) && [ 'aid-31', 31, 0 ] === [ $ph_d['id'], $ph_d['uid'], $ph_d['tries'] ] && abs( $ph_d['at'] - time() ) <= 1 );
+check( 'analytics forget: logs posthog_queued for the account, as whoever is signed in, with no detail', [ [ 'posthog_queued', 31, '', null ] ] === $GLOBALS['__log'] );
+check( 'analytics forget: schedules the erase now, makes no request, and lets the flush lock go', 1 === count( $GLOBALS['__single'] ) && 'cic_analytics_erase' === $GLOBALS['__single'][0][1] && abs( $GLOBALS['__single'][0][0] - time() ) <= 1 && [] === $GLOBALS['__posts'] && 0 === $GLOBALS['wpdb']->held );
+$ph_r3( [] );
+check( 'analytics forget: an account with no Analytics ID queues, logs and schedules nothing', false === $ph_call( 'cic_analytics_forget', 31 ) && [] === $GLOBALS['wpdb']->asked && [] === $GLOBALS['__log'] && [] === $GLOBALS['__single'] );
+$GLOBALS['__um'][32] = [ 'cic_analytics_id' => 'aid-32' ];
+$ph_r3( [] );
+$GLOBALS['wpdb']->busy = true;
+$GLOBALS['__next']['cic_analytics_erase'] = true;
+check( 'analytics forget: when the flush lock stays held it goes on without it, and lets go of no lock it didn\'t take', true === $ph_call( 'cic_analytics_forget', 32 ) && isset( $GLOBALS['__opt']['cic_analytics_del_aid-32'] ) && 0 === $GLOBALS['wpdb']->held && [] === $GLOBALS['__single'] );
+$GLOBALS['wpdb']->busy = false;
+foreach ( [ 'cic_analytics_q_b', 'cic_analytics_del_aid-31', 'cic_analytics_del_aid-32' ] as $k ) unset( $GLOBALS['__opt'][ $k ] );
+unset( $GLOBALS['__um'][31], $GLOBALS['__um'][32] );
+
+// the cron: a pending deletion as its row, kept in __opt too so the cron's delete_option and update_option reach it
+$ph_del3 = function ( $id, $tries = 0, $raw = null ) {
+	$v = [ 'id' => $id, 'uid' => (int) substr( $id, 4 ), 'tries' => $tries, 'at' => time() - 60 ];
+	$GLOBALS['__opt'][ "cic_analytics_del_$id" ] = $raw ?? $v;
+	return (object) [ 'option_name' => "cic_analytics_del_$id", 'option_value' => $raw ?? serialize( $v ) ];
+};
+$ph_pend = fn() => array_filter( $GLOBALS['__opt'], fn( $k ) => str_starts_with( $k, 'cic_analytics_del_' ), ARRAY_FILTER_USE_KEY );
+$ph_wipe = function () use ( $ph_pend ) { foreach ( array_keys( $ph_pend() ) as $k ) unset( $GLOBALS['__opt'][ $k ] ); };
+$ph_r3( [ $ph_del3( 'aid-41' ) ] );
+$GLOBALS['wpdb']->busy = true;
+$ph_call( 'cic_analytics_erase' );
+check( 'analytics erase: another run holding the lock means this one reads and sends nothing, and tries again in a minute', [] === $GLOBALS['wpdb']->asked && [] === $GLOBALS['__posts'] && 1 === count( $GLOBALS['__single'] ) && 'cic_analytics_erase' === $GLOBALS['__single'][0][1] && time() + 59 <= $GLOBALS['__single'][0][0] && time() + 60 >= $GLOBALS['__single'][0][0] );
+$GLOBALS['wpdb']->busy = false;
+$GLOBALS['__opt']['cic_analytics'] = [ 'key' => 'phc_e2etest', 'project' => 0 ];
+$ph_r3( [ $ph_del3( 'aid-41' ) ] );
+$ph_call( 'cic_analytics_erase' );
+check( 'analytics erase: without the personal API key and Project ID it sends and logs nothing, keeps the deletion, and tries again in an hour', [] === $GLOBALS['__posts'] && [] === $GLOBALS['__log'] && isset( $GLOBALS['__opt']['cic_analytics_del_aid-41'] ) && 1 === count( $GLOBALS['__single'] ) && time() + HOUR_IN_SECONDS - 1 <= $GLOBALS['__single'][0][0] && time() + HOUR_IN_SECONDS >= $GLOBALS['__single'][0][0] && 0 === $GLOBALS['wpdb']->held );
+$ph_wipe();
+$ph_r3( [] );
+$ph_call( 'cic_analytics_erase' );
+check( 'analytics erase: ... and with nothing waiting it schedules nothing', [] === $GLOBALS['__posts'] && [] === $GLOBALS['__single'] );
+
+if ( ! defined( 'CI_POSTHOG_PERSONAL_KEY' ) ) define( 'CI_POSTHOG_PERSONAL_KEY', 'phx_checks_secret' ); // defined from here on: the check above that needs it missing has run
+$GLOBALS['__opt']['cic_analytics'] = [ 'key' => 'phc_e2etest', 'project' => 42 ];
+$ph_r3( [ $ph_del3( 'aid-41' ), $ph_del3( 'aid-42' ) ], [ 'code' => 202, 'body' => '' ] );
+$ph_call( 'cic_analytics_erase' );
+$ph_q = $GLOBALS['wpdb']->asked[0] ?? [ '', [] ];
+$ph_a = $GLOBALS['__posts'][0][1] ?? [];
+check( 'analytics erase: reads at most 20 pending deletions, oldest first', 1 === count( $GLOBALS['wpdb']->asked ) && str_contains( $ph_q[0], 'ORDER BY option_id LIMIT %d' ) && [ 'cic\_analytics\_del\_%', 20 ] === $ph_q[1] );
+check( 'analytics erase: one request per account to the bulk delete, with the personal API key as a Bearer token', 2 === count( $GLOBALS['__posts'] ) && 'https://us.posthog.com/api/projects/42/persons/bulk_delete/' === $GLOBALS['__posts'][0][0] && [ 'Authorization' => 'Bearer phx_checks_secret', 'Content-Type' => 'application/json' ] === ( $ph_a['headers'] ?? null ) && 10 === ( $ph_a['timeout'] ?? null ) && true === ( $ph_a['blocking'] ?? null ) && [ 'distinct_ids' => [ 'aid-41' ], 'delete_events' => true, 'delete_recordings' => true ] === json_decode( (string) ( $ph_a['body'] ?? '' ), true ) && [ 'aid-42' ] === json_decode( (string) ( $GLOBALS['__posts'][1][1]['body'] ?? '' ), true )['distinct_ids'] );
+check( 'analytics erase: a 202 deletes the pending deletion and logs posthog_deleted as the System', [] === $ph_pend() && [ [ 'posthog_deleted', 41, '', 0 ], [ 'posthog_deleted', 42, '', 0 ] ] === $GLOBALS['__log'] && [] === $GLOBALS['__single'] && 0 === $GLOBALS['wpdb']->held );
+
+$ph_r3( [ $ph_del3( 'aid-41' ), $ph_del3( 'aid-42', 2 ) ], [ 'code' => 403, 'body' => '' ] );
+$ph_call( 'cic_analytics_erase' );
+$ph_p = $ph_pend();
+check( 'analytics erase: a failed send keeps each deletion with one more try, and logs posthog_failed as the System', 2 === count( $GLOBALS['__posts'] ) && 1 === ( $ph_p['cic_analytics_del_aid-41']['tries'] ?? null ) && 3 === ( $ph_p['cic_analytics_del_aid-42']['tries'] ?? null ) && 'aid-41' === ( $ph_p['cic_analytics_del_aid-41']['id'] ?? null ) && [ [ 'posthog_failed', 41, '', 0 ], [ 'posthog_failed', 42, '', 0 ] ] === $GLOBALS['__log'] );
+check( 'analytics erase: ... and tries again after the wait for the fewest tries among the failures', 1 === count( $GLOBALS['__single'] ) && time() + 299 <= $GLOBALS['__single'][0][0] && time() + 300 >= $GLOBALS['__single'][0][0] && 0 === $GLOBALS['wpdb']->held );
+check( 'analytics erase: the personal API key is in no log row and no option', false === strpos( serialize( [ $GLOBALS['__log'], $GLOBALS['__opt'] ] ), 'phx_checks_secret' ) );
+$ph_wipe();
+$ph_r3( [ $ph_del3( 'aid-43', 0, 'junk' ) ], new WP_Error( 'http_request_failed', 'timed out' ) );
+$ph_call( 'cic_analytics_erase' );
+$ph_p = $ph_pend();
+check( 'analytics erase: a request that errors is a failure too, and a value that isn\'t one is still sent by the ID in its name and kept', 1 === count( $GLOBALS['__posts'] ) && [ 'aid-43' ] === json_decode( (string) ( $GLOBALS['__posts'][0][1]['body'] ?? '' ), true )['distinct_ids'] && 'aid-43' === ( $ph_p['cic_analytics_del_aid-43']['id'] ?? null ) && 1 === ( $ph_p['cic_analytics_del_aid-43']['tries'] ?? null ) && 'posthog_failed' === ( $GLOBALS['__log'][0][0] ?? '' ) );
+$ph_wipe();
+$ph_r3( array_map( fn( $i ) => $ph_del3( "aid-$i" ), range( 100, 119 ) ) );
+$ph_call( 'cic_analytics_erase' );
+check( 'analytics erase: a run that read 20 and sent them all runs again now for the rest', 20 === count( $GLOBALS['__posts'] ) && [] === $ph_pend() && 1 === count( $GLOBALS['__single'] ) && abs( $GLOBALS['__single'][0][0] - time() ) <= 1 );
+$ph_wipe();
+unset( $GLOBALS['__opt']['cic_analytics'], $GLOBALS['__next']['cic_analytics_erase'], $GLOBALS['__log'], $ph_has, $ph_call, $ph_q3, $ph_r3, $ph_ok, $ph_d, $ph_del3, $ph_pend, $ph_wipe, $ph_a, $ph_p );
 $GLOBALS['wpdb'] = $ph_db;
 unset( $GLOBALS['__next']['cic_analytics_flush'], $GLOBALS['__post_res'], $GLOBALS['__posts'], $GLOBALS['__single'], $GLOBALS['__cache_del'], $ph_db, $ph_row, $ph_reset, $ph_del, $ph_q, $ph_seven );
 

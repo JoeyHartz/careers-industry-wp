@@ -118,6 +118,7 @@
    "careers-industry-core/inc/pathways.php#cic_pathway_name",
    "careers-industry-core/inc/accounts/org-public.php#cic_org_list_reqs_by",
    "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/analytics.php#cic_analytics_forget",
    "careers-industry-core/inc/accounts/org-public.php#cic_org_list_req_drop",
    "careers-industry-core/inc/site-data.php#cic_bust_site_data",
    "careers-industry-core/inc/accounts/alumni.php#cic_photo_remove",
