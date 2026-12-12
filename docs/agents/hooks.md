@@ -293,6 +293,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `dev/checks.php#js_run` (the theme-script and Career Interests checks)
 - `dev/checks.php`: `dev/checks.php#lift` (before each group of checks, once per function it needs)
 - `dev/checks.php`: `dev/checks.php#maybe_unserialize` (stand-in for WordPress's `maybe_unserialize`, called by `cic_analytics_flush` in the `analytics flush:` checks and by `cic_analytics_forget` and `cic_analytics_erase` in the phase 3 checks)
+- `dev/checks.php`: `dev/checks.php#ph_ungated` (the two "analytics gate" checks: once on a made-up source, once on `analytics.php`)
 - `dev/checks.php`: `dev/checks.php#user_can` (stand-in for WordPress's `user_can`, called by the lifted `cic_expo_who` in the P13 checks)
 - `dev/checks.php`: `dev/checks.php#wp_cache_delete` (stand-in for WordPress's `wp_cache_delete`, called by `cic_analytics_flush` in the `analytics flush:` checks)
 - `dev/checks.php`: `dev/checks.php#wp_delete_post` (stand-in for WordPress's `wp_delete_post`, called by the lifted snapshot and converted-page functions)

@@ -104749,6 +104749,31 @@
     "Declared only when no `maybe_unserialize` exists; a string `unserialize` can't read comes back unchanged."
    ]
   },
+  "dev/checks.php#ph_ungated": {
+   "file": "dev/checks.php",
+   "name": "ph_ungated",
+   "page": "/codebase/checking-and-shipping/dev/checks/reviews/#fn-ph_ungated",
+   "pageHash": "27a4522d94",
+   "summary": "Finds each function in a piece of PHP source that makes a request (`wp_remote_`) without testing `cic_analytics_on` before it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "dev/checks.php",
+     "note": "the two \"analytics gate\" checks: once on a made-up source, once on `analytics.php`"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "$src",
+     "note": "PHP source text; only functions written at the start of a line, from `function` to the `}` at the start of a line"
+    }
+   ],
+   "assumes": [
+    "A function gates its requests when `cic_analytics_on()` appears in its text before its first `wp_remote_`; it doesn't follow calls into other functions."
+   ]
+  },
   "dev/checks.php#user_can": {
    "file": "dev/checks.php",
    "name": "user_can",

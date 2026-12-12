@@ -528,6 +528,31 @@ $ph_eb   = fn_body( "$core/analytics.php", 'cic_analytics_erase' );
 $ph_kl   = array_values( array_filter( explode( "\n", $ph_eb ), fn( $l ) => false !== strpos( $l, 'CI_POSTHOG_PERSONAL_KEY' ) ) );
 preg_match_all( '/cic_log\((?:[^;]*)\)\s*;/s', $ph_eb, $ph_lm );
 check( 'analytics erase: the personal API key is read only into the Authorization header, and no cic_log() call holds it', 1 === count( $ph_kl ) && (bool) preg_match( "/^\t+'Authorization'\s*=> 'Bearer ' \. CI_POSTHOG_PERSONAL_KEY,$/", $ph_kl[0] ) && $ph_lm[0] && ! array_filter( $ph_lm[0], fn( $c ) => false !== strpos( $c, 'CI_POSTHOG_PERSONAL_KEY' ) ) );
+// Global constraint 1: with the project API key empty, the server makes no request to PostHog. Phase 3's first
+// cic_analytics_erase() sent with only the personal key and Project ID set, until a review caught it (pull request #92).
+// Every function in analytics.php that makes a request tests cic_analytics_on() before its first wp_remote_ call.
+function ph_ungated( string $src ): array {
+	preg_match_all( '/^function (\w+)\s*\(.*?^}/ms', $src, $m, PREG_SET_ORDER );
+	$out = [];
+	foreach ( $m as [ $body, $name ] ) {
+		$req = strpos( $body, 'wp_remote_' );
+		$on  = strpos( $body, 'cic_analytics_on()' );
+		if ( false !== $req && ( false === $on || $on > $req ) ) $out[] = $name;
+	}
+	return $out;
+}
+check( 'analytics gate: a request with no cic_analytics_on() before it is found', [ 'cic_x_send' ] === ph_ungated( "function cic_x_send(): void {\n\tif ( ! cic_analytics_personal_ready() ) {\n\t\treturn;\n\t}\n\twp_remote_post( 'https://us.posthog.com/x', [] );\n\tcic_analytics_on();\n}\nfunction cic_x_ok(): void {\n\tif ( ! cic_analytics_on() ) {\n\t\treturn;\n\t}\n\twp_remote_post( 'https://us.posthog.com/x', [] );\n}\n" ) );
+check( 'analytics gate: every function in analytics.php that sends to PostHog tests cic_analytics_on() first (Global constraint 1)', [] === ph_ungated( $ph_src ) );
+$ph_out = [];
+foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $ROOT . '/careers-industry-core', FilesystemIterator::SKIP_DOTS ) ) as $f ) {
+	$s = $f->getExtension() === 'php' ? (string) file_get_contents( $f->getPathname() ) : '';
+	if ( 'analytics.php' !== $f->getFilename() && str_contains( $s, 'wp_remote_' ) && preg_match( '/posthog\.com/i', $s ) ) $ph_out[] = $f->getFilename();
+}
+foreach ( glob( "$theme/*.php" ) as $f ) {
+	$s = (string) file_get_contents( $f );
+	if ( str_contains( $s, 'wp_remote_' ) && preg_match( '/posthog\.com/i', $s ) ) $ph_out[] = basename( $f );
+}
+check( 'analytics gate: no PHP file but analytics.php both names posthog.com and makes a request' . ( $ph_out ? ' (' . implode( ', ', $ph_out ) . ')' : '' ), [] === $ph_out );
 check( 'analytics forget: takes the flush lock without waiting, so a person deleting their own account never waits on a flush', false !== strpos( fn_body( "$core/analytics.php", 'cic_analytics_forget' ), "cic_lock( 'analytics_flush', 0 )" ) );
 $ph_sc = fn_body( dirname( $core ) . '/careers-industry-core.php', 'cic_schedule_cron' );
 check( 'analytics erase: cic_schedule_cron re-arms the erase a minute on when a deletion waits and no run is scheduled', before( $ph_sc, "if ( ! wp_next_scheduled( 'cic_analytics_erase' ) ) {", "esc_like( 'cic_analytics_del_' )" ) && before( $ph_sc, "esc_like( 'cic_analytics_del_' )", "wp_schedule_single_event( time() + 60, 'cic_analytics_erase' );" ) );
