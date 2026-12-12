@@ -108,6 +108,7 @@ Turns the kind of account into the role PostHog sees. Employers and community me
 - Runs when:
   - test `dev/checks.php`: the `analytics role:` checks
 - Called by:
+  - `careers-industry-core/inc/accounts/external.php#cic_ext_create`
   - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
   - `careers-industry-core/inc/analytics.php#cic_analytics_who`
 - Assumes:
@@ -269,12 +270,15 @@ Queues one server event and asks the background tasks to send it soon. It never 
   - rest `POST /ci/v1/inquiry`: `inquiry_sent`, after `wp_insert_post` handed back a post ID, before the 201
   - rest `POST /ci/v1/advising/request`: `advising_request_sent`, after `cic_adv_create` handed back a request ID
   - rest `POST /ci/v1/expo/attend`: `expo_registered`, after `cic_expo_attend` succeeded, from the route callback in `expo/rest.php`; not for staff adds or a booking's own sign-up
+  - rest `POST /ci/v1/me/saved`: `job_saved`, once for each key not in the old `cic_saved` list (at most 20), from the route callback in `accounts/rest.php`
   - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`
 - Calls:
   - `careers-industry-core/inc/analytics.php#cic_analytics_on`
   - `careers-industry-core/inc/analytics.php#cic_analytics_who`
   - `careers-industry-core/inc/analytics.php#cic_analytics_payload`
 - Called by:
+  - `careers-industry-core/inc/accounts/external.php#cic_ext_create`
+  - `careers-industry-core/inc/accounts/signin.php#cic_netid_analytics`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_add`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_book`
 - Writes:

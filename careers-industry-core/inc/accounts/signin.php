@@ -48,6 +48,19 @@ add_filter(
 	99
 );
 
+/**
+ * Queue account_created for a NetID account, once per account in a request (WordPress can set the role before and after user_register,
+ * so both hooks below may log). Not for an Administrator adding someone in wp-admin, or any signed-in person other than the new account.
+ */
+function cic_netid_analytics( int $uid ): void {
+	static $sent = [];
+	if ( isset( $sent[ $uid ] ) || is_admin() || ( get_current_user_id() && get_current_user_id() !== $uid ) ) {
+		return;
+	}
+	$sent[ $uid ] = true;
+	cic_analytics_capture( 'account_created', $uid, [ 'via' => 'netid' ] );
+}
+
 /** Mark new accounts and log them. */
 add_action(
 	'user_register',
@@ -59,6 +72,7 @@ add_action(
 		if ( $u && in_array( 'ci_pending', (array) $u->roles, true ) ) {
 			update_user_meta( $uid, 'cic_status', 'pending' );
 			cic_log( 'account_created', $uid, 'NetID ' . cic_user_netid( $u ), $uid );
+			cic_netid_analytics( $uid );
 		}
 	},
 	20
@@ -70,6 +84,7 @@ add_action(
 		if ( $role === 'ci_pending' && ! $old && empty( $GLOBALS['cic_ext_creating'] ) && ! get_user_meta( $uid, 'cic_status', true ) ) {
 			update_user_meta( $uid, 'cic_status', 'pending' );
 			cic_log( 'account_created', $uid, 'NetID ' . cic_user_netid( $uid ), $uid );
+			cic_netid_analytics( $uid );
 		}
 	},
 	10,

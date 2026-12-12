@@ -316,6 +316,11 @@
     "note": "`expo_registered`, after `cic_expo_attend` succeeded, from the route callback in `expo/rest.php`; not for staff adds or a booking's own sign-up"
    },
    {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/saved",
+    "note": "`job_saved`, once for each key not in the old `cic_saved` list (at most 20), from the route callback in `accounts/rest.php`"
+   },
+   {
     "kind": "test",
     "name": "tests/e2e/specs/50-analytics.spec.js",
     "note": "`Server events`"

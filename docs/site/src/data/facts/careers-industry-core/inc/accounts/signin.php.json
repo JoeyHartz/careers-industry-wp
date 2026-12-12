@@ -213,5 +213,32 @@
    "Everything in it is public: it is printed into every page for every visitor.",
    "Functions from `external.php` are guarded by `function_exists`, so a missing file gives empty values."
   ]
+ },
+ "cic_netid_analytics": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "user_register",
+    "note": "through a closure in this file, right after it logs `account_created`"
+   },
+   {
+    "kind": "hook",
+    "name": "set_user_role",
+    "note": "through a closure in this file, right after it logs `account_created`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/analytics.php#cic_analytics_capture"
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "analytics event `account_created`",
+    "note": "`via` `netid`; queued once per account in a request, not from wp-admin and not while another person is signed in"
+   }
+  ],
+  "assumes": [
+   "The caller has just logged `account_created` for this account. A static list of IDs keeps both hooks from sending it twice in one request."
+  ]
  }
 }

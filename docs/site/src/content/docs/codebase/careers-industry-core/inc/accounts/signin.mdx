@@ -23,7 +23,7 @@ This <Term k="file">file</Term> fits the site around that plugin. A new NetID ac
 <Flow title="A NetID signs in for the first time">
   <Stage label="Sign in" who="browser">The visitor chooses Sign in with NetID. The address comes from [`cic_netid_login_url`](#fn-cic_netid_login_url), and it opens WordPress's sign-in page with `action=shibboleth`.</Stage>
   <Stage label="Illinois Login" who="server">The Shibboleth plugin hands the visitor to Illinois Login, which checks their NetID and password and sends them back.</Stage>
-  <Stage label="New account" who="plugin">The Shibboleth plugin makes a WordPress account. This file's <Term k="filter">filter</Term> on `shibboleth_user_role` gives it the Pending <Term k="role">role</Term>, and its two <Term k="hook">hooks</Term> on `user_register` and `set_user_role` set its status to `pending` and log "Account created".</Stage>
+  <Stage label="New account" who="plugin">The Shibboleth plugin makes a WordPress account. This file's <Term k="filter">filter</Term> on `shibboleth_user_role` gives it the Pending <Term k="role">role</Term>, and its two <Term k="hook">hooks</Term> on `user_register` and `set_user_role` set its status to `pending` and log "Account created". The same two hooks queue the analytics event `account_created` (`via` `netid`) through [`cic_netid_analytics`](#fn-cic_netid_analytics).</Stage>
   <Stage label="Land" who="wordpress">The person comes back to the `redirect_to` address, their account page from [`cic_account_url`](#fn-cic_account_url). When WordPress asks the filter `login_redirect` where to send someone who has signed in, this file's function gives the same answer.</Stage>
   <Stage label="Account page" who="theme">The <Term k="theme">theme</Term> builds the page. On every page it puts [`cic_me_front`](#fn-cic_me_front) and [`cic_acct_front`](#fn-cic_acct_front) into `window.CI`, where its <Term k="javascript">JavaScript</Term> reads them.</Stage>
 </Flow>
@@ -43,8 +43,8 @@ Two WordPress ideas help here. A role is a named set of <Term k="capability">cap
 The file stops if WordPress didn't load it, as every file in the plugin does. Then it adds ten <Term k="anonymous-function">anonymous functions</Term> to WordPress's hooks. None of them is a named function, so none has an entry below, but they do most of this file's work:
 
 - **On the filter `shibboleth_user_role`**, at priority 99, so it runs after other code on the same filter. The Shibboleth plugin asks this filter which role to give an account when someone signs in. The function reads the NetID the plugin was sent (the header named in the plugin's settings, or `eppn`) and looks for an account with that name. If there is one and it has a role, it gives back that role, so an account staff approved keeps its role at every sign-in. Otherwise it gives back `ci_pending`, the Pending role.
-- **On the action `user_register`**, which WordPress runs right after it makes an account. If the account has the Pending role, the function saves the <Term k="user-meta">user meta</Term> `cic_status` as `pending` and logs `account_created` with the NetID. It does nothing while `external.php` is making a partner's or alum's account: that file sets the <Term k="variable">variable</Term> `$GLOBALS['cic_ext_creating']` for that moment and logs its own sign-ups.
-- **On the action `set_user_role`**, which runs when an account's role is set. The Shibboleth plugin sets the role after the account is made, so `user_register` can miss it. When the new role is Pending, the account had no role before, no partner account is being made and `cic_status` is still empty, it does the same two things.
+- **On the action `user_register`**, which WordPress runs right after it makes an account. If the account has the Pending role, the function saves the <Term k="user-meta">user meta</Term> `cic_status` as `pending` and logs `account_created` with the NetID and calls [`cic_netid_analytics`](#fn-cic_netid_analytics). It does nothing while `external.php` is making a partner's or alum's account: that file sets the <Term k="variable">variable</Term> `$GLOBALS['cic_ext_creating']` for that moment and logs its own sign-ups.
+- **On the action `set_user_role`**, which runs when an account's role is set. The Shibboleth plugin sets the role after the account is made, so `user_register` can miss it. When the new role is Pending, the account had no role before, no partner account is being made and `cic_status` is still empty, it does the same three things.
 - **On the filters `wp_send_new_user_notification_to_admin` and `wp_send_new_user_notification_to_user`.** WordPress emails the site's administrator, and the new person, when an account is made. Both functions say no for a NetID account, using [`cic_is_netid_signup`](#fn-cic_is_netid_signup). The Review queue in Careers & Industry › Accounts tells staff instead.
 - **On the filter `login_redirect`**, at priority 20. WordPress asks it where to send someone after they sign in. An Administrator, or a failed sign-in, keeps WordPress's answer. Everyone else goes to their account page, unless they asked for another page on this site that isn't in `/wp-admin`: then they go there. WordPress's `wp_validate_redirect` makes sure that page is on this site, and falls back to the account page if not.
 - **On the action `admin_init`**, which runs at the start of every dashboard page. A signed-in person without `manage_options` or `edit_posts` is sent to their account page with a <Term k="redirect">redirect</Term>. Three kinds of <Term k="request">request</Term> are let through: background ones (`admin-ajax.php` and <Term k="cron">cron</Term>), forms sent to `admin-post.php`, and file uploads to `async-upload.php`. The site's own forms use those.
@@ -53,6 +53,24 @@ The file stops if WordPress didn't load it, as every file in the plugin does. Th
 - **On `login_message`.** WordPress's own sign-in form shows this message above it. The function adds a line for students and faculty, with a link to sign in with their NetID instead, and says the form is for site administrators and test accounts. It adds nothing when the address has an `action`, such as the lost-password page. `login_message` is a filter, and the code adds the function with `add_action`. That still works: in WordPress an action is a filter whose answer is ignored, and the function's answer is used here.
 
 ## Functions
+
+<Function file="careers-industry-core/inc/accounts/signin.php" name="cic_netid_analytics" hash="9f6770ece4">
+<Summary>Queues the analytics event `account_created` for a new NetID account, once per account, and not when staff or someone else is signed in.</Summary>
+
+**When it runs.** From the `user_register` and `set_user_role` functions in this file, right after each logs `account_created`.
+
+**What goes in / what comes out.** The new account's ID. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signin.php" name="cic_netid_analytics">
+  <Step lines="1">The function's name and the account ID.</Step>
+  <Step lines="2-5">The comment says why it is needed. `static $sent` is a list that lives as long as the request. WordPress can set the role before and after it runs `user_register`, so an account can reach both hooks, and each logs. The function stops when this account was already sent, when the request is in the dashboard (`is_admin()`: staff adding someone), or when someone else is signed in (`get_current_user_id()` is not 0 and not this account).</Step>
+  <Step lines="6-7">It notes the account in `$sent`, then calls [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture) with `account_created` and `via` `netid`. That only queues the event, so PostHog can't slow or break the sign-in, and it sends nothing when analytics is off.</Step>
+</Walkthrough>
+
+**If you changed this.** A NetID account could count twice in PostHog, or an Administrator adding people in wp-admin could count as new sign-ups. The new person isn't signed in yet when the Shibboleth plugin makes the account, which is why only a different signed-in person is refused.
+
+**Related.** Uses [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture). Called by the `user_register` and `set_user_role` functions in this file.
+</Function>
 
 <Function file="careers-industry-core/inc/accounts/signin.php" name="cic_netid_login_url" hash="c7c5b591e5">
 <Summary>Makes the address that starts a NetID sign-in through Illinois Login and comes back to a page of your choice, the account page unless you say otherwise.</Summary>

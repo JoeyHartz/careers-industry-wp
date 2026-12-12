@@ -12154,7 +12154,7 @@
    "file": "careers-industry-core/inc/accounts/external.php",
    "name": "cic_ext_create",
    "page": "/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create",
-   "pageHash": "d3b6fe710c",
+   "pageHash": "751ea7e20b",
    "summary": "Makes a partner's or alum's account from the Join form, with the role Pending and the status `unverified`, and emails them the link to confirm their address.",
    "hasFacts": true,
    "triggers": [
@@ -12169,6 +12169,8 @@
     "careers-industry-core/inc/accounts/external.php#cic_send_verify_email",
     "careers-industry-core/inc/accounts/core.php#cic_log",
     "careers-industry-core/inc/accounts/policies.php#cic_record_agreement",
+    "careers-industry-core/inc/analytics.php#cic_analytics_capture",
+    "careers-industry-core/inc/analytics.php#cic_analytics_role",
     "careers-industry-core/inc/accounts/invites.php#cic_invite_attach"
    ],
    "writes": [
@@ -12252,6 +12254,11 @@
      "kind": "email",
      "name": "Confirm email (new account)",
      "note": "through `cic_send_verify_email`, at once"
+    },
+    {
+     "kind": "other",
+     "name": "analytics event `account_created`",
+     "note": "queued after the log line, before the confirmation email; `via` `email` and `requested_role` (`partner` or `alumni`) as its properties"
     }
    ],
    "assumes": [
@@ -18655,6 +18662,39 @@
     "careers-industry/inc/setup.php#ci_front_data"
    ]
   },
+  "careers-industry-core/inc/accounts/signin.php#cic_netid_analytics": {
+   "file": "careers-industry-core/inc/accounts/signin.php",
+   "name": "cic_netid_analytics",
+   "page": "/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_netid_analytics",
+   "pageHash": "9f6770ece4",
+   "summary": "Queues the analytics event `account_created` for a new NetID account, once per account, and not when staff or someone else is signed in.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "user_register",
+     "note": "through a closure in this file, right after it logs `account_created`"
+    },
+    {
+     "kind": "hook",
+     "name": "set_user_role",
+     "note": "through a closure in this file, right after it logs `account_created`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_capture"
+   ],
+   "sends": [
+    {
+     "kind": "other",
+     "name": "analytics event `account_created`",
+     "note": "`via` `netid`; queued once per account in a request, not from wp-admin and not while another person is signed in"
+    }
+   ],
+   "assumes": [
+    "The caller has just logged `account_created` for this account. A static list of IDs keeps both hooks from sending it twice in one request."
+   ]
+  },
   "careers-industry-core/inc/accounts/signin.php#cic_netid_login_url": {
    "file": "careers-industry-core/inc/accounts/signin.php",
    "name": "cic_netid_login_url",
@@ -22680,6 +22720,11 @@
      "note": "`expo_registered`, after `cic_expo_attend` succeeded, from the route callback in `expo/rest.php`; not for staff adds or a booking's own sign-up"
     },
     {
+     "kind": "rest",
+     "name": "POST /ci/v1/me/saved",
+     "note": "`job_saved`, once for each key not in the old `cic_saved` list (at most 20), from the route callback in `accounts/rest.php`"
+    },
+    {
      "kind": "test",
      "name": "tests/e2e/specs/50-analytics.spec.js",
      "note": "`Server events`"
@@ -22708,6 +22753,8 @@
     "Never makes an HTTP request and never throws: any error inside hands back `false`. Only the seven event names are queued."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/external.php#cic_ext_create",
+    "careers-industry-core/inc/accounts/signin.php#cic_netid_analytics",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_add",
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_book"
    ]
@@ -23094,6 +23141,7 @@
     "PURE. `employer` and `community` are both `partner`; `admin` and any kind not listed are `''`, which keeps PostHog away from that account."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/external.php#cic_ext_create",
     "careers-industry-core/inc/analytics.php#cic_analytics_front_config",
     "careers-industry-core/inc/analytics.php#cic_analytics_who"
    ]
@@ -125004,7 +125052,7 @@
   {
    "id": "join-already-have-email-not-send-capped",
    "unit": "careers-industry-core/inc/accounts/external.php#cic_ext_create",
-   "hash": "d3b6fe710c",
+   "hash": "751ea7e20b",
    "kind": "security",
    "status": "fixed",
    "summary": "The Join route's \"You already have an account\" email has no per-address cap from `cic_send_cap`, unlike the resend and forgot-password emails. So the Join form can send it to an existing account's address 8 times an hour from each connection.",
@@ -125014,7 +125062,7 @@
   {
    "id": "join-invite-role-error-on-email-field",
    "unit": "careers-industry-core/inc/accounts/external.php#cic_ext_create",
-   "hash": "d3b6fe710c",
+   "hash": "751ea7e20b",
    "kind": "question",
    "status": "open",
    "summary": "When an invitation is for a different kind of account, the Join route shows `cic_invite_allows`' message (\"This invitation is for a … account.\") under the email field, not the role field.",
@@ -125024,7 +125072,7 @@
   {
    "id": "join-login-is-email-length-and-cleaning",
    "unit": "careers-industry-core/inc/accounts/external.php#cic_ext_create",
-   "hash": "d3b6fe710c",
+   "hash": "751ea7e20b",
    "kind": "question",
    "status": "open",
    "summary": "The account's login name is its email address, but Join checks only `is_email`. `wp_insert_user` refuses a login over 60 characters, and the visitor then sees \"Your account couldn’t be created. Username may not be longer than 60 characters.\" That message is about a username they never chose.",

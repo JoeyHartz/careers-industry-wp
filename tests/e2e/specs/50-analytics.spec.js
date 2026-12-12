@@ -2,7 +2,7 @@
 // option is always left empty so no other spec loads PostHog. No request here ever reaches PostHog: the library is a fake
 // that records its calls, and the test site keeps the server's requests to PostHog instead of sending them.
 const { test, expect } = require('@playwright/test');
-const { login, restNonce, day, uniq, runCron, phEvents, phClear, phDown } = require('../helpers');
+const { login, restNonce, day, uniq, runCron, clearMail, waitForMail, linkIn, phEvents, phClear, phDown } = require('../helpers');
 
 const TAB = '/wp-admin/admin.php?page=cic-settings&tab=analytics';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -617,6 +617,106 @@ test.describe('Server events', () => {
       await expect(page.locator('.notice-success')).toContainText('Added Sam student2 as an Expo Attendee');
       expect(await phEvents(request)).toEqual(events);
     } finally {
+      await ada.ctx.close();
+    }
+  });
+
+  test('a partner joining sends account_created as pending with via email and the requested role; joining again with that email sends nothing', async ({ browser, baseURL, request }) => {
+    const email = 'analytics-' + uniq() + '@acme-e2e.example';
+    const pass = 'Partner-e2e-Pass1!';
+    const join = { role: 'employer', first: 'Analytics', last: 'E2e', email, title: 'Lead', org: 'Analytics e2e Org', password: pass, agree: true };
+    const ctx = await browser.newContext({ baseURL });
+    let uid = 0;
+    try {
+      await clearMail(request);
+      expect((await ctx.request.post(REST + 'auth/join', { data: join })).status()).toBe(201);
+      const events = await phEvents(request);
+      expect(events).toHaveLength(1);
+      expect(events[0].event).toBe('account_created');
+      expect(events[0].distinct_id).toMatch(UUID);
+      expect(events[0].properties).toEqual({ via: 'email', requested_role: 'partner', role: 'pending', ...PLAIN });
+      const json = JSON.stringify(events);
+      for (const s of [email, 'Analytics', 'Analytics e2e Org']) expect(json).not.toContain(s);
+
+      // joining again with the same email says nothing new and sends nothing
+      expect((await ctx.request.post(REST + 'auth/join', { data: join })).status()).toBe(201);
+      expect(await phEvents(request)).toEqual(events);
+
+      // the new account's Analytics ID is the event's distinct ID: confirm the email, sign in, and read what the page hands the library
+      await ctx.request.get(linkIn(await waitForMail(request, (x) => x.to.includes(email) && /cic_verify=/.test(x.message)), /cic_verify=/));
+      expect((await ctx.request.post(REST + 'auth/signin', { data: { email, password: pass } })).ok()).toBe(true);
+      const page = await ctx.newPage();
+      await fakePostHog(page);
+      await page.goto('/');
+      expect(await page.evaluate(() => window.CIAnalytics.id)).toBe(events[0].distinct_id);
+      uid = (await (await page.request.get('/wp-json/wp/v2/users/me?context=edit', { headers: { 'X-WP-Nonce': await restNonce(page) } })).json()).id;
+    } finally {
+      if (uid) await request.post(E2E + 'contact-delete-user', { data: { id: uid } });
+      await ctx.close();
+    }
+  });
+
+  test('saving jobs sends job_saved for each new one only: removing one, or posting the same list, sends nothing', async ({ browser, baseURL, request }) => {
+    const ada = await member(browser, baseURL, 'student');
+    const keys = [1, 2, 3, 4].map((n) => 'analytics-e2e-job-' + uniq() + '-' + n);
+    await post(ada, 'me/saved', { saved: [] }); // start from none saved, then forget what that sent
+    await phClear(request);
+    try {
+      // [list posted, events sent so far]: nothing is saved yet, three new, one more, one removed, the same list again
+      const steps = [[[], 0], [keys.slice(0, 3), 3], [keys, 4], [keys.slice(1), 4], [keys.slice(1), 4]];
+      for (const [saved, total] of steps) {
+        expect((await post(ada, 'me/saved', { saved })).status()).toBe(200);
+        const events = await phEvents(request);
+        expect(events.map((e) => e.event)).toEqual(Array(total).fill('job_saved'));
+        for (const e of events) {
+          expect(e.distinct_id).toBe(ada.id);
+          expect(e.properties).toEqual({ role: 'student', ...PLAIN });
+        }
+        expectNoPerson(events, ada);
+        for (const k of keys) expect(JSON.stringify(events)).not.toContain(k);
+      }
+    } finally {
+      await post(ada, 'me/saved', { saved: [] });
+      await ada.ctx.close();
+    }
+  });
+
+  test('a signed-out advising request with the cookie sends advising_request_sent as that visitor; a student moving theirs sends nothing', async ({ browser, baseURL, request }) => {
+    const d = await (await request.get(REST + 'advising')).json();
+    const slots = d.days.flatMap((x) => x.slots).filter((s) => s.open);
+    test.skip(slots.length < 3, 'needs three open advising times');
+    const anon = 'e2e-anon-' + uniq();
+    const ctx = await visitor(browser, baseURL, anon);
+    const ada = await member(browser, baseURL, 'student');
+    let mine = 0;
+    try {
+      const sent = { type: 'advising', ts: slots[0].ts, name: 'Analytics e2e Visitor', email: 'analytics-' + uniq() + '@illinois.edu', topic: d.topics[0], format: 'in-person', notes: 'Analytics e2e notes' };
+      const r = await ctx.request.post(REST + 'advising/request', { data: sent });
+      expect(r.status(), await r.text()).toBe(201);
+      const events = await phEvents(request);
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ event: 'advising_request_sent', distinct_id: anon });
+      expect(events[0].properties).toEqual({ request_type: 'advising', format: 'in-person', role: 'visitor', $process_person_profile: false, ...PLAIN });
+      const json = JSON.stringify(events);
+      for (const s of [sent.name, sent.email, sent.notes]) expect(json).not.toContain(s);
+
+      // a student's own request, moved from the account screen: the request is one event, the move none
+      const mineR = await post(ada, 'advising/request', { type: 'advising', ts: slots[1].ts, name: 'Ada Student', email: 'student@illinois.edu', topic: d.topics[0], format: 'in-person' });
+      expect(mineR.status(), await mineR.text()).toBe(201);
+      const after = await phEvents(request);
+      expect(after).toHaveLength(2);
+      expect(after[1]).toMatchObject({ event: 'advising_request_sent', distinct_id: ada.id });
+      expect(after[1].properties).toEqual({ request_type: 'advising', format: 'in-person', role: 'student', ...PLAIN });
+      const data = await (await ada.page.request.get(REST + 'me', { headers: ada.h })).json();
+      mine = ((data.advising || []).find((a) => a.canChange && a.start === slots[1].ts) || {}).id || 0;
+      expect(mine).toBeGreaterThan(0);
+      const moved = await post(ada, 'me/advising/move', { id: mine, ts: slots[2].ts });
+      expect(moved.status(), await moved.text()).toBe(200);
+      expect(await phEvents(request)).toEqual(after);
+      const now = await (await ada.page.request.get(REST + 'me', { headers: ada.h })).json();
+      for (const a of (now.advising || []).filter((x) => x.canChange)) await post(ada, 'me/advising/cancel', { id: a.id }); // so the next run starts with none open
+    } finally {
+      await ctx.close();
       await ada.ctx.close();
     }
   });

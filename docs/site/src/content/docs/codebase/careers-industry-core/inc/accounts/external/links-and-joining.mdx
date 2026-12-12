@@ -191,7 +191,7 @@ The comment above it explains the queue: the resend route answers the same wheth
 **Related.** Uses [`cic_email_domain`](#fn-cic_email_domain). Called by [`cic_ext_create`](#fn-cic_ext_create).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/external.php" name="cic_ext_create" hash="d3b6fe710c">
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_ext_create" hash="751ea7e20b">
 <Summary>Makes a partner's or alum's account from the Join form, with the role Pending and the status `unverified`, and emails them the link to confirm their address.</Summary>
 
 **When it runs.** Only in the Join route, `/auth/join`, after the form is checked, no account has the address, and any invitation has been claimed.
@@ -208,13 +208,14 @@ The comment above it explains the queue: the resend route answers the same wheth
   <Step lines="32-34">`cic_record_agreement`, in [`policies.php`](/codebase/careers-industry-core/inc/accounts/policies/), records which version of the privacy notice and terms they agreed to.</Step>
   <Step lines="35-37">With an invitation, `cic_invite_attach` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/) ties it to the new account.</Step>
   <Step lines="38">The log gets "account_created", like "Employer Partner sign-up (invited)".</Step>
-  <Step lines="39">[`cic_send_verify_email`](#fn-cic_send_verify_email) sends the confirmation link at once.</Step>
-  <Step lines="40-41">The new ID, and the end.</Step>
+  <Step lines="39-46">[`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture) queues the analytics event `account_created` for the new account, with `via` `email` and `requested_role` from [`cic_analytics_role`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_role): `partner` for an employer or a community partner, `alumni` for an alum. It only queues the event, so PostHog can't slow or break the sign-up, and it is not called when the address already has an account, because the route never gets here.</Step>
+  <Step lines="47">[`cic_send_verify_email`](#fn-cic_send_verify_email) sends the confirmation link at once.</Step>
+  <Step lines="48-49">The new ID, and the end.</Step>
 </Walkthrough>
 
-**If you changed this.** Every new partner and alum account would start differently, and staff would see different details in the review queue. Accounts made before keep what they were given. The end-to-end test `08-security`, "a partner signs up…", checks that the new account is Pending with `requestedRole` `employer` until staff approve it.
+**If you changed this.** Every new partner and alum account would start differently, and staff would see different details in the review queue. Accounts made before keep what they were given. The end-to-end test `08-security`, "a partner signs up…", checks that the new account is Pending with `requestedRole` `employer` until staff approve it, and [`50-analytics`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) checks that a new partner sends one `account_created` with `via` `email` and `requested_role` `partner`, and that joining again with the same address sends none.
 
-**Related.** Uses [`cic_is_free_email`](#fn-cic_is_free_email), [`cic_send_verify_email`](#fn-cic_send_verify_email), `cic_log` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), `cic_record_agreement` in [`policies.php`](/codebase/careers-industry-core/inc/accounts/policies/) and `cic_invite_attach` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/).
+**Related.** Uses [`cic_is_free_email`](#fn-cic_is_free_email), [`cic_send_verify_email`](#fn-cic_send_verify_email), [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture), `cic_log` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), `cic_record_agreement` in [`policies.php`](/codebase/careers-industry-core/inc/accounts/policies/) and `cic_invite_attach` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/external.php" name="cic_ext_ready_for_review" hash="8cf418c666">

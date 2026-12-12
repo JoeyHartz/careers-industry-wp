@@ -6,7 +6,25 @@ Students and faculty sign in with their NetID, their university sign-in name. Th
 
 Page: `/codebase/careers-industry-core/inc/accounts/signin/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/signin.mdx`)
 
-Documented: 7. With facts: 7.
+Documented: 8. With facts: 8.
+
+## `cic_netid_analytics`
+
+- Id: `careers-industry-core/inc/accounts/signin.php#cic_netid_analytics`
+- Page: `/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_netid_analytics` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/signin.mdx`)
+
+Queues the analytics event `account_created` for a new NetID account, once per account, and not when staff or someone else is signed in.
+
+- Runs when:
+  - hook `user_register`: through a closure in this file, right after it logs `account_created`
+  - hook `set_user_role`: through a closure in this file, right after it logs `account_created`
+- Calls:
+  - `careers-industry-core/inc/analytics.php#cic_analytics_capture`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - other `analytics event `account_created``: `via` `netid`; queued once per account in a request, not from wp-admin and not while another person is signed in
+- Assumes:
+  - The caller has just logged `account_created` for this account. A static list of IDs keeps both hooks from sending it twice in one request.
 
 ## `cic_netid_login_url`
 

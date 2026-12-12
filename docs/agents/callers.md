@@ -3081,6 +3081,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/analytics.php#cic_analytics_capture`
 
+- `careers-industry-core/inc/accounts/external.php#cic_ext_create`
+- `careers-industry-core/inc/accounts/signin.php#cic_netid_analytics`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_add`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_book`
 
@@ -3127,6 +3129,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/analytics.php#cic_analytics_role`
 
+- `careers-industry-core/inc/accounts/external.php#cic_ext_create`
 - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
 - `careers-industry-core/inc/analytics.php#cic_analytics_who`
 

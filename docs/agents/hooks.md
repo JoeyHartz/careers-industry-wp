@@ -777,6 +777,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `save_post_ci_org`: `careers-industry-core/inc/relationships/admin.php#cic_rel_box_save` (priority 5, before the Organization box's save at 10)
 - `save_post_ci_org`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_default` (priority 20, after the edit screen's own save at 10)
 - `send_headers`: `careers-industry-core/inc/security.php#cic_security_headers`
+- `set_user_role`: `careers-industry-core/inc/accounts/signin.php#cic_netid_analytics` (through a closure in this file, right after it logs `account_created`)
 - `set_user_role`: `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust` (an account changed kind)
 - `set_user_role`: `careers-industry-core/inc/relationships/connect.php#cic_contact_role_set` (approval, the June conversion, staff role changes)
 - `set_user_role`: `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed` (an account's role was set)
@@ -828,6 +829,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `updated_user_meta`: `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust` (through an anonymous function, only when the key is `cic_org`)
 - `updated_user_meta`: `careers-industry-core/inc/relationships/connect.php#cic_contact_meta_changed` (three arguments)
 - `updated_user_meta`: `careers-industry-core/inc/relationships/relationship.php#cic_rel_member_joined`
+- `user_register`: `careers-industry-core/inc/accounts/signin.php#cic_netid_analytics` (through a closure in this file, right after it logs `account_created`)
 - `wp`: `careers-industry/inc/convert-admin.php#ci_conv_can` (the Preview's anonymous function, priority 1)
 - `wp`: `careers-industry/inc/convert-admin.php#ci_conv_preview_request` (this file's anonymous function, priority 1)
 - `wp`: `careers-industry/inc/convert.php#ci_conv_page` (the Preview: an anonymous function in `convert-admin.php`, priority 1)
@@ -1680,6 +1682,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `POST /ci/v1/me/proposals/withdraw`: `careers-industry-core/inc/accounts/submissions.php#cic_sub_owner_ok` (from the route callback in this file)
 - `POST /ci/v1/me/public`: `careers-industry-core/inc/accounts/alumni.php#cic_alum_missing` (from the route callback, before turning a profile on)
 - `POST /ci/v1/me/public`: `careers-industry-core/inc/accounts/alumni.php#cic_public_prefs` (from the route callback, to see whether `on` changed)
+- `POST /ci/v1/me/saved`: `careers-industry-core/inc/analytics.php#cic_analytics_capture` (`job_saved`, once for each key not in the old `cic_saved` list (at most 20), from the route callback in `accounts/rest.php`)
 - `POST /ci/v1/me/share`: `careers-industry-core/inc/accounts/rest.php#cic_bad`
 - `POST /ci/v1/me/share`: `careers-industry-core/inc/accounts/rest.php#cic_ok` (and code in nine other accounts files (`external.php`, `orgs.php`, `manage.php` and more) that answers with the account data)
 - `POST /ci/v1/rel/contact/(?P<id>\d+)`: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_contact_save`
