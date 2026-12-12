@@ -1,6 +1,6 @@
 ---
 title: global-setup.js
-description: What Playwright runs once before the end-to-end specs. It checks that the test site is up, empties its debug log and rate limits, and signs every test person in once.
+description: What Playwright runs once before the end-to-end specs. It checks that the test site is up, empties its debug log and rate limits, turns off the PostHog test switches, and signs every test person in once.
 source: tests/e2e/global-setup.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-Before the first <Term k="end-to-end-test">end-to-end test</Term> runs, three things must be true. The test site must be running, its <Term k="php">PHP</Term> debug log must start empty, and its limits on repeated tries must be cleared. This <Term k="file">file</Term> makes them true. Then it signs each test person in once, so the specs don't each fill in the sign-in form.
+Before the first <Term k="end-to-end-test">end-to-end test</Term> runs, four things must be true. The test site must be running, its <Term k="php">PHP</Term> debug log must start empty, its limits on repeated tries must be cleared, and its PostHog test switches (unreachable, and the stand-in personal API key) must be off. This <Term k="file">file</Term> makes them true. Then it signs each test person in once, so the specs don't each fill in the sign-in form.
 
 ## Where it fits
 
@@ -33,7 +33,7 @@ It loads Playwright's `request` (for sending <Term k="request">requests</Term> w
 ## Functions
 
 <Function file="tests/e2e/global-setup.js" name="module.exports" hash="346c5dc41a">
-<Summary>Checks that the test site answers, empties its debug log and clears its rate limits, then starts Chromium and signs every test person in once.</Summary>
+<Summary>Checks that the test site answers, empties its debug log, clears its rate limits and turns off the PostHog test switches, then starts Chromium and signs every test person in once.</Summary>
 
 **When it runs.** Once at the start of every run of the suite with `playwright.config.js`: `npm run e2e` on your computer, or `bash tests/e2e/sites.sh test <shard>`, which the End-to-end suite <Term k="workflow">workflow</Term> runs.
 
@@ -45,13 +45,14 @@ It loads Playwright's `request` (for sending <Term k="request">requests</Term> w
   <Step lines="4-5">Asks for the test site's caught email, only to see whether the site answers. If the request fails, or the answer is an error, it stops with the message "The test site isn’t running at …", which says to start it with `npm run e2e:start`.</Step>
   <Step lines="6">Empties the PHP debug log, so the teardown later sees only what this run wrote.</Step>
   <Step lines="7">Clears the site's rate limits. The comment says why: without it, running the tests again within the hour would hit the limits the site puts on repeated tries.</Step>
-  <Step lines="8">Closes the request context.</Step>
-  <Step lines="9">Starts Chromium, the browser Google Chrome is built on.</Step>
-  <Step lines="10-14">Signs every test person in with [`saveLogins`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-saveLogins). `finally` closes the browser whether that worked or failed.</Step>
-  <Step lines="15">The end of the function.</Step>
+  <Step lines="8-9">Makes PostHog reachable again and takes away the stand-in personal API key (`POST /wp-json/ci-e2e/v1/posthog` with `{ down: false, personal: false }`). The comment says why: a `50-analytics` run stopped halfway could leave either switch on, and nothing else turns them off.</Step>
+  <Step lines="10">Closes the request context.</Step>
+  <Step lines="11">Starts Chromium, the browser Google Chrome is built on.</Step>
+  <Step lines="12-16">Signs every test person in with [`saveLogins`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-saveLogins). `finally` closes the browser whether that worked or failed.</Step>
+  <Step lines="17">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Everything here happens before every run, so a mistake stops the suite before its first spec. Without the debug log cleared, the teardown would fail a run for problems an earlier run left. Without the limits cleared, a second run within the hour could fail its sign-in and form tests. It doesn't check the answers to those two clearing requests, so a broken route there would show only later, as a strange failure in a spec.
+**If you changed this.** Everything here happens before every run, so a mistake stops the suite before its first spec. Without the debug log cleared, the teardown would fail a run for problems an earlier run left. Without the limits cleared, a second run within the hour could fail its sign-in and form tests. It doesn't check the answers to those three clearing requests, so a broken route there would show only later, as a strange failure in a spec.
 
 **Related.** Calls [`saveLogins`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-saveLogins). Named in [`playwright.config.js`](/codebase/checking-and-shipping/tests/e2e/playwrightconfig/).
 </Function>

@@ -215,6 +215,22 @@ test.describe('Loading', () => {
       expect(seen.other).toBe(0);
     });
 
+    test('a student in a browser already identified as them is not reset', async ({ page }) => {
+      const seen = await fakePostHog(page);
+      await login(page, 'student');
+      await page.goto('/account/');
+      await calls(page);
+      const id = await page.evaluate(() => window.CIAnalytics.id);
+      expect(id).toMatch(UUID);
+      await page.addInitScript((own) => { window.__phState = 'identified'; window.__phDistinct = own; }, id);
+      await page.goto('/account/');
+      const c = await calls(page);
+      expect(named(c, 'reset')).toEqual([]);
+      expect(named(c, 'identify')).toHaveLength(1);
+      expect(named(c, 'identify')[0][1]).toEqual([id, { role: 'student' }]);
+      expect(seen.other).toBe(0);
+    });
+
     test('a signed-out browser that was identified is reset', async ({ page }) => {
       const seen = await fakePostHog(page);
       await page.addInitScript(() => { window.__phState = 'identified'; });
@@ -797,11 +813,12 @@ test.describe('Erasure and Account Deletion', () => {
     await phPersonal(request, true);
   });
   test.afterAll(async ({ browser, baseURL, request }) => {
+    // the request-level switches first, so a failed sign-in in setKey can't leave them on
     await phDown(request, false);
-    for (const email of people) await request.post(E2E + 'privacy/run?what=delete&email=' + encodeURIComponent(email));
-    await setKey(browser, baseURL, ''); // always left empty, so no other spec loads PostHog
     await phPersonal(request, false);
+    for (const email of people) await request.post(E2E + 'privacy/run?what=delete&email=' + encodeURIComponent(email));
     await phClear(request);
+    await setKey(browser, baseURL, ''); // always left empty, so no other spec loads PostHog
   });
   test.beforeEach(async ({ request }) => {
     await phClear(request);
@@ -903,5 +920,26 @@ test.describe('Erasure and Account Deletion', () => {
     expect(s.phPending).toBe(0);
     expect(await phDeletes(request)).toEqual([]);
     expect(await kept(request)).toEqual([]);
+  });
+});
+
+// The Analytics tab once Erasure can delete from PostHog: a group of its own, so the serial Erasure tests above don't
+// stop at it. The switches are turned off first after it, then the key and Project ID emptied.
+test.describe('Analytics tab, Erasure ready', () => {
+  test.beforeAll(async ({ browser, baseURL, request }) => {
+    await phPersonal(request, true);
+    await setKey(browser, baseURL, 'phc_e2etest', '42');
+  });
+  test.afterAll(async ({ browser, baseURL, request }) => {
+    await phPersonal(request, false);
+    await setKey(browser, baseURL, '');
+  });
+
+  test('with the personal API key and a Project ID, the Analytics tab says Erasure deletes from PostHog', async ({ page }) => {
+    await login(page, 'admin');
+    await page.goto(TAB);
+    const body = page.locator('.cic-hub-body');
+    await expect(body).toContainText('Personal API key found in wp-config.php; Erasure deletes from PostHog. The key needs the person:write scope.');
+    await expect(body).not.toContainText('phx_e2e_personal');
   });
 });

@@ -380,7 +380,7 @@ The last line hands out the helpers, `USERS`, `NOTICE` and `ERROR_NOTICE` to who
 <Function file="tests/e2e/helpers.js" name="phPersonal" hash="0000000000">
 <Summary>Gives the test site a stand-in personal API key for PostHog (`true`), so Erasure can delete from it, or takes it away (`false`).</Summary>
 
-**When it runs.** Before the `Erasure and Account Deletion` tests, in the tests of what happens without the key, and after the group, to leave it off.
+**When it runs.** Before the `Erasure and Account Deletion` and `Analytics tab, Erasure ready` tests, in the tests of what happens without the key, and after each group, to leave it off.
 
 **What goes in / what comes out.** A Playwright `request` and `on`, `true` or `false`. It hands back nothing. While it is on, the test site defines `CI_POSTHOG_PERSONAL_KEY` on every request ([the stand-in personal API key](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/#the-stand-in-personal-api-key)).
 
@@ -390,7 +390,7 @@ The last line hands out the helpers, `USERS`, `NOTICE` and `ERROR_NOTICE` to who
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A key left on would tell every later look at the Analytics tab that Erasure is ready, so the group turns it off after its last test.
+**If you changed this.** A key left on would tell every later look at the Analytics tab that Erasure is ready, so each group that turns it on turns it off first in its `afterAll`, before anything there that could fail, and [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) turns it off before every run.
 
 **Related.** Goes with [`phDeletes`](#fn-phDeletes) and [`phDown`](#fn-phDown).
 </Function>
