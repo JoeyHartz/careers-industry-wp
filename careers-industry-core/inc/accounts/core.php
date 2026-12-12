@@ -471,6 +471,9 @@ function cic_log_label( $action ) {
 		'rev_wait'              => 'Joined a portfolio review waitlist',
 		'rev_file'              => 'Reviewer opened a portfolio',
 		'copy_migrated'         => 'Page wording moved to the new defaults',
+		'posthog_queued'        => 'Queued for deletion from PostHog',
+		'posthog_deleted'       => 'Deleted from PostHog',
+		'posthog_failed'        => 'Deletion from PostHog failed; trying again',
 	][ $action ] ?? $action;
 }
 

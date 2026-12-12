@@ -2,7 +2,7 @@
 // option is always left empty so no other spec loads PostHog. No request here ever reaches PostHog: the library is a fake
 // that records its calls, and the test site keeps the server's requests to PostHog instead of sending them.
 const { test, expect } = require('@playwright/test');
-const { login, restNonce, day, uniq, runCron, clearMail, waitForMail, linkIn, phEvents, phClear, phDown } = require('../helpers');
+const { login, restNonce, day, uniq, runCron, clearMail, waitForMail, linkIn, phEvents, phClear, phDown, phDeletes, phPersonal } = require('../helpers');
 
 const TAB = '/wp-admin/admin.php?page=cic-settings&tab=analytics';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -27,10 +27,10 @@ test.describe('Analytics tab', () => {
       await save(page, 'phc_e2etest');
       await expect(page.locator('.notice-success', { hasText: 'Saved.' })).toBeVisible();
       await expect(body).toContainText('Analytics is on. Recordings and events go to PostHog’s US cloud.');
-      await expect(body).toContainText('Erasure can’t delete from PostHog until you add a personal API key: add define( \'CI_POSTHOG_PERSONAL_KEY\', \'…\' ); to wp-config.php, and the Project ID.');
+      await expect(body).toContainText('Erasure can’t delete from PostHog until you add a personal API key with the person:write scope: add define( \'CI_POSTHOG_PERSONAL_KEY\', \'…\' ); to wp-config.php, and the Project ID.');
 
       await save(page, 'phc_e2etest', '12345');
-      await expect(body).toContainText('Erasure can’t delete from PostHog until you add a personal API key: add define( \'CI_POSTHOG_PERSONAL_KEY\', \'…\' ); to wp-config.php.');
+      await expect(body).toContainText('Erasure can’t delete from PostHog until you add a personal API key with the person:write scope: add define( \'CI_POSTHOG_PERSONAL_KEY\', \'…\' ); to wp-config.php.');
       await expect(body).not.toContainText('and the Project ID');
 
       await save(page, 'wrong', '12345');
@@ -49,14 +49,14 @@ test.describe('Analytics tab', () => {
   });
 });
 
-/** Set the Project API key through the tab as admin, in a context of its own so the test's page keeps its own sign-in. */
-async function setKey(browser, baseURL, key) {
+/** Set the Project API key (and the Project ID, empty unless given) through the tab as admin, in a context of its own so the test's page keeps its own sign-in. */
+async function setKey(browser, baseURL, key, project = '') {
   const ctx = await browser.newContext({ baseURL });
   try {
     const page = await ctx.newPage();
     await login(page, 'admin');
     await page.goto(TAB);
-    await save(page, key);
+    await save(page, key, project);
     await expect(page.locator('.cic-hub-body')).toContainText(key ? 'Analytics is on.' : 'Analytics is off.');
   } finally {
     await ctx.close();
@@ -65,16 +65,18 @@ async function setKey(browser, baseURL, key) {
 
 // The library the snippet asks for: window.posthog with methods that record [name, args] in window.__ph. It replaces the
 // snippet's stub and replays the calls queued on it, as the real library does; init keeps the config and calls loaded().
+// get_property('$user_state') answers window.__phState and get_distinct_id() window.__phDistinct (set by a test).
 const FAKE = `(function () {
   var stub = window.posthog || [];
   var ph = { __loaded: true, __SV: 1, config: null };
   window.__ph = window.__ph || [];
-  ['init', 'identify', 'reset', 'capture', 'stopSessionRecording', 'startSessionRecording', 'get_property'].forEach(function (m) {
+  ['init', 'identify', 'reset', 'capture', 'stopSessionRecording', 'startSessionRecording', 'get_property', 'get_distinct_id'].forEach(function (m) {
     ph[m] = function () {
       var args = [].slice.call(arguments);
       window.__ph.push([m, args]);
       if (m === 'init') { ph.config = args[1]; if (args[1] && args[1].loaded) args[1].loaded(ph); }
       if (m === 'get_property') return args[0] === '$user_state' ? window.__phState : undefined;
+      if (m === 'get_distinct_id') return window.__phDistinct;
     };
   });
   window.posthog = ph;
@@ -197,6 +199,36 @@ test.describe('Loading', () => {
       await page.goto('/wp-admin/');
       await expect(page.locator('script#ci-analytics-js')).toHaveCount(0);
       expect(seen).toEqual({ assets: 0, other: 0 });
+    });
+
+    test('a student in a browser identified as someone else is reset before being identified', async ({ page }) => {
+      const seen = await fakePostHog(page);
+      await page.addInitScript(() => { window.__phState = 'identified'; window.__phDistinct = 'old-id'; });
+      await login(page, 'student');
+      await page.goto('/account/');
+      const c = await calls(page);
+      const id = await page.evaluate(() => window.CIAnalytics.id);
+      expect(id).toMatch(UUID);
+      const order = c.map((x) => x[0]).filter((n) => n === 'reset' || n === 'identify');
+      expect(order).toEqual(['reset', 'identify']);
+      expect(named(c, 'identify')[0][1]).toEqual([id, { role: 'student' }]);
+      expect(seen.other).toBe(0);
+    });
+
+    test('a student in a browser already identified as them is not reset', async ({ page }) => {
+      const seen = await fakePostHog(page);
+      await login(page, 'student');
+      await page.goto('/account/');
+      await calls(page);
+      const id = await page.evaluate(() => window.CIAnalytics.id);
+      expect(id).toMatch(UUID);
+      await page.addInitScript((own) => { window.__phState = 'identified'; window.__phDistinct = own; }, id);
+      await page.goto('/account/');
+      const c = await calls(page);
+      expect(named(c, 'reset')).toEqual([]);
+      expect(named(c, 'identify')).toHaveLength(1);
+      expect(named(c, 'identify')[0][1]).toEqual([id, { role: 'student' }]);
+      expect(seen.other).toBe(0);
     });
 
     test('a signed-out browser that was identified is reset', async ({ page }) => {
@@ -746,5 +778,221 @@ test.describe('Server events', () => {
     } finally {
       await ctx.close();
     }
+  });
+});
+
+// Erasure and Account Deletion (phase 3): the account's Analytics ID is queued for deletion and the cic_analytics_erase
+// cron (phDeletes runs it) asks PostHog's delete endpoint to delete that person, with their events and recordings, and
+// again a day later (the second pass; due() makes it due now). The test site defines a stand-in personal API key while
+// phPersonal is on, and keeps each request's address and whether it carried that key, never the key. Each test erases a
+// throwaway student of its own (privacy/setup).
+test.describe('Erasure and Account Deletion', () => {
+  test.describe.configure({ mode: 'serial' });
+  const E2E = '/wp-json/ci-e2e/v1/';
+  const MSG = 'What PostHog holds about this account is being deleted from it. The activity log shows when it’s done.';
+  const DEL_URL = 'https://us.posthog.com/api/projects/42/persons/bulk_delete/';
+  const privacy = async (request, what, email) => {
+    const r = await request.post(E2E + 'privacy/run?what=' + what + '&email=' + encodeURIComponent(email));
+    expect(r.ok(), await r.text()).toBe(true);
+    return r.json();
+  };
+  const kept = async (request) => (await (await request.get(E2E + 'posthog')).json()).requests;
+  const people = [];
+  /** A throwaway student, with an Analytics ID unless bare. */
+  async function student(request, bare) {
+    const p = await (await request.post(E2E + 'privacy/setup')).json();
+    people.push(p.email);
+    if (bare) return p;
+    const { aid } = await privacy(request, 'aid', p.email);
+    expect(aid).toMatch(UUID);
+    return { ...p, aid };
+  }
+  const delBody = (id) => ({ distinct_ids: [id], delete_events: true, delete_recordings: true });
+  /** Make every pending deletion due now: the second pass, or a failed one's next try, without waiting. */
+  const due = (request) => privacy(request, 'due', '');
+  const count = (list, action) => list.filter((a) => a === action).length;
+
+  test.beforeAll(async ({ browser, baseURL, request }) => {
+    await setKey(browser, baseURL, 'phc_e2etest', '42');
+    await phPersonal(request, true);
+  });
+  test.afterAll(async ({ browser, baseURL, request }) => {
+    // the request-level switches first, so a failed sign-in in setKey can't leave them on
+    await phDown(request, false);
+    await phPersonal(request, false);
+    for (const email of people) await request.post(E2E + 'privacy/run?what=delete&email=' + encodeURIComponent(email));
+    await phClear(request);
+    await setKey(browser, baseURL, ''); // always left empty, so no other spec loads PostHog
+  });
+  test.beforeEach(async ({ request }) => {
+    await phClear(request);
+  });
+
+  test('an Erasure deletes the Analytics ID from PostHog, drops its waiting events and gives the account a new one', async ({ request }) => {
+    const p = await student(request);
+    expect(await privacy(request, 'queue', p.email)).toEqual({ queued: true });
+    const er = await privacy(request, 'erase', p.email);
+    expect(er['cic-account'].messages).toContain(MSG);
+    let s = await privacy(request, 'state', p.email);
+    expect(s.aid).toBe('');
+    expect(s.logActions).toContain('posthog_queued');
+    expect(s.logActions).not.toContain('posthog_deleted');
+    expect(s.phPending).toBe(1);
+
+    const dels = await phDeletes(request);
+    expect(dels).toHaveLength(1);
+    expect(dels[0]).toEqual({ url: DEL_URL, body: delBody(p.aid), ok: true, auth: true });
+    // the event queued before the Erasure was dropped, never sent
+    expect((await phEvents(request)).filter((e) => e.distinct_id === p.aid)).toEqual([]);
+    // the personal key is nowhere in what the test site kept
+    expect(JSON.stringify(await kept(request))).not.toContain('phx_e2e_personal');
+
+    s = await privacy(request, 'state', p.email);
+    expect(s.logActions).toContain('posthog_deleted');
+    // kept for the second pass, a day on: the next run sends nothing more
+    expect(s.phPending).toBe(1);
+    const { aid } = await privacy(request, 'aid', p.email);
+    expect(aid).toMatch(UUID);
+    expect(aid).not.toBe(p.aid);
+    expect(await phDeletes(request)).toHaveLength(1);
+
+    // the second pass deletes the same ID again (events a tab still open sent after the first), logs nothing more
+    await due(request);
+    const again = await phDeletes(request);
+    expect(again).toHaveLength(2);
+    expect(again[1]).toEqual({ url: DEL_URL, body: delBody(p.aid), ok: true, auth: true });
+    s = await privacy(request, 'state', p.email);
+    expect(count(s.logActions, 'posthog_deleted')).toBe(1);
+    expect(s.phPending).toBe(0);
+    expect(await phDeletes(request)).toHaveLength(2);
+  });
+
+  test('an Account Deletion deletes the Analytics ID from PostHog', async ({ request }) => {
+    const p = await student(request);
+    expect((await privacy(request, 'delete', p.email)).deleted).toBe(true);
+    let dels = await phDeletes(request);
+    expect(dels).toHaveLength(1);
+    expect(dels[0]).toEqual({ url: DEL_URL, body: delBody(p.aid), ok: true, auth: true });
+    expect((await privacy(request, 'state', p.email)).phPending).toBe(1);
+    await due(request);
+    dels = await phDeletes(request);
+    expect(dels).toHaveLength(2);
+    expect(dels[1]).toEqual({ url: DEL_URL, body: delBody(p.aid), ok: true, auth: true });
+    expect((await privacy(request, 'state', p.email)).phPending).toBe(0);
+  });
+
+  test('with PostHog unreachable the deletion fails, is kept and is sent on the next run', async ({ request }) => {
+    const p = await student(request);
+    try {
+      await phDown(request, true);
+      await privacy(request, 'erase', p.email);
+      let dels = await phDeletes(request);
+      expect(dels).toHaveLength(1);
+      expect(dels[0]).toMatchObject({ url: DEL_URL, body: delBody(p.aid), ok: false });
+      let s = await privacy(request, 'state', p.email);
+      expect(s.logActions).toContain('posthog_failed');
+      expect(s.logActions).not.toContain('posthog_deleted');
+      expect(s.phPending).toBe(1);
+
+      await phDown(request, false);
+      // the failed one waits five minutes before its next try
+      expect(await phDeletes(request)).toHaveLength(1);
+      await due(request);
+      dels = await phDeletes(request);
+      expect(dels).toHaveLength(2);
+      expect(dels[1]).toEqual({ url: DEL_URL, body: delBody(p.aid), ok: true, auth: true });
+      s = await privacy(request, 'state', p.email);
+      expect(s.logActions).toContain('posthog_deleted');
+      expect(s.phPending).toBe(1); // the second pass
+    } finally {
+      await phDown(request, false);
+    }
+  });
+
+  test('without the personal API key the deletion waits, and is sent once the key is there', async ({ request }) => {
+    const p = await student(request);
+    try {
+      await phPersonal(request, false);
+      await privacy(request, 'erase', p.email);
+      const s = await privacy(request, 'state', p.email);
+      expect(s.aid).toBe('');
+      expect(s.logActions).toContain('posthog_queued');
+      expect(await phDeletes(request)).toEqual([]);
+      expect((await privacy(request, 'state', p.email)).phPending).toBe(1);
+
+      await phPersonal(request, true);
+      const dels = await phDeletes(request);
+      expect(dels).toHaveLength(1);
+      expect(dels[0]).toEqual({ url: DEL_URL, body: delBody(p.aid), ok: true, auth: true });
+      expect((await privacy(request, 'state', p.email)).phPending).toBe(1); // the second pass
+    } finally {
+      await phPersonal(request, true);
+    }
+  });
+
+  // last: it empties the project API key (afterAll leaves it empty too)
+  test('with the project API key empty the deletion waits and nothing reaches PostHog, and it is sent once the key is back', async ({ browser, baseURL, request }) => {
+    const p = await student(request);
+    // the personal key and the Project ID stay: only the project API key is gone, so analytics is off
+    await setKey(browser, baseURL, '', '42');
+    const er = await privacy(request, 'erase', p.email);
+    expect(er['cic-account'].messages).toContain(MSG);
+    let s = await privacy(request, 'state', p.email);
+    expect(s.aid).toBe('');
+    expect(s.logActions).toContain('posthog_queued');
+    expect(await phDeletes(request)).toEqual([]);
+    expect(await kept(request)).toEqual([]); // no request to PostHog at all
+    expect((await privacy(request, 'state', p.email)).phPending).toBe(1);
+
+    // an account that never had an Analytics ID queues nothing
+    const bare = await student(request, true);
+    const er2 = await privacy(request, 'erase', bare.email);
+    expect(er2['cic-account'].messages).not.toContain(MSG);
+    s = await privacy(request, 'state', bare.email);
+    expect(s.aid).toBe('');
+    expect(s.logActions).not.toContain('posthog_queued');
+    expect(s.phPending).toBe(1);
+
+    await setKey(browser, baseURL, 'phc_e2etest', '42');
+    const dels = await phDeletes(request);
+    expect(dels).toHaveLength(1);
+    expect(dels[0]).toEqual({ url: DEL_URL, body: delBody(p.aid), ok: true, auth: true });
+    s = await privacy(request, 'state', p.email);
+    expect(s.logActions).toContain('posthog_deleted');
+    expect(s.phPending).toBe(1); // the second pass
+    await setKey(browser, baseURL, '');
+  });
+});
+
+// The Analytics tab once Erasure can delete from PostHog, and while it waits because the key is empty: a group of its
+// own, so the serial Erasure tests above don't stop at it. The switches are turned off first after it, then the key and
+// Project ID emptied.
+test.describe('Analytics tab, Erasure ready', () => {
+  test.describe.configure({ mode: 'serial' }); // the second test empties the key the first needs
+  test.beforeAll(async ({ browser, baseURL, request }) => {
+    await phPersonal(request, true);
+    await setKey(browser, baseURL, 'phc_e2etest', '42');
+  });
+  test.afterAll(async ({ browser, baseURL, request }) => {
+    await phPersonal(request, false);
+    await setKey(browser, baseURL, '');
+  });
+
+  test('with the personal API key and a Project ID, the Analytics tab says Erasure deletes from PostHog', async ({ page }) => {
+    await login(page, 'admin');
+    await page.goto(TAB);
+    const body = page.locator('.cic-hub-body');
+    await expect(body).toContainText('Personal API key found in wp-config.php; Erasure deletes from PostHog. The key needs the person:write scope.');
+    await expect(body).not.toContainText('phx_e2e_personal');
+  });
+
+  test('with the key empty but the personal API key and Project ID set, the Analytics tab says Erasure waits', async ({ browser, baseURL, page }) => {
+    await setKey(browser, baseURL, '', '42');
+    await login(page, 'admin');
+    await page.goto(TAB);
+    const body = page.locator('.cic-hub-body');
+    await expect(body).toContainText('Personal API key found in wp-config.php. Erasure waits while analytics is off: deletions go to PostHog once the project API key is saved again. The key needs the person:write scope.');
+    await expect(body).not.toContainText('Erasure deletes from PostHog');
+    await expect(body).not.toContainText('phx_e2e_personal');
   });
 });

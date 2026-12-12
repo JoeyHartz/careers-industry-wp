@@ -156,7 +156,7 @@ Stands in for WordPress's `get_option`: it reads a saved option, here from a lis
 - Id: `dev/wp_shim.php#update_option`
 - Page: `/codebase/checking-and-shipping/dev/wp_shim/#fn-update_option` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/wp_shim.mdx`)
 
-Stands in for WordPress's `update_option`: it saves an option in the list in memory.
+Stands in for WordPress's `update_option`: it saves an option in the list in memory, or refuses while a check says the database refuses.
 
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
@@ -173,7 +173,7 @@ Stands in for WordPress's `delete_option`: it removes an option from the list in
   - test `dev/checks.php`: called by the plugin and theme functions the checks run (a full run called it when this was written)
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
-  - global `$GLOBALS['__opt']`: unsets the key
+  - global `$GLOBALS['__opt']`: unsets the key; hands back whether it was there
 
 ## `get_transient`
 
@@ -783,7 +783,7 @@ Stands in for WordPress's `wp_schedule_event`. It does nothing.
 - Id: `dev/wp_shim.php#wp_clear_scheduled_hook`
 - Page: `/codebase/checking-and-shipping/dev/wp_shim/#fn-wp_clear_scheduled_hook` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/wp_shim.mdx`)
 
-Stands in for WordPress's `wp_clear_scheduled_hook`. It does nothing.
+Stands in for WordPress's `wp_clear_scheduled_hook`. It cancels nothing, and records the hook it was given.
 
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Facts: checked, nothing to record.

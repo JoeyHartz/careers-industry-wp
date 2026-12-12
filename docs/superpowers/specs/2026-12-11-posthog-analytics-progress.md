@@ -112,3 +112,65 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Erasure: delete the user meta `cic_analytics_id`, and delete queued options whose payload `distinct_id` is the old ID (`cic_analytics_q_%`, payload in `option_value`), before calling PostHog's delete.
 - The flush pattern (one lock, `cic_lock( 'analytics_flush', 0 )`, a retry in 5 minutes, at most 500 a run) suits the deletion retry too. The e2e stand-in answers every `us.i.posthog.com` request and records the bodies, so extend `ci_e2e` for the delete endpoint rather than adding another.
 - The event list lives in `cic_analytics_events()`. Add any new event there only.
+
+## Phase 3: Erasure, Account Deletion and the privacy notice
+
+- Date: 2026-12-12
+- Pull request: #92
+- Status: DONE
+
+### Shipped
+
+- An Erasure or Account Deletion of an account with an Analytics ID now also deletes that person, their events and their recordings from PostHog. Account Deletion covers every path: staff, the person themselves, and the cron clean-ups. It calls `POST https://us.posthog.com/api/projects/<Project ID>/persons/bulk_delete/` with `delete_events` and `delete_recordings`, using `CI_POSTHOG_PERSONAL_KEY` (person:write scope).
+- The deletion is queued, never sent inside the person's request:
+  - The queue is one option per Analytics ID, `cic_analytics_del_<id>`.
+  - The cron `cic_analytics_erase` sends at most 5 due deletions a run.
+  - A failed send is retried after 5 minutes, 30 minutes, 2 hours, then every 6 hours, never dropped.
+  - A day after the first delete, a second delete removes anything an open tab or a running request sent under the old ID.
+  - Nothing is sent while analytics is off or while the personal key or Project ID is missing; deletions wait.
+- The activity log shows each step: "Queued for deletion from PostHog", "Deleted from PostHog", and "Deletion from PostHog failed; trying again".
+- The account's queued server events for the old ID are dropped at once.
+- An Erasure clears the Analytics ID, so the account gets a new one. The browser is reset when it is still identified as another ID.
+- The Analytics tab names the person:write scope, and says when Erasure waits because analytics is off.
+- The generated privacy notice has Decision 14's wording. The policy guide summary, Settings › Personal data and docs/editing.md say what PostHog holds and how Erasure and Export treat it. docs/editing.md gives the six passages to paste into the live page.
+- The launch steps (Decision 13) are in careers-industry-core/README.md. The endpoint, scope, cron and test switches are in docs/developing.md.
+- 50-analytics tests Erasure, Account Deletion, a failed call retried by the next run, no request while analytics is off, the second pass and the browser reset, against the stand-in for `us.posthog.com`. 16-privacy checks the new notice.
+
+### Rulings
+
+- Ruling: the delete call is `POST https://us.posthog.com/api/projects/<Project ID>/persons/bulk_delete/` with `distinct_ids`, `delete_events: true` and `delete_recordings: true` — PostHog's data-deletion guide documents it and answers 202 — cost if wrong: deletions fail and stay queued, visible as "Deletion from PostHog failed" in the activity log
+- Ruling: the personal API key needs the `person:write` scope — PostHog's guide names only "a personal API key"; the reference page couldn't be read here — cost if wrong: every deletion answers 403 and is retried; the owner's staging check should erase one test account
+- Ruling: one request per Analytics ID, at most 5 a run — 5 × 10 s stays inside the 60-second fallback lock — cost if wrong: none
+- Ruling: retries back off 5 minutes, 30 minutes, 2 hours, then every 6 hours, forever; each failure is logged — Decision 9 says retried until it succeeds — cost if wrong: a long outage adds four log rows a day per waiting person
+- Ruling: the erase cron sends only while analytics is on (project API key set) and the personal key and Project ID are set; otherwise deletions wait, checked hourly — Global constraint 1 is binding — cost if wrong: an account erased while analytics is off stays in PostHog until the key is entered again (owner to confirm)
+- Ruling: activity log rows carry no detail; the outcome is in the action name — an Erasure blanks log details, and an Analytics ID must not reach an Export — cost if wrong: none
+- Ruling: `cic_analytics_forget()` drops the account's queued server events, taking the flush lock without waiting, and schedules the first erase run 60 seconds on (bringing a later one forward) — a person's own deletion never waits on PostHog; a flush already sending finishes first — cost if wrong: an event in a flush already under way could reach PostHog after the delete call
+- Ruling: forget queues the deletion before deleting the Analytics ID; when it can't queue, it and the Erasure keep the ID for a later try — cost if wrong: none
+- Ruling: an Account Deletion whose queue write fails loses the ID (WordPress deletes all user meta) — rare — cost if wrong: that person's PostHog data stays
+- Ruling: each pending deletion has its own next-try time; the cron reads the 200 oldest and sends due ones, so a failing row never blocks newer ones — cost if wrong: past 200 pending, newer ones wait for older ones
+- Ruling: a successful delete is repeated once a day later, logging nothing the second time — the site can't reach a tab left open — cost if wrong: one extra PostHog request per erased account
+- Ruling: a delete that succeeds but whose row can't be updated or deleted stops the run and retries in 5 minutes — cost if wrong: PostHog gets the same delete twice, which is harmless
+- Ruling: activation (and the admin_init safety net) re-arms `cic_analytics_erase` while deletions wait; it's cleared on deactivation and uninstall — cost if wrong: none
+- Ruling: an Erasure with no Analytics ID on the account queues and logs nothing — cost if wrong: none
+- Ruling: the browser is reset when it is identified as a different Analytics ID than the page's — cost if wrong: none
+- Ruling: the policy version and "Effective" date aren't changed — asking everyone to agree again is the owner's launch step — cost if wrong: none
+- Ruling: the new notice table cells `Everyone who visits` and `Analytics in PostHog` are plain text, like their neighbours — cost if wrong: one cell's weight
+- Ruling: the Analytics tab names the scope in the Erasure row (Builder's call 7), and with analytics off shows ✕ "Personal API key found in wp-config.php. Erasure waits while analytics is off: deletions go to PostHog once the project API key is saved again. The key needs the person:write scope." — cost if wrong: one sentence to reword
+- Ruling: the policy guide summary, Settings › Personal data and docs/editing.md were brought in line with PostHog (they said Export and Erase covered everything) — cost if wrong: none
+- Ruling: the e2e personal key is switched by the option `ci_e2e_ph_personal`, which global-setup.js turns off before every run — cost if wrong: none; test infrastructure
+
+### Parked or left over
+
+- Owner: confirm the ruling that deletions wait while analytics is off (Global constraint 1 over Decision 9's timing).
+- Owner: in the staging check, erase one test account with a real personal key, and confirm PostHog answers 202 and the person, events and recordings go. If it answers 403, the scope is wrong; if it answers 4xx for an unknown ID, deletions for accounts that never reached PostHog will retry forever.
+- Minor: the eraser gives staff no message when it kept the ID because the deletion couldn't be queued.
+- Minor: 50-analytics leaves queued cancellation email undrained. A 16-privacy run straight after 50-analytics on the same site can read older mail first; in one full run 16-privacy goes first.
+- Minor: an admin page load during an erase run can add a no-op run a minute on.
+- tests/e2e/README.md still has no rows for specs 47–49 (from earlier work).
+- Owner: add an Analytics row to the Features table in .claude/project.md (setup-project), as phase 1 noted.
+
+### For the next phase
+
+- The program's three phases are built. Launch is the owner's: Decision 13's steps are in careers-industry-core/README.md, and the six passages to paste are in docs/editing.md.
+- The deletion queue lives in `careers-industry-core/inc/analytics.php`: `cic_analytics_forget()`, `cic_analytics_erase()`, `cic_analytics_erase_wait()` and `cic_analytics_erase_request()`. Rows are `[ id, uid, tries, at, next, pass ]`.
+- The e2e stand-in answers `us.posthog.com` too and records `url` and `auth`, never the key. Helpers: `phDeletes`, `phPersonal`, and `privacy/run?what=aid|queue|due`.

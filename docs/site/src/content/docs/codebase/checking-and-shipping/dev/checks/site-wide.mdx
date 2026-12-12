@@ -79,15 +79,15 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first, f
 **Related.** Used by [`inline_script_calls`](#fn-inline_script_calls). [`block`](/codebase/checking-and-shipping/dev/checks/harness/#fn-block) cuts a call out of plain text, with no line number and without skipping strings.
 </Function>
 
-<Function file="dev/checks.php" name="add_option" hash="4233d7f372">
-<Summary>A stand-in for WordPress's `add_option`: it adds an option only when there is no option of that name yet.</Summary>
+<Function file="dev/checks.php" name="add_option" hash="9b0e145471">
+<Summary>A stand-in for WordPress's `add_option`: it adds an option only when there is no option of that name yet, and refuses every one while a check asks it to.</Summary>
 
-**When it runs.** Only when `cic_lock`, lifted from [`helpers.php`](/codebase/careers-industry-core/inc/helpers/), uses its fallback because the database stand-in has no `GET_LOCK`. It is declared right before the lock checks, inside `if ( ! function_exists( 'add_option' ) )`, because `wp_shim.php` has no `add_option`.
+**When it runs.** When `cic_lock`, lifted from [`helpers.php`](/codebase/careers-industry-core/inc/helpers/), uses its fallback because the database stand-in has no `GET_LOCK`, and when the analytics checks run [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture) and [`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget). It is declared right before the lock checks, inside `if ( ! function_exists( 'add_option' ) )`, because `wp_shim.php` has no `add_option`.
 
-**What goes in / what comes out.** `$k` is the option's name, and `$v` its value. `cic_lock` passes two more arguments, which PHP ignores here. It hands back `true` when it added the option, `false` when one of that name was already there.
+**What goes in / what comes out.** `$k` is the option's name, and `$v` its value. `cic_lock` passes two more arguments, which PHP ignores here. It hands back `true` when it added the option, `false` when one of that name was already there or while `$GLOBALS['__add_fail']` is set, which the `analytics forget:` checks set to act out a database that refuses the row.
 
 <Walkthrough file="dev/checks.php" name="add_option">
-  <Step lines="1">The shim keeps every option in the <Term k="array">array</Term> `$GLOBALS['__opt']`. A name already in it is refused with `false`. Otherwise the value is stored and it hands back `true`. That refusal is what makes the option row work as a lock: only the first request to add the name gets it.</Step>
+  <Step lines="1">The shim keeps every option in the <Term k="array">array</Term> `$GLOBALS['__opt']`. A name already in it, or any name while `$GLOBALS['__add_fail']` is set, is refused with `false`. Otherwise the value is stored and it hands back `true`. That refusal is what makes the option row work as a lock: only the first request to add the name gets it.</Step>
 </Walkthrough>
 
 **If you changed this.** If it stored the value even when the name was taken, the fallback lock checks would see a second lock succeed and fail. It stands in for WordPress, so the real lock never runs this code.

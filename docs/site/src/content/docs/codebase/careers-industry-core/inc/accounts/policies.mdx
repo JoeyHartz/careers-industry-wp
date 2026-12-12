@@ -210,8 +210,8 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **Related.** Called by [`cic_policy_privacy_html`](#fn-cic_policy_privacy_html).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_privacy_html" hash="a895bb4695">
-<Summary>Writes the privacy notice's first wording, as WordPress blocks: what the site collects, who can see it, the services it uses, cookies, how long it keeps things, the choices people have, and who to ask.</Summary>
+<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_privacy_html" hash="608fa10314">
+<Summary>Writes the privacy notice's first wording, as WordPress blocks: what the site collects (including what PostHog records), who can see it, the services it uses, cookies, how long it keeps things, the choices people have, and who to ask.</Summary>
 
 **When it runs.** Only when [`cic_policy_pages_install`](#fn-cic_policy_pages_install) makes the Privacy Notice page, which happens once on each site. After that, staff edit the page under Pages and this text isn't used.
 
@@ -219,19 +219,19 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 
 <Walkthrough file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_privacy_html">
   <Step lines="1">The function's name. It needs nothing.</Step>
-  <Step lines="2">The opening paragraph: who runs the site, what the notice covers, and a link to the University of Illinois System's own privacy statement, which also applies. `&amp;` is how HTML writes `&`. Each part that follows is joined on with `.`, PHP's way of joining strings.</Step>
-  <Step lines="3-13">"What we collect": a table with a row for each kind of account (everyone, students, faculty, employer and community partners, alumni) and what is kept about them.</Step>
-  <Step lines="14">How NetID sign-in works: Illinois Login tells the site a person's name, NetID and university email, and the site never sees the NetID password.</Step>
-  <Step lines="15-25">"Who can see it": staff see everything; a student's profile is private unless they share; their Career Interests likewise; alumni choose what is shown; partners' profiles are never public; and nothing is sold.</Step>
-  <Step lines="26-34">"Services we use": the university's hosting and mail, Cloudflare Turnstile on the sign-up and sign-in forms, and Google Fonts for the site's typeface, each with a link to that company's privacy policy.</Step>
-  <Step lines="35-36">"Cookies": what the site's <Term k="cookie">cookies</Term> are for.</Step>
-  <Step lines="37-48">"How long we keep it": a table of what is kept for how long, like 90 days for the activity log.</Step>
-  <Step lines="49-58">"Your choices": changing a profile, sharing, alumni's public details, deleting an account, and students' rights under FERPA, the US law about student records.</Step>
-  <Step lines="59-60">"Graduating students": how a student's account becomes an Alumni account in June if they add a personal email.</Step>
-  <Step lines="61-63">"Changes and questions": people will be asked to agree again when the notice changes, and a contact name and email address for questions. Then the end of the function.</Step>
+  <Step lines="2">The opening paragraph: who runs the site, what the notice covers (what we collect "when you visit this site or have an account on it"), and a link to the University of Illinois System's own privacy statement, which also applies. `&amp;` is how HTML writes `&`. Each part that follows is joined on with `.`, PHP's way of joining strings.</Step>
+  <Step lines="3-14">"What we collect": a table whose first row, "Everyone who visits", says what PostHog records about every visitor (pages, clicks, forms sent, browser and device, and roughly where they are from their IP address), then a row for each kind of account (everyone with one, students, faculty, employer and community partners, alumni) and what is kept about them.</Step>
+  <Step lines="15">How NetID sign-in works: Illinois Login tells the site a person's name, NetID and university email, and the site never sees the NetID password.</Step>
+  <Step lines="16-26">"Who can see it": staff see everything; a student's profile is private unless they share; their Career Interests likewise; alumni choose what is shown; partners' profiles are never public; and nothing is sold.</Step>
+  <Step lines="27-36">"Services we use": the university's hosting and mail, Cloudflare Turnstile on the sign-up and sign-in forms, Google Fonts for the site's typeface, and last PostHog, the analytics service: what it records, that typing is hidden in recordings, that a signed-in account is known to it only by a random ID and a role, and that it stores this in the United States. Each outside company has a link to its privacy policy.</Step>
+  <Step lines="37-38">"Cookies": what the site's <Term k="cookie">cookies</Term> are for: keeping people signed in, remembering settings such as dark mode, and counting visits for PostHog.</Step>
+  <Step lines="39-51">"How long we keep it": a table of what is kept for how long, like 90 days for the activity log; the last row, "Analytics in PostHog", is events for 1 year and recordings for 30 days, the retention set in the PostHog project.</Step>
+  <Step lines="52-61">"Your choices": changing a profile, sharing, alumni's public details, deleting an account (which also deletes what PostHog holds about it), and students' rights under FERPA, the US law about student records.</Step>
+  <Step lines="62-63">"Graduating students": how a student's account becomes an Alumni account in June if they add a personal email.</Step>
+  <Step lines="64-66">"Changes and questions": people will be asked to agree again when the notice changes, and a contact name and email address for questions. Then the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Nothing would change on a site that already has the page. To change what visitors read, staff edit the page under Pages, then press "Ask everyone to agree again". `dev/checks.php` checks that the sentence about who sees Career Interests is still here, word for word, along with "the Pathways and Industries you tick as career interests".
+**If you changed this.** Nothing would change on a site that already has the page. To change what visitors read, staff edit the page under Pages, then press "Ask everyone to agree again". `dev/checks.php` checks that the sentence about who sees Career Interests is still here, word for word, along with "the Pathways and Industries you tick as career interests", and that the six PostHog passages (the opening sentence, the "Everyone who visits" row, the PostHog service, the Cookies paragraph, the "Analytics in PostHog" row and the delete choice) are the analytics design's Decision 14 word for word, with the old wording gone. `16-privacy` reads them on the page a fresh test site makes. The PostHog wording only reaches a live site when staff edit its Privacy page to match (a launch step in `careers-industry-core/README.md`).
 
 **Related.** Uses [`cic_policy_p`](#fn-cic_policy_p), [`cic_policy_h`](#fn-cic_policy_h), [`cic_policy_table`](#fn-cic_policy_table) and [`cic_policy_ul`](#fn-cic_policy_ul). Called by [`cic_policy_pages_install`](#fn-cic_policy_pages_install), through `$fn()`.
 </Function>

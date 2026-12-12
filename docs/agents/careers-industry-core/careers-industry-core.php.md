@@ -65,25 +65,27 @@ Stops the plugin's background tasks when staff turn it off.
   - hook `deactivate_careers-industry-core/careers-industry-core.php`: `register_deactivation_hook`: Deactivate on the Plugins screen
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
-  - option `cron`: every scheduled `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_mailq`, `cic_acct_daily`, `cic_expo_daily`, `cic_expo_hourly`, `cic_rev_hourly`, `cic_adv_refresh`, `cic_jobs_refresh` and `cic_analytics_flush` removed (`wp_clear_scheduled_hook`)
+  - option `cron`: every scheduled `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_mailq`, `cic_acct_daily`, `cic_expo_daily`, `cic_expo_hourly`, `cic_rev_hourly`, `cic_adv_refresh`, `cic_jobs_refresh`, `cic_analytics_flush` and `cic_analytics_erase` removed (`wp_clear_scheduled_hook`)
 - Assumes:
-  - Each task is put back when the plugin runs again: `cic_schedule_cron` at activation and `admin_init`, the others by their own `init` code; `cic_analytics_flush` by the next `cic_analytics_capture`.
+  - Each task is put back when the plugin runs again: `cic_schedule_cron` at activation and `admin_init`, the others by their own `init` code; `cic_analytics_flush` by the next `cic_analytics_capture`; `cic_analytics_erase` by `cic_schedule_cron` when a deletion waits, or by the next `cic_analytics_forget`.
 
 ## `cic_schedule_cron`
 
 - Id: `careers-industry-core/careers-industry-core.php#cic_schedule_cron`
 - Page: `/codebase/careers-industry-core/careers-industry-core/#fn-cic_schedule_cron` (`docs/site/src/content/docs/codebase/careers-industry-core/careers-industry-core.mdx`)
 
-Makes sure the two background tasks this file runs are scheduled: the feeds every 10 minutes, the advising calendar every 5.
+Makes sure the two background tasks this file runs are scheduled: the feeds every 10 minutes, the advising calendar every 5. When deletions from PostHog are waiting with no run planned, it plans one a minute on.
 
 - Runs when:
   - hook `admin_init`: every dashboard page, so a task lost in a move is put back
+  - test `dev/checks.php`: the `analytics erase:` source check that it re-arms `cic_analytics_erase`
 - Called by:
   - `careers-industry-core/careers-industry-core.php#cic_activate`
 - Reads:
-  - option `cron`: `wp_next_scheduled` for each of the two hooks
+  - option `cron`: `wp_next_scheduled` for each of the two hooks, and for `cic_analytics_erase`
+  - option `cic_analytics_del_<Analytics ID>`: whether any exists (`LIMIT 1`), only when `cic_analytics_erase` isn't scheduled
 - Writes:
-  - option `cron`: `cic_cron_feeds` every 10 minutes (`cic_10min`), first in 60 seconds; `cic_cron_advising` every 5 minutes (`cic_5min`), first in 90 seconds; each only when not already scheduled
+  - option `cron`: `cic_cron_feeds` every 10 minutes (`cic_10min`), first in 60 seconds; `cic_cron_advising` every 5 minutes (`cic_5min`), first in 90 seconds; each only when not already scheduled; `cic_analytics_erase` once, 60 seconds on, when a deletion waits and none is scheduled
 - Assumes:
   - The `cic_5min` and `cic_10min` schedules exist: this file's `cron_schedules` filter adds them as it loads.
 

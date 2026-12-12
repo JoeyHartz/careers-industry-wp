@@ -1,12 +1,12 @@
 # tests/e2e/helpers.js
 
-The shared helpers of the end-to-end tests. They sign the test people in, read the email and the analytics events the test site caught, wait for a page to stop moving, run background tasks, and make dates and names.
+The shared helpers of the end-to-end tests. They sign the test people in, read the email and the analytics events and deletions the test site caught, wait for a page to stop moving, run background tasks, and make dates and names.
 
 The end-to-end tests in `tests/e2e/specs/` do the same few jobs again and again: sign someone in, check what was emailed, wait for a page to settle. This file does each of those jobs once, so every spec can borrow it. It is JavaScript, run by Node.js inside Playwright, the tool that drives the browser in these tests.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/helpers/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/helpers.mdx`)
 
-Documented: 21. With facts: 21.
+Documented: 23. With facts: 23.
 
 ## `formLogin`
 
@@ -261,6 +261,7 @@ Runs one of the site's background tasks now, such as the hourly Portfolio review
 - Runs when:
   - test `tests/e2e/specs/*.spec.js`: the site's WP-Cron is off (`DISABLE_WP_CRON`), so background tasks run only when a test asks
 - Called by:
+  - `tests/e2e/helpers.js#phDeletes`
   - `tests/e2e/helpers.js#phEvents`
   - `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp`
   - `tests/e2e/specs/24-expo-registrations.spec.js#bothAcme`
@@ -276,7 +277,7 @@ Runs one of the site's background tasks now, such as the hourly Portfolio review
   - http `POST /wp-json/ci-e2e/v1/cron/<hook>`
 - Assumes:
   - A failed answer fails the test (`expect(r.ok()).toBeTruthy()`).
-  - The route runs only `cic_acct_mailq`, `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_daily`, `cic_rev_hourly`, `cic_expo_daily` and `cic_analytics_flush`; any other hook answers 400, which fails the test.
+  - The route runs only `cic_acct_mailq`, `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_daily`, `cic_rev_hourly`, `cic_expo_daily`, `cic_analytics_flush` and `cic_analytics_erase`; any other hook answers 400, which fails the test.
 
 ## `phEvents`
 
@@ -301,13 +302,13 @@ Sends the server's queued analytics events now, and hands back every event PostH
 - Id: `tests/e2e/helpers.js#phClear`
 - Page: `/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phClear` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/helpers.mdx`)
 
-Forgets the PostHog requests the test site caught, and the server events still waiting to be sent, so a test starts from none.
+Forgets the PostHog requests the test site caught, the server events still waiting to be sent and the deletions still waiting, so a test starts from none.
 
 - Runs when:
-  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`, before each test and after the last
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events` and `Erasure and Account Deletion`, before each test and after the last
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `DELETE /wp-json/ci-e2e/v1/posthog`: forgets the caught requests and the queued `cic_analytics_q_` options
+  - http `DELETE /wp-json/ci-e2e/v1/posthog`: forgets the caught requests, the queued `cic_analytics_q_` options and the pending `cic_analytics_del_` deletions, and unschedules `cic_analytics_erase`
 - Assumes:
   - A failed answer fails the test.
 
@@ -319,12 +320,46 @@ Forgets the PostHog requests the test site caught, and the server events still w
 Makes PostHog unreachable for the test site (`true`), or reachable again (`false`).
 
 - Runs when:
-  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events` and `Erasure and Account Deletion`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `POST /wp-json/ci-e2e/v1/posthog`: `{ down }`
 - Assumes:
   - A failed answer fails the test. The switch stays as set until set again.
+
+## `phDeletes`
+
+- Id: `tests/e2e/helpers.js#phDeletes`
+- Page: `/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDeletes` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/helpers.mdx`)
+
+Sends the deletions an Erasure or Account Deletion queued now, and hands back every request the test site caught for PostHog's delete endpoint, failed ones too, oldest first.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Erasure and Account Deletion`
+- Calls:
+  - `tests/e2e/helpers.js#runCron`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci-e2e/v1/cron/cic_analytics_erase`: through `runCron`
+  - http `GET /wp-json/ci-e2e/v1/posthog`
+- Assumes:
+  - Keeps only requests whose `url` contains `/persons/bulk_delete/`, failed ones (`ok` false) too, oldest first.
+  - Each call runs the erase task once more, so a call after a failed one is the next try.
+
+## `phPersonal`
+
+- Id: `tests/e2e/helpers.js#phPersonal`
+- Page: `/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phPersonal` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/helpers.mdx`)
+
+Gives the test site a stand-in personal API key for PostHog (`true`), so Erasure can delete from it, or takes it away (`false`).
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Erasure and Account Deletion`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci-e2e/v1/posthog`: `{ personal }`
+- Assumes:
+  - A failed answer fails the test. While on, the test site defines `CI_POSTHOG_PERSONAL_KEY` as `phx_e2e_personal` from the next request on, until set off again.
 
 ## `ourPhpErrors`
 

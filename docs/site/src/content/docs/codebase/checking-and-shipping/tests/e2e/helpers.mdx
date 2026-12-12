@@ -1,6 +1,6 @@
 ---
 title: helpers.js
-description: The shared helpers of the end-to-end tests. They sign the test people in, read the email and the analytics events the test site caught, wait for a page to stop moving, run background tasks, and make dates and names.
+description: The shared helpers of the end-to-end tests. They sign the test people in, read the email and the analytics events and deletions the test site caught, wait for a page to stop moving, run background tasks, and make dates and names.
 source: tests/e2e/helpers.js
 ---
 
@@ -291,14 +291,14 @@ The last line hands out the helpers, `USERS`, `NOTICE` and `ERROR_NOTICE` to who
 
 <Walkthrough file="tests/e2e/helpers.js" name="runCron">
   <Step lines="1">The name and its two arguments.</Step>
-  <Step lines="2">Asks `POST /wp-json/ci-e2e/v1/cron/<hook>`. The route runs only the tasks on its own short list, such as `cic_acct_mailq` (the mail queue), `cic_rev_hourly` and `cic_analytics_flush`; any other name gets an error answer.</Step>
+  <Step lines="2">Asks `POST /wp-json/ci-e2e/v1/cron/<hook>`. The route runs only the tasks on its own short list, such as `cic_acct_mailq` (the mail queue), `cic_rev_hourly`, `cic_analytics_flush` and `cic_analytics_erase`; any other name gets an error answer.</Step>
   <Step lines="3">The test fails unless the answer was a success.</Step>
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Every test of reminders, surveys and queued email runs its task through here.
 
-**Related.** Called by specs and by [`phEvents`](#fn-phEvents). The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/).
+**Related.** Called by specs and by [`phEvents`](#fn-phEvents) and [`phDeletes`](#fn-phDeletes). The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/).
 </Function>
 
 <Function file="tests/e2e/helpers.js" name="phEvents" hash="e1c3e7a892">
@@ -311,8 +311,8 @@ The last line hands out the helpers, `USERS`, `NOTICE` and `ERROR_NOTICE` to who
 <Walkthrough file="tests/e2e/helpers.js" name="phEvents">
   <Step lines="1">The name and its argument.</Step>
   <Step lines="2">Runs the background task `cic_analytics_flush` with [`runCron`](#fn-runCron), which sends the queue to PostHog's address. The test site catches that request.</Step>
-  <Step lines="3">Reads what it caught from `GET /wp-json/ci-e2e/v1/posthog`: `requests`, each with the request's `body` and whether it went through (`ok`).</Step>
-  <Step lines="4">Keeps the requests that went through and joins their `batch` lists into one list.</Step>
+  <Step lines="3">Reads what it caught from `GET /wp-json/ci-e2e/v1/posthog`: `requests`, each with the request's `url`, its `body`, whether it went through (`ok`) and whether it carried the personal API key (`auth`).</Step>
+  <Step lines="4">Keeps the requests that went through and joins their `batch` lists into one list. A deletion's request has no `batch`, so it adds nothing.</Step>
   <Step lines="5">The end of the function.</Step>
 </Walkthrough>
 
@@ -322,9 +322,9 @@ The last line hands out the helpers, `USERS`, `NOTICE` and `ERROR_NOTICE` to who
 </Function>
 
 <Function file="tests/e2e/helpers.js" name="phClear" hash="92dd725f38">
-<Summary>Forgets the PostHog requests the test site caught, and the server events still waiting to be sent, so a test starts from none.</Summary>
+<Summary>Forgets the PostHog requests the test site caught, the server events still waiting to be sent and the deletions still waiting, so a test starts from none.</Summary>
 
-**When it runs.** Before each `Server events` test in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/), and after the last.
+**When it runs.** Before each `Server events` and `Erasure and Account Deletion` test in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/), and after the last of each group.
 
 **What goes in / what comes out.** A Playwright `request`. It hands back nothing.
 
@@ -334,15 +334,15 @@ The last line hands out the helpers, `USERS`, `NOTICE` and `ERROR_NOTICE` to who
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Without it, a test would see events left over from the one before.
+**If you changed this.** Without it, a test would see events or deletions left over from the one before.
 
-**Related.** Goes with [`phEvents`](#fn-phEvents) and [`phDown`](#fn-phDown).
+**Related.** Goes with [`phEvents`](#fn-phEvents), [`phDeletes`](#fn-phDeletes) and [`phDown`](#fn-phDown).
 </Function>
 
 <Function file="tests/e2e/helpers.js" name="phDown" hash="e77f40f428">
 <Summary>Makes PostHog unreachable for the test site (`true`), or reachable again (`false`).</Summary>
 
-**When it runs.** In the `Server events` test of what happens when PostHog is down, and after the tests, to leave it reachable.
+**When it runs.** In the `Server events` and `Erasure and Account Deletion` tests of what happens when PostHog is down, and after each group, to leave it reachable.
 
 **What goes in / what comes out.** A Playwright `request` and `down`, `true` or `false`. It hands back nothing. While it is down, the test site still keeps each request, marked as failed, and answers it with an error, as an unreachable host would.
 
@@ -352,9 +352,47 @@ The last line hands out the helpers, `USERS`, `NOTICE` and `ERROR_NOTICE` to who
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A test that leaves it `true` makes every later flush fail, so the tests set it back in `finally` and after the last test.
+**If you changed this.** A test that leaves it `true` makes every later flush and erase run fail, so the tests set it back in `finally` and after the last test.
 
-**Related.** Goes with [`phEvents`](#fn-phEvents) and [`phClear`](#fn-phClear).
+**Related.** Goes with [`phEvents`](#fn-phEvents), [`phDeletes`](#fn-phDeletes) and [`phClear`](#fn-phClear).
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="phDeletes" hash="a79606ebf7">
+<Summary>Sends the deletions an Erasure or Account Deletion queued now, and hands back every request the test site caught for PostHog's delete endpoint, failed ones too, oldest first.</Summary>
+
+**When it runs.** In the `Erasure and Account Deletion` tests in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/), after an Erasure or an Account Deletion, and again to see a failed deletion sent on the next run.
+
+**What goes in / what comes out.** A Playwright `request`. It hands back the requests to an address with `/persons/bulk_delete/` in it since the last [`phClear`](#fn-phClear), each with `url`, `body` (`distinct_ids`, `delete_events`, `delete_recordings`), `ok` (`false` while PostHog was made unreachable with [`phDown`](#fn-phDown)) and `auth` (`true` when the request carried the stand-in personal API key). Unlike [`phEvents`](#fn-phEvents), it keeps the failed ones: a test counts them to see a deletion tried and tried again.
+
+<Walkthrough file="tests/e2e/helpers.js" name="phDeletes">
+  <Step lines="1">The name and its argument.</Step>
+  <Step lines="2">Runs the background task `cic_analytics_erase` with [`runCron`](#fn-runCron), which sends the pending deletions to PostHog's address. The test site catches each request.</Step>
+  <Step lines="3">Reads what it caught from `GET /wp-json/ci-e2e/v1/posthog`.</Step>
+  <Step lines="4">Keeps the requests whose `url` holds `/persons/bulk_delete/`, leaving out the event batches.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The task runs here, not on WordPress's timer, which the test site turns off: the first run [`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget) schedules, a minute on, never fires by itself. Each call runs the task once more, so a call after a failed one is the next try.
+
+**Related.** Uses [`runCron`](#fn-runCron). The route and the catching are in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/). Goes with [`phPersonal`](#fn-phPersonal), [`phClear`](#fn-phClear) and [`phDown`](#fn-phDown).
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="phPersonal" hash="c02b336473">
+<Summary>Gives the test site a stand-in personal API key for PostHog (`true`), so Erasure can delete from it, or takes it away (`false`).</Summary>
+
+**When it runs.** Before the `Erasure and Account Deletion` and `Analytics tab, Erasure ready` tests, in the tests of what happens without the key, and after each group, to leave it off.
+
+**What goes in / what comes out.** A Playwright `request` and `on`, `true` or `false`. It hands back nothing. While it is on, the test site defines `CI_POSTHOG_PERSONAL_KEY` on every request ([the stand-in personal API key](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/#the-stand-in-personal-api-key)).
+
+<Walkthrough file="tests/e2e/helpers.js" name="phPersonal">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Sends `POST /wp-json/ci-e2e/v1/posthog` with `{ personal: on }`; the test fails unless the answer was a success.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A key left on would tell every later look at the Analytics tab that Erasure is ready, so each group that turns it on turns it off first in its `afterAll`, before anything there that could fail, and [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) turns it off before every run.
+
+**Related.** Goes with [`phDeletes`](#fn-phDeletes) and [`phDown`](#fn-phDown).
 </Function>
 
 <Function file="tests/e2e/helpers.js" name="ourPhpErrors" hash="3aa94dd961">

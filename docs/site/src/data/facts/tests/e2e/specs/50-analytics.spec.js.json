@@ -20,7 +20,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/50-analytics.spec.js",
-    "note": "`beforeAll` and `afterAll` of the tests with a key"
+    "note": "`beforeAll` and `afterAll` of the tests with a key (with Project ID `42` for `Erasure and Account Deletion`)"
    }
   ],
   "calls": [
@@ -30,11 +30,11 @@
    {
     "kind": "option",
     "name": "cic_analytics",
-    "note": "through the tab: `phc_e2etest`, then empty"
+    "note": "through the tab: `phc_e2etest` (and a Project ID when given), then empty"
    }
   ],
   "assumes": [
-   "The key always ends empty, so no other spec loads PostHog."
+   "The key always ends empty, so no other spec loads PostHog. Each call saves the Project ID too: empty unless given."
   ]
  },
  "fakePostHog": {
@@ -336,6 +336,77 @@
     "name": "POST /wp-json/ci/v1/me/advising/cancel",
     "note": "once for each advising request with `canChange`"
    }
+  ]
+ },
+ "privacy": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Erasure and Account Deletion`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/privacy/run",
+    "note": "`?what=<aid|queue|erase|delete|state>&email=`"
+   }
+  ],
+  "assumes": [
+   "A failed answer fails the test, showing its text."
+  ]
+ },
+ "kept": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Erasure and Account Deletion`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/posthog"
+   }
+  ],
+  "assumes": [
+   "Runs no task first, and keeps failed requests."
+  ]
+ },
+ "student": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Erasure and Account Deletion`, at the start of each test"
+   }
+  ],
+  "calls": [
+   "privacy"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/privacy/setup"
+   }
+  ],
+  "assumes": [
+   "Each student's address goes into `people`, deleted after the group.",
+   "With `bare`, no Analytics ID is made."
+  ]
+ },
+ "delBody": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Erasure and Account Deletion`"
+   }
+  ],
+  "assumes": [
+   "The shape `cic_analytics_erase_request()` builds: one distinct ID, events and recordings deleted too."
   ]
  }
 }

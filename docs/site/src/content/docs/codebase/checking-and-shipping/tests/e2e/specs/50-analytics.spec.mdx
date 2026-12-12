@@ -1,6 +1,6 @@
 ---
 title: 50-analytics.spec.js
-description: The end-to-end tests of analytics. The Settings › Analytics tab turns PostHog on with a project API key, refuses a wrong one and turns it off with an empty one. With no key nothing loads PostHog; with one, a signed-out visitor gets PostHog with its settings and no identify, a student is identified by Analytics ID and role only, an Administrator loads nothing on the site or in wp-admin, a browser that was identified is reset, the cleaner cuts query strings and hashes, a hash change is a pageview, and a private screen pauses recording. A student signing up for an Event, booking a Review Session (at an Expo or not) or registering as an Expo Attendee each send one named event from the server, and a staff walk-in or a staff-added Attendee send none. A signed-out inquiry sends inquiry_sent from the server only with PostHog's cookie, carrying nothing about the sender, and is sent again after PostHog was down; emptying the key drops a waiting event. No request ever reaches PostHog.
+description: The end-to-end tests of analytics. The Settings › Analytics tab turns PostHog on with a project API key, refuses a wrong one and turns it off with an empty one. With no key nothing loads PostHog; with one, a signed-out visitor gets PostHog with its settings and no identify, a student is identified by Analytics ID and role only, an Administrator loads nothing on the site or in wp-admin, a browser that was identified is reset (and one identified as someone else is reset before the student is identified, one already identified as that student is not), the cleaner cuts query strings and hashes, a hash change is a pageview, and a private screen pauses recording. A student signing up for an Event, booking a Review Session (at an Expo or not) or registering as an Expo Attendee each send one named event from the server, and a staff walk-in or a staff-added Attendee send none. A signed-out inquiry sends inquiry_sent from the server only with PostHog's cookie, carrying nothing about the sender, and is sent again after PostHog was down; emptying the key drops a waiting event. An Erasure or an Account Deletion asks PostHog's delete endpoint, with the personal API key, to delete the account's Analytics ID with its events and recordings, drops its waiting events and gives the account a new ID; a failed deletion is kept and sent on the next run, one without the personal key waits for it, and an account with no Analytics ID sends nothing; with the personal API key and a Project ID the tab says Erasure deletes from PostHog, or, with the key empty, that Erasure waits while analytics is off. No request ever reaches PostHog.
 source: tests/e2e/specs/50-analytics.spec.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of analytics: the Settings › Analytics tab where staff set PostHog's Project API key, and who gets PostHog loaded in their <Term k="browser">browser</Term> once a key is set. It also tests the named events the <Term k="server">server</Term> sends PostHog itself. It has eighteen tests: one of the tab, six under `Loading`, three under `Private screens` and eight under `Server events`.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of analytics: the Settings › Analytics tab where staff set PostHog's Project API key, and who gets PostHog loaded in their <Term k="browser">browser</Term> once a key is set. It also tests the named events the <Term k="server">server</Term> sends PostHog itself, and the deletions an Erasure or an Account Deletion asks PostHog for. It has twenty-nine tests: one of the tab, eight under `Loading`, three under `Private screens`, eleven under `Server events`, five under `Erasure and Account Deletion` and one under `Analytics tab, Erasure ready`.
 
 The tests never contact PostHog. Every request to a `posthog.com` address is caught: the library request gets a small fake that records each call PostHog would get, and any other request is counted and stopped, and each test expects that count to be 0. The server's requests to PostHog never leave the test site either: its <Term k="must-use-plugin">must-use plugin</Term>, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/), keeps each one for the tests to read. The key is always left empty at the end, so no other spec loads PostHog.
 
@@ -21,6 +21,7 @@ The tests never contact PostHog. Every request to a `posthog.com` address is cau
 - The tab is drawn by [`cic_analytics_settings_form`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_settings_form) and saved through [`cic_analytics_clean`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_clean).
 - Whether a page loads PostHog is [`cic_analytics_front_config`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_front_config), asked in [`setup.php`](/codebase/careers-industry/inc/setup/); the browser's side is [`analytics.js`](/codebase/careers-industry/assets/js/analytics/).
 - The server events are queued by [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture), here from the inquiry route in [`contact.php`](/codebase/careers-industry-core/inc/contact/), [`cic_signup_add`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_add), [`cic_rev_book`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book) and the Expo's attend route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/), and sent by [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush), which the helpers [`phEvents`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents), [`phClear`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phClear) and [`phDown`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDown) run and read.
+- The deletions are queued by [`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget), from the `cic-account` eraser in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/) and from WordPress's `delete_user`, and sent by [`cic_analytics_erase`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase), which [`phDeletes`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDeletes) runs and reads; [`phPersonal`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phPersonal) gives the site a stand-in personal API key. Each of those tests erases a throwaway student that the `privacy/setup` route makes.
 - `admin` and `student` are accounts that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes.
 
 ## Before reading this
@@ -29,16 +30,18 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login`, `restNonce`, `day`, `uniq`, `runCron`, `phEvents`, `phClear` and `phDown` from the helpers. It keeps `TAB` (the tab's address) and `UUID` (the shape of an Analytics ID), and defines [`save`](#fn-save), [`setKey`](#fn-setKey), [`fakePostHog`](#fn-fakePostHog), [`calls`](#fn-calls) and [`named`](#fn-named); the `Private screens` tests add [`who`](#fn-who), [`rest`](#fn-rest), [`stops`](#fn-stops), [`starts`](#fn-starts), [`paused`](#fn-paused) and [`cleanAuto`](#fn-cleanAuto); the `Server events` tests add `COOKIE` (`ph_phc_e2etest_posthog`, the browser library's cookie for the test key), `E2E`, `REST`, `PLAIN` (`$lib` and `$geoip_disable`, which every event carries) and `BOOK` (what a student shares in a booking), and the functions [`visitor`](#fn-visitor), [`inquire`](#fn-inquire), [`requests`](#fn-requests), [`member`](#fn-member), [`post`](#fn-post), [`expectNoPerson`](#fn-expectNoPerson) and [`offerTwo`](#fn-offerTwo). `FAKE` is the fake library's code: it makes a `window.posthog` whose `init`, `identify`, `reset`, `capture`, `stopSessionRecording`, `startSessionRecording` and `get_property` add `[name, arguments]` to `window.__ph`. Its `init` keeps the settings and calls their `loaded`, as the real library does; `get_property('$user_state')` answers `window.__phState`. It then replays the calls the snippet's stub queued.
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login`, `restNonce`, `day`, `uniq`, `runCron`, `clearMail`, `waitForMail`, `linkIn`, `phEvents`, `phClear`, `phDown`, `phDeletes` and `phPersonal` from the helpers. It keeps `TAB` (the tab's address) and `UUID` (the shape of an Analytics ID), and defines [`save`](#fn-save), [`setKey`](#fn-setKey), [`fakePostHog`](#fn-fakePostHog), [`calls`](#fn-calls) and [`named`](#fn-named); the `Private screens` tests add [`who`](#fn-who), [`rest`](#fn-rest), [`stops`](#fn-stops), [`starts`](#fn-starts), [`paused`](#fn-paused) and [`cleanAuto`](#fn-cleanAuto); the `Server events` tests add `COOKIE` (`ph_phc_e2etest_posthog`, the browser library's cookie for the test key), `E2E`, `REST`, `PLAIN` (`$lib` and `$geoip_disable`, which every event carries) and `BOOK` (what a student shares in a booking), and the functions [`visitor`](#fn-visitor), [`inquire`](#fn-inquire), [`requests`](#fn-requests), [`member`](#fn-member), [`post`](#fn-post), [`expectNoPerson`](#fn-expectNoPerson) and [`offerTwo`](#fn-offerTwo); the `Erasure and Account Deletion` tests add `E2E`, `MSG` (the `cic-account` eraser's sentence about PostHog), `DEL_URL` (the delete endpoint's address for Project ID 42) and `people` (the throwaway students' addresses, deleted after the group), and the functions [`privacy`](#fn-privacy), [`kept`](#fn-kept), [`student`](#fn-student) and [`delBody`](#fn-delBody). `FAKE` is the fake library's code: it makes a `window.posthog` whose `init`, `identify`, `reset`, `capture`, `stopSessionRecording`, `startSessionRecording`, `get_property` and `get_distinct_id` add `[name, arguments]` to `window.__ph`. Its `init` keeps the settings and calls their `loaded`, as the real library does; `get_property('$user_state')` answers `window.__phState`, and `get_distinct_id()` answers `window.__phDistinct`. It then replays the calls the snippet's stub queued.
 
 - **Before the `Loading` tests with a key, and before the `Private screens` tests**, [`setKey`](#fn-setKey) saves `phc_e2etest` on the tab.
 - **After each of those groups**, `setKey` saves it empty again, even when a test failed.
 - **The `Private screens` tests run in order** (`mode: 'serial'`), because they share fixture accounts.
 - **The `Server events` tests run in order too.** Before them, `setKey` saves `phc_e2etest`. Before each, the rate limits are cleared (`/ci-e2e/v1/limits`) and `phClear` forgets earlier requests and waiting events. After them, PostHog is made reachable again, everything is forgotten, and the key is saved empty.
+- **The `Erasure and Account Deletion` tests run in order too.** Before them, `setKey` saves `phc_e2etest` with Project ID `42`, and `phPersonal` turns the stand-in personal API key on. Before each, `phClear` forgets earlier requests, waiting events and waiting deletions. After them, the request-level switches go first, so a failed sign-in later can't leave them on: PostHog is made reachable again and the personal key is turned off. Then every throwaway student is deleted, everything is forgotten, and the key and the Project ID are saved empty. [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) turns both switches off before every run too, in case a run stopped before its `afterAll`.
+- **The `Analytics tab, Erasure ready` group** runs in order (`mode: 'serial'`), because its second test empties the key its first needs. It turns the personal key on and saves `phc_e2etest` with Project ID `42` before its tests, and after them turns the personal key off, then saves the key empty. It is a group of its own so that its tests can't stop the serial Erasure tests.
 
 ## The tests
 
-**Saving a project API key turns analytics on, a wrong one is refused, an empty one turns it off.** As `admin` on the tab: it starts off, with the Project ID field empty. Saving `phc_e2etest` shows "Saved.", "Analytics is on.", and the Erasure line asking for a personal API key and the Project ID; with Project ID 12345 too, only the key is asked for. Saving `wrong` shows the error once, keeps `phc_e2etest` and shows no "Saved.". Saving an empty key turns it off. At the end it saves an empty key whatever happened.
+**Saving a project API key turns analytics on, a wrong one is refused, an empty one turns it off.** As `admin` on the tab: it starts off, with the Project ID field empty. Saving `phc_e2etest` shows "Saved.", "Analytics is on.", and the Erasure line asking for a personal API key with the person:write scope and the Project ID; with Project ID 12345 too, only the key is asked for. Saving `wrong` shows the error once, keeps `phc_e2etest` and shows no "Saved.". Saving an empty key turns it off. At the end it saves an empty key whatever happened.
 
 **Loading: with no key, nothing loads PostHog.** As `student` on the home page: no `script#ci-analytics-js`, no `window.CIAnalytics`, and no request to any `posthog.com` address.
 
@@ -49,6 +52,10 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Loading, with a key: a student on the account screen is identified by Analytics ID and role only.** As `student` on `/account/`: one `identify`, with a UUID and `{ role: 'student' }`. The <Term k="json">JSON</Term> printed as `window.CIAnalytics` is exactly the key, the two addresses, that ID and `student`, and holds neither the student's email address nor their names nor their user ID (read from `/wp/v2/users/me`). Their username isn't checked: the fixture's is `student`, the role's own word.
 
 **Loading, with a key: an Administrator loads nothing, on the site or in wp-admin.** As `admin`: no script on the home page or on `/wp-admin/`, and no request to PostHog.
+
+**Loading, with a key: a student in a browser identified as someone else is reset before being identified.** With `window.__phState` set to `identified` and `window.__phDistinct` to `old-id` before the page loads, `student` opens `/account/`: the calls are `reset` and then `identify`, in that order, with her Analytics ID and `{ role: 'student' }`. (It waits for the browser's side to compare the ID it holds with the account's.)
+
+**Loading, with a key: a student in a browser already identified as them is not reset.** `student` opens `/account/` once to learn her Analytics ID; with `window.__phState` set to `identified` and `window.__phDistinct` to that ID, the page opened again calls `identify` once, with that ID and `{ role: 'student' }`, and no `reset`.
 
 **Loading, with a key: a signed-out browser that was identified is reset.** With `window.__phState` set to `identified` before the page loads: one `reset` and no `identify`.
 
@@ -80,6 +87,22 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 
 **Server events, emptying the key while an event waits.** An inquiry with the cookie queues an event; the key is saved empty and `cic_analytics_flush` runs: no request. With the key saved again, `phEvents` gives nothing: the event was dropped, not kept. This test runs last, as the key it leaves is emptied after the group.
 
+**Erasure and Account Deletion, an Erasure.** A throwaway student gets an Analytics ID (`privacy` with `aid`) and a waiting `job_saved` event (`queue`), then is erased: the `cic-account` eraser's messages include `MSG`. The account then holds no Analytics ID, its activity log has `posthog_queued` but not `posthog_deleted`, and one deletion waits. `phDeletes` gives exactly one request: to `DEL_URL`, with the body `distinct_ids` (that ID), `delete_events` and `delete_recordings` both `true`, `ok` and `auth` `true`, and nothing more. `phEvents` gives no event for that ID (the waiting one was dropped), and no request the test site kept holds the stand-in key. The log then has `posthog_deleted`, one deletion still waits (the second pass, due a day on), the account's next Analytics ID is a new UUID, and another run sends nothing more. After [`due`](#fn-due), the next `phDeletes` gives a second request for the same ID, which went through; the log still has `posthog_deleted` once, none waits, and another run sends nothing more.
+
+**Erasure and Account Deletion, an Account Deletion.** A throwaway student with an Analytics ID is deleted (`privacy` with `delete`): `phDeletes` gives exactly the one request for that ID, and one deletion waits. After [`due`](#fn-due), the second pass sends the same request again and none waits.
+
+**Erasure and Account Deletion, PostHog unreachable.** With `phDown(true)`, a student is erased: `phDeletes` gives one request, marked `ok: false`; the log has `posthog_failed` and not `posthog_deleted`, and the deletion still waits. After `phDown(false)`, a run at once sends nothing more (the failed one waits five minutes); after [`due`](#fn-due), the next `phDeletes` gives a second request for the same ID, which went through, `posthog_deleted` is logged and the second pass waits.
+
+**Erasure and Account Deletion, no personal API key.** With `phPersonal(false)`, a student is erased: its Analytics ID is gone and `posthog_queued` is logged, but `phDeletes` gives no request and the deletion waits. With `phPersonal(true)`, the next `phDeletes` sends it, and the second pass waits.
+
+**Erasure and Account Deletion, the project API key empty.** A throwaway student with an Analytics ID; the key is saved empty with Project ID `42` kept, and the personal key stays on, so only analytics being off stops a send. The student is erased: the messages include `MSG`, the Analytics ID is gone and `posthog_queued` is logged, but `phDeletes` gives nothing, the test site kept no request at all, and the deletion waits. A second throwaway student who never had an Analytics ID is erased too: the messages don't include `MSG`, the log has no `posthog_queued`, and still only the one deletion waits. With `phc_e2etest` saved again, `phDeletes` sends the first student's deletion, `posthog_deleted` is logged and the second pass waits. The test saves the key empty at its end; it runs last, as the group's `afterAll` empties the key too.
+
+**What these tests leave behind.** Each throwaway student is deleted after the group, but their activity log rows stay: `posthog_queued`, `posthog_deleted` and `posthog_failed`, with an empty detail, under the deleted account's user ID. No test route removes them; the log keeps rows for 90 days. Deleting a student also queues a deletion for the Analytics ID it had then, which the group's last `phClear` drops unsent.
+
+**Analytics tab, Erasure ready.** With the personal key on and Project ID `42`, `admin` on the tab sees "Personal API key found in wp-config.php; Erasure deletes from PostHog. The key needs the person:write scope.", and the stand-in key's value appears nowhere on it.
+
+**Analytics tab, Erasure waits.** With the key saved empty and Project ID `42` kept, the personal key still on, the tab says "Personal API key found in wp-config.php. Erasure waits while analytics is off: deletions go to PostHog once the project API key is saved again. The key needs the person:write scope.", not "Erasure deletes from PostHog", and the stand-in key's value appears nowhere on it.
+
 ## Functions
 
 <Function file="tests/e2e/specs/50-analytics.spec.js" name="save" hash="3406d9651d">
@@ -101,17 +124,17 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** Called by [`setKey`](#fn-setKey).
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="setKey" hash="9a20edd02f">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="setKey" hash="6fee9e4a1a">
 <Summary>Sets the Project API key through the tab as `admin`, in a browser context of its own, so the test's own page keeps its sign-in.</Summary>
 
-**When it runs.** Before the tests with a key, with `phc_e2etest`, and after them, with `''`.
+**When it runs.** Before the tests with a key, with `phc_e2etest` (and Project ID `42` for the `Erasure and Account Deletion` tests), and after them, with `''`.
 
-**What goes in / what comes out.** `browser`, `baseURL` (the site's address) and `key`. It hands back nothing; it ends with the tab saying analytics is on, or off for an empty key.
+**What goes in / what comes out.** `browser`, `baseURL` (the site's address), `key` and `project`, the Project ID, empty unless given, so each call saves both fields. It hands back nothing; it ends with the tab saying analytics is on, or off for an empty key.
 
 <Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="setKey">
   <Step lines="1-2">The name, and a new browser context with no cookies.</Step>
   <Step lines="3-6">Opens a page, signs in as `admin` and opens the tab.</Step>
-  <Step lines="7-8">Saves the key with [`save`](#fn-save) and expects the status line to match.</Step>
+  <Step lines="7-8">Saves the key and the Project ID with [`save`](#fn-save) and expects the status line to match.</Step>
   <Step lines="9-11">Closes the context, whatever happened.</Step>
   <Step lines="12">The end of the function.</Step>
 </Walkthrough>
@@ -419,4 +442,107 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **If you changed this.** The test's own request is refused with 409 while the student has another open, so the first call must stay before it. It doesn't check the cancel's answer: a request that can't be cancelled would show as that 409.
 
 **Related.** Uses [`member`](#fn-member)'s person and [`post`](#fn-post).
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="privacy" hash="cde0c1b767">
+<Summary>Runs one of the test site's `privacy/run` actions for an address and hands back its answer, failing the test on an error answer.</Summary>
+
+**When it runs.** In the `Erasure and Account Deletion` tests, and from [`student`](#fn-student).
+
+**What goes in / what comes out.** A Playwright `request`, `what` (`aid`, `queue`, `erase`, `delete`, `state` or `due`) and the student's `email`. It hands back the route's answer, read as <Term k="json">JSON</Term>.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="privacy">
+  <Step lines="1">An arrow function kept in a constant, inside the group.</Step>
+  <Step lines="2">Asks `POST /wp-json/ci-e2e/v1/privacy/run` with `what` and the address in the query string.</Step>
+  <Step lines="3">The test fails unless the answer was a success, and shows the answer's text when it wasn't.</Step>
+  <Step lines="4-5">Hands back the answer. The function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** Every check of an account's Analytics ID, log and waiting deletions reads through it.
+
+**Related.** The route is on [Routes: mail and privacy](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/).
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="kept" hash="becf09bc40">
+<Summary>Reads every PostHog request the test site kept since the last clear, events and deletions, failed ones too, without running a task.</Summary>
+
+**When it runs.** In the `Erasure and Account Deletion` tests, to check that the stand-in key is in no request kept, and that nothing at all was sent.
+
+**What goes in / what comes out.** A Playwright `request`. It hands back the list from `GET /wp-json/ci-e2e/v1/posthog`.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="kept">
+  <Step lines="1">Reads the route and hands back its `requests`.</Step>
+</Walkthrough>
+
+**If you changed this.** It is the `Server events` group's [`requests`](#fn-requests) under another name, for this group.
+
+**Related.** Reads what [`phDeletes`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDeletes) reads.
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="student" hash="fbab0f6e3f">
+<Summary>Makes a throwaway student, and gives it an Analytics ID unless asked not to.</Summary>
+
+**When it runs.** At the start of each `Erasure and Account Deletion` test.
+
+**What goes in / what comes out.** A Playwright `request` and `bare`. It hands back what `privacy/setup` answered (`email`, `uid` and the rest) and, unless `bare`, `aid`, the student's Analytics ID.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="student">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2-3">Makes the student with `POST /wp-json/ci-e2e/v1/privacy/setup` and adds its address to `people`, so the group deletes it at the end.</Step>
+  <Step lines="4">With `bare`, hands it back as it is: an account that never had an Analytics ID.</Step>
+  <Step lines="5-6">Asks for its Analytics ID with [`privacy`](#fn-privacy) and `aid`, which makes one, and expects a UUID.</Step>
+  <Step lines="7-8">Hands back the student with `aid`. The function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** A student of its own for each test means an Erasure can't touch the fixture accounts other specs use.
+
+**Related.** Uses [`privacy`](#fn-privacy).
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="delBody" hash="31b19b67e9">
+<Summary>The body PostHog's delete endpoint should get for one Analytics ID.</Summary>
+
+**When it runs.** In the `Erasure and Account Deletion` tests, to compare with each request [`phDeletes`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDeletes) gives.
+
+**What goes in / what comes out.** `id`, an Analytics ID. It hands back `{ distinct_ids: [id], delete_events: true, delete_recordings: true }`.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="delBody">
+  <Step lines="1">Builds and hands back the body.</Step>
+</Walkthrough>
+
+**If you changed this.** It is the shape [`cic_analytics_erase_request`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase_request) builds; a deletion that dropped the events or recordings would fail here.
+
+**Related.** Used with `DEL_URL`.
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="due" hash="4d90db7f45">
+<Summary>Makes every pending PostHog deletion due now, so the next run sends a second pass, or a failed one's next try, without waiting a day or five minutes.</Summary>
+
+**When it runs.** In the `Erasure and Account Deletion` tests, before the [`phDeletes`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDeletes) that should send the second pass or the retry.
+
+**What goes in / what comes out.** A Playwright `request`. It hands back the route's answer, `{ due }`: how many pending deletions it changed.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="due">
+  <Step lines="1">Runs [`privacy`](#fn-privacy) with `due` and an empty address: the route sets `next` to `0` in every `cic_analytics_del_` option, anyone's.</Step>
+</Walkthrough>
+
+**If you changed this.** [`cic_analytics_erase`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase) sends only deletions whose `next` has come, so without this a test would have to wait a day for the second pass.
+
+**Related.** Uses [`privacy`](#fn-privacy). The route is on [Routes: mail and privacy](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/).
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="count" hash="570c408fa8">
+<Summary>Counts how many times one action is in a list of activity log actions.</Summary>
+
+**When it runs.** In the Erasure test, to check that the second pass logs no second `posthog_deleted`.
+
+**What goes in / what comes out.** `list`, the action names from `state`'s `logActions`, and `action`, a name. It hands back how many entries equal it.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="count">
+  <Step lines="1">Keeps the entries equal to `action` with `filter` and hands back how many there are.</Step>
+</Walkthrough>
+
+**If you changed this.** `toContain` would pass with two rows as well as one; the count is what shows the second pass adds none.
+
+**Related.** Reads [`privacy`](#fn-privacy)'s `state` answer.
 </Function>

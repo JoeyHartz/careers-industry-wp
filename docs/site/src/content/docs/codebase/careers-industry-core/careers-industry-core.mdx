@@ -55,7 +55,7 @@ From the top:
 - **Activation and deactivation.** `register_activation_hook` and `register_deactivation_hook` tell WordPress which function to run when staff turn the plugin on and off.
 - **Two new <Term k="cron">cron</Term> schedules**, through the <Term k="filter">filter</Term> `cron_schedules`: `cic_5min`, every 5 minutes, and `cic_10min`, every 10 minutes. WordPress only offers hourly, twice daily, daily and weekly on its own. The accounts code uses `cic_5min` for its email queue too.
 - **What the two background tasks do.** At the <Term k="action">action</Term> `cic_cron_feeds`, an <Term k="anonymous-function">anonymous function</Term> reads the job board feed again, but only once the stored copy is older than the "Refresh every" time on the Job Board settings page, or the last read failed (`cic_jobs_fresh` in `inc/jobs.php` says). With the usual 15 minutes, that is about every 20 minutes. At `cic_cron_advising`, another reads the adviser's calendar every time ([`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch)) and releases advising requests nobody answered ([`cic_adv_expire_pending`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_expire_pending)).
-- **A safety net.** [`cic_schedule_cron`](#fn-cic_schedule_cron) is added to `admin_init`, so opening any <Term k="dashboard">dashboard</Term> page puts the two tasks back if they went missing.
+- **A safety net.** [`cic_schedule_cron`](#fn-cic_schedule_cron) is added to `admin_init`, so opening any <Term k="dashboard">dashboard</Term> page puts the two tasks back if they went missing. It also schedules [`cic_analytics_erase`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase) again, a minute on, when deletions from PostHog are waiting and no run is planned.
 
 ## The files it loads, in order
 
@@ -113,7 +113,7 @@ Each of those folders is loaded with a loop over a list of names: each name gets
 **Related.** Calls [`cic_seed_all`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_all), [`cic_schedule_cron`](#fn-cic_schedule_cron) and the functions named in the steps. [`cic_deactivate`](#fn-cic_deactivate) is its opposite.
 </Function>
 
-<Function file="careers-industry-core/careers-industry-core.php" name="cic_deactivate" hash="51682f4dc5">
+<Function file="careers-industry-core/careers-industry-core.php" name="cic_deactivate" hash="9a925ed798">
 <Summary>Stops the plugin's background tasks when staff turn it off.</Summary>
 
 **When it runs.** When staff press Deactivate for the plugin on the Plugins screen. `register_deactivation_hook( __FILE__, 'cic_deactivate' )` arranges it.
@@ -122,17 +122,17 @@ Each of those folders is loaded with a loop over a list of names: each name gets
 
 <Walkthrough file="careers-industry-core/careers-industry-core.php" name="cic_deactivate">
   <Step lines="1">The function's name. It needs nothing.</Step>
-  <Step lines="2-4">For each of the plugin's cron hooks in the list, WordPress's `wp_clear_scheduled_hook` removes every planned run. The list covers this file's two tasks, the email queue, the accounts' daily task, the Portfolio reviews' hourly task, the Expo's daily and hourly tasks, the one-off refreshes of the advising calendar and the job feed, and the one-off send of the analytics queue (`cic_analytics_flush`).</Step>
+  <Step lines="2-4">For each of the plugin's cron hooks in the list, WordPress's `wp_clear_scheduled_hook` removes every planned run. The list covers this file's two tasks, the email queue, the accounts' daily task, the Portfolio reviews' hourly task, the Expo's daily and hourly tasks, the one-off refreshes of the advising calendar and the job feed, the one-off send of the analytics queue (`cic_analytics_flush`), and the one-off send of the deletions from PostHog (`cic_analytics_erase`).</Step>
   <Step lines="5">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A hook missing from the list would keep firing while the plugin is off. WordPress would find no code waiting at it, so nothing would happen, but the planned runs would stay in the `cron` option. The tasks come back when the plugin runs again: [`cic_schedule_cron`](#fn-cic_schedule_cron) puts back its two, and each feature's own code at `init` puts back the rest; the analytics send is scheduled again by the next event queued, and the waiting events stay queued until then. Data is never touched here. `dev/checks.php` checks that `cic_expo_daily` and `cic_analytics_flush` are in this list.
+**If you changed this.** A hook missing from the list would keep firing while the plugin is off. WordPress would find no code waiting at it, so nothing would happen, but the planned runs would stay in the `cron` option. The tasks come back when the plugin runs again: [`cic_schedule_cron`](#fn-cic_schedule_cron) puts back its two, and each feature's own code at `init` puts back the rest; the analytics send is scheduled again by the next event queued, and the waiting events stay queued until then. The PostHog deletions stay pending, and [`cic_schedule_cron`](#fn-cic_schedule_cron), at activation or on the next dashboard page, schedules `cic_analytics_erase` again when any is waiting. Data is never touched here. `dev/checks.php` checks that every cron hook the plugin schedules is in this list, `cic_expo_daily`, `cic_analytics_flush` and `cic_analytics_erase` by name.
 
 **Related.** [`cic_activate`](#fn-cic_activate) is its opposite. [`cic_uninstall_wipe`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_uninstall_wipe) clears the same hooks, and `cic_ev_refresh`, when the plugin is deleted with its data.
 </Function>
 
-<Function file="careers-industry-core/careers-industry-core.php" name="cic_schedule_cron" hash="d9e760e24b">
-<Summary>Makes sure the two background tasks this file runs are scheduled: the feeds every 10 minutes, the advising calendar every 5.</Summary>
+<Function file="careers-industry-core/careers-industry-core.php" name="cic_schedule_cron" hash="00b31beb54">
+<Summary>Makes sure the two background tasks this file runs are scheduled: the feeds every 10 minutes, the advising calendar every 5. When deletions from PostHog are waiting with no run planned, it plans one a minute on.</Summary>
 
 **When it runs.** From [`cic_activate`](#fn-cic_activate), and at the action `admin_init` on every dashboard page, through `add_action( 'admin_init', 'cic_schedule_cron' )` at the end of the file. The second is a safety net for a site whose scheduled tasks went missing, for example after it was moved to another server.
 
@@ -142,10 +142,11 @@ Each of those folders is loaded with a loop over a list of names: each name gets
   <Step lines="1">The function's name. It needs nothing.</Step>
   <Step lines="2-4">WordPress's `wp_next_scheduled` says when `cic_cron_feeds` is next due, or `false` when it isn't scheduled. Only then, `wp_schedule_event` schedules it to start in 60 seconds and repeat on the `cic_10min` schedule.</Step>
   <Step lines="5-7">The same for `cic_cron_advising`: first in 90 seconds, then on the `cic_5min` schedule.</Step>
-  <Step lines="8">The end of the function.</Step>
+  <Step lines="8-15">As the comment says, pending deletions from PostHog can be left without a run, for example when the plugin was turned off and on again. Only when `cic_analytics_erase` isn't scheduled, it asks the options table, through `$wpdb`, for one option whose name starts `cic_analytics_del_` (`LIMIT 1`). When there is one, `wp_schedule_single_event` plans [`cic_analytics_erase`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase) 60 seconds on. The query runs only while no run is planned, so most dashboard pages don't make it.</Step>
+  <Step lines="16">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Changing the schedule here changes only sites where the task isn't scheduled yet: a task already planned keeps its old timing until it is cleared (by deactivating the plugin, for example). WordPress cron runs only when someone visits the site, so these times are the soonest a task can run, not a promise. The README explains how to make the timing exact with a server's own cron.
+**If you changed this.** Without the last part, deletions from PostHog left after a deactivation would wait for the next Erasure or Account Deletion. `dev/checks.php` checks, as text, that it tests `wp_next_scheduled` before the query and schedules `cic_analytics_erase` 60 seconds on. Changing the schedule here changes only sites where the task isn't scheduled yet: a task already planned keeps its old timing until it is cleared (by deactivating the plugin, for example). WordPress cron runs only when someone visits the site, so these times are the soonest a task can run, not a promise. The README explains how to make the timing exact with a server's own cron.
 
 **Related.** Called by [`cic_activate`](#fn-cic_activate). [`cic_deactivate`](#fn-cic_deactivate) clears what it schedules. The code that runs at the two hooks is described under "What runs when the file loads".
 </Function>

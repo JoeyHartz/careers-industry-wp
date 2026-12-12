@@ -11,6 +11,8 @@ module.exports = async () => {
   if (!r || !r.ok()) throw new Error('The test site isn’t running at ' + base + '. Start it with: npm run e2e:start');
   await ctx.delete('/wp-json/ci-e2e/v1/debug-log');
   await ctx.delete('/wp-json/ci-e2e/v1/limits'); // the site's rate limits would otherwise stop repeat runs within the hour
+  // PostHog reachable and no stand-in personal API key, whatever an interrupted 50-analytics run left behind
+  await ctx.post('/wp-json/ci-e2e/v1/posthog', { data: { down: false, personal: false } });
   await ctx.dispose();
   const browser = await chromium.launch();
   try {

@@ -95,11 +95,12 @@ function cic_policy_table( $head, $rows ) {
 }
 
 function cic_policy_privacy_html() {
-	return cic_policy_p( 'Careers &amp; Industry is run by Industry Relations in the School of Art &amp; Design at the University of Illinois Urbana-Champaign. This notice explains what we collect when you have an account on this site, who can see it, how long we keep it and the choices you have. It adds to the <a href="https://www.vpaa.uillinois.edu/resources/web_privacy">University of Illinois System Privacy Statement</a>, which also applies.' )
+	return cic_policy_p( 'Careers &amp; Industry is run by Industry Relations in the School of Art &amp; Design at the University of Illinois Urbana-Champaign. This notice explains what we collect when you visit this site or have an account on it, who can see it, how long we keep it and the choices you have. It adds to the <a href="https://www.vpaa.uillinois.edu/resources/web_privacy">University of Illinois System Privacy Statement</a>, which also applies.' )
 		. cic_policy_h( 'What we collect' )
 		. cic_policy_table(
 			[ 'Who', 'What we collect' ],
 			[
+				[ 'Everyone who visits', 'The pages you visit, what you click, the forms you send, your browser and device, and roughly where you are from your IP address. This is recorded by PostHog (see Services we use).' ],
 				[ 'Everyone with an account', 'Name, email address, role, sign-in dates, and what you do on the site: saved jobs, event sign-ups, submissions and inquiries' ],
 				[ 'Students', 'NetID, major, expected graduation year, a personal email if you add one, your profile, resume and portfolio files, application tracker notes and advising sign-ups, and the Pathways and Industries you tick as career interests' ],
 				[ 'Faculty', 'NetID and the jobs, events and invitations you submit' ],
@@ -126,10 +127,11 @@ function cic_policy_privacy_html() {
 				'Emails are sent through the university’s mail service.',
 				'Cloudflare Turnstile checks that sign-up and sign-in forms are used by people, not bots. Cloudflare may process your IP address and browser details for that check (<a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a>).',
 				'The site’s Inter Tight typeface is loaded from Google Fonts, which receives your IP address and browser details when a page loads (<a href="https://policies.google.com/privacy">Google privacy policy</a>).',
+				'PostHog, an analytics service, records how people use the site so we can make it better: pages visited, clicks, forms sent and recordings of what happens on the page. What you type is hidden in recordings. If you’re signed in, PostHog gets a random ID for your account and your role, such as student or partner, but never your name, email address or NetID. PostHog stores this in the United States (<a href="https://posthog.com/privacy">PostHog privacy policy</a>).',
 			]
 		)
 		. cic_policy_h( 'Cookies' )
-		. cic_policy_p( 'The site uses cookies to keep you signed in and to remember settings such as dark mode. It doesn’t use advertising cookies.' )
+		. cic_policy_p( 'The site uses cookies to keep you signed in, to remember settings such as dark mode, and to count visits for PostHog. It doesn’t use advertising cookies.' )
 		. cic_policy_h( 'How long we keep it' )
 		. cic_policy_table(
 			[ 'Information', 'Kept for' ],
@@ -140,6 +142,7 @@ function cic_policy_privacy_html() {
 				[ 'Advising requests', '365 days after the appointment' ],
 				[ 'Contact form inquiries', 'As set by Industry Relations in the site’s inquiry settings' ],
 				[ 'Jobs, proposals and other organization submissions', 'As long as the organization’s record exists, even after a member leaves' ],
+				[ 'Analytics in PostHog', 'Events for 1 year, recordings for 30 days' ],
 			]
 		)
 		. cic_policy_h( 'Your choices' )
@@ -148,7 +151,7 @@ function cic_policy_privacy_html() {
 				'Update your profile at any time.',
 				'Students can change what they share, or stop sharing, at any time; it takes effect right away.',
 				'Alumni can switch any detail on or off for public view.',
-				'You can delete your account from your profile. A partner’s organization submissions stay with the organization.',
+				'You can delete your account from your profile. This also deletes what PostHog holds about your account. A partner’s organization submissions stay with the organization.',
 				'Students have rights under the <a href="https://www.registrar.illinois.edu/academic-records/ferpa/">Family Educational Rights and Privacy Act (FERPA)</a>, including the right to review their education records.',
 			]
 		)

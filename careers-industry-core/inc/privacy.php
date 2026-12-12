@@ -218,9 +218,17 @@ function cic_priv_groups() {
 			if ( ! $u ) {
 				return [ false, false, [] ];
 			}
-			$n = 0;
+			$n   = 0;
+			$msg = [ 'The account itself (name, email address and role) is kept. Delete the user to remove it.' ];
+			// before the meta loop below: PostHog is asked to delete the Analytics ID from cron. When no deletion could be
+			// queued, the loop keeps the ID (if there is one), so a later Erasure can queue it
+			$queued = function_exists( 'cic_analytics_forget' ) && cic_analytics_forget( $u->ID );
+			if ( $queued ) {
+				++$n; // the Analytics ID was deleted
+				$msg[] = 'What PostHog holds about this account is being deleted from it. The activity log shows when it’s done.';
+			}
 			foreach ( array_keys( get_user_meta( $u->ID ) ) as $k ) {
-				if ( 0 === strpos( $k, 'cic_' ) && ! in_array( $k, CIC_PRIV_KEEP_META, true ) && ! in_array( $k, [ 'cic_files', 'cic_photo' ], true ) ) {
+				if ( 0 === strpos( $k, 'cic_' ) && ! in_array( $k, CIC_PRIV_KEEP_META, true ) && ! in_array( $k, [ 'cic_files', 'cic_photo' ], true ) && ( $queued || 'cic_analytics_id' !== $k ) ) {
 					delete_user_meta( $u->ID, $k );
 					++$n;
 				}
@@ -231,7 +239,7 @@ function cic_priv_groups() {
 			if ( function_exists( 'cic_bust_site_data' ) ) {
 				cic_bust_site_data(); // an alumni profile may have been on the site
 			}
-			return [ $n > 0, true, [ 'The account itself (name, email address and role) is kept. Delete the user to remove it.' ] ];
+			return [ $n > 0, true, $msg ];
 		},
 	];
 
@@ -1244,8 +1252,9 @@ add_action(
 			'<p><strong>Accounts.</strong> Students, faculty, partners and alumni who sign in have an account with their name, email address and the profile they fill in (major, graduation year, organization, a short bio and links). Resumes, portfolios and photos they upload are kept in a private folder that isn’t reachable from the web.</p>'
 			. '<p><strong>Forms.</strong> Advising requests and inquiries keep what was entered (name, email address, topic and message) so staff can reply. Event sign-ups keep who signed up for which event. Portfolio review sign-ups keep a Reviewer’s name, email address, organization, short bio and the areas they cover. A student’s portfolio review sessions keep the time, the reviewer, the note and link the student chose to share, and whether they shared their portfolio PDF (the PDF itself opens only for the reviewer booked with them, for two weeks after the session).</p>'
 			. '<p><strong>Contacts.</strong> Staff keep a Contact record for alumni and partners they work with: name, email address, phone, LinkedIn, job title, organization, class year, degree and address, with a few details only staff see. A person’s copy of their data holds their profile from that record, not those details. Erasing removes the whole record.</p>'
+			. '<p><strong>Analytics.</strong> Once a PostHog project API key is set in Settings › Analytics, PostHog records how people use the site: pages visited, clicks, forms sent and recordings of what happens on the page, with what they type hidden. It keeps a cookie in the browser. A signed-in account is known to PostHog only by a random ID and its role. PostHog keeps events for 1 year and recordings for 30 days. Once analytics is on and the personal API key and Project ID are set, erasing someone or deleting their account also deletes what PostHog holds under their account’s Analytics ID; a copy of their data leaves PostHog out.</p>'
 			. '<p><strong>How long.</strong> The account activity log and sent emails are deleted after 90 days, declined account requests after 90 days, and unverified sign-ups after 7 days. Advising requests and inquiries are removed on the schedule set in Settings.</p>'
-			. '<p><strong>Your data.</strong> Anyone can ask for a copy of their data or for it to be erased (Tools › Export Personal Data and Erase Personal Data cover everything above, including a Contact that staff keep about someone). People can delete their own account from their account page.</p>'
+			. '<p><strong>Your data.</strong> Anyone can ask for a copy of their data or for it to be erased (Tools › Export Personal Data covers everything above but PostHog, and Erase Personal Data covers all of it, including a Contact that staff keep about someone). People can delete their own account from their account page.</p>'
 		);
 	}
 );
@@ -1255,7 +1264,7 @@ function cic_privacy_settings() {
 	if ( isset( $_GET['saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		echo '<div class="notice notice-success is-dismissible"><p>Saved.</p></div>';
 	}
-	echo '<h2>Requests about personal data</h2><p style="max-width:720px">When someone asks for a copy of their data or for it to be erased, use WordPress’s <a href="' . esc_url( admin_url( 'export-personal-data.php' ) ) . '">Export Personal Data</a> and <a href="' . esc_url( admin_url( 'erase-personal-data.php' ) ) . '">Erase Personal Data</a> with their email address. They cover the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, Contacts staff keep about the person, emails sent and the activity log. Erasing keeps the account itself; delete the user to remove it.</p>';
+	echo '<h2>Requests about personal data</h2><p style="max-width:720px">When someone asks for a copy of their data or for it to be erased, use WordPress’s <a href="' . esc_url( admin_url( 'export-personal-data.php' ) ) . '">Export Personal Data</a> and <a href="' . esc_url( admin_url( 'erase-personal-data.php' ) ) . '">Erase Personal Data</a> with their email address. They cover the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, Contacts staff keep about the person, emails sent and the activity log. Erasing keeps the account itself; delete the user to remove it.</p><p style="max-width:720px">Erasing someone or deleting their account also deletes what PostHog holds under their Analytics ID, once analytics is on and the personal API key and Project ID are set (until then the deletion waits). Their activity log shows when it’s done. An Export holds nothing from PostHog.</p>';
 	echo '<h2>When the plugin is deleted</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 	wp_nonce_field( 'cic_privacy_save' );
 	echo '<input type="hidden" name="action" value="cic_privacy_save">';

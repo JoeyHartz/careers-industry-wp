@@ -42,6 +42,7 @@ Most of these cut a small function out of `site.js`, `account.js` or a section s
 - **The shipped data.** The checks read `careers-industry-core/data/pathways.json`, the data the plugin ships, and run the plan on it. It must give the Pathways it gives today, and the groups the Pathways page shows must not change.
 - **Names.** A title WordPress stored as <Term k="html">HTML</Term> text is shown as its plain name.
 - **Career Interests.** What a student ticks is cleaned: only allowed IDs are kept, once each, in page order, and an Industry's ID is never taken as a Pathway's. The sharing list and the privacy notice say who sees them, and nobody is asked to agree again.
+- **The privacy notice and PostHog.** The privacy notice's first wording (`cic_policy_privacy_html()`) holds the six PostHog passages of the analytics design's Decision 14 word for word, each once: the opening sentence, the "Everyone who visits" row (first in What we collect), the PostHog service, the Cookies paragraph, the "Analytics in PostHog" row and the delete choice. The old opening sentence, Cookies sentence and delete choice are gone.
 - **Sending ticks.** The checks run `interests.js` in Node.js with a pretend server. Each change is sent on its own, one at a time and in order. A change that fails fails alone, and nothing sends the whole list any more, which a page left open for a while could have used to wipe ticks made elsewhere.
 - **The report.** It counts per Pathway and Industry by major and class, then who ticked nothing.
 

@@ -14,8 +14,8 @@ function apply_filters( $h, $v ) { return $v; }
 function has_action() { return false; }
 function remove_action() {}
 function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['__opt'] ) ? $GLOBALS['__opt'][ $k ] : $d; }
-function update_option( $k, $v ) { $GLOBALS['__opt'][ $k ] = $v; return true; }
-function delete_option( $k ) { unset( $GLOBALS['__opt'][ $k ] ); }
+function update_option( $k, $v ) { if ( ! empty( $GLOBALS['__upd_fail'] ) ) return false; $GLOBALS['__opt'][ $k ] = $v; return true; } // false while a check sets $GLOBALS['__upd_fail'], as WordPress's when the database refuses
+function delete_option( $k ) { $had = array_key_exists( $k, $GLOBALS['__opt'] ); unset( $GLOBALS['__opt'][ $k ] ); return $had; } // true when there was one to delete, as WordPress's
 function get_transient( $k ) { return $GLOBALS['__tr'][ $k ] ?? false; }
 function set_transient( $k, $v ) { $GLOBALS['__tr'][ $k ] = $v; }
 function delete_transient( $k ) { unset( $GLOBALS['__tr'][ $k ] ); }
@@ -101,7 +101,7 @@ function plugin_dir_url( $f ) { return 'http://localhost:8099/plugin/'; }
 function get_template_directory() { return realpath( __DIR__ . '/../careers-industry' ); }
 function get_template_directory_uri() { return 'http://localhost:8099/theme'; }
 function register_activation_hook() {} function register_deactivation_hook() {}
-function wp_next_scheduled( $h = "" ) { return $GLOBALS["__next"][ $h ] ?? true; } function wp_schedule_event() {} function wp_clear_scheduled_hook() {} // wp_next_scheduled: true (already scheduled) unless a check sets $GLOBALS["__next"][ hook ] = false
+function wp_next_scheduled( $h = "" ) { return $GLOBALS["__next"][ $h ] ?? true; } function wp_schedule_event() {} function wp_clear_scheduled_hook( $h = "" ) { $GLOBALS["__cleared"][] = $h; } // wp_next_scheduled: true (already scheduled) unless a check sets $GLOBALS["__next"][ hook ] = false or a time; a clear is recorded in $GLOBALS["__cleared"]
 function nocache_headers() {} function status_header() {}
 function is_front_page() { return $GLOBALS['__view'] === 'home'; }
 function is_singular() { return true; }

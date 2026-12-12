@@ -43,7 +43,7 @@ The redirect means that refreshing the page afterwards can't send the form a sec
 
 ## Functions
 
-<Function file="careers-industry-core/inc/privacy.php" name="cic_privacy_settings" hash="dd5de0e773">
+<Function file="careers-industry-core/inc/privacy.php" name="cic_privacy_settings" hash="ff9459cc80">
 <Summary>Draws the Personal data tab: a note on how to answer requests about personal data, and the form with the "Also delete all of its data" checkbox.</Summary>
 
 **When it runs.** When staff open Settings › Personal data. The Settings page, made by `cic_settings_hub` in `inc/admin-menu.php`, runs the function named for the tab it shows.
@@ -53,7 +53,7 @@ The redirect means that refreshing the page afterwards can't send the form a sec
 <Walkthrough file="careers-industry-core/inc/privacy.php" name="cic_privacy_settings">
   <Step lines="1">The name. It takes nothing.</Step>
   <Step lines="2-4">If the address has `saved`, which the save adds before it sends staff back here, a green "Saved." notice is printed. Nothing secret is shown, so no nonce is checked for it.</Step>
-  <Step lines="5">The first heading and its note. It links to WordPress's Export Personal Data and Erase Personal Data screens, with addresses from `admin_url`, and `esc_url` makes each one safe to print. The note lists what the tools cover and says that erasing keeps the account.</Step>
+  <Step lines="5">The first heading and its note. It links to WordPress's Export Personal Data and Erase Personal Data screens, with addresses from `admin_url`, and `esc_url` makes each one safe to print. The note lists what the tools cover and says that erasing keeps the account. A second paragraph says that erasing or deleting an account also deletes what PostHog holds under the account's Analytics ID once analytics is on and the personal API key and Project ID are set (until then the deletion waits), that the activity log shows when it's done, and that an Export holds nothing from PostHog.</Step>
   <Step lines="6">The second heading, and the start of the form, which is sent to `admin-post.php`.</Step>
   <Step lines="7">`wp_nonce_field` adds the hidden nonce for the action `cic_privacy_save`.</Step>
   <Step lines="8">A hidden field, `action`, tells WordPress which code should take the form.</Step>

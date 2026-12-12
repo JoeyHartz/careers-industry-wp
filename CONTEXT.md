@@ -299,11 +299,11 @@ A copy of a person's Personal Data that staff make when the person asks for one.
 _Avoid_: download, data dump, backup
 
 **Erasure**:
-Removing a person's Personal Data when they ask, while keeping their account (name, email address and role) and records that belong to an organization. Their bookings still to come are cancelled first.
+Removing a person's Personal Data when they ask, while keeping their account (name, email address and role) and records that belong to an organization. Their bookings still to come are cancelled first. What PostHog holds under their Analytics ID is deleted from PostHog too, from cron.
 _Avoid_: deletion, wipe, purge
 
 **Account Deletion**:
-Removing an account itself, by the person or by staff, together with its Personal Data.
+Removing an account itself, by the person or by staff, together with its Personal Data, including what PostHog holds under its Analytics ID.
 _Avoid_: Erasure, deactivation, closing
 
 **Retention**:

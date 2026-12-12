@@ -162,6 +162,7 @@ Builds every group of personal data the plugin keeps. Each group has a label, an
   - `careers-industry-core/inc/pathways.php#cic_pathway_name`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_reqs_by`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_forget`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_req_drop`
   - `careers-industry-core/inc/site-data.php#cic_bust_site_data`
   - `careers-industry-core/inc/accounts/alumni.php#cic_photo_remove`
@@ -230,7 +231,7 @@ Builds every group of personal data the plugin keeps. Each group has a label, an
   - table `wp_cic_expo_returns`
   - post `ci_contact`: every status, the Trash included, by cic_contact_email or cic_contact_user
 - Writes:
-  - user-meta `every `cic_` key`: cic-account eraser: deleted unless in CIC_PRIV_KEEP_META or `cic_files`/`cic_photo`
+  - user-meta `every `cic_` key`: cic-account eraser: deleted unless in CIC_PRIV_KEEP_META or `cic_files`/`cic_photo`; `cic_analytics_id` is deleted by `cic_analytics_forget` when it queued a deletion, and kept by the loop when it didn't
   - user-meta `cic_files, cic_photo`: deleted with the files, through `cic_files_delete_all` and `cic_photo_remove`
   - file `the account's private upload folder`: every file and the folder deleted, through `cic_files_delete_all` and `cic_photo_remove`
   - post-meta `cic_org_list_req`: the person's waiting requests, through `cic_org_list_req_drop`

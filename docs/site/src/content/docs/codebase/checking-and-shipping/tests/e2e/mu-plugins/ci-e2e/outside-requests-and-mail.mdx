@@ -1,6 +1,6 @@
 ---
 title: Fixtures, outside requests and mail
-description: The second part of ci-e2e.php. The made-up data the test site answers with, how it stops every request to the internet, how it keeps each email in a test mailbox instead of sending it, and how it keeps what the server would send PostHog.
+description: The second part of ci-e2e.php. The made-up data the test site answers with, how it stops every request to the internet, how it keeps each email in a test mailbox instead of sending it, and how it keeps what the server would send PostHog, the server events and the deletions Erasure asks for.
 source: tests/e2e/mu-plugins/ci-e2e.php
 sidebar:
   label: Fixtures, outside requests and mail
@@ -20,7 +20,7 @@ import Stage from '../../../../../../../../components/Stage.astro';
 This is the second part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> that only the test site loads. It holds all eight named <Term k="function">functions</Term> of the <Term k="file">file</Term>, and two pieces of code that wait at <Term k="wordpress">WordPress</Term> <Term k="filter">filters</Term>:
 
 - **Made-up data.** A test should see the same thing every time it runs. So the test site never asks the internet for anything. It answers with <Term k="fixture">fixtures</Term> instead: a busy calendar for the adviser, a list of job postings from a file, and three [Review Events](/domain-words/#review-event) to book against.
-- **No outside requests.** One filter answers the two outside addresses the site uses from those fixtures, keeps what the server sends to PostHog (the analytics service) so a test can read it, and refuses every other address.
+- **No outside requests.** One filter answers the two outside addresses the site uses from those fixtures, keeps what the server sends to PostHog (the analytics service), events and deletions both, so a test can read it, and refuses every other address.
 - **No real email.** Another filter keeps each <Term k="email">email</Term> in the <Term k="database">database</Term>, as a test mailbox, and sends nothing. Two functions read and empty that mailbox, and two more do the same for the PostHog requests.
 
 ## Where it fits
@@ -28,7 +28,7 @@ This is the second part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/
 The <Term k="end-to-end-test">end-to-end tests</Term> reach these functions through the test site's own <Term k="route">routes</Term>, described on the routes pages:
 
 - [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail) and [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail) in `tests/e2e/helpers.js` ask `GET /wp-json/ci-e2e/v1/mail`, which calls [`ci_e2e_mail_list`](#fn-ci_e2e_mail_list). [`clearMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-clearMail) asks `DELETE` on the same address, which calls [`ci_e2e_mail_clear`](#fn-ci_e2e_mail_clear). The test site's setup script, [`tests/e2e/setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/), calls `ci_e2e_mail_clear` once more near its end.
-- [`phEvents`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents) asks `GET /wp-json/ci-e2e/v1/posthog`, which calls [`ci_e2e_ph_list`](#fn-ci_e2e_ph_list), and [`phClear`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phClear) asks `DELETE` on it, which calls [`ci_e2e_ph_clear`](#fn-ci_e2e_ph_clear).
+- [`phEvents`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents) and [`phDeletes`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDeletes) ask `GET /wp-json/ci-e2e/v1/posthog`, which calls [`ci_e2e_ph_list`](#fn-ci_e2e_ph_list), and [`phClear`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phClear) asks `DELETE` on it, which calls [`ci_e2e_ph_clear`](#fn-ci_e2e_ph_clear).
 - The routes `rev-seed` and `rev-event` call [`ci_e2e_seed_rev_events`](#fn-ci_e2e_seed_rev_events).
 - Every route that writes rows straight into a <Term k="table">table</Term> answers with [`ci_e2e_db_error`](#fn-ci_e2e_db_error) when the write fails.
 
@@ -48,7 +48,7 @@ WordPress sends every outgoing <Term k="request">request</Term> through its own 
 
 - **The site itself.** When the host (the name between `https://` and the next `/`) is empty, is the site's own host, or is <Term k="localhost">`localhost`</Term> or `127.0.0.1`, it hands back what it was given, so WordPress sends the request as usual. WordPress makes requests like that to itself, for example to start a background task.
 - **The adviser's calendar.** The host `outlook.e2e.test` gets [`ci_e2e_outlook_ics`](#fn-ci_e2e_outlook_ics)'s calendar, as a <Term k="response">response</Term> with status 200 and the type `text/calendar`. That host is made up: `setup.sh` sets the advising calendar feed to `https://outlook.e2e.test/calendar.ics`, so this is the only place it can be answered.
-- **PostHog.** A request to `us.i.posthog.com`, where [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush) sends the server's analytics events, is kept as an <Term k="option">option</Term> of its own, `ci_e2e_ph_` and a number, much as an email is (below). It holds the request's body, read back from <Term k="json">JSON</Term>, as `body`, and `ok`: `false` when the option `ci_e2e_ph_down` is on, else `true`. The number comes from the counter option `ci_e2e_ph_next`. There's no <Term k="lock">lock</Term>, because the tests run one flush at a time. Then it answers 200 with `{"status":1}`, or, with `ci_e2e_ph_down` on, a `WP_Error` (`ci_e2e_ph_down`), as an unreachable host would.
+- **PostHog.** A request to `us.i.posthog.com`, where [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush) sends the server's analytics events, or to `us.posthog.com`, where [`cic_analytics_erase`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase) asks PostHog to delete a person, is kept as an <Term k="option">option</Term> of its own, `ci_e2e_ph_` and a number, much as an email is (below). It holds four things: `url`, the request's full address; `body`, the request's body read back from <Term k="json">JSON</Term>; `ok`, `false` when the option `ci_e2e_ph_down` is on, else `true`; and `auth`, `true` only when the request's `Authorization` <Term k="header">header</Term> is exactly `Bearer ` and the stand-in personal API key ([the first part](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/) defines it while `ci_e2e_ph_personal` is on). Only that yes or no is kept, never the header, so the key is in no option and no answer. The number comes from the counter option `ci_e2e_ph_next`. There's no <Term k="lock">lock</Term>, because the tests run one flush or erase run at a time. With `ci_e2e_ph_down` on it answers a `WP_Error` (`ci_e2e_ph_down`), as an unreachable host would. Otherwise a delete gets 202 "Accepted" with `{"persons_queued_for_deletion":1}`, as PostHog answers one it will finish in the background, and an event batch gets 200 with `{"status":1}`.
 - **The job postings.** A request to `raw.githubusercontent.com` whose address contains `postings.json` gets the file `postings.json` from the fixtures folder, as `application/json`. That is where the plugin's job feed (`careers-industry-core/inc/jobs.php`) reads the postings from on a real site.
 - **Anything else** gets a `WP_Error` with the code `ci_e2e_offline` and the message "The test site makes no outside requests (" and the host ")". To the code that asked, it looks like the network failed.
 
@@ -201,11 +201,11 @@ Each lasts two hours, is `active`, and has empty settings (`{}`), so it uses the
 </Function>
 
 <Function file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_ph_list" hash="fb48ea21cc">
-<Summary>Reads the requests the server sent to PostHog, which the test site kept instead of sending, oldest first.</Summary>
+<Summary>Reads the requests the server sent to PostHog, events and deletions, which the test site kept instead of sending, oldest first.</Summary>
 
-**When it runs.** When a test asks `GET /wp-json/ci-e2e/v1/posthog`: [`phEvents`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents) in `helpers.js`, and the `Server events` tests directly, to see a failed request.
+**When it runs.** When a test asks `GET /wp-json/ci-e2e/v1/posthog`: [`phEvents`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents) and [`phDeletes`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDeletes) in `helpers.js`, and the `Server events` and `Erasure and Account Deletion` tests directly, to see a failed request or that none was sent.
 
-**What goes in / what comes out.** Nothing goes in. It hands back an array of requests, each with `body` (what the site sent, with its `batch` of events) and `ok` (`false` when PostHog was made unreachable).
+**What goes in / what comes out.** Nothing goes in. It hands back an array of requests, each with `url` (the full address), `body` (what the site sent: a `batch` of events, or the `distinct_ids` to delete), `ok` (`false` when PostHog was made unreachable) and `auth` (whether it carried the stand-in personal API key).
 
 <Walkthrough file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_ph_list">
   <Step lines="1-2">The function's name, and the database helper.</Step>
@@ -214,26 +214,28 @@ Each lasts two hours, is `active`, and has empty settings (`{}`), so it uses the
   <Step lines="5-6">Turns each stored value back into an array, drops anything else, and numbers the list from 0 again. The function ends.</Step>
 </Walkthrough>
 
-**If you changed this.** A `LIKE 'ci_e2e_ph_%'` here would also match the counter and the switch, which aren't requests.
+**If you changed this.** A `LIKE 'ci_e2e_ph_%'` here would also match the counter and the switches (`ci_e2e_ph_down`, `ci_e2e_ph_personal`), which aren't requests.
 
 **Related.** The requests are kept by the `pre_http_request` function above and removed by [`ci_e2e_ph_clear`](#fn-ci_e2e_ph_clear).
 </Function>
 
-<Function file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_ph_clear" hash="25be882c08">
-<Summary>Forgets the kept PostHog requests, and the server events still waiting in the site's queue, so a test starts from none.</Summary>
+<Function file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_ph_clear" hash="3529838b47">
+<Summary>Forgets the kept PostHog requests, the server events still waiting in the site's queue and the deletions still waiting to be sent, with the erase task's next run, so a test starts from none.</Summary>
 
 **When it runs.** When a test asks `DELETE /wp-json/ci-e2e/v1/posthog` ([`phClear`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phClear) in `helpers.js`).
 
-**What goes in / what comes out.** Nothing goes in, and it hands back nothing. The counter `ci_e2e_ph_next` and the switch `ci_e2e_ph_down` stay.
+**What goes in / what comes out.** Nothing goes in, and it hands back nothing. The counter `ci_e2e_ph_next` and the switches `ci_e2e_ph_down` and `ci_e2e_ph_personal` stay.
 
 <Walkthrough file="tests/e2e/mu-plugins/ci-e2e.php" name="ci_e2e_ph_clear">
   <Step lines="1-2">The function's name, and the database helper.</Step>
   <Step lines="3">A comment telling the style checker why this function asks the database directly.</Step>
-  <Step lines="4">Finds the names of the kept requests (the same pattern as [`ci_e2e_ph_list`](#fn-ci_e2e_ph_list)) and of the analytics queue's options, whose names start `cic_analytics_q_` ([`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture) adds them).</Step>
-  <Step lines="5-8">Deletes each with `delete_option`, which also clears WordPress's own copy of it. The function ends.</Step>
+  <Step lines="4">Finds the names of the kept requests (the same pattern as [`ci_e2e_ph_list`](#fn-ci_e2e_ph_list)), of the analytics queue's options, whose names start `cic_analytics_q_` ([`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture) adds them), and of the pending deletions, whose names start `cic_analytics_del_` ([`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget) adds them).</Step>
+  <Step lines="5-7">Deletes each with `delete_option`, which also clears WordPress's own copy of it.</Step>
+  <Step lines="8">Unschedules the `cic_analytics_erase` task that queuing a deletion scheduled, so none is left waiting for the next test.</Step>
+  <Step lines="9">The function ends.</Step>
 </Walkthrough>
 
-**If you changed this.** Without the queue, an event a failed test left waiting would turn up in the next test's [`phEvents`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents).
+**If you changed this.** Without the queue, an event a failed test left waiting would turn up in the next test's [`phEvents`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents); without the pending deletions, a deletion would turn up in the next test's [`phDeletes`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDeletes) and its count of those waiting (`phPending`).
 
 **Related.** Empties what [`ci_e2e_ph_list`](#fn-ci_e2e_ph_list) reads.
 </Function>

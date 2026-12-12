@@ -1,12 +1,12 @@
 # tests/e2e/specs/50-analytics.spec.js
 
-The end-to-end tests of analytics. The Settings › Analytics tab turns PostHog on with a project API key, refuses a wrong one and turns it off with an empty one. With no key nothing loads PostHog; with one, a signed-out visitor gets PostHog with its settings and no identify, a student is identified by Analytics ID and role only, an Administrator loads nothing on the site or in wp-admin, a browser that was identified is reset, the cleaner cuts query strings and hashes, a hash change is a pageview, and a private screen pauses recording. A student signing up for an Event, booking a Review Session (at an Expo or not) or registering as an Expo Attendee each send one named event from the server, and a staff walk-in or a staff-added Attendee send none. A signed-out inquiry sends inquiry_sent from the server only with PostHog's cookie, carrying nothing about the sender, and is sent again after PostHog was down; emptying the key drops a waiting event. No request ever reaches PostHog.
+The end-to-end tests of analytics. The Settings › Analytics tab turns PostHog on with a project API key, refuses a wrong one and turns it off with an empty one. With no key nothing loads PostHog; with one, a signed-out visitor gets PostHog with its settings and no identify, a student is identified by Analytics ID and role only, an Administrator loads nothing on the site or in wp-admin, a browser that was identified is reset (and one identified as someone else is reset before the student is identified, one already identified as that student is not), the cleaner cuts query strings and hashes, a hash change is a pageview, and a private screen pauses recording. A student signing up for an Event, booking a Review Session (at an Expo or not) or registering as an Expo Attendee each send one named event from the server, and a staff walk-in or a staff-added Attendee send none. A signed-out inquiry sends inquiry_sent from the server only with PostHog's cookie, carrying nothing about the sender, and is sent again after PostHog was down; emptying the key drops a waiting event. An Erasure or an Account Deletion asks PostHog's delete endpoint, with the personal API key, to delete the account's Analytics ID with its events and recordings, drops its waiting events and gives the account a new ID; a failed deletion is kept and sent on the next run, one without the personal key waits for it, and an account with no Analytics ID sends nothing; with the personal API key and a Project ID the tab says Erasure deletes from PostHog, or, with the key empty, that Erasure waits while analytics is off. No request ever reaches PostHog.
 
-This file holds the end-to-end tests of analytics: the Settings › Analytics tab where staff set PostHog's Project API key, and who gets PostHog loaded in their browser once a key is set. It also tests the named events the server sends PostHog itself. It has eighteen tests: one of the tab, six under `Loading`, three under `Private screens` and eight under `Server events`.
+This file holds the end-to-end tests of analytics: the Settings › Analytics tab where staff set PostHog's Project API key, and who gets PostHog loaded in their browser once a key is set. It also tests the named events the server sends PostHog itself, and the deletions an Erasure or an Account Deletion asks PostHog for. It has twenty-nine tests: one of the tab, eight under `Loading`, three under `Private screens`, eleven under `Server events`, five under `Erasure and Account Deletion` and one under `Analytics tab, Erasure ready`.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
 
-Documented: 19. With facts: 19.
+Documented: 25. With facts: 23.
 
 ## `save`
 
@@ -30,14 +30,14 @@ Fills the Analytics tab's two fields and presses Save analytics settings.
 Sets the Project API key through the tab as `admin`, in a browser context of its own, so the test's own page keeps its sign-in.
 
 - Runs when:
-  - test `tests/e2e/specs/50-analytics.spec.js`: `beforeAll` and `afterAll` of the tests with a key
+  - test `tests/e2e/specs/50-analytics.spec.js`: `beforeAll` and `afterAll` of the tests with a key (with Project ID `42` for `Erasure and Account Deletion`)
 - Calls:
   - `tests/e2e/specs/50-analytics.spec.js#save`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
-  - option `cic_analytics`: through the tab: `phc_e2etest`, then empty
+  - option `cic_analytics`: through the tab: `phc_e2etest` (and a Project ID when given), then empty
 - Assumes:
-  - The key always ends empty, so no other spec loads PostHog.
+  - The key always ends empty, so no other spec loads PostHog. Each call saves the Project ID too: empty unless given.
 
 ## `fakePostHog`
 
@@ -291,3 +291,83 @@ Cancels each of the `student` account's advising requests that can still change,
 - Sends:
   - http `GET /wp-json/ci/v1/me`: as `student`, with her REST nonce
   - http `POST /wp-json/ci/v1/me/advising/cancel`: once for each advising request with `canChange`
+
+## `privacy`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#privacy`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-privacy` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Runs one of the test site's `privacy/run` actions for an address and hands back its answer, failing the test on an error answer.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Erasure and Account Deletion`
+- Called by:
+  - `tests/e2e/specs/50-analytics.spec.js#student`
+- Sends:
+  - http `POST /wp-json/ci-e2e/v1/privacy/run`: `?what=<aid|queue|erase|delete|state>&email=`
+- Assumes:
+  - A failed answer fails the test, showing its text.
+
+## `kept`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#kept`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-kept` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Reads every PostHog request the test site kept since the last clear, events and deletions, failed ones too, without running a task.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Erasure and Account Deletion`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `GET /wp-json/ci-e2e/v1/posthog`
+- Assumes:
+  - Runs no task first, and keeps failed requests.
+
+## `student`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#student`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-student` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Makes a throwaway student, and gives it an Analytics ID unless asked not to.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Erasure and Account Deletion`, at the start of each test
+- Calls:
+  - `tests/e2e/specs/50-analytics.spec.js#privacy`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `POST /wp-json/ci-e2e/v1/privacy/setup`
+- Assumes:
+  - Each student's address goes into `people`, deleted after the group.
+  - With `bare`, no Analytics ID is made.
+
+## `delBody`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#delBody`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-delBody` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+The body PostHog's delete endpoint should get for one Analytics ID.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Erasure and Account Deletion`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - The shape `cic_analytics_erase_request()` builds: one distinct ID, events and recordings deleted too.
+
+## `due`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#due`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-due` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Makes every pending PostHog deletion due now, so the next run sends a second pass, or a failed one's next try, without waiting a day or five minutes.
+
+- Facts: none recorded yet.
+
+## `count`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#count`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-count` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Counts how many times one action is in a list of activity log actions.
+
+- Facts: none recorded yet.

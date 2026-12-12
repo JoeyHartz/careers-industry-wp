@@ -61,12 +61,14 @@ What these erasers find by account is still erased or unlinked when the address 
 
 The end-to-end <Term k="test">tests</Term> in [`tests/e2e/specs/16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/) check this hook: deleting an account removes its advising requests, inquiries and queued emails, and deleting an unconfirmed sign-up that used someone else's address leaves that person's inquiry alone.
 
-**The privacy policy guide, at the action `admin_init`.** WordPress runs `admin_init` early on every <Term k="dashboard">dashboard</Term> page. If WordPress has `wp_add_privacy_policy_content`, the function hands it a summary under the name "Careers & Industry Core". WordPress shows it in Settings › Privacy, in the guide that helps staff write the site's privacy policy. The summary is four paragraphs of <Term k="html">HTML</Term>:
+**The privacy policy guide, at the action `admin_init`.** WordPress runs `admin_init` early on every <Term k="dashboard">dashboard</Term> page. If WordPress has `wp_add_privacy_policy_content`, the function hands it a summary under the name "Careers & Industry Core". WordPress shows it in Settings › Privacy, in the guide that helps staff write the site's privacy policy. The summary is six paragraphs of <Term k="html">HTML</Term>:
 
 - **Accounts**: what an account keeps, and that uploaded files are in a private folder that isn't reachable from the web.
 - **Forms**: what advising requests, inquiries, Event sign-ups, [Reviewer](/domain-words/#reviewer) sign-ups and Review Sessions keep.
+- **Contacts**: what the Contact record staff keep about alumni and partners holds, that a person's copy of their data has only their profile from it, and that erasing removes the whole record.
+- **Analytics**: once a PostHog project API key is set, what PostHog records (with typing hidden), its cookie, that a signed-in account is known to it only by a random ID and a role, that it keeps events for 1 year and recordings for 30 days, and that, once analytics is on and the personal API key and Project ID are set, erasing someone or deleting their account deletes what PostHog holds under the account's Analytics ID, while a copy of their data leaves PostHog out.
 - **How long**: the activity log and sent emails go after 90 days, declined account requests after 90 days, and unverified sign-ups after 7 days. Advising requests and inquiries go on the schedule set in Settings.
-- **Your data**: anyone can ask for a copy or for it to be erased, and people can delete their own account.
+- **Your data**: anyone can ask for a copy or for it to be erased (Export Personal Data covers everything above but PostHog, and Erase Personal Data covers all of it), and people can delete their own account.
 
 These are words for people to read, kept in the code. If what the plugin keeps changes, the summary must be changed by hand to match.
 

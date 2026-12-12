@@ -1,6 +1,6 @@
 ---
 title: The guards, switches and forced failures
-description: The first part of ci-e2e.php. The checks that keep the file shut on any site but the test site, three small switches for the tests, and the database filters that keep the Expo's data fresh and make chosen writes fail on purpose.
+description: The first part of ci-e2e.php. The checks that keep the file shut on any site but the test site, a stand-in personal API key for PostHog, three small switches for the tests, and the database filters that keep the Expo's data fresh and make chosen writes fail on purpose.
 source: tests/e2e/mu-plugins/ci-e2e.php
 sidebar:
   label: Guards, switches and forced failures
@@ -11,10 +11,11 @@ import Term from '../../../../../../../../components/Term.astro';
 
 ## What this part is for
 
-This is the first part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. It runs from the top of the <Term k="file">file</Term> down to the first named <Term k="function">function</Term>, every time the file is loaded, which is on every <Term k="request">request</Term> to the test site. It does four things:
+This is the first part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. It runs from the top of the <Term k="file">file</Term> down to the first named <Term k="function">function</Term>, every time the file is loaded, which is on every <Term k="request">request</Term> to the test site. It does five things:
 
 - **The guards.** Three checks that stop the file at once on any site that isn't a local test site.
 - **The fixtures folder.** A <Term k="constant">constant</Term> naming the folder of made-up data.
+- **A stand-in personal API key.** A constant that lets Erasure delete from PostHog while a test wants it to.
 - **Three switches.** Small changes to how the site behaves, so the tests can work without fighting it.
 - **Four <Term k="query">query</Term> <Term k="filter">filters</Term>.** One keeps the [Expo](/domain-words/#expo)'s public data fresh after a test changes it directly. Three make a chosen write to the <Term k="database">database</Term> fail, so a test can check that the <Term k="plugin">plugin</Term> copes.
 
@@ -24,7 +25,7 @@ None of this has a name, so none of it has an entry of its own. Each piece is ex
 
 Everything here happens before the rest of the file. If a guard stops the file, nothing else in it runs: no <Term k="route">routes</Term>, no mail capture, no fixtures. The other parts are on [Fixtures, outside requests and mail](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/) and the routes pages listed on [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/).
 
-The switches and filters are used by the <Term k="end-to-end-test">end-to-end tests</Term>: spec `09-editing` sends the snippet header, `helpers.js`'s [`formLogin`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-formLogin) relies on the login box staying still, spec `33-site-events` sends the home folder header, and the Expo specs set the forced failures through their routes.
+The switches and filters are used by the <Term k="end-to-end-test">end-to-end tests</Term>: spec `09-editing` sends the snippet header, `helpers.js`'s [`formLogin`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-formLogin) relies on the login box staying still, spec `33-site-events` sends the home folder header, spec `50-analytics` turns the stand-in personal API key on and off, and the Expo specs set the forced failures through their routes.
 
 ## Before reading this
 
@@ -44,6 +45,10 @@ The comment above the checks says why one is not enough: the helpers open the wh
 ## The fixtures folder
 
 `CI_E2E_FIX` is the folder `wp-content/ci-e2e-fixtures/` inside the site. `docker-compose.yml` puts the repository's `tests/e2e/fixtures/` there, read-only. The outside requests and the `event` route read files from it.
+
+## The stand-in personal API key
+
+Erasure asks PostHog to delete a person only when the site has a personal API key, which a real site puts in `wp-config.php` as `CI_POSTHOG_PERSONAL_KEY` ([`cic_analytics_personal_ready`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_personal_ready)). While the <Term k="option">option</Term> `ci_e2e_ph_personal` is on, this file defines that constant as `phx_e2e_personal`, unless something already defined it. A constant can't be undefined once set, so the option decides it afresh on each request: [`phPersonal`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phPersonal) turns it on or off through `POST /wp-json/ci-e2e/v1/posthog` with `{ personal }`, and the change shows from the next request on. The stand-in for PostHog, on [the next part's page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/), checks that a delete request carried it and keeps only that yes or no. Spec `50-analytics` uses it.
 
 ## Three switches
 

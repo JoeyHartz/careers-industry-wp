@@ -1,6 +1,6 @@
 # tests/e2e/mu-plugins/ci-e2e.php
 
-The first part of ci-e2e.php. The checks that keep the file shut on any site but the test site, three small switches for the tests, and the database filters that keep the Expo's data fresh and make chosen writes fail on purpose.
+The first part of ci-e2e.php. The checks that keep the file shut on any site but the test site, a stand-in personal API key for PostHog, three small switches for the tests, and the database filters that keep the Expo's data fresh and make chosen writes fail on purpose.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches.mdx`)
 
@@ -122,22 +122,23 @@ Empties the test mailbox. The counter that numbers emails is kept, so a number i
 - Id: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ph_list`
 - Page: `/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_ph_list` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail.mdx`)
 
-Reads the requests the server sent to PostHog, which the test site kept instead of sending, oldest first.
+Reads the requests the server sent to PostHog, events and deletions, which the test site kept instead of sending, oldest first.
 
 - Runs when:
   - rest `GET /ci-e2e/v1/posthog`: answered as `{ requests: [...] }`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
-  - option `ci_e2e_ph_<i>`: every option named `ci_e2e_ph_` and digits only (`REGEXP`), so not `ci_e2e_ph_next` or `ci_e2e_ph_down`; ordered by the number
+  - option `ci_e2e_ph_<i>`: every option named `ci_e2e_ph_` and digits only (`REGEXP`), so not `ci_e2e_ph_next`, `ci_e2e_ph_down` or `ci_e2e_ph_personal`; ordered by the number
 - Assumes:
-  - Each value is `[ 'body' => decoded JSON, 'ok' => bool ]`, as the `pre_http_request` callback stores it for the host `us.i.posthog.com`; anything else is dropped.
+  - Each value is `[ 'url' => string, 'body' => decoded JSON, 'ok' => bool, 'auth' => bool ]`, as the `pre_http_request` callback stores it for the hosts `us.i.posthog.com` (event batches) and `us.posthog.com` (deletions); anything else is dropped.
+  - `auth` is only whether the Authorization header was exactly `Bearer ` and the stand-in personal API key: the header itself is never stored or answered.
 
 ## `ci_e2e_ph_clear`
 
 - Id: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ph_clear`
 - Page: `/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_ph_clear` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail.mdx`)
 
-Forgets the kept PostHog requests, and the server events still waiting in the site's queue, so a test starts from none.
+Forgets the kept PostHog requests, the server events still waiting in the site's queue and the deletions still waiting to be sent, with the erase task's next run, so a test starts from none.
 
 - Runs when:
   - rest `DELETE /ci-e2e/v1/posthog`
@@ -145,5 +146,7 @@ Forgets the kept PostHog requests, and the server events still waiting in the si
 - Writes:
   - option `ci_e2e_ph_<i>`: deleted, every one
   - option `cic_analytics_q_<uuid>`: deleted, every one: the server events still waiting
+  - option `cic_analytics_del_<Analytics ID>`: deleted, every one: the deletions still waiting to be sent to PostHog
+  - option `cron`: every scheduled `cic_analytics_erase` removed (`wp_clear_scheduled_hook`)
 - Assumes:
-  - Leaves the counter `ci_e2e_ph_next` and the switch `ci_e2e_ph_down` as they are, and any scheduled `cic_analytics_flush`, which then finds nothing to send.
+  - Leaves the counter `ci_e2e_ph_next` and the switches `ci_e2e_ph_down` and `ci_e2e_ph_personal` as they are, and any scheduled `cic_analytics_flush`, which then finds nothing to send.
