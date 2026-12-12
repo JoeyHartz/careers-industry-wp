@@ -722,11 +722,11 @@ Two features join the Features list: **Expo Survey** and **Expo invitations** (t
 
 **Add the PostHog wording to the Privacy Notice by hand**
 
-Before analytics is switched on (the launch steps are in `careers-industry-core/README.md`), make these six changes to the Privacy Notice (Pages › Privacy Notice), then press **Ask everyone to agree again** (Accounts › Settings). The plugin never changes a Privacy Notice you have edited.
+When you switch analytics on, after entering the keys (the launch steps are in `careers-industry-core/README.md`), make these six changes to the Privacy Notice (Pages › Privacy Notice), then press **Ask everyone to agree again** (Accounts › Settings). The plugin never changes a Privacy Notice you have edited.
 
 1. In the first paragraph, change "what we collect when you have an account on this site" so the sentence reads: "This notice explains what we collect when you visit this site or have an account on it, who can see it, how long we keep it and the choices you have."
-2. Under **What we collect**, add a first row: **Everyone who visits** | "The pages you visit, what you click, the forms you send, your browser and device, and roughly where you are from your IP address. This is recorded by PostHog (see Services we use)."
+2. Under **What we collect**, add a first row (first cell plain, not bold): Everyone who visits | "The pages you visit, what you click, the forms you send, your browser and device, and roughly where you are from your IP address. This is recorded by PostHog (see Services we use)."
 3. Under **Services we use**, add a last line: "PostHog, an analytics service, records how people use the site so we can make it better: pages visited, clicks, forms sent and recordings of what happens on the page. What you type is hidden in recordings. If you’re signed in, PostHog gets a random ID for your account and your role, such as student or partner, but never your name, email address or NetID. PostHog stores this in the United States (PostHog privacy policy)." Link "PostHog privacy policy" to https://posthog.com/privacy.
 4. Under **Cookies**, replace the paragraph with: "The site uses cookies to keep you signed in, to remember settings such as dark mode, and to count visits for PostHog. It doesn’t use advertising cookies."
-5. Under **How long we keep it**, add a last row: **Analytics in PostHog** | "Events for 1 year, recordings for 30 days"
+5. Under **How long we keep it**, add a last row: Analytics in PostHog | "Events for 1 year, recordings for 30 days"
 6. Under **Your choices**, replace the line about deleting your account with: "You can delete your account from your profile. This also deletes what PostHog holds about your account. A partner’s organization submissions stay with the organization."

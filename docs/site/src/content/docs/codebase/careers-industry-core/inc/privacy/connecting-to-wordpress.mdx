@@ -66,9 +66,9 @@ The end-to-end <Term k="test">tests</Term> in [`tests/e2e/specs/16-privacy.spec.
 - **Accounts**: what an account keeps, and that uploaded files are in a private folder that isn't reachable from the web.
 - **Forms**: what advising requests, inquiries, Event sign-ups, [Reviewer](/domain-words/#reviewer) sign-ups and Review Sessions keep.
 - **Contacts**: what the Contact record staff keep about alumni and partners holds, that a person's copy of their data has only their profile from it, and that erasing removes the whole record.
-- **Analytics**: once a PostHog project API key is set, what PostHog records (with typing hidden), its cookie, that a signed-in account is known to it only by a random ID and a role, that it keeps events for 1 year and recordings for 30 days, and that erasing someone or deleting their account deletes it from PostHog while a copy of their data leaves PostHog out.
+- **Analytics**: once a PostHog project API key is set, what PostHog records (with typing hidden), its cookie, that a signed-in account is known to it only by a random ID and a role, that it keeps events for 1 year and recordings for 30 days, and that, once the personal API key and Project ID are set too, erasing someone or deleting their account deletes what PostHog holds under the account's Analytics ID, while a copy of their data leaves PostHog out.
 - **How long**: the activity log and sent emails go after 90 days, declined account requests after 90 days, and unverified sign-ups after 7 days. Advising requests and inquiries go on the schedule set in Settings.
-- **Your data**: anyone can ask for a copy or for it to be erased, and people can delete their own account.
+- **Your data**: anyone can ask for a copy or for it to be erased (the tools cover everything above but PostHog), and people can delete their own account.
 
 These are words for people to read, kept in the code. If what the plugin keeps changes, the summary must be changed by hand to match.
 
