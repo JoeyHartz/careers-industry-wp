@@ -478,6 +478,7 @@ test.describe('Server events', () => {
   async function member(browser, baseURL, name) {
     const ctx = await browser.newContext({ baseURL });
     const page = await ctx.newPage();
+    await fakePostHog(page); // the key is set: /account/ would load the real library from PostHog
     await login(page, name);
     const h = { 'X-WP-Nonce': await restNonce(page) };
     const me = await (await page.request.get('/wp-json/wp/v2/users/me?context=edit', { headers: h })).json();
@@ -549,7 +550,6 @@ test.describe('Server events', () => {
     expect(made.error).toBe('');
     const ev = (await (await request.get(E2E + 'event-rev?id=' + made.id)).json()).row;
     const ada = await member(browser, baseURL, 'student');
-    const sam = await member(browser, baseURL, 'student2');
     try {
       const { rid, times } = await offerTwo(browser, baseURL, request, ev.id, ev.slug);
       await phClear(request);
@@ -574,7 +574,6 @@ test.describe('Server events', () => {
     } finally {
       await request.post(E2E + 'event-cancel', { data: { id: made.id } });
       await ada.ctx.close();
-      await sam.ctx.close();
     }
   });
 

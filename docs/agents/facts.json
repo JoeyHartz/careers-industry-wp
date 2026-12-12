@@ -65195,7 +65195,7 @@
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_book",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book",
-   "pageHash": "0e2682b7d0",
+   "pageHash": "0b01c682aa",
    "summary": "Books a Slot with a Reviewer for a student. It checks who is booking and cleans what they share, then hands the booking to a Session Change, so two students choosing the same Slot at once get exactly one booking.",
    "hasFacts": true,
    "triggers": [
@@ -120586,7 +120586,7 @@
    "file": "tests/e2e/specs/50-analytics.spec.js",
    "name": "member",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-member",
-   "pageHash": "4736be9e52",
+   "pageHash": "7af01af39f",
    "summary": "Signs a fixture account in, in a browser context of its own, and hands back what a test needs to act as them and to recognise their events: the REST headers, their Analytics ID and what must never reach PostHog.",
    "hasFacts": true,
    "triggers": [

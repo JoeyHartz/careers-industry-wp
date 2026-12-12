@@ -316,7 +316,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Related.** Reads what [`phEvents`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents) reads.
 </Function>
 
-<Function file="tests/e2e/specs/50-analytics.spec.js" name="member" hash="4736be9e52">
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="member" hash="7af01af39f">
 <Summary>Signs a fixture account in, in a browser context of its own, and hands back what a test needs to act as them and to recognise their events: the REST headers, their Analytics ID and what must never reach PostHog.</Summary>
 
 **When it runs.** In the `Server events` tests for an Event sign-up, a Review Session booking and an Expo sign-up, for each student, and inside [`offerTwo`](#fn-offerTwo) for the Reviewer.
@@ -325,10 +325,12 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 
 <Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="member">
   <Step lines="1">The name and its three arguments.</Step>
-  <Step lines="2-4">A context of its own, so each person keeps their own sign-in, a page in it, and the sign-in.</Step>
-  <Step lines="5-6">The REST nonce, and the person's email address, name, first and last names and user ID, read as they would be on the site.</Step>
-  <Step lines="7-9">Opens `/account/` and reads `window.CIAnalytics.id`, the Analytics ID the page hands to the browser library, and expects the shape of a UUID. The events must carry this ID as `distinct_id`.</Step>
-  <Step lines="10-11">Hands back the five things, and the function ends.</Step>
+  <Step lines="2-3">A context of its own, so each person keeps their own sign-in, and a page in it.</Step>
+  <Step lines="4">[`fakePostHog`](#fn-fakePostHog) catches every request to PostHog from that page, so the account page below never loads the real library: the key is set, so it would.</Step>
+  <Step lines="5">The sign-in.</Step>
+  <Step lines="6-7">The REST nonce, and the person's email address, name, first and last names and user ID, read as they would be on the site.</Step>
+  <Step lines="8-10">Opens `/account/` and reads `window.CIAnalytics.id`, the Analytics ID the page hands to the browser library, and expects the shape of a UUID. The events must carry this ID as `distinct_id`.</Step>
+  <Step lines="11-12">Hands back the five things, and the function ends.</Step>
 </Walkthrough>
 
 **If you changed this.** The Analytics ID is read from the page, as the browser library gets it, not from the database, so the tests also show the page and the server agree on who the person is.

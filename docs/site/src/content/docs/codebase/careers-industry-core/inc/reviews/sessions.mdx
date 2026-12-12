@@ -219,7 +219,7 @@ After the usual first lines (the file stops if <Term k="wordpress">WordPress</Te
 **Related.** Called by [`cic_rev_book`](#fn-cic_rev_book), [`cic_rev_wait_join`](#fn-cic_rev_wait_join), [`cic_rev_slot_opened`](#fn-cic_rev_slot_opened), [`cic_rev_rest_student`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_student), [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) and [`cic_rev_do_walkin`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_walkin).
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_book" hash="0e2682b7d0">
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_book" hash="0b01c682aa">
 <Summary>Books a Slot with a Reviewer for a student. It checks who is booking and cleans what they share, then hands the booking to a Session Change, so two students choosing the same Slot at once get exactly one booking.</Summary>
 
 **When it runs.** When a student presses Book on a Review Event's page: the address `reviews/<id>/book` in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/) calls it. When staff add a walk-in from the grid on a Review Event's screen: [`cic_rev_do_walkin`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_walkin) calls it with `$staff` true.
@@ -228,15 +228,15 @@ After the usual first lines (the file stops if <Term k="wordpress">WordPress</Te
 
 <Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_book">
   <Step lines="1-4">Only an approved student ([`cic_rev_is_student`](#fn-cic_rev_is_student)) may book. Anyone else gets 403, "forbidden".</Step>
-  <Step lines="5-8">The Reviewer and their Review Event must both exist, or the answer is 404, "No such reviewer."</Step>
-  <Step lines="9">[`cic_rev_share_clean`](#fn-cic_rev_share_clean) cleans what the student shares. The square brackets on the left take its two answers apart into `$clean` and `$errors`.</Step>
-  <Step lines="10-15">A walk-in needs no portfolio, and no note when none was given. A note that was given still has to pass, so one over 1,000 characters is still refused.</Step>
-  <Step lines="16-18">Any problem left: `cic_bad` in `inc/accounts/rest.php` makes a 400 error with the first problem's sentence and every field's problem, so the form can show each one by its field.</Step>
-  <Step lines="19-28">[`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) runs the Session Change `student_booked` with the Reviewer, the student, the Slot, what they share and whether it is a walk-in. Under the Review Event's lock it reads everything again, asks [`cic_rev_book_check`](#fn-cic_rev_book_check) and writes the session. After the lock is let go, it emails both people and takes the student off the waitlist.</Step>
-  <Step lines="29-31">If the change refused (a rule broken, or the Review Event busy), its error goes back as it is.</Step>
-  <Step lines="32">The new session's ID is the first in the list of sessions the change touched.</Step>
-  <Step lines="33-34">After the lock is let go, it fires the action `cic_rev_booked`. At the [Expo](/domain-words/#expo)'s Review Event, `cic_expo_review_booked` in [`inc/expo/review.php`](/codebase/careers-industry-core/inc/expo/review/) signs the student up to attend the Expo.</Step>
-  <Step lines="35-39">Unless `$staff` is true (a walk-in), it looks the Review Event up again with [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event) and tells analytics with [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture): the event `review_session_booked` for the student, with `at_expo` true when the Review Event is an Expo's ([`cic_expo_review_expo_id`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_expo_id) finds an Expo for its `uid`). It only queues the event. Waitlist joins and moves don't come through here, and a booking at an Expo's Review Event sends no `expo_registered`, since the sign-up to attend it causes goes through `cic_expo_attend` and not the attend route.</Step>
+  <Step lines="5-9">The Reviewer and their Review Event must both exist, or the answer is 404, "No such reviewer." The Review Event's row is kept, to be used again below.</Step>
+  <Step lines="10">[`cic_rev_share_clean`](#fn-cic_rev_share_clean) cleans what the student shares. The square brackets on the left take its two answers apart into `$clean` and `$errors`.</Step>
+  <Step lines="11-16">A walk-in needs no portfolio, and no note when none was given. A note that was given still has to pass, so one over 1,000 characters is still refused.</Step>
+  <Step lines="17-19">Any problem left: `cic_bad` in `inc/accounts/rest.php` makes a 400 error with the first problem's sentence and every field's problem, so the form can show each one by its field.</Step>
+  <Step lines="20-29">[`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) runs the Session Change `student_booked` with the Reviewer, the student, the Slot, what they share and whether it is a walk-in. Under the Review Event's lock it reads everything again, asks [`cic_rev_book_check`](#fn-cic_rev_book_check) and writes the session. After the lock is let go, it emails both people and takes the student off the waitlist.</Step>
+  <Step lines="30-32">If the change refused (a rule broken, or the Review Event busy), its error goes back as it is.</Step>
+  <Step lines="33">The new session's ID is the first in the list of sessions the change touched.</Step>
+  <Step lines="34-35">After the lock is let go, it fires the action `cic_rev_booked`. At the [Expo](/domain-words/#expo)'s Review Event, `cic_expo_review_booked` in [`inc/expo/review.php`](/codebase/careers-industry-core/inc/expo/review/) signs the student up to attend the Expo.</Step>
+  <Step lines="36-39">Unless `$staff` is true (a walk-in), it tells analytics with [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture): the event `review_session_booked` for the student, with `at_expo` true when the Review Event row kept above is an Expo's ([`cic_expo_review_expo_id`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_expo_id) finds an Expo for its `uid`). It only queues the event. Waitlist joins and moves don't come through here, and a booking at an Expo's Review Event sends no `expo_registered`, since the sign-up to attend it causes goes through `cic_expo_attend` and not the attend route.</Step>
   <Step lines="40-41">It hands back the ID.</Step>
 </Walkthrough>
 
