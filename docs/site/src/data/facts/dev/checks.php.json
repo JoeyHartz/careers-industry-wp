@@ -421,5 +421,16 @@
   "assumes": [
    "Declared only when no `cic_log` exists; the checks never lift the real one."
   ]
+ },
+ "ph_ungated": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "the two \"analytics gate\" checks: once on a made-up source, once on `analytics.php`" }
+  ],
+  "reads": [
+   { "kind": "other", "name": "$src", "note": "PHP source text; only functions written at the start of a line, from `function` to the `}` at the start of a line" }
+  ],
+  "assumes": [
+   "A function gates its requests when `cic_analytics_on()` appears in its text before its first `wp_remote_`; it doesn't follow calls into other functions."
+  ]
  }
 }

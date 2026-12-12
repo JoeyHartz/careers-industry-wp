@@ -4984,6 +4984,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/relationships/import.php#cic_imp_by_id`
 
+### `$src`
+
+- Read by: `dev/checks.php#ph_ungated`
+
 ### `ABSPATH`
 
 - Read by: `careers-industry-core/inc/accounts/files.php#cic_private_dir`, `careers-industry-core/inc/accounts/files.php#cic_private_dir_outside_web`

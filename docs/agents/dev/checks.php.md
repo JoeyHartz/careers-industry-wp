@@ -4,7 +4,7 @@ The seventh part of checks.php. The checks added by the audit of accounts, Event
 
 Page: `/codebase/checking-and-shipping/dev/checks/audit/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
 
-Documented: 47. With facts: 43.
+Documented: 48. With facts: 44.
 
 ## `fn_body`
 
@@ -572,6 +572,21 @@ A stand-in for the plugin's activity log, `cic_log`: it records each row it was 
   - global `$GLOBALS['__log']`: one `[ action, subject, detail, actor ]` per call
 - Assumes:
   - Declared only when no `cic_log` exists; the checks never lift the real one.
+
+## `ph_ungated`
+
+- Id: `dev/checks.php#ph_ungated`
+- Page: `/codebase/checking-and-shipping/dev/checks/reviews/#fn-ph_ungated` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/reviews.mdx`)
+
+Finds each function in a piece of PHP source that makes a request (`wp_remote_`) without testing `cic_analytics_on` before it.
+
+- Runs when:
+  - call `dev/checks.php`: the two "analytics gate" checks: once on a made-up source, once on `analytics.php`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - other `$src`: PHP source text; only functions written at the start of a line, from `function` to the `}` at the start of a line
+- Assumes:
+  - A function gates its requests when `cic_analytics_on()` appears in its text before its first `wp_remote_`; it doesn't follow calls into other functions.
 
 ## `js_fn_src`
 
