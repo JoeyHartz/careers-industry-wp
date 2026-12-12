@@ -26,7 +26,7 @@ Cheapest first. Each row says what the check proves and which changes it is enou
 
 - Set up the test environment: `npm ci`, `composer install` (as root, set `COMPOSER_ALLOW_SUPERUSER=1` or the WordPress standards are not registered and PHPCS fails with "Referenced sniff does not exist"), `cd docs/site && npm ci`; for end-to-end, `npm run e2e:start` (needs Docker)
 - Tear it down: `npm run e2e:stop`
-- Required checks on pull requests: `php (8.0)`, `php (8.3)`, `phpcs`, `site`, `audit` and `docs` (jobs in `ci.yml`, workflow "Checks"), and `e2e (passed)` (`e2e.yml`, workflow "End-to-end"). `e2e (passed)` reports on every pull request: it passes without testing when the pull request changes only `docs/**` or `*.md` files (the `changes` job skips the suite), and fails when any shard failed. The ruleset "Main" on `main` requires all seven, by their plain check-run names (not `checks / …`), `e2e (passed)` since 2026-12-10, after pull request #79 merged with a failed end-to-end run. It also blocks force pushes and deleting `main`, has no bypass list, and doesn't require branches to be up to date; auto-merge is on for the repo. Cloud sessions can't change the ruleset: the owner changes it in Settings → Rules → Rulesets.
+- Required checks on pull requests: `php (8.0)`, `php (8.3)`, `phpcs`, `site`, `audit` and `docs` (jobs in `ci.yml`, workflow "Checks"), and `e2e (passed)` (`e2e.yml`, workflow "End-to-end"). `e2e (passed)` reports on every pull request: it passes without testing when the pull request changes only `docs/**` or `*.md` files (the `changes` job skips the suite), and fails when any shard failed. The ruleset "Main" on `main` requires all seven, by their plain check-run names (not `checks / …`). It also blocks force pushes and deleting `main`, has no bypass list, and doesn't require branches to be up to date; auto-merge is on for the repo. Cloud sessions can't change the ruleset: the owner changes it in Settings → Rules → Rulesets.
 
 ## Domain and docs
 
@@ -86,7 +86,7 @@ Cheapest first. Each row says what the check proves and which changes it is enou
 
 ## Features
 
-Draft map, confirmed by the owner as a draft on 2026-12-08; the audit skill checks it. Specs are in `tests/e2e/specs/`, named `NN-name.spec.js`.
+Draft map, to confirm with the owner. Specs are in `tests/e2e/specs/`, named `NN-name.spec.js`.
 
 | Feature | Source paths | Specs | Version |
 | --- | --- | --- | --- |
@@ -94,11 +94,12 @@ Draft map, confirmed by the owner as a draft on 2026-12-08; the audit skill chec
 | Events | careers-industry-core/inc/events/**, careers-industry-core/inc/{events,ics}.php, careers-industry/inc/event-page.php | 33-site-events, 34-event-sign-ups, 36-series-and-site-calendar, 46-event-plans | 1.0.0 |
 | Portfolio reviews | careers-industry-core/inc/reviews/** | 22-portfolio-reviews, 35-review-events-on-events | 1.0.3 |
 | Expo | careers-industry-core/inc/expo/**, careers-industry/inc/expo-pages.php | 24-expo-registrations through 31-expo-return | 1.0.4 |
-| Relationships | careers-industry-core/inc/relationships/** | 32-partner-orgs, 41-relationships, 42-contacts, 43-relationships-page, 44-relationships-import, 45-staff-tasks, 48-saved-jobs, 49-knowledge-pages | 1.3.0 |
+| Relationships | careers-industry-core/inc/relationships/** | 32-partner-orgs, 41-relationships, 42-contacts, 43-relationships-page, 44-relationships-import, 45-staff-tasks, 47-people-known, 48-saved-jobs, 49-knowledge-pages | 1.3.0 |
 | Pathways | careers-industry-core/inc/{pathways,pathway-pages}.php, careers-industry/inc/pathway-page.php | 37-pathways, 38-career-interests, 39-pathway-pages | 1.0.0 |
 | Jobs | careers-industry-core/inc/jobs.php | 40-job-pay | 1.0.0 |
 | Advising | careers-industry-core/inc/advising.php | 23-meetings | 1.0.2 |
-| Site building | careers-industry/inc/{blocks,block-styles,sections,section-patterns,parts,pages,menus,convert*}.php | 12-blocks, 13-features-in-blocks, 14-site-parts, 15-convert, 18-layout, 19-features, 20-patterns, 21-motion | 1.0.5 |
+| Site building | careers-industry/inc/{blocks,block-styles,sections,section-patterns,parts,pages,menus,convert*,copy-migration}.php | 12-blocks, 13-features-in-blocks, 14-site-parts, 15-convert, 18-layout, 19-features, 20-patterns, 21-motion, 40-copy-migration | 1.0.5 |
+| Analytics | careers-industry-core/inc/analytics.php | 50-analytics | 1.0.0 |
 | Editing and admin | careers-industry-core/inc/{admin*,inquiries-admin}.php | 06-admin, 09-editing, 11-admin-workflow | 1.0.1 |
 
 - Shared paths (run everything): careers-industry-core/inc/{helpers,security,privacy,emails,site-data,collections,seed,contact,updater,uninstall-wipe}.php, careers-industry-core/*.php, careers-industry-core/assets/**, careers-industry/inc/{setup,shared-text,site-text,chrome,snapshot,snippet,guide-layout,updater}.*, careers-industry/*.php, careers-industry/assets/**, careers-industry/{parts,patterns,templates}/**, careers-industry/{theme.json,style.css}, tools/**, tests/e2e/* (setup, helpers, fixtures, config, mu-plugins)
@@ -106,8 +107,8 @@ Draft map, confirmed by the owner as a draft on 2026-12-08; the audit skill chec
 
 ## Stack notes
 
-- The end-to-end suite needs Docker. When Docker is unavailable, say the suite did not run; never report it as passing. CI runs it on every pull request. Docker has run in a cloud session (2026-12-09), so check before assuming it is missing. Before a full local run, restart the site (`npm run e2e:stop && npm run e2e:start`): leftover Review Events from earlier runs fail `22-portfolio-reviews`, and leftover Events fail `07-accessibility` and `15-convert` on contrast. The full suite takes about half an hour on one machine (26.5 minutes in December 2026). Run one end-to-end run per site at a time: a subagent's run and the controller's on the same site collide and fail unrelated specs (a false `15-convert` failure in pull request #83); give a parallel run its own site (`tests/e2e/sites.sh`) or wait.
-- `e2e (passed)` fails when any shard of the suite failed (since 2026-12-10; before that it was skipped, which GitHub counts as passing). On a pull request that touches more than words for people, read the shard jobs (`newest / e2e (WordPress newest, N/4)`) when it fails, and fix or report the failure before merging. The suite fails on a test that only passes on retry (`failOnFlakyTests` in CI).
+- The end-to-end suite needs Docker. When Docker is unavailable, say the suite did not run; never report it as passing. CI runs it on every pull request. Docker can run in a cloud session: if `docker info` fails, start the daemon (`dockerd &`) before assuming it is missing. Docker Hub can refuse the image pull with 429 Too Many Requests; then the suite did not run. Before a full local run, restart the site (`npm run e2e:stop && npm run e2e:start`): leftover Review Events from earlier runs fail `22-portfolio-reviews`, and leftover Events fail `07-accessibility` and `15-convert` on contrast. The full suite takes about half an hour on one machine. Run one end-to-end run per site at a time: a subagent's run and the controller's on the same site collide and fail unrelated specs; give a parallel run its own site (`tests/e2e/sites.sh`) or wait.
+- On a pull request that touches more than words for people, read the shard jobs (`newest / e2e (WordPress newest, N/4)`) when `e2e (passed)` fails, and fix or report the failure before merging. The suite fails on a test that only passes on retry (`failOnFlakyTests` in CI).
 - `dev/checks.php` runs without WordPress (it uses `dev/wp_shim.php`): put new rules in pure functions so it can test them.
 - `careers-industry/inc/updater.php` and `careers-industry-core/inc/updater.php` must stay identical; the `site` job diffs them.
 - Each code change updates the docs in the same pull request; see AGENTS.md, "Every code change updates the docs".
