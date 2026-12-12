@@ -186,6 +186,20 @@ async function phDown(request, down) {
   expect((await request.post('/wp-json/ci-e2e/v1/posthog', { data: { down } })).ok()).toBeTruthy();
 }
 
+/**
+ * The requests Erasure and Account Deletion sent to PostHog's delete endpoint: runs the cic_analytics_erase cron, then
+ * returns every recorded request to /persons/bulk_delete/ ({ url, body, ok, auth }), failed ones too, oldest first.
+ */
+async function phDeletes(request) {
+  await runCron(request, 'cic_analytics_erase');
+  const { requests } = await (await request.get('/wp-json/ci-e2e/v1/posthog')).json();
+  return requests.filter((r) => typeof r.url === 'string' && r.url.includes('/persons/bulk_delete/'));
+}
+/** Give the test site a stand-in personal API key (true), so Erasure can delete from PostHog, or take it away (false). */
+async function phPersonal(request, on) {
+  expect((await request.post('/wp-json/ci-e2e/v1/posthog', { data: { personal: on } })).ok()).toBeTruthy();
+}
+
 /** Lines in the PHP debug log that come from the theme or plugin. */
 async function ourPhpErrors(request) {
   const { log } = await (await request.get('/wp-json/ci-e2e/v1/debug-log')).json();
@@ -235,4 +249,4 @@ async function leaveDashboard(browser) {
 const NOTICE = '.components-notice, .notices-inline-notices__notice';
 const ERROR_NOTICE = '.components-notice.is-error, .notices-inline-notices__notice.is-error';
 
-module.exports = { NOTICE, ERROR_NOTICE, USERS, login, formLogin, saveLogins, mail, clearMail, waitForMail, linkIn, runCron, phEvents, phClear, phDown, ourPhpErrors, watchErrors, watchQuiet, leaveDashboard, restNonce, day, uniq };
+module.exports = { NOTICE, ERROR_NOTICE, USERS, login, formLogin, saveLogins, mail, clearMail, waitForMail, linkIn, runCron, phEvents, phClear, phDown, phDeletes, phPersonal, ourPhpErrors, watchErrors, watchQuiet, leaveDashboard, restNonce, day, uniq };

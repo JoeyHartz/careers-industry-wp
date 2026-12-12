@@ -294,7 +294,7 @@
   ],
   "assumes": [
    "A failed answer fails the test (`expect(r.ok()).toBeTruthy()`).",
-   "The route runs only `cic_acct_mailq`, `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_daily`, `cic_rev_hourly`, `cic_expo_daily` and `cic_analytics_flush`; any other hook answers 400, which fails the test."
+   "The route runs only `cic_acct_mailq`, `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_daily`, `cic_rev_hourly`, `cic_expo_daily`, `cic_analytics_flush` and `cic_analytics_erase`; any other hook answers 400, which fails the test."
   ]
  },
  "phEvents": {
@@ -328,14 +328,14 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/50-analytics.spec.js",
-    "note": "`Server events`, before each test and after the last"
+    "note": "`Server events` and `Erasure and Account Deletion`, before each test and after the last"
    }
   ],
   "sends": [
    {
     "kind": "http",
     "name": "DELETE /wp-json/ci-e2e/v1/posthog",
-    "note": "forgets the caught requests and the queued `cic_analytics_q_` options"
+    "note": "forgets the caught requests, the queued `cic_analytics_q_` options and the pending `cic_analytics_del_` deletions, and unschedules `cic_analytics_erase`"
    }
   ],
   "assumes": [
@@ -347,7 +347,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/50-analytics.spec.js",
-    "note": "`Server events`"
+    "note": "`Server events` and `Erasure and Account Deletion`"
    }
   ],
   "sends": [
@@ -359,6 +359,52 @@
   ],
   "assumes": [
    "A failed answer fails the test. The switch stays as set until set again."
+  ]
+ },
+ "phDeletes": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Erasure and Account Deletion`"
+   }
+  ],
+  "calls": [
+   "runCron"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/cron/cic_analytics_erase",
+    "note": "through `runCron`"
+   },
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/posthog"
+   }
+  ],
+  "assumes": [
+   "Keeps only requests whose `url` contains `/persons/bulk_delete/`, failed ones (`ok` false) too, oldest first.",
+   "Each call runs the erase task once more, so a call after a failed one is the next try."
+  ]
+ },
+ "phPersonal": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Erasure and Account Deletion`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/posthog",
+    "note": "`{ personal }`"
+   }
+  ],
+  "assumes": [
+   "A failed answer fails the test. While on, the test site defines `CI_POSTHOG_PERSONAL_KEY` as `phx_e2e_personal` from the next request on, until set off again."
   ]
  },
  "ourPhpErrors": {

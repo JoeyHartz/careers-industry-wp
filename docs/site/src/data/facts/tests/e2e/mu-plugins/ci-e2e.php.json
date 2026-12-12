@@ -139,11 +139,12 @@
    {
     "kind": "option",
     "name": "ci_e2e_ph_<i>",
-    "note": "every option named `ci_e2e_ph_` and digits only (`REGEXP`), so not `ci_e2e_ph_next` or `ci_e2e_ph_down`; ordered by the number"
+    "note": "every option named `ci_e2e_ph_` and digits only (`REGEXP`), so not `ci_e2e_ph_next`, `ci_e2e_ph_down` or `ci_e2e_ph_personal`; ordered by the number"
    }
   ],
   "assumes": [
-   "Each value is `[ 'body' => decoded JSON, 'ok' => bool ]`, as the `pre_http_request` callback stores it for the host `us.i.posthog.com`; anything else is dropped."
+   "Each value is `[ 'url' => string, 'body' => decoded JSON, 'ok' => bool, 'auth' => bool ]`, as the `pre_http_request` callback stores it for the hosts `us.i.posthog.com` (event batches) and `us.posthog.com` (deletions); anything else is dropped.",
+   "`auth` is only whether the Authorization header was exactly `Bearer ` and the stand-in personal API key: the header itself is never stored or answered."
   ]
  },
  "ci_e2e_ph_clear": {
@@ -163,10 +164,20 @@
     "kind": "option",
     "name": "cic_analytics_q_<uuid>",
     "note": "deleted, every one: the server events still waiting"
+   },
+   {
+    "kind": "option",
+    "name": "cic_analytics_del_<Analytics ID>",
+    "note": "deleted, every one: the deletions still waiting to be sent to PostHog"
+   },
+   {
+    "kind": "option",
+    "name": "cron",
+    "note": "every scheduled `cic_analytics_erase` removed (`wp_clear_scheduled_hook`)"
    }
   ],
   "assumes": [
-   "Leaves the counter `ci_e2e_ph_next` and the switch `ci_e2e_ph_down` as they are, and any scheduled `cic_analytics_flush`, which then finds nothing to send."
+   "Leaves the counter `ci_e2e_ph_next` and the switches `ci_e2e_ph_down` and `ci_e2e_ph_personal` as they are, and any scheduled `cic_analytics_flush`, which then finds nothing to send."
   ]
  }
 }

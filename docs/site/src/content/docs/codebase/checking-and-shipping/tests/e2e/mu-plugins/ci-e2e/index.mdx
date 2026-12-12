@@ -42,7 +42,7 @@ The file is long, so its explanation is split into one page per part, in the ord
 
 | Page | What it covers |
 |---|---|
-| [The guards, switches and forced failures](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/) | The three checks that keep the file shut on other sites, the fixtures folder, the three switches, and the four database <Term k="filter">filters</Term>. |
+| [The guards, switches and forced failures](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/) | The three checks that keep the file shut on other sites, the fixtures folder, the stand-in personal API key for PostHog, the three switches, and the four database <Term k="filter">filters</Term>. |
 | [Fixtures, outside requests and mail](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/) | The eight named functions, how outside requests are answered, kept or refused, and how email is kept instead of sent. |
 | [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/) | The first routes: the mailbox, the debug log, look-ups, rate limits, three old-data moves, and the privacy tests' throwaway student. |
 | [Routes: Events and Review Events](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/) | Making and changing Events, their sign-ups and their Review Events, and the locks a booking or sign-up holds. |
@@ -104,6 +104,6 @@ A code note on [`ci_e2e_mail_list`](/codebase/checking-and-shipping/tests/e2e/mu
 Everything in the file runs when WordPress loads it, early in each request:
 
 1. The header comment, then [the guards](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/#the-guards). On any other site the file stops here.
-2. The constant `CI_E2E_FIX`, the three switches and the four `query` filters, on [the first part's page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/).
+2. The constant `CI_E2E_FIX`, the stand-in `CI_POSTHOG_PERSONAL_KEY`, the three switches and the four `query` filters, on [the first part's page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/).
 3. The eight named functions, and the filters `pre_http_request` and `pre_wp_mail`, on [the second part's page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/).
 4. One function at the <Term k="action">action</Term> `rest_api_init`, which WordPress reaches when it starts to answer a REST request. It adds every route under `ci-e2e/v1`. The six routes pages go through them in order.

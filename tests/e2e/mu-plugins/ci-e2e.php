@@ -35,6 +35,12 @@ unset( $ci_e2e_host );
 
 const CI_E2E_FIX = WP_CONTENT_DIR . '/ci-e2e-fixtures/';
 
+// A stand-in personal API key for PostHog, so Erasure can delete from it (spec 50), while ci_e2e_ph_personal is on
+// (POST /ci-e2e/v1/posthog { personal: true }). The stand-in for PostHog below checks a request carries it, never keeps it.
+if ( get_option( 'ci_e2e_ph_personal' ) && ! defined( 'CI_POSTHOG_PERSONAL_KEY' ) ) {
+	define( 'CI_POSTHOG_PERSONAL_KEY', 'phx_e2e_personal' );
+}
+
 // A published page needs a Search snippet (1.46.0). The specs make pages without one all the time, so on this site the
 // check runs only for requests that send the header X-CI-Snippet-Check (spec 09 tests it).
 add_filter( 'ci_snippet_required', fn( $on ) => $on && ! empty( $_SERVER['HTTP_X_CI_SNIPPET_CHECK'] ) );
@@ -241,23 +247,45 @@ add_filter(
 				'filename' => null,
 			];
 		};
-		// PostHog's batch endpoint (the server events' flush): each request's body is kept as ci_e2e_ph_<i>, i from a
-		// counter (ci_e2e_ph_next) that clearing leaves alone; with ci_e2e_ph_down set, it is kept as failed and the
-		// request fails as an unreachable host would. Flushes run one at a time in the tests, so no lock
-		if ( 'us.i.posthog.com' === $host ) {
+		// PostHog: its batch endpoint (us.i.posthog.com, the server events' flush) and its delete endpoint (us.posthog.com,
+		// the cic_analytics_erase cron). Each request is kept as ci_e2e_ph_<i>, i from a counter (ci_e2e_ph_next) that
+		// clearing leaves alone: its full address, its body, whether it reached PostHog and whether its Authorization header
+		// is exactly "Bearer " and the stand-in personal API key (only that yes or no: the header itself is never kept).
+		// With ci_e2e_ph_down set, it is kept as failed and the request fails as an unreachable host would. Flushes and
+		// erase runs go one at a time in the tests, so no lock
+		if ( 'us.i.posthog.com' === $host || 'us.posthog.com' === $host ) {
 			$down = (bool) get_option( 'ci_e2e_ph_down' );
 			$i    = (int) get_option( 'ci_e2e_ph_next', 0 );
+			$sent = array_change_key_case( is_array( $args['headers'] ?? null ) ? $args['headers'] : [] );
+			$auth = defined( 'CI_POSTHOG_PERSONAL_KEY' ) && '' !== (string) CI_POSTHOG_PERSONAL_KEY && hash_equals( 'Bearer ' . CI_POSTHOG_PERSONAL_KEY, (string) ( $sent['authorization'] ?? '' ) );
 			update_option( 'ci_e2e_ph_next', $i + 1, false );
 			add_option(
 				'ci_e2e_ph_' . $i,
 				[
+					'url'  => (string) $url,
 					'body' => json_decode( (string) ( $args['body'] ?? '' ), true ),
 					'ok'   => ! $down,
+					'auth' => $auth,
 				],
 				'',
 				false
 			);
-			return $down ? new WP_Error( 'ci_e2e_ph_down', 'PostHog is down (test switch).' ) : $ok( '{"status":1}', 'application/json' );
+			if ( $down ) {
+				return new WP_Error( 'ci_e2e_ph_down', 'PostHog is down (test switch).' );
+			}
+			if ( 'us.posthog.com' === $host ) { // PostHog answers a delete at once and deletes in the background
+				return [
+					'headers'  => [ 'content-type' => 'application/json' ],
+					'body'     => '{"persons_queued_for_deletion":1}',
+					'response' => [
+						'code'    => 202,
+						'message' => 'Accepted',
+					],
+					'cookies'  => [],
+					'filename' => null,
+				];
+			}
+			return $ok( '{"status":1}', 'application/json' );
 		}
 		if ( 'outlook.e2e.test' === $host ) {
 			return $ok( ci_e2e_outlook_ics(), 'text/calendar' );
@@ -287,7 +315,7 @@ function ci_e2e_mail_clear() {
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'ci_e2e_m_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 }
 
-/** The requests the server events' flush sent to PostHog, oldest first: [ [ 'body' => decoded JSON, 'ok' => bool ] ]. */
+/** The requests the site sent to PostHog (the server events' flush and the erase cron), oldest first: [ [ 'url' => string, 'body' => decoded JSON, 'ok' => bool, 'auth' => bool ] ]. */
 function ci_e2e_ph_list() {
 	global $wpdb;
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the test's own options, read in one query (not the counter or the switch)
@@ -295,14 +323,18 @@ function ci_e2e_ph_list() {
 	return array_values( array_filter( array_map( 'maybe_unserialize', $rows ), 'is_array' ) );
 }
 
-/** Forget the captured PostHog requests, and the server events still waiting to be sent, so each test starts from none. */
+/**
+ * Forget the captured PostHog requests, the server events still waiting to be sent and the deletions still waiting
+ * (with the erase cron's next run), so each test starts from none.
+ */
 function ci_e2e_ph_clear() {
 	global $wpdb;
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the test's own options and the analytics queue
-	$names = (array) $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name REGEXP '^ci_e2e_ph_[0-9]+$' OR option_name LIKE %s", $wpdb->esc_like( 'cic_analytics_q_' ) . '%' ) );
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the test's own options, the analytics queue and the pending deletions
+	$names = (array) $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name REGEXP '^ci_e2e_ph_[0-9]+$' OR option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( 'cic_analytics_q_' ) . '%', $wpdb->esc_like( 'cic_analytics_del_' ) . '%' ) );
 	foreach ( $names as $name ) {
 		delete_option( $name );
 	}
+	wp_clear_scheduled_hook( 'cic_analytics_erase' );
 }
 
 /* Email is captured, never sent. */
@@ -385,8 +417,9 @@ add_action(
 				],
 			]
 		);
-		// What the server events' flush sent to PostHog, oldest first; DELETE forgets it (and the events still queued);
-		// POST { down: true } makes PostHog unreachable until POST { down: false }.
+		// What the site sent to PostHog, oldest first; DELETE forgets it (and the events and deletions still queued);
+		// POST { down: true } makes PostHog unreachable until POST { down: false }, and POST { personal: true } defines a
+		// stand-in personal API key, from the next request on, until POST { personal: false }. Either may come alone.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/posthog',
@@ -408,7 +441,14 @@ add_action(
 					'methods'             => 'POST',
 					'permission_callback' => $open,
 					'callback'            => function ( WP_REST_Request $r ) {
-						update_option( 'ci_e2e_ph_down', rest_sanitize_boolean( $r['down'] ) ? 1 : 0, false );
+						foreach ( [
+							'down'     => 'ci_e2e_ph_down',
+							'personal' => 'ci_e2e_ph_personal',
+						] as $param => $name ) {
+							if ( null !== $r[ $param ] ) {
+								update_option( $name, rest_sanitize_boolean( $r[ $param ] ) ? 1 : 0, false );
+							}
+						}
 						return new WP_REST_Response( [ 'ok' => true ] );
 					},
 				],
@@ -957,6 +997,14 @@ add_action(
 								$out[ $id ] = call_user_func( $x['callback'], $email, 1 );
 							}
 						}
+					} elseif ( 'aid' === $r['what'] ) {
+						// the account's Analytics ID, made if it has none (as the account page would)
+						$u   = get_user_by( 'email', $email );
+						$out = [ 'aid' => $u ? cic_analytics_id( (int) $u->ID ) : '' ];
+					} elseif ( 'queue' === $r['what'] ) {
+						// a server event waiting to be sent for the account (job_saved, which carries nothing more)
+						$u   = get_user_by( 'email', $email );
+						$out = [ 'queued' => $u ? cic_analytics_capture( 'job_saved', (int) $u->ID ) : false ];
 					} elseif ( 'delete' === $r['what'] ) {
 						require_once ABSPATH . 'wp-admin/includes/user.php';
 						$u   = get_user_by( 'email', $email );
@@ -994,6 +1042,10 @@ add_action(
 							'revSessions' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['sessions'] . ' WHERE student_id = %d', $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 							'advising'    => $q( 'ci_adv_request' ),
 							'inquiries'   => $q( 'ci_inquiry' ),
+							'aid'         => $uid ? (string) get_user_meta( $uid, 'cic_analytics_id', true ) : '',
+							// every deletion waiting to be sent to PostHog, anyone's
+							'phPending'   => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'cic_analytics_del_' ) . '%' ) ),
+							'logActions'  => $uid ? array_map( 'strval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT action FROM {$t['log']} WHERE subject_id = %d AND " . cic_log_acct_sql() . ' ORDER BY id', $uid ) ) ) : [], // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table and action list
 						];
 					} elseif ( 'uninstall-dry' === $r['what'] ) {
 						$out = cic_uninstall_wipe( true );
@@ -7363,7 +7415,7 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
-					$allowed = [ 'cic_acct_mailq', 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_daily', 'cic_rev_hourly', 'cic_expo_daily', 'cic_analytics_flush' ];
+					$allowed = [ 'cic_acct_mailq', 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_daily', 'cic_rev_hourly', 'cic_expo_daily', 'cic_analytics_flush', 'cic_analytics_erase' ];
 					if ( ! in_array( $r['hook'], $allowed, true ) ) {
 						return new WP_Error( 'ci_e2e', 'Not a test task.', [ 'status' => 400 ] );
 					}
