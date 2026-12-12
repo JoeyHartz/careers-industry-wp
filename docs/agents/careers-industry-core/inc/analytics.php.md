@@ -216,7 +216,7 @@ Reads the anonymous ID that PostHog's browser library keeps in its cookie, so a 
 - Reads:
   - cookie `ph_<project API key>_posthog`: from the `$cookies` array it is given (`$_COOKIE` in `cic_analytics_who`)
 - Assumes:
-  - PURE. Never throws: a missing cookie, a value that isn't a string or JSON, or a `distinct_id` that doesn't match `/^[A-Za-z0-9._:-]{1,200}$/` gives `''`.
+  - PURE. Reads the value as JSON as it is first (PHP has already URL-decoded `$_COOKIE`), and only if that fails after one `rawurldecode`. Never throws: a missing cookie, a value that isn't a string or JSON, or a `distinct_id` that doesn't match `/^[A-Za-z0-9._:-]{1,200}$/` gives `''`.
 
 ## `cic_analytics_payload`
 

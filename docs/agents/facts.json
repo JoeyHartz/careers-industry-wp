@@ -7315,7 +7315,7 @@
    "file": "careers-industry-core/careers-industry-core.php",
    "name": "cic_deactivate",
    "page": "/codebase/careers-industry-core/careers-industry-core/#fn-cic_deactivate",
-   "pageHash": "6d70b61dc4",
+   "pageHash": "51682f4dc5",
    "summary": "Stops the plugin's background tasks when staff turn it off.",
    "hasFacts": true,
    "triggers": [
@@ -7329,11 +7329,11 @@
     {
      "kind": "option",
      "name": "cron",
-     "note": "every scheduled `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_mailq`, `cic_acct_daily`, `cic_expo_daily`, `cic_expo_hourly`, `cic_rev_hourly`, `cic_adv_refresh` and `cic_jobs_refresh` removed (`wp_clear_scheduled_hook`)"
+     "note": "every scheduled `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_mailq`, `cic_acct_daily`, `cic_expo_daily`, `cic_expo_hourly`, `cic_rev_hourly`, `cic_adv_refresh`, `cic_jobs_refresh` and `cic_analytics_flush` removed (`wp_clear_scheduled_hook`)"
     }
    ],
    "assumes": [
-    "Each task is put back when the plugin runs again: `cic_schedule_cron` at activation and `admin_init`, the others by their own `init` code."
+    "Each task is put back when the plugin runs again: `cic_schedule_cron` at activation and `admin_init`, the others by their own `init` code; `cic_analytics_flush` by the next `cic_analytics_capture`."
    ]
   },
   "careers-industry-core/careers-industry-core.php#cic_schedule_cron": {
@@ -22730,7 +22730,7 @@
    "file": "careers-industry-core/inc/analytics.php",
    "name": "cic_analytics_cookie_id",
    "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_cookie_id",
-   "pageHash": "b6e367a973",
+   "pageHash": "591c5bf064",
    "summary": "Reads the anonymous ID that PostHog's browser library keeps in its cookie, so a signed-out visitor's server events join their visits. Hands back `''` when there is no usable ID.",
    "hasFacts": true,
    "triggers": [
@@ -22748,7 +22748,7 @@
     }
    ],
    "assumes": [
-    "PURE. Never throws: a missing cookie, a value that isn't a string or JSON, or a `distinct_id` that doesn't match `/^[A-Za-z0-9._:-]{1,200}$/` gives `''`."
+    "PURE. Reads the value as JSON as it is first (PHP has already URL-decoded `$_COOKIE`), and only if that fails after one `rawurldecode`. Never throws: a missing cookie, a value that isn't a string or JSON, or a `distinct_id` that doesn't match `/^[A-Za-z0-9._:-]{1,200}$/` gives `''`."
    ],
    "calledBy": [
     "careers-industry-core/inc/analytics.php#cic_analytics_who"

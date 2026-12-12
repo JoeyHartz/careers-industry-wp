@@ -280,22 +280,24 @@ For example, `event_signed_up` with `event_type` `workshops`, `waitlisted` `true
 **Related.** Called by [`cic_analytics_payload`](#fn-cic_analytics_payload).
 </Function>
 
-<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_cookie_id" hash="b6e367a973">
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_cookie_id" hash="591c5bf064">
 <Summary>Reads the anonymous ID that PostHog's browser library keeps in its <Term k="cookie">cookie</Term>, so a signed-out visitor's server events join their visits. Hands back `''` when there is no usable ID.</Summary>
 
 **When it runs.** In [`cic_analytics_who`](#fn-cic_analytics_who), for someone signed out, with the request's cookies and the project API key.
 
-**What goes in / what comes out.** All the cookies, as an array, and the project API key. The library's cookie is named `ph_`, the key, then `_posthog`, and holds <Term k="json">JSON</Term> with a `distinct_id`. It hands back that ID when it is 1 to 200 letters, digits, `.`, `_`, `:` or `-`. With the cookie `ph_phc_x_posthog` holding `{"distinct_id":"abc-1"}`, URL-encoded, and the key `phc_x`, it hands back `abc-1`. It hands back `''` for a missing cookie, for `not json`, and for an ID like `<script>`. It never stops with an error on a bad cookie.
+**What goes in / what comes out.** All the cookies, as an array, and the project API key. The library's cookie is named `ph_`, the key, then `_posthog`, and holds <Term k="json">JSON</Term> with a `distinct_id`, among other things such as the URL the visitor first landed on. PHP has already undone the cookie's URL encoding by the time `$_COOKIE` is read, so the value is read as JSON as it is, and only when that fails is it decoded once more. It hands back the ID when it is 1 to 200 letters, digits, `.`, `_`, `:` or `-`. With the cookie `ph_phc_x_posthog` holding `{"distinct_id":"abc-1"}`, URL-encoded, and the key `phc_x`, it hands back `abc-1`. A value PHP already decoded, `{"distinct_id":"019a-anon","$initial_person_info":{"u":"https://site/?s=%22portfolio%22"}}`, gives `019a-anon`, and so does the same text URL-encoded. It hands back `''` for a missing cookie, for `not json`, and for an ID like `<script>`. It never stops with an error on a bad cookie.
 
 <Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_cookie_id">
   <Step lines="1">The function's name. `$cookies` is every cookie (the caller passes PHP's `$_COOKIE`), `$key` the project API key.</Step>
   <Step lines="2-5">Takes the library's cookie, or `null` when there's none. Anything that isn't a string hands back `''`.</Step>
-  <Step lines="6">Takes off the slashes WordPress adds to cookies (`wp_unslash`), undoes the URL encoding (`rawurldecode`), and reads the JSON (`json_decode`). Text that isn't JSON gives `null` rather than an error.</Step>
-  <Step lines="7">Takes `distinct_id` when the JSON is an object that has one.</Step>
-  <Step lines="8">Hands back the ID only when it is a string that matches `^[A-Za-z0-9._:-]{1,200}$`; otherwise `''`. The function ends.</Step>
+  <Step lines="6-7">A comment: PHP has already decoded the cookie, so decoding it again first would turn a `%22` in the stored landing URL into a bare quote and break the JSON.</Step>
+  <Step lines="8-9">Takes off the slashes WordPress adds to cookies (`wp_unslash`) and reads the value as JSON (`json_decode`). Text that isn't JSON gives `null` rather than an error.</Step>
+  <Step lines="10-12">Only when that didn't give an object: undoes the URL encoding once (`rawurldecode`) and reads it again, for a value that arrives still encoded.</Step>
+  <Step lines="13">Takes `distinct_id` when the JSON is an object that has one.</Step>
+  <Step lines="14-15">Hands back the ID only when it is a string that matches `^[A-Za-z0-9._:-]{1,200}$`; otherwise `''`. The function ends.</Step>
 </Walkthrough>
 
-**If you changed this.** The ID goes to PostHog as the visitor's name for this event, so it must stay a short, plain code that can't carry anything else. `dev/checks.php` checks the examples above.
+**If you changed this.** The ID goes to PostHog as the visitor's name for this event, so it must stay a short, plain code that can't carry anything else. Decoding before the first read would lose the event of any visitor whose landing URL held an encoded quote. `dev/checks.php` checks the examples above.
 
 **Related.** Called by [`cic_analytics_who`](#fn-cic_analytics_who).
 </Function>

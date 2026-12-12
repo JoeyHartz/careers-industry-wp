@@ -203,7 +203,7 @@ function cic_analytics_props( string $event, array $props ): array {
 }
 
 /**
- * The distinct ID the browser library keeps in its cookie (ph_<project API key>_posthog, URL-encoded JSON), or '' when
+ * The distinct ID the browser library keeps in its cookie (ph_<project API key>_posthog, JSON), or '' when
  * the cookie is missing, isn't JSON, or holds an ID with other characters. Never throws. Pure.
  */
 function cic_analytics_cookie_id( array $cookies, string $key ): string {
@@ -211,8 +211,14 @@ function cic_analytics_cookie_id( array $cookies, string $key ): string {
 	if ( ! is_string( $raw ) ) {
 		return '';
 	}
-	$data = json_decode( rawurldecode( wp_unslash( $raw ) ), true );
-	$id   = is_array( $data ) ? ( $data['distinct_id'] ?? null ) : null;
+	// PHP has already URL-decoded $_COOKIE, so read it as it is first: decoding again would turn a %22 in the stored
+	// landing URL into a bare quote and break the JSON. Only a value that still isn't JSON is decoded once more.
+	$raw  = wp_unslash( $raw );
+	$data = json_decode( $raw, true );
+	if ( ! is_array( $data ) ) {
+		$data = json_decode( rawurldecode( $raw ), true );
+	}
+	$id = is_array( $data ) ? ( $data['distinct_id'] ?? null ) : null;
 	return is_string( $id ) && preg_match( '/^[A-Za-z0-9._:-]{1,200}$/', $id ) ? $id : '';
 }
 

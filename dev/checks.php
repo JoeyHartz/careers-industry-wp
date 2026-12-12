@@ -395,6 +395,11 @@ check( 'analytics cookie: the distinct ID in the PostHog cookie', cic_analytics_
 check( 'analytics cookie: a missing cookie is empty', cic_analytics_cookie_id( [], 'phc_x' ) === '' && cic_analytics_cookie_id( [ 'ph_phc_y_posthog' => rawurlencode( '{"distinct_id":"abc-1"}' ) ], 'phc_x' ) === '' );
 check( 'analytics cookie: a cookie that isn\'t JSON is empty', cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => 'not json' ], 'phc_x' ) === '' );
 check( 'analytics cookie: a distinct ID with characters outside the list is empty', cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => rawurlencode( '{"distinct_id":"<script>"}' ) ], 'phc_x' ) === '' && cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => rawurlencode( '{"distinct_id":5}' ) ], 'phc_x' ) === '' && cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => [ 'x' ] ], 'phc_x' ) === '' );
+$ph_json = '{"distinct_id":"019a-anon","$initial_person_info":{"u":"https://site/?s=%22portfolio%22"}}';
+check( 'analytics cookie: a value PHP already decoded, holding a %22 in the landing URL, still gives the ID', cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => $ph_json ], 'phc_x' ) === '019a-anon' );
+check( 'analytics cookie: the still-encoded form gives the ID too', cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => rawurlencode( $ph_json ) ], 'phc_x' ) === '019a-anon' );
+unset( $ph_json );
+check( 'cron: the analytics flush is cleared on deactivation and on wipe', str_contains( (string) file_get_contents( dirname( $core ) . '/careers-industry-core.php' ), "'cic_analytics_flush'" ) && str_contains( (string) file_get_contents( "$core/uninstall-wipe.php" ), "'cic_analytics_flush'" ) );
 $ph_v = cic_analytics_payload( 'inquiry_sent', 'anon-1', 'visitor', [ 'interest' => 'Other', 'email' => 'a@b.c' ], 1700000000, 'u-1' );
 $ph_s = cic_analytics_payload( 'job_saved', 'id-2', 'student', [], 1700000000, 'u-2' );
 check( 'analytics payload: a visitor makes no person profile; the props are filtered and the library named', $ph_v === [ 'event' => 'inquiry_sent', 'distinct_id' => 'anon-1', 'uuid' => 'u-1', 'timestamp' => gmdate( 'c', 1700000000 ), 'properties' => [ 'interest' => 'Other', 'role' => 'visitor', '$lib' => 'careers-industry', '$geoip_disable' => true, '$process_person_profile' => false ] ] );
