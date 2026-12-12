@@ -29,7 +29,7 @@ They say when the suite runs and how:
 
 ### What's covered
 
-A table with one row per spec in [`tests/e2e/specs/`](/codebase/checking-and-shipping/tests/e2e/specs/), saying what it checks. It is the quickest way to find which spec tests a feature. Each spec also has its own page on this site.
+A table with one row per spec in [`tests/e2e/specs/`](/codebase/checking-and-shipping/tests/e2e/specs/), saying what it checks. It is the quickest way to find which spec tests a feature. Each spec also has its own page on this site. A check in [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/site-wide/) fails for any spec file with no row here, so a new spec needs its row in the same change.
 
 The two paragraphs after the table describe [`global-teardown.js`](/codebase/checking-and-shipping/tests/e2e/global-teardown/), which fails the run on a PHP notice, and the saved sign-ins that [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) makes and [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) reuses.
 
