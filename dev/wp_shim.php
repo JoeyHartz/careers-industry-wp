@@ -101,7 +101,7 @@ function plugin_dir_url( $f ) { return 'http://localhost:8099/plugin/'; }
 function get_template_directory() { return realpath( __DIR__ . '/../careers-industry' ); }
 function get_template_directory_uri() { return 'http://localhost:8099/theme'; }
 function register_activation_hook() {} function register_deactivation_hook() {}
-function wp_next_scheduled() { return true; } function wp_schedule_event() {} function wp_clear_scheduled_hook() {}
+function wp_next_scheduled( $h = "" ) { return $GLOBALS["__next"][ $h ] ?? true; } function wp_schedule_event() {} function wp_clear_scheduled_hook() {} // wp_next_scheduled: true (already scheduled) unless a check sets $GLOBALS["__next"][ hook ] = false
 function nocache_headers() {} function status_header() {}
 function is_front_page() { return $GLOBALS['__view'] === 'home'; }
 function is_singular() { return true; }

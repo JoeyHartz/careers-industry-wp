@@ -76,7 +76,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 
 **Server events, saving jobs.** `student` saves a list through `me/saved`: from none to three jobs sends three `job_saved`, each with only `role` `student`, `$lib` and `$geoip_disable`; the list with a fourth sends one more; the list with one removed, and the same list again, send none. No event holds a job's key. The list is emptied at the end.
 
-**Server events, an advising request.** A signed-out context with the cookie posts a career advising request to `advising/request` (201): one `advising_request_sent` for that `e2e-anon-` ID, with `request_type` `advising`, `format` `in-person`, `role` `visitor` and `$process_person_profile` `false`, and nothing of the name, email address or notes. A signed-in `student` sends one too (`role` `student`), then moves it to another open time through `me/advising/move` (200): the events are the same as before. The student's open requests are cancelled at the end, whatever happened. The test fails if fewer than three advising times are open.
+**Server events, an advising request.** A signed-out context with the cookie posts a career advising request to `advising/request` (201): one `advising_request_sent` for that `e2e-anon-` ID, with `request_type` `advising`, `format` `in-person`, `role` `visitor` and `$process_person_profile` `false`, and nothing of the name, email address or notes. A signed-in `student` sends one too (`role` `student`), then moves it to another open time through `me/advising/move` (200): the events are the same as before. The student's open requests are cancelled first, by [`cancelOpen`](#fn-cancelOpen), since one left open by an earlier spec would make the student's own request a 409 (one open request at a time), and again at the end, whatever happened. The visitor's request stays: the test site has no route that cancels one without its emailed link. The test fails if fewer than three advising times are open.
 
 **Server events, emptying the key while an event waits.** An inquiry with the cookie queues an event; the key is saved empty and `cic_analytics_flush` runs: no request. With the key saved again, `phEvents` gives nothing: the event was dropped, not kept. This test runs last, as the key it leaves is emptied after the group.
 
@@ -400,4 +400,23 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **If you changed this.** It uses the same steps as the `Private screens` test of a Reviewer, so a Reviewer can book as in the other specs.
 
 **Related.** Uses [`member`](#fn-member) and [`post`](#fn-post).
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="cancelOpen" hash="96ea06a43e">
+<Summary>Cancels each of the `student` account's advising requests that can still change, from inside the advising request test.</Summary>
+
+**When it runs.** In the `Server events` test of an advising request, at its start and in its `finally`.
+
+**What goes in / what comes out.** Nothing goes in; it uses the test's signed-in `student` from [`member`](#fn-member). It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="cancelOpen">
+  <Step lines="1">An arrow function declared inside the test, so it can use the test's `ada`.</Step>
+  <Step lines="2">Reads the student's account data from `GET /wp-json/ci/v1/me`, with her nonce.</Step>
+  <Step lines="3">For each advising request whose `canChange` is true, posts its ID to `me/advising/cancel` with [`post`](#fn-post).</Step>
+  <Step lines="4">The function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** The test's own request is refused with 409 while the student has another open, so the first call must stay before it. It doesn't check the cancel's answer: a request that can't be cancelled would show as that 409.
+
+**Related.** Uses [`member`](#fn-member)'s person and [`post`](#fn-post).
 </Function>

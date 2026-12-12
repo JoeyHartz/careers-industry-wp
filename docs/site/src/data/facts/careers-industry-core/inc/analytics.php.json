@@ -220,6 +220,18 @@
    }
   ]
  },
+ "cic_analytics_events": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics events:` checks"
+   }
+  ],
+  "assumes": [
+   "PURE. The one list of server event names: `cic_analytics_capture` queues only its keys and `cic_analytics_props` keeps only its allowed keys. `inquiry_sent`'s `interest` is only checked to be a string of at most 80 characters with no `@` and no run of 5 or more digits: the caller resolves it to one of `cic_interests()` or `'Other'`."
+  ]
+ },
  "cic_analytics_props": {
   "triggers": [
    {
@@ -228,8 +240,11 @@
     "note": "the `analytics props:` checks"
    }
   ],
+  "calls": [
+   "cic_analytics_events"
+  ],
   "assumes": [
-   "PURE. An unknown event hands back `[]`; `inquiry_sent`'s `interest` is only checked to be a string of at most 80 characters with no `@` and no run of 5 or more digits: the caller resolves it to one of `cic_interests()` or `'Other'`."
+   "PURE. An unknown event hands back `[]`; the rules are `cic_analytics_events()`'s."
   ]
  },
  "cic_analytics_cookie_id": {
@@ -267,6 +282,13 @@
   ]
  },
  "cic_analytics_who": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "`analytics who:`, signed out with a cookie"
+   }
+  ],
   "calls": [
    "cic_analytics_role",
    "cic_analytics_id",
@@ -295,7 +317,7 @@
    }
   ],
   "assumes": [
-   "Runs in the person's own request: the cookie it reads is that request's. `null` for a missing user, `manage_options`, an admin acting as someone (when `cic_acting_admin` exists) or a role of `''`; signed out, `null` with no usable cookie."
+   "Runs in the person's own request: the cookie it reads is that request's. Hands back `[ 'id', 'role' ]`; a visitor is the role `visitor`. `null` for a missing user, `manage_options`, an admin acting as someone (when `cic_acting_admin` exists) or a role of `''`; signed out, `null` with no usable cookie."
   ]
  },
  "cic_analytics_capture": {
@@ -324,10 +346,16 @@
     "kind": "test",
     "name": "tests/e2e/specs/50-analytics.spec.js",
     "note": "`Server events`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics events:` checks, signed out with a cookie"
    }
   ],
   "calls": [
    "cic_analytics_on",
+   "cic_analytics_events",
    "cic_analytics_who",
    "cic_analytics_payload"
   ],
@@ -346,7 +374,7 @@
    }
   ],
   "assumes": [
-   "Never makes an HTTP request and never throws: any error inside hands back `false`. Only the seven event names are queued."
+   "Never makes an HTTP request and never throws: any error inside hands back `false`. Only the keys of `cic_analytics_events()` are queued."
   ]
  },
  "cic_analytics_flush": {
@@ -354,15 +382,22 @@
    {
     "kind": "cron",
     "name": "cic_analytics_flush",
-    "note": "scheduled by `cic_analytics_capture`, and again 300 seconds on after a failed send"
+    "note": "scheduled by `cic_analytics_capture`; by itself again 300 seconds on after a failed send, and at `time()` after a run that read 500 and sent them all"
    },
    {
     "kind": "test",
     "name": "tests/e2e/specs/50-analytics.spec.js",
     "note": "`Server events`, through `phEvents` and the test site's cron address"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `analytics flush:` checks, with a stand-in `$wpdb`"
    }
   ],
   "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
    "cic_analytics_on",
    "cic_analytics_opts"
   ],
@@ -370,7 +405,7 @@
    {
     "kind": "option",
     "name": "cic_analytics_q_<uuid>",
-    "note": "every one, by a `$wpdb` query ordered by `option_id`"
+    "note": "at most 500, by a `$wpdb` query ordered by `option_id` with `LIMIT 500`"
    },
    {
     "kind": "option",
@@ -382,7 +417,12 @@
    {
     "kind": "option",
     "name": "cic_analytics_q_<uuid>",
-    "note": "deleted: all of them with analytics off, any more than 24 hours old, and each batch PostHog answered 2xx"
+    "note": "deleted by one prepared `DELETE … WHERE option_name IN (…)` per set, each one's `options` cache entry cleared: the rows read with analytics off, any more than 24 hours old or not an event, and each batch PostHog answered 2xx"
+   },
+   {
+    "kind": "other",
+    "name": "analytics_flush",
+    "note": "a lock through `cic_lock` with no wait: a MySQL `GET_LOCK`, or an option `cic_lock_<md5>`; when another run holds it, this run does nothing; let go in `finally`"
    }
   ],
   "sends": [
@@ -390,10 +430,15 @@
     "kind": "http",
     "name": "POST https://us.i.posthog.com/batch/",
     "note": "JSON `{ api_key, historical_migration: false, batch }`, at most 100 events, `timeout` 5, `blocking`"
+   },
+   {
+    "kind": "other",
+    "name": "cron `cic_analytics_flush`",
+    "note": "at `time() + 300` after a failed send, or at `time()` after a full read of 500 all sent, each unless one is already scheduled"
    }
   ],
   "assumes": [
-   "Runs in cron, never in a person's request. A `WP_Error` or a code outside 200–299 keeps that batch and the rest, schedules a retry unless one is waiting, and stops. Writes nothing to the activity log."
+   "Runs in cron, never in a person's request. One run at a time, under the lock. A `WP_Error` or a code outside 200–299 keeps that batch and the rest, schedules a retry unless one is waiting, and stops. Writes nothing to the activity log."
   ]
  }
 }

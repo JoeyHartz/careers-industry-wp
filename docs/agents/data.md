@@ -1971,6 +1971,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ## global
 
+### `$GLOBALS['__cache_del']`
+
+- Written by: `dev/checks.php#wp_cache_delete`
+
 ### `$GLOBALS['__hooks']`
 
 - Read by: `dev/wp_shim.php#do_action`
@@ -1994,6 +1998,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `dev/checks.php#add_option`, `dev/wp_shim.php#get_option`
 - Written by: `dev/checks.php#add_option`, `dev/wp_shim.php#delete_option`, `dev/wp_shim.php#update_option`
 
+### `$GLOBALS['__post_res']`
+
+- Read by: `dev/checks.php#wp_remote_post`
+
+### `$GLOBALS['__posts']`
+
+- Written by: `dev/checks.php#wp_remote_post`
+
 ### `$GLOBALS['__rev']`
 
 - Read by: `dev/checks.php#cic_event_rev`
@@ -2009,6 +2021,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `$GLOBALS['__settings_errors']`
 
 - Written by: `dev/checks.php#add_settings_error`
+
+### `$GLOBALS['__single']`
+
+- Written by: `dev/checks.php#wp_schedule_single_event`
 
 ### `$GLOBALS['__tr']`
 
@@ -5284,6 +5300,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `an account with the email`
 
 - Read by: `careers-industry-core/inc/accounts/invites.php#cic_invite_send`
+
+### `analytics_flush`
+
+- Written by: `careers-industry-core/inc/analytics.php#cic_analytics_flush`
 
 ### `artifact e2e-report-<wp>-<job>`
 

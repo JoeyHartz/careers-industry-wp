@@ -691,8 +691,15 @@ test.describe('Server events', () => {
     const anon = 'e2e-anon-' + uniq();
     const ctx = await visitor(browser, baseURL, anon);
     const ada = await member(browser, baseURL, 'student');
+    // cancels each of the student's requests that can still change
+    const cancelOpen = async () => {
+      const now = await (await ada.page.request.get(REST + 'me', { headers: ada.h })).json();
+      for (const a of (now.advising || []).filter((x) => x.canChange)) await post(ada, 'me/advising/cancel', { id: a.id });
+    };
     let mine = 0;
     try {
+      // an open request left by an earlier spec would make the student's own request below a 409 (one open at a time)
+      await cancelOpen();
       const sent = { type: 'advising', ts: slots[0].ts, name: 'Analytics e2e Visitor', email: 'analytics-' + uniq() + '@illinois.edu', topic: d.topics[0], format: 'in-person', notes: 'Analytics e2e notes' };
       const r = await ctx.request.post(REST + 'advising/request', { data: sent });
       expect(r.status(), await r.text()).toBe(201);
@@ -717,9 +724,8 @@ test.describe('Server events', () => {
       expect(moved.status(), await moved.text()).toBe(200);
       expect(await phEvents(request)).toEqual(after);
     } finally {
-      // so a retry or the next run starts with none open
-      const now = await (await ada.page.request.get(REST + 'me', { headers: ada.h })).json();
-      for (const a of (now.advising || []).filter((x) => x.canChange)) await post(ada, 'me/advising/cancel', { id: a.id });
+      // so a retry or the next run starts with none open. The visitor's request at slots[0] stays: no route cancels one without its emailed link
+      await cancelOpen();
       await ctx.close();
       await ada.ctx.close();
     }

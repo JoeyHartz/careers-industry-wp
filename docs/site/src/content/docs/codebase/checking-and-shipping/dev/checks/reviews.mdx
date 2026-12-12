@@ -17,7 +17,7 @@ import Step from '../../../../../../components/Step.astro';
 
 This part of [`checks.php`](/codebase/checking-and-shipping/dev/checks/) checks the rules of Portfolio reviews in `careers-industry-core/inc/reviews/`: [Review Events](/domain-words/#review-event), the [Reviewers](/domain-words/#reviewer) who sign up for them, the [Slots](/domain-words/#slot) they offer, and the [Review Sessions](/domain-words/#review-session) students book. Most of those rules are <Term k="pure-function">pure functions</Term>, so the checks lift them and run them with made-up Review Events at fixed times. A few groups in the middle check the <Term k="theme">theme</Term> instead. The file grew in the order features were built, and they were added there.
 
-This part declares one <Term k="function">function</Term> of its own, a stand-in for WordPress's `add_settings_error` that the analytics checks need. It uses the helpers from [The harness](/codebase/checking-and-shipping/dev/checks/harness/), and once [`fn_body`](/codebase/checking-and-shipping/dev/checks/audit/#fn-fn_body), which is declared much further down. PHP makes every top-level function in a file ready before the file's first line runs, so that works.
+This part declares six <Term k="function">functions</Term> of its own, all stand-ins for WordPress that the analytics checks need: `add_settings_error`, `wp_generate_uuid4`, `maybe_unserialize`, `wp_cache_delete`, `wp_remote_post` and `wp_schedule_single_event`. Each is declared only when no function of that name exists yet. The flush checks also swap in a stand-in `$wpdb` of their own for a while, and put the one before back when they finish. It uses the helpers from [The harness](/codebase/checking-and-shipping/dev/checks/harness/), and once [`fn_body`](/codebase/checking-and-shipping/dev/checks/audit/#fn-fn_body), which is declared much further down. PHP makes every top-level function in a file ready before the file's first line runs, so that works.
 
 ## What the checks guard against
 
@@ -48,7 +48,13 @@ These checks read the theme's files as text, to keep a few rules about how its p
 - Motion styles are registered, and the script that brings them to life is there.
 - A page's path walks every parent page, because the Expo's pages sit two levels down. An unknown page, and parents that loop back on each other, both end the walk. The five Expo pages are block pages under the Expo. New pages are saved through `wp_slash`, so the backslashes in the guide steps' text survive the save.
 - Personal data: every group the export lists can also be erased, because both WordPress tools are registered from the same list in `inc/privacy.php`.
-- Analytics: these checks load the whole of [`inc/analytics.php`](/codebase/careers-industry-core/inc/analytics/). A PostHog project API key passes the key check, and an empty one, a personal key (`phx_`), `phc_` alone and a key with a space fail. Saving cleans the settings: a good key is trimmed and the Project ID made a number; a bad key keeps the one saved before and adds the error "That doesn’t look like a PostHog project API key…"; an empty key turns analytics off without an error. Each kind of account gets its role (employers and community members are both `partner`; Administrators and anything unknown get nothing). With no settings, analytics is off and no page may load PostHog; with a key, a signed-out visitor's page gets the key and PostHog's US addresses, with no Analytics ID or role. Without `CI_POSTHOG_PERSONAL_KEY`, erasure isn't ready. For the server events: each event keeps only its allowed details (`event_signed_up` keeps `event_type` `workshops` and `waitlisted` but drops a name and an email address; `Workshops!`, an unknown `request_type`, an `interest` holding `@` or five digits in a row or past 80 characters, and a value of the wrong type are dropped; `job_saved` and an unknown event carry nothing). The anonymous ID is read from the cookie `ph_phc_x_posthog` (`abc-1`), and is `''` for a missing cookie, text that isn't JSON, or an ID like `<script>`. An event for a `visitor` is the exact array with `$process_person_profile` `false`; a student's has the role and no `$process_person_profile`, and its `timestamp` is `gmdate( 'c', … )`.
+- Analytics: these checks load the whole of [`inc/analytics.php`](/codebase/careers-industry-core/inc/analytics/). A PostHog project API key passes the key check, and an empty one, a personal key (`phx_`), `phc_` alone and a key with a space fail. Saving cleans the settings: a good key is trimmed and the Project ID made a number; a bad key keeps the one saved before and adds the error "That doesn’t look like a PostHog project API key…"; an empty key turns analytics off without an error. Each kind of account gets its role (employers and community members are both `partner`; Administrators and anything unknown get nothing). With no settings, analytics is off and no page may load PostHog; with a key, a signed-out visitor's page gets the key and PostHog's US addresses, with no Analytics ID or role. Without `CI_POSTHOG_PERSONAL_KEY`, erasure isn't ready.
+- Analytics, the server events' details: each event keeps only its allowed details (`event_signed_up` keeps `event_type` `workshops` and `waitlisted` but drops a name and an email address; `Workshops!`, an unknown `request_type`, an `interest` holding `@` or five digits in a row or past 80 characters, and a value of the wrong type are dropped). "account_created keeps via and requested_role from their lists": `via` `netid` and `requested_role` `partner` are kept, `google` and `student` dropped. `job_saved` and an unknown event carry nothing.
+- Analytics, the cookie: the anonymous ID is read from the cookie `ph_phc_x_posthog` (`abc-1`), and is `''` for a missing cookie, text that isn't JSON, or an ID like `<script>`. Two checks use a cookie whose stored landing URL holds `%22` (an encoded quote): "a value PHP already decoded, holding a %22 in the landing URL, still gives the ID" passes the JSON as PHP hands it over and expects `019a-anon`, and "the still-encoded form gives the ID too" passes the same text URL-encoded and expects the same ID.
+- Analytics, cron: "cron: the analytics flush is cleared on deactivation and on wipe" reads the plugin's main file and `uninstall-wipe.php` as text and expects `'cic_analytics_flush'` in both, so turning the plugin off or wiping it leaves no flush waiting.
+- Analytics, the payload: an event for a `visitor` is the exact array with `$process_person_profile` `false`; a student's has the role and no `$process_person_profile`, and its `timestamp` is `gmdate( 'c', … )`.
+- Analytics, one list of events: `cic_analytics_events` must hand back the seven events in order (`account_created`, `event_signed_up`, `review_session_booked`, `advising_request_sent`, `inquiry_sent`, `expo_registered`, `job_saved`), each with an array of rules. The bodies of `cic_analytics_capture` and `cic_analytics_props`, read as text, must both call `cic_analytics_events()` and hold none of the seven names in quotes. With a key saved and a `ph_phc_e2etest_posthog` cookie for `anon-9`, "every event capture accepts has a rules entry, and every rules entry is accepted" captures each of the seven signed out and expects `true` for all, in the same order as the list's keys, and `false` for `nope`. `cic_analytics_who( 0 )` must then hand back exactly `[ 'id' => 'anon-9', 'role' => 'visitor' ]`, with no `anon` key. The queued options are removed afterwards.
+- Analytics, the flush: these checks run [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush) against a stand-in `$wpdb` that answers the lock, records each query and hands back made-up queue rows, with [`wp_next_scheduled`](/codebase/checking-and-shipping/dev/wp_shim/#fn-wp_next_scheduled) set to say nothing is waiting. With the lock held, it reads, sends and deletes nothing. With three rows it reads once, with `ORDER BY option_id LIMIT %d` and `500`, sends one request, deletes the three in one `DELETE FROM wp_options WHERE option_name IN (%s,%s,%s)`, clears three cache entries, lets the lock go and schedules nothing. With 500 rows it sends five requests and runs five deletes, the last of 100 names, and schedules `cic_analytics_flush` for now; with one already waiting, it schedules nothing. A 503 from PostHog stops after one request with nothing deleted, schedules a retry 300 seconds on and lets the lock go. A row two days old and a row that isn't an event are deleted together, unsent, and only the good row is sent and then deleted. With analytics off, the two rows read are deleted in one query, nothing is sent and the lock is let go. The checks then put the earlier `$wpdb` back.
 
 ### Emails, the calendar invite and the Session Survey
 
@@ -97,4 +103,84 @@ Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. T
 **If you changed this.** The check that a bad key gets the right error compares the whole list, so storing anything else would fail it. It stands in for WordPress, so the real settings screen never runs this code.
 
 **Related.** Called by [`cic_analytics_clean`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_clean).
+</Function>
+
+<Function file="dev/checks.php" name="wp_generate_uuid4" hash="b9c0ae98e0">
+<Summary>A stand-in for WordPress's `wp_generate_uuid4`: it hands back `u-1`, `u-2` and so on, a new one each call.</Summary>
+
+**When it runs.** When [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture) queues an event in the `analytics events:` checks. It is declared just before them, inside `if ( ! function_exists( 'wp_generate_uuid4' ) )`, because `wp_shim.php` has none.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `u-` and a count that starts at 1, kept in a `static` variable between calls. WordPress's hands back a random UUID.
+
+<Walkthrough file="dev/checks.php" name="wp_generate_uuid4">
+  <Step lines="1">Adds one to the `static` count `$n` and hands back `u-` with it.</Step>
+</Walkthrough>
+
+**If you changed this.** Each queued event's option is named after this ID, so two calls must never hand back the same one, or the second `add_option` would fail and the check would see `false`.
+
+**Related.** Called by [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture).
+</Function>
+
+<Function file="dev/checks.php" name="maybe_unserialize" hash="5cae857b2e">
+<Summary>A stand-in for WordPress's `maybe_unserialize`: it turns text PHP's `serialize` wrote back into the value, and leaves anything else as it was.</Summary>
+
+**When it runs.** When [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush) reads each queued row in the `analytics flush:` checks. It is declared before them, inside `if ( ! function_exists( 'maybe_unserialize' ) )`.
+
+**What goes in / what comes out.** A value. A string that `unserialize` can read gives what it holds; any other value, or a string it can't read such as `junk`, comes back unchanged. The `@` keeps `unserialize` from warning about `junk`, which the harness would count as a failure.
+
+<Walkthrough file="dev/checks.php" name="maybe_unserialize">
+  <Step lines="1">For a string whose `unserialize` isn't `false`, hands back the result; otherwise the value as given.</Step>
+</Walkthrough>
+
+**If you changed this.** The check that a row which isn't an event is deleted unsent depends on `junk` coming back as a string. WordPress's also checks the text looks serialized first; the checks' rows don't need that.
+
+**Related.** Called by [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush).
+</Function>
+
+<Function file="dev/checks.php" name="wp_cache_delete" hash="33177779d8">
+<Summary>A stand-in for WordPress's `wp_cache_delete`: it records each cache entry it was asked to clear.</Summary>
+
+**When it runs.** When [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush) deletes queued options in the `analytics flush:` checks. It is declared before them, inside `if ( ! function_exists( 'wp_cache_delete' ) )`.
+
+**What goes in / what comes out.** The key and the group. It adds `[ key, group ]` to `$GLOBALS['__cache_del']` and hands back `true`.
+
+<Walkthrough file="dev/checks.php" name="wp_cache_delete">
+  <Step lines="1">Records the key and group, and hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** The check of a sent batch counts these records: three options deleted must clear three entries.
+
+**Related.** Called by [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush).
+</Function>
+
+<Function file="dev/checks.php" name="wp_remote_post" hash="ef02a3f59a">
+<Summary>A stand-in for WordPress's `wp_remote_post`: it records each request instead of sending it, and answers with what the check chose.</Summary>
+
+**When it runs.** When [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush) sends a batch in the `analytics flush:` checks. It is declared before them, inside `if ( ! function_exists( 'wp_remote_post' ) )`, because `wp_shim.php` has only `wp_remote_get`.
+
+**What goes in / what comes out.** The address and the request's settings. It adds `[ address, settings ]` to `$GLOBALS['__posts']` and hands back `$GLOBALS['__post_res']`, or, when the check set none, an answer with code 200 in the shape `wp_shim.php`'s [`wp_remote_retrieve_response_code`](/codebase/checking-and-shipping/dev/wp_shim/#fn-wp_remote_retrieve_response_code) reads.
+
+<Walkthrough file="dev/checks.php" name="wp_remote_post">
+  <Step lines="1">Records the request and hands back the chosen answer, or `[ 'code' => 200, 'body' => '' ]`.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing in the checks may reach the network. The failed-send check sets a 503 here; the others count the records and read the JSON body of the first.
+
+**Related.** Called by [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush).
+</Function>
+
+<Function file="dev/checks.php" name="wp_schedule_single_event" hash="8569e4c10c">
+<Summary>A stand-in for WordPress's `wp_schedule_single_event`: it records each one-off job it was asked to schedule.</Summary>
+
+**When it runs.** When [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush) schedules another run in the `analytics flush:` checks, which first set [`wp_next_scheduled`](/codebase/checking-and-shipping/dev/wp_shim/#fn-wp_next_scheduled) to say none is waiting. It is declared before them, inside `if ( ! function_exists( 'wp_schedule_single_event' ) )`.
+
+**What goes in / what comes out.** The time and the hook. It adds `[ time, hook ]` to `$GLOBALS['__single']` and hands back `true`.
+
+<Walkthrough file="dev/checks.php" name="wp_schedule_single_event">
+  <Step lines="1">Records the time and hook, and hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** The checks read the time to tell a run now (after 500 sent) from a retry in five minutes (after a failed send).
+
+**Related.** Called by [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush). Pairs with [`wp_next_scheduled`](/codebase/checking-and-shipping/dev/wp_shim/#fn-wp_next_scheduled) in `wp_shim.php`.
 </Function>

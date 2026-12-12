@@ -406,6 +406,74 @@ check( 'analytics payload: a visitor makes no person profile; the props are filt
 check( 'analytics payload: a student\'s has the role and no $process_person_profile', 'student' === $ph_s['properties']['role'] && ! array_key_exists( '$process_person_profile', $ph_s['properties'] ) && gmdate( 'c', 1700000000 ) === $ph_s['timestamp'] );
 unset( $ph_v, $ph_s );
 
+/* Analytics, phase 2: one list of events, and the flush (bounded, locked, one DELETE per batch) against a stand-in $wpdb. */
+$ph_seven = [ 'account_created', 'event_signed_up', 'review_session_booked', 'advising_request_sent', 'inquiry_sent', 'expo_registered', 'job_saved' ];
+check( 'analytics events: one list, the seven events, each with its rules', function_exists( 'cic_analytics_events' ) && array_keys( cic_analytics_events() ) === $ph_seven && ! in_array( false, array_map( 'is_array', cic_analytics_events() ), true ) );
+check( 'analytics events: capture and props both read cic_analytics_events(), and no event name is written in either', str_contains( fn_body( "$core/analytics.php", 'cic_analytics_capture' ), 'cic_analytics_events()' ) && str_contains( fn_body( "$core/analytics.php", 'cic_analytics_props' ), 'cic_analytics_events()' ) && ! preg_match( "/'(" . implode( '|', $ph_seven ) . ")'/", fn_body( "$core/analytics.php", 'cic_analytics_capture' ) . fn_body( "$core/analytics.php", 'cic_analytics_props' ) ) );
+if ( ! function_exists( 'wp_generate_uuid4' ) ) { function wp_generate_uuid4() { static $n = 0; return 'u-' . ++$n; } }
+$GLOBALS['__opt']['cic_analytics'] = [ 'key' => 'phc_e2etest', 'project' => 0 ];
+$_COOKIE['ph_phc_e2etest_posthog'] = '{"distinct_id":"anon-9"}';
+$ph_took = array_filter( $ph_seven, fn( $e ) => cic_analytics_capture( $e, 0 ) );
+check( 'analytics events: every event capture accepts has a rules entry, and every rules entry is accepted; an unknown one is not', $ph_took === $ph_seven && array_keys( cic_analytics_events() ) === array_values( $ph_took ) && ! cic_analytics_capture( 'nope', 0 ) );
+check( 'analytics who: a visitor is its cookie ID and the role visitor, with no anon key', [ 'id' => 'anon-9', 'role' => 'visitor' ] === cic_analytics_who( 0 ) );
+foreach ( array_keys( $GLOBALS['__opt'] ) as $k ) if ( str_starts_with( $k, 'cic_analytics_q_' ) ) unset( $GLOBALS['__opt'][ $k ] );
+unset( $_COOKIE['ph_phc_e2etest_posthog'], $ph_took );
+
+if ( ! function_exists( 'maybe_unserialize' ) ) { function maybe_unserialize( $v ) { return is_string( $v ) && false !== ( $u = @unserialize( $v ) ) ? $u : $v; } }
+if ( ! function_exists( 'wp_cache_delete' ) ) { function wp_cache_delete( $k, $g = '' ) { $GLOBALS['__cache_del'][] = [ $k, $g ]; return true; } }
+if ( ! function_exists( 'wp_remote_post' ) ) { function wp_remote_post( $url, $a = [] ) { $GLOBALS['__posts'][] = [ $url, $a ]; return $GLOBALS['__post_res'] ?? [ 'code' => 200, 'body' => '' ]; } }
+if ( ! function_exists( 'wp_schedule_single_event' ) ) { function wp_schedule_single_event( $ts, $hook ) { $GLOBALS['__single'][] = [ $ts, $hook ]; return true; } }
+$ph_db = $GLOBALS['wpdb'];
+$GLOBALS['wpdb'] = new class {
+	public $prefix = 'wp_'; public $options = 'wp_options'; public $busy = false; public $rows = []; public $asked = []; public $ran = []; public $held = 0;
+	function suppress_errors( $s = true ) { return false; }
+	function esc_like( $s ) { return addcslashes( $s, '_%\\' ); }
+	function prepare( $q, ...$a ) { if ( 1 === count( $a ) && is_array( $a[0] ) ) $a = $a[0]; return [ $q, $a ]; }
+	function get_var( $q ) { if ( $this->busy ) return '0'; $this->held++; return '1'; } // GET_LOCK
+	function query( $q ) { if ( str_starts_with( $q[0], 'SELECT RELEASE_LOCK' ) ) { $this->held--; return 1; } $this->ran[] = $q; return count( $q[1] ); }
+	function get_results( $q ) { $this->asked[] = $q; return $this->rows; }
+};
+$ph_row = fn( $i, $age = 0 ) => (object) [ 'option_name' => "cic_analytics_q_$i", 'option_value' => serialize( [ 'event' => 'job_saved', 'uuid' => "u$i", 'timestamp' => gmdate( 'c', time() - $age ) ] ) ];
+$ph_reset = function ( $rows, $res = null ) { $GLOBALS['wpdb']->rows = $rows; $GLOBALS['wpdb']->asked = []; $GLOBALS['wpdb']->ran = []; $GLOBALS['__posts'] = []; $GLOBALS['__single'] = []; $GLOBALS['__cache_del'] = []; $GLOBALS['__post_res'] = $res; $GLOBALS['__next']['cic_analytics_flush'] = false; };
+$ph_del = fn() => array_values( array_filter( $GLOBALS['wpdb']->ran, fn( $q ) => str_starts_with( $q[0], 'DELETE FROM wp_options WHERE option_name IN (' ) ) );
+
+$ph_reset( [ $ph_row( 1 ) ] );
+$GLOBALS['wpdb']->busy = true;
+cic_analytics_flush();
+check( 'analytics flush: another flush holding the lock means this one reads and sends nothing', [] === $GLOBALS['wpdb']->asked && [] === $GLOBALS['__posts'] && [] === $GLOBALS['wpdb']->ran );
+$GLOBALS['wpdb']->busy = false;
+
+$ph_reset( array_map( $ph_row, range( 1, 3 ) ) );
+cic_analytics_flush();
+$ph_q = $GLOBALS['wpdb']->asked[0] ?? [ '', [] ];
+check( 'analytics flush: reads at most 500 queued rows, oldest first', 1 === count( $GLOBALS['wpdb']->asked ) && str_contains( $ph_q[0], 'ORDER BY option_id LIMIT %d' ) && [ 'cic\_analytics\_q\_%', 500 ] === $ph_q[1] );
+check( 'analytics flush: a sent batch is deleted in one prepared DELETE ... IN, its cache cleared, and the lock let go', 1 === count( $GLOBALS['__posts'] ) && [ [ 'DELETE FROM wp_options WHERE option_name IN (%s,%s,%s)', [ 'cic_analytics_q_1', 'cic_analytics_q_2', 'cic_analytics_q_3' ] ] ] === $ph_del() && 3 === count( $GLOBALS['__cache_del'] ) && 0 === $GLOBALS['wpdb']->held );
+check( 'analytics flush: a run that read fewer than 500 schedules nothing', [] === $GLOBALS['__single'] );
+
+$ph_reset( array_map( $ph_row, range( 1, 500 ) ) );
+cic_analytics_flush();
+check( 'analytics flush: 500 rows go as five batches, each deleted by its own DELETE', 5 === count( $GLOBALS['__posts'] ) && 5 === count( $ph_del() ) && 100 === count( $ph_del()[4][1] ) );
+check( 'analytics flush: a full read that all sent schedules another run now', [ [ time(), 'cic_analytics_flush' ] ] === $GLOBALS['__single'] || [ [ time() - 1, 'cic_analytics_flush' ] ] === $GLOBALS['__single'] );
+$ph_reset( array_map( $ph_row, range( 1, 500 ) ) );
+$GLOBALS['__next']['cic_analytics_flush'] = true;
+cic_analytics_flush();
+check( 'analytics flush: ... unless one is already scheduled', [] === $GLOBALS['__single'] );
+
+$ph_reset( array_map( $ph_row, range( 1, 500 ) ), [ 'code' => 503, 'body' => '' ] );
+cic_analytics_flush();
+check( 'analytics flush: a failed send keeps its batch, stops, retries in five minutes, and lets the lock go', 1 === count( $GLOBALS['__posts'] ) && [] === $ph_del() && 1 === count( $GLOBALS['__single'] ) && time() + 300 >= $GLOBALS['__single'][0][0] && time() + 299 <= $GLOBALS['__single'][0][0] && 0 === $GLOBALS['wpdb']->held );
+
+$ph_reset( [ $ph_row( 1, 2 * DAY_IN_SECONDS ), $ph_row( 2 ), (object) [ 'option_name' => 'cic_analytics_q_3', 'option_value' => 'junk' ] ] );
+cic_analytics_flush();
+check( 'analytics flush: an event over a day old and a value that isn\'t one are deleted unsent, in one DELETE', 1 === count( $GLOBALS['__posts'] ) && [ 'u2' ] === array_column( json_decode( $GLOBALS['__posts'][0][1]['body'], true )['batch'], 'uuid' ) && [ [ 'cic_analytics_q_1', 'cic_analytics_q_3' ], [ 'cic_analytics_q_2' ] ] === array_column( $ph_del(), 1 ) );
+
+unset( $GLOBALS['__opt']['cic_analytics'] );
+$ph_reset( array_map( $ph_row, range( 1, 2 ) ) );
+cic_analytics_flush();
+check( 'analytics flush: with analytics off, the rows read are deleted in one DELETE and nothing is sent', [] === $GLOBALS['__posts'] && [ [ 'cic_analytics_q_1', 'cic_analytics_q_2' ] ] === array_column( $ph_del(), 1 ) && 0 === $GLOBALS['wpdb']->held );
+$GLOBALS['wpdb'] = $ph_db;
+unset( $GLOBALS['__next']['cic_analytics_flush'], $GLOBALS['__post_res'], $GLOBALS['__posts'], $GLOBALS['__single'], $GLOBALS['__cache_del'], $ph_db, $ph_row, $ph_reset, $ph_del, $ph_q, $ph_seven );
+
 /* Portfolio reviews: the calendar invite and where a session is held */
 foreach ( [ 'cic_ics_param', 'cic_ics_fold' ] as $fn ) lift( "$core/advising.php", $fn );
 lift( "$core/reviews/notify.php", 'cic_rev_where' );

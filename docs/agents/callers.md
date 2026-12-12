@@ -3090,6 +3090,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/analytics.php#cic_analytics_who`
 
+## `careers-industry-core/inc/analytics.php#cic_analytics_events`
+
+- `careers-industry-core/inc/analytics.php#cic_analytics_capture`
+- `careers-industry-core/inc/analytics.php#cic_analytics_props`
+
 ## `careers-industry-core/inc/analytics.php#cic_analytics_id`
 
 - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
@@ -6503,6 +6508,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now`
 - `careers-industry-core/inc/advising.php#cic_adv_create`
 - `careers-industry-core/inc/advising.php#cic_adv_set_status`
+- `careers-industry-core/inc/analytics.php#cic_analytics_flush`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_locked`
@@ -6599,6 +6605,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now`
 - `careers-industry-core/inc/advising.php#cic_adv_create`
 - `careers-industry-core/inc/advising.php#cic_adv_set_status`
+- `careers-industry-core/inc/analytics.php#cic_analytics_flush`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_locked`
@@ -15528,6 +15535,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `tests/e2e/specs/50-analytics.spec.js#post`
 
+- `tests/e2e/specs/50-analytics.spec.js#cancelOpen`
 - `tests/e2e/specs/50-analytics.spec.js#offerTwo`
 
 ## `tests/e2e/specs/50-analytics.spec.js#save`

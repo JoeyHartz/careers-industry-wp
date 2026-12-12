@@ -6,7 +6,7 @@ This file holds the end-to-end tests of analytics: the Settings › Analytics ta
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
 
-Documented: 18. With facts: 18.
+Documented: 19. With facts: 19.
 
 ## `save`
 
@@ -238,6 +238,7 @@ Posts to a `ci/v1` route as a person from `member`, with their REST nonce.
 - Runs when:
   - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`
 - Called by:
+  - `tests/e2e/specs/50-analytics.spec.js#cancelOpen`
   - `tests/e2e/specs/50-analytics.spec.js#offerTwo`
 - Sends:
   - http `POST /wp-json/ci/v1/<path>`: through the person's own request, with their REST nonce
@@ -274,3 +275,19 @@ Makes the Reviewer account an approved Reviewer at a Review Event with two times
   - http `PATCH /wp-json/ci/v1/reviews/reviewer/<rid>`: offers the first two times
 - Assumes:
   - The Review Event offers at least two times; the Reviewer fixture is `reviewer`.
+
+## `cancelOpen`
+
+- Id: `tests/e2e/specs/50-analytics.spec.js#cancelOpen`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-cancelOpen` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/50-analytics.spec.mdx`)
+
+Cancels each of the `student` account's advising requests that can still change, from inside the advising request test.
+
+- Runs when:
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Server events`, the advising request test, at its start and in its `finally`
+- Calls:
+  - `tests/e2e/specs/50-analytics.spec.js#post`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `GET /wp-json/ci/v1/me`: as `student`, with her REST nonce
+  - http `POST /wp-json/ci/v1/me/advising/cancel`: once for each advising request with `canChange`

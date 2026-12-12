@@ -4,7 +4,7 @@ The seventh part of checks.php. The checks added by the audit of accounts, Event
 
 Page: `/codebase/checking-and-shipping/dev/checks/audit/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
 
-Documented: 39. With facts: 35.
+Documented: 44. With facts: 40.
 
 ## `fn_body`
 
@@ -454,6 +454,79 @@ A stand-in for WordPress's `add_settings_error`: it keeps each settings error in
   - global `$GLOBALS['__settings_errors']`: one `[ setting, code, message, type ]` per error
 - Assumes:
   - Declared only when no `add_settings_error` exists; `wp_shim.php` has none.
+
+## `wp_generate_uuid4`
+
+- Id: `dev/checks.php#wp_generate_uuid4`
+- Page: `/codebase/checking-and-shipping/dev/checks/reviews/#fn-wp_generate_uuid4` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/reviews.mdx`)
+
+A stand-in for WordPress's `wp_generate_uuid4`: it hands back `u-1`, `u-2` and so on, a new one each call.
+
+- Runs when:
+  - call `dev/checks.php`: stand-in for WordPress's `wp_generate_uuid4`, called by `cic_analytics_capture` in the `analytics events:` checks
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - Declared only when no `wp_generate_uuid4` exists; hands back `u-1`, `u-2`… from a `static` count.
+
+## `maybe_unserialize`
+
+- Id: `dev/checks.php#maybe_unserialize`
+- Page: `/codebase/checking-and-shipping/dev/checks/reviews/#fn-maybe_unserialize` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/reviews.mdx`)
+
+A stand-in for WordPress's `maybe_unserialize`: it turns text PHP's `serialize` wrote back into the value, and leaves anything else as it was.
+
+- Runs when:
+  - call `dev/checks.php`: stand-in for WordPress's `maybe_unserialize`, called by `cic_analytics_flush` in the `analytics flush:` checks
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - Declared only when no `maybe_unserialize` exists; a string `unserialize` can't read comes back unchanged.
+
+## `wp_cache_delete`
+
+- Id: `dev/checks.php#wp_cache_delete`
+- Page: `/codebase/checking-and-shipping/dev/checks/reviews/#fn-wp_cache_delete` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/reviews.mdx`)
+
+A stand-in for WordPress's `wp_cache_delete`: it records each cache entry it was asked to clear.
+
+- Runs when:
+  - call `dev/checks.php`: stand-in for WordPress's `wp_cache_delete`, called by `cic_analytics_flush` in the `analytics flush:` checks
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - global `$GLOBALS['__cache_del']`: one `[ key, group ]` per call
+- Assumes:
+  - Declared only when no `wp_cache_delete` exists.
+
+## `wp_remote_post`
+
+- Id: `dev/checks.php#wp_remote_post`
+- Page: `/codebase/checking-and-shipping/dev/checks/reviews/#fn-wp_remote_post` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/reviews.mdx`)
+
+A stand-in for WordPress's `wp_remote_post`: it records each request instead of sending it, and answers with what the check chose.
+
+- Runs when:
+  - call `dev/checks.php`: stand-in for WordPress's `wp_remote_post`, called by `cic_analytics_flush` in the `analytics flush:` checks
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `$GLOBALS['__post_res']`: the answer a check chose; code 200 when unset
+- Writes:
+  - global `$GLOBALS['__posts']`: one `[ url, args ]` per call
+- Assumes:
+  - Declared only when no `wp_remote_post` exists; sends nothing.
+
+## `wp_schedule_single_event`
+
+- Id: `dev/checks.php#wp_schedule_single_event`
+- Page: `/codebase/checking-and-shipping/dev/checks/reviews/#fn-wp_schedule_single_event` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/reviews.mdx`)
+
+A stand-in for WordPress's `wp_schedule_single_event`: it records each one-off job it was asked to schedule.
+
+- Runs when:
+  - call `dev/checks.php`: stand-in for WordPress's `wp_schedule_single_event`, called by `cic_analytics_flush` in the `analytics flush:` checks
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - global `$GLOBALS['__single']`: one `[ time, hook ]` per call
+- Assumes:
+  - Declared only when no `wp_schedule_single_event` exists.
 
 ## `js_fn_src`
 

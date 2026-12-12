@@ -313,5 +313,29 @@
   "assumes": [
    "Doesn't run the flush, and keeps requests with `ok` false."
   ]
+ },
+ "cancelOpen": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Server events`, the advising request test, at its start and in its `finally`"
+   }
+  ],
+  "calls": [
+   "post"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/me",
+    "note": "as `student`, with her REST nonce"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/me/advising/cancel",
+    "note": "once for each advising request with `canChange`"
+   }
+  ]
  }
 }

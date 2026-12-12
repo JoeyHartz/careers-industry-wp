@@ -763,7 +763,7 @@ Stands in for WordPress's `register_deactivation_hook`. It does nothing.
 - Id: `dev/wp_shim.php#wp_next_scheduled`
 - Page: `/codebase/checking-and-shipping/dev/wp_shim/#fn-wp_next_scheduled` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/wp_shim.mdx`)
 
-Stands in for WordPress's `wp_next_scheduled`. It always says the job is already scheduled.
+Stands in for WordPress's `wp_next_scheduled`. It says the job is already scheduled, unless a check says it isn't.
 
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Facts: checked, nothing to record.
