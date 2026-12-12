@@ -14,7 +14,7 @@ import Stage from '../../../../../../components/Stage.astro';
 
 ## What this file is for
 
-PostHog is the analytics service the site can send pageviews, clicks (autocapture) and session replays to, once staff set a Project API key in Settings › Analytics. This <Term k="file">file</Term> is the only place the site talks to PostHog from the <Term k="browser">browser</Term>. It loads PostHog's library, tells it who the visitor is in the only words PostHog may know (an [Analytics ID](/domain-words/#analytics-id) and a role), and cleans every event before it leaves.
+PostHog is the analytics service the site can send pageviews, clicks (autocapture) and session replays to, once staff set a Project API key in Settings › Analytics. This <Term k="file">file</Term> is the only place the site talks to PostHog from the <Term k="browser">browser</Term>. The server sends PostHog a few named events of its own, such as `inquiry_sent`; those come from [`analytics.php`](/codebase/careers-industry-core/inc/analytics/), not from here. It loads PostHog's library, tells it who the visitor is in the only words PostHog may know (an [Analytics ID](/domain-words/#analytics-id) and a role), and cleans every event before it leaves.
 
 It holds the privacy rules on the browser's side:
 
