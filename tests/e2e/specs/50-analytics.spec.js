@@ -782,9 +782,10 @@ test.describe('Server events', () => {
 });
 
 // Erasure and Account Deletion (phase 3): the account's Analytics ID is queued for deletion and the cic_analytics_erase
-// cron (phDeletes runs it) asks PostHog's delete endpoint to delete that person, with their events and recordings. The
-// test site defines a stand-in personal API key while phPersonal is on, and keeps each request's address and whether it
-// carried that key, never the key. Each test erases a throwaway student of its own (privacy/setup).
+// cron (phDeletes runs it) asks PostHog's delete endpoint to delete that person, with their events and recordings, and
+// again a day later (the second pass; due() makes it due now). The test site defines a stand-in personal API key while
+// phPersonal is on, and keeps each request's address and whether it carried that key, never the key. Each test erases a
+// throwaway student of its own (privacy/setup).
 test.describe('Erasure and Account Deletion', () => {
   test.describe.configure({ mode: 'serial' });
   const E2E = '/wp-json/ci-e2e/v1/';
@@ -807,6 +808,9 @@ test.describe('Erasure and Account Deletion', () => {
     return { ...p, aid };
   }
   const delBody = (id) => ({ distinct_ids: [id], delete_events: true, delete_recordings: true });
+  /** Make every pending deletion due now: the second pass, or a failed one's next try, without waiting. */
+  const due = (request) => privacy(request, 'due', '');
+  const count = (list, action) => list.filter((a) => a === action).length;
 
   test.beforeAll(async ({ browser, baseURL, request }) => {
     await setKey(browser, baseURL, 'phc_e2etest', '42');
@@ -845,20 +849,36 @@ test.describe('Erasure and Account Deletion', () => {
 
     s = await privacy(request, 'state', p.email);
     expect(s.logActions).toContain('posthog_deleted');
-    expect(s.phPending).toBe(0);
+    // kept for the second pass, a day on: the next run sends nothing more
+    expect(s.phPending).toBe(1);
     const { aid } = await privacy(request, 'aid', p.email);
     expect(aid).toMatch(UUID);
     expect(aid).not.toBe(p.aid);
-    // sent once: the next run sends nothing more
     expect(await phDeletes(request)).toHaveLength(1);
+
+    // the second pass deletes the same ID again (events a tab still open sent after the first), logs nothing more
+    await due(request);
+    const again = await phDeletes(request);
+    expect(again).toHaveLength(2);
+    expect(again[1]).toEqual({ url: DEL_URL, body: delBody(p.aid), ok: true, auth: true });
+    s = await privacy(request, 'state', p.email);
+    expect(count(s.logActions, 'posthog_deleted')).toBe(1);
+    expect(s.phPending).toBe(0);
+    expect(await phDeletes(request)).toHaveLength(2);
   });
 
   test('an Account Deletion deletes the Analytics ID from PostHog', async ({ request }) => {
     const p = await student(request);
     expect((await privacy(request, 'delete', p.email)).deleted).toBe(true);
-    const dels = await phDeletes(request);
+    let dels = await phDeletes(request);
     expect(dels).toHaveLength(1);
     expect(dels[0]).toEqual({ url: DEL_URL, body: delBody(p.aid), ok: true, auth: true });
+    expect((await privacy(request, 'state', p.email)).phPending).toBe(1);
+    await due(request);
+    dels = await phDeletes(request);
+    expect(dels).toHaveLength(2);
+    expect(dels[1]).toEqual({ url: DEL_URL, body: delBody(p.aid), ok: true, auth: true });
+    expect((await privacy(request, 'state', p.email)).phPending).toBe(0);
   });
 
   test('with PostHog unreachable the deletion fails, is kept and is sent on the next run', async ({ request }) => {
@@ -875,12 +895,15 @@ test.describe('Erasure and Account Deletion', () => {
       expect(s.phPending).toBe(1);
 
       await phDown(request, false);
+      // the failed one waits five minutes before its next try
+      expect(await phDeletes(request)).toHaveLength(1);
+      await due(request);
       dels = await phDeletes(request);
       expect(dels).toHaveLength(2);
       expect(dels[1]).toEqual({ url: DEL_URL, body: delBody(p.aid), ok: true, auth: true });
       s = await privacy(request, 'state', p.email);
       expect(s.logActions).toContain('posthog_deleted');
-      expect(s.phPending).toBe(0);
+      expect(s.phPending).toBe(1); // the second pass
     } finally {
       await phDown(request, false);
     }
@@ -901,25 +924,43 @@ test.describe('Erasure and Account Deletion', () => {
       const dels = await phDeletes(request);
       expect(dels).toHaveLength(1);
       expect(dels[0]).toEqual({ url: DEL_URL, body: delBody(p.aid), ok: true, auth: true });
-      expect((await privacy(request, 'state', p.email)).phPending).toBe(0);
+      expect((await privacy(request, 'state', p.email)).phPending).toBe(1); // the second pass
     } finally {
       await phPersonal(request, true);
     }
   });
 
-  // last: it empties the key, the Project ID and the personal key (afterAll leaves them empty too)
-  test('with no keys, erasing an account that never had an Analytics ID queues nothing and sends nothing', async ({ browser, baseURL, request }) => {
-    await setKey(browser, baseURL, '');
-    await phPersonal(request, false);
-    const p = await student(request, true);
+  // last: it empties the project API key (afterAll leaves it empty too)
+  test('with the project API key empty the deletion waits and nothing reaches PostHog, and it is sent once the key is back', async ({ browser, baseURL, request }) => {
+    const p = await student(request);
+    // the personal key and the Project ID stay: only the project API key is gone, so analytics is off
+    await setKey(browser, baseURL, '', '42');
     const er = await privacy(request, 'erase', p.email);
-    expect(er['cic-account'].messages).not.toContain(MSG);
-    const s = await privacy(request, 'state', p.email);
+    expect(er['cic-account'].messages).toContain(MSG);
+    let s = await privacy(request, 'state', p.email);
+    expect(s.aid).toBe('');
+    expect(s.logActions).toContain('posthog_queued');
+    expect(await phDeletes(request)).toEqual([]);
+    expect(await kept(request)).toEqual([]); // no request to PostHog at all
+    expect((await privacy(request, 'state', p.email)).phPending).toBe(1);
+
+    // an account that never had an Analytics ID queues nothing
+    const bare = await student(request, true);
+    const er2 = await privacy(request, 'erase', bare.email);
+    expect(er2['cic-account'].messages).not.toContain(MSG);
+    s = await privacy(request, 'state', bare.email);
     expect(s.aid).toBe('');
     expect(s.logActions).not.toContain('posthog_queued');
-    expect(s.phPending).toBe(0);
-    expect(await phDeletes(request)).toEqual([]);
-    expect(await kept(request)).toEqual([]);
+    expect(s.phPending).toBe(1);
+
+    await setKey(browser, baseURL, 'phc_e2etest', '42');
+    const dels = await phDeletes(request);
+    expect(dels).toHaveLength(1);
+    expect(dels[0]).toEqual({ url: DEL_URL, body: delBody(p.aid), ok: true, auth: true });
+    s = await privacy(request, 'state', p.email);
+    expect(s.logActions).toContain('posthog_deleted');
+    expect(s.phPending).toBe(1); // the second pass
+    await setKey(browser, baseURL, '');
   });
 });
 

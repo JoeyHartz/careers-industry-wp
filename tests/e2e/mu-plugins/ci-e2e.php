@@ -1005,6 +1005,19 @@ add_action(
 						// a server event waiting to be sent for the account (job_saved, which carries nothing more)
 						$u   = get_user_by( 'email', $email );
 						$out = [ 'queued' => $u ? cic_analytics_capture( 'job_saved', (int) $u->ID ) : false ];
+					} elseif ( 'due' === $r['what'] ) {
+						// every pending PostHog deletion due now, anyone's: a second pass waits a day and a failed send its wait
+						global $wpdb;
+						$n = 0;
+						// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the pending deletions
+						foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'cic_analytics_del_' ) . '%' ) ) as $name ) {
+							$d = get_option( $name );
+							if ( is_array( $d ) && 0 !== ( $d['next'] ?? null ) ) {
+								$d['next'] = 0;
+								$n        += (int) update_option( $name, $d, false );
+							}
+						}
+						$out = [ 'due' => $n ];
 					} elseif ( 'delete' === $r['what'] ) {
 						require_once ABSPATH . 'wp-admin/includes/user.php';
 						$u   = get_user_by( 'email', $email );

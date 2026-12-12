@@ -520,6 +520,7 @@ $ph_priv = (string) file_get_contents( "$core/privacy.php" );
 $ph_acct = substr( $ph_priv, (int) strpos( $ph_priv, "\$g['cic-account'] = [" ), (int) strpos( $ph_priv, "\$g['cic-consent'] = [" ) - (int) strpos( $ph_priv, "\$g['cic-account'] = [" ) );
 $ph_era  = substr( $ph_acct, (int) strpos( $ph_acct, 'return [ false, false, [] ];' ) );
 check( 'analytics erase: the cic-account eraser calls cic_analytics_forget() (if it is there) before its delete_user_meta loop, and says so only when a deletion was queued', false !== strpos( $ph_era, "function_exists( 'cic_analytics_forget' ) && cic_analytics_forget( \$u->ID )" ) && before( $ph_era, 'cic_analytics_forget( $u->ID )', 'delete_user_meta( $u->ID, $k )' ) && false !== strpos( $ph_era, "'What PostHog holds about this account is being deleted from it. The activity log shows when it’s done.'" ) );
+check( 'analytics erase: when no deletion was queued, the cic-account eraser\'s meta loop keeps cic_analytics_id, so a later Erasure can queue it', false !== strpos( $ph_era, "\$queued = function_exists( 'cic_analytics_forget' ) && cic_analytics_forget( \$u->ID );" ) && (bool) preg_match( "/if \\( \\\$queued \\) \\{\\s*\\+\\+\\\$n;/", $ph_era ) && false !== strpos( $ph_era, "&& ( \$queued || 'cic_analytics_id' !== \$k ) ) {" ) && before( $ph_era, '$queued = ', 'delete_user_meta( $u->ID, $k )' ) );
 check( 'analytics erase: Account Deletion queues the deletion at delete_user priority 5, before WordPress deletes the user meta', false !== strpos( $ph_src, "add_action( 'delete_user', fn( \$uid ) => cic_analytics_forget( (int) \$uid ), 5 );" ) );
 check( 'analytics erase: the cron hook runs cic_analytics_erase', false !== strpos( $ph_src, "add_action( 'cic_analytics_erase', 'cic_analytics_erase' );" ) );
 check( 'cron: the analytics erase is cleared on deactivation and on wipe', (bool) preg_match( "/function cic_deactivate\(\) \{\s*foreach \( \[[^\]]*'cic_analytics_erase'/", (string) file_get_contents( dirname( $core ) . '/careers-industry-core.php' ) ) && (bool) preg_match( "/const CIC_WIPE_CRON\s*=\s*\[[^\]]*'cic_analytics_erase'/", (string) file_get_contents( "$core/uninstall-wipe.php" ) ) );
@@ -542,7 +543,7 @@ if ( ! function_exists( 'get_user_meta' ) ) { function get_user_meta( $u, $k, $s
 if ( ! function_exists( 'delete_user_meta' ) ) { function delete_user_meta( $u, $k ) { unset( $GLOBALS['__um'][ $u ][ $k ] ); return true; } }
 if ( ! function_exists( 'cic_log' ) ) { function cic_log( $action, $subject_id = 0, $detail = '', $actor_id = null ) { $GLOBALS['__log'][] = [ $action, $subject_id, $detail, $actor_id ]; } }
 $ph_q3 = fn( $i, $d ) => (object) [ 'option_name' => "cic_analytics_q_$i", 'option_value' => serialize( [ 'event' => 'job_saved', 'distinct_id' => $d ] ) ];
-$ph_r3 = function ( $rows, $res = null ) use ( $ph_reset ) { $ph_reset( $rows, $res ); $GLOBALS['__log'] = []; $GLOBALS['__next']['cic_analytics_erase'] = false; };
+$ph_r3 = function ( $rows, $res = null ) use ( $ph_reset ) { $ph_reset( $rows, $res ); $GLOBALS['__log'] = []; $GLOBALS['__cleared'] = []; $GLOBALS['__next']['cic_analytics_erase'] = false; };
 
 $GLOBALS['__um'][31] = [ 'cic_analytics_id' => 'aid-31', 'cic_other' => 'x' ];
 $GLOBALS['__opt']['cic_analytics_q_a'] = unserialize( $ph_q3( 'a', 'aid-31' )->option_value );
@@ -553,7 +554,7 @@ $ph_q  = $GLOBALS['wpdb']->asked[0] ?? [ '', [] ];
 $ph_d  = $GLOBALS['__opt']['cic_analytics_del_aid-31'] ?? null;
 check( 'analytics forget: finds the queued events that may be the account\'s by their value', 1 === count( $GLOBALS['wpdb']->asked ) && str_contains( $ph_q[0], 'option_value LIKE %s' ) && [ 'cic\_analytics\_q\_%', '%aid-31%' ] === $ph_q[1] );
 check( 'analytics forget: deletes the queued event whose distinct_id is the Analytics ID, and keeps one that only holds it', ! isset( $GLOBALS['__opt']['cic_analytics_q_a'] ) && isset( $GLOBALS['__opt']['cic_analytics_q_b'] ) );
-check( 'analytics forget: deletes the Analytics ID and queues one deletion, tries 0', true === $ph_ok && ! isset( $GLOBALS['__um'][31]['cic_analytics_id'] ) && 'x' === $GLOBALS['__um'][31]['cic_other'] && is_array( $ph_d ) && [ 'aid-31', 31, 0 ] === [ $ph_d['id'], $ph_d['uid'], $ph_d['tries'] ] && abs( $ph_d['at'] - time() ) <= 1 );
+check( 'analytics forget: deletes the Analytics ID and queues one deletion, tries 0, due now, first pass', true === $ph_ok && ! isset( $GLOBALS['__um'][31]['cic_analytics_id'] ) && 'x' === $GLOBALS['__um'][31]['cic_other'] && is_array( $ph_d ) && [ 'aid-31', 31, 0, 1 ] === [ $ph_d['id'], $ph_d['uid'], $ph_d['tries'], $ph_d['pass'] ] && abs( $ph_d['at'] - time() ) <= 1 && abs( $ph_d['next'] - time() ) <= 1 );
 check( 'analytics forget: logs posthog_queued for the account, as whoever is signed in, with no detail', [ [ 'posthog_queued', 31, '', null ] ] === $GLOBALS['__log'] );
 check( 'analytics forget: schedules the erase a minute on (after any flush under way), makes no request, and lets the flush lock go', 1 === count( $GLOBALS['__single'] ) && 'cic_analytics_erase' === $GLOBALS['__single'][0][1] && abs( $GLOBALS['__single'][0][0] - ( time() + 60 ) ) <= 1 && [] === $GLOBALS['__posts'] && 0 === $GLOBALS['wpdb']->held );
 $ph_r3( [] );
@@ -564,6 +565,14 @@ $GLOBALS['wpdb']->busy = true;
 $GLOBALS['__next']['cic_analytics_erase'] = true;
 check( 'analytics forget: when the flush lock stays held it goes on without it, and lets go of no lock it didn\'t take', true === $ph_call( 'cic_analytics_forget', 32 ) && isset( $GLOBALS['__opt']['cic_analytics_del_aid-32'] ) && 0 === $GLOBALS['wpdb']->held && [] === $GLOBALS['__single'] );
 $GLOBALS['wpdb']->busy = false;
+$GLOBALS['__um'][34] = [ 'cic_analytics_id' => 'aid-34' ];
+$ph_r3( [] );
+$GLOBALS['__next']['cic_analytics_erase'] = time() + HOUR_IN_SECONDS; // a run waiting an hour (the keys missing) or a day (a second pass)
+check( 'analytics forget: a run scheduled more than a minute on is moved to a minute on, so only one is ever scheduled', true === $ph_call( 'cic_analytics_forget', 34 ) && [ 'cic_analytics_erase' ] === $GLOBALS['__cleared'] && 1 === count( $GLOBALS['__single'] ) && abs( $GLOBALS['__single'][0][0] - ( time() + 60 ) ) <= 1 );
+$GLOBALS['__um'][34] = [ 'cic_analytics_id' => 'aid-34b' ];
+$ph_r3( [] );
+$GLOBALS['__next']['cic_analytics_erase'] = time() + 30;
+check( 'analytics forget: ... and one due within the minute is kept as it is', true === $ph_call( 'cic_analytics_forget', 34 ) && [] === $GLOBALS['__cleared'] && [] === $GLOBALS['__single'] );
 $GLOBALS['__um'][33] = [ 'cic_analytics_id' => 'aid-33' ];
 $ph_r3( [] );
 $GLOBALS['__add_fail'] = true; // the database refuses the pending deletion
@@ -573,12 +582,13 @@ $GLOBALS['__opt']['cic_analytics_del_aid-33'] = [ 'id' => 'aid-33', 'uid' => 33,
 $ph_r3( [] );
 check( 'analytics forget: a deletion already queued for the same Analytics ID counts: the ID goes, the queued one is kept as it was', true === $ph_call( 'cic_analytics_forget', 33 ) && ! isset( $GLOBALS['__um'][33]['cic_analytics_id'] ) && 2 === $GLOBALS['__opt']['cic_analytics_del_aid-33']['tries'] && [ [ 'posthog_queued', 33, '', null ] ] === $GLOBALS['__log'] );
 check( 'analytics forget: the pending deletion is stored before the Analytics ID is deleted', before( fn_body( "$core/analytics.php", 'cic_analytics_forget' ), "add_option(", "delete_user_meta( \$uid, 'cic_analytics_id' )" ) );
-foreach ( [ 'cic_analytics_q_b', 'cic_analytics_del_aid-31', 'cic_analytics_del_aid-32', 'cic_analytics_del_aid-33' ] as $k ) unset( $GLOBALS['__opt'][ $k ] );
-unset( $GLOBALS['__um'][31], $GLOBALS['__um'][32], $GLOBALS['__um'][33] );
+foreach ( [ 'cic_analytics_q_b', 'cic_analytics_del_aid-31', 'cic_analytics_del_aid-32', 'cic_analytics_del_aid-33', 'cic_analytics_del_aid-34', 'cic_analytics_del_aid-34b' ] as $k ) unset( $GLOBALS['__opt'][ $k ] );
+unset( $GLOBALS['__um'][31], $GLOBALS['__um'][32], $GLOBALS['__um'][33], $GLOBALS['__um'][34] );
 
 // the cron: a pending deletion as its row, kept in __opt too so the cron's delete_option and update_option reach it
-$ph_del3 = function ( $id, $tries = 0, $raw = null ) {
-	$v = [ 'id' => $id, 'uid' => (int) substr( $id, 4 ), 'tries' => $tries, 'at' => time() - 60 ];
+// (with no 'next' or 'pass' unless $more gives them: the shape queued before they were kept, due now on its first pass)
+$ph_del3 = function ( $id, $tries = 0, $raw = null, $more = [] ) {
+	$v = array_merge( [ 'id' => $id, 'uid' => (int) substr( $id, 4 ), 'tries' => $tries, 'at' => time() - 60 ], $more );
 	$GLOBALS['__opt'][ "cic_analytics_del_$id" ] = $raw ?? $v;
 	return (object) [ 'option_name' => "cic_analytics_del_$id", 'option_value' => $raw ?? serialize( $v ) ];
 };
@@ -599,20 +609,36 @@ $ph_call( 'cic_analytics_erase' );
 check( 'analytics erase: ... and with nothing waiting it schedules nothing', [] === $GLOBALS['__posts'] && [] === $GLOBALS['__single'] );
 
 if ( ! defined( 'CI_POSTHOG_PERSONAL_KEY' ) ) define( 'CI_POSTHOG_PERSONAL_KEY', 'phx_checks_secret' ); // defined from here on: the check above that needs it missing has run
+$GLOBALS['__opt']['cic_analytics'] = [ 'key' => '', 'project' => 42 ];
+$ph_r3( [ $ph_del3( 'aid-41' ) ], [ 'code' => 202, 'body' => '' ] );
+$ph_call( 'cic_analytics_erase' );
+check( 'analytics erase: with analytics off (no project API key) it sends and logs nothing even with the personal key and Project ID, keeps the deletion, and tries again in an hour', [] === $GLOBALS['__posts'] && [] === $GLOBALS['__log'] && isset( $GLOBALS['__opt']['cic_analytics_del_aid-41'] ) && 1 === count( $GLOBALS['__single'] ) && time() + HOUR_IN_SECONDS - 1 <= $GLOBALS['__single'][0][0] && time() + HOUR_IN_SECONDS >= $GLOBALS['__single'][0][0] && 0 === $GLOBALS['wpdb']->held );
+$ph_wipe();
 $GLOBALS['__opt']['cic_analytics'] = [ 'key' => 'phc_e2etest', 'project' => 42 ];
 $ph_r3( [ $ph_del3( 'aid-41' ), $ph_del3( 'aid-42' ) ], [ 'code' => 202, 'body' => '' ] );
 $ph_call( 'cic_analytics_erase' );
 $ph_q = $GLOBALS['wpdb']->asked[0] ?? [ '', [] ];
 $ph_a = $GLOBALS['__posts'][0][1] ?? [];
-check( 'analytics erase: reads at most 5 pending deletions, oldest first', 1 === count( $GLOBALS['wpdb']->asked ) && str_contains( $ph_q[0], 'ORDER BY option_id LIMIT %d' ) && [ 'cic\_analytics\_del\_%', 5 ] === $ph_q[1] );
+check( 'analytics erase: reads at most 200 pending deletions, oldest first', 1 === count( $GLOBALS['wpdb']->asked ) && str_contains( $ph_q[0], 'ORDER BY option_id LIMIT %d' ) && [ 'cic\_analytics\_del\_%', 200 ] === $ph_q[1] );
 check( 'analytics erase: one request per account to the bulk delete, with the personal API key as a Bearer token', 2 === count( $GLOBALS['__posts'] ) && 'https://us.posthog.com/api/projects/42/persons/bulk_delete/' === $GLOBALS['__posts'][0][0] && [ 'Authorization' => 'Bearer phx_checks_secret', 'Content-Type' => 'application/json' ] === ( $ph_a['headers'] ?? null ) && 10 === ( $ph_a['timeout'] ?? null ) && true === ( $ph_a['blocking'] ?? null ) && [ 'distinct_ids' => [ 'aid-41' ], 'delete_events' => true, 'delete_recordings' => true ] === json_decode( (string) ( $ph_a['body'] ?? '' ), true ) && [ 'aid-42' ] === json_decode( (string) ( $GLOBALS['__posts'][1][1]['body'] ?? '' ), true )['distinct_ids'] );
-check( 'analytics erase: a 202 deletes the pending deletion and logs posthog_deleted as the System', [] === $ph_pend() && [ [ 'posthog_deleted', 41, '', 0 ], [ 'posthog_deleted', 42, '', 0 ] ] === $GLOBALS['__log'] && [] === $GLOBALS['__single'] && 0 === $GLOBALS['wpdb']->held );
+$ph_p = $ph_pend();
+check( 'analytics erase: a 202 on the first pass logs posthog_deleted as the System and keeps the deletion for a second pass a day on, tries 0', 2 === count( $ph_p ) && 2 === ( $ph_p['cic_analytics_del_aid-41']['pass'] ?? null ) && 0 === ( $ph_p['cic_analytics_del_aid-41']['tries'] ?? null ) && abs( ( $ph_p['cic_analytics_del_aid-41']['next'] ?? 0 ) - ( time() + DAY_IN_SECONDS ) ) <= 1 && 'aid-42' === ( $ph_p['cic_analytics_del_aid-42']['id'] ?? null ) && 42 === ( $ph_p['cic_analytics_del_aid-42']['uid'] ?? null ) && [ [ 'posthog_deleted', 41, '', 0 ], [ 'posthog_deleted', 42, '', 0 ] ] === $GLOBALS['__log'] && 0 === $GLOBALS['wpdb']->held );
+check( 'analytics erase: ... and the next run is when the second pass is due', 1 === count( $GLOBALS['__single'] ) && abs( $GLOBALS['__single'][0][0] - ( time() + DAY_IN_SECONDS ) ) <= 1 );
+$GLOBALS['wpdb']->rows = array_map( fn( $k ) => (object) [ 'option_name' => $k, 'option_value' => serialize( $GLOBALS['__opt'][ $k ] ) ], array_keys( $ph_pend() ) );
+$GLOBALS['__posts'] = []; $GLOBALS['__single'] = []; $GLOBALS['__log'] = [];
+$ph_call( 'cic_analytics_erase' );
+check( 'analytics erase: the second pass waits: a run before it is due sends nothing and schedules the next run for when it is', [] === $GLOBALS['__posts'] && 2 === count( $ph_pend() ) && [] === $GLOBALS['__log'] && 1 === count( $GLOBALS['__single'] ) && abs( $GLOBALS['__single'][0][0] - ( time() + DAY_IN_SECONDS ) ) <= 1 );
+foreach ( array_keys( $ph_pend() ) as $k ) $GLOBALS['__opt'][ $k ]['next'] = time() - 1;
+$GLOBALS['wpdb']->rows = array_map( fn( $k ) => (object) [ 'option_name' => $k, 'option_value' => serialize( $GLOBALS['__opt'][ $k ] ) ], array_keys( $ph_pend() ) );
+$GLOBALS['__posts'] = []; $GLOBALS['__single'] = []; $GLOBALS['__log'] = [];
+$ph_call( 'cic_analytics_erase' );
+check( 'analytics erase: a 202 on the second pass sends the same request again, deletes the pending deletion, logs nothing and schedules nothing', 2 === count( $GLOBALS['__posts'] ) && [ 'aid-41' ] === json_decode( (string) ( $GLOBALS['__posts'][0][1]['body'] ?? '' ), true )['distinct_ids'] && [] === $ph_pend() && [] === $GLOBALS['__log'] && [] === $GLOBALS['__single'] && 0 === $GLOBALS['wpdb']->held );
 
 $ph_r3( [ $ph_del3( 'aid-41' ), $ph_del3( 'aid-42', 2 ) ], [ 'code' => 403, 'body' => '' ] );
 $ph_call( 'cic_analytics_erase' );
 $ph_p = $ph_pend();
-check( 'analytics erase: a failed send keeps each deletion with one more try, and logs posthog_failed as the System', 2 === count( $GLOBALS['__posts'] ) && 1 === ( $ph_p['cic_analytics_del_aid-41']['tries'] ?? null ) && 3 === ( $ph_p['cic_analytics_del_aid-42']['tries'] ?? null ) && 'aid-41' === ( $ph_p['cic_analytics_del_aid-41']['id'] ?? null ) && [ [ 'posthog_failed', 41, '', 0 ], [ 'posthog_failed', 42, '', 0 ] ] === $GLOBALS['__log'] );
-check( 'analytics erase: ... and tries again after the wait for the fewest tries among the failures', 1 === count( $GLOBALS['__single'] ) && time() + 299 <= $GLOBALS['__single'][0][0] && time() + 300 >= $GLOBALS['__single'][0][0] && 0 === $GLOBALS['wpdb']->held );
+check( 'analytics erase: a failed send keeps each deletion with one more try, due again after its wait, and logs posthog_failed as the System', abs( ( $ph_p['cic_analytics_del_aid-41']['next'] ?? 0 ) - ( time() + 300 ) ) <= 1 && abs( ( $ph_p['cic_analytics_del_aid-42']['next'] ?? 0 ) - ( time() + 7200 ) ) <= 1 && 1 === ( $ph_p['cic_analytics_del_aid-41']['pass'] ?? null ) && 2 === count( $GLOBALS['__posts'] ) && 1 === ( $ph_p['cic_analytics_del_aid-41']['tries'] ?? null ) && 3 === ( $ph_p['cic_analytics_del_aid-42']['tries'] ?? null ) && 'aid-41' === ( $ph_p['cic_analytics_del_aid-41']['id'] ?? null ) && [ [ 'posthog_failed', 41, '', 0 ], [ 'posthog_failed', 42, '', 0 ] ] === $GLOBALS['__log'] );
+check( 'analytics erase: ... and the next run is the soonest wait among them', 1 === count( $GLOBALS['__single'] ) && time() + 299 <= $GLOBALS['__single'][0][0] && time() + 300 >= $GLOBALS['__single'][0][0] && 0 === $GLOBALS['wpdb']->held );
 check( 'analytics erase: the personal API key is in no log row and no option', false === strpos( serialize( [ $GLOBALS['__log'], $GLOBALS['__opt'] ] ), 'phx_checks_secret' ) );
 $ph_wipe();
 $ph_r3( [ $ph_del3( 'aid-43', 0, 'junk' ) ], new WP_Error( 'http_request_failed', 'timed out' ) );
@@ -620,22 +646,42 @@ $ph_call( 'cic_analytics_erase' );
 $ph_p = $ph_pend();
 check( 'analytics erase: a request that errors is a failure too, and a value that isn\'t one is still sent by the ID in its name and kept', 1 === count( $GLOBALS['__posts'] ) && [ 'aid-43' ] === json_decode( (string) ( $GLOBALS['__posts'][0][1]['body'] ?? '' ), true )['distinct_ids'] && 'aid-43' === ( $ph_p['cic_analytics_del_aid-43']['id'] ?? null ) && 1 === ( $ph_p['cic_analytics_del_aid-43']['tries'] ?? null ) && 'posthog_failed' === ( $GLOBALS['__log'][0][0] ?? '' ) );
 $ph_wipe();
-$ph_r3( array_map( fn( $i ) => $ph_del3( "aid-$i" ), range( 100, 104 ) ) );
+$ph_r3( array_map( fn( $i ) => $ph_del3( "aid-$i" ), range( 100, 105 ) ) );
 $ph_call( 'cic_analytics_erase' );
-check( 'analytics erase: a run that read 5 and sent them all runs again now for the rest', 5 === count( $GLOBALS['__posts'] ) && [] === $ph_pend() && 1 === count( $GLOBALS['__single'] ) && abs( $GLOBALS['__single'][0][0] - time() ) <= 1 );
+check( 'analytics erase: sends at most 5 a run, and a run that left due ones unsent runs again now for the rest', 5 === count( $GLOBALS['__posts'] ) && 0 === ( $ph_pend()['cic_analytics_del_aid-105']['tries'] ?? null ) && ! isset( $ph_pend()['cic_analytics_del_aid-105']['pass'] ) && 2 === ( $ph_pend()['cic_analytics_del_aid-104']['pass'] ?? null ) && 1 === count( $GLOBALS['__single'] ) && abs( $GLOBALS['__single'][0][0] - time() ) <= 1 );
+$ph_wipe();
+$ph_r3( array_merge( array_map( fn( $i ) => $ph_del3( "aid-$i", 4, null, [ 'next' => time() + 21600, 'pass' => 1 ] ), range( 110, 114 ) ), [ $ph_del3( 'aid-115', 0, null, [ 'next' => time(), 'pass' => 1 ] ) ] ), [ 'code' => 202, 'body' => '' ] );
+$ph_call( 'cic_analytics_erase' );
+check( 'analytics erase: deletions still waiting after a failure are skipped, so a later due one behind them is sent', 1 === count( $GLOBALS['__posts'] ) && [ 'aid-115' ] === json_decode( (string) ( $GLOBALS['__posts'][0][1]['body'] ?? '' ), true )['distinct_ids'] && 4 === ( $ph_pend()['cic_analytics_del_aid-110']['tries'] ?? null ) && [ [ 'posthog_deleted', 115, '', 0 ] ] === $GLOBALS['__log'] );
+check( 'analytics erase: ... and the next run is the earliest waiting one\'s time', 1 === count( $GLOBALS['__single'] ) && abs( $GLOBALS['__single'][0][0] - ( time() + 21600 ) ) <= 1 );
+$ph_wipe();
+$ph_r3( [ $ph_del3( 'aid-116', 0, null, [ 'next' => time() + 10, 'pass' => 2 ] ) ] );
+$GLOBALS['__next']['cic_analytics_erase'] = time() + DAY_IN_SECONDS;
+$ph_call( 'cic_analytics_erase' );
+check( 'analytics erase: the next run is never sooner than a minute on, and a later one already scheduled is moved to it', [] === $GLOBALS['__posts'] && [ 'cic_analytics_erase' ] === $GLOBALS['__cleared'] && 1 === count( $GLOBALS['__single'] ) && abs( $GLOBALS['__single'][0][0] - ( time() + 60 ) ) <= 1 );
+$ph_r3( [ $ph_del3( 'aid-116', 0, null, [ 'next' => time() + 10, 'pass' => 2 ] ) ] );
+$GLOBALS['__next']['cic_analytics_erase'] = time() + 30;
+$ph_call( 'cic_analytics_erase' );
+check( 'analytics erase: ... and one already scheduled sooner is kept, so only one is ever scheduled', [] === $GLOBALS['__cleared'] && [] === $GLOBALS['__single'] );
 $ph_wipe();
 $ph_r3( array_map( fn( $i ) => $ph_del3( "aid-$i", 1 ), range( 100, 104 ) ), [ 'code' => 500, 'body' => '' ] );
 $ph_call( 'cic_analytics_erase' );
-check( 'analytics erase: a full read of 5 with a failure waits for the failures, never runs again now', 5 === count( $GLOBALS['__posts'] ) && 5 === count( $ph_pend() ) && 1 === count( $GLOBALS['__single'] ) && time() + 1799 <= $GLOBALS['__single'][0][0] && time() + 1800 >= $GLOBALS['__single'][0][0] );
+check( 'analytics erase: 5 due that all fail wait for the soonest failure, never run again now', 5 === count( $GLOBALS['__posts'] ) && 5 === count( $ph_pend() ) && 1 === count( $GLOBALS['__single'] ) && time() + 1799 <= $GLOBALS['__single'][0][0] && time() + 1800 >= $GLOBALS['__single'][0][0] );
 $ph_wipe();
-$ph_rows = [ $ph_del3( 'aid-51' ), $ph_del3( 'aid-52' ) ];
+$ph_rows = [ $ph_del3( 'aid-51', 0, null, [ 'next' => 0, 'pass' => 2 ] ), $ph_del3( 'aid-52', 0, null, [ 'next' => 0, 'pass' => 2 ] ) ];
 unset( $GLOBALS['__opt']['cic_analytics_del_aid-51'] ); // read, but its delete_option will find nothing to delete: a delete that fails
 $ph_r3( $ph_rows, [ 'code' => 202, 'body' => '' ] );
 $ph_call( 'cic_analytics_erase' );
-check( 'analytics erase: a delete that fails after a 2xx logs nothing, stops the run and tries again in five minutes', 1 === count( $GLOBALS['__posts'] ) && [] === $GLOBALS['__log'] && isset( $GLOBALS['__opt']['cic_analytics_del_aid-52'] ) && 1 === count( $GLOBALS['__single'] ) && time() + 299 <= $GLOBALS['__single'][0][0] && time() + 300 >= $GLOBALS['__single'][0][0] && 0 === $GLOBALS['wpdb']->held );
+check( 'analytics erase: a delete that fails after a second pass\'s 2xx logs nothing, stops the run and tries again in five minutes', 1 === count( $GLOBALS['__posts'] ) && [] === $GLOBALS['__log'] && isset( $GLOBALS['__opt']['cic_analytics_del_aid-52'] ) && 1 === count( $GLOBALS['__single'] ) && time() + 299 <= $GLOBALS['__single'][0][0] && time() + 300 >= $GLOBALS['__single'][0][0] && 0 === $GLOBALS['wpdb']->held );
+$ph_wipe();
+$ph_r3( [ $ph_del3( 'aid-53' ), $ph_del3( 'aid-54' ) ], [ 'code' => 202, 'body' => '' ] );
+$GLOBALS['__upd_fail'] = true; // the database refuses the second pass
+$ph_call( 'cic_analytics_erase' );
+unset( $GLOBALS['__upd_fail'] );
+check( 'analytics erase: a second pass that can\'t be stored after a first pass\'s 2xx logs nothing, stops the run and tries again in five minutes', 1 === count( $GLOBALS['__posts'] ) && [] === $GLOBALS['__log'] && ! isset( $ph_pend()['cic_analytics_del_aid-53']['pass'] ) && 1 === count( $GLOBALS['__single'] ) && time() + 299 <= $GLOBALS['__single'][0][0] && time() + 300 >= $GLOBALS['__single'][0][0] && 0 === $GLOBALS['wpdb']->held );
 $ph_wipe();
 unset( $ph_rows );
-unset( $GLOBALS['__opt']['cic_analytics'], $GLOBALS['__next']['cic_analytics_erase'], $GLOBALS['__log'], $ph_has, $ph_call, $ph_q3, $ph_r3, $ph_ok, $ph_d, $ph_del3, $ph_pend, $ph_wipe, $ph_a, $ph_p );
+unset( $GLOBALS['__opt']['cic_analytics'], $GLOBALS['__next']['cic_analytics_erase'], $GLOBALS['__log'], $GLOBALS['__cleared'], $ph_has, $ph_call, $ph_q3, $ph_r3, $ph_ok, $ph_d, $ph_del3, $ph_pend, $ph_wipe, $ph_a, $ph_p );
 $GLOBALS['wpdb'] = $ph_db;
 unset( $GLOBALS['__next']['cic_analytics_flush'], $GLOBALS['__post_res'], $GLOBALS['__posts'], $GLOBALS['__single'], $GLOBALS['__cache_del'], $ph_db, $ph_row, $ph_reset, $ph_del, $ph_q, $ph_seven );
 

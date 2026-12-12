@@ -8,7 +8,8 @@
  * the cic_analytics_erase cron asks PostHog to delete that person, with their events and recordings.
  *
  * PostHog only ever knows an account by its Analytics ID (a random UUID kept in user meta) and its role, never by a
- * name, email address, NetID or WordPress user ID. With the project API key empty, nothing loads from PostHog.
+ * name, email address, NetID or WordPress user ID. With the project API key empty, nothing loads from PostHog and the
+ * server sends it nothing, not even a deletion (that waits until the key is back).
  * The personal API key, which erasure needs, lives only in wp-config.php as CI_POSTHOG_PERSONAL_KEY: this file reads
  * it out only into the Authorization header of cic_analytics_erase()'s request, never into a log, an option, a
  * message or a page.
@@ -390,11 +391,12 @@ add_action( 'delete_user', fn( $uid ) => cic_analytics_forget( (int) $uid ), 5 )
 /**
  * Queue the deletion of $uid's Analytics ID from PostHog, during an Erasure (the cic-account eraser) or an Account
  * Deletion (delete_user, before WordPress deletes the user meta). Drops the account's events still waiting in the server
- * queue, stores one pending deletion (cic_analytics_del_<Analytics ID>), and only once it is stored deletes the Analytics
- * ID (so the account gets a new one the next time it's needed), logs posthog_queued and has the cic_analytics_erase cron
- * send it a minute on. Returns true when one was queued; false, doing nothing more, when the account has no Analytics ID
- * or the pending deletion couldn't be stored (the Analytics ID is then kept, for a later try). Runs whether or not analytics
- * is on now: the ID only exists if it was on once. It makes no request and never throws.
+ * queue, stores one pending deletion (cic_analytics_del_<Analytics ID>: due now, first pass), and only once it is stored
+ * deletes the Analytics ID (so the account gets a new one the next time it's needed), logs posthog_queued and has the
+ * cic_analytics_erase cron run a minute on (a run scheduled later than that is moved to it). A deletion already pending
+ * for the same ID is kept as it is. Returns true when one was queued; false, doing nothing more, when the account has no
+ * Analytics ID or the pending deletion couldn't be stored (the Analytics ID is then kept, for a later try). Runs whether
+ * or not analytics is on now: the ID only exists if it was on once. It makes no request and never throws.
  */
 function cic_analytics_forget( int $uid ): bool {
 	global $wpdb;
@@ -427,6 +429,8 @@ function cic_analytics_forget( int $uid ): bool {
 				'uid'   => $uid,
 				'tries' => 0,
 				'at'    => time(),
+				'next'  => time(),
+				'pass'  => 1,
 			],
 			'',
 			false
@@ -436,8 +440,15 @@ function cic_analytics_forget( int $uid ): bool {
 		}
 		delete_user_meta( $uid, 'cic_analytics_id' );
 		cic_log( 'posthog_queued', $uid, '' );
-		if ( ! wp_next_scheduled( 'cic_analytics_erase' ) ) {
-			wp_schedule_single_event( time() + 60, 'cic_analytics_erase' ); // a minute on: a flush under way (at most 25 seconds) sends first
+		// a minute on: a flush under way (at most 25 seconds) sends first. One run scheduled at a time: one due within the minute
+		// is kept, a later one (an hour's wait, or a second pass a day on) is moved to it
+		$next = wp_next_scheduled( 'cic_analytics_erase' );
+		if ( $next && (int) $next > time() + 60 ) {
+			wp_clear_scheduled_hook( 'cic_analytics_erase' );
+			$next = false;
+		}
+		if ( ! $next ) {
+			wp_schedule_single_event( time() + 60, 'cic_analytics_erase' );
 		}
 		return true;
 	} catch ( \Throwable $e ) {
@@ -470,41 +481,67 @@ function cic_analytics_erase_request( string $id, int $project ): array {
 }
 
 /**
- * Cron: send the pending deletions to PostHog, oldest first, at most 5 a run, one request each. A 2xx deletes the
- * pending deletion and logs posthog_deleted (a delete that fails stops the run and tries again in five minutes);
- * anything else keeps it with one more try, logs posthog_failed, and the next run waits cic_analytics_erase_wait() for
- * the fewest tries among this run's failures. A run that read 5 and sent them all runs again at once for the rest. Without the personal API key or the Project ID it sends and logs nothing
- * and tries again in an hour while any deletion waits. A pending deletion is never dropped. One run at a time: a run
- * that finds the lock held tries again in a minute. The personal API key goes only into the Authorization header.
+ * Cron: send the pending deletions that are due to PostHog, at most 5 a run, one request each, oldest first. Each Analytics
+ * ID is deleted twice: a 2xx on the first pass logs posthog_deleted and keeps the pending deletion for a second pass a day
+ * on (a tab left open, or a request already under way, can still send events under the old ID after the first delete);
+ * a 2xx on the second pass deletes the pending deletion and logs nothing. If the pending deletion can't be updated or
+ * deleted after a 2xx the run stops and tries again in five minutes, logging nothing. Anything else keeps it with one
+ * more try and the next try cic_analytics_erase_wait() on, and logs posthog_failed; a failing deletion never holds up
+ * one behind it. Afterwards a run that left due deletions unsent runs again at once; otherwise, while any deletion
+ * waits, the next run is at the earliest one's time, at least a minute on. With analytics off, or without the personal
+ * API key or the Project ID, it sends and logs nothing and tries again in an hour while any deletion waits. A pending
+ * deletion is never dropped. One run at a time (a run that finds the lock held tries again in a minute), and one run
+ * scheduled at a time. The personal API key goes only into the Authorization header.
  */
 function cic_analytics_erase(): void {
 	global $wpdb;
-	$later = function ( int $wait ): void {
-		if ( ! wp_next_scheduled( 'cic_analytics_erase' ) ) {
-			wp_schedule_single_event( time() + $wait, 'cic_analytics_erase' );
+	// one run scheduled at a time: one due by $ts is kept, a later one is moved to $ts
+	$at = function ( int $ts ): void {
+		$next = wp_next_scheduled( 'cic_analytics_erase' );
+		if ( $next && (int) $next <= $ts ) {
+			return;
 		}
+		if ( $next ) {
+			wp_clear_scheduled_hook( 'cic_analytics_erase' );
+		}
+		wp_schedule_single_event( $ts, 'cic_analytics_erase' );
 	};
 	if ( ! cic_lock( 'analytics_erase', 0 ) ) {
-		$later( 60 );
+		$at( time() + 60 );
 		return;
 	}
 	try {
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the pending deletions, at most 5 (5 × 10 seconds stays inside the lock's 60), oldest first
-		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id LIMIT %d", $wpdb->esc_like( 'cic_analytics_del_' ) . '%', 5 ) );
-		if ( ! cic_analytics_personal_ready() ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the pending deletions, oldest first; when each is due is inside its value
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id LIMIT %d", $wpdb->esc_like( 'cic_analytics_del_' ) . '%', 200 ) );
+		if ( ! cic_analytics_on() || ! cic_analytics_personal_ready() ) {
 			if ( $rows ) {
-				$later( HOUR_IN_SECONDS );
+				$at( time() + HOUR_IN_SECONDS );
 			}
 			return;
 		}
-		$failed = [];
+		$now  = time();
+		$due  = [];
+		$wait = []; // when each pending deletion this run leaves is next due
 		foreach ( $rows as $row ) {
-			$d    = maybe_unserialize( $row->option_value );
-			$d    = is_array( $d ) ? $d : [];
-			$id   = (string) ( $d['id'] ?? '' );
-			$id   = '' !== $id ? $id : substr( $row->option_name, strlen( 'cic_analytics_del_' ) ); // a value that isn't one still names the ID
-			$uid  = (int) ( $d['uid'] ?? 0 );
-			$req  = cic_analytics_erase_request( $id, cic_analytics_opts()['project'] );
+			$d  = maybe_unserialize( $row->option_value );
+			$d  = is_array( $d ) ? $d : [];
+			$id = (string) ( $d['id'] ?? '' );
+			$p  = [
+				'id'    => '' !== $id ? $id : substr( $row->option_name, strlen( 'cic_analytics_del_' ) ), // a value that isn't one still names the ID
+				'uid'   => (int) ( $d['uid'] ?? 0 ),
+				'tries' => (int) ( $d['tries'] ?? 0 ),
+				'at'    => (int) ( $d['at'] ?? $now ),
+				'next'  => (int) ( $d['next'] ?? 0 ), // queued before 'next' and 'pass' were kept: due, first pass
+				'pass'  => 2 === (int) ( $d['pass'] ?? 1 ) ? 2 : 1,
+			];
+			if ( $p['next'] <= $now ) {
+				$due[ $row->option_name ] = $p;
+			} else {
+				$wait[] = $p['next'];
+			}
+		}
+		foreach ( array_slice( $due, 0, 5, true ) as $name => $p ) { // 5 × 10 seconds stays inside the lock's 60
+			$req  = cic_analytics_erase_request( $p['id'], cic_analytics_opts()['project'] );
 			$res  = wp_remote_post(
 				$req['url'],
 				[
@@ -519,31 +556,39 @@ function cic_analytics_erase(): void {
 			);
 			$code = is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
 			if ( $code >= 200 && $code <= 299 ) {
-				if ( ! delete_option( $row->option_name ) ) {
-					$later( 300 ); // still pending: logged as done only once it's gone, and sent again then (PostHog's delete can be repeated)
+				if ( 2 === $p['pass'] ) {
+					if ( ! delete_option( $name ) ) {
+						$at( time() + 300 ); // still pending: sent again then (PostHog's delete can be repeated)
+						return;
+					}
+					continue;
+				}
+				$p = array_merge(
+					$p,
+					[
+						'tries' => 0,
+						'next'  => time() + DAY_IN_SECONDS,
+						'pass'  => 2,
+					]
+				);
+				if ( ! update_option( $name, $p, false ) ) {
+					$at( time() + 300 ); // still on its first pass: logged as deleted only once the second pass is stored
 					return;
 				}
-				cic_log( 'posthog_deleted', $uid, '', 0 );
+				cic_log( 'posthog_deleted', $p['uid'], '', 0 );
+				$wait[] = $p['next'];
 				continue;
 			}
-			$tries = (int) ( $d['tries'] ?? 0 ) + 1;
-			update_option(
-				$row->option_name,
-				[
-					'id'    => $id,
-					'uid'   => $uid,
-					'tries' => $tries,
-					'at'    => (int) ( $d['at'] ?? time() ),
-				],
-				false
-			);
-			cic_log( 'posthog_failed', $uid, '', 0 );
-			$failed[] = $tries;
+			++$p['tries'];
+			$p['next'] = time() + cic_analytics_erase_wait( $p['tries'] );
+			update_option( $name, $p, false );
+			cic_log( 'posthog_failed', $p['uid'], '', 0 );
+			$wait[] = $p['next'];
 		}
-		if ( $failed ) {
-			$later( cic_analytics_erase_wait( min( $failed ) ) );
-		} elseif ( 5 === count( $rows ) ) {
-			$later( 0 );
+		if ( count( $due ) > 5 ) {
+			$at( time() );
+		} elseif ( $wait ) {
+			$at( max( time() + 60, min( $wait ) ) );
 		}
 	} finally {
 		cic_unlock( 'analytics_erase' );
