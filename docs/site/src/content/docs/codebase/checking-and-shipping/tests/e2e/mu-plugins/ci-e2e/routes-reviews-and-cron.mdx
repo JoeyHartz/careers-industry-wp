@@ -64,7 +64,7 @@ These write the rows directly. A real move goes through a [Session Change](/doma
 
 **`POST /cron/<hook>`** runs one of the plugin's scheduled tasks at once, with <Term k="wordpress">WordPress</Term>'s `do_action`. On a real site, WordPress runs these on a timer it checks as people visit. The test site turns that timer off (`DISABLE_WP_CRON` in `docker-compose.yml`), so tasks run only when a test asks. That way a test knows exactly when the mail queue is sent or a reminder goes out.
 
-Only six hooks are allowed. Anything else answers 400, "Not a test task.":
+Only seven hooks are allowed. Anything else answers 400, "Not a test task.":
 
 | Hook | What waits there |
 |---|---|
@@ -74,6 +74,7 @@ Only six hooks are allowed. Anything else answers 400, "Not a test task.":
 | `cic_acct_daily` | The plugin's once-a-day tasks, which include Event sign-up reminders and a run of the Portfolio review reminders. |
 | `cic_rev_hourly` | The hourly Portfolio reviews reminders. |
 | `cic_expo_daily` | The Expo's daily tasks. |
+| `cic_analytics_flush` | Sending the queued analytics events to PostHog, which the test site keeps instead ([`phEvents`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents) runs it). |
 
 The Expo's hourly job is not on the list: `/expo-tick` runs it instead, with a time the test chooses.
 

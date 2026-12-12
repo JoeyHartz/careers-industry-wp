@@ -294,7 +294,71 @@
   ],
   "assumes": [
    "A failed answer fails the test (`expect(r.ok()).toBeTruthy()`).",
-   "The route runs only `cic_acct_mailq`, `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_daily`, `cic_rev_hourly` and `cic_expo_daily`; any other hook answers 400, which fails the test."
+   "The route runs only `cic_acct_mailq`, `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_daily`, `cic_rev_hourly`, `cic_expo_daily` and `cic_analytics_flush`; any other hook answers 400, which fails the test."
+  ]
+ },
+ "phEvents": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Server events`"
+   }
+  ],
+  "calls": [
+   "runCron"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/cron/cic_analytics_flush",
+    "note": "through `runCron`"
+   },
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/posthog"
+   }
+  ],
+  "assumes": [
+   "Only requests with `ok` true count: one caught while PostHog was down (`phDown`) gives no events."
+  ]
+ },
+ "phClear": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Server events`, before each test and after the last"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "DELETE /wp-json/ci-e2e/v1/posthog",
+    "note": "forgets the caught requests and the queued `cic_analytics_q_` options"
+   }
+  ],
+  "assumes": [
+   "A failed answer fails the test."
+  ]
+ },
+ "phDown": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/50-analytics.spec.js",
+    "note": "`Server events`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/posthog",
+    "note": "`{ down }`"
+   }
+  ],
+  "assumes": [
+   "A failed answer fails the test. The switch stays as set until set again."
   ]
  },
  "ourPhpErrors": {

@@ -421,6 +421,14 @@ function cic_ext_create( $d ) {
 		cic_invite_attach( $d['invite'], $uid );
 	}
 	cic_log( 'account_created', $uid, CIC_EXT_ROLES[ $d['role'] ] . ' sign-up' . ( ! empty( $d['invite'] ) ? ' (invited)' : '' ), $uid );
+	cic_analytics_capture(
+		'account_created',
+		$uid,
+		[
+			'via'            => 'email',
+			'requested_role' => cic_analytics_role( (string) $d['role'] ),
+		]
+	); // queued, sent from cron
 	cic_send_verify_email( $uid );
 	return $uid;
 }

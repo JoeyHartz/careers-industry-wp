@@ -279,6 +279,9 @@ add_action(
 							return new WP_Error( 'cic_expo_none', 'There’s no Expo to sign up for.', [ 'status' => 404 ] );
 						}
 						$row = cic_expo_attend( $expo['id'], $uid );
+						if ( ! is_wp_error( $row ) ) {
+							cic_analytics_capture( 'expo_registered', $uid ); // queued, sent from cron
+						}
 						return is_wp_error( $row ) ? $row : cic_expo_private( cic_expo_rest_attending( $row ), 201 );
 					},
 				],

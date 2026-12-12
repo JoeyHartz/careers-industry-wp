@@ -76,7 +76,7 @@ The order matters in two ways. A file's top-level code can use only what earlier
 13. [`inc/updater.php`](/codebase/careers-industry-core/inc/updater/): updates from GitHub.
 14. `inc/security.php`: security settings for the whole site.
 15. [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/): personal data, and Settings › Personal data.
-16. [`inc/analytics.php`](/codebase/careers-industry-core/inc/analytics/): the PostHog analytics settings, each account's Analytics ID and the role PostHog sees.
+16. [`inc/analytics.php`](/codebase/careers-industry-core/inc/analytics/): the PostHog analytics settings, each account's Analytics ID and the role PostHog sees, and the server events it queues and sends.
 17. The [accounts folder](/codebase/careers-industry-core/inc/accounts/), in this order: `core`, `policies`, `signin`, `files`, `signups`, `seniors`, `external`, `orgs`, `org-public`, `org-move`, `perms`, `invites`, `submissions`, `directory`, `career-interests`, `alumni`, `convert`, `actas`, `reports`, `rest`, `manage`, `admin` and `dashboard`.
 18. The [relationships folder](/codebase/careers-industry-core/inc/relationships/): `core`, `relationship`, `contacts`, `connect`, `touchpoints`, `tasks`, `task-mail`, `task-feed`, `plans`, `plan-follow`, `people`, `saved`, `knowledge`, `csv`, `import`, `admin`, `contacts-admin`, `rest` and `page`.
 19. The [reviews folder](/codebase/careers-industry-core/inc/reviews/): `schema`, `events`, `sessions`, `notify`, `reviewers`, `change`, `lifecycle`, `survey`, `rest` and `admin`.
@@ -113,7 +113,7 @@ Each of those folders is loaded with a loop over a list of names: each name gets
 **Related.** Calls [`cic_seed_all`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_all), [`cic_schedule_cron`](#fn-cic_schedule_cron) and the functions named in the steps. [`cic_deactivate`](#fn-cic_deactivate) is its opposite.
 </Function>
 
-<Function file="careers-industry-core/careers-industry-core.php" name="cic_deactivate" hash="6d70b61dc4">
+<Function file="careers-industry-core/careers-industry-core.php" name="cic_deactivate" hash="51682f4dc5">
 <Summary>Stops the plugin's background tasks when staff turn it off.</Summary>
 
 **When it runs.** When staff press Deactivate for the plugin on the Plugins screen. `register_deactivation_hook( __FILE__, 'cic_deactivate' )` arranges it.
@@ -122,11 +122,11 @@ Each of those folders is loaded with a loop over a list of names: each name gets
 
 <Walkthrough file="careers-industry-core/careers-industry-core.php" name="cic_deactivate">
   <Step lines="1">The function's name. It needs nothing.</Step>
-  <Step lines="2-4">For each of the plugin's cron hooks in the list, WordPress's `wp_clear_scheduled_hook` removes every planned run. The list covers this file's two tasks, the email queue, the accounts' daily task, the Portfolio reviews' hourly task, the Expo's daily and hourly tasks, and the one-off refreshes of the advising calendar and the job feed.</Step>
+  <Step lines="2-4">For each of the plugin's cron hooks in the list, WordPress's `wp_clear_scheduled_hook` removes every planned run. The list covers this file's two tasks, the email queue, the accounts' daily task, the Portfolio reviews' hourly task, the Expo's daily and hourly tasks, the one-off refreshes of the advising calendar and the job feed, and the one-off send of the analytics queue (`cic_analytics_flush`).</Step>
   <Step lines="5">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A hook missing from the list would keep firing while the plugin is off. WordPress would find no code waiting at it, so nothing would happen, but the planned runs would stay in the `cron` option. The tasks come back when the plugin runs again: [`cic_schedule_cron`](#fn-cic_schedule_cron) puts back its two, and each feature's own code at `init` puts back the rest. Data is never touched here. `dev/checks.php` checks that `cic_expo_daily` is in this list.
+**If you changed this.** A hook missing from the list would keep firing while the plugin is off. WordPress would find no code waiting at it, so nothing would happen, but the planned runs would stay in the `cron` option. The tasks come back when the plugin runs again: [`cic_schedule_cron`](#fn-cic_schedule_cron) puts back its two, and each feature's own code at `init` puts back the rest; the analytics send is scheduled again by the next event queued, and the waiting events stay queued until then. Data is never touched here. `dev/checks.php` checks that `cic_expo_daily` and `cic_analytics_flush` are in this list.
 
 **Related.** [`cic_activate`](#fn-cic_activate) is its opposite. [`cic_uninstall_wipe`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_uninstall_wipe) clears the same hooks, and `cic_ev_refresh`, when the plugin is deleted with its data.
 </Function>

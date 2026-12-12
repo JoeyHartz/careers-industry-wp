@@ -1,6 +1,6 @@
 ---
 title: 50-analytics.spec.js
-description: The end-to-end tests of analytics. The Settings › Analytics tab turns PostHog on with a project API key, refuses a wrong one and turns it off with an empty one. With no key nothing loads PostHog; with one, a signed-out visitor gets PostHog with its settings and no identify, a student is identified by Analytics ID and role only, an Administrator loads nothing on the site or in wp-admin, a browser that was identified is reset, the cleaner cuts query strings and hashes, a hash change is a pageview, and a private screen pauses recording. No request ever reaches PostHog.
+description: The end-to-end tests of analytics. The Settings › Analytics tab turns PostHog on with a project API key, refuses a wrong one and turns it off with an empty one. With no key nothing loads PostHog; with one, a signed-out visitor gets PostHog with its settings and no identify, a student is identified by Analytics ID and role only, an Administrator loads nothing on the site or in wp-admin, a browser that was identified is reset, the cleaner cuts query strings and hashes, a hash change is a pageview, and a private screen pauses recording. A student signing up for an Event, booking a Review Session (at an Expo or not) or registering as an Expo Attendee each send one named event from the server, and a staff walk-in or a staff-added Attendee send none. A signed-out inquiry sends inquiry_sent from the server only with PostHog's cookie, carrying nothing about the sender, and is sent again after PostHog was down; emptying the key drops a waiting event. No request ever reaches PostHog.
 source: tests/e2e/specs/50-analytics.spec.js
 ---
 
@@ -12,14 +12,15 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of analytics: the Settings › Analytics tab where staff set PostHog's Project API key, and who gets PostHog loaded in their <Term k="browser">browser</Term> once a key is set. It has ten tests: one of the tab, six under `Loading`, and three under `Private screens`.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of analytics: the Settings › Analytics tab where staff set PostHog's Project API key, and who gets PostHog loaded in their <Term k="browser">browser</Term> once a key is set. It also tests the named events the <Term k="server">server</Term> sends PostHog itself. It has eighteen tests: one of the tab, six under `Loading`, three under `Private screens` and eight under `Server events`.
 
-The tests never contact PostHog. Every request to a `posthog.com` address is caught: the library request gets a small fake that records each call PostHog would get, and any other request is counted and stopped, and each test expects that count to be 0. The key is always left empty at the end, so no other spec loads PostHog.
+The tests never contact PostHog. Every request to a `posthog.com` address is caught: the library request gets a small fake that records each call PostHog would get, and any other request is counted and stopped, and each test expects that count to be 0. The server's requests to PostHog never leave the test site either: its <Term k="must-use-plugin">must-use plugin</Term>, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/), keeps each one for the tests to read. The key is always left empty at the end, so no other spec loads PostHog.
 
 ## Where it fits
 
 - The tab is drawn by [`cic_analytics_settings_form`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_settings_form) and saved through [`cic_analytics_clean`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_clean).
 - Whether a page loads PostHog is [`cic_analytics_front_config`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_front_config), asked in [`setup.php`](/codebase/careers-industry/inc/setup/); the browser's side is [`analytics.js`](/codebase/careers-industry/assets/js/analytics/).
+- The server events are queued by [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture), here from the inquiry route in [`contact.php`](/codebase/careers-industry-core/inc/contact/), [`cic_signup_add`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_add), [`cic_rev_book`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book) and the Expo's attend route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/), and sent by [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush), which the helpers [`phEvents`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents), [`phClear`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phClear) and [`phDown`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDown) run and read.
 - `admin` and `student` are accounts that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes.
 
 ## Before reading this
@@ -28,11 +29,12 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login`, `restNonce`, `day` and `uniq` from the helpers. It keeps `TAB` (the tab's address) and `UUID` (the shape of an Analytics ID), and defines [`save`](#fn-save), [`setKey`](#fn-setKey), [`fakePostHog`](#fn-fakePostHog), [`calls`](#fn-calls) and [`named`](#fn-named); the `Private screens` tests add [`who`](#fn-who), [`rest`](#fn-rest), [`stops`](#fn-stops), [`starts`](#fn-starts), [`paused`](#fn-paused) and [`cleanAuto`](#fn-cleanAuto). `FAKE` is the fake library's code: it makes a `window.posthog` whose `init`, `identify`, `reset`, `capture`, `stopSessionRecording`, `startSessionRecording` and `get_property` add `[name, arguments]` to `window.__ph`. Its `init` keeps the settings and calls their `loaded`, as the real library does; `get_property('$user_state')` answers `window.__phState`. It then replays the calls the snippet's stub queued.
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login`, `restNonce`, `day`, `uniq`, `runCron`, `phEvents`, `phClear` and `phDown` from the helpers. It keeps `TAB` (the tab's address) and `UUID` (the shape of an Analytics ID), and defines [`save`](#fn-save), [`setKey`](#fn-setKey), [`fakePostHog`](#fn-fakePostHog), [`calls`](#fn-calls) and [`named`](#fn-named); the `Private screens` tests add [`who`](#fn-who), [`rest`](#fn-rest), [`stops`](#fn-stops), [`starts`](#fn-starts), [`paused`](#fn-paused) and [`cleanAuto`](#fn-cleanAuto); the `Server events` tests add `COOKIE` (`ph_phc_e2etest_posthog`, the browser library's cookie for the test key), `E2E`, `REST`, `PLAIN` (`$lib` and `$geoip_disable`, which every event carries) and `BOOK` (what a student shares in a booking), and the functions [`visitor`](#fn-visitor), [`inquire`](#fn-inquire), [`requests`](#fn-requests), [`member`](#fn-member), [`post`](#fn-post), [`expectNoPerson`](#fn-expectNoPerson) and [`offerTwo`](#fn-offerTwo). `FAKE` is the fake library's code: it makes a `window.posthog` whose `init`, `identify`, `reset`, `capture`, `stopSessionRecording`, `startSessionRecording` and `get_property` add `[name, arguments]` to `window.__ph`. Its `init` keeps the settings and calls their `loaded`, as the real library does; `get_property('$user_state')` answers `window.__phState`. It then replays the calls the snippet's stub queued.
 
 - **Before the `Loading` tests with a key, and before the `Private screens` tests**, [`setKey`](#fn-setKey) saves `phc_e2etest` on the tab.
 - **After each of those groups**, `setKey` saves it empty again, even when a test failed.
 - **The `Private screens` tests run in order** (`mode: 'serial'`), because they share fixture accounts.
+- **The `Server events` tests run in order too.** Before them, `setKey` saves `phc_e2etest`. Before each, the rate limits are cleared (`/ci-e2e/v1/limits`) and `phClear` forgets earlier requests and waiting events. After them, PostHog is made reachable again, everything is forgotten, and the key is saved empty.
 
 ## The tests
 
@@ -55,6 +57,28 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 **Private screens, a Reviewer with a booked Review Session.** On an Event of its own (deleted at the end), `reviewer` signs up and offers a time, `student3` books it, and `#reviews` shows `.rev-booked` blocks that are all marked private: paused, with one `stopSessionRecording`, and not paused once the Overview is open. The Review Event's own page shows the same booked list, with its one Review Session, marked private and paused too.
 
 **Private screens, an Exhibitor on the Attending students list.** A confirmed Exhibitor (`employer2`) on a page with the Attending students feature, with `student` attending and sharing: the list is marked private and paused.
+
+**Server events, a signed-out inquiry with the cookie.** A context with `COOKIE` holding `{"distinct_id":"e2e-anon-…"}` sends an inquiry (201). `phEvents` gives exactly one event: `inquiry_sent`, for that `e2e-anon-` ID, with the properties exactly `interest` `Other`, `role` `visitor`, `$lib` `careers-industry`, `$geoip_disable` `true` and `$process_person_profile` `false`. The events hold neither the sender's name, email address, organization nor message. There was one request, which went through, with `api_key` `phc_e2etest` and `historical_migration` `false`; a second flush sends nothing more.
+
+**Server events, the same with no cookie.** The inquiry still succeeds, and there are no events and no requests.
+
+**Server events, PostHog unreachable.** With `phDown(true)`, the inquiry still succeeds; `phEvents` gives no events, and the one request kept is marked `ok: false`. After `phDown(false)`, the next `phEvents` gives the one `inquiry_sent`, for the same ID: the event stayed queued and was sent again.
+
+**Server events, a student signs up for an Event.** On an Event of its own (a workshop with room for one), `student` signs up: `phEvents` gives one `event_signed_up` for her Analytics ID, with exactly `event_type` `workshops`, `waitlisted` `false` and `role` `student` (plus `$lib` and `$geoip_disable`). Signing up again sends no new event. `student2` signing up for the full Event sends a second, with `waitlisted` `true`. No event holds either person's email address, name or user ID.
+
+**Server events, a student books a Review Session.** On a Review Event of its own, `reviewer` is approved with two times; `student` books one: one `review_session_booked` with `at_expo` `false`. Then `admin` adds `student2` as a walk-in on the staff grid: the events are the same as before.
+
+**Server events, a booking at the Expo's Review Event.** On the seeded Expo's Review Event, `student3` books: exactly one event, `review_session_booked` with `at_expo` `true`, and no `expo_registered`, though the booking also signs the student up to attend.
+
+**Server events, a student registers as an Expo Attendee.** `student` posts to `expo/attend` (201): one `expo_registered` with only `role` `student`, `$lib` and `$geoip_disable`. Then `admin` adds `student2` with Add an Expo Attendee: the events are the same as before.
+
+**Server events, a partner joins.** A new `employer` posts to `auth/join` with a unique `Analytics e2e` address (201): one `account_created` for a UUID, with the properties exactly `via` `email`, `requested_role` `partner`, `role` `pending`, `$lib` and `$geoip_disable`, and no address, name or organization in it. Joining again with the same address (201) sends no new event. After the person confirms their email and finishes two-step verification by email (`auth/signin`, `auth/setup`, `auth/setup/confirm` with the emailed code), `window.CIAnalytics.id` on the home page is that UUID, so the event's ID is the account's Analytics ID. The account is deleted at the end by its address (`privacy/run` with `what=delete`), whatever happened.
+
+**Server events, saving jobs.** `student` saves a list through `me/saved`: from none to three jobs sends three `job_saved`, each with only `role` `student`, `$lib` and `$geoip_disable`; the list with a fourth sends one more; the list with one removed, and the same list again, send none. No event holds a job's key. The list is emptied at the end.
+
+**Server events, an advising request.** A signed-out context with the cookie posts a career advising request to `advising/request` (201): one `advising_request_sent` for that `e2e-anon-` ID, with `request_type` `advising`, `format` `in-person`, `role` `visitor` and `$process_person_profile` `false`, and nothing of the name, email address or notes. A signed-in `student` sends one too (`role` `student`), then moves it to another open time through `me/advising/move` (200): the events are the same as before. The student's open requests are cancelled first, by [`cancelOpen`](#fn-cancelOpen), since one left open by an earlier spec would make the student's own request a 409 (one open request at a time), and again at the end, whatever happened. The visitor's request stays: the test site has no route that cancels one without its emailed link. The test fails if fewer than three advising times are open.
+
+**Server events, emptying the key while an event waits.** An inquiry with the cookie queues an event; the key is saved empty and `cic_analytics_flush` runs: no request. With the key saved again, `phEvents` gives nothing: the event was dropped, not kept. This test runs last, as the key it leaves is emptied after the group.
 
 ## Functions
 
@@ -242,4 +266,157 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 </Walkthrough>
 
 **If you changed this.** The tests set up their people and clean up through it.
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="visitor" hash="2c754f3164">
+<Summary>Opens a signed-out browser context, with PostHog's <Term k="cookie">cookie</Term> holding a made-up anonymous ID when one is given.</Summary>
+
+**When it runs.** At the start of each `Server events` test.
+
+**What goes in / what comes out.** `browser`, `baseURL` and `anon`, the ID to put in the cookie, or nothing for no cookie. It hands back the context; the test closes it.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="visitor">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2">A new context: no sign-in, no cookies.</Step>
+  <Step lines="3">With an ID, adds `COOKIE` for the site's address, holding `{"distinct_id": anon}` as JSON, URL-encoded, the way the browser library writes it.</Step>
+  <Step lines="4-5">Hands back the context, and the function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** The cookie's name must follow the key the group saves (`ph_` + `phc_e2etest` + `_posthog`), or the server finds no visitor and sends nothing.
+
+**Related.** Its context is handed to [`inquire`](#fn-inquire).
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="inquire" hash="f5f9b4383f">
+<Summary>Sends an inquiry from a context, as the Start an Inquiry form does, and expects 201.</Summary>
+
+**When it runs.** In each `Server events` test.
+
+**What goes in / what comes out.** A context from [`visitor`](#fn-visitor). It hands back what it sent: a name, an email address, an organization and a message, each starting or made with `Analytics e2e`/`analytics-` and a word no other run used, and the topic `Other`.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="inquire">
+  <Step lines="1">The name and its argument.</Step>
+  <Step lines="2">The fields to send, made new each time with `uniq`, so the test can look for each in what PostHog got.</Step>
+  <Step lines="3-4">Posts them to `/wp-json/ci/v1/inquiry` with the context's own request, which carries its cookies, and expects 201.</Step>
+  <Step lines="5-6">Hands back the fields, and the function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** It must send through the context, not the test's `request`, or the cookie would be missing.
+
+**Related.** Takes a context from [`visitor`](#fn-visitor).
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="requests" hash="7ff1edc4d9">
+<Summary>Reads every PostHog request the test site kept since the last clear, failed ones too, without running the flush.</Summary>
+
+**When it runs.** In the `Server events` tests, to count requests and check a failed one.
+
+**What goes in / what comes out.** A Playwright `request`. It hands back the list from `GET /wp-json/ci-e2e/v1/posthog`, each with `body` and `ok`.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="requests">
+  <Step lines="1">Reads the route and hands back its `requests`.</Step>
+</Walkthrough>
+
+**If you changed this.** Unlike [`phEvents`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents), it doesn't send the queue first and keeps failed requests, which is how a test sees that nothing was sent at all.
+
+**Related.** Reads what [`phEvents`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents) reads.
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="member" hash="7af01af39f">
+<Summary>Signs a fixture account in, in a browser context of its own, and hands back what a test needs to act as them and to recognise their events: the REST headers, their Analytics ID and what must never reach PostHog.</Summary>
+
+**When it runs.** In the `Server events` tests for an Event sign-up, a Review Session booking and an Expo sign-up, for each student, and inside [`offerTwo`](#fn-offerTwo) for the Reviewer.
+
+**What goes in / what comes out.** The `browser`, the `baseURL` and the fixture's name (`student`, `reviewer`…). It hands back the context (`ctx`, to close at the end), its `page`, the headers `h` with the REST nonce, the Analytics ID `id` and `me`, the person as `/wp/v2/users/me` gives them.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="member">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2-3">A context of its own, so each person keeps their own sign-in, and a page in it.</Step>
+  <Step lines="4">[`fakePostHog`](#fn-fakePostHog) catches every request to PostHog from that page, so the account page below never loads the real library: the key is set, so it would.</Step>
+  <Step lines="5">The sign-in.</Step>
+  <Step lines="6-7">The REST nonce, and the person's email address, name, first and last names and user ID, read as they would be on the site.</Step>
+  <Step lines="8-10">Opens `/account/` and reads `window.CIAnalytics.id`, the Analytics ID the page hands to the browser library, and expects the shape of a UUID. The events must carry this ID as `distinct_id`.</Step>
+  <Step lines="11-12">Hands back the five things, and the function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** The Analytics ID is read from the page, as the browser library gets it, not from the database, so the tests also show the page and the server agree on who the person is.
+
+**Related.** Used by every `Server events` test that signs someone in, and by [`offerTwo`](#fn-offerTwo) and [`expectNoPerson`](#fn-expectNoPerson). Reads `/account/` through [`cic_analytics_front_config`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_front_config).
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="post" hash="bf84dc7ee7">
+<Summary>Posts to a `ci/v1` route as a person from [`member`](#fn-member), with their REST nonce.</Summary>
+
+**When it runs.** In the `Server events` tests, for sign-ups, bookings, the Reviewer's sign-up and the Expo sign-up.
+
+**What goes in / what comes out.** The person, the route's path under `/wp-json/ci/v1/` and the data. It hands back Playwright's response.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="post">
+  <Step lines="1">Posts the data with the person's own request, which carries their cookies, and the headers with the nonce.</Step>
+</Walkthrough>
+
+**If you changed this.** It must use the person's page, not the test's `request`, or the server would see no one signed in.
+
+**Related.** Takes a person from [`member`](#fn-member).
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="expectNoPerson" hash="322bc619a6">
+<Summary>Expects that none of the events holds a person's email address, name or WordPress user ID.</Summary>
+
+**When it runs.** After each event the `Server events` tests for Event sign-ups, Review Sessions and the Expo expect.
+
+**What goes in / what comes out.** The list of events from `phEvents` and a person from [`member`](#fn-member). It hands back nothing; it fails the test when something leaks.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="expectNoPerson">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">The whole list as one piece of text.</Step>
+  <Step lines="3">For the email address, the display name, and the first and last names (those that exist), the text must not contain it.</Step>
+  <Step lines="4">For each event, none of its `distinct_id` and property values, each as text, may be the person's user ID. The ID is not searched for in the text, where a small number would match a date.</Step>
+  <Step lines="5">The function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** A check on the text alone would miss a user ID sent as a number, and one that searched the text for the ID would fail on dates. This keeps both honest.
+
+**Related.** Takes a person from [`member`](#fn-member). Checks what [`cic_analytics_props`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_props) allowed.
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="offerTwo" hash="71ede59fbb">
+<Summary>Makes the Reviewer account an approved Reviewer at a Review Event with two times offered, and hands back her sign-up and the two times.</Summary>
+
+**When it runs.** In the two `Server events` tests that book a Review Session, one at a Review Event of its own and one at the Expo's.
+
+**What goes in / what comes out.** The `browser`, `baseURL` and `request`, the Review Event's ID and its slug. It hands back `rid`, the Reviewer's sign-up ID, and `times`, two Slot start times.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="offerTwo">
+  <Step lines="1">The name and its arguments.</Step>
+  <Step lines="2">Signs `reviewer` in with [`member`](#fn-member).</Step>
+  <Step lines="3-4">Signs her up to the Review Event and expects 201.</Step>
+  <Step lines="5-6">Finds her sign-up's ID and approves it with the test site's route.</Step>
+  <Step lines="7-8">Reads her grid of times, offers the first two and expects 200.</Step>
+  <Step lines="9">Hands back the ID and the two times.</Step>
+  <Step lines="10-12">`finally` closes her context whatever happened. The function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** It uses the same steps as the `Private screens` test of a Reviewer, so a Reviewer can book as in the other specs.
+
+**Related.** Uses [`member`](#fn-member) and [`post`](#fn-post).
+</Function>
+
+<Function file="tests/e2e/specs/50-analytics.spec.js" name="cancelOpen" hash="96ea06a43e">
+<Summary>Cancels each of the `student` account's advising requests that can still change, from inside the advising request test.</Summary>
+
+**When it runs.** In the `Server events` test of an advising request, at its start and in its `finally`.
+
+**What goes in / what comes out.** Nothing goes in; it uses the test's signed-in `student` from [`member`](#fn-member). It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/50-analytics.spec.js" name="cancelOpen">
+  <Step lines="1">An arrow function declared inside the test, so it can use the test's `ada`.</Step>
+  <Step lines="2">Reads the student's account data from `GET /wp-json/ci/v1/me`, with her nonce.</Step>
+  <Step lines="3">For each advising request whose `canChange` is true, posts its ID to `me/advising/cancel` with [`post`](#fn-post).</Step>
+  <Step lines="4">The function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** The test's own request is refused with 409 while the student has another open, so the first call must stay before it. It doesn't check the cancel's answer: a request that can't be cancelled would show as that 409.
+
+**Related.** Uses [`member`](#fn-member)'s person and [`post`](#fn-post).
 </Function>

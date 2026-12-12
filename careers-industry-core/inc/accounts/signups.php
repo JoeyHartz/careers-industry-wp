@@ -267,6 +267,18 @@ function cic_signup_add( $uid, $key, $ts ) {
 	if ( is_array( $res ) && isset( $res['mail'] ) ) {
 		cic_signup_mail( ...$res['mail'] );
 		unset( $res['mail'] );
+		// one named event for a new sign-up (never an existing row, which has no 'mail', or the test Event); queued, sent from cron
+		if ( ! function_exists( 'cic_test_event_key' ) || cic_test_event_key() !== $key ) {
+			$post = cic_event_by_key( (string) $key );
+			cic_analytics_capture(
+				'event_signed_up',
+				(int) $uid,
+				[
+					'event_type' => $post ? (string) cic_event_facts( (int) $post->ID )['type'] : '',
+					'waitlisted' => 'waitlist' === ( $res['status'] ?? '' ),
+				]
+			);
+		}
 	}
 	return $res;
 }

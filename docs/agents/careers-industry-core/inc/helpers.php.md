@@ -339,6 +339,7 @@ Takes a named lock in the database, so only one request at a time can do a piece
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now`
   - `careers-industry-core/inc/advising.php#cic_adv_create`
   - `careers-industry-core/inc/advising.php#cic_adv_set_status`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_flush`
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_locked`
@@ -383,6 +384,7 @@ Lets go of a lock `cic_lock` took, so the next request can take it.
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now`
   - `careers-industry-core/inc/advising.php#cic_adv_create`
   - `careers-industry-core/inc/advising.php#cic_adv_set_status`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_flush`
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_locked`

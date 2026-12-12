@@ -23,6 +23,7 @@ Says which Administrator is acting right now, as a user ID, or 0 when nobody is.
   - test `tests/e2e/specs/08-security.spec.js`: "acting on someone’s behalf": the banner, the refused routes, and that a `cic_actas` cookie changes nothing
 - Called by:
   - `careers-industry-core/inc/accounts/core.php#cic_log`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_who`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions`
 - Reads:
   - cookie `wordpress_logged_in_*`: the session token, through `wp_get_session_token`

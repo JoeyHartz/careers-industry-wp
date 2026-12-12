@@ -2,7 +2,7 @@
 
 Loads PostHog on front-end pages while a Project API key is set. It identifies a signed-in account by its Analytics ID and role only, cuts query strings and most hashes from every URL before an event leaves, masks every input in replay, and pauses recording and autocapture while another person's Personal Data is on the screen.
 
-PostHog is the analytics service the site can send pageviews, clicks (autocapture) and session replays to, once staff set a Project API key in Settings › Analytics. This file is the only place the site talks to PostHog from the browser. It loads PostHog's library, tells it who the visitor is in the only words PostHog may know (an Analytics ID and a role), and cleans every event before it leaves.
+PostHog is the analytics service the site can send pageviews, clicks (autocapture) and session replays to, once staff set a Project API key in Settings › Analytics. This file is the only place the site talks to PostHog from the browser. The server sends PostHog a few named events of its own, such as `inquiry_sent`; those come from `analytics.php`, not from here. It loads PostHog's library, tells it who the visitor is in the only words PostHog may know (an Analytics ID and a role), and cleans every event before it leaves.
 
 Page: `/codebase/careers-industry/assets/js/analytics/` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/analytics.mdx`)
 

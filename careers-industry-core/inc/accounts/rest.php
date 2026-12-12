@@ -648,7 +648,11 @@ add_action(
 				'callback'            => function ( WP_REST_Request $q ) {
 					$uid  = get_current_user_id();
 					$keys = array_slice( array_values( array_unique( array_filter( array_map( fn( $k ) => mb_substr( (string) $k, 0, 600 ), (array) $q->get_param( 'saved' ) ) ) ) ), 0, 500 );
+					$old  = cic_umeta_arr( $uid, 'cic_saved' );
 					update_user_meta( $uid, 'cic_saved', $keys );
+					foreach ( array_slice( array_values( array_diff( $keys, $old ) ), 0, 20 ) as $unused ) {
+						cic_analytics_capture( 'job_saved', $uid ); // one per newly saved job, queued, sent from cron
+					}
 					return new WP_REST_Response(
 						[
 							'ok'    => true,

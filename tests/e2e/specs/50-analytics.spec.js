@@ -1,7 +1,8 @@
-// Analytics: the Settings › Analytics tab, and loading PostHog on front-end pages. The option is always left empty so no
-// other spec loads PostHog. No request here ever reaches PostHog: the library is a fake that records its calls.
+// Analytics: the Settings › Analytics tab, loading PostHog on front-end pages, and the named events the server sends. The
+// option is always left empty so no other spec loads PostHog. No request here ever reaches PostHog: the library is a fake
+// that records its calls, and the test site keeps the server's requests to PostHog instead of sending them.
 const { test, expect } = require('@playwright/test');
-const { login, restNonce, day, uniq } = require('../helpers');
+const { login, restNonce, day, uniq, runCron, clearMail, waitForMail, linkIn, phEvents, phClear, phDown } = require('../helpers');
 
 const TAB = '/wp-admin/admin.php?page=cic-settings&tab=analytics';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -375,6 +376,375 @@ test.describe('Private screens', () => {
       await request.post(E2E + 'dir-terms?login=employer2&on=0');
       await rest(ada, 'POST', 'me/share', { items: [] });
       for (const u of [ada, ex, admin]) await u.ctx.close();
+    }
+  });
+});
+
+// Named events the server sends: queued in the person's request, sent to PostHog's batch endpoint by the
+// cic_analytics_flush cron (phEvents runs it). Signed out, the person is the distinct ID in the browser library's cookie.
+test.describe('Server events', () => {
+  test.describe.configure({ mode: 'serial' });
+  const COOKIE = 'ph_phc_e2etest_posthog';
+
+  /** A signed-out browser context, with the browser library's cookie when anon is given. */
+  async function visitor(browser, baseURL, anon) {
+    const ctx = await browser.newContext({ baseURL });
+    if (anon) await ctx.addCookies([{ name: COOKIE, value: encodeURIComponent(JSON.stringify({ distinct_id: anon })), url: baseURL }]);
+    return ctx;
+  }
+  /** Send an inquiry from ctx, as the Start an Inquiry form does, and return what it sent. */
+  async function inquire(ctx) {
+    const sent = { name: 'Analytics e2e Sender ' + uniq(), email: 'analytics-' + uniq() + '@acme-e2e.example', org: 'Analytics e2e Org', msg: 'Analytics e2e message ' + uniq(), interest: 'Other' };
+    const r = await ctx.request.post('/wp-json/ci/v1/inquiry', { data: sent });
+    expect(r.status()).toBe(201);
+    return sent;
+  }
+  const requests = async (request) => (await (await request.get('/wp-json/ci-e2e/v1/posthog')).json()).requests;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    await setKey(browser, baseURL, 'phc_e2etest');
+  });
+  test.afterAll(async ({ browser, baseURL, request }) => {
+    await phDown(request, false);
+    await phClear(request);
+    await setKey(browser, baseURL, ''); // always left empty, so no other spec loads PostHog
+  });
+  test.beforeEach(async ({ request }) => {
+    await request.delete('/wp-json/ci-e2e/v1/limits');
+    await phClear(request);
+  });
+
+  test('a signed-out inquiry with the cookie sends inquiry_sent as that visitor, with nothing about the sender', async ({ browser, baseURL, request }) => {
+    const anon = 'e2e-anon-' + uniq();
+    const ctx = await visitor(browser, baseURL, anon);
+    try {
+      const sent = await inquire(ctx);
+      const events = await phEvents(request);
+      expect(events).toHaveLength(1);
+      const e = events[0];
+      expect(e.event).toBe('inquiry_sent');
+      expect(e.distinct_id).toBe(anon);
+      expect(e.properties).toEqual({ interest: 'Other', role: 'visitor', $lib: 'careers-industry', $geoip_disable: true, $process_person_profile: false });
+      const json = JSON.stringify(events);
+      for (const s of [sent.name, sent.email, sent.msg, sent.org]) expect(json).not.toContain(s);
+      // one request, to the batch endpoint's shape, with the project API key
+      const reqs = await requests(request);
+      expect(reqs).toHaveLength(1);
+      expect(reqs[0].ok).toBe(true);
+      expect(reqs[0].body).toMatchObject({ api_key: 'phc_e2etest', historical_migration: false });
+      // sent once: a second flush sends nothing more
+      expect(await phEvents(request)).toEqual(events);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test('the same inquiry with no cookie succeeds and sends nothing', async ({ browser, baseURL, request }) => {
+    const ctx = await visitor(browser, baseURL);
+    try {
+      await inquire(ctx);
+      expect(await phEvents(request)).toEqual([]);
+      expect(await requests(request)).toEqual([]);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test('with PostHog unreachable, the inquiry still succeeds and its event is sent on the next flush', async ({ browser, baseURL, request }) => {
+    const anon = 'e2e-anon-' + uniq();
+    const ctx = await visitor(browser, baseURL, anon);
+    try {
+      await phDown(request, true);
+      await inquire(ctx);
+      expect(await phEvents(request)).toEqual([]);
+      const reqs = await requests(request);
+      expect(reqs).toHaveLength(1);
+      expect(reqs[0].ok).toBe(false);
+      await phDown(request, false);
+      const events = await phEvents(request);
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ event: 'inquiry_sent', distinct_id: anon });
+    } finally {
+      await phDown(request, false);
+      await ctx.close();
+    }
+  });
+
+  const E2E = '/wp-json/ci-e2e/v1/';
+  const REST = '/wp-json/ci/v1/';
+  const PLAIN = { $lib: 'careers-industry', $geoip_disable: true };
+
+  /** A person signed in, in a context of their own: the REST headers, their Analytics ID (as the account page hands it to the browser library) and what must never reach PostHog. */
+  async function member(browser, baseURL, name) {
+    const ctx = await browser.newContext({ baseURL });
+    const page = await ctx.newPage();
+    await fakePostHog(page); // the key is set: /account/ would load the real library from PostHog
+    await login(page, name);
+    const h = { 'X-WP-Nonce': await restNonce(page) };
+    const me = await (await page.request.get('/wp-json/wp/v2/users/me?context=edit', { headers: h })).json();
+    await page.goto('/account/');
+    const id = await page.evaluate(() => window.CIAnalytics.id);
+    expect(id).toMatch(UUID);
+    return { ctx, page, h, id, me };
+  }
+  const post = (u, path, data) => u.page.request.post(REST + path, { headers: u.h, data });
+  /** No event holds this person's email, names or WordPress user ID. */
+  function expectNoPerson(events, u) {
+    const json = JSON.stringify(events);
+    for (const v of [u.me.email, u.me.name, u.me.first_name, u.me.last_name].filter(Boolean)) expect(json).not.toContain(v);
+    for (const e of events) expect([e.distinct_id, ...Object.values(e.properties)].map(String)).not.toContain(String(u.me.id));
+  }
+
+  test('a student signing up for an Event sends event_signed_up once, with its type; a full Event sends waitlisted', async ({ browser, baseURL, request }) => {
+    const title = 'Analytics e2e signup ' + uniq();
+    const made = await (await request.post(E2E + 'event', { data: { title, date: day(5), from: '16:00', to: '17:00', loc: 'Room 145', type: 'workshops', cap: '1' } })).json();
+    expect(made.error).toBe('');
+    const ts = (await (await request.get(E2E + 'event-signups?id=' + made.id)).json()).start;
+    const ada = await member(browser, baseURL, 'student');
+    const sam = await member(browser, baseURL, 'student2');
+    try {
+      expect((await post(ada, 'signups', { key: made.key, ts })).ok()).toBe(true);
+      let events = await phEvents(request);
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ event: 'event_signed_up', distinct_id: ada.id });
+      expect(events[0].properties).toEqual({ event_type: 'workshops', waitlisted: false, role: 'student', ...PLAIN });
+      expectNoPerson(events, ada);
+
+      // signing up again changes nothing: no new event
+      expect((await post(ada, 'signups', { key: made.key, ts })).ok()).toBe(true);
+      expect(await phEvents(request)).toHaveLength(1);
+
+      // another student on the full Event is waitlisted
+      expect((await post(sam, 'signups', { key: made.key, ts })).ok()).toBe(true);
+      events = await phEvents(request);
+      expect(events).toHaveLength(2);
+      expect(events[1]).toMatchObject({ event: 'event_signed_up', distinct_id: sam.id });
+      expect(events[1].properties).toEqual({ event_type: 'workshops', waitlisted: true, role: 'student', ...PLAIN });
+      expectNoPerson(events, sam);
+    } finally {
+      await request.post(E2E + 'event-cancel', { data: { id: made.id } });
+      await ada.ctx.close();
+      await sam.ctx.close();
+    }
+  });
+
+  /** A Reviewer (Rae) approved at a Review Event with two times offered: the times' labels and Unix times. */
+  async function offerTwo(browser, baseURL, request, evId, slug) {
+    const rae = await member(browser, baseURL, 'reviewer');
+    try {
+      expect((await post(rae, 'reviews/' + evId + '/reviewers', { areas: ['Packaging'] })).status()).toBe(201);
+      const rid = (await (await request.get(E2E + 'rev-reviewer?email=reviewer@illinois.edu&event=' + evId)).json()).id;
+      expect((await request.post(E2E + 'rev-approve/' + rid)).ok()).toBeTruthy();
+      const grid = (await (await rae.page.request.get(REST + 'reviews/' + slug, { headers: rae.h })).json()).mine.grid;
+      expect((await rae.page.request.fetch(REST + 'reviews/reviewer/' + rid, { method: 'PATCH', headers: rae.h, data: { slots: [grid[0].ts, grid[1].ts] } })).status()).toBe(200);
+      return { rid, times: [grid[0].ts, grid[1].ts] };
+    } finally {
+      await rae.ctx.close();
+    }
+  }
+  const BOOK = { areas: ['Packaging'], note: 'Analytics e2e', url: 'https://example.com/portfolio', pdf: false };
+
+  test('a student booking a Review Session sends review_session_booked with at_expo false; a staff walk-in sends nothing', async ({ browser, baseURL, request, page }) => {
+    const title = 'Analytics e2e reviews ' + uniq();
+    const made = await (await request.post(E2E + 'event', { data: { title, date: day(3), from: '10:00', to: '14:00', type: 'reviews', loc: 'Art and Design 145', booking: '1' } })).json();
+    expect(made.error).toBe('');
+    const ev = (await (await request.get(E2E + 'event-rev?id=' + made.id)).json()).row;
+    const ada = await member(browser, baseURL, 'student');
+    try {
+      const { rid, times } = await offerTwo(browser, baseURL, request, ev.id, ev.slug);
+      await phClear(request);
+      const b = await post(ada, 'reviews/' + ev.id + '/book', { reviewer: rid, slot: times[0], ...BOOK });
+      expect(b.status(), await b.text()).toBe(200);
+      const events = await phEvents(request);
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ event: 'review_session_booked', distinct_id: ada.id });
+      expect(events[0].properties).toEqual({ at_expo: false, role: 'student', ...PLAIN });
+      expectNoPerson(events, ada);
+
+      // staff add the other student as a walk-in on the grid: nothing is sent for it
+      const label = (await (await ada.page.request.get(REST + 'reviews/' + ev.slug, { headers: ada.h })).json()).reviewers.find((r) => r.name === 'Rae Viewer').times.find((t) => t.ts === times[1]).label;
+      await login(page, 'admin');
+      await page.goto('/wp-admin/admin.php?page=cic-events&tab=reviews&ev=' + ev.id);
+      const cell = page.locator('#rev-grid tbody tr').filter({ has: page.locator('th', { hasText: 'Rae Viewer' }) }).locator('td[data-label="' + label + '"]');
+      await cell.locator('summary').click();
+      await cell.locator('input[name=email]').fill('student2@illinois.edu');
+      await cell.getByRole('button', { name: 'Add' }).click();
+      await expect(page.locator('.notice-success')).toContainText('Added');
+      expect(await phEvents(request)).toEqual(events);
+    } finally {
+      await request.post(E2E + 'event-cancel', { data: { id: made.id } });
+      await ada.ctx.close();
+    }
+  });
+
+  test('a booking at an Expo’s Review Event sends review_session_booked with at_expo true, and no expo_registered', async ({ browser, baseURL, request }) => {
+    expect((await request.post(E2E + 'expo-seed')).ok()).toBeTruthy();
+    const rev = await (await request.post(E2E + 'expo-review?create=1')).json();
+    await request.post(E2E + 'expo-review?book_days=60'); // the Expo is 40 days out: open booking now
+    const ada = await member(browser, baseURL, 'student3');
+    try {
+      const { rid, times } = await offerTwo(browser, baseURL, request, rev.id, rev.slug);
+      await phClear(request);
+      const b = await post(ada, 'reviews/' + rev.id + '/book', { reviewer: rid, slot: times[0], ...BOOK });
+      expect(b.status(), await b.text()).toBe(200);
+      const events = await phEvents(request);
+      expect(events.map((e) => e.event)).toEqual(['review_session_booked']);
+      expect(events[0]).toMatchObject({ distinct_id: ada.id });
+      expect(events[0].properties).toEqual({ at_expo: true, role: 'student', ...PLAIN });
+      expectNoPerson(events, ada);
+    } finally {
+      await ada.ctx.close();
+    }
+  });
+
+  test('a student registering as an Expo Attendee sends expo_registered with only its role; staff adding one sends nothing', async ({ browser, baseURL, request, page }) => {
+    const seed = await (await request.post(E2E + 'expo-seed')).json();
+    const ada = await member(browser, baseURL, 'student');
+    try {
+      await phClear(request);
+      expect((await post(ada, 'expo/attend')).status()).toBe(201);
+      const events = await phEvents(request);
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ event: 'expo_registered', distinct_id: ada.id });
+      expect(events[0].properties).toEqual({ role: 'student', ...PLAIN });
+      expectNoPerson(events, ada);
+
+      // staff "Add an Expo Attendee": nothing more
+      await login(page, 'admin');
+      await page.goto('/wp-admin/admin.php?page=cic-events&tab=expo&expo=' + seed.id);
+      await page.fill('#expo-attend-email', 'student2@illinois.edu');
+      await Promise.all([page.waitForNavigation(), page.locator('#expo-attend-add button').click()]);
+      await expect(page.locator('.notice-success')).toContainText('Added Sam student2 as an Expo Attendee');
+      expect(await phEvents(request)).toEqual(events);
+    } finally {
+      await ada.ctx.close();
+    }
+  });
+
+  test('a partner joining sends account_created as pending with via email and the requested role; joining again with that email sends nothing', async ({ browser, baseURL, request }) => {
+    const email = 'analytics-' + uniq() + '@acme-e2e.example';
+    const pass = 'Partner-e2e-Pass1!';
+    const join = { role: 'employer', first: 'Analytics', last: 'E2e', email, title: 'Lead', org: 'Analytics e2e Org', password: pass, agree: true };
+    const ctx = await browser.newContext({ baseURL });
+    try {
+      await clearMail(request);
+      expect((await ctx.request.post(REST + 'auth/join', { data: join })).status()).toBe(201);
+      const events = await phEvents(request);
+      expect(events).toHaveLength(1);
+      expect(events[0].event).toBe('account_created');
+      expect(events[0].distinct_id).toMatch(UUID);
+      expect(events[0].properties).toEqual({ via: 'email', requested_role: 'partner', role: 'pending', ...PLAIN });
+      const json = JSON.stringify(events);
+      for (const s of [email, 'Analytics', 'Analytics e2e Org']) expect(json).not.toContain(s);
+
+      // joining again with the same email says nothing new and sends nothing
+      expect((await ctx.request.post(REST + 'auth/join', { data: join })).status()).toBe(201);
+      expect(await phEvents(request)).toEqual(events);
+
+      // the new account's Analytics ID is the event's distinct ID: confirm the email, finish two-step verification by email
+      // (the sign-in cookie is set only then), and read what the page hands the library
+      await ctx.request.get(linkIn(await waitForMail(request, (x) => x.to.includes(email) && /cic_verify=/.test(x.message)), /cic_verify=/));
+      expect((await ctx.request.post(REST + 'auth/signin', { data: { email, password: pass } })).ok()).toBe(true);
+      expect((await ctx.request.post(REST + 'auth/setup', { data: { method: 'email' } })).status()).toBe(200);
+      const codeMail = await waitForMail(request, (x) => x.to.includes(email) && /\b\d{6}\b/.test(x.subject + x.message.replace(/<[^>]+>/g, ' ')) && !/cic_verify=/.test(x.message));
+      const code = (codeMail.subject + ' ' + codeMail.message.replace(/<[^>]+>/g, ' ')).match(/\b(\d{6})\b/)[1];
+      expect((await ctx.request.post(REST + 'auth/setup/confirm', { data: { code } })).status()).toBe(200);
+      const page = await ctx.newPage();
+      await fakePostHog(page);
+      await page.goto('/');
+      expect(await page.evaluate(() => window.CIAnalytics.id)).toBe(events[0].distinct_id);
+    } finally {
+      await request.post(E2E + 'privacy/run?what=delete&email=' + encodeURIComponent(email));
+      await ctx.close();
+    }
+  });
+
+  test('saving jobs sends job_saved for each new one only: removing one, or posting the same list, sends nothing', async ({ browser, baseURL, request }) => {
+    const ada = await member(browser, baseURL, 'student');
+    const keys = [1, 2, 3, 4].map((n) => 'analytics-e2e-job-' + uniq() + '-' + n);
+    await post(ada, 'me/saved', { saved: [] }); // start from none saved, then forget what that sent
+    await phClear(request);
+    try {
+      // [list posted, events sent so far]: nothing is saved yet, three new, one more, one removed, the same list again
+      const steps = [[[], 0], [keys.slice(0, 3), 3], [keys, 4], [keys.slice(1), 4], [keys.slice(1), 4]];
+      for (const [saved, total] of steps) {
+        expect((await post(ada, 'me/saved', { saved })).status()).toBe(200);
+        const events = await phEvents(request);
+        expect(events.map((e) => e.event)).toEqual(Array(total).fill('job_saved'));
+        for (const e of events) {
+          expect(e.distinct_id).toBe(ada.id);
+          expect(e.properties).toEqual({ role: 'student', ...PLAIN });
+        }
+        expectNoPerson(events, ada);
+        for (const k of keys) expect(JSON.stringify(events)).not.toContain(k);
+      }
+    } finally {
+      await post(ada, 'me/saved', { saved: [] });
+      await ada.ctx.close();
+    }
+  });
+
+  test('a signed-out advising request with the cookie sends advising_request_sent as that visitor; a student moving theirs sends nothing', async ({ browser, baseURL, request }) => {
+    const d = await (await request.get(REST + 'advising')).json();
+    const slots = d.days.flatMap((x) => x.slots).filter((s) => s.open);
+    expect(slots.length, 'three open advising times').toBeGreaterThanOrEqual(3);
+    const anon = 'e2e-anon-' + uniq();
+    const ctx = await visitor(browser, baseURL, anon);
+    const ada = await member(browser, baseURL, 'student');
+    // cancels each of the student's requests that can still change
+    const cancelOpen = async () => {
+      const now = await (await ada.page.request.get(REST + 'me', { headers: ada.h })).json();
+      for (const a of (now.advising || []).filter((x) => x.canChange)) await post(ada, 'me/advising/cancel', { id: a.id });
+    };
+    let mine = 0;
+    try {
+      // an open request left by an earlier spec would make the student's own request below a 409 (one open at a time)
+      await cancelOpen();
+      const sent = { type: 'advising', ts: slots[0].ts, name: 'Analytics e2e Visitor', email: 'analytics-' + uniq() + '@illinois.edu', topic: d.topics[0], format: 'in-person', notes: 'Analytics e2e notes' };
+      const r = await ctx.request.post(REST + 'advising/request', { data: sent });
+      expect(r.status(), await r.text()).toBe(201);
+      const events = await phEvents(request);
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ event: 'advising_request_sent', distinct_id: anon });
+      expect(events[0].properties).toEqual({ request_type: 'advising', format: 'in-person', role: 'visitor', $process_person_profile: false, ...PLAIN });
+      const json = JSON.stringify(events);
+      for (const s of [sent.name, sent.email, sent.notes]) expect(json).not.toContain(s);
+
+      // a student's own request, moved from the account screen: the request is one event, the move none
+      const mineR = await post(ada, 'advising/request', { type: 'advising', ts: slots[1].ts, name: 'Ada Student', email: 'student@illinois.edu', topic: d.topics[0], format: 'in-person' });
+      expect(mineR.status(), await mineR.text()).toBe(201);
+      const after = await phEvents(request);
+      expect(after).toHaveLength(2);
+      expect(after[1]).toMatchObject({ event: 'advising_request_sent', distinct_id: ada.id });
+      expect(after[1].properties).toEqual({ request_type: 'advising', format: 'in-person', role: 'student', ...PLAIN });
+      const data = await (await ada.page.request.get(REST + 'me', { headers: ada.h })).json();
+      mine = ((data.advising || []).find((a) => a.canChange && a.start === slots[1].ts) || {}).id || 0;
+      expect(mine).toBeGreaterThan(0);
+      const moved = await post(ada, 'me/advising/move', { id: mine, ts: slots[2].ts });
+      expect(moved.status(), await moved.text()).toBe(200);
+      expect(await phEvents(request)).toEqual(after);
+    } finally {
+      // so a retry or the next run starts with none open. The visitor's request at slots[0] stays: no route cancels one without its emailed link
+      await cancelOpen();
+      await ctx.close();
+      await ada.ctx.close();
+    }
+  });
+
+  // last: it empties the key (afterAll leaves it empty too)
+  test('emptying the key while an event waits sends nothing, and drops the event', async ({ browser, baseURL, request }) => {
+    const ctx = await visitor(browser, baseURL, 'e2e-anon-' + uniq());
+    try {
+      await inquire(ctx); // queued, not flushed
+      await setKey(browser, baseURL, '');
+      await runCron(request, 'cic_analytics_flush');
+      expect(await requests(request)).toEqual([]);
+      // the queue was emptied, not kept: with the key back, there is nothing to send
+      await setKey(browser, baseURL, 'phc_e2etest');
+      expect(await phEvents(request)).toEqual([]);
+      expect(await requests(request)).toEqual([]);
+    } finally {
+      await ctx.close();
     }
   });
 });

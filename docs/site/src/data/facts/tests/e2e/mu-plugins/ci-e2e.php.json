@@ -126,5 +126,47 @@
   "assumes": [
    "The counter `ci_e2e_mail_next` is left alone, so a message's number is never used twice."
   ]
+ },
+ "ci_e2e_ph_list": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci-e2e/v1/posthog",
+    "note": "answered as `{ requests: [...] }`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_e2e_ph_<i>",
+    "note": "every option named `ci_e2e_ph_` and digits only (`REGEXP`), so not `ci_e2e_ph_next` or `ci_e2e_ph_down`; ordered by the number"
+   }
+  ],
+  "assumes": [
+   "Each value is `[ 'body' => decoded JSON, 'ok' => bool ]`, as the `pre_http_request` callback stores it for the host `us.i.posthog.com`; anything else is dropped."
+  ]
+ },
+ "ci_e2e_ph_clear": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "DELETE /ci-e2e/v1/posthog"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "ci_e2e_ph_<i>",
+    "note": "deleted, every one"
+   },
+   {
+    "kind": "option",
+    "name": "cic_analytics_q_<uuid>",
+    "note": "deleted, every one: the server events still waiting"
+   }
+  ],
+  "assumes": [
+   "Leaves the counter `ci_e2e_ph_next` and the switch `ci_e2e_ph_down` as they are, and any scheduled `cic_analytics_flush`, which then finds nothing to send."
+  ]
  }
 }

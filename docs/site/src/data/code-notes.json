@@ -1232,7 +1232,7 @@
  {
   "id": "join-already-have-email-not-send-capped",
   "unit": "careers-industry-core/inc/accounts/external.php#cic_ext_create",
-  "hash": "d3b6fe710c",
+  "hash": "751ea7e20b",
   "kind": "security",
   "status": "fixed",
   "summary": "The Join route's \"You already have an account\" email has no per-address cap from `cic_send_cap`, unlike the resend and forgot-password emails. So the Join form can send it to an existing account's address 8 times an hour from each connection.",
@@ -1242,7 +1242,7 @@
  {
   "id": "join-login-is-email-length-and-cleaning",
   "unit": "careers-industry-core/inc/accounts/external.php#cic_ext_create",
-  "hash": "d3b6fe710c",
+  "hash": "751ea7e20b",
   "kind": "question",
   "status": "open",
   "summary": "The account's login name is its email address, but Join checks only `is_email`. `wp_insert_user` refuses a login over 60 characters, and the visitor then sees \"Your account couldn’t be created. Username may not be longer than 60 characters.\" That message is about a username they never chose.",
@@ -1252,7 +1252,7 @@
  {
   "id": "join-invite-role-error-on-email-field",
   "unit": "careers-industry-core/inc/accounts/external.php#cic_ext_create",
-  "hash": "d3b6fe710c",
+  "hash": "751ea7e20b",
   "kind": "question",
   "status": "open",
   "summary": "When an invitation is for a different kind of account, the Join route shows `cic_invite_allows`' message (\"This invitation is for a … account.\") under the email field, not the role field.",

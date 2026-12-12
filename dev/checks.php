@@ -381,6 +381,115 @@ check( 'analytics: on with a key; signed out, the front config carries no ID or 
 check( 'analytics: without CI_POSTHOG_PERSONAL_KEY, erasure is not ready', ! cic_analytics_personal_ready() );
 unset( $GLOBALS['__opt']['cic_analytics'] );
 
+/* Analytics, phase 2: what a server event may carry, the anonymous cookie's distinct ID, and the payload. */
+check( 'analytics props: event_signed_up keeps its two keys and drops a name and an email address', cic_analytics_props( 'event_signed_up', [ 'event_type' => 'workshops', 'waitlisted' => true, 'name' => 'Ann', 'email' => 'a@b.c' ] ) === [ 'event_type' => 'workshops', 'waitlisted' => true ] );
+check( 'analytics props: an event_type that isn\'t a lower-case slug is dropped', cic_analytics_props( 'event_signed_up', [ 'event_type' => 'Workshops!' ] ) === [] );
+check( 'analytics props: an unknown request_type is dropped, the format kept', cic_analytics_props( 'advising_request_sent', [ 'request_type' => 'other', 'format' => 'virtual' ] ) === [ 'format' => 'virtual' ] );
+check( 'analytics props: an interest that holds an email address is dropped', cic_analytics_props( 'inquiry_sent', [ 'interest' => 'a@b.c' ] ) === [] );
+check( 'analytics props: an interest with a run of five digits, or past 80 characters, is dropped; a plain one is kept', cic_analytics_props( 'inquiry_sent', [ 'interest' => 'Call 21712' ] ) === [] && cic_analytics_props( 'inquiry_sent', [ 'interest' => str_repeat( 'a', 81 ) ] ) === [] && cic_analytics_props( 'inquiry_sent', [ 'interest' => 'Hire our students' ] ) === [ 'interest' => 'Hire our students' ] );
+check( 'analytics props: a value of the wrong type is dropped', cic_analytics_props( 'event_signed_up', [ 'waitlisted' => 1 ] ) === [] && cic_analytics_props( 'review_session_booked', [ 'at_expo' => 'yes' ] ) === [] && cic_analytics_props( 'review_session_booked', [ 'at_expo' => false ] ) === [ 'at_expo' => false ] );
+check( 'analytics props: account_created keeps via and requested_role from their lists', cic_analytics_props( 'account_created', [ 'via' => 'netid', 'requested_role' => 'partner' ] ) === [ 'via' => 'netid', 'requested_role' => 'partner' ] && cic_analytics_props( 'account_created', [ 'via' => 'google', 'requested_role' => 'student' ] ) === [] );
+check( 'analytics props: job_saved carries nothing', cic_analytics_props( 'job_saved', [ 'link' => 'x' ] ) === [] );
+check( 'analytics props: an unknown event carries nothing', cic_analytics_props( 'nope', [ 'a' => 1 ] ) === [] );
+check( 'analytics cookie: the distinct ID in the PostHog cookie', cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => rawurlencode( '{"distinct_id":"abc-1"}' ) ], 'phc_x' ) === 'abc-1' );
+check( 'analytics cookie: a missing cookie is empty', cic_analytics_cookie_id( [], 'phc_x' ) === '' && cic_analytics_cookie_id( [ 'ph_phc_y_posthog' => rawurlencode( '{"distinct_id":"abc-1"}' ) ], 'phc_x' ) === '' );
+check( 'analytics cookie: a cookie that isn\'t JSON is empty', cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => 'not json' ], 'phc_x' ) === '' );
+check( 'analytics cookie: a distinct ID with characters outside the list is empty', cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => rawurlencode( '{"distinct_id":"<script>"}' ) ], 'phc_x' ) === '' && cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => rawurlencode( '{"distinct_id":5}' ) ], 'phc_x' ) === '' && cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => [ 'x' ] ], 'phc_x' ) === '' );
+$ph_json = '{"distinct_id":"019a-anon","$initial_person_info":{"u":"https://site/?s=%22portfolio%22"}}';
+check( 'analytics cookie: a value PHP already decoded, holding a %22 in the landing URL, still gives the ID', cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => $ph_json ], 'phc_x' ) === '019a-anon' );
+check( 'analytics cookie: the still-encoded form gives the ID too', cic_analytics_cookie_id( [ 'ph_phc_x_posthog' => rawurlencode( $ph_json ) ], 'phc_x' ) === '019a-anon' );
+unset( $ph_json );
+check( 'cron: the analytics flush is cleared on deactivation and on wipe', str_contains( (string) file_get_contents( dirname( $core ) . '/careers-industry-core.php' ), "'cic_analytics_flush'" ) && str_contains( (string) file_get_contents( "$core/uninstall-wipe.php" ), "'cic_analytics_flush'" ) );
+$ph_v = cic_analytics_payload( 'inquiry_sent', 'anon-1', 'visitor', [ 'interest' => 'Other', 'email' => 'a@b.c' ], 1700000000, 'u-1' );
+$ph_s = cic_analytics_payload( 'job_saved', 'id-2', 'student', [], 1700000000, 'u-2' );
+check( 'analytics payload: a visitor makes no person profile; the props are filtered and the library named', $ph_v === [ 'event' => 'inquiry_sent', 'distinct_id' => 'anon-1', 'uuid' => 'u-1', 'timestamp' => gmdate( 'c', 1700000000 ), 'properties' => [ 'interest' => 'Other', 'role' => 'visitor', '$lib' => 'careers-industry', '$geoip_disable' => true, '$process_person_profile' => false ] ] );
+check( 'analytics payload: a student\'s has the role and no $process_person_profile', 'student' === $ph_s['properties']['role'] && ! array_key_exists( '$process_person_profile', $ph_s['properties'] ) && gmdate( 'c', 1700000000 ) === $ph_s['timestamp'] );
+unset( $ph_v, $ph_s );
+
+/* Analytics, phase 2: one list of events, and the flush (bounded, locked, one DELETE per batch) against a stand-in $wpdb. */
+$ph_seven = [ 'account_created', 'event_signed_up', 'review_session_booked', 'advising_request_sent', 'inquiry_sent', 'expo_registered', 'job_saved' ];
+check( 'analytics events: one list, the seven events, each with its rules', function_exists( 'cic_analytics_events' ) && array_keys( cic_analytics_events() ) === $ph_seven && ! in_array( false, array_map( 'is_array', cic_analytics_events() ), true ) );
+check( 'analytics events: capture and props both read cic_analytics_events(), and no event name is written in either', str_contains( fn_body( "$core/analytics.php", 'cic_analytics_capture' ), 'cic_analytics_events()' ) && str_contains( fn_body( "$core/analytics.php", 'cic_analytics_props' ), 'cic_analytics_events()' ) && ! preg_match( "/'(" . implode( '|', $ph_seven ) . ")'/", fn_body( "$core/analytics.php", 'cic_analytics_capture' ) . fn_body( "$core/analytics.php", 'cic_analytics_props' ) ) );
+if ( ! function_exists( 'wp_generate_uuid4' ) ) { function wp_generate_uuid4() { static $n = 0; return 'u-' . ++$n; } }
+$GLOBALS['__opt']['cic_analytics'] = [ 'key' => 'phc_e2etest', 'project' => 0 ];
+$_COOKIE['ph_phc_e2etest_posthog'] = '{"distinct_id":"anon-9"}';
+$ph_took = array_filter( $ph_seven, fn( $e ) => cic_analytics_capture( $e, 0 ) );
+check( 'analytics events: every event capture accepts has a rules entry, and every rules entry is accepted; an unknown one is not', $ph_took === $ph_seven && array_keys( cic_analytics_events() ) === array_values( $ph_took ) && ! cic_analytics_capture( 'nope', 0 ) );
+check( 'analytics who: a visitor is its cookie ID and the role visitor, with no anon key', [ 'id' => 'anon-9', 'role' => 'visitor' ] === cic_analytics_who( 0 ) );
+foreach ( array_keys( $GLOBALS['__opt'] ) as $k ) if ( str_starts_with( $k, 'cic_analytics_q_' ) ) unset( $GLOBALS['__opt'][ $k ] );
+unset( $_COOKIE['ph_phc_e2etest_posthog'], $ph_took );
+
+// These four WordPress stand-ins stay defined for the rest of the run (PHP can't undefine a function). Each records into, or answers from, its own
+// $GLOBALS entry (__cache_del, __posts, __post_res, __single), which nothing after this block reads, and none of them is defined by wp_shim.php or later.
+if ( ! function_exists( 'maybe_unserialize' ) ) { function maybe_unserialize( $v ) { return is_string( $v ) && false !== ( $u = @unserialize( $v ) ) ? $u : $v; } }
+if ( ! function_exists( 'wp_cache_delete' ) ) { function wp_cache_delete( $k, $g = '' ) { $GLOBALS['__cache_del'][] = [ $k, $g ]; return true; } }
+if ( ! function_exists( 'wp_remote_post' ) ) { function wp_remote_post( $url, $a = [] ) { $GLOBALS['__posts'][] = [ $url, $a ]; return $GLOBALS['__post_res'] ?? [ 'code' => 200, 'body' => '' ]; } }
+if ( ! function_exists( 'wp_schedule_single_event' ) ) { function wp_schedule_single_event( $ts, $hook ) { $GLOBALS['__single'][] = [ $ts, $hook ]; return true; } }
+$ph_db = $GLOBALS['wpdb'];
+$GLOBALS['wpdb'] = new class {
+	public $prefix = 'wp_'; public $options = 'wp_options'; public $busy = false; public $del_fail = false; public $rows = []; public $asked = []; public $ran = []; public $held = 0;
+	function suppress_errors( $s = true ) { return false; }
+	function esc_like( $s ) { return addcslashes( $s, '_%\\' ); }
+	function prepare( $q, ...$a ) { if ( 1 === count( $a ) && is_array( $a[0] ) ) $a = $a[0]; return [ $q, $a ]; }
+	function get_var( $q ) { if ( $this->busy ) return '0'; $this->held++; return '1'; } // GET_LOCK
+	function query( $q ) { if ( str_starts_with( $q[0], 'SELECT RELEASE_LOCK' ) ) { $this->held--; return 1; } $this->ran[] = $q; return $this->del_fail && str_starts_with( $q[0], 'DELETE' ) ? false : count( $q[1] ); }
+	function get_results( $q ) { $this->asked[] = $q; return $this->rows; }
+};
+$ph_row = fn( $i, $age = 0 ) => (object) [ 'option_name' => "cic_analytics_q_$i", 'option_value' => serialize( [ 'event' => 'job_saved', 'uuid' => "u$i", 'timestamp' => gmdate( 'c', time() - $age ) ] ) ];
+$ph_reset = function ( $rows, $res = null ) { $GLOBALS['wpdb']->rows = $rows; $GLOBALS['wpdb']->asked = []; $GLOBALS['wpdb']->ran = []; $GLOBALS['__posts'] = []; $GLOBALS['__single'] = []; $GLOBALS['__cache_del'] = []; $GLOBALS['__post_res'] = $res; $GLOBALS['__next']['cic_analytics_flush'] = false; };
+$ph_del = fn() => array_values( array_filter( $GLOBALS['wpdb']->ran, fn( $q ) => str_starts_with( $q[0], 'DELETE FROM wp_options WHERE option_name IN (' ) ) );
+
+$ph_reset( [ $ph_row( 1 ) ] );
+$GLOBALS['wpdb']->busy = true;
+cic_analytics_flush();
+check( 'analytics flush: another flush holding the lock means this one reads and sends nothing', [] === $GLOBALS['wpdb']->asked && [] === $GLOBALS['__posts'] && [] === $GLOBALS['wpdb']->ran );
+check( 'analytics flush: ... and, with no flush waiting, schedules one a minute on, so an event queued after the other one read is not left behind', 1 === count( $GLOBALS['__single'] ) && 'cic_analytics_flush' === $GLOBALS['__single'][0][1] && time() + 60 >= $GLOBALS['__single'][0][0] && time() + 59 <= $GLOBALS['__single'][0][0] );
+$ph_reset( [ $ph_row( 1 ) ] );
+$GLOBALS['__next']['cic_analytics_flush'] = true;
+cic_analytics_flush();
+check( 'analytics flush: with the lock held and a flush already waiting, it schedules nothing', [] === $GLOBALS['__single'] && [] === $GLOBALS['wpdb']->asked );
+$GLOBALS['wpdb']->busy = false;
+
+$ph_reset( array_map( $ph_row, range( 1, 3 ) ) );
+cic_analytics_flush();
+$ph_q = $GLOBALS['wpdb']->asked[0] ?? [ '', [] ];
+check( 'analytics flush: reads at most 500 queued rows, oldest first', 1 === count( $GLOBALS['wpdb']->asked ) && str_contains( $ph_q[0], 'ORDER BY option_id LIMIT %d' ) && [ 'cic\_analytics\_q\_%', 500 ] === $ph_q[1] );
+check( 'analytics flush: a sent batch is deleted in one prepared DELETE ... IN, its cache cleared, and the lock let go', 1 === count( $GLOBALS['__posts'] ) && [ [ 'DELETE FROM wp_options WHERE option_name IN (%s,%s,%s)', [ 'cic_analytics_q_1', 'cic_analytics_q_2', 'cic_analytics_q_3' ] ] ] === $ph_del() && 3 === count( $GLOBALS['__cache_del'] ) && 0 === $GLOBALS['wpdb']->held );
+check( 'analytics flush: a run that read fewer than 500 schedules nothing', [] === $GLOBALS['__single'] );
+
+$ph_reset( array_map( $ph_row, range( 1, 500 ) ) );
+cic_analytics_flush();
+check( 'analytics flush: 500 rows go as five batches, each deleted by its own DELETE', 5 === count( $GLOBALS['__posts'] ) && 5 === count( $ph_del() ) && 100 === count( $ph_del()[4][1] ) );
+check( 'analytics flush: a full read that all sent schedules another run now', [ [ time(), 'cic_analytics_flush' ] ] === $GLOBALS['__single'] || [ [ time() - 1, 'cic_analytics_flush' ] ] === $GLOBALS['__single'] );
+$ph_reset( array_map( $ph_row, range( 1, 500 ) ) );
+$GLOBALS['__next']['cic_analytics_flush'] = true;
+cic_analytics_flush();
+check( 'analytics flush: ... unless one is already scheduled', [] === $GLOBALS['__single'] );
+
+$ph_reset( array_map( $ph_row, range( 1, 500 ) ), [ 'code' => 503, 'body' => '' ] );
+cic_analytics_flush();
+check( 'analytics flush: a failed send keeps its batch, stops, retries in five minutes, and lets the lock go', 1 === count( $GLOBALS['__posts'] ) && [] === $ph_del() && 1 === count( $GLOBALS['__single'] ) && time() + 300 >= $GLOBALS['__single'][0][0] && time() + 299 <= $GLOBALS['__single'][0][0] && 0 === $GLOBALS['wpdb']->held );
+
+$ph_reset( [ $ph_row( 1, 2 * DAY_IN_SECONDS ), $ph_row( 2 ), (object) [ 'option_name' => 'cic_analytics_q_3', 'option_value' => 'junk' ] ] );
+cic_analytics_flush();
+check( 'analytics flush: an event over a day old and a value that isn\'t one are deleted unsent, in one DELETE', 1 === count( $GLOBALS['__posts'] ) && [ 'u2' ] === array_column( json_decode( $GLOBALS['__posts'][0][1]['body'], true )['batch'], 'uuid' ) && [ [ 'cic_analytics_q_1', 'cic_analytics_q_3' ], [ 'cic_analytics_q_2' ] ] === array_column( $ph_del(), 1 ) );
+
+$ph_reset( array_map( $ph_row, range( 1, 500 ) ) );
+$GLOBALS['wpdb']->del_fail = true;
+cic_analytics_flush();
+check( 'analytics flush: a sent batch whose DELETE fails stops the run, retries in five minutes and never schedules one now', 1 === count( $GLOBALS['__posts'] ) && 1 === count( $ph_del() ) && 1 === count( $GLOBALS['__single'] ) && time() + 299 <= $GLOBALS['__single'][0][0] && time() + 300 >= $GLOBALS['__single'][0][0] && 0 === $GLOBALS['wpdb']->held );
+$ph_reset( [ $ph_row( 1, 2 * DAY_IN_SECONDS ), $ph_row( 2 ) ] );
+cic_analytics_flush();
+check( 'analytics flush: a failed DELETE of old rows stops before sending, and retries in five minutes', [] === $GLOBALS['__posts'] && 1 === count( $GLOBALS['__single'] ) && time() + 299 <= $GLOBALS['__single'][0][0] && 0 === $GLOBALS['wpdb']->held );
+$GLOBALS['wpdb']->del_fail = false;
+
+unset( $GLOBALS['__opt']['cic_analytics'] );
+$ph_reset( array_map( $ph_row, range( 1, 2 ) ) );
+cic_analytics_flush();
+check( 'analytics flush: with analytics off, the rows read are deleted in one DELETE and nothing is sent', [] === $GLOBALS['__posts'] && [ [ 'cic_analytics_q_1', 'cic_analytics_q_2' ] ] === array_column( $ph_del(), 1 ) && 0 === $GLOBALS['wpdb']->held );
+$GLOBALS['wpdb'] = $ph_db;
+unset( $GLOBALS['__next']['cic_analytics_flush'], $GLOBALS['__post_res'], $GLOBALS['__posts'], $GLOBALS['__single'], $GLOBALS['__cache_del'], $ph_db, $ph_row, $ph_reset, $ph_del, $ph_q, $ph_seven );
+
 /* Portfolio reviews: the calendar invite and where a session is held */
 foreach ( [ 'cic_ics_param', 'cic_ics_fold' ] as $fn ) lift( "$core/advising.php", $fn );
 lift( "$core/reviews/notify.php", 'cic_rev_where' );

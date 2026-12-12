@@ -1,6 +1,6 @@
 ---
 title: helpers.js
-description: The shared helpers of the end-to-end tests. They sign the test people in, read the email the test site caught, wait for a page to stop moving, run background tasks, and make dates and names.
+description: The shared helpers of the end-to-end tests. They sign the test people in, read the email and the analytics events the test site caught, wait for a page to stop moving, run background tasks, and make dates and names.
 source: tests/e2e/helpers.js
 ---
 
@@ -291,14 +291,70 @@ The last line hands out the helpers, `USERS`, `NOTICE` and `ERROR_NOTICE` to who
 
 <Walkthrough file="tests/e2e/helpers.js" name="runCron">
   <Step lines="1">The name and its two arguments.</Step>
-  <Step lines="2">Asks `POST /wp-json/ci-e2e/v1/cron/<hook>`. The route runs only the tasks on its own short list, such as `cic_acct_mailq` (the mail queue) and `cic_rev_hourly`; any other name gets an error answer.</Step>
+  <Step lines="2">Asks `POST /wp-json/ci-e2e/v1/cron/<hook>`. The route runs only the tasks on its own short list, such as `cic_acct_mailq` (the mail queue), `cic_rev_hourly` and `cic_analytics_flush`; any other name gets an error answer.</Step>
   <Step lines="3">The test fails unless the answer was a success.</Step>
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Every test of reminders, surveys and queued email runs its task through here.
 
-**Related.** Called by specs. The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/).
+**Related.** Called by specs and by [`phEvents`](#fn-phEvents). The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/).
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="phEvents" hash="e1c3e7a892">
+<Summary>Sends the server's queued analytics events now, and hands back every event PostHog would have got, oldest first. The test site keeps those requests instead of sending them.</Summary>
+
+**When it runs.** In the `Server events` tests in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/), after something that should, or shouldn't, send an event.
+
+**What goes in / what comes out.** A Playwright `request`. It hands back a list of events, each as the site built it (`event`, `distinct_id`, `uuid`, `timestamp`, `properties`), from every request the test site caught since the last [`phClear`](#fn-phClear). Requests caught while PostHog was made unreachable ([`phDown`](#fn-phDown)) are left out, because PostHog never got them.
+
+<Walkthrough file="tests/e2e/helpers.js" name="phEvents">
+  <Step lines="1">The name and its argument.</Step>
+  <Step lines="2">Runs the background task `cic_analytics_flush` with [`runCron`](#fn-runCron), which sends the queue to PostHog's address. The test site catches that request.</Step>
+  <Step lines="3">Reads what it caught from `GET /wp-json/ci-e2e/v1/posthog`: `requests`, each with the request's `body` and whether it went through (`ok`).</Step>
+  <Step lines="4">Keeps the requests that went through and joins their `batch` lists into one list.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The flush runs inside this request, not the person's, so the event must already carry who it was from: a test that passed here only because the flush read the test's own cookies would be wrong. Leaving out the failed requests is what lets a test tell "not sent yet" from "sent".
+
+**Related.** Uses [`runCron`](#fn-runCron). The route and the catching are in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/). Goes with [`phClear`](#fn-phClear) and [`phDown`](#fn-phDown).
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="phClear" hash="92dd725f38">
+<Summary>Forgets the PostHog requests the test site caught, and the server events still waiting to be sent, so a test starts from none.</Summary>
+
+**When it runs.** Before each `Server events` test in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/), and after the last.
+
+**What goes in / what comes out.** A Playwright `request`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/helpers.js" name="phClear">
+  <Step lines="1">The name and its argument.</Step>
+  <Step lines="2">Asks `DELETE /wp-json/ci-e2e/v1/posthog`; the test fails unless the answer was a success.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, a test would see events left over from the one before.
+
+**Related.** Goes with [`phEvents`](#fn-phEvents) and [`phDown`](#fn-phDown).
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="phDown" hash="e77f40f428">
+<Summary>Makes PostHog unreachable for the test site (`true`), or reachable again (`false`).</Summary>
+
+**When it runs.** In the `Server events` test of what happens when PostHog is down, and after the tests, to leave it reachable.
+
+**What goes in / what comes out.** A Playwright `request` and `down`, `true` or `false`. It hands back nothing. While it is down, the test site still keeps each request, marked as failed, and answers it with an error, as an unreachable host would.
+
+<Walkthrough file="tests/e2e/helpers.js" name="phDown">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Sends `POST /wp-json/ci-e2e/v1/posthog` with `{ down }`; the test fails unless the answer was a success.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A test that leaves it `true` makes every later flush fail, so the tests set it back in `finally` and after the last test.
+
+**Related.** Goes with [`phEvents`](#fn-phEvents) and [`phClear`](#fn-phClear).
 </Function>
 
 <Function file="tests/e2e/helpers.js" name="ourPhpErrors" hash="3aa94dd961">

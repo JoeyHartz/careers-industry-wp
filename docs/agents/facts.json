@@ -7315,7 +7315,7 @@
    "file": "careers-industry-core/careers-industry-core.php",
    "name": "cic_deactivate",
    "page": "/codebase/careers-industry-core/careers-industry-core/#fn-cic_deactivate",
-   "pageHash": "6d70b61dc4",
+   "pageHash": "51682f4dc5",
    "summary": "Stops the plugin's background tasks when staff turn it off.",
    "hasFacts": true,
    "triggers": [
@@ -7329,11 +7329,11 @@
     {
      "kind": "option",
      "name": "cron",
-     "note": "every scheduled `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_mailq`, `cic_acct_daily`, `cic_expo_daily`, `cic_expo_hourly`, `cic_rev_hourly`, `cic_adv_refresh` and `cic_jobs_refresh` removed (`wp_clear_scheduled_hook`)"
+     "note": "every scheduled `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_mailq`, `cic_acct_daily`, `cic_expo_daily`, `cic_expo_hourly`, `cic_rev_hourly`, `cic_adv_refresh`, `cic_jobs_refresh` and `cic_analytics_flush` removed (`wp_clear_scheduled_hook`)"
     }
    ],
    "assumes": [
-    "Each task is put back when the plugin runs again: `cic_schedule_cron` at activation and `admin_init`, the others by their own `init` code."
+    "Each task is put back when the plugin runs again: `cic_schedule_cron` at activation and `admin_init`, the others by their own `init` code; `cic_analytics_flush` by the next `cic_analytics_capture`."
    ]
   },
   "careers-industry-core/careers-industry-core.php#cic_schedule_cron": {
@@ -7511,6 +7511,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/core.php#cic_log",
+    "careers-industry-core/inc/analytics.php#cic_analytics_who",
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions"
    ]
   },
@@ -11096,6 +11097,7 @@
     "careers-industry-core/inc/accounts/signin.php#cic_me_front",
     "careers-industry-core/inc/advising.php#cic_adv_can_book",
     "careers-industry-core/inc/analytics.php#cic_analytics_front_config",
+    "careers-industry-core/inc/analytics.php#cic_analytics_who",
     "careers-industry-core/inc/contact.php#cic_inquiry_allowed",
     "careers-industry-core/inc/expo/registrations.php#cic_expo_kind",
     "careers-industry-core/inc/expo/returns.php#cic_expo_return_list",
@@ -12152,7 +12154,7 @@
    "file": "careers-industry-core/inc/accounts/external.php",
    "name": "cic_ext_create",
    "page": "/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create",
-   "pageHash": "d3b6fe710c",
+   "pageHash": "751ea7e20b",
    "summary": "Makes a partner's or alum's account from the Join form, with the role Pending and the status `unverified`, and emails them the link to confirm their address.",
    "hasFacts": true,
    "triggers": [
@@ -12167,6 +12169,8 @@
     "careers-industry-core/inc/accounts/external.php#cic_send_verify_email",
     "careers-industry-core/inc/accounts/core.php#cic_log",
     "careers-industry-core/inc/accounts/policies.php#cic_record_agreement",
+    "careers-industry-core/inc/analytics.php#cic_analytics_capture",
+    "careers-industry-core/inc/analytics.php#cic_analytics_role",
     "careers-industry-core/inc/accounts/invites.php#cic_invite_attach"
    ],
    "writes": [
@@ -12250,6 +12254,11 @@
      "kind": "email",
      "name": "Confirm email (new account)",
      "note": "through `cic_send_verify_email`, at once"
+    },
+    {
+     "kind": "other",
+     "name": "analytics event `account_created`",
+     "note": "queued after the log line, before the confirmation email; `via` `email` and `requested_role` (`partner` or `alumni`) as its properties"
     }
    ],
    "assumes": [
@@ -18653,6 +18662,39 @@
     "careers-industry/inc/setup.php#ci_front_data"
    ]
   },
+  "careers-industry-core/inc/accounts/signin.php#cic_netid_analytics": {
+   "file": "careers-industry-core/inc/accounts/signin.php",
+   "name": "cic_netid_analytics",
+   "page": "/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_netid_analytics",
+   "pageHash": "9f6770ece4",
+   "summary": "Queues the analytics event `account_created` for a new NetID account, once per account, and not when staff or someone else is signed in.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "user_register",
+     "note": "through a closure in this file, right after it logs `account_created`"
+    },
+    {
+     "kind": "hook",
+     "name": "set_user_role",
+     "note": "through a closure in this file, right after it logs `account_created`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_capture"
+   ],
+   "sends": [
+    {
+     "kind": "other",
+     "name": "analytics event `account_created`",
+     "note": "`via` `netid`; queued once per account in a request, not from wp-admin and not while another person is signed in"
+    }
+   ],
+   "assumes": [
+    "The caller has just logged `account_created` for this account. A static list of IDs keeps both hooks from sending it twice in one request."
+   ]
+  },
   "careers-industry-core/inc/accounts/signin.php#cic_netid_login_url": {
    "file": "careers-industry-core/inc/accounts/signin.php",
    "name": "cic_netid_login_url",
@@ -18749,7 +18791,7 @@
    "file": "careers-industry-core/inc/accounts/signups.php",
    "name": "cic_signup_add",
    "page": "/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_add",
-   "pageHash": "a53b90de61",
+   "pageHash": "673a9d9c84",
    "summary": "Signs a person up for an Event at one start: takes the lock, lets `cic_signup_add_locked` decide and save, lets go, then sends the email.",
    "hasFacts": true,
    "triggers": [
@@ -18768,7 +18810,11 @@
     "careers-industry-core/inc/helpers.php#cic_lock",
     "careers-industry-core/inc/helpers.php#cic_unlock",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked",
-    "careers-industry-core/inc/accounts/signups.php#cic_signup_mail"
+    "careers-industry-core/inc/accounts/signups.php#cic_signup_mail",
+    "careers-industry-core/inc/accounts/signups.php#cic_test_event_key",
+    "careers-industry-core/inc/events/store.php#cic_event_by_key",
+    "careers-industry-core/inc/events/store.php#cic_event_facts",
+    "careers-industry-core/inc/analytics.php#cic_analytics_capture"
    ],
    "writes": [
     {
@@ -18792,6 +18838,11 @@
      "kind": "email",
      "name": "event_waitlist",
      "note": "when waitlisted, with the place in line; sent at once after the lock is let go"
+    },
+    {
+     "kind": "other",
+     "name": "analytics event `event_signed_up`",
+     "note": "queued after the lock is let go, only for a new sign-up (the answer carries an email) and not for the test Event; `event_type` and `waitlisted` as its properties"
     }
    ],
    "assumes": [
@@ -19724,6 +19775,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events",
+    "careers-industry-core/inc/accounts/signups.php#cic_signup_add",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_cap",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_enabled",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy",
@@ -22644,6 +22696,75 @@
     "careers-industry-core/inc/emails.php#cic_email_sample_vars"
    ]
   },
+  "careers-industry-core/inc/analytics.php#cic_analytics_capture": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_capture",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture",
+   "pageHash": "214e65350c",
+   "summary": "Queues one server event and asks the background tasks to send it soon. It never contacts PostHog itself and never stops with an error, so it can't slow or break what the person was doing.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/inquiry",
+     "note": "`inquiry_sent`, after `wp_insert_post` handed back a post ID, before the 201"
+    },
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/advising/request",
+     "note": "`advising_request_sent`, after `cic_adv_create` handed back a request ID"
+    },
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/expo/attend",
+     "note": "`expo_registered`, after `cic_expo_attend` succeeded, from the route callback in `expo/rest.php`; not for staff adds or a booking's own sign-up"
+    },
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/me/saved",
+     "note": "`job_saved`, once for each key not in the old `cic_saved` list (at most 20), from the route callback in `accounts/rest.php`"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `analytics events:` checks, signed out with a cookie"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_on",
+    "careers-industry-core/inc/analytics.php#cic_analytics_events",
+    "careers-industry-core/inc/analytics.php#cic_analytics_who",
+    "careers-industry-core/inc/analytics.php#cic_analytics_payload"
+   ],
+   "writes": [
+    {
+     "kind": "option",
+     "name": "cic_analytics_q_<uuid>",
+     "note": "the payload, added with autoload off"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "other",
+     "name": "cron `cic_analytics_flush`",
+     "note": "a single event at `time()`, unless one is already scheduled"
+    }
+   ],
+   "assumes": [
+    "Never makes an HTTP request and never throws: any error inside hands back `false`. Only the keys of `cic_analytics_events()` are queued."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/external.php#cic_ext_create",
+    "careers-industry-core/inc/accounts/signin.php#cic_netid_analytics",
+    "careers-industry-core/inc/accounts/signups.php#cic_signup_add",
+    "careers-industry-core/inc/reviews/sessions.php#cic_rev_book"
+   ]
+  },
   "careers-industry-core/inc/analytics.php#cic_analytics_clean": {
    "file": "careers-industry-core/inc/analytics.php",
    "name": "cic_analytics_clean",
@@ -22675,6 +22796,126 @@
    ],
    "assumes": [
     "A bad key keeps `$old['key']`, or `''` when that fails `cic_analytics_key_ok` too; a missing or non-numeric Project ID becomes `0`, not the old one."
+   ]
+  },
+  "careers-industry-core/inc/analytics.php#cic_analytics_cookie_id": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_cookie_id",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_cookie_id",
+   "pageHash": "591c5bf064",
+   "summary": "Reads the anonymous ID that PostHog's browser library keeps in its cookie, so a signed-out visitor's server events join their visits. Hands back `''` when there is no usable ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `analytics cookie:` checks"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "cookie",
+     "name": "ph_<project API key>_posthog",
+     "note": "from the `$cookies` array it is given (`$_COOKIE` in `cic_analytics_who`)"
+    }
+   ],
+   "assumes": [
+    "PURE. Reads the value as JSON as it is first (PHP has already URL-decoded `$_COOKIE`), and only if that fails after one `rawurldecode`. Never throws: a missing cookie, a value that isn't a string or JSON, or a `distinct_id` that doesn't match `/^[A-Za-z0-9._:-]{1,200}$/` gives `''`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_who"
+   ]
+  },
+  "careers-industry-core/inc/analytics.php#cic_analytics_events": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_events",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_events",
+   "pageHash": "adc30ae976",
+   "summary": "The one list of server events: the seven event names, each with the details it may carry and the test each detail's value must pass.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `analytics events:` checks"
+    }
+   ],
+   "assumes": [
+    "PURE. The one list of server event names: `cic_analytics_capture` queues only its keys and `cic_analytics_props` keeps only its allowed keys. `inquiry_sent`'s `interest` is only checked to be a string of at most 80 characters with no `@` and no run of 5 or more digits: the caller resolves it to one of `cic_interests()` or `'Other'`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_capture",
+    "careers-industry-core/inc/analytics.php#cic_analytics_props"
+   ]
+  },
+  "careers-industry-core/inc/analytics.php#cic_analytics_flush": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_flush",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush",
+   "pageHash": "dfb13aa7c8",
+   "summary": "Sends the queued server events to PostHog, oldest first: at most 500 a run, 100 to a request. Events more than a day old are dropped unsent; a failed request, or a delete that failed, stops the run and tries again in five minutes, and a run that read 500 and sent and deleted them all runs again at once for the rest. With analytics off, it empties the queue and sends nothing. Only one runs at a time; a run that finds another going tries again in a minute.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "cron",
+     "name": "cic_analytics_flush",
+     "note": "scheduled by `cic_analytics_capture`; by itself again 60 seconds on when it found the lock held, 300 seconds on after a failed send or delete, and at `time()` after a run that read 500 and sent and deleted them all"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`, through `phEvents` and the test site's cron address"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `analytics flush:` checks, with a stand-in `$wpdb`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/helpers.php#cic_lock",
+    "careers-industry-core/inc/helpers.php#cic_unlock",
+    "careers-industry-core/inc/analytics.php#cic_analytics_on",
+    "careers-industry-core/inc/analytics.php#cic_analytics_opts"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_analytics_q_<uuid>",
+     "note": "at most 500, by a `$wpdb` query ordered by `option_id` with `LIMIT 500`"
+    },
+    {
+     "kind": "option",
+     "name": "cic_analytics",
+     "note": "through `cic_analytics_on` and `cic_analytics_opts`"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "option",
+     "name": "cic_analytics_q_<uuid>",
+     "note": "deleted by one prepared `DELETE … WHERE option_name IN (…)` per set, each one's `options` cache entry cleared: the rows read with analytics off, any more than 24 hours old or not an event, and each batch PostHog answered 2xx. A DELETE that hands back `false` stops the run"
+    },
+    {
+     "kind": "other",
+     "name": "analytics_flush",
+     "note": "a lock through `cic_lock` with no wait: a MySQL `GET_LOCK`, or an option `cic_lock_<md5>`; when another run holds it, this run reads and sends nothing and schedules a retry 60 seconds on; let go in `finally`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST https://us.i.posthog.com/batch/",
+     "note": "JSON `{ api_key, historical_migration: false, batch }`, at most 100 events, `timeout` 5, `blocking`"
+    },
+    {
+     "kind": "other",
+     "name": "cron `cic_analytics_flush`",
+     "note": "at `time() + 60` when the lock was held, `time() + 300` after a failed send or delete, or `time()` after a full read of 500 all sent and deleted, each unless one is already scheduled"
+    }
+   ],
+   "assumes": [
+    "Runs in cron, never in a person's request. One run at a time, under the lock. A `WP_Error`, a code outside 200–299 or a failed DELETE keeps that batch and the rest, schedules a retry unless one is waiting, and stops; only a run whose deletes all worked schedules one at `time()`. Writes nothing to the activity log."
    ]
   },
   "careers-industry-core/inc/analytics.php#cic_analytics_front_config": {
@@ -22755,7 +22996,8 @@
     "The caller passes a real account's ID."
    ],
    "calledBy": [
-    "careers-industry-core/inc/analytics.php#cic_analytics_front_config"
+    "careers-industry-core/inc/analytics.php#cic_analytics_front_config",
+    "careers-industry-core/inc/analytics.php#cic_analytics_who"
    ]
   },
   "careers-industry-core/inc/analytics.php#cic_analytics_key_ok": {
@@ -22804,6 +23046,8 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_capture",
+    "careers-industry-core/inc/analytics.php#cic_analytics_flush",
     "careers-industry-core/inc/analytics.php#cic_analytics_front_config",
     "careers-industry-core/inc/analytics.php#cic_analytics_settings_form"
    ]
@@ -22838,10 +23082,36 @@
     "Hands back `key` as a string and `project` as a whole number; a saved key is not checked again here, only by `cic_analytics_clean` when the form saves it."
    ],
    "calledBy": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_flush",
     "careers-industry-core/inc/analytics.php#cic_analytics_front_config",
     "careers-industry-core/inc/analytics.php#cic_analytics_on",
     "careers-industry-core/inc/analytics.php#cic_analytics_personal_ready",
-    "careers-industry-core/inc/analytics.php#cic_analytics_settings_form"
+    "careers-industry-core/inc/analytics.php#cic_analytics_settings_form",
+    "careers-industry-core/inc/analytics.php#cic_analytics_who"
+   ]
+  },
+  "careers-industry-core/inc/analytics.php#cic_analytics_payload": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_payload",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_payload",
+   "pageHash": "d7cdc2d5e7",
+   "summary": "Builds one event the way PostHog's batch address takes it: the name, who it is, a unique ID, the time, and the allowed details with the role.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `analytics payload:` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_props"
+   ],
+   "assumes": [
+    "PURE. `properties` is the filtered details + `role`, `$lib` `careers-industry` and `$geoip_disable` `true`, + `$process_person_profile` `false` only for the role `visitor`; the details can't replace those keys."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_capture"
    ]
   },
   "careers-industry-core/inc/analytics.php#cic_analytics_personal_ready": {
@@ -22877,6 +23147,30 @@
     "careers-industry-core/inc/analytics.php#cic_analytics_settings_form"
    ]
   },
+  "careers-industry-core/inc/analytics.php#cic_analytics_props": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_props",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_props",
+   "pageHash": "8231cbba79",
+   "summary": "Keeps only the details a server event is allowed to carry. Each event has its own short list of allowed keys in `cic_analytics_events`, each with the kind of value it may hold; everything else is dropped, so nothing about a person reaches PostHog.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `analytics props:` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_events"
+   ],
+   "assumes": [
+    "PURE. An unknown event hands back `[]`; the rules are `cic_analytics_events()`'s."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_payload"
+   ]
+  },
   "careers-industry-core/inc/analytics.php#cic_analytics_role": {
    "file": "careers-industry-core/inc/analytics.php",
    "name": "cic_analytics_role",
@@ -22895,7 +23189,9 @@
     "PURE. `employer` and `community` are both `partner`; `admin` and any kind not listed are `''`, which keeps PostHog away from that account."
    ],
    "calledBy": [
-    "careers-industry-core/inc/analytics.php#cic_analytics_front_config"
+    "careers-industry-core/inc/accounts/external.php#cic_ext_create",
+    "careers-industry-core/inc/analytics.php#cic_analytics_front_config",
+    "careers-industry-core/inc/analytics.php#cic_analytics_who"
    ]
   },
   "careers-industry-core/inc/analytics.php#cic_analytics_settings_form": {
@@ -22942,6 +23238,54 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/admin-menu.php#cic_settings_hub"
+   ]
+  },
+  "careers-industry-core/inc/analytics.php#cic_analytics_who": {
+   "file": "careers-industry-core/inc/analytics.php",
+   "name": "cic_analytics_who",
+   "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_who",
+   "pageHash": "deecbfc327",
+   "summary": "Says who PostHog sees for a server event: an account's Analytics ID and role, or a signed-out visitor's cookie ID. Hands back `null` when the event must not be sent.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "`analytics who:`, signed out with a cookie"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_role",
+    "careers-industry-core/inc/analytics.php#cic_analytics_id",
+    "careers-industry-core/inc/analytics.php#cic_analytics_cookie_id",
+    "careers-industry-core/inc/analytics.php#cic_analytics_opts",
+    "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+    "careers-industry-core/inc/accounts/actas.php#cic_acting_admin"
+   ],
+   "reads": [
+    {
+     "kind": "cookie",
+     "name": "ph_<project API key>_posthog",
+     "note": "signed out only, through `cic_analytics_cookie_id`"
+    },
+    {
+     "kind": "user-meta",
+     "name": "cic_analytics_id",
+     "note": "through `cic_analytics_id`, for an account"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "user-meta",
+     "name": "cic_analytics_id",
+     "note": "through `cic_analytics_id`, the first time an account PostHog may see needs one"
+    }
+   ],
+   "assumes": [
+    "Runs in the person's own request: the cookie it reads is that request's. Hands back `[ 'id', 'role' ]`; a visitor is the role `visitor`. `null` for a missing user, `manage_options`, an admin acting as someone (when `cic_acting_admin` exists) or a role of `''`; signed out, `null` with no usable cookie."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/analytics.php#cic_analytics_capture"
    ]
   },
   "careers-industry-core/inc/collections.php#cic_clean_field": {
@@ -28211,6 +28555,7 @@
     "The Event has its key stored as `cic_ev_key` (written by `cic_event_apply` and by a Series copy); one never saved through those is not found."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/signups.php#cic_signup_add",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_cap",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_enabled",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy",
@@ -28252,6 +28597,7 @@
     "`$id` is an Event; it does not check the post type."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/signups.php#cic_signup_add",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_cap",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_enabled",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy",
@@ -40982,7 +41328,8 @@
     "PURE. Letter case and spaces around the uid don't matter; anything but `expo-` and digits gives 0."
    ],
    "calledBy": [
-    "careers-industry-core/inc/expo/review.php#cic_expo_review_booked"
+    "careers-industry-core/inc/expo/review.php#cic_expo_review_booked",
+    "careers-industry-core/inc/reviews/sessions.php#cic_rev_book"
    ]
   },
   "careers-industry-core/inc/expo/review.php#cic_expo_review_follow": {
@@ -45432,6 +45779,7 @@
     "careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now",
     "careers-industry-core/inc/advising.php#cic_adv_create",
     "careers-industry-core/inc/advising.php#cic_adv_set_status",
+    "careers-industry-core/inc/analytics.php#cic_analytics_flush",
     "careers-industry-core/inc/events/lifecycle.php#cic_event_cancel",
     "careers-industry-core/inc/events/lifecycle.php#cic_event_restore",
     "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
@@ -45807,6 +46155,7 @@
     "careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now",
     "careers-industry-core/inc/advising.php#cic_adv_create",
     "careers-industry-core/inc/advising.php#cic_adv_set_status",
+    "careers-industry-core/inc/analytics.php#cic_analytics_flush",
     "careers-industry-core/inc/events/lifecycle.php#cic_event_cancel",
     "careers-industry-core/inc/events/lifecycle.php#cic_event_restore",
     "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
@@ -64951,7 +65300,7 @@
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_book",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book",
-   "pageHash": "8b2f8c91c9",
+   "pageHash": "0b01c682aa",
    "summary": "Books a Slot with a Reviewer for a student. It checks who is booking and cleans what they share, then hands the booking to a Session Change, so two students choosing the same Slot at once get exactly one booking.",
    "hasFacts": true,
    "triggers": [
@@ -64967,7 +65316,9 @@
     "careers-industry-core/inc/reviews/events.php#cic_rev_event",
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_share_clean",
     "careers-industry-core/inc/accounts/rest.php#cic_bad",
-    "careers-industry-core/inc/reviews/change.php#cic_rev_change"
+    "careers-industry-core/inc/reviews/change.php#cic_rev_change",
+    "careers-industry-core/inc/analytics.php#cic_analytics_capture",
+    "careers-industry-core/inc/expo/review.php#cic_expo_review_expo_id"
    ],
    "writes": [
     {
@@ -64986,6 +65337,11 @@
      "kind": "email",
      "name": "the booking emails",
      "note": "sent by the Session Change, not here"
+    },
+    {
+     "kind": "other",
+     "name": "analytics event `review_session_booked`",
+     "note": "queued after `cic_rev_booked`, unless `$staff` (a walk-in); `at_expo` is true when the Review Event's `uid` belongs to an Expo"
     }
    ],
    "assumes": [
@@ -104068,6 +104424,24 @@
     "Throws `RuntimeException` when the name isn't found, or when a function of that name already came from another file; where the call is not inside a `try`, the run stops before its summary; many groups wrap `lift` in `try { … } catch` and count one failed check instead."
    ]
   },
+  "dev/checks.php#maybe_unserialize": {
+   "file": "dev/checks.php",
+   "name": "maybe_unserialize",
+   "page": "/codebase/checking-and-shipping/dev/checks/reviews/#fn-maybe_unserialize",
+   "pageHash": "5cae857b2e",
+   "summary": "A stand-in for WordPress's `maybe_unserialize`: it turns text PHP's `serialize` wrote back into the value, and leaves anything else as it was.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "dev/checks.php",
+     "note": "stand-in for WordPress's `maybe_unserialize`, called by `cic_analytics_flush` in the `analytics flush:` checks"
+    }
+   ],
+   "assumes": [
+    "Declared only when no `maybe_unserialize` exists; a string `unserialize` can't read comes back unchanged."
+   ]
+  },
   "dev/checks.php#user_can": {
    "file": "dev/checks.php",
    "name": "user_can",
@@ -104084,6 +104458,31 @@
    ],
    "assumes": [
     "Always `false`, for every later check too; `wp_shim.php` has no `user_can`."
+   ]
+  },
+  "dev/checks.php#wp_cache_delete": {
+   "file": "dev/checks.php",
+   "name": "wp_cache_delete",
+   "page": "/codebase/checking-and-shipping/dev/checks/reviews/#fn-wp_cache_delete",
+   "pageHash": "33177779d8",
+   "summary": "A stand-in for WordPress's `wp_cache_delete`: it records each cache entry it was asked to clear.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "dev/checks.php",
+     "note": "stand-in for WordPress's `wp_cache_delete`, called by `cic_analytics_flush` in the `analytics flush:` checks"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['__cache_del']",
+     "note": "one `[ key, group ]` per call"
+    }
+   ],
+   "assumes": [
+    "Declared only when no `wp_cache_delete` exists."
    ]
   },
   "dev/checks.php#wp_check_invalid_utf8": {
@@ -104159,6 +104558,24 @@
     }
    ]
   },
+  "dev/checks.php#wp_generate_uuid4": {
+   "file": "dev/checks.php",
+   "name": "wp_generate_uuid4",
+   "page": "/codebase/checking-and-shipping/dev/checks/reviews/#fn-wp_generate_uuid4",
+   "pageHash": "b9c0ae98e0",
+   "summary": "A stand-in for WordPress's `wp_generate_uuid4`: it hands back `u-1`, `u-2` and so on, a new one each call.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "dev/checks.php",
+     "note": "stand-in for WordPress's `wp_generate_uuid4`, called by `cic_analytics_capture` in the `analytics events:` checks"
+    }
+   ],
+   "assumes": [
+    "Declared only when no `wp_generate_uuid4` exists; hands back `u-1`, `u-2`… from a `static` count."
+   ]
+  },
   "dev/checks.php#wp_insert_post": {
    "file": "dev/checks.php",
    "name": "wp_insert_post",
@@ -104189,6 +104606,63 @@
    ],
    "assumes": [
     "`$GLOBALS['wpdb']` is the P3 stand-in, with `next` and `rows`."
+   ]
+  },
+  "dev/checks.php#wp_remote_post": {
+   "file": "dev/checks.php",
+   "name": "wp_remote_post",
+   "page": "/codebase/checking-and-shipping/dev/checks/reviews/#fn-wp_remote_post",
+   "pageHash": "ef02a3f59a",
+   "summary": "A stand-in for WordPress's `wp_remote_post`: it records each request instead of sending it, and answers with what the check chose.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "dev/checks.php",
+     "note": "stand-in for WordPress's `wp_remote_post`, called by `cic_analytics_flush` in the `analytics flush:` checks"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['__post_res']",
+     "note": "the answer a check chose; code 200 when unset"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['__posts']",
+     "note": "one `[ url, args ]` per call"
+    }
+   ],
+   "assumes": [
+    "Declared only when no `wp_remote_post` exists; sends nothing."
+   ]
+  },
+  "dev/checks.php#wp_schedule_single_event": {
+   "file": "dev/checks.php",
+   "name": "wp_schedule_single_event",
+   "page": "/codebase/checking-and-shipping/dev/checks/reviews/#fn-wp_schedule_single_event",
+   "pageHash": "8569e4c10c",
+   "summary": "A stand-in for WordPress's `wp_schedule_single_event`: it records each one-off job it was asked to schedule.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "dev/checks.php",
+     "note": "stand-in for WordPress's `wp_schedule_single_event`, called by `cic_analytics_flush` in the `analytics flush:` checks"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['__single']",
+     "note": "one `[ time, hook ]` per call"
+    }
+   ],
+   "assumes": [
+    "Declared only when no `wp_schedule_single_event` exists."
    ]
   },
   "dev/voice.php#ci_voice_problems": {
@@ -105267,7 +105741,7 @@
    "file": "dev/wp_shim.php",
    "name": "wp_clear_scheduled_hook",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-wp_clear_scheduled_hook",
-   "pageHash": "68babd845d",
+   "pageHash": "65be5d0ed7",
    "summary": "Stands in for WordPress's `wp_clear_scheduled_hook`. It does nothing.",
    "hasFacts": true
   },
@@ -105377,8 +105851,8 @@
    "file": "dev/wp_shim.php",
    "name": "wp_next_scheduled",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-wp_next_scheduled",
-   "pageHash": "68babd845d",
-   "summary": "Stands in for WordPress's `wp_next_scheduled`. It always says the job is already scheduled.",
+   "pageHash": "65be5d0ed7",
+   "summary": "Stands in for WordPress's `wp_next_scheduled`. It says the job is already scheduled, unless a check says it isn't.",
    "hasFacts": true
   },
   "dev/wp_shim.php#wp_parse_args": {
@@ -105478,7 +105952,7 @@
    "file": "dev/wp_shim.php",
    "name": "wp_schedule_event",
    "page": "/codebase/checking-and-shipping/dev/wp_shim/#fn-wp_schedule_event",
-   "pageHash": "68babd845d",
+   "pageHash": "65be5d0ed7",
    "summary": "Stands in for WordPress's `wp_schedule_event`. It does nothing.",
    "hasFacts": true
   },
@@ -105913,6 +106387,7 @@
     "tests/e2e/specs/35-review-events-on-events.spec.js#signedIn",
     "tests/e2e/specs/36-series-and-site-calendar.spec.js#as",
     "tests/e2e/specs/38-career-interests.spec.js#cards",
+    "tests/e2e/specs/50-analytics.spec.js#member",
     "tests/e2e/specs/50-analytics.spec.js#who"
    ]
   },
@@ -105984,6 +106459,88 @@
     "Uses the same pattern as `global-teardown.js`: `careers-industry`, `ci-e2e`, `PHP Fatal` or `PHP Parse`."
    ]
   },
+  "tests/e2e/helpers.js#phClear": {
+   "file": "tests/e2e/helpers.js",
+   "name": "phClear",
+   "page": "/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phClear",
+   "pageHash": "92dd725f38",
+   "summary": "Forgets the PostHog requests the test site caught, and the server events still waiting to be sent, so a test starts from none.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`, before each test and after the last"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "DELETE /wp-json/ci-e2e/v1/posthog",
+     "note": "forgets the caught requests and the queued `cic_analytics_q_` options"
+    }
+   ],
+   "assumes": [
+    "A failed answer fails the test."
+   ]
+  },
+  "tests/e2e/helpers.js#phDown": {
+   "file": "tests/e2e/helpers.js",
+   "name": "phDown",
+   "page": "/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phDown",
+   "pageHash": "e77f40f428",
+   "summary": "Makes PostHog unreachable for the test site (`true`), or reachable again (`false`).",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/posthog",
+     "note": "`{ down }`"
+    }
+   ],
+   "assumes": [
+    "A failed answer fails the test. The switch stays as set until set again."
+   ]
+  },
+  "tests/e2e/helpers.js#phEvents": {
+   "file": "tests/e2e/helpers.js",
+   "name": "phEvents",
+   "page": "/codebase/checking-and-shipping/tests/e2e/helpers/#fn-phEvents",
+   "pageHash": "e1c3e7a892",
+   "summary": "Sends the server's queued analytics events now, and hands back every event PostHog would have got, oldest first. The test site keeps those requests instead of sending them.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`"
+    }
+   ],
+   "calls": [
+    "tests/e2e/helpers.js#runCron"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/cron/cic_analytics_flush",
+     "note": "through `runCron`"
+    },
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci-e2e/v1/posthog"
+    }
+   ],
+   "assumes": [
+    "Only requests with `ok` true count: one caught while PostHog was down (`phDown`) gives no events."
+   ]
+  },
   "tests/e2e/helpers.js#restNonce": {
    "file": "tests/e2e/helpers.js",
    "name": "restNonce",
@@ -106040,6 +106597,7 @@
     "tests/e2e/specs/40-job-pay.spec.js#submit",
     "tests/e2e/specs/42-contacts.spec.js#formNonce",
     "tests/e2e/specs/43-relationships-page.spec.js#rel",
+    "tests/e2e/specs/50-analytics.spec.js#member",
     "tests/e2e/specs/50-analytics.spec.js#who"
    ]
   },
@@ -106065,9 +106623,10 @@
    ],
    "assumes": [
     "A failed answer fails the test (`expect(r.ok()).toBeTruthy()`).",
-    "The route runs only `cic_acct_mailq`, `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_daily`, `cic_rev_hourly` and `cic_expo_daily`; any other hook answers 400, which fails the test."
+    "The route runs only `cic_acct_mailq`, `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_daily`, `cic_rev_hourly`, `cic_expo_daily` and `cic_analytics_flush`; any other hook answers 400, which fails the test."
    ],
    "calledBy": [
+    "tests/e2e/helpers.js#phEvents",
     "tests/e2e/specs/22-portfolio-reviews.spec.js#signUp",
     "tests/e2e/specs/24-expo-registrations.spec.js#bothAcme",
     "tests/e2e/specs/26-expo-attendees.spec.js#flushQueue",
@@ -106414,6 +106973,60 @@
    ],
    "assumes": [
     "One busy event (UID `busy1@e2e`) tomorrow from 9:00 to 11:00 Chicago, marked `X-MICROSOFT-CDO-BUSYSTATUS:BUSY`; every other time is free."
+   ]
+  },
+  "tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ph_clear": {
+   "file": "tests/e2e/mu-plugins/ci-e2e.php",
+   "name": "ci_e2e_ph_clear",
+   "page": "/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_ph_clear",
+   "pageHash": "25be882c08",
+   "summary": "Forgets the kept PostHog requests, and the server events still waiting in the site's queue, so a test starts from none.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "DELETE /ci-e2e/v1/posthog"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "option",
+     "name": "ci_e2e_ph_<i>",
+     "note": "deleted, every one"
+    },
+    {
+     "kind": "option",
+     "name": "cic_analytics_q_<uuid>",
+     "note": "deleted, every one: the server events still waiting"
+    }
+   ],
+   "assumes": [
+    "Leaves the counter `ci_e2e_ph_next` and the switch `ci_e2e_ph_down` as they are, and any scheduled `cic_analytics_flush`, which then finds nothing to send."
+   ]
+  },
+  "tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ph_list": {
+   "file": "tests/e2e/mu-plugins/ci-e2e.php",
+   "name": "ci_e2e_ph_list",
+   "page": "/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_ph_list",
+   "pageHash": "fb48ea21cc",
+   "summary": "Reads the requests the server sent to PostHog, which the test site kept instead of sending, oldest first.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci-e2e/v1/posthog",
+     "note": "answered as `{ requests: [...] }`"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "ci_e2e_ph_<i>",
+     "note": "every option named `ci_e2e_ph_` and digits only (`REGEXP`), so not `ci_e2e_ph_next` or `ci_e2e_ph_down`; ordered by the number"
+    }
+   ],
+   "assumes": [
+    "Each value is `[ 'body' => decoded JSON, 'ok' => bool ]`, as the `pre_http_request` callback stores it for the host `us.i.posthog.com`; anything else is dropped."
    ]
   },
   "tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events": {
@@ -120107,6 +120720,36 @@
     }
    ]
   },
+  "tests/e2e/specs/50-analytics.spec.js#cancelOpen": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "cancelOpen",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-cancelOpen",
+   "pageHash": "96ea06a43e",
+   "summary": "Cancels each of the `student` account's advising requests that can still change, from inside the advising request test.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`, the advising request test, at its start and in its `finally`"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/50-analytics.spec.js#post"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/me",
+     "note": "as `student`, with her REST nonce"
+    },
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/me/advising/cancel",
+     "note": "once for each advising request with `canChange`"
+    }
+   ]
+  },
   "tests/e2e/specs/50-analytics.spec.js#cleanAuto": {
    "file": "tests/e2e/specs/50-analytics.spec.js",
    "name": "cleanAuto",
@@ -120126,6 +120769,24 @@
    ],
    "assumes": [
     "`null` while the page is paused, the event otherwise."
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#expectNoPerson": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "expectNoPerson",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-expectNoPerson",
+   "pageHash": "322bc619a6",
+   "summary": "Expects that none of the events holds a person's email address, name or WordPress user ID.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`: Event sign-ups, Review Sessions and Expo sign-ups"
+    }
+   ],
+   "assumes": [
+    "Checks the email address and names as text, and the user ID only against whole values, so a date doesn't match it."
    ]
   },
   "tests/e2e/specs/50-analytics.spec.js#fakePostHog": {
@@ -120149,6 +120810,68 @@
     "tests/e2e/specs/50-analytics.spec.js#who"
    ]
   },
+  "tests/e2e/specs/50-analytics.spec.js#inquire": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "inquire",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-inquire",
+   "pageHash": "f5f9b4383f",
+   "summary": "Sends an inquiry from a context, as the Start an Inquiry form does, and expects 201.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "every `Server events` test"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/inquiry",
+     "note": "through the context's own request, so its cookies go with it"
+    }
+   ],
+   "assumes": [
+    "Expects 201; the rate limits were cleared before the test (`DELETE /ci-e2e/v1/limits`)."
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#member": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "member",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-member",
+   "pageHash": "7af01af39f",
+   "summary": "Signs a fixture account in, in a browser context of its own, and hands back what a test needs to act as them and to recognise their events: the REST headers, their Analytics ID and what must never reach PostHog.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`: Event sign-ups, Review Sessions and Expo sign-ups, and `offerTwo`"
+    }
+   ],
+   "calls": [
+    "tests/e2e/helpers.js#login",
+    "tests/e2e/helpers.js#restNonce"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/wp/v2/users/me?context=edit",
+     "note": "the person's email, names and user ID, so tests can check none reaches PostHog"
+    },
+    {
+     "kind": "http",
+     "name": "GET /account/",
+     "note": "to read `window.CIAnalytics.id`"
+    }
+   ],
+   "assumes": [
+    "Analytics is on (the key is saved), so the account page prints `window.CIAnalytics` with the person's Analytics ID."
+   ],
+   "calledBy": [
+    "tests/e2e/specs/50-analytics.spec.js#offerTwo"
+   ]
+  },
   "tests/e2e/specs/50-analytics.spec.js#named": {
    "file": "tests/e2e/specs/50-analytics.spec.js",
    "name": "named",
@@ -120167,6 +120890,45 @@
     "PURE."
    ]
   },
+  "tests/e2e/specs/50-analytics.spec.js#offerTwo": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "offerTwo",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-offerTwo",
+   "pageHash": "71ede59fbb",
+   "summary": "Makes the Reviewer account an approved Reviewer at a Review Event with two times offered, and hands back her sign-up and the two times.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`: the two Review Session tests"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/50-analytics.spec.js#member",
+    "tests/e2e/specs/50-analytics.spec.js#post"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/reviews/<id>/reviewers",
+     "note": "the Reviewer signs up"
+    },
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/rev-approve/<rid>",
+     "note": "approves her"
+    },
+    {
+     "kind": "http",
+     "name": "PATCH /wp-json/ci/v1/reviews/reviewer/<rid>",
+     "note": "offers the first two times"
+    }
+   ],
+   "assumes": [
+    "The Review Event offers at least two times; the Reviewer fixture is `reviewer`."
+   ]
+  },
   "tests/e2e/specs/50-analytics.spec.js#paused": {
    "file": "tests/e2e/specs/50-analytics.spec.js",
    "name": "paused",
@@ -120183,6 +120945,56 @@
    ],
    "calls": [
     "careers-industry/assets/js/analytics.js#A.paused"
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#post": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "post",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-post",
+   "pageHash": "bf84dc7ee7",
+   "summary": "Posts to a `ci/v1` route as a person from `member`, with their REST nonce.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/<path>",
+     "note": "through the person's own request, with their REST nonce"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/50-analytics.spec.js#cancelOpen",
+    "tests/e2e/specs/50-analytics.spec.js#offerTwo"
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#requests": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "requests",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-requests",
+   "pageHash": "7ff1edc4d9",
+   "summary": "Reads every PostHog request the test site kept since the last clear, failed ones too, without running the flush.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "`Server events`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci-e2e/v1/posthog"
+    }
+   ],
+   "assumes": [
+    "Doesn't run the flush, and keeps requests with `ok` false."
    ]
   },
   "tests/e2e/specs/50-analytics.spec.js#rest": {
@@ -120302,6 +121114,31 @@
      "name": "window.__ph",
      "note": "`stopSessionRecording` calls"
     }
+   ]
+  },
+  "tests/e2e/specs/50-analytics.spec.js#visitor": {
+   "file": "tests/e2e/specs/50-analytics.spec.js",
+   "name": "visitor",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/#fn-visitor",
+   "pageHash": "2c754f3164",
+   "summary": "Opens a signed-out browser context, with PostHog's cookie holding a made-up anonymous ID when one is given.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/50-analytics.spec.js",
+     "note": "every `Server events` test"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "cookie",
+     "name": "ph_phc_e2etest_posthog",
+     "note": "only with `anon`: URL-encoded JSON `{ distinct_id: anon }`, for `baseURL`"
+    }
+   ],
+   "assumes": [
+    "The test closes the context it hands back."
    ]
   },
   "tests/e2e/specs/50-analytics.spec.js#who": {
@@ -124421,7 +125258,7 @@
   {
    "id": "join-already-have-email-not-send-capped",
    "unit": "careers-industry-core/inc/accounts/external.php#cic_ext_create",
-   "hash": "d3b6fe710c",
+   "hash": "751ea7e20b",
    "kind": "security",
    "status": "fixed",
    "summary": "The Join route's \"You already have an account\" email has no per-address cap from `cic_send_cap`, unlike the resend and forgot-password emails. So the Join form can send it to an existing account's address 8 times an hour from each connection.",
@@ -124431,7 +125268,7 @@
   {
    "id": "join-invite-role-error-on-email-field",
    "unit": "careers-industry-core/inc/accounts/external.php#cic_ext_create",
-   "hash": "d3b6fe710c",
+   "hash": "751ea7e20b",
    "kind": "question",
    "status": "open",
    "summary": "When an invitation is for a different kind of account, the Join route shows `cic_invite_allows`' message (\"This invitation is for a … account.\") under the email field, not the role field.",
@@ -124441,7 +125278,7 @@
   {
    "id": "join-login-is-email-length-and-cleaning",
    "unit": "careers-industry-core/inc/accounts/external.php#cic_ext_create",
-   "hash": "d3b6fe710c",
+   "hash": "751ea7e20b",
    "kind": "question",
    "status": "open",
    "summary": "The account's login name is its email address, but Join checks only `is_email`. `wp_insert_user` refuses a login over 60 characters, and the visitor then sees \"Your account couldn’t be created. Username may not be longer than 60 characters.\" That message is about a username they never chose.",

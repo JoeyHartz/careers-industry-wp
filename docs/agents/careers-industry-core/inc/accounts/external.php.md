@@ -375,6 +375,8 @@ Makes a partner's or alum's account from the Join form, with the role Pending an
   - `careers-industry-core/inc/accounts/external.php#cic_send_verify_email`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
   - `careers-industry-core/inc/accounts/policies.php#cic_record_agreement`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_capture`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_role`
   - `careers-industry-core/inc/accounts/invites.php#cic_invite_attach`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
@@ -396,6 +398,7 @@ Makes a partner's or alum's account from the Join form, with the role Pending an
   - table `wp_cic_log`: "agreed" (through `cic_record_agreement`) and "account_created" (through `cic_log`)
 - Sends:
   - email `Confirm email (new account)`: through `cic_send_verify_email`, at once
+  - other `analytics event `account_created``: queued after the log line, before the confirmation email; `via` `email` and `requested_role` (`partner` or `alumni`) as its properties
 - Assumes:
   - The caller has checked the form: `role` is a key of `CIC_EXT_ROLES` and the email is valid and has no account.
 

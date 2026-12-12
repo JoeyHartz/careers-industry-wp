@@ -1,6 +1,6 @@
 ---
 title: analytics.php
-description: The site's PostHog analytics settings. It keeps the project API key and Project ID, checks the key, gives each account a random Analytics ID and a role PostHog may see, and tells the theme whether a page may load PostHog.
+description: The site's PostHog analytics settings. It keeps the project API key and Project ID, checks the key, gives each account a random Analytics ID and a role PostHog may see, tells the theme whether a page may load PostHog, and queues the named events the server sends and sends them from a background task.
 source: careers-industry-core/inc/analytics.php
 ---
 
@@ -16,6 +16,8 @@ PostHog is an analytics service: it counts which pages people open and what they
 
 PostHog never learns who someone is. An account is known to it only by its Analytics ID, a random code this file makes the first time it's needed, and by a broad role such as `student` or `partner`. With the project API key empty, analytics is off, and the site loads nothing from PostHog.
 
+The server also sends PostHog a few named events of its own, such as `inquiry_sent` when someone sends an inquiry, `event_signed_up` when a student signs up for an Event, `review_session_booked` when a student books a Review Session, `expo_registered` when someone signs up to attend the Expo, `account_created` when an account is made and `job_saved` when a signed-in person saves a job. The code that saves the inquiry calls [`cic_analytics_capture`](#fn-cic_analytics_capture), which keeps the event in a <Term k="queue">queue</Term> of <Term k="option">options</Term> and asks WordPress's background tasks (<Term k="cron">cron</Term>) to run [`cic_analytics_flush`](#fn-cic_analytics_flush) soon. The flush sends the queue to PostHog, up to 500 events a run, one run at a time. The person's own request never waits for PostHog, and PostHog being slow or down changes nothing they see. The seven events, and the details each may carry, are one list in [`cic_analytics_events`](#fn-cic_analytics_events). Each event carries only those allowed details ([`cic_analytics_props`](#fn-cic_analytics_props)), never a name, email address or anything typed.
+
 A second key, the personal API key, lets the site delete a person's data from PostHog. It is never saved in the <Term k="database">database</Term>: it lives in `wp-config.php` as the <Term k="constant">constant</Term> `CI_POSTHOG_PERSONAL_KEY`. This file only checks that the constant is there and isn't empty, and never reads its value out.
 
 ## Where it fits
@@ -24,22 +26,26 @@ A second key, the personal API key, lets the site delete a person's data from Po
 - [`cic_analytics_front_config`](#fn-cic_analytics_front_config) is the one question the theme asks before it loads PostHog in the <Term k="browser">browser</Term>: [`setup.php`](/codebase/careers-industry/inc/setup/) adds [`analytics.js`](/codebase/careers-industry/assets/js/analytics/) only when it gives a config, and prints the config right before it as `window.CIAnalytics`.
 - [`cic_analytics_role`](#fn-cic_analytics_role) turns the kind of account from [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) in `accounts/core.php` into the role PostHog sees.
 - [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) lists the Analytics tab, which prints [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form).
-- `dev/checks.php` loads the whole file and checks the key check, the cleaning of the settings, the role map and the answers with analytics off and on.
+- The places that save something a person did call [`cic_analytics_capture`](#fn-cic_analytics_capture): today the inquiry route in [`contact.php`](/codebase/careers-industry-core/inc/contact/) (`inquiry_sent`), the advising request route in [`advising.php`](/codebase/careers-industry-core/inc/advising/routes-and-links/) (`advising_request_sent`), [`cic_signup_add`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_add) in `signups.php` (`event_signed_up`), [`cic_rev_book`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book) in `sessions.php` (`review_session_booked`), the attend route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) of the Expo folder (`expo_registered`), [`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create) and [`cic_netid_analytics`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_netid_analytics) (`account_created`) and the `me/saved` route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) of the accounts folder (`job_saved`).
+- WordPress's background tasks (cron) run [`cic_analytics_flush`](#fn-cic_analytics_flush) through the cron <Term k="hook">hook</Term> of the same name. The end-to-end tests run it on demand, through the test site's cron address, and catch what it sends instead of letting it reach PostHog.
+- `dev/checks.php` loads the whole file and checks the key check, the cleaning of the settings, the role map, the answers with analytics off and on, the one list of events and the allowed details of each, the reading of the cookie, the shape of an event, and the flush against a stand-in database (its lock, its limit of 500, its one delete per batch, its retries and what a held lock or a failed delete does).
 
 ## Before reading this
 
-[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. An <Term k="option">option</Term> is a setting WordPress keeps until someone changes it, and <Term k="user-meta">user meta</Term> is a value WordPress keeps for one account.
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains hooks, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. An option is a setting WordPress keeps until someone changes it, and <Term k="user-meta">user meta</Term> is a value WordPress keeps for one account.
 
 ## What runs when the file loads
 
 After the usual first lines (the file stops if WordPress didn't load it), the file adds one <Term k="anonymous-function">anonymous function</Term> to the hook `admin_init`. It registers the option `cic_analytics` in the settings group `cic_analytics`, so a settings <Term k="form">form</Term> can save it through WordPress's `options.php`. Its starting value is an empty <Term k="array">array</Term>. Before it is saved, its <Term k="callback">callback</Term> hands the new values and the saved ones to [`cic_analytics_clean`](#fn-cic_analytics_clean).
+
+Further down, before the server events' functions, it adds [`cic_analytics_flush`](#fn-cic_analytics_flush) to the action `cic_analytics_flush`, the cron hook that [`cic_analytics_capture`](#fn-cic_analytics_capture) schedules. The hook and the function share a name.
 
 ## Functions
 
 <Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_opts" hash="e28ced12be">
 <Summary>Reads the analytics settings, with the empty ones filled in: no key and Project ID 0.</Summary>
 
-**When it runs.** Whenever the settings are needed: in the setting's callback (as the saved values), [`cic_analytics_on`](#fn-cic_analytics_on), [`cic_analytics_personal_ready`](#fn-cic_analytics_personal_ready), [`cic_analytics_front_config`](#fn-cic_analytics_front_config) and [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form).
+**When it runs.** Whenever the settings are needed: in the setting's callback (as the saved values), [`cic_analytics_on`](#fn-cic_analytics_on), [`cic_analytics_personal_ready`](#fn-cic_analytics_personal_ready), [`cic_analytics_front_config`](#fn-cic_analytics_front_config), [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form), and for the key in [`cic_analytics_who`](#fn-cic_analytics_who) and [`cic_analytics_flush`](#fn-cic_analytics_flush).
 
 **What goes in / what comes out.** Nothing goes in. It hands back an array with two keys: `key`, the project API key as a <Term k="string">string</Term> (`''` when there is none), and `project`, the Project ID as a whole <Term k="number">number</Term> (`0` when there is none).
 
@@ -52,7 +58,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 
 **If you changed this.** Every other function here reads the settings through this one, so a change reaches all of them. A key saved some other way than the settings form (by WP-CLI, say) is not checked here.
 
-**Related.** Called by [`cic_analytics_on`](#fn-cic_analytics_on), [`cic_analytics_personal_ready`](#fn-cic_analytics_personal_ready), [`cic_analytics_front_config`](#fn-cic_analytics_front_config), [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form) and the setting's callback.
+**Related.** Called by [`cic_analytics_on`](#fn-cic_analytics_on), [`cic_analytics_personal_ready`](#fn-cic_analytics_personal_ready), [`cic_analytics_front_config`](#fn-cic_analytics_front_config), [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form), [`cic_analytics_who`](#fn-cic_analytics_who), [`cic_analytics_flush`](#fn-cic_analytics_flush) and the setting's callback.
 </Function>
 
 <Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_key_ok" hash="a763af2b0c">
@@ -108,7 +114,7 @@ The error, shown above the settings screen, says: "That doesn’t look like a Po
 <Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_on" hash="e2a08fa384">
 <Summary>Says whether analytics is on: a project API key is saved.</Summary>
 
-**When it runs.** In [`cic_analytics_front_config`](#fn-cic_analytics_front_config), first of all, and in [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form) for the Status row.
+**When it runs.** In [`cic_analytics_front_config`](#fn-cic_analytics_front_config), first of all, in [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form) for the Status row, and in [`cic_analytics_capture`](#fn-cic_analytics_capture) and [`cic_analytics_flush`](#fn-cic_analytics_flush) for the server events.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `true` when the saved key isn't empty.
 
@@ -118,9 +124,9 @@ The error, shown above the settings screen, says: "That doesn’t look like a Po
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** With this `false`, no page loads PostHog. Any change must keep "no key, nothing sent".
+**If you changed this.** With this `false`, no page loads PostHog, no server event is queued, and the flush empties the queue without sending it. Any change must keep "no key, nothing sent".
 
-**Related.** Uses [`cic_analytics_opts`](#fn-cic_analytics_opts). Called by [`cic_analytics_front_config`](#fn-cic_analytics_front_config) and [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form).
+**Related.** Uses [`cic_analytics_opts`](#fn-cic_analytics_opts). Called by [`cic_analytics_front_config`](#fn-cic_analytics_front_config), [`cic_analytics_settings_form`](#fn-cic_analytics_settings_form), [`cic_analytics_capture`](#fn-cic_analytics_capture) and [`cic_analytics_flush`](#fn-cic_analytics_flush).
 </Function>
 
 <Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_personal_ready" hash="8dde0ef0c7">
@@ -144,7 +150,7 @@ The error, shown above the settings screen, says: "That doesn’t look like a Po
 <Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_role" hash="6005e4dc6c">
 <Summary>Turns the kind of account into the role PostHog sees. Employers and community members are both `partner`; Administrators and anything unknown get `''`, which means PostHog sees nothing of them.</Summary>
 
-**When it runs.** In [`cic_analytics_front_config`](#fn-cic_analytics_front_config), with the kind from [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind).
+**When it runs.** In [`cic_analytics_front_config`](#fn-cic_analytics_front_config) and [`cic_analytics_who`](#fn-cic_analytics_who), with the kind from [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind).
 
 **What goes in / what comes out.** A kind of account, as a string. It hands back the role:
 
@@ -162,15 +168,15 @@ The error, shown above the settings screen, says: "That doesn’t look like a Po
   <Step lines="11">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A kind added to the array starts being seen by PostHog. `''` is what keeps Administrators out, so a new kind of account stays out until it is added here. `dev/checks.php` checks every row of the table above.
+**If you changed this.** A kind added to the array starts being seen by PostHog, in the browser and in the server's events. `''` is what keeps Administrators out, so a new kind of account stays out until it is added here. `dev/checks.php` checks every row of the table above.
 
-**Related.** Called by [`cic_analytics_front_config`](#fn-cic_analytics_front_config).
+**Related.** Called by [`cic_analytics_front_config`](#fn-cic_analytics_front_config) and [`cic_analytics_who`](#fn-cic_analytics_who).
 </Function>
 
 <Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_id" hash="6af96ea778">
 <Summary>Gives an account its Analytics ID: a random code made the first time it's needed and kept from then on.</Summary>
 
-**When it runs.** In [`cic_analytics_front_config`](#fn-cic_analytics_front_config), for someone signed in whom PostHog may see.
+**When it runs.** In [`cic_analytics_front_config`](#fn-cic_analytics_front_config) and [`cic_analytics_who`](#fn-cic_analytics_who), for someone signed in whom PostHog may see.
 
 **What goes in / what comes out.** The account's user ID. It hands back the Analytics ID, a UUID like `1b4e28ba-2fa1-41d2-883f-0016d3cca427`. Nothing in it comes from the account, so it can't be traced back to the person without the site's database.
 
@@ -181,9 +187,9 @@ The error, shown above the settings screen, says: "That doesn’t look like a Po
   <Step lines="7-8">Hands back the ID, and the function ends.</Step>
 </Walkthrough>
 
-**If you changed this.** PostHog joins every visit with the same Analytics ID into one person, so a changed ID would split one person's history in two. Nothing here ever replaces an ID once it is saved.
+**If you changed this.** PostHog joins every visit and server event with the same Analytics ID into one person, so a changed ID would split one person's history in two. Nothing here ever replaces an ID once it is saved.
 
-**Related.** Called by [`cic_analytics_front_config`](#fn-cic_analytics_front_config).
+**Related.** Called by [`cic_analytics_front_config`](#fn-cic_analytics_front_config) and [`cic_analytics_who`](#fn-cic_analytics_who).
 </Function>
 
 <Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_front_config" hash="2a97bd5965">
@@ -238,4 +244,180 @@ The error, shown above the settings screen, says: "That doesn’t look like a Po
 **If you changed this.** The field names `cic_analytics[key]` and `cic_analytics[project]` must stay as [`cic_analytics_clean`](#fn-cic_analytics_clean) reads them. The Erasure row must never show the personal API key. [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) saves a key, a wrong key and an empty key on this tab and finds the fields by `#cic-ph-key`.
 
 **Related.** Uses [`cic_analytics_opts`](#fn-cic_analytics_opts), [`cic_analytics_on`](#fn-cic_analytics_on), [`cic_analytics_personal_ready`](#fn-cic_analytics_personal_ready) and [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line). Listed by [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub).
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_events" hash="adc30ae976">
+<Summary>The one list of server events: the seven event names, each with the details it may carry and the test each detail's value must pass.</Summary>
+
+**When it runs.** Each time [`cic_analytics_capture`](#fn-cic_analytics_capture) checks an event's name, and each time [`cic_analytics_props`](#fn-cic_analytics_props) filters an event's details. Both read this list, so an event added here is both queued and filtered, and one missing here is neither.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array keyed by event name. Each value is an array of allowed keys, each with a small function that says whether a value may go:
+
+| Event | Allowed key | Allowed value |
+|---|---|---|
+| `account_created` | `via` | `email` or `netid` |
+| | `requested_role` | `partner` or `alumni` |
+| `event_signed_up` | `event_type` | lower-case letters and `-`, at most 40 |
+| | `waitlisted` | `true` or `false` |
+| `review_session_booked` | `at_expo` | `true` or `false` |
+| `advising_request_sent` | `request_type` | `advising` or `meeting` |
+| | `format` | `virtual` or `in-person` |
+| `inquiry_sent` | `interest` | text of at most 80 characters, with no `@` and no run of 5 or more digits |
+| `expo_registered`, `job_saved` | none | |
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_events">
+  <Step lines="1">The function's name. It always hands back an array.</Step>
+  <Step lines="2-3">Two small helpers, written as arrow functions. `$one_of` makes a test that passes only a string from a given list; `$bool` a test that passes only `true` or `false`.</Step>
+  <Step lines="4-21">The seven events, each with its allowed keys and their tests. `event_type` must match the regular expression `^[a-z-]{0,40}$`. The `interest` test, as the comment says, doesn't check the topic list (the caller already made the topic one of the site's topics or `Other`); it makes sure the text can't be an email address or a long number such as a phone number. The last two events allow nothing.</Step>
+  <Step lines="22-23">The end of the list and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A new event goes here, with its allowed details, and nowhere else in this file. Whatever a test lets through goes to PostHog with every event, so a new key must never hold a name, an email address, text someone typed or an ID that leads to a person. `dev/checks.php` checks that the list is the seven events in this order, each with rules, that `cic_analytics_capture` accepts each of them and refuses `nope`, and that neither `cic_analytics_capture` nor `cic_analytics_props` writes an event's name itself.
+
+**Related.** Read by [`cic_analytics_capture`](#fn-cic_analytics_capture) and [`cic_analytics_props`](#fn-cic_analytics_props).
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_props" hash="8231cbba79">
+<Summary>Keeps only the details a server event is allowed to carry. Each event has its own short list of allowed keys in [`cic_analytics_events`](#fn-cic_analytics_events), each with the kind of value it may hold; everything else is dropped, so nothing about a person reaches PostHog.</Summary>
+
+**When it runs.** In [`cic_analytics_payload`](#fn-cic_analytics_payload), as each event is built.
+
+**What goes in / what comes out.** The event's name and the details the caller gave, as an array. It hands back only the ones [`cic_analytics_events`](#fn-cic_analytics_events) allows for that event (its table lists them). For example, `event_signed_up` with `event_type` `workshops`, `waitlisted` `true`, a name and an email address keeps only the first two. `event_type` `Workshops!` is dropped (capitals and `!`). An `interest` of `a@b.c` is dropped. An event not in the list, like `nope`, carries nothing. A value of the wrong kind is dropped too: `waitlisted` `1` is not `true`.
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_props">
+  <Step lines="1">The function's name. `$event` is the event's name and `$props` the details; it always hands back an array.</Step>
+  <Step lines="2">Starts with nothing kept.</Step>
+  <Step lines="3-7">Goes through the event's allowed keys from [`cic_analytics_events`](#fn-cic_analytics_events) (none for an unknown event, thanks to `??`) and copies a key only when the caller gave it and its value passes the test.</Step>
+  <Step lines="8-9">Hands back what was kept, and the function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** Whatever this lets through goes to PostHog with every event. The rules themselves are in [`cic_analytics_events`](#fn-cic_analytics_events). `dev/checks.php` checks the examples above.
+
+**Related.** Uses [`cic_analytics_events`](#fn-cic_analytics_events). Called by [`cic_analytics_payload`](#fn-cic_analytics_payload).
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_cookie_id" hash="591c5bf064">
+<Summary>Reads the anonymous ID that PostHog's browser library keeps in its <Term k="cookie">cookie</Term>, so a signed-out visitor's server events join their visits. Hands back `''` when there is no usable ID.</Summary>
+
+**When it runs.** In [`cic_analytics_who`](#fn-cic_analytics_who), for someone signed out, with the request's cookies and the project API key.
+
+**What goes in / what comes out.** All the cookies, as an array, and the project API key. The library's cookie is named `ph_`, the key, then `_posthog`, and holds <Term k="json">JSON</Term> with a `distinct_id`, among other things such as the URL the visitor first landed on. PHP has already undone the cookie's URL encoding by the time `$_COOKIE` is read, so the value is read as JSON as it is, and only when that fails is it decoded once more. It hands back the ID when it is 1 to 200 letters, digits, `.`, `_`, `:` or `-`. With the cookie `ph_phc_x_posthog` holding `{"distinct_id":"abc-1"}`, URL-encoded, and the key `phc_x`, it hands back `abc-1`. A value PHP already decoded, `{"distinct_id":"019a-anon","$initial_person_info":{"u":"https://site/?s=%22portfolio%22"}}`, gives `019a-anon`, and so does the same text URL-encoded. It hands back `''` for a missing cookie, for `not json`, and for an ID like `<script>`. It never stops with an error on a bad cookie.
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_cookie_id">
+  <Step lines="1">The function's name. `$cookies` is every cookie (the caller passes PHP's `$_COOKIE`), `$key` the project API key.</Step>
+  <Step lines="2-5">Takes the library's cookie, or `null` when there's none. Anything that isn't a string hands back `''`.</Step>
+  <Step lines="6-7">A comment: PHP has already decoded the cookie, so decoding it again first would turn a `%22` in the stored landing URL into a bare quote and break the JSON.</Step>
+  <Step lines="8-9">Takes off the slashes WordPress adds to cookies (`wp_unslash`) and reads the value as JSON (`json_decode`). Text that isn't JSON gives `null` rather than an error.</Step>
+  <Step lines="10-12">Only when that didn't give an object: undoes the URL encoding once (`rawurldecode`) and reads it again, for a value that arrives still encoded.</Step>
+  <Step lines="13">Takes `distinct_id` when the JSON is an object that has one.</Step>
+  <Step lines="14-15">Hands back the ID only when it is a string that matches `^[A-Za-z0-9._:-]{1,200}$`; otherwise `''`. The function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** The ID goes to PostHog as the visitor's name for this event, so it must stay a short, plain code that can't carry anything else. Decoding before the first read would lose the event of any visitor whose landing URL held an encoded quote. `dev/checks.php` checks the examples above.
+
+**Related.** Called by [`cic_analytics_who`](#fn-cic_analytics_who).
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_payload" hash="d7cdc2d5e7">
+<Summary>Builds one event the way PostHog's batch address takes it: the name, who it is, a unique ID, the time, and the allowed details with the role.</Summary>
+
+**When it runs.** In [`cic_analytics_capture`](#fn-cic_analytics_capture), once for each event it queues.
+
+**What goes in / what comes out.** The event's name, the distinct ID (an Analytics ID, or a visitor's cookie ID), the role, the details, the time as a <Term k="timestamp">timestamp</Term> and a unique ID. It hands back an array with `event`, `distinct_id`, `uuid`, `timestamp` (the time in UTC, like `2023-11-14T22:13:20+00:00`) and `properties`. The properties are the details kept by [`cic_analytics_props`](#fn-cic_analytics_props), then `role`, `$lib` `careers-industry` (which says the server sent it) and `$geoip_disable` `true` (so PostHog doesn't work out a place from the server's address). For the role `visitor` it adds `$process_person_profile` `false`, so PostHog makes no person record for a signed-out visitor.
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_payload">
+  <Step lines="1">The function's name and its six inputs.</Step>
+  <Step lines="2">`$anon` is `true` for the role `visitor`: someone signed out.</Step>
+  <Step lines="3-7">The event's name, distinct ID and unique ID, and the time, written by `gmdate( 'c', … )` in UTC.</Step>
+  <Step lines="8-12">The properties: the allowed details, then the role, `$lib` and `$geoip_disable`, then `$process_person_profile` for a visitor only. `+` joins arrays and keeps the first one's value when a key is in both, so the details can never replace the role.</Step>
+  <Step lines="13-14">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** This is the whole of what PostHog gets from the server for an event. `dev/checks.php` checks the full array for a visitor, and that a student's has the role and no `$process_person_profile`.
+
+**Related.** Uses [`cic_analytics_props`](#fn-cic_analytics_props). Called by [`cic_analytics_capture`](#fn-cic_analytics_capture).
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_who" hash="deecbfc327">
+<Summary>Says who PostHog sees for a server event: an account's Analytics ID and role, or a signed-out visitor's cookie ID. Hands back `null` when the event must not be sent.</Summary>
+
+**When it runs.** In [`cic_analytics_capture`](#fn-cic_analytics_capture), during the person's own request, so the cookie read is theirs.
+
+**What goes in / what comes out.** A user ID, or `0` for someone signed out. It hands back an array with `id` and `role`, or `null`. The caller tells a visitor by the role `visitor`:
+
+| Who | Hands back |
+|---|---|
+| an account PostHog may see | its Analytics ID and its role |
+| no such account, an Administrator (`manage_options`), an admin acting as someone, or a kind with no role | `null` |
+| signed out, with the library's cookie | the cookie's ID and `visitor` |
+| signed out, no usable cookie | `null` |
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_who">
+  <Step lines="1">The function's name. `int $uid` is the account, `0` for nobody; `: ?array` says it hands back an array or `null`.</Step>
+  <Step lines="2-5">For an account: `null` when WordPress has no such user (`get_userdata`), when the account has the capability `manage_options`, or when an Administrator is acting as someone ([`cic_acting_admin`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_acting_admin), asked only when it exists).</Step>
+  <Step lines="6-9">The role from the kind of account ([`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) and [`cic_analytics_role`](#fn-cic_analytics_role)); `''` means PostHog may not see this kind, so `null`.</Step>
+  <Step lines="10-13">Hands back the account's Analytics ID ([`cic_analytics_id`](#fn-cic_analytics_id), made now if it had none) and its role.</Step>
+  <Step lines="14">The end of the account part.</Step>
+  <Step lines="15">Signed out: reads the browser library's cookie with [`cic_analytics_cookie_id`](#fn-cic_analytics_cookie_id), using the saved key from [`cic_analytics_opts`](#fn-cic_analytics_opts).</Step>
+  <Step lines="16-20">No ID means `null`; otherwise the ID and the role `visitor`. The function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** Every `null` here keeps someone out of PostHog: Administrators, admins acting as someone, and visitors whose browser never loaded PostHog. Signed out with no cookie, nothing is sent, so a visitor who never loaded the library is never counted. The `Server events` tests in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) send an inquiry with and without the cookie.
+
+**Related.** Uses [`cic_analytics_role`](#fn-cic_analytics_role), [`cic_analytics_id`](#fn-cic_analytics_id), [`cic_analytics_cookie_id`](#fn-cic_analytics_cookie_id), [`cic_analytics_opts`](#fn-cic_analytics_opts), [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) and [`cic_acting_admin`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_acting_admin). Called by [`cic_analytics_capture`](#fn-cic_analytics_capture).
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_capture" hash="214e65350c">
+<Summary>Queues one server event and asks the background tasks to send it soon. It never contacts PostHog itself and never stops with an error, so it can't slow or break what the person was doing.</Summary>
+
+**When it runs.** Once for each thing a person did that the site counts, after it was saved: in the inquiry route in [`contact.php`](/codebase/careers-industry-core/inc/contact/) (`inquiry_sent`), the advising request route in [`advising.php`](/codebase/careers-industry-core/inc/advising/routes-and-links/) (`advising_request_sent`), [`cic_signup_add`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_add) (`event_signed_up`, for a new sign-up only), [`cic_rev_book`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book) (`review_session_booked`, for a student's own booking, not a staff walk-in), the `POST /ci/v1/expo/attend` route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) (`expo_registered`, for a person signing themselves up, not staff adding them), [`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create) and [`cic_netid_analytics`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_netid_analytics) (`account_created`, for a new account only) and the `POST /ci/v1/me/saved` route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) (`job_saved`, one for each newly saved job).
+
+**What goes in / what comes out.** The event's name, the user ID (`0` signed out) and the details. It hands back `true` when it queued the event. It hands back `false`, and queues nothing, when analytics is off, the name isn't one of the seven events in [`cic_analytics_events`](#fn-cic_analytics_events), or [`cic_analytics_who`](#fn-cic_analytics_who) says no one PostHog may see. Each queued event is an option named `cic_analytics_q_` and its unique ID, holding the event from [`cic_analytics_payload`](#fn-cic_analytics_payload). It is saved with autoload off, so WordPress doesn't read the queue on every page.
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_capture">
+  <Step lines="1">The function's name. `$props` is optional and starts as an empty array.</Step>
+  <Step lines="2">`try` starts a block whose errors are caught below.</Step>
+  <Step lines="3-5">Stops with `false` when analytics is off ([`cic_analytics_on`](#fn-cic_analytics_on)) or the name isn't a key of [`cic_analytics_events`](#fn-cic_analytics_events).</Step>
+  <Step lines="6-9">Asks [`cic_analytics_who`](#fn-cic_analytics_who) who this is, now, in the person's own request: the cookie read later, in the flush, would be someone else's. `null` stops with `false`.</Step>
+  <Step lines="10-11">Makes a unique ID with WordPress's `wp_generate_uuid4`, and saves the event built by [`cic_analytics_payload`](#fn-cic_analytics_payload), with the time now, as the option `cic_analytics_q_` and that ID. `add_option`'s last value, `false`, turns autoload off.</Step>
+  <Step lines="12-14">Schedules the cron hook `cic_analytics_flush` to run as soon as cron next runs, unless it is already scheduled.</Step>
+  <Step lines="15">Hands back `true`.</Step>
+  <Step lines="16-19">`catch ( \Throwable $e )` catches any error at all from the block and hands back `false`, so the caller carries on. The function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** It runs inside a person's request, so it must stay quick and must never make a web request or let an error out: an inquiry or a booking must work the same whatever PostHog does. The `Server events` tests in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) send an inquiry with PostHog unreachable and check it still succeeds, and check the one event each of an Event sign-up, a Review Session booking and an Expo sign-up sends, that a staff walk-in and a staff-added Expo Attendee send none, and that a new account, each newly saved job and an advising request send one each while joining again, removing a job and moving an appointment send none.
+
+**Related.** Uses [`cic_analytics_on`](#fn-cic_analytics_on), [`cic_analytics_events`](#fn-cic_analytics_events), [`cic_analytics_who`](#fn-cic_analytics_who) and [`cic_analytics_payload`](#fn-cic_analytics_payload). Called by the inquiry route in `contact.php`, the advising request route in `advising.php`, `cic_signup_add` in `accounts/signups.php`, `cic_rev_book` in `reviews/sessions.php`, the attend route in `expo/rest.php`, `cic_ext_create` in `accounts/external.php`, `cic_netid_analytics` in `accounts/signin.php` and the `me/saved` route in `accounts/rest.php`. Its queue is sent by [`cic_analytics_flush`](#fn-cic_analytics_flush).
+</Function>
+
+<Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_flush" hash="dfb13aa7c8">
+<Summary>Sends the queued server events to PostHog, oldest first: at most 500 a run, 100 to a request. Events more than a day old are dropped unsent; a failed request, or a delete that failed, stops the run and tries again in five minutes, and a run that read 500 and sent and deleted them all runs again at once for the rest. With analytics off, it empties the queue and sends nothing. Only one runs at a time; a run that finds another going tries again in a minute.</Summary>
+
+**When it runs.** From WordPress's background tasks, at the cron hook `cic_analytics_flush`, which [`cic_analytics_capture`](#fn-cic_analytics_capture) schedules and this function schedules again: after a failure, after a full run, and when it found the lock held. It never runs in a person's own request. The end-to-end tests run it through the test site's cron address.
+
+**What goes in / what comes out.** Nothing goes in or comes back. It first takes the <Term k="lock">lock</Term> `analytics_flush` with [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock), without waiting. When another flush holds it, this one stops at once, so two runs never send the same events twice. It also schedules another run a minute later (unless one is waiting): the other flush may have read the queue before an event was added, and WordPress already took this run off its list, so without the retry that event could wait until it was a day old and be dropped. With the lock, it reads up to 500 options whose names start `cic_analytics_q_`, in the order they were saved. It sends each batch to `https://us.i.posthog.com/batch/` as JSON: `api_key` (the project API key), `historical_migration` `false`, and `batch`, the events. It waits up to 5 seconds for an answer. An answer from 200 to 299 deletes that batch's options, in one database query. Any other answer, or no answer, keeps them, schedules another try for five minutes later (unless one is already scheduled) and stops. So does a delete the database refused: the same rows would be sent again, so they wait five minutes rather than going again at once. When it read a full 500 and every batch went and was deleted, more may be waiting, so it schedules another run now (unless one is already scheduled). Whichever way it ends, it lets the lock go. It writes nothing to the activity log and never logs the key.
+
+<Walkthrough file="careers-industry-core/inc/analytics.php" name="cic_analytics_flush">
+  <Step lines="1">The function's name. `: void` says it hands nothing back.</Step>
+  <Step lines="2">`global $wpdb` gives WordPress's database object.</Step>
+  <Step lines="3-7">`$later`, a small function kept in a variable, schedules `cic_analytics_flush` `$wait` seconds from now with `wp_schedule_single_event`, unless one is already waiting (`wp_next_scheduled`).</Step>
+  <Step lines="8-11">Takes the lock `analytics_flush` with [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock), waiting `0` seconds. When another flush holds it, schedules a run a minute (60 seconds) on with `$later`, as the comment says, and stops.</Step>
+  <Step lines="12-22">`$forget` deletes a list of the queue's options and hands back whether that worked. With no names it hands back `true`. Otherwise it runs one `DELETE … WHERE option_name IN (…)` with one `%s` per name, through `$wpdb->prepare`, which quotes each name. Then it clears each option's own entry in WordPress's object cache (`wp_cache_delete` in the `options` group), as `delete_option` would. The queue's options aren't autoloaded, so the cache of autoloaded options needs nothing. `$wpdb->query` hands back `false` when the database refused, so `$forget` hands back `false` then. The comment at the end of the query line tells the code checker why the placeholders are built.</Step>
+  <Step lines="23">`try` starts the block that the `finally` below always follows, so the lock is let go however the run ends.</Step>
+  <Step lines="24-25">Reads the queue straight from the database's options table with `$wpdb`: each option's name and value whose name starts `cic_analytics_q_` (`esc_like` makes the `_` in the name match only `_`), oldest first by `option_id`, at most 500 (`LIMIT %d`, given `500`). The comment explains the direct query to the code checker.</Step>
+  <Step lines="26-28">Whether analytics is on ([`cic_analytics_on`](#fn-cic_analytics_on)), and two empty lists: `$gone` for options to delete unsent, `$queue` for events to send.</Step>
+  <Step lines="29-36">Goes through the rows. With analytics off, every row goes into `$gone`, so nothing ever goes to PostHog without a key. So does a value that isn't an event, or an event whose `timestamp` is more than a day (`DAY_IN_SECONDS`) old. The rest go into `$queue`, keyed by option name.</Step>
+  <Step lines="37-40">Deletes the `$gone` options with `$forget`, in one query. When that fails, schedules a run five minutes (300 seconds) on and stops before sending anything.</Step>
+  <Step lines="41">`array_chunk` splits the queue into batches of 100, keeping the option names.</Step>
+  <Step lines="42-56">Sends one batch with WordPress's `wp_remote_post`, waiting for the answer (`blocking`) for at most 5 seconds. The body is the key from [`cic_analytics_opts`](#fn-cic_analytics_opts), `historical_migration` `false` and the batch's events, as JSON.</Step>
+  <Step lines="57">The answer's status code, or `0` when the request failed outright (a `WP_Error`).</Step>
+  <Step lines="58-62">As the comment says: an answer outside 200 to 299 keeps the batch; otherwise the batch is deleted with `$forget`, which is only tried after a good answer (`||` stops at the first true part). Either failure schedules a run in five minutes, unless one is waiting, and stops. The rest stay queued.</Step>
+  <Step lines="63">The next batch.</Step>
+  <Step lines="64-66">Every batch went and was deleted. When the run read a full 500 rows, more may be queued, so it schedules a run now (`$later( 0 )`), unless one is already waiting. Exactly 500 queued means one more run that finds nothing.</Step>
+  <Step lines="67-70">`finally` lets the lock go with [`cic_unlock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_unlock), after a return inside the `try` too. The function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** This is the only place the server talks to PostHog. A queue that isn't emptied grows by one option per event, which is why old events are dropped after a day. The limit of 500 keeps a run to at most five requests of up to 5 seconds each, well inside the lock's 60 seconds on a database without `GET_LOCK`. Every way out must pass the `finally`, or the next flush would find the lock held. Only a run whose deletes all worked may schedule one now: after a failed delete, a run at once would send the same rows again, about once a minute. `dev/checks.php` runs it against a stand-in `$wpdb`: a held lock reads and sends nothing and schedules a run a minute on, or nothing when one is waiting; it reads with `LIMIT` 500 by `option_id`; a sent batch is one prepared `DELETE … IN` with its cache cleared; 500 rows go as five batches and schedule another run now, unless one is waiting; fewer than 500 schedule nothing; a failed send keeps its batch and retries in five minutes; a failed delete of a sent batch, or of old rows, stops and retries in five minutes, never now; old and broken rows are deleted unsent in one query; with analytics off the rows read are deleted and nothing is sent; and the lock is let go each time. The `Server events` tests in [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) check one send, a retry after PostHog was down, and that emptying the key drops a waiting event without a request.
+
+**Related.** Uses [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock), [`cic_unlock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_unlock), [`cic_analytics_on`](#fn-cic_analytics_on) and [`cic_analytics_opts`](#fn-cic_analytics_opts). Runs the queue [`cic_analytics_capture`](#fn-cic_analytics_capture) fills.
 </Function>

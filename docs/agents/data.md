@@ -17,6 +17,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry-core/inc/accounts/external.php#cic_lc_get`
 - Written by: `careers-industry-core/inc/accounts/external.php#cic_lc_end`, `careers-industry-core/inc/accounts/external.php#cic_lc_put`
 
+### `ph_<project API key>_posthog`
+
+- Read by: `careers-industry-core/inc/analytics.php#cic_analytics_cookie_id`, `careers-industry-core/inc/analytics.php#cic_analytics_who`
+
+### `ph_phc_e2etest_posthog`
+
+- Written by: `tests/e2e/specs/50-analytics.spec.js#visitor`
+
 ### `wordpress_*`
 
 - Read by: `tests/e2e/helpers.js#saveLogin`
@@ -1963,6 +1971,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ## global
 
+### `$GLOBALS['__cache_del']`
+
+- Written by: `dev/checks.php#wp_cache_delete`
+
 ### `$GLOBALS['__hooks']`
 
 - Read by: `dev/wp_shim.php#do_action`
@@ -1986,6 +1998,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `dev/checks.php#add_option`, `dev/wp_shim.php#get_option`
 - Written by: `dev/checks.php#add_option`, `dev/wp_shim.php#delete_option`, `dev/wp_shim.php#update_option`
 
+### `$GLOBALS['__post_res']`
+
+- Read by: `dev/checks.php#wp_remote_post`
+
+### `$GLOBALS['__posts']`
+
+- Written by: `dev/checks.php#wp_remote_post`
+
 ### `$GLOBALS['__rev']`
 
 - Read by: `dev/checks.php#cic_event_rev`
@@ -2001,6 +2021,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `$GLOBALS['__settings_errors']`
 
 - Written by: `dev/checks.php#add_settings_error`
+
+### `$GLOBALS['__single']`
+
+- Written by: `dev/checks.php#wp_schedule_single_event`
 
 ### `$GLOBALS['__tr']`
 
@@ -4599,6 +4623,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_mail_list`
 - Written by: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_mail_clear`
 
+### `ci_e2e_ph_<i>`
+
+- Read by: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ph_list`
+- Written by: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ph_clear`
+
 ### `ci_expo_menu_seeded`
 
 - Read by: `careers-industry/inc/menus.php#ci_expo_menu_seed`
@@ -4689,8 +4718,13 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_analytics`
 
-- Read by: `careers-industry-core/inc/analytics.php#cic_analytics_front_config`, `careers-industry-core/inc/analytics.php#cic_analytics_on`, `careers-industry-core/inc/analytics.php#cic_analytics_opts`, `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`, `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+- Read by: `careers-industry-core/inc/analytics.php#cic_analytics_flush`, `careers-industry-core/inc/analytics.php#cic_analytics_front_config`, `careers-industry-core/inc/analytics.php#cic_analytics_on`, `careers-industry-core/inc/analytics.php#cic_analytics_opts`, `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`, `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
 - Written by: `tests/e2e/specs/50-analytics.spec.js#setKey`
+
+### `cic_analytics_q_<uuid>`
+
+- Read by: `careers-industry-core/inc/analytics.php#cic_analytics_flush`
+- Written by: `careers-industry-core/inc/analytics.php#cic_analytics_capture`, `careers-industry-core/inc/analytics.php#cic_analytics_flush`, `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ph_clear`
 
 ### `cic_contact_told`
 
@@ -5266,6 +5300,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `an account with the email`
 
 - Read by: `careers-industry-core/inc/accounts/invites.php#cic_invite_send`
+
+### `analytics_flush`
+
+- Written by: `careers-industry-core/inc/analytics.php#cic_analytics_flush`
 
 ### `artifact e2e-report-<wp>-<job>`
 
@@ -8298,8 +8336,8 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_analytics_id`
 
-- Read by: `careers-industry-core/inc/analytics.php#cic_analytics_front_config`, `careers-industry-core/inc/analytics.php#cic_analytics_id`
-- Written by: `careers-industry-core/inc/analytics.php#cic_analytics_front_config`, `careers-industry-core/inc/analytics.php#cic_analytics_id`
+- Read by: `careers-industry-core/inc/analytics.php#cic_analytics_front_config`, `careers-industry-core/inc/analytics.php#cic_analytics_id`, `careers-industry-core/inc/analytics.php#cic_analytics_who`
+- Written by: `careers-industry-core/inc/analytics.php#cic_analytics_front_config`, `careers-industry-core/inc/analytics.php#cic_analytics_id`, `careers-industry-core/inc/analytics.php#cic_analytics_who`
 
 ### `cic_approved_at`
 

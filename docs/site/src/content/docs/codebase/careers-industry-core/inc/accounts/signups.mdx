@@ -336,24 +336,25 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 **Related.** Uses [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Called by [`cic_signup_open_copy`](#fn-cic_signup_open_copy), [`cic_event_signup_copy`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_signup_copy) and `cic_me_open_events` in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_add" hash="a53b90de61">
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_add" hash="673a9d9c84">
 <Summary>Signs a person up for an Event at one start: takes the lock, lets `cic_signup_add_locked` decide and save, lets go, then sends the email.</Summary>
 
 **When it runs.** When someone presses Sign up on an Event's page or in their account: the route `POST /ci/v1/signups` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) calls it when the request has no `cancel`.
 
-**What goes in / what comes out.** The person's ID, the Event's key and the start. It hands back an array with `status` (`confirmed` or `waitlist`) and `position` (their place in line, or 0), or a `WP_Error`, WordPress's way of saying no with a message and an <Term k="status-code">HTTP status code</Term>. The route sends that message to the page.
+**What goes in / what comes out.** The person's ID, the Event's key and the start. For a new sign-up it also queues the analytics event `event_signed_up`. It hands back an array with `status` (`confirmed` or `waitlist`) and `position` (their place in line, or 0), or a `WP_Error`, WordPress's way of saying no with a message and an <Term k="status-code">HTTP status code</Term>. The route sends that message to the page.
 
 <Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_add">
   <Step lines="1">The function's name and its three arguments.</Step>
   <Step lines="2-6">The comment says why: counting the places and writing the row must not overlap with another sign-up for the same Event. The lock's name is made from the key and the start. If it can't be had in 10 seconds, the person is told "Lots of sign-ups right now. Please try again in a moment." with code 503, "busy".</Step>
   <Step lines="7-11">[`cic_signup_add_locked`](#fn-cic_signup_add_locked) does the work. `finally` lets go of the lock whatever happened.</Step>
-  <Step lines="12-16">If the answer carries an email, [`cic_signup_mail`](#fn-cic_signup_mail) sends it now, after the lock. The comment explains: others signing up for the same Event shouldn't wait on the mail server. The email part is then removed from the answer (`unset`).</Step>
-  <Step lines="17-18">The answer is handed back.</Step>
+  <Step lines="12-15">If the answer carries an email, [`cic_signup_mail`](#fn-cic_signup_mail) sends it now, after the lock. The comment explains: others signing up for the same Event shouldn't wait on the mail server. The email part is then removed from the answer (`unset`).</Step>
+  <Step lines="16-28">Only a new sign-up has an email part, so only a new sign-up gets here: someone who was already signed up or on the waitlist, whose answer has none, sends nothing. Unless the Event is the test Event ([`cic_test_event_key`](#fn-cic_test_event_key)), it finds the Event's post with [`cic_event_by_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_by_key) and tells analytics with [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture): the event `event_signed_up` for this person, carrying the Event's type from [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts) (empty when no post is found) and whether the status is `waitlist`. It only queues the event, so a slow or failing PostHog changes nothing here, and it sends nothing when analytics is off, for an Administrator or for an admin acting as someone.</Step>
+  <Step lines="29-30">The answer is handed back.</Step>
 </Walkthrough>
 
-**If you changed this.** Sending the email inside the lock would make a busy Event slow for everyone. `dev/checks.php` checks that the email is sent after the lock is let go. The end-to-end test [`tests/e2e/specs/34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/) signs a student up from an Event's page.
+**If you changed this.** Calling [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture) before the lock is let go, or for a row that already existed, would make the count of sign-ups in PostHog wrong. Sending the email inside the lock would make a busy Event slow for everyone. `dev/checks.php` checks that the email is sent after the lock is let go. The end-to-end test [`tests/e2e/specs/34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/) signs a student up from an Event's page, and [`50-analytics.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/50-analyticsspec/) checks the one `event_signed_up` for a new sign-up, none for a second press, and `waitlisted` on a full Event.
 
-**Related.** Uses `cic_lock` and `cic_unlock` in `inc/helpers.php`, [`cic_signup_add_locked`](#fn-cic_signup_add_locked) and [`cic_signup_mail`](#fn-cic_signup_mail). Called by the sign-up route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
+**Related.** Uses `cic_lock` and `cic_unlock` in `inc/helpers.php`, [`cic_signup_add_locked`](#fn-cic_signup_add_locked), [`cic_signup_mail`](#fn-cic_signup_mail) and [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture). Called by the sign-up route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_open_copy" hash="e2455f43d7">

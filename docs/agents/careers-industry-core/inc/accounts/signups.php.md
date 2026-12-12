@@ -20,6 +20,7 @@ Gives the test Event's key, which stands in for an Event's key in sign-up rows.
   - rest `GET, POST /ci-e2e/v1/event-signups`: test-only route in tests/e2e/mu-plugins/ci-e2e.php, for the test Event's rows
 - Called by:
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_events`
+  - `careers-industry-core/inc/accounts/signups.php#cic_signup_add`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_cap`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_enabled`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`
@@ -314,6 +315,10 @@ Signs a person up for an Event at one start: takes the lock, lets `cic_signup_ad
   - `careers-industry-core/inc/helpers.php#cic_unlock`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_mail`
+  - `careers-industry-core/inc/accounts/signups.php#cic_test_event_key`
+  - `careers-industry-core/inc/events/store.php#cic_event_by_key`
+  - `careers-industry-core/inc/events/store.php#cic_event_facts`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_capture`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
   - table `wp_cic_signups`: through `cic_signup_add_locked`
@@ -321,6 +326,7 @@ Signs a person up for an Event at one start: takes the lock, lets `cic_signup_ad
 - Sends:
   - email `event_confirmed`: when confirmed; sent at once after the lock is let go
   - email `event_waitlist`: when waitlisted, with the place in line; sent at once after the lock is let go
+  - other `analytics event `event_signed_up``: queued after the lock is let go, only for a new sign-up (the answer carries an email) and not for the test Event; `event_type` and `waitlisted` as its properties
 - Assumes:
   - Returns a `WP_Error` (503) when the lock `signup_<md5(key|ts)>` cannot be had in 10 seconds.
   - The route has checked that someone is signed in, and passes the current user's ID.

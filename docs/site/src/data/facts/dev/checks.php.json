@@ -336,5 +336,57 @@
   "assumes": [
    "Declared only when no `add_settings_error` exists; `wp_shim.php` has none."
   ]
+ },
+ "wp_generate_uuid4": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `wp_generate_uuid4`, called by `cic_analytics_capture` in the `analytics events:` checks" }
+  ],
+  "assumes": [
+   "Declared only when no `wp_generate_uuid4` exists; hands back `u-1`, `u-2`… from a `static` count."
+  ]
+ },
+ "maybe_unserialize": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `maybe_unserialize`, called by `cic_analytics_flush` in the `analytics flush:` checks" }
+  ],
+  "assumes": [
+   "Declared only when no `maybe_unserialize` exists; a string `unserialize` can't read comes back unchanged."
+  ]
+ },
+ "wp_cache_delete": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `wp_cache_delete`, called by `cic_analytics_flush` in the `analytics flush:` checks" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$GLOBALS['__cache_del']", "note": "one `[ key, group ]` per call" }
+  ],
+  "assumes": [
+   "Declared only when no `wp_cache_delete` exists."
+  ]
+ },
+ "wp_remote_post": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `wp_remote_post`, called by `cic_analytics_flush` in the `analytics flush:` checks" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "$GLOBALS['__post_res']", "note": "the answer a check chose; code 200 when unset" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$GLOBALS['__posts']", "note": "one `[ url, args ]` per call" }
+  ],
+  "assumes": [
+   "Declared only when no `wp_remote_post` exists; sends nothing."
+  ]
+ },
+ "wp_schedule_single_event": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `wp_schedule_single_event`, called by `cic_analytics_flush` in the `analytics flush:` checks" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$GLOBALS['__single']", "note": "one `[ time, hook ]` per call" }
+  ],
+  "assumes": [
+   "Declared only when no `wp_schedule_single_event` exists."
+  ]
  }
 }

@@ -4,7 +4,7 @@ The first part of ci-e2e.php. The checks that keep the file shut on any site but
 
 Page: `/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches.mdx`)
 
-Documented: 6. With facts: 6.
+Documented: 8. With facts: 8.
 
 ## `ci_e2e_ics_time`
 
@@ -116,3 +116,34 @@ Empties the test mailbox. The counter that numbers emails is kept, so a number i
   - option `ci_e2e_m_<i>`: every one deleted, with one SQL `DELETE` (not `delete_option`, so WordPress's option cache is not told)
 - Assumes:
   - The counter `ci_e2e_mail_next` is left alone, so a message's number is never used twice.
+
+## `ci_e2e_ph_list`
+
+- Id: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ph_list`
+- Page: `/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_ph_list` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail.mdx`)
+
+Reads the requests the server sent to PostHog, which the test site kept instead of sending, oldest first.
+
+- Runs when:
+  - rest `GET /ci-e2e/v1/posthog`: answered as `{ requests: [...] }`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - option `ci_e2e_ph_<i>`: every option named `ci_e2e_ph_` and digits only (`REGEXP`), so not `ci_e2e_ph_next` or `ci_e2e_ph_down`; ordered by the number
+- Assumes:
+  - Each value is `[ 'body' => decoded JSON, 'ok' => bool ]`, as the `pre_http_request` callback stores it for the host `us.i.posthog.com`; anything else is dropped.
+
+## `ci_e2e_ph_clear`
+
+- Id: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ph_clear`
+- Page: `/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_ph_clear` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail.mdx`)
+
+Forgets the kept PostHog requests, and the server events still waiting in the site's queue, so a test starts from none.
+
+- Runs when:
+  - rest `DELETE /ci-e2e/v1/posthog`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Writes:
+  - option `ci_e2e_ph_<i>`: deleted, every one
+  - option `cic_analytics_q_<uuid>`: deleted, every one: the server events still waiting
+- Assumes:
+  - Leaves the counter `ci_e2e_ph_next` and the switch `ci_e2e_ph_down` as they are, and any scheduled `cic_analytics_flush`, which then finds nothing to send.

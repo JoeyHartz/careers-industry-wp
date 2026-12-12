@@ -199,8 +199,9 @@ function cic_rev_book( int $student_id, int $reviewer_id, int $slot_ts, array $s
 	if ( ! cic_rev_is_student( $student_id ) ) {
 		return new WP_Error( 'cic_rev_forbidden', 'Only approved students can book a review.', [ 'status' => 403 ] );
 	}
-	$r = cic_rev_reviewer( $reviewer_id );
-	if ( ! $r || ! cic_rev_event( $r['event_id'] ) ) {
+	$r   = cic_rev_reviewer( $reviewer_id );
+	$rev = $r ? cic_rev_event( $r['event_id'] ) : null;
+	if ( ! $r || ! $rev ) {
 		return new WP_Error( 'cic_rev_none', 'No such reviewer.', [ 'status' => 404 ] );
 	}
 	[ $clean, $errors ] = cic_rev_share_clean( $student_id, $share );
@@ -229,6 +230,10 @@ function cic_rev_book( int $student_id, int $reviewer_id, int $slot_ts, array $s
 	$sid = (int) $ok['sessions'][0];
 	// after the event's lock: the Expo signs a student who books its Review Event up to attend (inc/expo/review.php)
 	do_action( 'cic_rev_booked', $sid, $student_id, (string) $r['event_id'] );
+	// one named event for a student's own booking (not a walk-in added by staff); at_expo when the Review Event is an Expo's
+	if ( ! $staff ) {
+		cic_analytics_capture( 'review_session_booked', $student_id, [ 'at_expo' => function_exists( 'cic_expo_review_expo_id' ) && cic_expo_review_expo_id( (string) ( $rev['uid'] ?? '' ) ) > 0 ] );
+	}
 	return $sid;
 }
 

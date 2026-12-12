@@ -1112,23 +1112,23 @@ To find which stand-ins the checks really use, every call was counted during a f
 **Related.** [`register_activation_hook`](#fn-register_activation_hook) shares its line.
 </Function>
 
-<Function file="dev/wp_shim.php" name="wp_next_scheduled" hash="68babd845d">
-<Summary>Stands in for WordPress's `wp_next_scheduled`. It always says the job is already scheduled.</Summary>
+<Function file="dev/wp_shim.php" name="wp_next_scheduled" hash="65be5d0ed7">
+<Summary>Stands in for WordPress's `wp_next_scheduled`. It says the job is already scheduled, unless a check says it isn't.</Summary>
 
-**When it runs.** When code the checks run asks whether a <Term k="cron">cron</Term> job is waiting. A full run of the checks never called it when this page was written.
+**When it runs.** When code the checks run asks whether a <Term k="cron">cron</Term> job is waiting. The `analytics flush:` checks in [the reviews part](/codebase/checking-and-shipping/dev/checks/reviews/) call it through [`cic_analytics_flush`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_flush), and [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture) through the `analytics events:` checks.
 
-**What goes in / what comes out.** Any arguments are ignored. It hands back `true`. WordPress hands back the time of the next run, or `false`. Code that schedules a job only when none is waiting would never schedule here.
+**What goes in / what comes out.** The hook's name. It hands back `$GLOBALS["__next"][ $h ]` when a check set it, and `true` otherwise. WordPress hands back the time of the next run, or `false`. Code that schedules a job only when none is waiting never schedules here, unless a check sets that hook's entry to `false`.
 
 <Walkthrough file="dev/wp_shim.php" name="wp_next_scheduled">
-  <Step lines="1">This line holds three stand-ins. `wp_next_scheduled() { return true; }` is the first.</Step>
+  <Step lines="1">This line holds three stand-ins and, at its end, a comment about this one. `wp_next_scheduled( $h = "" ) { return $GLOBALS["__next"][ $h ] ?? true; }` is the first: `??` gives `true` when the check set nothing for the hook.</Step>
 </Walkthrough>
 
-**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`. Every check that sets an entry should remove it afterwards, as the analytics flush checks do, so later checks see `true` again.
 
-**Related.** [`wp_schedule_event`](#fn-wp_schedule_event) and [`wp_clear_scheduled_hook`](#fn-wp_clear_scheduled_hook) share its line.
+**Related.** [`wp_schedule_event`](#fn-wp_schedule_event) and [`wp_clear_scheduled_hook`](#fn-wp_clear_scheduled_hook) share its line. The checks' stand-in [`wp_schedule_single_event`](/codebase/checking-and-shipping/dev/checks/reviews/#fn-wp_schedule_single_event) records what would be scheduled.
 </Function>
 
-<Function file="dev/wp_shim.php" name="wp_schedule_event" hash="68babd845d">
+<Function file="dev/wp_shim.php" name="wp_schedule_event" hash="65be5d0ed7">
 <Summary>Stands in for WordPress's `wp_schedule_event`. It does nothing.</Summary>
 
 **When it runs.** When code the checks run schedules a repeating job. A full run of the checks never called it when this page was written.
@@ -1144,7 +1144,7 @@ To find which stand-ins the checks really use, every call was counted during a f
 **Related.** [`wp_next_scheduled`](#fn-wp_next_scheduled).
 </Function>
 
-<Function file="dev/wp_shim.php" name="wp_clear_scheduled_hook" hash="68babd845d">
+<Function file="dev/wp_shim.php" name="wp_clear_scheduled_hook" hash="65be5d0ed7">
 <Summary>Stands in for WordPress's `wp_clear_scheduled_hook`. It does nothing.</Summary>
 
 **When it runs.** When code the checks run cancels a scheduled job. A full run of the checks never called it when this page was written.
