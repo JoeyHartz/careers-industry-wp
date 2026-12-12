@@ -116,7 +116,7 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 ## Phase 3: Erasure, Account Deletion and the privacy notice
 
 - Date: 2026-12-12
-- Pull request: pending
+- Pull request: #92
 - Status: DONE
 
 ### Shipped
