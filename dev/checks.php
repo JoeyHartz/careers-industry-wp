@@ -2791,6 +2791,11 @@ $ed_a2 = fn_body( "$core/accounts/orgs.php", 'cic_emp_decide' );
 check( 'Employer Partner decision: read and written under one lock, emailed after it', in_order( strpos( $ed_a2, 'cic_lock( $lock, 5 )' ), strpos( $ed_a2, '$r = cic_emp_req( $uid );' ), strpos( $ed_a2, 'cic_org_create(' ), strpos( $ed_a2, "update_user_meta( \$uid, 'cic_emp_req', \$r );" ), strpos( $ed_a2, 'cic_unlock( $lock );' ), strpos( $ed_a2, 'cic_email(' ) ) );
 $ad_a2 = fn_body( "$core/accounts/core.php", 'cic_acct_decide' );
 check( 'account decision: read and written under one lock, so a second press refuses instead of making a second organization; emailed after it', in_order( strpos( $ad_a2, 'cic_lock( $lock, 5 )' ), strpos( $ad_a2, "\$st = get_user_meta( \$uid, 'cic_status', true );" ), strpos( $ad_a2, "( \$approve ? 'approved' : 'declined' ) === \$st" ), strpos( $ad_a2, 'cic_org_create(' ), strpos( $ad_a2, "update_user_meta( \$uid, 'cic_status', 'approved' );" ), strpos( $ad_a2, 'cic_unlock( $lock );' ), strpos( $ad_a2, 'cic_acct_mail_decision(' ) ) );
+/* Section fields an editor can type keep quotes (ci_text_plain() strips only tags), so none goes into an attribute as typed. */
+$sj_a3 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );
+check( 'site.js: a ways tile\'s colour is only hot or dark, never the typed text, in its class', str_contains( $sj_a3, "(w.tone === 'hot' || w.tone === 'dark' ? ' ' + w.tone : '')" ) && ! str_contains( $sj_a3, "(w.tone ? ' ' + w.tone : '')" ) );
+$cr_a3 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/credit.js" );
+check( 'credit.js: a fact\'s count and decimal places are numbers before they go in data-count and data-dec', str_contains( $cr_a3, 'var c = parseFloat(f.c), dec = parseInt(f.dec, 10);' ) && ! str_contains( $cr_a3, "' data-count=\"' + f.c + '\"'" ) && ! str_contains( $cr_a3, "' data-dec=\"' + f.dec + '\"'" ) );
 // S26: a two-step key is never stored readable; one stored that way before still reads
 lift( "$core/accounts/external.php", 'cic_seal' );
 lift( "$core/accounts/external.php", 'cic_unseal' );
