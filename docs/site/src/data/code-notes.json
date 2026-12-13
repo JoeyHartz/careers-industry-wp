@@ -4255,8 +4255,8 @@
   "hash": "59975cef23",
   "kind": "dead-code",
   "status": "open",
-  "summary": "Nine functions are lifted twice from the same file. The second lift returns at once and does nothing.",
-  "detail": "Harmless. Each later group re-lists what it needs, which may be meant to keep the groups readable on their own. But each repeat reads like the first time the function appears, and a reader may think a fresh copy is loaded. A short comment, or dropping the repeats, would make that clear.\n\nEvidence: dev/checks.php:203 and 1457 (cic_ev_tz); 357 and 2159 (cic_ics_fold); 412 and 600 (cic_rev_timing, cic_rev_session_end, cic_rev_same_day); 627 and 2685 (cic_expo_pick_current); 1134 and 2028 (cic_event_form_values); 1200 and 1458 (cic_event_row); 1936 and 1945 (cic_query_key_name). lift() returns when realpath($from) === realpath($file) (dev/checks.php:25).",
+  "summary": "Eleven functions are lifted more than once from the same file. Each later lift returns at once and does nothing.",
+  "detail": "Harmless. Each later group re-lists what it needs, which may be meant to keep the groups readable on their own. But each repeat reads like the first time the function appears, and a reader may think a fresh copy is loaded. A short comment, or dropping the repeats, would make that clear.\n\nEvidence (as of the 2026-12-13 audit fixes): dev/checks.php:171 and 2780 (cic_client_ip); 270, 1915 and 5280 (cic_ev_tz); 612, 1536 and 6114 (cic_log_label); 772 and 2626 (cic_ics_fold); 827 and 1034 (cic_rev_timing, cic_rev_session_end, cic_rev_same_day); 1592 and 2495 (cic_event_form_values); 1658 and 1916 (cic_event_row); 2403 and 2412 (cic_query_key_name); 5039 and 6202 (cic_tp_text). lift() returns when realpath($from) === realpath($file) (dev/checks.php:25).",
   "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
  },
  {
@@ -4672,11 +4672,11 @@
  {
   "id": "spec11-dashboard-reviews-card-test-loose",
   "unit": "tests/e2e/specs/11-admin-workflow.spec.js#readyPartner",
-  "hash": "4ec3c3a8e4",
+  "hash": "da00454d81",
   "kind": "question",
   "status": "open",
   "summary": "The test titled \"the dashboard shows Review Events that need a look\" only checks that the Portfolio reviews card is visible and links to the reviews tab; cic_dashboard_page draws that card whenever there is any Review Event, needing a look or not.",
-  "detail": "Anchored on readyPartner because the test itself has no named unit; the file's three units are all helpers for other tests.\n\nEvidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php:322-331 draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count.",
+  "detail": "Anchored on readyPartner because the test itself has no named unit; the file's three units are all helpers for other tests.\n\nEvidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php:353-360 draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count.",
   "found": "batch 8b (Checking & shipping: the end-to-end test specs)"
  },
  {
