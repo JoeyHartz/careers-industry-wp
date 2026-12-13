@@ -95,10 +95,10 @@ Draft map, to confirm with the owner. Specs are in `tests/e2e/specs/`, named `NN
 | Portfolio reviews | careers-industry-core/inc/reviews/** | 22-portfolio-reviews, 35-review-events-on-events | 1.0.3 |
 | Expo | careers-industry-core/inc/expo/**, careers-industry/inc/expo-pages.php | 24-expo-registrations through 31-expo-return | 1.0.4 |
 | Relationships | careers-industry-core/inc/relationships/** | 32-partner-orgs, 41-relationships, 42-contacts, 43-relationships-page, 44-relationships-import, 45-staff-tasks, 47-people-known, 48-saved-jobs, 49-knowledge-pages | 1.3.0 |
-| Pathways | careers-industry-core/inc/{pathways,pathway-pages}.php, careers-industry/inc/pathway-page.php | 37-pathways, 38-career-interests, 39-pathway-pages | 1.0.0 |
+| Pathways | careers-industry-core/inc/{pathways,pathway-pages}.php, careers-industry/inc/pathway-page.php, careers-industry-core/data/pathways.json | 37-pathways, 38-career-interests, 39-pathway-pages | 1.0.0 |
 | Jobs | careers-industry-core/inc/jobs.php | 40-job-pay | 1.0.0 |
 | Advising | careers-industry-core/inc/advising.php | 23-meetings | 1.0.2 |
-| Site building | careers-industry/inc/{blocks,block-styles,sections,section-patterns,parts,pages,menus,convert*,copy-migration}.php | 12-blocks, 13-features-in-blocks, 14-site-parts, 15-convert, 18-layout, 19-features, 20-patterns, 21-motion, 40-copy-migration | 1.0.5 |
+| Site building | careers-industry/inc/{blocks,block-styles,sections,section-patterns,parts,pages,menus,convert*,copy-migration}.php, careers-industry/inc/copy-migration.json | 12-blocks, 13-features-in-blocks, 14-site-parts, 15-convert, 18-layout, 19-features, 20-patterns, 21-motion, 40-copy-migration | 1.0.5 |
 | Analytics | careers-industry-core/inc/analytics.php | 50-analytics | 1.0.0 |
 | Editing and admin | careers-industry-core/inc/{admin*,inquiries-admin}.php | 06-admin, 09-editing, 11-admin-workflow | 1.0.1 |
 
