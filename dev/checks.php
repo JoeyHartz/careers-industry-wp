@@ -408,6 +408,12 @@ check( 'analytics: empty settings are off, with an empty key and Project ID 0', 
 $GLOBALS['__opt']['cic_analytics'] = [ 'key' => 'phc_e2etest', 'project' => 5 ];
 check( 'analytics: on with a key; signed out, the front config carries no ID or role', cic_analytics_on() && [ 'key' => 'phc_e2etest', 'host' => 'https://us.i.posthog.com', 'assets' => 'https://us-assets.i.posthog.com', 'id' => null, 'role' => null ] === cic_analytics_front_config() );
 check( 'analytics: without CI_POSTHOG_PERSONAL_KEY, erasure is not ready', ! cic_analytics_personal_ready() );
+if ( ! function_exists( 'cic_acting_admin' ) ) {
+	function cic_acting_admin() { return (int) ( $GLOBALS['__acting'] ?? 0 ); } // stand-in: the real one reads the session (inc/accounts/actas.php)
+}
+$GLOBALS['__acting'] = 1;
+check( 'analytics: an Administrator acting as someone loads nothing from PostHog, as the server side sends nothing (cic_analytics_who)', null === cic_analytics_front_config() );
+$GLOBALS['__acting'] = 0;
 unset( $GLOBALS['__opt']['cic_analytics'] );
 $anSrc = (string) file_get_contents( "$core/analytics.php" );
 check( 'analytics settings form: the Erasure row names the person:write scope', str_contains( $anSrc, 'with the person:write scope' ) && str_contains( $anSrc, 'The key needs the person:write scope.' ) );

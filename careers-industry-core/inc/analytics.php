@@ -108,10 +108,11 @@ function cic_analytics_id( int $uid ): string {
 
 /**
  * What the browser library needs, or null when this page loads nothing from PostHog: analytics is off, this is
- * wp-admin, or the person signed in is an Administrator or has no role PostHog may see. Signed out, id and role are null.
+ * wp-admin, an Administrator is acting as someone, or the person signed in is an Administrator or has no role PostHog
+ * may see. Signed out, id and role are null.
  */
 function cic_analytics_front_config(): ?array {
-	if ( ! cic_analytics_on() || is_admin() ) {
+	if ( ! cic_analytics_on() || is_admin() || ( function_exists( 'cic_acting_admin' ) && cic_acting_admin() ) ) {
 		return null;
 	}
 	$id   = null;

@@ -201,6 +201,25 @@ test.describe('Loading', () => {
       expect(seen).toEqual({ assets: 0, other: 0 });
     });
 
+    test('an Administrator acting as a student loads nothing', async ({ page, request }) => {
+      const seen = await fakePostHog(page);
+      const { id } = await (await request.get('/wp-json/ci-e2e/v1/user/student')).json();
+      await login(page, 'admin');
+      await page.goto('/wp-admin/admin.php?page=cic-accounts&user=' + id);
+      await page.locator('button[name=cic_actas_start]').click();
+      await page.waitForURL(/account/);
+      try {
+        await expect(page.locator('.cic-actas')).toBeVisible();
+        await expect(page.locator('script#ci-analytics-js')).toHaveCount(0);
+        await page.goto('/');
+        await expect(page.locator('script#ci-analytics-js')).toHaveCount(0);
+        expect(seen).toEqual({ assets: 0, other: 0 });
+      } finally {
+        await page.goto('/account/');
+        await Promise.all([page.waitForURL(/page=cic-accounts/), page.locator('.cic-actas button[name=cic_switch_back]').click()]);
+      }
+    });
+
     test('a student in a browser identified as someone else is reset before being identified', async ({ page }) => {
       const seen = await fakePostHog(page);
       await page.addInitScript(() => { window.__phState = 'identified'; window.__phDistinct = 'old-id'; });
