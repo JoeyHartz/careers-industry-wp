@@ -64,7 +64,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 6. With no name, or an email address that isn't one, it answers 400, "Check the highlighted fields.", with a message for each field. The script shows them under the boxes.
 7. It writes the text it keeps: four lines (`Interest:`, `Name:`, `Organization:` and `Email:`), a blank line, then the message. It saves a private `ci_inquiry` post titled like "Recruiting: Grace Hopper (Acme Design)". It passes the post through `wp_slash` first, because `wp_insert_post` takes one backslash away from everything it is given, and a backslash in a message would be lost. When the person is signed in, the post meta `ci_user` records their account, so the inquiry shows on their account page.
 8. It builds a small table of the topic, name, organization and email (empty ones left out), with every value <Term k="escape">escaped</Term>, and sends `inq_new` to every address in [`cic_inquiry_recipients`](#fn-cic_inquiry_recipients), through [`cic_email`](/codebase/careers-industry-core/inc/emails/#fn-cic_email). Its Reply-To is the person's address.
-9. If the confirmation is on, and [`cic_send_cap`](/codebase/careers-industry-core/inc/helpers/#fn-cic_send_cap) allows it (at most 2 a day to one address, and 100 a day for the whole site), it emails the person a confirmation with [`cic_mail`](/codebase/careers-industry-core/inc/helpers/#fn-cic_mail). The cap stops anyone using the form to send mail to a stranger again and again. The subject and message come from the settings, with `{first_name}`, `{name}`, `{topic}`, `{followup}` and `{organization}` filled in. Each blank line starts a new paragraph. A first paragraph under 60 characters becomes a large heading. With "Include a copy of their message" on, the message is added at the end. Its Reply-To is the first recipient, so a reply reaches Industry Relations.
+9. If the confirmation is on, and [`cic_send_cap`](/codebase/careers-industry-core/inc/helpers/#fn-cic_send_cap) allows it (at most 2 a day to one address, and 100 a day for the whole site), it emails the person a confirmation with [`cic_mail`](/codebase/careers-industry-core/inc/helpers/#fn-cic_mail). The cap stops anyone using the form to send mail to a stranger again and again. The subject and message come from the settings (a subject left empty is "We got your note"), with `{first_name}`, `{name}`, `{topic}`, `{followup}` and `{organization}` filled in by [`cic_inquiry_confirm_fill`](#fn-cic_inquiry_confirm_fill). The first name is the name's first word. A first name, name or organization that looks like a link or an email address, or is longer than a name, is left out, with the comma before it, so the form can't send a stranger a link from the department's address. Each blank line starts a new paragraph. A first paragraph under 60 characters becomes a large heading. With "Include a copy of their message" on, the message is added at the end. Its Reply-To is the first recipient, so a reply reaches Industry Relations.
 10. When the post was saved (`wp_insert_post` handed back its ID), it tells analytics with [`cic_analytics_capture`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_capture): the event `inquiry_sent`, for whoever is signed in (or the signed-out visitor's PostHog cookie), carrying only the topic as `interest`. That only queues the event, and does nothing with analytics off; a failed save, and the hidden-field answer in step 1, send nothing.
 11. It answers 201 with `ok`, the first word of the name, the topic and the email address.
 
@@ -99,6 +99,31 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 **Related.** Called by [`cic_site_opts`](#fn-cic_site_opts) and the settings' cleaning callback.
 </Function>
 
+<Function file="careers-industry-core/inc/contact.php" name="cic_inquiry_confirm_fill" hash="df8337c9fc">
+<Summary>Fills in the placeholders of the confirmation email's subject or message. It leaves out a name or organization that looks like a link or an email address, or is too long to be a name.</Summary>
+
+**When it runs.** In the route (step 9 of "The address" above), twice for each confirmation it sends: once for the subject and once for the message. `dev/checks.php` also runs it with made-up names.
+
+**What goes in / what comes out.** `$tpl`, the subject or message from the settings, with placeholders like `{first_name}` in it. `$v`, the values for them by name: `first_name`, `name`, `topic`, `followup` and `organization`. It hands back the text with each placeholder replaced.
+
+The confirmation goes to whatever email address was typed into the form, and it comes from the department's own address. The first name, name and organization are typed by a stranger too. Without this check, someone could type a link as their name and the email address of a person they want to fool, and the site would send that person the link from the department. So those three are left out when they don't look like a name. The topic is always one of the site's own, and the follow-up time is the site's own words, so they are filled in as they are.
+
+<Walkthrough file="careers-industry-core/inc/contact.php" name="cic_inquiry_confirm_fill">
+  <Step lines="1">The function's name and its two <Term k="argument">arguments</Term>. `array $v` says the values must come as an array.</Step>
+  <Step lines="2-6">A <Term k="loop">loop</Term> over the three values a stranger typed, each with the most characters a name may have: 40 for the first name, 80 for the name and the organization.</Step>
+  <Step lines="7">The value as text, with the spaces at its ends trimmed. A missing value is empty text.</Step>
+  <Step lines="8">Two tests, and either one is enough. PHP's `mb_strlen` counts the characters, so a value over its limit fails. The <Term k="regular-expression">regular expression</Term> looks for what a link or an address has and a name doesn't: a `:`, `/`, `@` or backslash, the letters `www`, or a letter or digit, a dot and two or more letters, like `acme.com`. The `i` ignores upper and lower case, and the `u` reads the text as Unicode, so an accented letter counts as one character. Names like "Zoë-Ann O’Neil" and "J.R. Studio" pass.</Step>
+  <Step lines="9-11">A value that fails becomes empty text. The placeholder goes from the wording too, with a comma and any spaces before it, so "Thanks, {first_name}." becomes "Thanks." and not "Thanks, .". A placeholder with no comma before it stays and is filled with empty text.</Step>
+  <Step lines="12-13">The checked value takes the old one's place, and the loop goes on to the next.</Step>
+  <Step lines="14-17">A list that pairs each placeholder with its value: the key `first_name` becomes `{first_name}`, and so on for every value given.</Step>
+  <Step lines="18-19">PHP's `strtr` replaces every placeholder in the wording at once and hands back the result. A placeholder with no value, like a misspelled one, stays as it was written.</Step>
+</Walkthrough>
+
+**If you changed this.** The person who sent an inquiry would see the change in their confirmation email, and staff would see it in the settings screen's help text only if you changed that too. A looser test would let the form send a link from the department's address again. A stricter one would leave out more real names: a name with a `.` between letters, like "St.Clair", is already left out. Nothing is stored, so the next confirmation follows the new rule. `dev/checks.php` checks it: "Ann", "Ann Lee" and "Acme Inc." fill "Thanks, {first_name}. From {name} at {organization}, about {topic}." as "Thanks, Ann. From Ann Lee at Acme Inc., about Other."; a link, a web address, `www.x`, an email address, `a/b` or 41 letters as the first name gives "Thanks. From Ann Lee at Acme, about Other."
+
+**Related.** Called by the route described above, under "What runs when the file loads".
+</Function>
+
 <Function file="careers-industry-core/inc/contact.php" name="cic_site_opts" hash="d3bce64557">
 <Summary>Reads the inquiry settings, with the defaults filling any gap and the site's admin email standing in for empty recipients.</Summary>
 
@@ -128,7 +153,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 <Walkthrough file="careers-industry-core/inc/contact.php" name="cic_interest_map">
   <Step lines="1">The function's name. It takes nothing.</Step>
   <Step lines="2">Starts with an empty array.</Step>
-  <Step lines="3">Reads the Topics setting from [`cic_site_opts`](#fn-cic_site_opts) and splits it into lines. `\R` in the <Term k="regular-expression">regular expression</Term> matches any kind of line break.</Step>
+  <Step lines="3">Reads the Topics setting from [`cic_site_opts`](#fn-cic_site_opts) and splits it into lines. `\R` in the regular expression matches any kind of line break.</Step>
   <Step lines="4">Splits the line at the first `|` only, so a hint may hold another `|`. `trim` takes the spaces off both parts.</Step>
   <Step lines="5-8">A line with a topic name is added, with its hint, or an empty hint when the line has no `|`. A blank line is skipped. A topic written twice keeps the later hint.</Step>
   <Step lines="9-10">Hands back the list. If no line had a topic, it hands back `Other` alone, so the form always has a topic.</Step>
@@ -164,7 +189,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 **What goes in / what comes out.** An account's ID, or nothing, which means whoever is signed in. It hands back `true` or `false`.
 
 <Walkthrough file="careers-industry-core/inc/contact.php" name="cic_inquiry_allowed">
-  <Step lines="1">The name, and the one <Term k="argument">argument</Term>, which is `null` when left out.</Step>
+  <Step lines="1">The name, and the one argument, which is `null` when left out.</Step>
   <Step lines="2">With no ID given, it uses the signed-in account's, which is 0 for someone signed out. A given ID is turned into a whole number.</Step>
   <Step lines="3">Any one of three things is enough for `true`: nobody is signed in; the accounts code isn't loaded, so there is no [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) to ask; or the account is neither a student nor faculty. An Administrator, a partner, an alum or an account still waiting for approval may send.</Step>
   <Step lines="4">The end of the function.</Step>
@@ -194,7 +219,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 **Related.** Uses [`cic_site_opts`](#fn-cic_site_opts). Called by [`cic_inquiry_settings_form`](#fn-cic_inquiry_settings_form), the route, the note on the Inquiries list, and the follow-up address in `accounts/manage.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/contact.php" name="cic_inquiry_settings_form" hash="f9ecbc53db">
+<Function file="careers-industry-core/inc/contact.php" name="cic_inquiry_settings_form" hash="ce8d55a8f1">
 <Summary>Draws Careers & Industry › Settings › Inquiries: where inquiries go, the topics, the confirmation email, and how long inquiries are kept.</Summary>
 
 **When it runs.** When an Administrator opens the Inquiries tab of Careers & Industry › Settings. [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) in `admin-menu.php` lists it as that tab's screen.
@@ -209,7 +234,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
   <Step lines="9-10">The form sends its fields to WordPress's `options.php`. WordPress's `settings_fields` adds the hidden fields that say which settings group this is (`cic_inquiries`) and its <Term k="nonce">nonce</Term>.</Step>
   <Step lines="11-12">"Send inquiries to" and "Public contact email". Each box is named `cic_site[…]`, so its value lands in that part of the option. The public email is shown on the Start an inquiry page with a Copy button.</Step>
   <Step lines="13-14">The topics, one per line, and the follow-up time. The help text names the six starting topics, because buttons across the site link to them by name.</Step>
-  <Step lines="15-20">The confirmation email: whether to send it, its subject and message, the placeholders staff can use, and whether to add a copy of the person's message. Its help says the confirmation comes from the address set in Settings › Email.</Step>
+  <Step lines="15-20">The confirmation email: whether to send it, its subject and message, the placeholders staff can use, and whether to add a copy of the person's message. Its help says that a name or organization that looks like a link or an email address is left out, with the comma before it (what [`cic_inquiry_confirm_fill`](#fn-cic_inquiry_confirm_fill) does), and that the confirmation comes from the address set in Settings › Email.</Step>
   <Step lines="21">How many days to keep inquiries, from 0 (forever) to 3650.</Step>
   <Step lines="22-24">The end of the table, the "Save inquiry settings" button, and the end of the form.</Step>
   <Step lines="25-26">Back into PHP, and the end of the function.</Step>

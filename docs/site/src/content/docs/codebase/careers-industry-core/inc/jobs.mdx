@@ -128,6 +128,27 @@ It then adds four <Term k="anonymous-function">anonymous functions</Term> to hoo
 **Related.** Uses [`cic_jobs_feed_url`](#fn-cic_jobs_feed_url) and [`cic_jobs_opts`](#fn-cic_jobs_opts). Called by [`cic_jobs_fresh`](#fn-cic_jobs_fresh) and [`cic_jobs_fetch`](#fn-cic_jobs_fetch).
 </Function>
 
+<Function file="careers-industry-core/inc/jobs.php" name="cic_jobs_clean" hash="4458b5a3d8">
+<Summary>Checks that what the feed sent is a list of postings, and makes each posting's text fields plain text, so one odd posting can't stop the board from showing.</Summary>
+
+**When it runs.** In [`cic_jobs_fetch`](#fn-cic_jobs_fetch), on each answer GitHub sends with status 200, before anything is saved. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) also runs it with made-up feeds.
+
+**What goes in / what comes out.** The feed as PHP's `json_decode` read it: anything at all, because the feed comes from outside the site. It hands back the list of postings, or `null` when what came in isn't a JSON list. An empty list `[]` is a list, so it comes back as an empty list, not `null`.
+
+<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_clean">
+  <Step lines="1">The function's name and its one <Term k="argument">argument</Term>, `$data`.</Step>
+  <Step lines="2-4">Not an array, or an array whose keys aren't 0, 1, 2 and so on in order: it hands back `null`. PHP's `array_values` renumbers an array from 0, so an array that is the same after renumbering is a list. A JSON object, like `{"error": "rate limited"}`, has names for keys, so it fails this test. So does text that isn't JSON at all, which `json_decode` reads as `null`.</Step>
+  <Step lines="5-9">An empty list for the result, then each item in turn. An item that isn't itself an array (a posting is a set of named fields) is skipped.</Step>
+  <Step lines="10-14">The text fields a posting may have, listed from `title` to `apply_by`. Each one the posting has is made text: a number becomes the same number written as text (`3` becomes `"3"`), and anything else (`true` or `false`, `null`, a list) becomes empty text. A field the posting doesn't have stays missing.</Step>
+  <Step lines="15-16">The posting is added to the result. Its other fields stay exactly as the feed sent them.</Step>
+  <Step lines="17-18">Hands back the result: the postings in the feed's order, numbered from 0.</Step>
+</Walkthrough>
+
+**If you changed this.** The board's script in [`site.js`](/codebase/careers-industry/assets/js/site/) sorts postings by company with JavaScript's `localeCompare`, which works only on text. A number or a list in `company` would stop the script, and the board would stay on Loading. So a text field left out of the list here could break the board again. A change reaches visitors only after the next good fetch, because the cleaned list is what is saved: press "Refresh feed now" to see it. `dev/checks.php` checks it: a JSON object and plain text give `null`, `[]` gives `[]`, and a posting with `company` 3, `location` `null`, `link` a list and `pay` 25.5 comes back with `"3"`, empty text, empty text and `"25.5"`, while a field it doesn't know keeps its list and an item that isn't a posting is dropped.
+
+**Related.** Called by [`cic_jobs_fetch`](#fn-cic_jobs_fetch).
+</Function>
+
 <Function file="careers-industry-core/inc/jobs.php" name="cic_jobs_fresh" hash="b75f434f5c">
 <Summary>Says whether the saved copy is still within its "Refresh every" time and the last fetch didn't fail.</Summary>
 
@@ -145,7 +166,7 @@ It then adds four <Term k="anonymous-function">anonymous functions</Term> to hoo
 **Related.** Uses [`cic_jobs_key`](#fn-cic_jobs_key). The cron task in [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/) calls it.
 </Function>
 
-<Function file="careers-industry-core/inc/jobs.php" name="cic_jobs_fetch" hash="c848ee9ab2">
+<Function file="careers-industry-core/inc/jobs.php" name="cic_jobs_fetch" hash="7232e7622a">
 <Summary>Hands back the list of postings: the saved copy when there is one, otherwise a fresh fetch from GitHub, falling back to the last good copy when the fetch fails.</Summary>
 
 **When it runs.** Each time the `/wp-json/ci/v1/jobs` address is asked for, and on the Dashboard and the settings screen. With `$force` set to `true`: from the cron tasks `cic_jobs_refresh` and `cic_cron_feeds`, when staff press "Refresh feed now", when the plugin is turned on, and in the end-to-end setup script [`tests/e2e/setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/).
@@ -159,18 +180,18 @@ It then adds four <Term k="anonymous-function">anonymous functions</Term> to hoo
   <Step lines="9-15">No copy, but the option `cic_jobs_stale` holds the last good copy for this address, no more than a day old (`cic_feed_copy` in `helpers.php` checks both). It schedules the cron task `cic_jobs_refresh` to run now, unless one is already waiting, and hands back the old copy. The visitor doesn't wait for GitHub.</Step>
   <Step lines="16-21">No copy at all, but a fetch failed in the last 5 minutes (the transient `cic_jobs_fail` holds its message): it hands back that error instead of making the visitor wait for another failure.</Step>
   <Step lines="22-23">It fetches the address with `cic_http_get`, asking for JSON and waiting at most 12 seconds.</Step>
-  <Step lines="24-33">Three ways to fail: the fetch itself failed, GitHub answered with a status code other than 200, or the answer isn't a JSON list. Each becomes a `WP_Error` with a plain message.</Step>
+  <Step lines="24-33">Three ways to fail: the fetch itself failed, GitHub answered with a status code other than 200, or the answer isn't a JSON list. PHP's `json_decode` reads the answer, and [`cic_jobs_clean`](#fn-cic_jobs_clean) turns it into a clean list of postings, or `null` when it isn't a list: text that isn't JSON, or a JSON object such as an error message. Each failure becomes a `WP_Error` with a plain message.</Step>
   <Step lines="34-42">On failure, it saves the time and message in the option `cic_jobs_last_error`, which the settings screen and the Dashboard show. The last `false` tells WordPress not to load this option on every page.</Step>
   <Step lines="43-47">If the last good copy is still within its day, it saves it as the current copy for only 5 minutes, so another fetch is tried soon, and hands it back.</Step>
   <Step lines="48-51">Otherwise there is nothing to show. It deletes the current copy, records the failure in `cic_jobs_fail` for 5 minutes, and hands back the error.</Step>
-  <Step lines="52-54">Success. The failure record goes. Only the items that are arrays are kept, numbered from 0. The list is saved as the current copy for the "Refresh every" minutes (at least 1).</Step>
-  <Step lines="55-63">It also saves the list as the last good copy, with its address and the time, in the option `cic_jobs_stale`.</Step>
-  <Step lines="64-67">It records the time of this success in `cic_jobs_last_ok`, deletes `cic_jobs_last_error`, and hands back the list.</Step>
+  <Step lines="52-53">Success. The failure record goes. The cleaned list is saved as the current copy for the "Refresh every" minutes (at least 1).</Step>
+  <Step lines="54-62">It also saves the list as the last good copy, with its address and the time, in the option `cic_jobs_stale`.</Step>
+  <Step lines="63-66">It records the time of this success in `cic_jobs_last_ok`, deletes `cic_jobs_last_error`, and hands back the list.</Step>
 </Walkthrough>
 
-**If you changed this.** Every place that shows postings follows: the Jobs page, the Dashboard and the settings screen. Visitors can wait up to 12 seconds only when no copy younger than a day exists, so a change to the copy rules decides how often anyone waits. The copies live in transients and options, so a change to their shape reaches visitors only after the next good fetch: press "Refresh feed now" to see it at once. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this function's code and checks that the last good copy is saved with its address and time and read through `cic_feed_copy` with `CIC_JOBS_STALE_MAX` both times. The end-to-end test [`tests/e2e/specs/01-public.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/01-publicspec/) checks that the address gives back more than five postings.
+**If you changed this.** Every place that shows postings follows: the Jobs page, the Dashboard and the settings screen. Visitors can wait up to 12 seconds only when no copy younger than a day exists, so a change to the copy rules decides how often anyone waits. The copies live in transients and options, so a change to their shape reaches visitors only after the next good fetch: press "Refresh feed now" to see it at once. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this function's code and checks that it reads the answer through `cic_jobs_clean`, and that the last good copy is saved with its address and time and read through `cic_feed_copy` with `CIC_JOBS_STALE_MAX` both times. The end-to-end test [`tests/e2e/specs/01-public.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/01-publicspec/) checks that the address gives back more than five postings.
 
-**Related.** Uses [`cic_jobs_opts`](#fn-cic_jobs_opts), [`cic_jobs_feed_url`](#fn-cic_jobs_feed_url), [`cic_jobs_key`](#fn-cic_jobs_key), and `cic_feed_copy` and `cic_http_get` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/). Called by [`cic_jobs_settings_page`](#fn-cic_jobs_settings_page), [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health), [`cic_activate`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate), and the anonymous functions described above.
+**Related.** Uses [`cic_jobs_opts`](#fn-cic_jobs_opts), [`cic_jobs_feed_url`](#fn-cic_jobs_feed_url), [`cic_jobs_key`](#fn-cic_jobs_key), [`cic_jobs_clean`](#fn-cic_jobs_clean), and `cic_feed_copy` and `cic_http_get` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/). Called by [`cic_jobs_settings_page`](#fn-cic_jobs_settings_page), [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health), [`cic_activate`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate), and the anonymous functions described above.
 </Function>
 
 <Function file="careers-industry-core/inc/jobs.php" name="cic_jobs_settings_page" hash="d1945d11bc">

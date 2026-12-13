@@ -21,7 +21,7 @@ This part of [`sections.php`](/codebase/careers-industry/inc/sections/) answers 
 
 - Which sections does each page have, in order? [`ci_page_sections`](#fn-ci_page_sections).
 - Which wording belongs to each section? [`ci_section_keys`](#fn-ci_section_keys).
-- Which <Term k="javascript">JavaScript</Term> files must this page load to draw its sections, and which parts of the site's data do they need? [`ci_section_files`](#fn-ci_section_files) and [`ci_site_keys`](#fn-ci_site_keys).
+- Which <Term k="javascript">JavaScript</Term> files must this page load to draw its sections, and which parts of the site's data do they need? [`ci_section_files`](#fn-ci_section_files), with [`ci_section_views_in`](#fn-ci_section_views_in), and [`ci_site_keys`](#fn-ci_site_keys).
 
 Most answers start in one <Term k="file">file</Term>, `careers-industry/inc/site-text.json`. The tool [`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/) builds it from the default wording written in the <Term k="theme">theme</Term>'s code, and nobody edits it by hand. It holds three lists: `sections` (each section's id and title, like `[ "home.hero", "Hero" ]`), `sectionKeys` (each section's wording keys) and `fields` (every piece of wording staff can change, with its default).
 
@@ -127,8 +127,32 @@ The file starts with <Term k="constant">constants</Term>, lists that never chang
 **Related.** Called by `ci_front_data` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_front_data).
 </Function>
 
-<Function file="careers-industry/inc/sections.php" name="ci_section_files" hash="6df1521c52">
-<Summary>Works out which section script files this page needs: its own view's, those of every section in its content, and the Review Event file on an Event's page with booking.</Summary>
+<Function file="careers-industry/inc/sections.php" name="ci_section_views_in" hash="7d25ed5adb">
+<Summary>Finds the views of every section in a piece of page content, and of every section inside the synced patterns that content places, patterns inside patterns included.</Summary>
+
+**When it runs.** In [`ci_section_files`](#fn-ci_section_files), on the content of the page being shown. It calls itself once for each synced pattern it finds. `dev/checks.php` also runs it with made-up content.
+
+**What goes in / what comes out.** Three things go in. `$content` is a page's or pattern's content, the text saved in the <Term k="database">database</Term>. `$read` is a function that, given a pattern's ID, hands back that pattern's content, or `''`. `$seen` lists the patterns already read; a caller leaves it out. It hands back a list of views, each once, like `[ 'home', 'contact' ]`.
+
+A synced pattern is a group of <Term k="block">blocks</Term> that staff save once in the editor and place on many pages. WordPress keeps it as a post of the <Term k="post-type">post type</Term> `wp_block`. A page that places one holds only a small block that points at it, like `<!-- wp:block {"ref":7} /-->`, where 7 is the pattern's ID. So the sections inside a pattern aren't in the page's own content.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_section_views_in">
+  <Step lines="1">The function's name and its three <Term k="argument">arguments</Term>. `callable` says `$read` must be a function. The `&` before `$seen` means every call shares one list, not a copy, so a pattern one call reads is marked as seen for all of them.</Step>
+  <Step lines="2">A <Term k="regular-expression">regular expression</Term> finds every section block in the content and takes the view from its id: `<!-- wp:ci/section {"s":"contact.form"…` gives `contact`. `[^}]*?` lets other settings come first, as long as none of them holds a `}`. PHP and the editor both write `s` first, so that holds. With no section, `$views` starts empty.</Step>
+  <Step lines="3-4">A second regular expression finds every synced pattern the content places and takes its ID from `ref`. `array_map( 'intval', … )` turns each ID into a whole number.</Step>
+  <Step lines="5-6">A pattern already in `$seen` is skipped. Otherwise it is marked as seen first. So a pattern placed twice is read once, and a pattern that places itself, or two that place each other, can't make the function call itself forever.</Step>
+  <Step lines="7">It reads the pattern's content with `$read` and calls itself on it, so the sections inside the pattern, and inside any pattern that pattern places, are found too. Their views are added to the list.</Step>
+  <Step lines="8-10">The end of the loop and of the `if`.</Step>
+  <Step lines="11-12">`array_unique` drops the views that came twice, and `array_values` numbers the rest from 0 again. It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** A section could lose the code that draws it, and show nothing: `site.js` then leaves it empty and writes a warning in the browser's <Term k="console">console</Term>. Nothing is stored, so the next page shown follows the change. `dev/checks.php` checks it with made-up content: a page's own `home.hero` gives `[ 'home' ]`; with pattern 7 (holding `contact.form`) placed too, it gives `[ 'home', 'contact' ]`; pattern 8, which places pattern 7, gives `[ 'contact' ]`; and pattern 9, which places itself, gives `[]` and ends.
+
+**Related.** Calls itself. Called by [`ci_section_files`](#fn-ci_section_files).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_section_files" hash="75eeac3126">
+<Summary>Works out which section script files this page needs: its own view's, those of every section in its content and in the synced patterns it places, and the Review Event file on an Event's page with booking.</Summary>
 
 **When it runs.** On every page of the site: the code in [`setup.php`](/codebase/careers-industry/inc/setup/) that loads the site's scripts at the action `wp_enqueue_scripts` asks it which files to load, and `ci_front_data` asks it which site data to include.
 
@@ -136,14 +160,14 @@ The file starts with <Term k="constant">constants</Term>, lists that never chang
 
 <Walkthrough file="careers-industry/inc/sections.php" name="ci_section_files">
   <Step lines="1-2">The page's own view, from `ci_current_view` in [`pages.php`](/codebase/careers-industry/inc/pages/#fn-ci_current_view), like `contact`, or `''` for a page that isn't one of the site's own.</Step>
-  <Step lines="3-4">On a page showing one post or page, its content, as the text saved in the <Term k="database">database</Term>.</Step>
-  <Step lines="5-7">A <Term k="regular-expression">regular expression</Term> finds every section <Term k="block">block</Term> in that text and takes the view from its id: `<!-- wp:ci/section {"s":"contact.form"…` gives `contact`. `[^}]*?` lets other settings come first, as long as none of them holds a `}`. PHP and the editor both write `s` first, so that holds. Each view found is added to the list.</Step>
-  <Step lines="8-14">Each file in `CI_SECTION_FILES` whose views share one with the list is kept.</Step>
-  <Step lines="15-19">An [Event](/domain-words/#event)'s page with booking draws its [Review Event](/domain-words/#review-event)'s booking area, or a personal link's "not available" message, with the Review Event file. So when `cic_event_view` in the plugin's [`store.php`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) says `booking`, `review-event` is added, unless it is already there.</Step>
-  <Step lines="20-21">It hands back the list.</Step>
+  <Step lines="3-4">Only on a page showing one post or page. `$read` is a small <Term k="anonymous-function">anonymous function</Term> that hands back a synced pattern's content: the post must be a `wp_block` and Published (WordPress's `publish`), or it hands back `''`. WordPress draws only a Published pattern, so a draft's sections aren't loaded for nothing.</Step>
+  <Step lines="5-6">It hands the page's content, the text saved in the database, and `$read` to [`ci_section_views_in`](#fn-ci_section_views_in). The views of the sections in the content and in its synced patterns are added to the list.</Step>
+  <Step lines="7-12">Each file in `CI_SECTION_FILES` whose views share one with the list is kept.</Step>
+  <Step lines="13-17">An [Event](/domain-words/#event)'s page with booking draws its [Review Event](/domain-words/#review-event)'s booking area, or a personal link's "not available" message, with the Review Event file. So when `cic_event_view` in the plugin's [`store.php`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) says `booking`, `review-event` is added, unless it is already there.</Step>
+  <Step lines="18-19">It hands back the list.</Step>
 </Walkthrough>
 
-**If you changed this.** A page could lose the code for one of its sections, and that section would draw nothing. Only the page's own content is searched, so a section inside a synced pattern or a template part doesn't load its file this way: `site.js` then leaves that section empty and writes a warning in the browser's <Term k="console">console</Term>.
+**If you changed this.** A page could lose the code for one of its sections, and that section would draw nothing. Only the page's own content and the Published synced patterns it places are searched, so a section inside a template part, or on a page that lists posts, doesn't load its file this way: `site.js` then leaves that section empty and writes a warning in the browser's console.
 
-**Related.** Uses `ci_current_view` in [`pages.php`](/codebase/careers-industry/inc/pages/#fn-ci_current_view) and [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view). Called by `ci_front_data` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) and the script-loading code in the same file.
+**Related.** Uses `ci_current_view` in [`pages.php`](/codebase/careers-industry/inc/pages/#fn-ci_current_view), [`ci_section_views_in`](#fn-ci_section_views_in) and [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view). Called by `ci_front_data` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) and the script-loading code in the same file.
 </Function>

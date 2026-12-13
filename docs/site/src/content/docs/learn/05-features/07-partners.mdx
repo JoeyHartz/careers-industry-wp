@@ -72,7 +72,7 @@ Choose Next to follow one inquiry, from the form to the thank-you screen.
   <Stage label="Clean" who="plugin">Each field is cleaned and cut to length: 120 characters for the name, 160 for the organization, 5,000 for the message. A missing name or a bad email address sends the form back with the fields to fix.</Stage>
   <Stage label="Keep" who="database">The inquiry is saved as a private post of the post type `ci_inquiry`, titled like "Recruiting: Pat Partner (Acme)". Someone signed in has their account's number saved with it. A <Term k="hook">hook</Term> in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) copies the email address and topic into the post's <Term k="post-meta">post meta</Term>.</Stage>
   <Stage label="Email" who="plugin">[`cic_email`](/codebase/careers-industry-core/inc/emails/#fn-cic_email) sends "Inquiry: Recruiting from Pat Partner" at once to every address in [`cic_inquiry_recipients`](/codebase/careers-industry-core/inc/contact/#fn-cic_inquiry_recipients). Replying to it answers the person who wrote.</Stage>
-  <Stage label="Confirm" who="plugin">If the confirmation is on, the person gets a "We got your note" email. [`cic_send_cap`](/codebase/careers-industry-core/inc/helpers/#fn-cic_send_cap) allows two a day to one address and 100 a day across the site, so no one can use the form to fill a stranger's inbox.</Stage>
+  <Stage label="Confirm" who="plugin">If the confirmation is on, the person gets a "We got your note" email. [`cic_send_cap`](/codebase/careers-industry-core/inc/helpers/#fn-cic_send_cap) allows two a day to one address and 100 a day across the site, so no one can use the form to fill a stranger's inbox. [`cic_inquiry_confirm_fill`](/codebase/careers-industry-core/inc/contact/#fn-cic_inquiry_confirm_fill) fills the person's name into its words, but leaves out a name or organization that looks like a link or an email address, so the form can't send a stranger a link from the department's address.</Stage>
   <Stage label="Thank" who="browser">The plugin answers with <Term k="status-code">status code</Term> 201 and the person's first name. The page shows "Thanks, Pat." and when Industry Relations will follow up.</Stage>
 </Flow>
 
@@ -104,7 +104,7 @@ Most postings on the Jobs & Internships page aren't written on this site at all.
 
 GitHub can be slow or down, and a visitor shouldn't wait on it. So `cic_jobs_fetch` keeps two copies: a fresh one that lasts the Refresh every time (15 minutes to start with), and a last good copy, kept as an <Term k="option">option</Term>, that can stand in for up to a day. Choose each step in turn.
 
-<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_fetch" hash="c848ee9ab2">
+<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_fetch" hash="7232e7622a">
   <Step lines="1">It is given `$force`, which is `true` when the caller wants a new copy whatever happens. It hands back a list of postings, or an error.</Step>
   <Step lines="2-4">The settings, the feed's address from [`cic_jobs_feed_url`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_feed_url), and the name of the fresh copy, made from that address by [`cic_jobs_key`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_key).</Step>
   <Step lines="5">Unless forced, it tries the copies first.</Step>
@@ -113,13 +113,13 @@ GitHub can be slow or down, and a visitor shouldn't wait on it. So `cic_jobs_fet
   <Step lines="16-20">If the feed failed in the last five minutes and there is no copy, it hands back that failure rather than waiting on GitHub again.</Step>
   <Step lines="21">The end of the copies.</Step>
   <Step lines="22">It asks GitHub for the file, waiting at most 12 seconds, with [`cic_http_get`](/codebase/careers-industry-core/inc/helpers/#fn-cic_http_get).</Step>
-  <Step lines="23-33">Three things count as failure: no answer, an answer other than 200, or a file that doesn't read as a <Term k="json">JSON</Term> list. A JSON object, with names before its values, passes this check too.</Step>
+  <Step lines="23-33">Three things count as failure: no answer, an answer other than 200, or a file that isn't a <Term k="json">JSON</Term> list. [`cic_jobs_clean`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_clean) checks that last one. It refuses a JSON object, with names before its values, such as an error message. It also makes each posting's text fields plain text, so one odd posting can't stop the page from sorting the list.</Step>
   <Step lines="34-42">On failure, it records the time and the message for the settings screen.</Step>
   <Step lines="43-47">A last good copy less than a day old is handed back, and saved as the fresh copy for five minutes, so the feed is tried again soon.</Step>
   <Step lines="48-51">With no good copy, it deletes the fresh copy, remembers the failure for five minutes, and hands back the error.</Step>
-  <Step lines="52-54">On success, it forgets any failure, keeps only the postings that are lists of fields, and saves them as the fresh copy for the Refresh every minutes.</Step>
-  <Step lines="55-63">It also saves them as the last good copy, with the address and the time.</Step>
-  <Step lines="64-67">It records the time of this success, clears the last error, and hands back the postings.</Step>
+  <Step lines="52-53">On success, it forgets any failure and saves the cleaned postings as the fresh copy for the Refresh every minutes.</Step>
+  <Step lines="54-62">It also saves them as the last good copy, with the address and the time.</Step>
+  <Step lines="63-66">It records the time of this success, clears the last error, and hands back the postings.</Step>
 </Walkthrough>
 
 Visitors rarely start a fetch at all. Every ten minutes, the cron job `cic_cron_feeds` fetches a new copy whenever [`cic_jobs_fresh`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fresh) says the fresh one has run out or the last try failed.
