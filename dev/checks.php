@@ -3461,6 +3461,15 @@ check( 'S23: the release check follows no redirect', false !== strpos( $rel7, "'
 check( 'S23: the download host is one of GitHub\'s release asset hosts exactly', false !== strpos( $up7, "const ASSET_HOSTS          = [ 'release-assets.githubusercontent.com', 'objects.githubusercontent.com' ];" ) && false !== strpos( $up7, '! in_array( $host, self::ASSET_HOSTS, true )' ) && false === strpos( $up7, 'githubusercontent\\.com|' ) );
 $ver7 = substr( $up7, (int) strpos( $up7, 'private static function verified(' ), (int) strpos( $up7, 'public static function plugin_info(' ) - (int) strpos( $up7, 'private static function verified(' ) );
 check( 'S23: with no checksum the zip is deleted and an error returned', ( $e7 = strpos( $ver7, "if ( \$want === '' ) {\n\t\t\t\twp_delete_file( \$file );\n\t\t\t\treturn new WP_Error(" ) ) !== false && before( $ver7, "if ( \$want === '' ) {\n\t\t\t\twp_delete_file( \$file );\n\t\t\t\treturn new WP_Error(", 'hash_equals(' ) );
+/* The inquiry confirmation goes to any address the form is given, so it never repeats a typed link or address (the relay confirm_copy is off for). */
+lift( "$core/contact.php", 'cic_inquiry_confirm_fill' );
+$icf = fn( $first, $name = '', $org = '' ) => cic_inquiry_confirm_fill( "Thanks, {first_name}. From {name} at {organization}, about {topic}.", [ 'first_name' => $first, 'name' => $name, 'organization' => $org, 'topic' => 'Other', 'followup' => 'soon' ] );
+check( 'inquiry confirmation: a name is filled in', 'Thanks, Ann. From Ann Lee at Acme Inc., about Other.' === $icf( 'Ann', 'Ann Lee', 'Acme Inc.' ) );
+check( 'inquiry confirmation: names with accents, hyphens and apostrophes are names', 'Thanks, Zoë-Ann. From Zoë-Ann O’Neil at J.R. Studio, about Other.' === $icf( 'Zoë-Ann', 'Zoë-Ann O’Neil', 'J.R. Studio' ) );
+foreach ( [ 'https://netid-verify.example/login?u=you', 'netid-verify.example', 'www.x', 'me@x.edu', 'a/b', str_repeat( 'a', 41 ) ] as $bad ) {
+	check( 'inquiry confirmation: ' . json_encode( substr( $bad, 0, 24 ) ) . ' as a first name is left out, with its comma', 'Thanks. From Ann Lee at Acme, about Other.' === $icf( $bad, 'Ann Lee', 'Acme' ) );
+}
+check( 'inquiry confirmation: a link as the name or organization is left out too', 'Thanks, Ann. From  at , about Other.' === $icf( 'Ann', 'Ann https://x.example', 'go to x.example/now' ) );
 // Q26 (contact.php): a message keeps its backslashes
 $ct7 = (string) file_get_contents( "$core/contact.php" );
 check( 'Q26: an inquiry is slashed before wp_insert_post(), so its backslashes stay', false !== strpos( $ct7, "wp_insert_post(\n\t\t\t\t\t\twp_slash(\n\t\t\t\t\t\t\t[\n\t\t\t\t\t\t\t\t'post_type'    => 'ci_inquiry'," ) );

@@ -21,6 +21,31 @@ function cic_inquiry_defaults() {
 		'retention'       => 730,
 	];
 }
+/**
+ * The confirmation's subject or message with its placeholders filled. The first name, name and organization are what a
+ * stranger typed, and the email goes to whatever address the form was given, so each is left out (with a comma before
+ * it) when it looks like a link or an address or is longer than a name: the form can't send someone a link from the
+ * department's address. {topic} is one of the site's topics and {followup} the site's own words.
+ */
+function cic_inquiry_confirm_fill( $tpl, array $v ) {
+	foreach ( [
+		'first_name'   => 40,
+		'name'         => 80,
+		'organization' => 80,
+	] as $k => $max ) {
+		$s = trim( (string) ( $v[ $k ] ?? '' ) );
+		if ( mb_strlen( $s ) > $max || preg_match( '~[:/@\\\\]|www|\w\.\p{L}{2,}~iu', $s ) ) {
+			$s   = '';
+			$tpl = (string) preg_replace( '/,\s*\{' . $k . '\}/', '', (string) $tpl );
+		}
+		$v[ $k ] = $s;
+	}
+	$map = [];
+	foreach ( $v as $k => $s ) {
+		$map[ '{' . $k . '}' ] = (string) $s;
+	}
+	return strtr( (string) $tpl, $map );
+}
 function cic_site_opts() {
 	$o = wp_parse_args( (array) get_option( 'cic_site', [] ), cic_inquiry_defaults() );
 	if ( ! $o['inquiry_to'] ) {
@@ -199,15 +224,15 @@ add_action(
 					$o = cic_site_opts();
 					if ( $o['confirm'] && cic_send_cap( $email, 'inq', 2, 100 ) ) { // capped so the form can't be used to send mail to someone else again and again
 						$vars = [
-							'{first_name}'   => strtok( $name, ' ' ),
-							'{name}'         => $name,
-							'{topic}'        => $interest,
-							'{followup}'     => $o['followup'],
-							'{organization}' => $org,
+							'first_name'   => (string) strtok( $name, ' ' ),
+							'name'         => $name,
+							'topic'        => $interest,
+							'followup'     => $o['followup'],
+							'organization' => $org,
 						];
-						$subj = strtr( $o['confirm_subject'] ?: 'We got your note', $vars );
+						$subj = cic_inquiry_confirm_fill( $o['confirm_subject'] ?: 'We got your note', $vars );
 						$body = '';
-						foreach ( preg_split( '/\R{2,}/', trim( strtr( $o['confirm_body'], $vars ) ) ) as $i => $para ) {
+						foreach ( preg_split( '/\R{2,}/', trim( cic_inquiry_confirm_fill( $o['confirm_body'], $vars ) ) ) as $i => $para ) {
 							$body .= $i === 0 && mb_strlen( $para ) < 60
 							? '<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">' . esc_html( $para ) . '</p>'
 							: '<p style="margin:0 0 12px;">' . nl2br( esc_html( $para ) ) . '</p>';
@@ -288,7 +313,7 @@ function cic_inquiry_settings_form() {
 				<label><input type="checkbox" name="cic_site[confirm]" value="1"<?php checked( $o['confirm'] ); ?>> Email the person a confirmation</label><br><br>
 				<label for="cic-cs" style="display:block;font-weight:600;margin-bottom:4px">Subject</label><input id="cic-cs" type="text" name="cic_site[confirm_subject]" value="<?php echo esc_attr( $o['confirm_subject'] ); ?>" class="large-text">
 				<label for="cic-cb" style="display:block;font-weight:600;margin:12px 0 4px">Message</label><textarea id="cic-cb" name="cic_site[confirm_body]" rows="6" class="large-text"><?php echo esc_textarea( $o['confirm_body'] ); ?></textarea>
-				<p class="description">Placeholders: <code>{first_name}</code> <code>{name}</code> <code>{organization}</code> <code>{topic}</code> <code>{followup}</code>. A blank line starts a new paragraph; a short first line becomes the heading. Sent from Settings › Email › Emails come from.</p>
+				<p class="description">Placeholders: <code>{first_name}</code> <code>{name}</code> <code>{organization}</code> <code>{topic}</code> <code>{followup}</code>. A name or organization that looks like a link or an email address is left out, with the comma before it. A blank line starts a new paragraph; a short first line becomes the heading. Sent from Settings › Email › Emails come from.</p>
 				<label style="display:block;margin-top:10px"><input type="checkbox" name="cic_site[confirm_copy]" value="1"<?php checked( $o['confirm_copy'] ); ?>> Include a copy of their message</label></td></tr>
 			<tr><th scope="row"><label for="cic-ret">Keep inquiries for</label></th><td><input id="cic-ret" type="number" min="0" max="3650" name="cic_site[retention]" value="<?php echo (int) $o['retention']; ?>" style="width:90px"> days <span class="description">(0 = keep forever). Older inquiries are deleted automatically.</span></td></tr>
 		</table>
