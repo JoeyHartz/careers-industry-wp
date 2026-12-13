@@ -1594,9 +1594,9 @@
   "unit": "careers-industry-core/inc/accounts/policies.php#cic_record_agreement",
   "hash": "f09bee3db1",
   "kind": "question",
-  "status": "open",
+  "status": "fixed",
   "summary": "An Administrator acting on someone's behalf can agree to the privacy notice and terms for them, through `/me/agree` or the `agree` box on `/me/onboard`. `actas.php` blocks agreeing to the student information terms (`/ci/v1/directory/terms`) and changing sharing (`/me/share`) while acting, but not these two routes.",
-  "detail": "The log does show who did it. But a person's agreement to the policies is a consent much like the student information terms, which this rule says only the person may give. Is it meant to be allowed?\n\nEvidence: careers-industry-core/inc/accounts/actas.php:108 (the blocked list: me/password, me/2fa, me/delete, me/share, directory/terms). rest.php:430-443 (/me/agree) and 418-420 (/me/onboard) call cic_record_agreement. cic_log in core.php:337-340 then records the Administrator as the actor.",
+  "detail": "The log does show who did it. But a person's agreement to the policies is a consent much like the student information terms, which this rule says only the person may give. Is it meant to be allowed?\n\nEvidence: careers-industry-core/inc/accounts/actas.php:108 (the blocked list: me/password, me/2fa, me/delete, me/share, directory/terms). rest.php:430-443 (/me/agree) and 418-420 (/me/onboard) call cic_record_agreement. cic_log in core.php:337-340 then records the Administrator as the actor.\n\nFixed (audit finding 10, 2026-12-13): actas.php's blocked list now also refuses `/ci/v1/me/public` and `/ci/v1/me/agree`, and `/me/onboard` ignores `agree` while an Administrator is acting.",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -1905,8 +1905,8 @@
   "hash": "9cf957ac79",
   "kind": "text-mismatch",
   "status": "open",
-  "summary": "The button's description and the file's top comment name three things nobody can do while acting, but the REST filter refuses five.",
-  "detail": "Staff aren't told that a student's sharing and the student information terms can't be changed on someone's behalf either. The e2e test `08-security.spec.js` checks `/me/share` too.\n\nEvidence: careers-industry-core/inc/accounts/actas.php:140 (and the header comment actas.php:3-6) name the password, two-step verification and deleting the account; actas.php:108 also refuses `/ci/v1/me/share` and `/ci/v1/directory/terms`.",
+  "summary": "The button's description and the file's top comment name three things nobody can do while acting, but the REST filter refuses seven.",
+  "detail": "Staff aren't told that a student's sharing, an alum's public profile, the student information terms and agreeing to the privacy notice and terms can't be changed on someone's behalf either. The e2e test `08-security.spec.js` checks `/me/share`, `/me/public` and `/me/agree` too.\n\nEvidence: careers-industry-core/inc/accounts/actas.php:140 (and the header comment actas.php:3-6) name the password, two-step verification and deleting the account; actas.php:108 also refuses `/ci/v1/me/share`, `/ci/v1/me/public`, `/ci/v1/me/agree` and `/ci/v1/directory/terms`.",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -2411,12 +2411,12 @@
  },
  {
   "id": "site-settings-page-never-called",
-  "unit": "careers-industry-core/inc/admin.php#cic_site_settings_page",
-  "hash": "44e51bfd8b",
+  "unit": "careers-industry-core/inc/emails.php#cic_email_settings_page",
+  "hash": "a3db3ed6d1",
   "kind": "dead-code",
-  "status": "open",
+  "status": "fixed",
   "summary": "`cic_site_settings_page` is never called: the Settings › Email tab calls `cic_email_settings_page` directly.",
-  "detail": "The comment above it (admin.php:33) says the screen moved to inc/emails.php in 1.20.0. The wrapper was left behind.\n\nEvidence: careers-industry-core/inc/admin.php:34-36 defines it; a grep of careers-industry, careers-industry-core, dev, tests and tools finds no caller. careers-industry-core/inc/admin-menu.php:293 maps the 'email' tab to 'cic_email_settings_page'.",
+  "detail": "The comment above it (admin.php:33) says the screen moved to inc/emails.php in 1.20.0. The wrapper was left behind.\n\nEvidence: careers-industry-core/inc/admin.php:34-36 defines it; a grep of careers-industry, careers-industry-core, dev, tests and tools finds no caller. careers-industry-core/inc/admin-menu.php:293 maps the 'email' tab to 'cic_email_settings_page'.\n\nFixed: the wrapper was deleted (audit finding 20, 2026-12-13). The note now points at `cic_email_settings_page`, the function the Email tab calls.",
   "found": "batch 4 (rest of the plugin)"
  },
  {

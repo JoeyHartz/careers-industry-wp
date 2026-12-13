@@ -56,20 +56,3 @@ The comment above that second hook says the script is a "media picker for event 
 **Related.** Called by [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) in `admin-menu.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/admin.php" name="cic_site_settings_page" hash="44e51bfd8b">
-<Summary>An old name for the Settings › Email screen, which hands the work to `cic_email_settings_page` in `emails.php`.</Summary>
-
-**When it runs.** Never, today. No menu, tab or other function in the repository calls it. The comment above it says Settings › Email moved to `inc/emails.php` in version 1.20.0. The Email tab of Settings calls `cic_email_settings_page` directly, through [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub).
-
-**What goes in / what comes out.** Nothing goes in, and it hands nothing back. If it ran, the Email settings screen would be printed.
-
-<Walkthrough file="careers-industry-core/inc/admin.php" name="cic_site_settings_page">
-  <Step lines="1">The function's name. It takes nothing.</Step>
-  <Step lines="2">Calls `cic_email_settings_page` in [`emails.php`](/codebase/careers-industry-core/inc/emails/), which prints the whole Settings › Email screen.</Step>
-  <Step lines="3">The end of the function.</Step>
-</Walkthrough>
-
-**If you changed this.** Nothing a visitor or staff member sees would change, because nothing runs it. Removing it would be safe within this repository, unless some code outside it still calls the old name.
-
-**Related.** Calls `cic_email_settings_page` in [`emails.php`](/codebase/careers-industry-core/inc/emails/). Nothing calls it.
-</Function>
