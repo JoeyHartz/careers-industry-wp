@@ -3202,7 +3202,14 @@
    {
     "kind": "output",
     "name": "returned HTML",
-    "note": "the Invite tab"
+    "note": "the Invite tab; Your invitations is marked `ph-no-capture` and `data-ci-private`, Invite someone is not"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "checks its source passes `true` to `sec` for this section"
    }
   ]
  },
@@ -3231,7 +3238,14 @@
    {
     "kind": "output",
     "name": "returned HTML",
-    "note": "the Organization tab"
+    "note": "the Organization tab; the section with its Members is marked `ph-no-capture` and `data-ci-private`, \"Not linked yet\" and the public details are not"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "checks its source passes `true` to `sec` for this section"
    }
   ]
  },

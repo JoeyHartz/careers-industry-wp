@@ -117,7 +117,7 @@ Read [Partner, alumni and faculty Overview](/codebase/careers-industry/assets/js
 **Related.** Uses [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="inviteTab" hash="2102c37561">
+<Function file="careers-industry/assets/js/account.js" name="inviteTab" hash="f9420bb766">
 <Summary>Draws the Invite tab: who they can invite, the invitation form, and the invitations they sent with their status.</Summary>
 
 **When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Invite tab.
@@ -134,16 +134,16 @@ Read [Partner, alumni and faculty Overview](/codebase/careers-industry/assets/js
   <Step lines="7">A note, put in the email.</Step>
   <Step lines="8">Send invitation, and what happens next: they still confirm their email, Industry Relations approves every account, and the person who invited is emailed.</Step>
   <Step lines="9">Each invitation sent: its status in words (Sent, Signed up, Waiting for approval, Approved, Not approved or Expired), its kind, the email and the date.</Step>
-  <Step lines="10">Invite someone, and Your invitations when there are any.</Step>
+  <Step lines="10">Invite someone, and Your invitations when there are any. Your invitations shows other people's email addresses, so it is marked private for analytics (`data-ci-private` and `ph-no-capture`, through [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec)'s last argument), and PostHog stops recording and autocapture while it is on the page. Invite someone, with the form, is not marked.</Step>
   <Step lines="11">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The list shows each invitation's kind as the server sends it, already in words (Employer Partner, Alumni…); `INV_LABEL` names the kinds only in the form's menu. The domains go in without escaping; the plugin keeps them to letters, numbers, dots and hyphens.
+**If you changed this.** The list shows each invitation's kind as the server sends it, already in words (Employer Partner, Alumni…); `INV_LABEL` names the kinds only in the form's menu. The domains go in without escaping; the plugin keeps them to letters, numbers, dots and hyphens. Dropping the last `true` from Your invitations would let PostHog record the emails; a check in `dev/checks.php` looks for it.
 
 **Related.** Uses [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="orgTab" hash="99f77f9296">
+<Function file="careers-industry/assets/js/account.js" name="orgTab" hash="6672afa0c1">
 <Summary>Draws the Organization tab: its name, kind and email domains, its people, and its public details for those who may change them.</Summary>
 
 **When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Organization tab.
@@ -154,16 +154,16 @@ Read [Partner, alumni and faculty Overview](/codebase/careers-industry/assets/js
   <Step lines="1">The function's name.</Step>
   <Step lines="2">The organization.</Step>
   <Step lines="3">None yet: "Not linked yet", which Industry Relations does on approval.</Step>
-  <Step lines="4">Its name as the heading, then Employer partner or Community partner and its domains.</Step>
+  <Step lines="4">Its name as the heading, then Employer partner or Community partner and its domains. This section lists other people's names and emails, so it is marked private for analytics (the `true` at the end of line 8, through [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec)), and PostHog stops recording and autocapture while it is on the page.</Step>
   <Step lines="5">A line: everyone here manages its jobs and proposals equally, and what someone leaves behind stays.</Step>
   <Step lines="6">Each [Member](/domain-words/#member): name, "(you)", job title and email, and their status when not approved.</Step>
   <Step lines="7">Invite a colleague, when they may.</Step>
-  <Step lines="8">Someone left? Tell Industry Relations.</Step>
+  <Step lines="8">Someone left? Tell Industry Relations. The section ends here, marked private.</Step>
   <Step lines="9">Its public details ([`orgPublic`](#fn-orgPublic)), when they may change them.</Step>
   <Step lines="10">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** It reads `D.can.invite` without checking `D.can`; the server always sends it.
+**If you changed this.** It reads `D.can.invite` without checking `D.can`; the server always sends it. The public details ([`orgPublic`](#fn-orgPublic)) are a separate section and are not marked private, nor is "Not linked yet". Dropping the `true` would let PostHog record the Members' emails; a check in `dev/checks.php` looks for it.
 
 **Related.** Uses [`orgPublic`](#fn-orgPublic), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
