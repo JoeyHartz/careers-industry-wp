@@ -694,7 +694,7 @@ test.describe('Server events', () => {
 
       // the new account's Analytics ID is the event's distinct ID: confirm the email, finish two-step verification by email
       // (the sign-in cookie is set only then), and read what the page hands the library
-      await ctx.request.get(linkIn(await waitForMail(request, (x) => x.to.includes(email) && /cic_verify=/.test(x.message)), /cic_verify=/));
+      await ctx.request.post(linkIn(await waitForMail(request, (x) => x.to.includes(email) && /cic_verify=/.test(x.message)), /cic_verify=/)) // the button: opening the link only asks;
       expect((await ctx.request.post(REST + 'auth/signin', { data: { email, password: pass } })).ok()).toBe(true);
       expect((await ctx.request.post(REST + 'auth/setup', { data: { method: 'email' } })).status()).toBe(200);
       const codeMail = await waitForMail(request, (x) => x.to.includes(email) && /\b\d{6}\b/.test(x.subject + x.message.replace(/<[^>]+>/g, ' ')) && !/cic_verify=/.test(x.message));

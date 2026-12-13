@@ -75,7 +75,7 @@ test('weekly advising hours are set with time pickers and saved in the same form
 async function readyPartner(request, first, org) {
   const pass = 'Partner-e2e-Pass1!', email = first.toLowerCase() + '.' + Date.now() + '@' + org.toLowerCase() + '-e2e.example';
   expect((await request.post('/wp-json/ci/v1/auth/join', { data: { role: 'employer', first, last: 'Bulk', email, title: 'Lead', org, password: pass, agree: true } })).status()).toBe(201);
-  await request.get(linkIn(await waitForMail(request, (x) => x.to.includes(email) && /cic_verify=/.test(x.message)), /cic_verify=/));
+  await request.post(linkIn(await waitForMail(request, (x) => x.to.includes(email) && /cic_verify=/.test(x.message)), /cic_verify=/)) // the button: opening the link only asks;
   await request.post('/wp-json/ci/v1/auth/signin', { data: { email, password: pass } });
   await request.post('/wp-json/ci/v1/auth/setup', { data: { method: 'email' } });
   const m = await waitForMail(request, (x) => x.to.includes(email) && /\b\d{6}\b/.test(x.subject) && !/cic_verify=/.test(x.message));

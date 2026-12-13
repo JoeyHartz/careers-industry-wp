@@ -175,7 +175,12 @@ test.describe('sign-in', () => {
     expect(r.status()).toBe(403);
 
     const verify = await waitForMail(request, (x) => x.to.includes(email) && /cic_verify=/.test(x.message));
-    await request.get(linkIn(verify, /cic_verify=/));
+    // opening the link (as a mail scanner does) only asks: the email isn't confirmed until the button is pressed
+    const ask = await request.get(linkIn(verify, /cic_verify=/));
+    expect(await ask.text()).toContain('Confirm your email?');
+    r = await request.post('/wp-json/ci/v1/auth/signin', { data: { email, password: PASS } });
+    expect(r.status()).toBe(403);
+    await request.post(linkIn(verify, /cic_verify=/));
 
     r = await request.post('/wp-json/ci/v1/auth/signin', { data: { email, password: PASS } });
     expect(r.status(), JSON.stringify(await json(r))).toBe(200);
