@@ -42,7 +42,8 @@ jobs:
         id: c
         run: |
           if [ "${{ github.event_name }}" != pull_request ]; then echo "test=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          files="$(git diff --name-only HEAD^1 HEAD)"
+          # --no-renames: a file moved into docs/ is listed under its old path too, so moving shipped code away is tested
+          files="$(git diff --no-renames --name-only HEAD^1 HEAD)"
           code="$(printf '%s\n' "$files" | grep -v -e '^docs/' -e '\.md$' -e '^$' || true)"
           if [ -n "$code" ] || [ -z "$files" ]; then echo "test=true" >> "$GITHUB_OUTPUT"
           else echo "test=false" >> "$GITHUB_OUTPUT"; echo "Only docs/** and *.md files changed: nothing for the end-to-end tests to catch." | tee -a "$GITHUB_STEP_SUMMARY"; fi
