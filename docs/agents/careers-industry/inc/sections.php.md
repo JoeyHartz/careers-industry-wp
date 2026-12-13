@@ -4,7 +4,7 @@ The second part of sections.php. The two blocks and their scripts, the place a s
 
 Page: `/codebase/careers-industry/inc/sections/blocks/` (`docs/site/src/content/docs/codebase/careers-industry/inc/sections/blocks.mdx`)
 
-Documented: 21. With facts: 21.
+Documented: 22. With facts: 22.
 
 ## `ci_section_mount`
 
@@ -416,24 +416,46 @@ Lists the parts of the site's data that some section files read, each part once.
 - Assumes:
   - PURE apart from the constant. A section file not in `CI_SECTION_SITE` adds nothing; each key comes once, in the order first met.
 
+## `ci_section_views_in`
+
+- Id: `careers-industry/inc/sections.php#ci_section_views_in`
+- Page: `/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_views_in` (`docs/site/src/content/docs/codebase/careers-industry/inc/sections/the-section-list.mdx`)
+
+Finds the views of every section in a piece of page content, and of every section inside the synced patterns that content places, patterns inside patterns included.
+
+- Runs when:
+  - test `dev/checks.php`: the `section files` checks, which lift it and run it with made-up content and patterns
+- Calls:
+  - `careers-industry/inc/sections.php#ci_section_views_in`
+- Called by:
+  - `careers-industry/inc/sections.php#ci_section_files`
+  - `careers-industry/inc/sections.php#ci_section_views_in`
+- Assumes:
+  - PURE apart from `$read`: it reads nothing itself; `$read( $id )` hands back a pattern's content, or `''`.
+  - Section blocks are found by a regular expression that needs `"s"` before any `}` in the block's settings, which is how PHP and the editor write them; patterns by `"ref":` and a number, before any `}`.
+  - `$seen` is shared by reference across the calls, so each pattern is read once and a pattern that places itself, directly or through others, ends.
+  - Hands back each view once, numbered from 0.
+
 ## `ci_section_files`
 
 - Id: `careers-industry/inc/sections.php#ci_section_files`
 - Page: `/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_files` (`docs/site/src/content/docs/codebase/careers-industry/inc/sections/the-section-list.mdx`)
 
-Works out which section script files this page needs: its own view's, those of every section in its content, and the Review Event file on an Event's page with booking.
+Works out which section script files this page needs: its own view's, those of every section in its content and in the synced patterns it places, and the Review Event file on an Event's page with booking.
 
 - Runs when:
   - hook `wp_enqueue_scripts`: `setup.php`'s anonymous function that loads the site's scripts: the section files it loads before `site.js`, and whether the Career Interests script loads
 - Calls:
   - `careers-industry/inc/pages.php#ci_current_view`
+  - `careers-industry/inc/sections.php#ci_section_views_in`
   - `careers-industry-core/inc/events/store.php#cic_event_view`
 - Called by:
   - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - post `the queried post`: its `post_content`, on a single view of any post type
+  - post `wp_block`: the `post_content` of each synced pattern the page places (and those they place), only when the pattern is Published, through `ci_section_views_in`
   - global `CI_SECTION_FILES`
 - Assumes:
   - It runs during a front-end request after WordPress has worked out the queried object (`is_singular`, `get_queried_object`).
-  - It finds sections by searching the content's text with a regular expression, so a section held in a synced pattern or a template part is not seen; the expression needs `"s"` before any `}` in the block's settings, which is how PHP and the editor write them.
+  - It finds sections through `ci_section_views_in`, which searches the content's text with a regular expression and follows the Published synced patterns (`wp:block` with a `ref`) it places; a section held in a template part, or on a page that isn't a single post or page, is not seen.
   - An Event (`ci_event`) whose `cic_event_view` says `booking` also gets `review-event`, only when the Core plugin is active.

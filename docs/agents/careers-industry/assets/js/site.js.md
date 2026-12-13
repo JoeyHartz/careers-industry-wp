@@ -1218,12 +1218,14 @@ Lists the names of a program's portfolio process stages.
 
 Draws a grid of tiles, each a way to work with the program: a link, or a button that opens the contact form at the right interest.
 
+- Runs when:
+  - test `dev/checks.php`: checks its source puts only `hot` or `dark` in the tile's class
 - Calls:
   - `careers-industry/assets/js/site.js#window.CI_SITE.esc`
   - `careers-industry/assets/js/site.js#window.CI_SITE.safeUrl`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - output `div.now.ways`: returned HTML; `w.t` is not escaped
+  - output `div.now.ways`: returned HTML; `w.t` is not escaped; the tile's class gets `w.tone` only when it is `hot` or `dark`
 
 ## `window.CI_SITE.rows`
 
@@ -3654,7 +3656,7 @@ Known quirks:
 
 - **dead-code, open** (`site-xyz-and-remind-never-written`, found batch 6 (theme JavaScript)): `S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.
 
-  Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:607, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
+  Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:606, 779 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 796 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
 
 ## `window.CI_SITE.$`
 

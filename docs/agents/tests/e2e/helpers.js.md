@@ -412,6 +412,7 @@ Asks the site for the REST API nonce of whoever is signed in, the code the site'
   - `tests/e2e/specs/32-partner-orgs.spec.js#postLogo`
   - `tests/e2e/specs/34-event-sign-ups.spec.js#nonceOf`
   - `tests/e2e/specs/34-event-sign-ups.spec.js#rest`
+  - `tests/e2e/specs/34-event-sign-ups.spec.js#signUp`
   - `tests/e2e/specs/35-review-events-on-events.spec.js#rest`
   - `tests/e2e/specs/36-series-and-site-calendar.spec.js#rest`
   - `tests/e2e/specs/38-career-interests.spec.js#cards`

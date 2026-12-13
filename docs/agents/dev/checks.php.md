@@ -1,10 +1,10 @@
 # dev/checks.php
 
-The seventh part of checks.php. The checks added by the audit of accounts, Events, the Expo, the plugin's core and the theme's PHP, the helper that reads a function's text, and the stand-ins those checks need.
+The seventh part of checks.php. The checks added by the audit of accounts, Events, the Expo, the plugin's core and the theme's PHP, the checks the 2026-12-13 audit added among them, the helper that reads a function's text, and the stand-ins those checks need.
 
 Page: `/codebase/checking-and-shipping/dev/checks/audit/` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/audit.mdx`)
 
-Documented: 48. With facts: 44.
+Documented: 49. With facts: 45.
 
 ## `fn_body`
 
@@ -390,11 +390,11 @@ Copies one top-level function out of a file by its name and runs its code, so th
 
 Known quirks:
 
-- **dead-code, open** (`checks-lift-repeats`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): Nine functions are lifted twice from the same file. The second lift returns at once and does nothing.
+- **dead-code, open** (`checks-lift-repeats`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): Eleven functions are lifted more than once from the same file. Each later lift returns at once and does nothing.
 
   Harmless. Each later group re-lists what it needs, which may be meant to keep the groups readable on their own. But each repeat reads like the first time the function appears, and a reader may think a fresh copy is loaded. A short comment, or dropping the repeats, would make that clear.
 
-  Evidence: dev/checks.php:203 and 1457 (cic_ev_tz); 357 and 2159 (cic_ics_fold); 412 and 600 (cic_rev_timing, cic_rev_session_end, cic_rev_same_day); 627 and 2685 (cic_expo_pick_current); 1134 and 2028 (cic_event_form_values); 1200 and 1458 (cic_event_row); 1936 and 1945 (cic_query_key_name). lift() returns when realpath($from) === realpath($file) (dev/checks.php:25).
+  Evidence (as of the 2026-12-13 audit fixes): dev/checks.php:171 and 2780 (cic_client_ip); 270, 1915 and 5280 (cic_ev_tz); 612, 1536 and 6114 (cic_log_label); 772 and 2626 (cic_ics_fold); 827 and 1034 (cic_rev_timing, cic_rev_session_end, cic_rev_same_day); 1592 and 2495 (cic_event_form_values); 1658 and 1916 (cic_event_row); 2403 and 2412 (cic_query_key_name); 5039 and 6202 (cic_tp_text). lift() returns when realpath($from) === realpath($file) (dev/checks.php:25).
 - **question, open** (`checks-lift-braces-in-strings`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): lift's brace walk counts `{` and `}` inside strings and comments, so a lone brace in a string of a lifted function would cut it short or run past its end.
 
   Today an unbalanced brace would give eval a ParseError. Where the lift is inside one of the file's `try { lift( … ); } catch ( Throwable $e )` blocks (e.g. :409, :411, :1945) that becomes a misleading "<name> exists" failure; elsewhere it stops the run before its summary. Either way CI fails rather than passes. Balanced braces in a string are harmless. Walking tokens, as fn_calls does, would remove the limit.
@@ -454,6 +454,21 @@ A stand-in for WordPress's `add_settings_error`: it keeps each settings error in
   - global `$GLOBALS['__settings_errors']`: one `[ setting, code, message, type ]` per error
 - Assumes:
   - Declared only when no `add_settings_error` exists; `wp_shim.php` has none.
+
+## `cic_acting_admin`
+
+- Id: `dev/checks.php#cic_acting_admin`
+- Page: `/codebase/checking-and-shipping/dev/checks/reviews/#fn-cic_acting_admin` (`docs/site/src/content/docs/codebase/checking-and-shipping/dev/checks/reviews.mdx`)
+
+A stand-in for the plugin's `cic_acting_admin`: it says which Administrator is acting as someone, from a number a check sets.
+
+- Runs when:
+  - call `dev/checks.php`: stand-in for the plugin's `cic_acting_admin` (in `inc/accounts/actas.php`), called by `cic_analytics_front_config` and `cic_analytics_who` in the analytics checks
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `$GLOBALS['__acting']`: the acting Administrator's ID; 0 when unset. The analytics check sets it to 1, then back to 0
+- Assumes:
+  - Declared only when no `cic_acting_admin` exists; the checks never load `actas.php`.
 
 ## `wp_generate_uuid4`
 

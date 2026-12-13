@@ -144,10 +144,11 @@ Says what the browser needs to load PostHog on this page, or `null` when the pag
 
 - Runs when:
   - call `careers-industry/inc/setup.php`: the `wp_enqueue_scripts` callback, once for each front-end page, before it loads `analytics.js`
-  - test `dev/checks.php`: the `analytics:` checks, off and signed out
-  - test `tests/e2e/specs/50-analytics.spec.js`: `Loading`: no key, signed out, a student, an Administrator
+  - test `dev/checks.php`: the `analytics:` checks, off, signed out and while acting
+  - test `tests/e2e/specs/50-analytics.spec.js`: `Loading`: no key, signed out, a student, an Administrator, an Administrator acting as a student
 - Calls:
   - `careers-industry-core/inc/analytics.php#cic_analytics_on`
+  - `careers-industry-core/inc/accounts/actas.php#cic_acting_admin`
   - `careers-industry-core/inc/analytics.php#cic_analytics_role`
   - `careers-industry-core/inc/analytics.php#cic_analytics_id`
   - `careers-industry-core/inc/analytics.php#cic_analytics_opts`
@@ -159,7 +160,7 @@ Says what the browser needs to load PostHog on this page, or `null` when the pag
 - Writes:
   - user-meta `cic_analytics_id`: through `cic_analytics_id`, the first time a signed-in account PostHog may see needs one
 - Assumes:
-  - `null` with analytics off, in wp-admin, for anyone signed in with `manage_options`, or for a role that maps to `''`; signed out, `id` and `role` are both `null`.
+  - `null` with analytics off, in wp-admin, while an Administrator acts as someone (`cic_acting_admin`), for anyone signed in with `manage_options`, or for a role that maps to `''`; signed out, `id` and `role` are both `null`.
 
 ## `cic_analytics_settings_form`
 

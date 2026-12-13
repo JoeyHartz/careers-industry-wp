@@ -326,6 +326,7 @@ Takes a named lock in the database, so only one request at a time can do a piece
 - Calls:
   - `careers-industry-core/inc/helpers.php#cic_lock_name`
 - Called by:
+  - `careers-industry-core/inc/accounts/core.php#cic_acct_decide`
   - `careers-industry-core/inc/accounts/external.php#cic_current_pw_check`
   - `careers-industry-core/inc/accounts/external.php#cic_email_code_check`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`
@@ -348,10 +349,12 @@ Takes a named lock in the database, so only one request at a time can do a piece
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
   - `careers-industry-core/inc/helpers.php#cic_rate_ok`
   - `careers-industry-core/inc/pathways.php#cic_pathways_convert`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
   - `careers-industry-core/inc/relationships/people.php#cic_people_lock`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_with_event`
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind`
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
+  - `careers-industry-core/inc/security.php#cic_login_limit`
 - Reads:
   - other `MySQL GET_LOCK`: a named lock, not a table
   - option `cic_lock_<md5 of name>`: only without GET_LOCK
@@ -373,6 +376,7 @@ Lets go of a lock `cic_lock` took, so the next request can take it.
 - Calls:
   - `careers-industry-core/inc/helpers.php#cic_lock_name`
 - Called by:
+  - `careers-industry-core/inc/accounts/core.php#cic_acct_decide`
   - `careers-industry-core/inc/accounts/external.php#cic_current_pw_check`
   - `careers-industry-core/inc/accounts/external.php#cic_email_code_check`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`
@@ -395,6 +399,7 @@ Lets go of a lock `cic_lock` took, so the next request can take it.
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
   - `careers-industry-core/inc/helpers.php#cic_rate_ok`
   - `careers-industry-core/inc/pathways.php#cic_pathways_convert`
+  - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
   - `careers-industry-core/inc/relationships/people.php#cic_people_create`
   - `careers-industry-core/inc/relationships/people.php#cic_people_erase`
   - `careers-industry-core/inc/relationships/people.php#cic_people_later`
@@ -403,6 +408,7 @@ Lets go of a lock `cic_lock` took, so the next request can take it.
   - `careers-industry-core/inc/reviews/change.php#cic_rev_with_event`
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind`
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
+  - `careers-industry-core/inc/security.php#cic_login_limit`
 - Writes:
   - other `MySQL RELEASE_LOCK`: a named lock, not a table
   - option `cic_lock_<md5 of name>`: deleted, whichever way the lock was taken

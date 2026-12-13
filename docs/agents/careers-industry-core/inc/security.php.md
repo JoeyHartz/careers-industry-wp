@@ -6,7 +6,7 @@ A website on the open internet is visited by people and by programs that probe i
 
 Page: `/codebase/careers-industry-core/inc/security/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/security.mdx`)
 
-Documented: 7. With facts: 7.
+Documented: 8. With facts: 8.
 
 ## `cic_security_headers`
 
@@ -40,25 +40,49 @@ Sends the browser up to six instructions with every page that make the site hard
 
 Makes the name under which wrong passwords at `wp-login.php` are counted for one connection.
 
-- Runs when:
-  - hook `wp_login_failed`: a closure adds 1 to the count in this transient and sets it to expire 15 minutes from now (each failure restarts the 15 minutes)
-  - filter `authenticate`: priority 99, a closure: once the count is 10 or more, any sign-in with a non-empty password gets `WP_Error` `cic_too_many`
 - Calls:
   - `careers-industry-core/inc/helpers.php#cic_client_ip`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/security.php#cic_login_limit`
 - Reads:
   - global `$_SERVER[REMOTE_ADDR]`: through `cic_client_ip`, after its `cic_client_ip` filter; `x` when empty
 - Assumes:
-  - Names the transient `cic_lf_<md5 of the client address>` that the two closures read and write; a successful sign-in never clears it.
+  - Names the transient `cic_lf_<md5 of the client address>` that `cic_login_limit` reads and raises; a successful sign-in never clears it.
   - Everyone behind one address shares one count.
+
+## `cic_login_limit`
+
+- Id: `careers-industry-core/inc/security.php#cic_login_limit`
+- Page: `/codebase/careers-industry-core/inc/security/#fn-cic_login_limit` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/security.mdx`)
+
+Counts wrong passwords at `wp-login.php` for each connection, and after 10 refuses every sign-in from that connection, right password or wrong, for 15 minutes.
+
+- Runs when:
+  - filter `authenticate`: priority 99, after WordPress's own password check (priority 20)
+  - test `dev/checks.php`: the `login limit:` checks
+- Calls:
+  - `careers-industry-core/inc/security.php#cic_login_key`
+  - `careers-industry-core/inc/helpers.php#cic_lock`
+  - `careers-industry-core/inc/helpers.php#cic_unlock`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - transient `cic_lf_<md5 of the client address>`: the count of wrong tries, read under the lock `lf_<md5 of the key>`
+- Writes:
+  - transient `cic_lf_<md5 of the client address>`: raised by 1 for 15 minutes when `$user` is a `WP_Error` and the count is under 10; a refused try isn't counted
+- Sends:
+  - response `WP_Error cic_too_many`: "Too many wrong passwords from this connection. Wait 15 minutes and try again." at 10 or more, or when the lock can't be had within 2 seconds
+- Assumes:
+  - An empty `$password` means the form was only shown: `$user` goes back as it came and nothing is counted.
+  - Only refusals from `authenticate` callbacks before priority 99 are counted; the `cic_use_signin` refusal at priority 100 in accounts/external.php is not.
+  - A successful sign-in never clears the count.
 
 Known quirks:
 
-- **question, open** (`login-limit-window-restarts`, found batch 4 (rest of the plugin)): The wp-login.php limit is a sliding window. Each failure, and each refused try while locked out, starts the 15 minutes again. The comment says '10 … in 15 minutes' and the message says 'Wait 15 minutes'.
+- **question, open** (`login-limit-window-restarts`, found batch 4 (rest of the plugin)): Below 10, each wrong try at wp-login.php starts the 15 minutes again, so 10 wrong tries with gaps under 15 minutes lock the connection out, though the comment says '10 … in 15 minutes'. Tries refused while locked out are not counted, so the lockout ends 15 minutes after the 10th.
 
-  The count is keyed by client address (`cic_client_ip`). So a shared campus or office address that keeps getting wrong tries less than 15 minutes apart stays locked out indefinitely, even for correct passwords. That may be intended, but it isn't what the wording says.
+  The count is keyed by client address (`cic_client_ip`), so on a shared campus or office address everyone's wrong tries count together. Since the audit fixes (finding 9) a refused try while locked out no longer adds to the count or restarts the window, so a lockout always ends; the window below 10 still slides. That may be intended, but it isn't what the wording says.
 
-  Evidence: careers-industry-core/inc/security.php:124 (comment). At :132, `set_transient( $k, … + 1, 15 * MINUTE_IN_SECONDS )` resets the expiry on every failure. At :141 the `authenticate` filter returns a `WP_Error` (`cic_too_many`). WordPress's `wp_authenticate` fires `wp_login_failed` for any WP_Error except `empty_username` and `empty_password`, so each locked-out try adds 1 and restarts the window.
+  Evidence: careers-industry-core/inc/security.php:144-149 in `cic_login_limit`: at 10 or more it refuses without writing; otherwise a WP_Error `$user` writes `set_transient( $k, $n + 1, 15 * MINUTE_IN_SECONDS )`, which resets the expiry.
 
 ## `cic_htaccess_rules`
 

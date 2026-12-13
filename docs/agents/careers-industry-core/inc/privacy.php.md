@@ -121,13 +121,15 @@ Draws the Personal data tab: a note on how to answer requests about personal dat
 
 - Runs when:
   - admin `Settings › Personal data`: `admin.php?page=cic-settings&tab=data`, the `data` tab of `cic_settings_hub` in admin-menu.php (needs `manage_options`)
+- Calls:
+  - `careers-industry-core/inc/uninstall-wipe.php#cic_wipe_waiting_erasures`
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 - Reads:
   - request `saved`: shows the Saved notice; not nonce-checked
   - option `cic_uninstall_wipe`
 - Sends:
-  - output `the Personal data tab`: links to export-personal-data.php and erase-personal-data.php, and a form to admin-post.php (`action=cic_privacy_save`, nonce `cic_privacy_save`, checkbox `wipe`)
+  - output `the Personal data tab`: links to export-personal-data.php and erase-personal-data.php, and a form to admin-post.php (`action=cic_privacy_save`, nonce `cic_privacy_save`, checkbox `wipe`); when PostHog deletions wait, a bold line with how many
 - Assumes:
   - The form is saved by the `admin_post_cic_privacy_save` closure in this file, which checks `manage_options` and the nonce, saves `cic_uninstall_wipe` as 0 or 1 (not autoloaded) and redirects back with `saved=1`; uninstall.php reads it.
 

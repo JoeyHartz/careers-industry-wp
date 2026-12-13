@@ -564,9 +564,11 @@ Opens the form in place of the list or page: for the open page (Edit) or a new o
   - `careers-industry-core/assets/relationships-knowledge.js#add`
   - `careers-industry-core/assets/relationships-knowledge.js#edit`
   - `careers-industry-core/assets/relationships-knowledge.js#route`
+- Reads:
+  - other `p.rev`: the page's revision, as [`cic_kp_row`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_row) sends it
 - Writes:
   - dom `#cic-rel-kp-main`: the form; the focus to Title
-  - other `S.picks, S.names and S.base`
+  - other `S.cur, S.rev, S.picks, S.names and S.base`
 
 ## `field`
 
@@ -632,10 +634,11 @@ Puts a saved page into the loaded pages, in the route's order: updated last firs
 - Id: `careers-industry-core/assets/relationships-knowledge.js#save`
 - Page: `/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-save` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-knowledge-js.mdx`)
 
-Saves the form, a new page or a change; on success shows the page with "Saved.", on a refusal marks the fields, and on any other failure says so with the focus back on its button.
+Saves the form, a new page or a change; on success shows the page with "Saved.", on a refusal marks the fields, when someone else saved the page first says so and keeps the form, and on any other failure says so with the focus back on its button.
 
 - Runs when:
   - js-event `submit of [data-kp-form]`
+  - test `dev/checks.php`: reads the file for the revision sent with a change and the 409 branch
 - Calls:
   - `careers-industry-core/assets/relationships-knowledge.js#values`
   - `careers-industry-core/assets/relationships-knowledge.js#say`
@@ -648,9 +651,10 @@ Saves the form, a new page or a change; on success shows the page with "Saved.",
   - `careers-industry-core/assets/relationships-knowledge.js#$$`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `POST /wp-json/ci/v1/rel/knowledge or /rel/knowledge/{id}`: { title, kind, text, events, expos, orgs }, each list as IDs joined with commas
+  - http `POST /wp-json/ci/v1/rel/knowledge or /rel/knowledge/{id}`: { title, kind, text, events, expos, orgs }, each list as IDs joined with commas, and `rev` for a change
 - Assumes:
   - A 404 is the page gone or a record newly linked gone (both cic_rel_missing), so it loads the list again rather than taking the page off it.
+  - A 409 is someone else's save since the form opened (cic_rel_changed): the form stays, with the old revision, so a second save is refused too until the page is reloaded.
 
 ## `drop`
 

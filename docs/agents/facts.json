@@ -541,7 +541,7 @@
    "file": ".github/workflows/e2e.yml",
    "name": "jobs.changes",
    "page": "/codebase/checking-and-shipping/github/workflows/e2e/#fn-jobs-changes",
-   "pageHash": "9c291a82b5",
+   "pageHash": "6605108f43",
    "summary": "Decides whether there is anything to test: not when every file a pull request changes is under `docs/` or ends in `.md`, which are words for people the tests could not catch.",
    "hasFacts": true,
    "triggers": [
@@ -564,8 +564,8 @@
    "reads": [
     {
      "kind": "other",
-     "name": "git diff --name-only HEAD^1 HEAD",
-     "note": "on a pull request only: the files it changes, from its merge commit and `main`"
+     "name": "git diff --no-renames --name-only HEAD^1 HEAD",
+     "note": "on a pull request only: the files it changes, from its merge commit and `main`; a moved file is listed under its old and its new path"
     }
    ],
    "writes": [
@@ -2075,7 +2075,7 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "openForm",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-openForm",
-   "pageHash": "cf30e18ac9",
+   "pageHash": "f984ebcdfa",
    "summary": "Opens the form in place of the list or page: for the open page (Edit) or a new one, chosen records filled in from a link; the Title field takes the focus.",
    "hasFacts": true,
    "calls": [
@@ -2088,6 +2088,13 @@
     "careers-industry-core/assets/relationships-knowledge.js#$",
     "careers-industry-core/assets/relationships.js#relEsc"
    ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "p.rev",
+     "note": "the page's revision, as [`cic_kp_row`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_row) sends it"
+    }
+   ],
    "writes": [
     {
      "kind": "dom",
@@ -2096,7 +2103,7 @@
     },
     {
      "kind": "other",
-     "name": "S.picks, S.names and S.base"
+     "name": "S.cur, S.rev, S.picks, S.names and S.base"
     }
    ],
    "calledBy": [
@@ -2511,13 +2518,18 @@
    "file": "careers-industry-core/assets/relationships-knowledge.js",
    "name": "save",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-save",
-   "pageHash": "abaca66a0a",
-   "summary": "Saves the form, a new page or a change; on success shows the page with \"Saved.\", on a refusal marks the fields, and on any other failure says so with the focus back on its button.",
+   "pageHash": "806864ccdc",
+   "summary": "Saves the form, a new page or a change; on success shows the page with \"Saved.\", on a refusal marks the fields, when someone else saved the page first says so and keeps the form, and on any other failure says so with the focus back on its button.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "js-event",
      "name": "submit of [data-kp-form]"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "reads the file for the revision sent with a change and the 409 branch"
     }
    ],
    "calls": [
@@ -2535,11 +2547,12 @@
     {
      "kind": "http",
      "name": "POST /wp-json/ci/v1/rel/knowledge or /rel/knowledge/{id}",
-     "note": "{ title, kind, text, events, expos, orgs }, each list as IDs joined with commas"
+     "note": "{ title, kind, text, events, expos, orgs }, each list as IDs joined with commas, and `rev` for a change"
     }
    ],
    "assumes": [
-    "A 404 is the page gone or a record newly linked gone (both cic_rel_missing), so it loads the list again rather than taking the page off it."
+    "A 404 is the page gone or a record newly linked gone (both cic_rel_missing), so it loads the list again rather than taking the page off it.",
+    "A 409 is someone else's save since the form opened (cic_rel_changed): the form stays, with the old revision, so a second save is refused too until the page is reloaded."
    ]
   },
   "careers-industry-core/assets/relationships-knowledge.js#say": {
@@ -7490,7 +7503,7 @@
     {
      "kind": "filter",
      "name": "rest_pre_dispatch",
-     "note": "the closure in this file that refuses five `ci/v1` routes while acting"
+     "note": "the closure in this file that refuses seven `ci/v1` routes while acting"
     },
     {
      "kind": "test",
@@ -7521,6 +7534,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/core.php#cic_log",
+    "careers-industry-core/inc/analytics.php#cic_analytics_front_config",
     "careers-industry-core/inc/analytics.php#cic_analytics_who",
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions"
    ]
@@ -10005,12 +10019,14 @@
    "file": "careers-industry-core/inc/accounts/core.php",
    "name": "cic_acct_decide",
    "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide",
-   "pageHash": "56c446327f",
-   "summary": "Staff approve or decline an account. Approving gives it its role (linking a partner to their Organization first); declining moves it to Pending. Either way it is logged, the person is emailed, and whoever invited them is told.",
+   "pageHash": "059c7c678f",
+   "summary": "Staff approve or decline an account. Approving gives it its role (linking a partner to their Organization first); declining moves it to Pending. Either way it is logged, the person is emailed, and whoever invited them is told. An account already approved can't be approved again, and one already declined can't be declined again.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/core.php#cic_is_admin_user",
     "careers-industry-core/inc/accounts/external.php#cic_is_external",
+    "careers-industry-core/inc/helpers.php#cic_lock",
+    "careers-industry-core/inc/helpers.php#cic_unlock",
     "careers-industry-core/inc/accounts/orgs.php#cic_org_create",
     "careers-industry-core/inc/accounts/external.php#cic_email_domain",
     "careers-industry-core/inc/accounts/orgs.php#cic_org_link",
@@ -10027,7 +10043,7 @@
     {
      "kind": "user-meta",
      "name": "cic_status",
-     "note": "a partner or alumni account still `unverified` is refused"
+     "note": "read under the lock: the same decision again is refused (`already approved` / `already declined`); a partner or alumni account still `unverified` is refused on approval"
     },
     {
      "kind": "user-meta",
@@ -10075,7 +10091,8 @@
    ],
    "assumes": [
     "The caller has checked that the person asking is an Administrator and checked the nonce.",
-    "It does not look at the account's current status: approving or declining works on any account that is not an Administrator's."
+    "Only the same decision again is refused: a declined account can be approved and an approved one declined; it works on any account that is not an Administrator's.",
+    "The status is read and the decision written under the lock `acct_decide_<uid>` (waits up to 5 seconds, else refused); the email and the invitation event come after the lock."
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions"
@@ -20933,27 +20950,6 @@
     "The Guides tab shows only when the theme defines `ci_guide_settings_form`."
    ]
   },
-  "careers-industry-core/inc/admin.php#cic_site_settings_page": {
-   "file": "careers-industry-core/inc/admin.php",
-   "name": "cic_site_settings_page",
-   "page": "/codebase/careers-industry-core/inc/admin/#fn-cic_site_settings_page",
-   "pageHash": "44e51bfd8b",
-   "summary": "An old name for the Settings › Email screen, which hands the work to `cic_email_settings_page` in `emails.php`.",
-   "hasFacts": true,
-   "calls": [
-    "careers-industry-core/inc/emails.php#cic_email_settings_page"
-   ],
-   "sends": [
-    {
-     "kind": "output",
-     "name": "HTML",
-     "note": "the whole Settings › Email screen, through `cic_email_settings_page`"
-    }
-   ],
-   "assumes": [
-    "Nothing in the repository calls it: the Email tab of Settings calls `cic_email_settings_page` directly."
-   ]
-  },
   "careers-industry-core/inc/admin.php#cic_smtp_ready": {
    "file": "careers-industry-core/inc/admin.php",
    "name": "cic_smtp_ready",
@@ -23136,7 +23132,7 @@
    "file": "careers-industry-core/inc/analytics.php",
    "name": "cic_analytics_front_config",
    "page": "/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_front_config",
-   "pageHash": "2a97bd5965",
+   "pageHash": "0d378673cf",
    "summary": "Says what the browser needs to load PostHog on this page, or `null` when the page must load nothing from it.",
    "hasFacts": true,
    "triggers": [
@@ -23148,16 +23144,17 @@
     {
      "kind": "test",
      "name": "dev/checks.php",
-     "note": "the `analytics:` checks, off and signed out"
+     "note": "the `analytics:` checks, off, signed out and while acting"
     },
     {
      "kind": "test",
      "name": "tests/e2e/specs/50-analytics.spec.js",
-     "note": "`Loading`: no key, signed out, a student, an Administrator"
+     "note": "`Loading`: no key, signed out, a student, an Administrator, an Administrator acting as a student"
     }
    ],
    "calls": [
     "careers-industry-core/inc/analytics.php#cic_analytics_on",
+    "careers-industry-core/inc/accounts/actas.php#cic_acting_admin",
     "careers-industry-core/inc/analytics.php#cic_analytics_role",
     "careers-industry-core/inc/analytics.php#cic_analytics_id",
     "careers-industry-core/inc/analytics.php#cic_analytics_opts",
@@ -23183,7 +23180,7 @@
     }
    ],
    "assumes": [
-    "`null` with analytics off, in wp-admin, for anyone signed in with `manage_options`, or for a role that maps to `''`; signed out, `id` and `role` are both `null`."
+    "`null` with analytics off, in wp-admin, while an Administrator acts as someone (`cic_acting_admin`), for anyone signed in with `manage_options`, or for a role that maps to `''`; signed out, `id` and `role` are both `null`."
    ]
   },
   "careers-industry-core/inc/analytics.php#cic_analytics_id": {
@@ -23876,6 +23873,32 @@
     "careers-industry-core/inc/accounts/rest.php#cic_me_inquiries"
    ]
   },
+  "careers-industry-core/inc/contact.php#cic_inquiry_confirm_fill": {
+   "file": "careers-industry-core/inc/contact.php",
+   "name": "cic_inquiry_confirm_fill",
+   "page": "/codebase/careers-industry-core/inc/contact/#fn-cic_inquiry_confirm_fill",
+   "pageHash": "df8337c9fc",
+   "summary": "Fills in the placeholders of the confirmation email's subject or message. It leaves out a name or organization that looks like a link or an email address, or is too long to be a name.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci/v1/inquiry",
+     "note": "from the route callback, for the confirmation's subject and for its message"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `inquiry confirmation` checks, which lift it and run it with made-up names"
+    }
+   ],
+   "assumes": [
+    "PURE.",
+    "`first_name` over 40 characters, `name` or `organization` over 80, or any of them holding `:`, `/`, `@`, a backslash, `www`, or a letter or digit followed by `.` and two or more letters, becomes `''`, and `, {placeholder}` (a comma, any spaces and the placeholder) is taken out of the wording. A name like `St.Clair` is left out too.",
+    "`topic` and `followup` are filled in unchecked: the route gives only a topic from `cic_interests` and the site's own follow-up time.",
+    "It hands back plain text and escapes nothing: the route escapes each paragraph of the message with `esc_html`, and passes the subject to `cic_mail` as it is."
+   ]
+  },
   "careers-industry-core/inc/contact.php#cic_inquiry_defaults": {
    "file": "careers-industry-core/inc/contact.php",
    "name": "cic_inquiry_defaults",
@@ -23949,7 +23972,7 @@
    "file": "careers-industry-core/inc/contact.php",
    "name": "cic_inquiry_settings_form",
    "page": "/codebase/careers-industry-core/inc/contact/#fn-cic_inquiry_settings_form",
-   "pageHash": "f9ecbc53db",
+   "pageHash": "ce8d55a8f1",
    "summary": "Draws Careers & Industry › Settings › Inquiries: where inquiries go, the topics, the confirmation email, and how long inquiries are kept.",
    "hasFacts": true,
    "triggers": [
@@ -24853,8 +24876,7 @@
     "With a registered `?email=`, draws that email's screen instead."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_settings_hub",
-    "careers-industry-core/inc/admin.php#cic_site_settings_page"
+    "careers-industry-core/inc/admin-menu.php#cic_settings_hub"
    ]
   },
   "careers-industry-core/inc/emails.php#cic_email_text": {
@@ -45988,6 +46010,7 @@
     "On a database without GET_LOCK, tries every tenth of a second; a lock older than a minute is taken over."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/core.php#cic_acct_decide",
     "careers-industry-core/inc/accounts/external.php#cic_current_pw_check",
     "careers-industry-core/inc/accounts/external.php#cic_email_code_check",
     "careers-industry-core/inc/accounts/org-move.php#cic_org_move_run",
@@ -46010,10 +46033,12 @@
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_save",
     "careers-industry-core/inc/helpers.php#cic_rate_ok",
     "careers-industry-core/inc/pathways.php#cic_pathways_convert",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_update",
     "careers-industry-core/inc/relationships/people.php#cic_people_lock",
     "careers-industry-core/inc/reviews/change.php#cic_rev_with_event",
     "careers-industry-core/inc/reviews/notify.php#cic_rev_remind",
-    "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save"
+    "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save",
+    "careers-industry-core/inc/security.php#cic_login_limit"
    ]
   },
   "careers-industry-core/inc/helpers.php#cic_lock_name": {
@@ -46366,6 +46391,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/core.php#cic_acct_decide",
     "careers-industry-core/inc/accounts/external.php#cic_current_pw_check",
     "careers-industry-core/inc/accounts/external.php#cic_email_code_check",
     "careers-industry-core/inc/accounts/org-move.php#cic_org_move_run",
@@ -46388,6 +46414,7 @@
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_save",
     "careers-industry-core/inc/helpers.php#cic_rate_ok",
     "careers-industry-core/inc/pathways.php#cic_pathways_convert",
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_update",
     "careers-industry-core/inc/relationships/people.php#cic_people_create",
     "careers-industry-core/inc/relationships/people.php#cic_people_erase",
     "careers-industry-core/inc/relationships/people.php#cic_people_later",
@@ -46395,7 +46422,8 @@
     "careers-industry-core/inc/relationships/people.php#cic_people_run",
     "careers-industry-core/inc/reviews/change.php#cic_rev_with_event",
     "careers-industry-core/inc/reviews/notify.php#cic_rev_remind",
-    "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save"
+    "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save",
+    "careers-industry-core/inc/security.php#cic_login_limit"
    ]
   },
   "careers-industry-core/inc/helpers.php#cic_verify": {
@@ -46847,6 +46875,30 @@
     "No status, or one that isn't a key of `CIC_INQ_STATUS`, is `new`."
    ]
   },
+  "careers-industry-core/inc/jobs.php#cic_jobs_clean": {
+   "file": "careers-industry-core/inc/jobs.php",
+   "name": "cic_jobs_clean",
+   "page": "/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_clean",
+   "pageHash": "4458b5a3d8",
+   "summary": "Checks that what the feed sent is a list of postings, and makes each posting's text fields plain text, so one odd posting can't stop the board from showing.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `jobs feed` checks, which lift it and run it with made-up feeds"
+    }
+   ],
+   "assumes": [
+    "PURE. Hands back `null` for anything that isn't a list (not an array, or keys that aren't 0, 1, 2… in order), so a JSON object such as an error answer is refused; `[]` is a list and comes back as `[]`.",
+    "Items that aren't arrays are dropped; the rest keep their order and are renumbered from 0.",
+    "In each posting, `title`, `company`, `location`, `link`, `program`, `type`, `region`, `term`, `pay`, `benefits`, `note`, `found` and `apply_by`, when present, become text: a number is written as text, anything else (a boolean, `null`, an array) becomes `''`. Missing fields stay missing and other fields are kept as they are.",
+    "Nothing here checks that `link` is a safe address; the board's script runs it through `safeUrl`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs.php#cic_jobs_fetch"
+   ]
+  },
   "careers-industry-core/inc/jobs.php#cic_jobs_feed_url": {
    "file": "careers-industry-core/inc/jobs.php",
    "name": "cic_jobs_feed_url",
@@ -46886,7 +46938,7 @@
    "file": "careers-industry-core/inc/jobs.php",
    "name": "cic_jobs_fetch",
    "page": "/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch",
-   "pageHash": "c848ee9ab2",
+   "pageHash": "7232e7622a",
    "summary": "Hands back the list of postings: the saved copy when there is one, otherwise a fresh fetch from GitHub, falling back to the last good copy when the fetch fails.",
    "hasFacts": true,
    "triggers": [
@@ -46925,6 +46977,7 @@
     "careers-industry-core/inc/jobs.php#cic_jobs_opts",
     "careers-industry-core/inc/jobs.php#cic_jobs_feed_url",
     "careers-industry-core/inc/jobs.php#cic_jobs_key",
+    "careers-industry-core/inc/jobs.php#cic_jobs_clean",
     "careers-industry-core/inc/helpers.php#cic_feed_copy",
     "careers-industry-core/inc/helpers.php#cic_http_get"
    ],
@@ -46996,7 +47049,7 @@
    ],
    "assumes": [
     "Hands back an array of postings or a `WP_Error` (`cic_jobs_http` or `cic_jobs_json`).",
-    "Any JSON array is accepted, including an empty list or an object: only its array-valued items are kept, renumbered from 0."
+    "The answer must be a JSON list (`cic_jobs_clean`): an object or text that isn't JSON is a `cic_jobs_json` failure that falls back to the last good copy. An empty list `[]` is accepted and replaces the last good copy."
    ],
    "calledBy": [
     "careers-industry-core/careers-industry-core.php#cic_activate",
@@ -48602,7 +48655,7 @@
    "file": "careers-industry-core/inc/privacy.php",
    "name": "cic_privacy_settings",
    "page": "/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings",
-   "pageHash": "ff9459cc80",
+   "pageHash": "53646ee398",
    "summary": "Draws the Personal data tab: a note on how to answer requests about personal data, and the form with the \"Also delete all of its data\" checkbox.",
    "hasFacts": true,
    "triggers": [
@@ -48611,6 +48664,9 @@
      "name": "Settings › Personal data",
      "note": "`admin.php?page=cic-settings&tab=data`, the `data` tab of `cic_settings_hub` in admin-menu.php (needs `manage_options`)"
     }
+   ],
+   "calls": [
+    "careers-industry-core/inc/uninstall-wipe.php#cic_wipe_waiting_erasures"
    ],
    "reads": [
     {
@@ -48627,7 +48683,7 @@
     {
      "kind": "output",
      "name": "the Personal data tab",
-     "note": "links to export-personal-data.php and erase-personal-data.php, and a form to admin-post.php (`action=cic_privacy_save`, nonce `cic_privacy_save`, checkbox `wipe`)"
+     "note": "links to export-personal-data.php and erase-personal-data.php, and a form to admin-post.php (`action=cic_privacy_save`, nonce `cic_privacy_save`, checkbox `wipe`); when PostHog deletions wait, a bold line with how many"
     }
    ],
    "assumes": [
@@ -53370,7 +53426,7 @@
    "file": "careers-industry-core/inc/relationships/knowledge.php",
    "name": "cic_kp_row",
    "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_row",
-   "pageHash": "e024feb884",
+   "pageHash": "d10879f26f",
    "summary": "Builds one page as the Knowledge tab and the list route show it, with its links named and its last save.",
    "hasFacts": true,
    "triggers": [
@@ -53400,6 +53456,11 @@
     {
      "kind": "post-meta",
      "name": "cic_kp_by"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_rev",
+     "note": "the page's revision, 0 when there is none"
     },
     {
      "kind": "post-meta",
@@ -53484,8 +53545,8 @@
    "file": "careers-industry-core/inc/relationships/knowledge.php",
    "name": "cic_kp_update",
    "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_update",
-   "pageHash": "2e67c4ffd1",
-   "summary": "Changes a knowledge page: the fields sent, the links added or removed, and who saved it last.",
+   "pageHash": "a39e043351",
+   "summary": "Changes a knowledge page: the fields sent, the links added or removed, and who saved it last. A save made from an older version of the page is refused, so two staff editing one page never silently write over each other.",
    "hasFacts": true,
    "triggers": [
     {
@@ -53500,7 +53561,16 @@
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_set_links",
     "careers-industry-core/inc/accounts/rest.php#cic_bad",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
-    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert",
+    "careers-industry-core/inc/helpers.php#cic_lock",
+    "careers-industry-core/inc/helpers.php#cic_unlock"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_rev",
+     "note": "checked against `$rev` under the lock"
+    }
    ],
    "writes": [
     {
@@ -53517,10 +53587,16 @@
      "kind": "post-meta",
      "name": "cic_kp_by",
      "note": "`$by`, every save"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_kp_rev",
+     "note": "one more on every save"
     }
    ],
    "assumes": [
-    "The caller has checked that `$by` has Manage relationships."
+    "The caller has checked that `$by` has Manage relationships.",
+    "`$rev`, when sent, is the revision the staff member's form opened at; `null` saves without checking it."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update"
@@ -56198,7 +56274,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_contact_panel",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_panel",
-   "pageHash": "eba153672e",
+   "pageHash": "4702b7c0b5",
    "summary": "Builds a Contact's panel: its fields, what its account locks, the values kept when it connected, its touchpoints, notes and tasks.",
    "hasFacts": true,
    "calls": [
@@ -56219,7 +56295,8 @@
     }
    ],
    "assumes": [
-    "`account` is null when the connected account no longer exists; `locked` then lists every account field (cic_contact_locked)."
+    "`account` is null when the connected account no longer exists; `locked` then lists every account field (cic_contact_locked).",
+    "WordPress stores an `&` in a tag's name and in a display name as `&amp;`, and the panel escapes what it shows, so the tags and the account's name go out decoded (`wp_specialchars_decode`)."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel",
@@ -56382,7 +56459,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_index_data",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data",
-   "pageHash": "553b783171",
+   "pageHash": "91f526575b",
    "summary": "Builds the page's two lists, every Organization and every Contact, each with the line search matches against and its count of open tasks, plus every tag and class year and how many people are held to link.",
    "hasFacts": true,
    "calls": [
@@ -56433,7 +56510,8 @@
     }
    ],
    "assumes": [
-    "Tags come from get_the_terms, which reads the term cache get_posts filled, so there is no query per Contact."
+    "Tags come from get_the_terms, which reads the term cache get_posts filled, so there is no query per Contact.",
+    "WordPress stores an `&` in a tag's name and in a display name as `&amp;`, and the page escapes what it shows, so both go out decoded (`wp_specialchars_decode`)."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index"
@@ -56515,7 +56593,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_org_panel",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel",
-   "pageHash": "ef3e3dafcb",
+   "pageHash": "16d33219f0",
    "summary": "Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks, saved jobs and knowledge pages.",
    "hasFacts": true,
    "calls": [
@@ -56555,6 +56633,9 @@
      "kind": "user-meta",
      "name": "cic_title"
     }
+   ],
+   "assumes": [
+    "WordPress stores an `&` in a display name as `&amp;`, and the panel escapes what it shows, so each Member's name goes out decoded (`wp_specialchars_decode`)."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel",
@@ -57068,7 +57149,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_kp_update",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update",
-   "pageHash": "8cfb31bfac",
+   "pageHash": "18117e9a20",
    "summary": "Answers `POST /ci/v1/rel/knowledge/{id}`: changes the fields of a knowledge page that the request sends.",
    "hasFacts": true,
    "triggers": [
@@ -57087,6 +57168,11 @@
     {
      "kind": "request",
      "name": "id, and whichever of title, kind, text, events, expos, orgs were sent"
+    },
+    {
+     "kind": "request",
+     "name": "rev",
+     "note": "the page's revision when the form opened; `null` to cic_kp_update when not sent"
     }
    ],
    "writes": [
@@ -57109,6 +57195,16 @@
      "kind": "response",
      "name": "404 cic_rel_missing",
      "note": "no such page, or a new link to a record that is gone"
+    },
+    {
+     "kind": "response",
+     "name": "409 cic_rel_changed",
+     "note": "`rev` was sent and someone else saved the page since; nothing written"
+    },
+    {
+     "kind": "response",
+     "name": "503 cic_rel_busy",
+     "note": "another save of the page held its lock more than 5 seconds"
     }
    ]
   },
@@ -57358,7 +57454,7 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_routes",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes",
-   "pageHash": "7228f53bf6",
+   "pageHash": "3fb785a3c8",
    "summary": "Registers the twenty-five `ci/v1/rel/` routes, each with the one permission check.",
    "hasFacts": true,
    "triggers": [
@@ -61903,7 +61999,7 @@
    "file": "careers-industry-core/inc/reviews/change.php",
    "name": "cic_rev_change_plan",
    "page": "/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan",
-   "pageHash": "ef7e966f27",
+   "pageHash": "7dd92de718",
    "summary": "Decides what one Session Change does, from the facts and the time: refuse it with a reason, or list what to write to the Review Event, its Reviewers and its Review Sessions, and who to email.",
    "hasFacts": true,
    "triggers": [
@@ -61929,7 +62025,8 @@
    "assumes": [
     "PURE: it reads only `$cause`, `$what`, `$facts` and `$now`, and writes nothing; `cic_rev_change_write` and `cic_rev_change_tell` carry out what it returns.",
     "`$facts` is from `cic_rev_change_facts`, read under the event's lock.",
-    "A cancellation and every updated invite raise the session's `seq` by one; a move to another day sets `reminded` back to 0.",
+    "A cancellation and every updated invite raise the session's `seq` by one; a move to another day sets the session's `reminded` back to 0, and an `event_moved` to another day sets every Reviewer's `scheduled` back to 0.",
+    "A `reviewer_cancelled` takes the session's time out of the Reviewer's offered `slots` and leaves `wait.opened` false; a student's or staff's cancel sets `wait.opened` and leaves the Reviewer's times as they are.",
     "For `reviewer_room_changed`, a room the caller names for a Reviewer on Zoom is refused (`room_taken`) when another Reviewer has it in `$facts['rooms']`; a room the plan picks itself (their own, or `next_room`) is not checked."
    ],
    "calledBy": [
@@ -67263,18 +67360,6 @@
    "pageHash": "d00360fca2",
    "summary": "Makes the name under which wrong passwords at `wp-login.php` are counted for one connection.",
    "hasFacts": true,
-   "triggers": [
-    {
-     "kind": "hook",
-     "name": "wp_login_failed",
-     "note": "a closure adds 1 to the count in this transient and sets it to expire 15 minutes from now (each failure restarts the 15 minutes)"
-    },
-    {
-     "kind": "filter",
-     "name": "authenticate",
-     "note": "priority 99, a closure: once the count is 10 or more, any sign-in with a non-empty password gets `WP_Error` `cic_too_many`"
-    }
-   ],
    "calls": [
     "careers-industry-core/inc/helpers.php#cic_client_ip"
    ],
@@ -67286,8 +67371,62 @@
     }
    ],
    "assumes": [
-    "Names the transient `cic_lf_<md5 of the client address>` that the two closures read and write; a successful sign-in never clears it.",
+    "Names the transient `cic_lf_<md5 of the client address>` that `cic_login_limit` reads and raises; a successful sign-in never clears it.",
     "Everyone behind one address shares one count."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/security.php#cic_login_limit"
+   ]
+  },
+  "careers-industry-core/inc/security.php#cic_login_limit": {
+   "file": "careers-industry-core/inc/security.php",
+   "name": "cic_login_limit",
+   "page": "/codebase/careers-industry-core/inc/security/#fn-cic_login_limit",
+   "pageHash": "fe42571b8a",
+   "summary": "Counts wrong passwords at `wp-login.php` for each connection, and after 10 refuses every sign-in from that connection, right password or wrong, for 15 minutes.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "filter",
+     "name": "authenticate",
+     "note": "priority 99, after WordPress's own password check (priority 20)"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `login limit:` checks"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/security.php#cic_login_key",
+    "careers-industry-core/inc/helpers.php#cic_lock",
+    "careers-industry-core/inc/helpers.php#cic_unlock"
+   ],
+   "reads": [
+    {
+     "kind": "transient",
+     "name": "cic_lf_<md5 of the client address>",
+     "note": "the count of wrong tries, read under the lock `lf_<md5 of the key>`"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "transient",
+     "name": "cic_lf_<md5 of the client address>",
+     "note": "raised by 1 for 15 minutes when `$user` is a `WP_Error` and the count is under 10; a refused try isn't counted"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "WP_Error cic_too_many",
+     "note": "\"Too many wrong passwords from this connection. Wait 15 minutes and try again.\" at 10 or more, or when the lock can't be had within 2 seconds"
+    }
+   ],
+   "assumes": [
+    "An empty `$password` means the form was only shown: `$user` goes back as it came and nothing is counted.",
+    "Only refusals from `authenticate` callbacks before priority 99 are counted; the `cic_use_signin` refusal at priority 100 in accounts/external.php is not.",
+    "A successful sign-in never clears the count."
    ]
   },
   "careers-industry-core/inc/security.php#cic_security_headers": {
@@ -67822,7 +67961,7 @@
     {
      "kind": "call",
      "name": "careers-industry-core/uninstall.php",
-     "note": "when staff delete the plugin and `cic_uninstall_wipe` is on"
+     "note": "when staff delete the plugin, `cic_uninstall_wipe` is on and `cic_wipe_waiting_erasures` counts 0"
     },
     {
      "kind": "call",
@@ -68023,6 +68162,34 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe"
+   ]
+  },
+  "careers-industry-core/inc/uninstall-wipe.php#cic_wipe_waiting_erasures": {
+   "file": "careers-industry-core/inc/uninstall-wipe.php",
+   "name": "cic_wipe_waiting_erasures",
+   "page": "/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_wipe_waiting_erasures",
+   "pageHash": "168fd4b571",
+   "summary": "Counts the deletions from PostHog that are still waiting to be sent, so that deleting the plugin doesn't wipe them away.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "careers-industry-core/uninstall.php",
+     "note": "before `cic_uninstall_wipe`: the file returns without wiping when the count is above 0"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_analytics_del_%",
+     "note": "counted with SQL: one option per deletion from PostHog still waiting (`cic_analytics_forget`)"
+    }
+   ],
+   "assumes": [
+    "Changes nothing: gives the number of waiting deletions, 0 when none wait."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/privacy.php#cic_privacy_settings"
    ]
   },
   "careers-industry-core/inc/updater.php#CI_GitHub_Updater::download": {
@@ -69842,9 +70009,16 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "inviteTab",
    "page": "/codebase/careers-industry/assets/js/account/partner-tabs/#fn-inviteTab",
-   "pageHash": "2102c37561",
+   "pageHash": "f9420bb766",
    "summary": "Draws the Invite tab: who they can invite, the invitation form, and the invitations they sent with their status.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "checks its source passes `true` to `sec` for this section"
+    }
+   ],
    "calls": [
     "careers-industry/assets/js/account.js#esc",
     "careers-industry/assets/js/account.js#field",
@@ -69881,7 +70055,7 @@
     {
      "kind": "output",
      "name": "returned HTML",
-     "note": "the Invite tab"
+     "note": "the Invite tab; Your invitations is marked `ph-no-capture` and `data-ci-private`, Invite someone is not"
     }
    ],
    "calledBy": [
@@ -70636,9 +70810,16 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "orgTab",
    "page": "/codebase/careers-industry/assets/js/account/partner-tabs/#fn-orgTab",
-   "pageHash": "99f77f9296",
+   "pageHash": "6672afa0c1",
    "summary": "Draws the Organization tab: its name, kind and email domains, its people, and its public details for those who may change them.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "checks its source passes `true` to `sec` for this section"
+    }
+   ],
    "calls": [
     "careers-industry/assets/js/account.js#sec",
     "careers-industry/assets/js/account.js#empty",
@@ -70663,7 +70844,7 @@
     {
      "kind": "output",
      "name": "returned HTML",
-     "note": "the Organization tab"
+     "note": "the Organization tab; the section with its Members is marked `ph-no-capture` and `data-ci-private`, \"Not linked yet\" and the public details are not"
     }
    ],
    "calledBy": [
@@ -90467,7 +90648,7 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE",
    "page": "/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE",
-   "pageHash": "b65bcf0989",
+   "pageHash": "80f58027ac",
    "summary": "The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.",
    "hasFacts": true,
    "triggers": [
@@ -96860,9 +97041,16 @@
    "file": "careers-industry/assets/js/site.js",
    "name": "window.CI_SITE.waysGrid",
    "page": "/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-waysGrid",
-   "pageHash": "3df88ec0fc",
+   "pageHash": "e725f748e7",
    "summary": "Draws a grid of tiles, each a way to work with the program: a link, or a button that opens the contact form at the right interest.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "checks its source puts only `hot` or `dark` in the tile's class"
+    }
+   ],
    "calls": [
     "careers-industry/assets/js/site.js#window.CI_SITE.esc",
     "careers-industry/assets/js/site.js#window.CI_SITE.safeUrl"
@@ -96871,7 +97059,7 @@
     {
      "kind": "output",
      "name": "div.now.ways",
-     "note": "returned HTML; `w.t` is not escaped"
+     "note": "returned HTML; `w.t` is not escaped; the tile's class gets `w.tone` only when it is `hot` or `dark`"
     }
    ]
   },
@@ -101495,8 +101683,8 @@
    "file": "careers-industry/inc/sections.php",
    "name": "ci_section_files",
    "page": "/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_files",
-   "pageHash": "6df1521c52",
-   "summary": "Works out which section script files this page needs: its own view's, those of every section in its content, and the Review Event file on an Event's page with booking.",
+   "pageHash": "75eeac3126",
+   "summary": "Works out which section script files this page needs: its own view's, those of every section in its content and in the synced patterns it places, and the Review Event file on an Event's page with booking.",
    "hasFacts": true,
    "triggers": [
     {
@@ -101507,6 +101695,7 @@
    ],
    "calls": [
     "careers-industry/inc/pages.php#ci_current_view",
+    "careers-industry/inc/sections.php#ci_section_views_in",
     "careers-industry-core/inc/events/store.php#cic_event_view"
    ],
    "reads": [
@@ -101516,13 +101705,18 @@
      "note": "its `post_content`, on a single view of any post type"
     },
     {
+     "kind": "post",
+     "name": "wp_block",
+     "note": "the `post_content` of each synced pattern the page places (and those they place), only when the pattern is Published, through `ci_section_views_in`"
+    },
+    {
      "kind": "global",
      "name": "CI_SECTION_FILES"
     }
    ],
    "assumes": [
     "It runs during a front-end request after WordPress has worked out the queried object (`is_singular`, `get_queried_object`).",
-    "It finds sections by searching the content's text with a regular expression, so a section held in a synced pattern or a template part is not seen; the expression needs `\"s\"` before any `}` in the block's settings, which is how PHP and the editor write them.",
+    "It finds sections through `ci_section_views_in`, which searches the content's text with a regular expression and follows the Published synced patterns (`wp:block` with a `ref`) it places; a section held in a template part, or on a page that isn't a single post or page, is not seen.",
     "An Event (`ci_event`) whose `cic_event_view` says `booking` also gets `review-event`, only when the Core plugin is active."
    ],
    "calledBy": [
@@ -101622,6 +101816,34 @@
    "assumes": [
     "Its count of the page's own sections runs in step with `ci_page_blocks_build`'s list (`CI.blocks`), so `data-ci-n` points at the right wording.",
     "Only `page` posts get a place; anywhere else it prints nothing."
+   ]
+  },
+  "careers-industry/inc/sections.php#ci_section_views_in": {
+   "file": "careers-industry/inc/sections.php",
+   "name": "ci_section_views_in",
+   "page": "/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_views_in",
+   "pageHash": "7d25ed5adb",
+   "summary": "Finds the views of every section in a piece of page content, and of every section inside the synced patterns that content places, patterns inside patterns included.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `section files` checks, which lift it and run it with made-up content and patterns"
+    }
+   ],
+   "calls": [
+    "careers-industry/inc/sections.php#ci_section_views_in"
+   ],
+   "assumes": [
+    "PURE apart from `$read`: it reads nothing itself; `$read( $id )` hands back a pattern's content, or `''`.",
+    "Section blocks are found by a regular expression that needs `\"s\"` before any `}` in the block's settings, which is how PHP and the editor write them; patterns by `\"ref\":` and a number, before any `}`.",
+    "`$seen` is shared by reference across the calls, so each pattern is read once and a pattern that places itself, directly or through others, ends.",
+    "Hands back each view once, numbered from 0."
+   ],
+   "calledBy": [
+    "careers-industry/inc/sections.php#ci_section_files",
+    "careers-industry/inc/sections.php#ci_section_views_in"
    ]
   },
   "careers-industry/inc/sections.php#ci_sections_json": {
@@ -104136,6 +104358,31 @@
    ],
    "assumes": [
     "Names only the `signups` table, as `wp_cic_signups`."
+   ]
+  },
+  "dev/checks.php#cic_acting_admin": {
+   "file": "dev/checks.php",
+   "name": "cic_acting_admin",
+   "page": "/codebase/checking-and-shipping/dev/checks/reviews/#fn-cic_acting_admin",
+   "pageHash": "042a1ffb98",
+   "summary": "A stand-in for the plugin's `cic_acting_admin`: it says which Administrator is acting as someone, from a number a check sets.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "call",
+     "name": "dev/checks.php",
+     "note": "stand-in for the plugin's `cic_acting_admin` (in `inc/accounts/actas.php`), called by `cic_analytics_front_config` and `cic_analytics_who` in the analytics checks"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "$GLOBALS['__acting']",
+     "note": "the acting Administrator's ID; 0 when unset. The analytics check sets it to 1, then back to 0"
+    }
+   ],
+   "assumes": [
+    "Declared only when no `cic_acting_admin` exists; the checks never load `actas.php`."
    ]
   },
   "dev/checks.php#cic_adv_opts": {
@@ -106984,6 +107231,7 @@
     "tests/e2e/specs/32-partner-orgs.spec.js#postLogo",
     "tests/e2e/specs/34-event-sign-ups.spec.js#nonceOf",
     "tests/e2e/specs/34-event-sign-ups.spec.js#rest",
+    "tests/e2e/specs/34-event-sign-ups.spec.js#signUp",
     "tests/e2e/specs/35-review-events-on-events.spec.js#rest",
     "tests/e2e/specs/36-series-and-site-calendar.spec.js#rest",
     "tests/e2e/specs/38-career-interests.spec.js#cards",
@@ -108352,7 +108600,7 @@
    "file": "tests/e2e/specs/11-admin-workflow.spec.js",
    "name": "readyPartner",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/11-admin-workflowspec/#fn-readyPartner",
-   "pageHash": "4ec3c3a8e4",
+   "pageHash": "da00454d81",
    "summary": "Makes a new employer partner who has signed up, confirmed their email and set up two-step sign-in, so they are waiting for staff to review them, and hands back their email address.",
    "hasFacts": true,
    "triggers": [
@@ -108374,8 +108622,8 @@
     },
     {
      "kind": "http",
-     "name": "GET the cic_verify= link",
-     "note": "from the confirmation email"
+     "name": "POST the cic_verify= link",
+     "note": "from the confirmation email; the POST the \"Confirm my email\" button sends, since a GET only asks"
     },
     {
      "kind": "http",
@@ -115064,7 +115312,7 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
-     "note": "\"moving the start to another day…\" and \"a new title emails nobody…\", as `student`"
+     "note": "\"moving the start to another day…\" and \"a new title emails nobody…\", as `student`; \"a full Event puts the next person on the waitlist…\", as `student` and `student2`"
     }
    ],
    "calls": [
@@ -115697,7 +115945,42 @@
   "tests/e2e/specs/34-event-sign-ups.spec.js#signUp": {
    "file": "tests/e2e/specs/34-event-sign-ups.spec.js",
    "name": "signUp",
-   "page": "/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancelling-from-the-list/#fn-signUp",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-signUp",
+   "pageHash": "5a6250bd5a",
+   "summary": "Signs one person up for the waitlist test's Event, or cancels, the way the Sign up button does, and hands back that person's row for the Event from their own list.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+     "note": "\"a full Event puts the next person on the waitlist…\", five times (once in its `finally`)"
+    }
+   ],
+   "calls": [
+    "tests/e2e/helpers.js#restNonce"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "list",
+     "note": "the answer's own list of the person's live sign-ups; the row for the test's Event and start is handed back, or `undefined`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci/v1/signups",
+     "note": "from the person's own browser, with `X-WP-Nonce`; `{ key, ts }` and optionally `cancel`; the answer must be a success"
+    }
+   ],
+   "assumes": [
+    "The test's Event `e` and its `start` are set before it is called."
+   ]
+  },
+  "tests/e2e/specs/34-event-sign-ups.spec.js#signUp~2": {
+   "file": "tests/e2e/specs/34-event-sign-ups.spec.js",
+   "name": "signUp~2",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancelling-from-the-list/#fn-signUp~2",
    "pageHash": "ace4430b29",
    "summary": "Sends the plugin's own sign-up request as `student3`, for an Event key and a start time.",
    "hasFacts": true,
@@ -123412,8 +123695,8 @@
    "hash": "9cf957ac79",
    "kind": "text-mismatch",
    "status": "open",
-   "summary": "The button's description and the file's top comment name three things nobody can do while acting, but the REST filter refuses five.",
-   "detail": "Staff aren't told that a student's sharing and the student information terms can't be changed on someone's behalf either. The e2e test `08-security.spec.js` checks `/me/share` too.\n\nEvidence: careers-industry-core/inc/accounts/actas.php:140 (and the header comment actas.php:3-6) name the password, two-step verification and deleting the account; actas.php:108 also refuses `/ci/v1/me/share` and `/ci/v1/directory/terms`.",
+   "summary": "The button's description and the file's top comment name three things nobody can do while acting, but the REST filter refuses seven.",
+   "detail": "Staff aren't told that a student's sharing, an alum's public profile, the student information terms and agreeing to the privacy notice and terms can't be changed on someone's behalf either. The e2e test `08-security.spec.js` checks `/me/share`, `/me/public` and `/me/agree` too.\n\nEvidence: careers-industry-core/inc/accounts/actas.php:140 (and the header comment actas.php:3-6) name the password, two-step verification and deleting the account; actas.php:108 also refuses `/ci/v1/me/share`, `/ci/v1/me/public`, `/ci/v1/me/agree` and `/ci/v1/directory/terms`.",
    "found": "batch 3 (Accounts)"
   },
   {
@@ -123431,9 +123714,9 @@
    "unit": "careers-industry-core/inc/accounts/policies.php#cic_record_agreement",
    "hash": "f09bee3db1",
    "kind": "question",
-   "status": "open",
+   "status": "fixed",
    "summary": "An Administrator acting on someone's behalf can agree to the privacy notice and terms for them, through `/me/agree` or the `agree` box on `/me/onboard`. `actas.php` blocks agreeing to the student information terms (`/ci/v1/directory/terms`) and changing sharing (`/me/share`) while acting, but not these two routes.",
-   "detail": "The log does show who did it. But a person's agreement to the policies is a consent much like the student information terms, which this rule says only the person may give. Is it meant to be allowed?\n\nEvidence: careers-industry-core/inc/accounts/actas.php:108 (the blocked list: me/password, me/2fa, me/delete, me/share, directory/terms). rest.php:430-443 (/me/agree) and 418-420 (/me/onboard) call cic_record_agreement. cic_log in core.php:337-340 then records the Administrator as the actor.",
+   "detail": "The log does show who did it. But a person's agreement to the policies is a consent much like the student information terms, which this rule says only the person may give. Is it meant to be allowed?\n\nEvidence: careers-industry-core/inc/accounts/actas.php:108 (the blocked list: me/password, me/2fa, me/delete, me/share, directory/terms). rest.php:430-443 (/me/agree) and 418-420 (/me/onboard) call cic_record_agreement. cic_log in core.php:337-340 then records the Administrator as the actor.\n\nFixed (audit finding 10, 2026-12-13): actas.php's blocked list now also refuses `/ci/v1/me/public` and `/ci/v1/me/agree`, and `/me/onboard` ignores `agree` while an Administrator is acting.",
    "found": "batch 3 (Accounts)"
   },
   {
@@ -123762,8 +124045,8 @@
    "hash": "59975cef23",
    "kind": "dead-code",
    "status": "open",
-   "summary": "Nine functions are lifted twice from the same file. The second lift returns at once and does nothing.",
-   "detail": "Harmless. Each later group re-lists what it needs, which may be meant to keep the groups readable on their own. But each repeat reads like the first time the function appears, and a reader may think a fresh copy is loaded. A short comment, or dropping the repeats, would make that clear.\n\nEvidence: dev/checks.php:203 and 1457 (cic_ev_tz); 357 and 2159 (cic_ics_fold); 412 and 600 (cic_rev_timing, cic_rev_session_end, cic_rev_same_day); 627 and 2685 (cic_expo_pick_current); 1134 and 2028 (cic_event_form_values); 1200 and 1458 (cic_event_row); 1936 and 1945 (cic_query_key_name). lift() returns when realpath($from) === realpath($file) (dev/checks.php:25).",
+   "summary": "Eleven functions are lifted more than once from the same file. Each later lift returns at once and does nothing.",
+   "detail": "Harmless. Each later group re-lists what it needs, which may be meant to keep the groups readable on their own. But each repeat reads like the first time the function appears, and a reader may think a fresh copy is loaded. A short comment, or dropping the repeats, would make that clear.\n\nEvidence (as of the 2026-12-13 audit fixes): dev/checks.php:171 and 2780 (cic_client_ip); 270, 1915 and 5280 (cic_ev_tz); 612, 1536 and 6114 (cic_log_label); 772 and 2626 (cic_ics_fold); 827 and 1034 (cic_rev_timing, cic_rev_session_end, cic_rev_same_day); 1592 and 2495 (cic_event_form_values); 1658 and 1916 (cic_event_row); 2403 and 2412 (cic_query_key_name); 5039 and 6202 (cic_tp_text). lift() returns when realpath($from) === realpath($file) (dev/checks.php:25).",
    "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
   },
   {
@@ -125649,12 +125932,22 @@
   {
    "id": "inquiry-cleanup-200-a-day",
    "unit": "careers-industry-core/inc/contact.php#cic_inquiry_settings_form",
-   "hash": "f9ecbc53db",
+   "hash": "ce8d55a8f1",
    "kind": "question",
    "status": "open",
    "summary": "The clean-up deletes at most 200 old inquiries a day. The settings screen says \"Older inquiries are deleted automatically\", but a backlog of more than 200 (for example after staff shorten \"Keep inquiries for\") takes several days to clear.",
    "detail": "The transient is set for a whole day even when a run found exactly 200, so the next 200 wait a day. Is the cap meant? If personal data must be gone by the stated time, the run could go again while it keeps finding 200. The note sits on the settings screen, whose help text makes the promise, because the clean-up is an anonymous function.\n\nEvidence: careers-industry-core/inc/contact.php:309-334 (`numberposts` 200, guarded by the one-day transient `cic_inq_purged`, set before the query); contact.php:290 (the help text). The hook `cic_cron_advising` runs every 5 minutes (careers-industry-core/careers-industry-core.php:100); the transient makes the clean-up daily.",
    "found": "batch 4 (rest of the plugin)"
+  },
+  {
+   "id": "inquiry-confirm-fill-help-names-only-links",
+   "unit": "careers-industry-core/inc/contact.php#cic_inquiry_confirm_fill",
+   "hash": "df8337c9fc",
+   "kind": "text-mismatch",
+   "status": "open",
+   "summary": "The settings help says only a name or organization that looks like a link or an email address is left out of the confirmation, but `cic_inquiry_confirm_fill` also leaves out a first name over 40 characters, a name or organization over 80, and any with a dot between letters (`St.Clair`), and removes only a comma before the placeholder.",
+   "detail": "So a template like \"Hi {first_name}!\" becomes \"Hi !\" when the name is left out; the default \"Thanks, {first_name}.\" becomes \"Thanks.\".\n\nEvidence: careers-industry-core/inc/contact.php:30-48 (the limits, the pattern `~[:/@\\\\\\\\]|www|\\w\\.\\p{L}{2,}~iu`, and `/,\\s*\\{key\\}/`); the help text at contact.php:316.",
+   "found": "audit 2026-12-13 fixes"
   },
   {
    "id": "inquiry-copy-save-unchecked",
@@ -125689,7 +125982,7 @@
   {
    "id": "inquiry-route-comment-old-sender-label",
    "unit": "careers-industry-core/inc/contact.php#cic_inquiry_settings_form",
-   "hash": "f9ecbc53db",
+   "hash": "ce8d55a8f1",
    "kind": "comment-mismatch",
    "status": "open",
    "summary": "A comment in the inquiry route says the confirmation comes from the \"Personal emails come from\" address. No setting has that name: the setting is \"Emails come from\" in Settings › Email, which is what this screen's own help text says.",
@@ -125749,11 +126042,11 @@
   {
    "id": "jobs-fetch-accepts-any-json-array",
    "unit": "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
-   "hash": "c848ee9ab2",
+   "hash": "7232e7622a",
    "kind": "question",
    "status": "open",
-   "summary": "Any JSON array counts as a good feed, including an empty list, an object or a list of non-objects. It replaces the last good copy.",
-   "detail": "If the feed briefly publishes `[]`, or an object such as `{\"postings\": [...]}` or `{\"message\":\"x\"}`, the board shows that. An object keeps only its array-valued members, so it becomes an empty list or one odd posting. The day-old fallback copy (`cic_jobs_stale`) is also overwritten, so the board can't fall back to the real postings, and shows only partners' jobs until the feed returns real postings. The error message at :85 says \"isn't a JSON list of postings\", but an object is accepted. Should an empty or non-list answer count as a failure that keeps the last good copy?\n\nEvidence: careers-industry-core/inc/jobs.php:83-86 checks only `is_array( $data )`. Then :106-119 deletes `cic_jobs_fail`, keeps only array-valued items (:107), saves the list as the current copy and as `cic_jobs_stale`, and deletes `cic_jobs_last_error`.",
+   "summary": "An empty JSON list `[]` (or a list with no postings in it) counts as a good feed and replaces the last good copy.",
+   "detail": "Since `cic_jobs_clean` (audit finding 12), a JSON object or an answer that isn't JSON is a `cic_jobs_json` failure that keeps the last good copy, and items that aren't postings are dropped. But `[]`, or a list of non-objects, which cleans to `[]`, passes: it is saved as the current copy and as `cic_jobs_stale`, and `cic_jobs_last_error` is deleted, so the board shows only partners' jobs until the feed returns postings. Should an empty list count as a failure that keeps the last good copy?\n\nEvidence: careers-industry-core/inc/jobs.php:56-73 (`cic_jobs_clean` returns `[]` for `[]`); :106-107 (only `null` fails); :129-141 (the success path).",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -125948,12 +126241,12 @@
   },
   {
    "id": "login-limit-window-restarts",
-   "unit": "careers-industry-core/inc/security.php#cic_login_key",
-   "hash": "d00360fca2",
+   "unit": "careers-industry-core/inc/security.php#cic_login_limit",
+   "hash": "fe42571b8a",
    "kind": "question",
    "status": "open",
-   "summary": "The wp-login.php limit is a sliding window. Each failure, and each refused try while locked out, starts the 15 minutes again. The comment says '10 … in 15 minutes' and the message says 'Wait 15 minutes'.",
-   "detail": "The count is keyed by client address (`cic_client_ip`). So a shared campus or office address that keeps getting wrong tries less than 15 minutes apart stays locked out indefinitely, even for correct passwords. That may be intended, but it isn't what the wording says.\n\nEvidence: careers-industry-core/inc/security.php:124 (comment). At :132, `set_transient( $k, … + 1, 15 * MINUTE_IN_SECONDS )` resets the expiry on every failure. At :141 the `authenticate` filter returns a `WP_Error` (`cic_too_many`). WordPress's `wp_authenticate` fires `wp_login_failed` for any WP_Error except `empty_username` and `empty_password`, so each locked-out try adds 1 and restarts the window.",
+   "summary": "Below 10, each wrong try at wp-login.php starts the 15 minutes again, so 10 wrong tries with gaps under 15 minutes lock the connection out, though the comment says '10 … in 15 minutes'. Tries refused while locked out are not counted, so the lockout ends 15 minutes after the 10th.",
+   "detail": "The count is keyed by client address (`cic_client_ip`), so on a shared campus or office address everyone's wrong tries count together. Since the audit fixes (finding 9) a refused try while locked out no longer adds to the count or restarts the window, so a lockout always ends; the window below 10 still slides. That may be intended, but it isn't what the wording says.\n\nEvidence: careers-industry-core/inc/security.php:144-149 in `cic_login_limit`: at 10 or more it refuses without writing; otherwise a WP_Error `$user` writes `set_transient( $k, $n + 1, 15 * MINUTE_IN_SECONDS )`, which resets the expiry.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -126439,7 +126732,7 @@
   {
    "id": "privacy-settings-list-leaves-out-groups",
    "unit": "careers-industry-core/inc/privacy.php#cic_privacy_settings",
-   "hash": "ff9459cc80",
+   "hash": "53646ee398",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "Settings › Personal data says the export and erase tools cover \"the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, Contacts staff keep about the person, emails sent and the activity log\". They also cover job postings and studio proposals, the four portfolio review groups and the Illinois Design Expo.",
@@ -126729,7 +127022,7 @@
   {
    "id": "rev-cancelled-email-to-text-misses-pending-and-waitlist",
    "unit": "careers-industry-core/inc/reviews/change.php#cic_rev_change_plan",
-   "hash": "ef7e966f27",
+   "hash": "7dd92de718",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "The `rev_event_cancelled` email's \"to\" text says \"Everyone booked, and the approved Reviewers\", but the plan also emails pending Reviewers and the students on the waitlist.",
@@ -127699,7 +127992,7 @@
   {
    "id": "site-sec-api-signin-href-twice",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "b65bcf0989",
+   "hash": "80f58027ac",
    "kind": "dead-code",
    "status": "fixed",
    "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -127718,12 +128011,12 @@
   },
   {
    "id": "site-settings-page-never-called",
-   "unit": "careers-industry-core/inc/admin.php#cic_site_settings_page",
-   "hash": "44e51bfd8b",
+   "unit": "careers-industry-core/inc/emails.php#cic_email_settings_page",
+   "hash": "a3db3ed6d1",
    "kind": "dead-code",
-   "status": "open",
+   "status": "fixed",
    "summary": "`cic_site_settings_page` is never called: the Settings › Email tab calls `cic_email_settings_page` directly.",
-   "detail": "The comment above it (admin.php:33) says the screen moved to inc/emails.php in 1.20.0. The wrapper was left behind.\n\nEvidence: careers-industry-core/inc/admin.php:34-36 defines it; a grep of careers-industry, careers-industry-core, dev, tests and tools finds no caller. careers-industry-core/inc/admin-menu.php:293 maps the 'email' tab to 'cic_email_settings_page'.",
+   "detail": "The comment above it (admin.php:33) says the screen moved to inc/emails.php in 1.20.0. The wrapper was left behind.\n\nEvidence: careers-industry-core/inc/admin.php:34-36 defines it; a grep of careers-industry, careers-industry-core, dev, tests and tools finds no caller. careers-industry-core/inc/admin-menu.php:293 maps the 'email' tab to 'cic_email_settings_page'.\n\nFixed: the wrapper was deleted (audit finding 20, 2026-12-13). The note now points at `cic_email_settings_page`, the function the Email tab calls.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -127789,11 +128082,11 @@
   {
    "id": "site-xyz-and-remind-never-written",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-   "hash": "b65bcf0989",
+   "hash": "80f58027ac",
    "kind": "dead-code",
    "status": "open",
    "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",
-   "detail": "Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:607, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.",
+   "detail": "Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:606, 779 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 796 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.",
    "found": "batch 6 (theme JavaScript)"
   },
   {
@@ -127899,11 +128192,11 @@
   {
    "id": "spec11-dashboard-reviews-card-test-loose",
    "unit": "tests/e2e/specs/11-admin-workflow.spec.js#readyPartner",
-   "hash": "4ec3c3a8e4",
+   "hash": "da00454d81",
    "kind": "question",
    "status": "open",
    "summary": "The test titled \"the dashboard shows Review Events that need a look\" only checks that the Portfolio reviews card is visible and links to the reviews tab; cic_dashboard_page draws that card whenever there is any Review Event, needing a look or not.",
-   "detail": "Anchored on readyPartner because the test itself has no named unit; the file's three units are all helpers for other tests.\n\nEvidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php:322-331 draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count.",
+   "detail": "Anchored on readyPartner because the test itself has no named unit; the file's three units are all helpers for other tests.\n\nEvidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php:353-360 draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count.",
    "found": "batch 8b (Checking & shipping: the end-to-end test specs)"
   },
   {

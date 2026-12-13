@@ -2262,7 +2262,7 @@
  {
   "id": "privacy-settings-list-leaves-out-groups",
   "unit": "careers-industry-core/inc/privacy.php#cic_privacy_settings",
-  "hash": "ff9459cc80",
+  "hash": "53646ee398",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Settings › Personal data says the export and erase tools cover \"the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, Contacts staff keep about the person, emails sent and the activity log\". They also cover job postings and studio proposals, the four portfolio review groups and the Illinois Design Expo.",
@@ -2561,12 +2561,12 @@
  },
  {
   "id": "login-limit-window-restarts",
-  "unit": "careers-industry-core/inc/security.php#cic_login_key",
-  "hash": "d00360fca2",
+  "unit": "careers-industry-core/inc/security.php#cic_login_limit",
+  "hash": "fe42571b8a",
   "kind": "question",
   "status": "open",
-  "summary": "The wp-login.php limit is a sliding window. Each failure, and each refused try while locked out, starts the 15 minutes again. The comment says '10 … in 15 minutes' and the message says 'Wait 15 minutes'.",
-  "detail": "The count is keyed by client address (`cic_client_ip`). So a shared campus or office address that keeps getting wrong tries less than 15 minutes apart stays locked out indefinitely, even for correct passwords. That may be intended, but it isn't what the wording says.\n\nEvidence: careers-industry-core/inc/security.php:124 (comment). At :132, `set_transient( $k, … + 1, 15 * MINUTE_IN_SECONDS )` resets the expiry on every failure. At :141 the `authenticate` filter returns a `WP_Error` (`cic_too_many`). WordPress's `wp_authenticate` fires `wp_login_failed` for any WP_Error except `empty_username` and `empty_password`, so each locked-out try adds 1 and restarts the window.",
+  "summary": "Below 10, each wrong try at wp-login.php starts the 15 minutes again, so 10 wrong tries with gaps under 15 minutes lock the connection out, though the comment says '10 … in 15 minutes'. Tries refused while locked out are not counted, so the lockout ends 15 minutes after the 10th.",
+  "detail": "The count is keyed by client address (`cic_client_ip`), so on a shared campus or office address everyone's wrong tries count together. Since the audit fixes (finding 9) a refused try while locked out no longer adds to the count or restarts the window, so a lockout always ends; the window below 10 still slides. That may be intended, but it isn't what the wording says.\n\nEvidence: careers-industry-core/inc/security.php:144-149 in `cic_login_limit`: at 10 or more it refuses without writing; otherwise a WP_Error `$user` writes `set_transient( $k, $n + 1, 15 * MINUTE_IN_SECONDS )`, which resets the expiry.",
   "found": "batch 4 (rest of the plugin)"
  },
  {

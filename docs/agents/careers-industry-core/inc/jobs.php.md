@@ -6,7 +6,7 @@ The Jobs & Internships board on the site doesn't keep its postings in WordPress.
 
 Page: `/codebase/careers-industry-core/inc/jobs/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/jobs.mdx`)
 
-Documented: 6. With facts: 6.
+Documented: 7. With facts: 7.
 
 ## `cic_jobs_opts`
 
@@ -71,6 +71,23 @@ Known quirks:
 
   Evidence: careers-industry-core/inc/jobs.php:45-48: the comment 'Fetch + cache. On failure, returns the last good copy…' sits directly above `function cic_jobs_key()` at :49. `cic_jobs_fetch` at :55 has no comment of its own.
 
+## `cic_jobs_clean`
+
+- Id: `careers-industry-core/inc/jobs.php#cic_jobs_clean`
+- Page: `/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_clean` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/jobs.mdx`)
+
+Checks that what the feed sent is a list of postings, and makes each posting's text fields plain text, so one odd posting can't stop the board from showing.
+
+- Runs when:
+  - test `dev/checks.php`: the `jobs feed` checks, which lift it and run it with made-up feeds
+- Called by:
+  - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
+- Assumes:
+  - PURE. Hands back `null` for anything that isn't a list (not an array, or keys that aren't 0, 1, 2… in order), so a JSON object such as an error answer is refused; `[]` is a list and comes back as `[]`.
+  - Items that aren't arrays are dropped; the rest keep their order and are renumbered from 0.
+  - In each posting, `title`, `company`, `location`, `link`, `program`, `type`, `region`, `term`, `pay`, `benefits`, `note`, `found` and `apply_by`, when present, become text: a number is written as text, anything else (a boolean, `null`, an array) becomes `''`. Missing fields stay missing and other fields are kept as they are.
+  - Nothing here checks that `link` is a safe address; the board's script runs it through `safeUrl`.
+
 ## `cic_jobs_fresh`
 
 - Id: `careers-industry-core/inc/jobs.php#cic_jobs_fresh`
@@ -107,6 +124,7 @@ Hands back the list of postings: the saved copy when there is one, otherwise a f
   - `careers-industry-core/inc/jobs.php#cic_jobs_opts`
   - `careers-industry-core/inc/jobs.php#cic_jobs_feed_url`
   - `careers-industry-core/inc/jobs.php#cic_jobs_key`
+  - `careers-industry-core/inc/jobs.php#cic_jobs_clean`
   - `careers-industry-core/inc/helpers.php#cic_feed_copy`
   - `careers-industry-core/inc/helpers.php#cic_http_get`
 - Called by:
@@ -131,15 +149,15 @@ Hands back the list of postings: the saved copy when there is one, otherwise a f
   - http `GET <feed address>`: through `cic_http_get`, `Accept: application/json`, 12-second timeout; only when no copy can be used, or when forced
 - Assumes:
   - Hands back an array of postings or a `WP_Error` (`cic_jobs_http` or `cic_jobs_json`).
-  - Any JSON array is accepted, including an empty list or an object: only its array-valued items are kept, renumbered from 0.
+  - The answer must be a JSON list (`cic_jobs_clean`): an object or text that isn't JSON is a `cic_jobs_json` failure that falls back to the last good copy. An empty list `[]` is accepted and replaces the last good copy.
 
 Known quirks:
 
-- **question, open** (`jobs-fetch-accepts-any-json-array`, found batch 4 (rest of the plugin)): Any JSON array counts as a good feed, including an empty list, an object or a list of non-objects. It replaces the last good copy.
+- **question, open** (`jobs-fetch-accepts-any-json-array`, found batch 4 (rest of the plugin)): An empty JSON list `[]` (or a list with no postings in it) counts as a good feed and replaces the last good copy.
 
-  If the feed briefly publishes `[]`, or an object such as `{"postings": [...]}` or `{"message":"x"}`, the board shows that. An object keeps only its array-valued members, so it becomes an empty list or one odd posting. The day-old fallback copy (`cic_jobs_stale`) is also overwritten, so the board can't fall back to the real postings, and shows only partners' jobs until the feed returns real postings. The error message at :85 says "isn't a JSON list of postings", but an object is accepted. Should an empty or non-list answer count as a failure that keeps the last good copy?
+  Since `cic_jobs_clean` (audit finding 12), a JSON object or an answer that isn't JSON is a `cic_jobs_json` failure that keeps the last good copy, and items that aren't postings are dropped. But `[]`, or a list of non-objects, which cleans to `[]`, passes: it is saved as the current copy and as `cic_jobs_stale`, and `cic_jobs_last_error` is deleted, so the board shows only partners' jobs until the feed returns postings. Should an empty list count as a failure that keeps the last good copy?
 
-  Evidence: careers-industry-core/inc/jobs.php:83-86 checks only `is_array( $data )`. Then :106-119 deletes `cic_jobs_fail`, keeps only array-valued items (:107), saves the list as the current copy and as `cic_jobs_stale`, and deletes `cic_jobs_last_error`.
+  Evidence: careers-industry-core/inc/jobs.php:56-73 (`cic_jobs_clean` returns `[]` for `[]`); :106-107 (only `null` fails); :129-141 (the success path).
 
 ## `cic_jobs_settings_page`
 

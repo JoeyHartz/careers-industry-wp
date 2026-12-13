@@ -6,7 +6,7 @@ This file removes the plugin's data from a site for good. It runs only when staf
 
 Page: `/codebase/careers-industry-core/inc/uninstall-wipe/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/uninstall-wipe.mdx`)
 
-Documented: 4. With facts: 4.
+Documented: 5. With facts: 5.
 
 ## `cic_wipe_private_dirs`
 
@@ -49,6 +49,22 @@ Deletes a folder and everything in it, without following a link out of it.
   - The caller has checked that the folder is this site's (`cic_wipe_private_dirs`).
   - Returns `false` when the folder could not be read or removed.
 
+## `cic_wipe_waiting_erasures`
+
+- Id: `careers-industry-core/inc/uninstall-wipe.php#cic_wipe_waiting_erasures`
+- Page: `/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_wipe_waiting_erasures` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/uninstall-wipe.mdx`)
+
+Counts the deletions from PostHog that are still waiting to be sent, so that deleting the plugin doesn't wipe them away.
+
+- Runs when:
+  - call `careers-industry-core/uninstall.php`: before `cic_uninstall_wipe`: the file returns without wiping when the count is above 0
+- Called by:
+  - `careers-industry-core/inc/privacy.php#cic_privacy_settings`
+- Reads:
+  - option `cic_analytics_del_%`: counted with SQL: one option per deletion from PostHog still waiting (`cic_analytics_forget`)
+- Assumes:
+  - Changes nothing: gives the number of waiting deletions, 0 when none wait.
+
 ## `cic_wipe_option_where`
 
 - Id: `careers-industry-core/inc/uninstall-wipe.php#cic_wipe_option_where`
@@ -71,7 +87,7 @@ Builds the part of a database query that picks out the plugin's options by name.
 Removes all of the plugin's data, part by part. With `$dry` set, it removes nothing and lists what it would remove.
 
 - Runs when:
-  - call `careers-industry-core/uninstall.php`: when staff delete the plugin and `cic_uninstall_wipe` is on
+  - call `careers-industry-core/uninstall.php`: when staff delete the plugin, `cic_uninstall_wipe` is on and `cic_wipe_waiting_erasures` counts 0
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the test-only `uninstall-dry` request, with `$dry` true (`tests/e2e/specs/16-privacy.spec.js`)
 - Calls:
   - `careers-industry-core/inc/uninstall-wipe.php#cic_wipe_option_where`

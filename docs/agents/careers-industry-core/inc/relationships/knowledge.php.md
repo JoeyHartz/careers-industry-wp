@@ -203,7 +203,7 @@ Adds a knowledge page, saved private, with its kind, links and who made it.
 - Id: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
 - Page: `/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_update` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/knowledge.mdx`)
 
-Changes a knowledge page: the fields sent, the links added or removed, and who saved it last.
+Changes a knowledge page: the fields sent, the links added or removed, and who saved it last. A save made from an older version of the page is refused, so two staff editing one page never silently write over each other.
 
 - Runs when:
   - rest `POST /ci/v1/rel/knowledge/{id}`
@@ -215,14 +215,20 @@ Changes a knowledge page: the fields sent, the links added or removed, and who s
   - `careers-industry-core/inc/accounts/rest.php#cic_bad`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert`
+  - `careers-industry-core/inc/helpers.php#cic_lock`
+  - `careers-industry-core/inc/helpers.php#cic_unlock`
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update`
+- Reads:
+  - post-meta `cic_kp_rev`: checked against `$rev` under the lock
 - Writes:
   - post `ci_knowledge`: written on every save, so `post_modified` is the last save
   - post-meta `cic_kp_kind`: only when sent
   - post-meta `cic_kp_by`: `$by`, every save
+  - post-meta `cic_kp_rev`: one more on every save
 - Assumes:
   - The caller has checked that `$by` has Manage relationships.
+  - `$rev`, when sent, is the revision the staff member's form opened at; `null` saves without checking it.
 
 ## `cic_kp_delete`
 
@@ -269,6 +275,7 @@ Builds one page as the Knowledge tab and the list route show it, with its links 
   - post `ci_knowledge`
   - post-meta `cic_kp_kind`
   - post-meta `cic_kp_by`
+  - post-meta `cic_kp_rev`: the page's revision, 0 when there is none
   - post-meta `cic_kp_event`
   - post-meta `cic_kp_expo`
   - post-meta `cic_kp_org`

@@ -100,14 +100,6 @@ Records that a person agreed to the current privacy notice and terms, and when, 
 - Assumes:
   - The caller decides when to record: `/me/onboard` only when `agree` was sent, `/me/agree` whenever the person still needs to agree. It checks nothing itself.
 
-Known quirks:
-
-- **question, open** (`acting-admin-can-agree-to-policies`, found batch 3 (Accounts)): An Administrator acting on someone's behalf can agree to the privacy notice and terms for them, through `/me/agree` or the `agree` box on `/me/onboard`. `actas.php` blocks agreeing to the student information terms (`/ci/v1/directory/terms`) and changing sharing (`/me/share`) while acting, but not these two routes.
-
-  The log does show who did it. But a person's agreement to the policies is a consent much like the student information terms, which this rule says only the person may give. Is it meant to be allowed?
-
-  Evidence: careers-industry-core/inc/accounts/actas.php:108 (the blocked list: me/password, me/2fa, me/delete, me/share, directory/terms). rest.php:430-443 (/me/agree) and 418-420 (/me/onboard) call cic_record_agreement. cic_log in core.php:337-340 then records the Administrator as the actor.
-
 ## `cic_policy_pages_install`
 
 - Id: `careers-industry-core/inc/accounts/policies.php#cic_policy_pages_install`

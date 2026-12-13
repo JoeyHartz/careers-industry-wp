@@ -18,11 +18,12 @@ Says which Administrator is acting right now, as a user ID, or 0 when nobody is.
 - Runs when:
   - hook `init`: the Switch back closure in this file (priority 1), to find the Administrator to return to
   - hook `wp_footer`: the banner closure in this file (priority 99)
-  - filter `rest_pre_dispatch`: the closure in this file that refuses five `ci/v1` routes while acting
+  - filter `rest_pre_dispatch`: the closure in this file that refuses seven `ci/v1` routes while acting
   - test `dev/checks.php`: its source is read by the S5 "acting" checks
   - test `tests/e2e/specs/08-security.spec.js`: "acting on someone’s behalf": the banner, the refused routes, and that a `cic_actas` cookie changes nothing
 - Called by:
   - `careers-industry-core/inc/accounts/core.php#cic_log`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_front_config`
   - `careers-industry-core/inc/analytics.php#cic_analytics_who`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions`
 - Reads:
@@ -88,8 +89,8 @@ Draws the "Act on their behalf" part of a person's page in Accounts: a sentence 
 
 Known quirks:
 
-- **text-mismatch, open** (`actas-blocked-list-incomplete`, found batch 3 (Accounts)): The button's description and the file's top comment name three things nobody can do while acting, but the REST filter refuses five.
+- **text-mismatch, open** (`actas-blocked-list-incomplete`, found batch 3 (Accounts)): The button's description and the file's top comment name three things nobody can do while acting, but the REST filter refuses seven.
 
-  Staff aren't told that a student's sharing and the student information terms can't be changed on someone's behalf either. The e2e test `08-security.spec.js` checks `/me/share` too.
+  Staff aren't told that a student's sharing, an alum's public profile, the student information terms and agreeing to the privacy notice and terms can't be changed on someone's behalf either. The e2e test `08-security.spec.js` checks `/me/share`, `/me/public` and `/me/agree` too.
 
-  Evidence: careers-industry-core/inc/accounts/actas.php:140 (and the header comment actas.php:3-6) name the password, two-step verification and deleting the account; actas.php:108 also refuses `/ci/v1/me/share` and `/ci/v1/directory/terms`.
+  Evidence: careers-industry-core/inc/accounts/actas.php:140 (and the header comment actas.php:3-6) name the password, two-step verification and deleting the account; actas.php:108 also refuses `/ci/v1/me/share`, `/ci/v1/me/public`, `/ci/v1/me/agree` and `/ci/v1/directory/terms`.
