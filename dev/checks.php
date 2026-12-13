@@ -339,6 +339,12 @@ check( 'the Reviewer-without-account portfolio link is signed and the file route
 /* The pages' sections (1.27.0): site.js keeps only the text section; every other is in the file inc/sections.php lists
    for its page, so ci_section_files() can load it. */
 $site_js = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );
+lift( "$theme/sections.php", 'ci_section_views_in' );
+$svr = [ 7 => '<!-- wp:ci/section {"s":"contact.form"} /-->', 8 => '<!-- wp:block {"ref":7} /-->', 9 => '<!-- wp:block {"ref":9} /-->' ];
+$svf = fn( $id ) => $svr[ $id ] ?? '';
+check( 'section files: a page\'s own sections are found', [ 'home' ] === ci_section_views_in( '<!-- wp:ci/section {"s":"home.hero","x":1} /-->', $svf ) );
+check( 'section files: a section inside a synced pattern (wp:block ref) is found too', [ 'home', 'contact' ] === ci_section_views_in( '<!-- wp:ci/section {"s":"home.hero"} /--><!-- wp:block {"ref":7} /-->', $svf ) );
+check( 'section files: a pattern inside a pattern is followed, and a pattern that holds itself ends', [ 'contact' ] === ci_section_views_in( '<!-- wp:block {"ref":8} /-->', $svf ) && [] === ci_section_views_in( '<!-- wp:block {"ref":9} /-->', $svf ) );
 preg_match_all( "/SECTION\\('([a-z-]+)\\./", $site_js, $sm );
 check( 'site.js holds only the text section', array_unique( $sm[1] ) === [ 'any' ] );
 preg_match( '/const CI_SECTION_FILES = \[(.*?)\n\];/s', (string) file_get_contents( "$theme/sections.php" ), $fm );
