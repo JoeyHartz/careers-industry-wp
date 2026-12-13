@@ -13,8 +13,6 @@
     ]
   },
   "enabledPlugins": {
-    "dev-skills@joeyhartz": true,
-    "dev-skills@synced": false,
     "design@synced": false,
     "product-management@synced": false,
     "sales@synced": false,
@@ -25,13 +23,5 @@
     "tracker@synced": false,
     "tracker-report@synced": false,
     "tracker-weekly-review@synced": false
-  },
-  "extraKnownMarketplaces": {
-    "joeyhartz": {
-      "source": {
-        "source": "github",
-        "repo": "JoeyHartz/dev-skills"
-      }
-    }
   }
 }
