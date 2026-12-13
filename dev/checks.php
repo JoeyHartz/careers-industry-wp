@@ -2796,6 +2796,8 @@ $sj_a3 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" 
 check( 'site.js: a ways tile\'s colour is only hot or dark, never the typed text, in its class', str_contains( $sj_a3, "(w.tone === 'hot' || w.tone === 'dark' ? ' ' + w.tone : '')" ) && ! str_contains( $sj_a3, "(w.tone ? ' ' + w.tone : '')" ) );
 $cr_a3 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/credit.js" );
 check( 'credit.js: a fact\'s count and decimal places are numbers before they go in data-count and data-dec', str_contains( $cr_a3, 'var c = parseFloat(f.c), dec = parseInt(f.dec, 10);' ) && ! str_contains( $cr_a3, "' data-count=\"' + f.c + '\"'" ) && ! str_contains( $cr_a3, "' data-dec=\"' + f.dec + '\"'" ) );
+$ac_a4 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/account.js" );
+check( 'account.js: the invitations list and the organization\'s members (other people\'s emails) are private screens for analytics', str_contains( $ac_a4, "sec('Your <i>invitations</i>', '', list, true)" ) && str_contains( block( $ac_a4, 'function orgTab() {' ), "Tell Industry Relations</a>.</p>', true)" ) );
 // S26: a two-step key is never stored readable; one stored that way before still reads
 lift( "$core/accounts/external.php", 'cic_seal' );
 lift( "$core/accounts/external.php", 'cic_unseal' );
