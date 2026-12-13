@@ -57,7 +57,7 @@ It finds the first email whose row mentions "code", opens it, and checks its bod
 ### Alerts about new partner accounts go to the address set for them
 
 1. It sets the alert address for new partner accounts, `#cic-notify-accounts`, to `accounts-desk@example.com` and saves the settings form. That address is kept in the option `cic_notify`, and [`cic_notify_to`](/codebase/careers-industry-core/inc/emails/#fn-cic_notify_to) reads it.
-2. Inside a `try`, a partner joins through `POST /ci/v1/auth/join`, opens the `cic_verify=` link from the "Confirm your email" message, signs in, asks for two-step codes by email, and confirms the six-digit code from the next email.
+2. Inside a `try`, a partner joins through `POST /ci/v1/auth/join`, confirms the address by sending a `POST` to the `cic_verify=` link from the "Confirm your email" message (as the page's "Confirm my email" button does; opening the link only asks), signs in, asks for two-step codes by email, and confirms the six-digit code from the next email.
 3. An email to `accounts-desk@example.com` that names the partner must arrive. Finishing two-step setup put the account in staff's queue through [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review), which sends that alert to `cic_notify_to( 'accounts' )`.
 
 The `finally` empties the alert address again.

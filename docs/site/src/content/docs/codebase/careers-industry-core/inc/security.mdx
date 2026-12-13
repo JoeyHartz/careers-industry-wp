@@ -24,7 +24,7 @@ A website on the open internet is visited by people and by programs that probe i
 
 - Almost all of it runs on its own, at WordPress's <Term k="hook">hooks</Term>. Only one of its functions is called from elsewhere in the plugin.
 - [`cic_htaccess_status_html`](#fn-cic_htaccess_status_html) draws the "Compression and caching" line of the Setup check on Settings › Accounts and sign-in, in [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings).
-- [`cic_login_key`](#fn-cic_login_key) asks `cic_client_ip` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/) for the visitor's address.
+- [`cic_login_key`](#fn-cic_login_key) asks `cic_client_ip` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/) for the visitor's address, and [`cic_login_limit`](#fn-cic_login_limit) uses [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock) from the same file so that two sign-ins can't change the count at once.
 - The sign-in page for partners and alumni has its own, separate count of wrong tries, in [wp-login.php and lockouts](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/).
 - When the plugin is deleted with its data, [`uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/) empties the part of `.htaccess` this file wrote.
 
@@ -55,12 +55,9 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 - At `oembed_response_data`, the author's name and address are taken out of the preview other sites get when someone pastes a link to this one.
 - At `login_errors`, `wp-login.php` gives the same message for a wrong user name, a wrong email and a wrong password: "Error: That user name or password is incorrect." Otherwise the message would tell a stranger which names exist. It reads `$errors`, the list of problems `wp-login.php` keeps while it runs, to see what went wrong.
 
-**Wrong passwords at wp-login.php.** Two anonymous functions use [`cic_login_key`](#fn-cic_login_key):
+**Wrong passwords at wp-login.php.** [`cic_login_limit`](#fn-cic_login_limit) is added to the filter `authenticate` with priority 99, so it runs after WordPress has checked the password. It counts the wrong passwords from each connection, and after 10 it refuses every sign-in from that connection for 15 minutes. Its entry below has the details.
 
-- At the action `wp_login_failed`, which WordPress runs after each failed sign-in, the count saved under that key goes up by 1, and is kept for 15 minutes from now. Each new failure starts the 15 minutes again, so the count lasts as long as the wrong tries keep coming less than 15 minutes apart.
-- At the filter `authenticate`, with priority 99, so after WordPress has checked the password: once the count reaches 10, any sign-in with a password, right or wrong, gets "Error: Too many wrong passwords from this connection. Wait 15 minutes and try again." A sign-in with an empty password is left to WordPress. WordPress counts this refusal as a failed sign-in too, so each try while locked out adds 1 and starts the 15 minutes again.
-
-The comment after them says a successful sign-in doesn't reset the count. Otherwise someone with an account could take turns guessing and signing in. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the count is never cleared on success.
+The comment after it says a successful sign-in doesn't reset the count. Otherwise someone with an account could take turns guessing and signing in. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the count is never cleared on success.
 
 **The `.htaccess` rules.** The <Term k="constant">constant</Term> `CIC_HTACCESS_REV` is the version of the rules, now 1. Two anonymous functions use it:
 
@@ -96,7 +93,7 @@ The comment after them says a successful sign-in doesn't reset the count. Otherw
 <Function file="careers-industry-core/inc/security.php" name="cic_login_key" hash="d00360fca2">
 <Summary>Makes the name under which wrong passwords at `wp-login.php` are counted for one connection.</Summary>
 
-**When it runs.** In the two anonymous functions above: after each failed sign-in (`wp_login_failed`) and before each sign-in is accepted (`authenticate`).
+**When it runs.** From [`cic_login_limit`](#fn-cic_login_limit), on each sign-in at `wp-login.php` that sends a password.
 
 **What goes in / what comes out.** Nothing goes in. It hands back a <Term k="string">string</Term>: `cic_lf_` and a <Term k="hash">hash</Term> of the visitor's <Term k="ip-address">IP address</Term>. The count itself is a <Term k="transient">transient</Term> under that name.
 
@@ -108,7 +105,31 @@ The comment after them says a successful sign-in doesn't reset the count. Otherw
 
 **If you changed this.** Everyone sharing one address shares one count. A campus or office network can put many people behind one address, so ten wrong passwords from anyone there would lock all of them out of `wp-login.php` for a while. If the site sits behind a proxy, a server that passes requests on, every visitor would seem to share the proxy's address unless the filter `cic_client_ip` in `helpers.php` is told how to find the real one. `dev/checks.php` checks that this function reads the address through `cic_client_ip()` and never reads `REMOTE_ADDR` itself.
 
-**Related.** Uses `cic_client_ip` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/). The partners' and alumni's own count is separate: see [wp-login.php and lockouts](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/).
+**Related.** Uses `cic_client_ip` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/). Called by [`cic_login_limit`](#fn-cic_login_limit). The partners' and alumni's own count is separate: see [wp-login.php and lockouts](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/).
+</Function>
+
+<Function file="careers-industry-core/inc/security.php" name="cic_login_limit" hash="fe42571b8a">
+<Summary>Counts wrong passwords at `wp-login.php` for each connection, and after 10 refuses every sign-in from that connection, right password or wrong, for 15 minutes.</Summary>
+
+**When it runs.** At the filter `authenticate`, with priority 99. WordPress runs that filter each time someone tries to sign in, and its own password check runs earlier, at priority 20. So when this function runs, `$user` already holds WordPress's answer, and whatever this function hands back replaces it. The sign-in page for partners and alumni doesn't use this filter: it has its own count.
+
+**What goes in / what comes out.** Three <Term k="argument">arguments</Term>: `$user`, WordPress's answer so far (the account when the user name and password were right, a `WP_Error` when something was wrong); `$username`, which it doesn't read; and `$password`, what was typed. It hands back `$user` unchanged, or a `WP_Error` with the code `cic_too_many` and the message "Error: Too many wrong passwords from this connection. Wait 15 minutes and try again."
+
+<Walkthrough file="careers-industry-core/inc/security.php" name="cic_login_limit">
+  <Step lines="1">The name and the three arguments. `$username` and `$password` have defaults, so the function still works if WordPress sends fewer.</Step>
+  <Step lines="2-4">An empty password means nobody tried to sign in (the comment says the form was only shown), so `$user` goes back untouched and nothing is counted.</Step>
+  <Step lines="5-7">`$k` is this connection's name from [`cic_login_key`](#fn-cic_login_key). `$lock` is a lock name made from it, and `$no` is the refusal, made ready for the two places below that need it.</Step>
+  <Step lines="8-10">Takes the <Term k="lock">lock</Term> with [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock), waiting up to 2 seconds. If another sign-in from the same connection still holds it, the try is refused rather than let through uncounted.</Step>
+  <Step lines="11-15">Inside the lock (`try`), it reads the count, the transient under `$k` (0 when there is none). At 10 or more it refuses, even a right password, and doesn't count the try.</Step>
+  <Step lines="16-18">When WordPress refused the sign-in (`$user` is a `WP_Error`, for example a wrong password or an unknown user name), the count goes up by 1 and is kept for 15 minutes from now. So the count lasts as long as wrong tries keep coming less than 15 minutes apart, and a refusal ends 15 minutes after the tenth wrong try.</Step>
+  <Step lines="19">Hands back WordPress's own answer: the account, or WordPress's error.</Step>
+  <Step lines="20-22">`finally` lets go of the lock with [`cic_unlock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_unlock), however the part above ended.</Step>
+  <Step lines="23">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading the count, checking it and raising it all happen while the lock is held. Without the lock, a burst of guesses sent at the same moment could all read a count below 10 and all be checked, so far more than 10 passwords could be tried. Letting a try through when the lock can't be had would open the same gap. Everyone behind one address shares one count (see [`cic_login_key`](#fn-cic_login_key)), so a lower limit would lock out more people on a shared network. The count is never cleared when someone signs in correctly. Only refusals that come from WordPress's checks before priority 99 are counted: the refusal at priority 100 that sends partners and alumni to their own sign-in page (in `accounts/external.php`) isn't. `dev/checks.php` checks that the tenth wrong password is answered as wrong and counted, that after 10 even the right password is refused, that a right password under 10 isn't counted, that an empty password isn't counted, that a try is refused when the lock is held elsewhere, and that the count is never cleared on success.
+
+**Related.** Uses [`cic_login_key`](#fn-cic_login_key), [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock) and [`cic_unlock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_unlock). The partners' and alumni's own count is separate: see [wp-login.php and lockouts](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/).
 </Function>
 
 <Function file="careers-industry-core/inc/security.php" name="cic_htaccess_rules" hash="ca82cd6978">

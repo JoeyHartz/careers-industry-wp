@@ -40,7 +40,7 @@ That is why the record is named after the tree and not the commit. On a pull req
 
 ## Functions
 
-<Function file=".github/workflows/e2e.yml" name="jobs.changes" hash="9c291a82b5">
+<Function file=".github/workflows/e2e.yml" name="jobs.changes" hash="6605108f43">
 <Summary>Decides whether there is anything to test: not when every file a pull request changes is under `docs/` or ends in `.md`, which are words for people the tests could not catch.</Summary>
 
 **When it runs.** In every run of this workflow, first.
@@ -53,13 +53,13 @@ That is why the record is named after the tree and not the commit. On a pull req
   <Step lines="6-8">The steps begin, with a comment on why the next one works.</Step>
   <Step lines="9-12">On a pull request only, the checkout. GitHub checks out the pull request as it would be once merged into `main`: one merge commit, whose first parent is `main`. `fetch-depth: 2` fetches that parent too.</Step>
   <Step lines="13-16">Any run that isn't a pull request always tests, and the step stops there.</Step>
-  <Step lines="17">Lists the files that differ between `main` and the merge commit: exactly what the pull request changes. This needs no permission beyond reading the code, which matters because when the Release workflow calls this one, it can't be given more than Release itself has.</Step>
-  <Step lines="18">Keeps each file that is neither under `docs/` nor ends in `.md`, and drops blank lines.</Step>
-  <Step lines="19-20">Any such file, or no files at all, means `test=true`. Otherwise `test=false`, written to the summary page too.</Step>
-  <Step lines="21">A blank line before the next job.</Step>
+  <Step lines="17-18">Lists the files that differ between `main` and the merge commit: exactly what the pull request changes. This needs no permission beyond reading the code, which matters because when the Release workflow calls this one, it can't be given more than Release itself has. `--no-renames` stops Git from pairing a deleted file with an added one as a rename. A moved file is then listed twice, under its old path and its new one. So moving a theme file into `docs/` still lists its old path, which is code, and the suite runs. Without it, Git would list only the new path under `docs/`, and the move would skip the suite.</Step>
+  <Step lines="19">Keeps each file that is neither under `docs/` nor ends in `.md`, and drops blank lines.</Step>
+  <Step lines="20-21">Any such file, or no files at all, means `test=true`. Otherwise `test=false`, written to the summary page too.</Step>
+  <Step lines="22">A blank line before the next job.</Step>
 </Walkthrough>
 
-**If you changed this.** A pattern added here is a kind of file whose changes are never tested before merging: it is safe only for files nothing in the theme, plugin or tests reads. A mistake that sets `test=false` for code lets that code merge untested; the Release workflow would still test it on `main` before publishing, since no `wp-tested-…` record exists for it. If this job itself fails, [`jobs.e2e`](#fn-jobs-e2e) fails too.
+**If you changed this.** A pattern added here is a kind of file whose changes are never tested before merging: it is safe only for files nothing in the theme, plugin or tests reads. Taking out `--no-renames` would let a pull request that moves a shipped file into `docs/` merge untested. A mistake that sets `test=false` for code lets that code merge untested; the Release workflow would still test it on `main` before publishing, since no `wp-tested-…` record exists for it. If this job itself fails, [`jobs.e2e`](#fn-jobs-e2e) fails too.
 
 **Related.** Read by [`jobs.newest`](#fn-jobs-newest) and [`jobs.e2e`](#fn-jobs-e2e).
 </Function>

@@ -58,18 +58,6 @@
   ]
  },
  "cic_login_key": {
-  "triggers": [
-   {
-    "kind": "hook",
-    "name": "wp_login_failed",
-    "note": "a closure adds 1 to the count in this transient and sets it to expire 15 minutes from now (each failure restarts the 15 minutes)"
-   },
-   {
-    "kind": "filter",
-    "name": "authenticate",
-    "note": "priority 99, a closure: once the count is 10 or more, any sign-in with a non-empty password gets `WP_Error` `cic_too_many`"
-   }
-  ],
   "calls": [
    "careers-industry-core/inc/helpers.php#cic_client_ip"
   ],
@@ -81,8 +69,53 @@
    }
   ],
   "assumes": [
-   "Names the transient `cic_lf_<md5 of the client address>` that the two closures read and write; a successful sign-in never clears it.",
+   "Names the transient `cic_lf_<md5 of the client address>` that `cic_login_limit` reads and raises; a successful sign-in never clears it.",
    "Everyone behind one address shares one count."
+  ]
+ },
+ "cic_login_limit": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "authenticate",
+    "note": "priority 99, after WordPress's own password check (priority 20)"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `login limit:` checks"
+   }
+  ],
+  "calls": [
+   "cic_login_key",
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_lf_<md5 of the client address>",
+    "note": "the count of wrong tries, read under the lock `lf_<md5 of the key>`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_lf_<md5 of the client address>",
+    "note": "raised by 1 for 15 minutes when `$user` is a `WP_Error` and the count is under 10; a refused try isn't counted"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "WP_Error cic_too_many",
+    "note": "\"Too many wrong passwords from this connection. Wait 15 minutes and try again.\" at 10 or more, or when the lock can't be had within 2 seconds"
+   }
+  ],
+  "assumes": [
+   "An empty `$password` means the form was only shown: `$user` goes back as it came and nothing is counted.",
+   "Only refusals from `authenticate` callbacks before priority 99 are counted; the `cic_use_signin` refusal at priority 100 in accounts/external.php is not.",
+   "A successful sign-in never clears the count."
   ]
  },
  "cic_htaccess_rules": {

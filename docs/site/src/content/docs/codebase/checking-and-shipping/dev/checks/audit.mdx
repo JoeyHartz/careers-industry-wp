@@ -1,6 +1,6 @@
 ---
 title: The 2026-11-22 audit
-description: The seventh part of checks.php. The checks added by the audit of accounts, Events, the Expo, the plugin's core and the theme's PHP, the helper that reads a function's text, and the stand-ins those checks need.
+description: The seventh part of checks.php. The checks added by the audit of accounts, Events, the Expo, the plugin's core and the theme's PHP, the checks the 2026-12-13 audit added among them, the helper that reads a function's text, and the stand-ins those checks need.
 source: dev/checks.php
 sidebar:
   label: The 2026-11-22 audit
@@ -69,6 +69,19 @@ The audit's tasks come in this order in the file. Each list names the kinds of f
 The last groups come from the review rounds after the audit.
 
 - **Moving an advising request.** No screen offers times while the calendar counts as failed, and a move is refused before anything is cancelled. A move holds the new time before it cancels the old one, and gives the new time up again only when the old one was busy.
+
+### The 2026-12-13 audit
+
+A second audit, on 13 December 2026, added checks among the groups above, each beside the checks of the same code. Most read code as text; two lift a function and run it.
+
+- **The email confirmation link** (beside the work email link's check). Opening the `cic_verify` link with a `GET` only asks: the handler in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/) must check the link without using it up, then show a form with a button. Only the button's `POST` uses the link up and confirms the email. So a mail scanner that opens every link can't confirm a sign-up someone else made with this address.
+- **Approving an account twice.** In [`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide), the lock comes first, then the status is read, then a decision already made is refused, and only then is an [Organization](/domain-words/#organization) made, the status written and the lock let go. The email goes after. So a second press of Approve refuses, instead of making a second Organization.
+- **Section fields that keep quotes.** A section's text is cleaned of tags but keeps quotes, so it must never go into an attribute as typed. In `site.js`, a ways tile's color class is only `hot` or `dark`, never the typed text. In `credit.js`, a fact's count and decimal places are made numbers before they go into `data-count` and `data-dec`.
+- **Private screens for analytics.** In `account.js`, the invitations list and an Organization's members, which hold other people's email addresses, are drawn as private screens, so recording pauses there.
+- **Acting on someone's behalf.** The routes `actas.php` refuses while acting include `/ci/v1/me/public` and `/ci/v1/me/agree`: a public alumni profile and agreeing to the policies are the person's own choice. And onboarding while acting records no agreement for the person: in `rest.php`, the agreement is recorded only when `! cic_acting_admin()`.
+- **The inquiry confirmation** (beside the updater's checks). The confirmation goes to whatever address the contact form is given, so it must never repeat a typed link or address. The checks lift `cic_inquiry_confirm_fill` from [`contact.php`](/codebase/careers-industry-core/inc/contact/). A first name, a full name and an Organization are filled in, also with accents, hyphens and apostrophes (`Zoë-Ann O’Neil`, `J.R. Studio`). A first name that is a web address, a bare domain, `www.x`, an email address, `a/b` or 41 characters is left out, with the comma before it. A name or an Organization that holds a link is left out too.
+- **The jobs feed** (beside the feeds' last good copy). The checks lift `cic_jobs_clean` from [`jobs.php`](/codebase/careers-industry-core/inc/jobs/). A JSON object, such as an error from the feed, isn't a list of postings, and neither is a string: both give `null`. An empty list is a list. Postings keep their order. A number in a text field becomes text, and anything else there, such as `null` or a list, becomes empty. Other fields stay as they were, and an entry that isn't a posting is dropped. `cic_jobs_fetch` must read the feed's body through `cic_jobs_clean()`. So one odd posting can no longer leave the job board saying Loading.
+- **`&` on the Relationships page** (further down, among the Relationships task checks). WordPress stores a tag's `&`, and one in an account's display name, as `&amp;`, and the page escapes what it shows again, so it would show the five characters `&amp;`. In `relationships/rest.php`, read as text, the index's tags and members, the Organization panel's members and the Contact panel's account name and tags are all sent through `wp_specialchars_decode`. The knowledge-page checks beside them are described on [Theme scripts and Pathways](/codebase/checking-and-shipping/dev/checks/scripts-and-pathways/#relationships-staff-knowledge-pages).
 
 ## Where it fits
 

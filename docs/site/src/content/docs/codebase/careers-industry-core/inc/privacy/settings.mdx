@@ -18,13 +18,13 @@ import Step from '../../../../../../components/Step.astro';
 This is the last part of [`privacy.php`](/codebase/careers-industry-core/inc/privacy/). It draws the **Personal data** tab of the <Term k="plugin">plugin</Term>'s Settings page in the <Term k="dashboard">dashboard</Term>, and saves what staff choose there. The tab has two jobs:
 
 - It tells staff to answer requests about personal data with <Term k="wordpress">WordPress</Term>'s Export Personal Data and Erase Personal Data tools, with links to both.
-- It holds one checkbox, "Also delete all of its data". It decides what happens when someone deletes the plugin on WordPress's Plugins screen.
+- It holds one checkbox, "Also delete all of its data". It decides what happens when someone deletes the plugin on WordPress's Plugins screen. When deletions from PostHog are still waiting, the tab says how many, because until they are done deleting the plugin keeps its data even with the box ticked.
 
 ## Where it fits
 
 - `careers-industry-core/inc/admin-menu.php` lists the Settings page's tabs. Its `data` tab is "Personal data", drawn by [`cic_privacy_settings`](#fn-cic_privacy_settings). The tab's address is `admin.php?page=cic-settings&tab=data`, and only people who can manage the site (`manage_options`) can open the Settings page.
 - The checkbox is saved as the <Term k="option">option</Term> `cic_uninstall_wipe`.
-- `careers-industry-core/uninstall.php` is the <Term k="file">file</Term> WordPress runs when the plugin is deleted. It reads `cic_uninstall_wipe`. When it is off, it stops and leaves all the data in place. When it is on, it runs `cic_uninstall_wipe`, in `inc/uninstall-wipe.php`, which removes everything the plugin stored.
+- `careers-industry-core/uninstall.php` is the <Term k="file">file</Term> WordPress runs when the plugin is deleted. It reads `cic_uninstall_wipe`. When it is off, it stops and leaves all the data in place. When it is on, it asks [`cic_wipe_waiting_erasures`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_wipe_waiting_erasures) whether any deletion from PostHog is still waiting. If one is, it stops and leaves the data in place too, so the deletion isn't lost. If none is, it runs `cic_uninstall_wipe`, in `inc/uninstall-wipe.php`, which removes everything the plugin stored.
 
 ## Before reading this
 
@@ -43,12 +43,12 @@ The redirect means that refreshing the page afterwards can't send the form a sec
 
 ## Functions
 
-<Function file="careers-industry-core/inc/privacy.php" name="cic_privacy_settings" hash="ff9459cc80">
+<Function file="careers-industry-core/inc/privacy.php" name="cic_privacy_settings" hash="53646ee398">
 <Summary>Draws the Personal data tab: a note on how to answer requests about personal data, and the form with the "Also delete all of its data" checkbox.</Summary>
 
 **When it runs.** When staff open Settings › Personal data. The Settings page, made by `cic_settings_hub` in `inc/admin-menu.php`, runs the function named for the tab it shows.
 
-**What goes in / what comes out.** Nothing goes in, and it hands nothing back. It prints the tab's <Term k="html">HTML</Term>. It reads `saved` from the address and the option `cic_uninstall_wipe`.
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back. It prints the tab's <Term k="html">HTML</Term>. It reads `saved` from the address and the option `cic_uninstall_wipe`, and asks [`cic_wipe_waiting_erasures`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_wipe_waiting_erasures) how many PostHog deletions wait.
 
 <Walkthrough file="careers-industry-core/inc/privacy.php" name="cic_privacy_settings">
   <Step lines="1">The name. It takes nothing.</Step>
@@ -58,11 +58,12 @@ The redirect means that refreshing the page afterwards can't send the form a sec
   <Step lines="7">`wp_nonce_field` adds the hidden nonce for the action `cic_privacy_save`.</Step>
   <Step lines="8">A hidden field, `action`, tells WordPress which code should take the form.</Step>
   <Step lines="9">The checkbox, named `wipe`. WordPress's `checked` adds `checked` to it when the option is on, so the box shows what is saved now.</Step>
-  <Step lines="10">A description of both choices. Off: deleting the plugin leaves its data, so reinstalling it brings everything back. On: deleting it also removes the plugin's data (Contacts and their Tags among it), the policy pages it created among them, and this can't be undone. WordPress's user accounts and the site's pages stay.</Step>
-  <Step lines="11-13">WordPress's `submit_button` prints the Save button, then the form is closed.</Step>
+  <Step lines="10">A description of both choices. Off: deleting the plugin leaves its data, so reinstalling it brings everything back. On: deleting it also removes the plugin's data (Contacts and their Tags among it), the policy pages it created among them, and this can't be undone. WordPress's user accounts and the site's pages stay, and so does what PostHog already holds. It ends by saying that while a deletion from PostHog is still waiting, deleting the plugin leaves its data in place, so the deletion isn't lost.</Step>
+  <Step lines="11-14">Asks [`cic_wipe_waiting_erasures`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_wipe_waiting_erasures) how many deletions from PostHog wait. When any do, it prints the number in bold ("1 deletion from PostHog is still waiting." or "3 deletions from PostHog are still waiting."), then "Until it’s done" or "Until they’re done", "deleting the plugin keeps its data." `esc_html` makes the bold sentence safe to print. With none waiting, nothing is printed.</Step>
+  <Step lines="15-17">WordPress's `submit_button` prints the Save button, then the form is closed.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see the change the next time they open the tab. The wording is typed into the code, so it must be kept true by hand. The note says the tools cover "the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, Contacts staff keep about the person, emails sent and the activity log". The tools cover more than that today: job postings and studio proposals, portfolio reviews and the Expo too, as [The groups](/codebase/careers-industry-core/inc/privacy/the-groups/#the-groups-at-a-glance) shows. Renaming the checkbox's `wipe` would need the same change in the code that saves it.
+**If you changed this.** Staff would see the change the next time they open the tab. The wording is typed into the code, so it must be kept true by hand. The sentence about waiting deletions describes what `uninstall.php` does: change one and the other must follow. The note says the tools cover "the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, Contacts staff keep about the person, emails sent and the activity log". The tools cover more than that today: job postings and studio proposals, portfolio reviews and the Expo too, as [The groups](/codebase/careers-industry-core/inc/privacy/the-groups/#the-groups-at-a-glance) shows. Renaming the checkbox's `wipe` would need the same change in the code that saves it.
 
-**Related.** Shown by `cic_settings_hub` in `inc/admin-menu.php`. The saving code is described above.
+**Related.** Shown by `cic_settings_hub` in `inc/admin-menu.php`. Calls [`cic_wipe_waiting_erasures`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_wipe_waiting_erasures). The saving code is described above.
 </Function>

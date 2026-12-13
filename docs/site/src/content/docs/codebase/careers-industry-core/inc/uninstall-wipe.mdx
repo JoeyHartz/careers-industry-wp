@@ -20,18 +20,22 @@ It removes the plugin's own <Term k="table">tables</Term>, the <Term k="post">po
 
 It keeps <Term k="wordpress">WordPress</Term> user accounts (people with one of the plugin's roles become Subscribers), the site's other pages and the theme's settings.
 
+It also holds back while a deletion from PostHog, the analytics service, is still waiting. Each waiting deletion is one of the plugin's options, so wiping would lose it. [`cic_wipe_waiting_erasures`](#fn-cic_wipe_waiting_erasures) counts them, and `uninstall.php` wipes nothing while the count is above 0.
+
 ## Where it fits
 
 <Flow title="Deleting the plugin with its data">
   <Stage label="Delete" who="browser">Staff turn the plugin off, then press Delete on the Plugins screen.</Stage>
-  <Stage label="Uninstall" who="wordpress">WordPress opens [`uninstall.php`](/codebase/careers-industry-core/uninstall/), and nothing else of the plugin. The <Term k="option">option</Term> `cic_uninstall_wipe` is on, so that file loads this one and calls [`cic_uninstall_wipe`](#fn-cic_uninstall_wipe).</Stage>
+  <Stage label="Uninstall" who="wordpress">WordPress opens [`uninstall.php`](/codebase/careers-industry-core/uninstall/), and nothing else of the plugin. The <Term k="option">option</Term> `cic_uninstall_wipe` is on, so that file loads this one and asks [`cic_wipe_waiting_erasures`](#fn-cic_wipe_waiting_erasures) whether a PostHog deletion is waiting. If none is, it calls [`cic_uninstall_wipe`](#fn-cic_uninstall_wipe).</Stage>
   <Stage label="Remove" who="database">`cic_uninstall_wipe` deletes the plugin's data from the <Term k="database">database</Term>, part by part.</Stage>
   <Stage label="Files" who="server">It deletes the private files folder, but only if [`cic_wipe_private_dirs`](#fn-cic_wipe_private_dirs) finds this site's mark in it, and empties the plugin's part of `.htaccess`.</Stage>
 </Flow>
 
 Because the rest of the plugin isn't loaded, this file can't use the plugin's other <Term k="function">functions</Term>, and WordPress doesn't know the plugin's post types or its two <Term k="taxonomy">taxonomies</Term> (majors and Contact tags). So it removes most things with its own <Term k="sql">SQL</Term>, written straight to the database. It never calls the plugin's other files.
 
-One other place calls it: a test-only <Term k="rest-api">REST</Term> route in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) asks it for a dry run, which lists what would be removed and removes nothing. [`tests/e2e/specs/16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/) checks that list.
+This file is loaded at other times too: [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/) loads it on every page, so its functions are always there. The Settings › Personal data screen uses one of them to show how many PostHog deletions wait. Loading it only names the lists and the functions; nothing is removed unless something calls `cic_uninstall_wipe`.
+
+One other place calls `cic_uninstall_wipe`: a test-only <Term k="rest-api">REST</Term> route in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) asks it for a dry run, which lists what would be removed and removes nothing. [`tests/e2e/specs/16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/) checks that list.
 
 ## Before reading this
 
@@ -92,6 +96,24 @@ The file stops if `ABSPATH` isn't set, which means WordPress didn't load it. The
 **Related.** Called by [`cic_uninstall_wipe`](#fn-cic_uninstall_wipe).
 </Function>
 
+<Function file="careers-industry-core/inc/uninstall-wipe.php" name="cic_wipe_waiting_erasures" hash="168fd4b571">
+<Summary>Counts the deletions from PostHog that are still waiting to be sent, so that deleting the plugin doesn't wipe them away.</Summary>
+
+**When it runs.** From [`uninstall.php`](/codebase/careers-industry-core/uninstall/), before it calls [`cic_uninstall_wipe`](#fn-cic_uninstall_wipe), and from [`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings) each time it draws the Settings › Personal data screen.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a whole number: how many waiting deletions there are, or 0 when there are none.
+
+<Walkthrough file="careers-industry-core/inc/uninstall-wipe.php" name="cic_wipe_waiting_erasures">
+  <Step lines="1-2">The function's name, and `$wpdb`, WordPress's connection to the database.</Step>
+  <Step lines="3">Counts the options whose names start with `cic_analytics_del_`. [`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget) stores one such option for each account whose analytics must be deleted from PostHog, and the `cic_analytics_erase` task deletes the option once PostHog has done it. In the pattern, `\_` means a real underscore and `%` means "anything". `(int)` turns the count the database sends back into a number.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The waiting deletions are options whose names start with `cic_`, so [`cic_uninstall_wipe`](#fn-cic_uninstall_wipe) would remove them, and PostHog would keep the analytics of people who asked for theirs to go. While this count is above 0, deleting the plugin with **Also delete all of its data** on leaves all of the plugin's data in place. Reinstalling and turning the plugin on again has `cic_schedule_cron` in `careers-industry-core.php` schedule the erase task, which finishes them. A count that missed some would let the wipe drop them; a pattern that matched other options would stop the wipe for good. `dev/checks.php` checks that it counts by that name pattern, that no deletions gives 0, and that `uninstall.php` asks it before wiping.
+
+**Related.** Called by [`uninstall.php`](/codebase/careers-industry-core/uninstall/) and [`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings). The options it counts are made by [`cic_analytics_forget`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_forget) and removed by [`cic_analytics_erase`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_erase).
+</Function>
+
 <Function file="careers-industry-core/inc/uninstall-wipe.php" name="cic_wipe_option_where" hash="ee5db25b3f">
 <Summary>Builds the part of a database <Term k="query">query</Term> that picks out the plugin's options by name.</Summary>
 
@@ -112,7 +134,7 @@ The file stops if `ABSPATH` isn't set, which means WordPress didn't load it. The
 <Function file="careers-industry-core/inc/uninstall-wipe.php" name="cic_uninstall_wipe" hash="8e27a4cf3b">
 <Summary>Removes all of the plugin's data, part by part. With `$dry` set, it removes nothing and lists what it would remove.</Summary>
 
-**When it runs.** From [`uninstall.php`](/codebase/careers-industry-core/uninstall/), when staff delete the plugin with **Also delete all of its data** on. The end-to-end tests also call it with `$dry` set, through a test-only route.
+**When it runs.** From [`uninstall.php`](/codebase/careers-industry-core/uninstall/), when staff delete the plugin with **Also delete all of its data** on and [`cic_wipe_waiting_erasures`](#fn-cic_wipe_waiting_erasures) finds no PostHog deletion waiting. The end-to-end tests also call it with `$dry` set, through a test-only route.
 
 **What goes in / what comes out.** One <Term k="argument">argument</Term>, `$dry`: `false` (the default) to remove, `true` to look only. It hands back an <Term k="array">array</Term> saying what it found: the tables, how many posts, the post types, how many policy pages, how many majors and Contact tags (`terms`), the roles, how many user settings and options, and the folders.
 
@@ -139,5 +161,5 @@ The file stops if `ABSPATH` isn't set, which means WordPress didn't load it. The
 
 **If you changed this.** Whatever you add here is gone for good on a site that deletes the plugin with its data, and there is no undo. Whatever you leave out stays behind in the database. When the plugin gains a table, a post type or a role, `dev/checks.php` fails until it is added to the lists at the top of this file. The end-to-end test `tests/e2e/specs/16-privacy.spec.js` checks the dry run's tables, post types, roles, posts, options and folder, then checks that the dry run removed no tables.
 
-**Related.** Called by [`uninstall.php`](/codebase/careers-industry-core/uninstall/). Calls [`cic_wipe_option_where`](#fn-cic_wipe_option_where), [`cic_wipe_private_dirs`](#fn-cic_wipe_private_dirs) and [`cic_wipe_rmdir`](#fn-cic_wipe_rmdir). The tick box that turns it on is drawn by [`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings).
+**Related.** Called by [`uninstall.php`](/codebase/careers-industry-core/uninstall/), after [`cic_wipe_waiting_erasures`](#fn-cic_wipe_waiting_erasures). Calls [`cic_wipe_option_where`](#fn-cic_wipe_option_where), [`cic_wipe_private_dirs`](#fn-cic_wipe_private_dirs) and [`cic_wipe_rmdir`](#fn-cic_wipe_rmdir). The tick box that turns it on is drawn by [`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings).
 </Function>

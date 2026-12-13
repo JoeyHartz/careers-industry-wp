@@ -33,7 +33,7 @@ This is the fifth part of [`34-event-sign-ups.spec.js`](/codebase/checking-and-s
 
 ## What runs when this part loads
 
-The first group declares nothing. The second declares [`workshop~3`](#fn-workshop~3), and its test declares [`signUp`](#fn-signUp) inside itself.
+The first group declares nothing. The second declares [`workshop~3`](#fn-workshop~3), and its test declares [`signUp~2`](#fn-signUp~2) inside itself. (It is `signUp~2` because an earlier test in the file, in [Changing an Event](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-signUp), declares its own `signUp` first.)
 
 ## The tests
 
@@ -74,14 +74,14 @@ It makes a workshop with `student` `confirmed` and `student2` on the `waitlist`,
 **Related.** See [`workshop~2`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-workshop~2).
 </Function>
 
-<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="signUp" hash="ace4430b29">
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="signUp~2" hash="ace4430b29">
 <Summary>Sends the plugin's own sign-up request as `student3`, for an Event key and a start time.</Summary>
 
 **When it runs.** Four times in the stale-list test.
 
 **What goes in / what comes out.** `key`, `ts` (the start, in seconds) and `more` (here `{ cancel: 1 }` to cancel). It hands back the response.
 
-<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="signUp">
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="signUp~2">
   <Step lines="1">Posts `{ key, ts, ...more }` to `/wp-json/ci/v1/signups` with the student's tab and the <Term k="nonce">nonce</Term> in `h`. This is the request the Sign up button sends, sent with a start the button would no longer offer.</Step>
 </Walkthrough>
 

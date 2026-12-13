@@ -1,6 +1,6 @@
 ---
 title: Changing an Event people signed up for
-description: The fourth part of 34-event-sign-ups.spec.js. The tests of what a change of day, title, place or limit does to the people signed up, turning sign-up off, Draft, Past and Cancelled Events, a Past Event given a new date, and a move that can't take its sign-ups with it.
+description: The fourth part of 34-event-sign-ups.spec.js. The tests of what a change of day, title, place or limit does to the people signed up, a full Event's waitlist moving up when someone cancels, turning sign-up off, Draft, Past and Cancelled Events, a Past Event given a new date, and a move that can't take its sign-ups with it.
 source: tests/e2e/specs/34-event-sign-ups.spec.js
 sidebar:
   label: Changing an Event
@@ -23,6 +23,7 @@ This is the fourth part of [`34-event-sign-ups.spec.js`](/codebase/checking-and-
 - After the save, [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save) plans what follows with [`cic_event_move_plan`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_move_plan), moves the rows with [`cic_signup_move`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_move), and queues "Changed: …" only when [`cic_event_change_mails`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_change_mails) says the time or place changed.
 - `cic_signup_move` holds the sign-up <Term k="lock">lock</Term> of both starts and waits up to 10 seconds for each. The save tries twice. When it still can't, [`cic_event_put_time_back`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_put_time_back) puts the old time and place back and staff read the sentence the spec keeps in `MOVE_BUSY`.
 - After a save of a Published Event that is still to come, `cic_event_after_save` moves people off the waitlist while there is room, with [`cic_signup_promote_now`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_promote_now). It takes the start's lock and calls [`cic_signup_promote`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_promote). That is how a higher limit moves someone up.
+- A person's own cancel goes through [`cic_signup_cancel`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_cancel). Under the same lock, when the cancelled sign-up was `confirmed`, it calls `cic_signup_promote` too, so the first person on the waitlist takes the place. They are emailed once the lock is let go.
 
 ## Before reading this
 
@@ -30,7 +31,7 @@ This is the fourth part of [`34-event-sign-ups.spec.js`](/codebase/checking-and-
 
 ## What runs when this part loads
 
-The group sets `MOVE_BUSY`, the sentence staff read when the sign-ups couldn't move, and declares [`as~2`](#fn-as~2), [`openDetails`](#fn-openDetails), [`save`](#fn-save), [`row`](#fn-row) and [`workshop~2`](#fn-workshop~2). One test declares [`save~2`](#fn-save~2) inside itself.
+The group sets `MOVE_BUSY`, the sentence staff read when the sign-ups couldn't move, and declares [`as~2`](#fn-as~2), [`openDetails`](#fn-openDetails), [`save`](#fn-save), [`row`](#fn-row) and [`workshop~2`](#fn-workshop~2). Two tests declare a helper inside themselves: [`signUp`](#fn-signUp) and [`save~2`](#fn-save~2).
 
 ## The tests
 
@@ -50,6 +51,15 @@ The group sets `MOVE_BUSY`, the sentence staff read when the sign-ups couldn't m
 ### Raising the limit moves the next person off the waitlist and sends them the usual email
 
 With a limit of one, `student` `confirmed` and `student2` on the `waitlist`, a limit of two makes both `confirmed`. `student2` gets the usual "You’re in: …", and nobody gets "Changed:". Lowering the limit to one again moves nobody back.
+
+### A full Event puts the next person on the waitlist, and a cancel moves them up and tells them
+
+1. It makes an Event with a limit of one and reads its start from [`signups`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/#fn-signups). `student` and `student2` each get a browser of their own from [`as~2`](#fn-as~2). Both sign up through [`signUp`](#fn-signUp), the request the Sign up button sends.
+2. `student` is `confirmed`. `student2` is on the `waitlist`, at position 1. Only `student@illinois.edu` gets "You’re signed up: …", and only `student2@illinois.edu` gets "Waitlist: …", which says "you’re number 1 on the waitlist".
+3. `student` cancels. The Event is gone from their own list, and staff's rows are now one `cancelled` and one `confirmed`. `student2` signing up again answers `confirmed`, which changes nothing: they had already moved up.
+4. `student2` gets "You’re in: …", and nobody gets "You’re signed up: …" this time.
+
+The `finally` cancels `student2`'s sign-up, ignoring any error, and closes both browsers. Last, no PHP errors may have been logged.
 
 ### Turning sign-up off while people are signed up is refused; the form keeps what was typed and the Event keeps sign-up
 
@@ -164,6 +174,26 @@ This test may take two minutes. It holds the sign-up lock of the Event's start f
 **If you changed this.** The tests compare emails and the account with Room 145 and with five days away, so those defaults are part of them.
 
 **Related.** [`workshop`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/sign-up-on-the-page/#fn-workshop) is four days away.
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="signUp" hash="5a6250bd5a">
+<Summary>Signs one person up for the waitlist test's Event, or cancels, the way the Sign up button does, and hands back that person's row for the Event from their own list.</Summary>
+
+**When it runs.** Four times in "a full Event puts the next person on the waitlist…", and once more in its `finally`.
+
+**What goes in / what comes out.** `u`, a signed-in browser from [`as~2`](#fn-as~2), and `more`, extra fields such as `{ cancel: 1 }`. It hands back the row from the answer's `list` with the Event's key and start, holding its `status` and `position`. When the person has no live sign-up for it, as after a cancel, it hands back `undefined`.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="signUp">
+  <Step lines="1">An <Term k="arrow-function">arrow function</Term> kept in a constant inside the test, so it can use the test's Event `e` and its start `start`.</Step>
+  <Step lines="2">Posts `{ key, ts, ...more }` to `/wp-json/ci/v1/signups` from the person's own browser, with the <Term k="nonce">nonce</Term> from [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).</Step>
+  <Step lines="3">The answer must be a success. If it isn't, the failure shows the answer's text.</Step>
+  <Step lines="4">The answer's `list` is the person's live sign-ups, from [`cic_signup_list`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_list). It finds the one for this Event and start.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading the person's own list, not staff's rows, is what lets the test check the waitlist position the person sees, and that a cancel takes the Event off their list. A sign-up the route refuses fails the test here, with the route's own words.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). The route calls [`cic_signup_add`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_add) or [`cic_signup_cancel`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_cancel). [`signUp~2`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancelling-from-the-list/#fn-signUp~2) sends the same request and hands back the whole response.
 </Function>
 
 <Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="save~2" hash="bcac8171d8">

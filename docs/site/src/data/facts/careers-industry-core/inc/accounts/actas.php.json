@@ -14,7 +14,7 @@
    {
     "kind": "filter",
     "name": "rest_pre_dispatch",
-    "note": "the closure in this file that refuses five `ci/v1` routes while acting"
+    "note": "the closure in this file that refuses seven `ci/v1` routes while acting"
    },
    {
     "kind": "test",

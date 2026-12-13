@@ -522,6 +522,8 @@
   "calls": [
    "cic_is_admin_user",
    "careers-industry-core/inc/accounts/external.php#cic_is_external",
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
    "careers-industry-core/inc/accounts/orgs.php#cic_org_create",
    "careers-industry-core/inc/accounts/external.php#cic_email_domain",
    "careers-industry-core/inc/accounts/orgs.php#cic_org_link",
@@ -538,7 +540,7 @@
    {
     "kind": "user-meta",
     "name": "cic_status",
-    "note": "a partner or alumni account still `unverified` is refused"
+    "note": "read under the lock: the same decision again is refused (`already approved` / `already declined`); a partner or alumni account still `unverified` is refused on approval"
    },
    {
     "kind": "user-meta",
@@ -579,7 +581,8 @@
   ],
   "assumes": [
    "The caller has checked that the person asking is an Administrator and checked the nonce.",
-   "It does not look at the account's current status: approving or declining works on any account that is not an Administrator's."
+   "Only the same decision again is refused: a declined account can be approved and an approved one declined; it works on any account that is not an Administrator's.",
+   "The status is read and the decision written under the lock `acct_decide_<uid>` (waits up to 5 seconds, else refused); the email and the invitation event come after the lock."
   ],
   "sends": [
    {

@@ -53,7 +53,7 @@ Other files reach this one in a few places:
 
 - `careers-industry-core/careers-industry-core.php`, the plugin's main file, loads it.
 - `careers-industry-core/inc/admin-menu.php` puts [`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings) on the Settings page as its Personal data tab.
-- `careers-industry-core/uninstall.php`, which WordPress runs when the plugin is deleted, reads the setting that tab saves, `cic_uninstall_wipe`.
+- `careers-industry-core/uninstall.php`, which WordPress runs when the plugin is deleted, reads the setting that tab saves, `cic_uninstall_wipe`. Even with it on, it removes nothing while a deletion from PostHog is still waiting.
 - The erasers ask the files that own each kind of data to do the careful parts: [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) for portfolio reviews, the Expo's files in `inc/expo/`, `cic_adv_set_status` in `inc/advising.php` for advising requests, and [`cic_signup_promote_now`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_promote_now) for Event waitlists.
 - [`cic_acct_delete_user_data`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_delete_user_data) in `accounts/core.php` removes the rest when an account is deleted: files, Event sign-ups, consent, waiting requests to list an organization and [Expo Attendee](/domain-words/#expo-attendee) rows. It also runs the Expo's own two erasers again.
 
@@ -63,7 +63,7 @@ Other files reach this one in a few places:
 
 ## What runs when the file loads
 
-The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it loads `careers-industry-core/inc/uninstall-wipe.php`, so the function that deletes all of the plugin's data is always there to be called. Next come three lists, explained on [Finding a person's records](/codebase/careers-industry-core/inc/privacy/finding-records/#the-lists-at-the-top). The rest of the file is functions and code waiting at hooks:
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it loads `careers-industry-core/inc/uninstall-wipe.php`, so the function that deletes all of the plugin's data is always there to be called, and so is [`cic_wipe_waiting_erasures`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_wipe_waiting_erasures), which the Personal data tab asks how many deletions from PostHog are still waiting. Next come three lists, explained on [Finding a person's records](/codebase/careers-industry-core/inc/privacy/finding-records/#the-lists-at-the-top). The rest of the file is functions and code waiting at hooks:
 
 - **At the filters `wp_privacy_personal_data_exporters` and `wp_privacy_personal_data_erasers`**, two <Term k="anonymous-function">anonymous functions</Term> hand WordPress the groups.
 - **At the <Term k="action">action</Term> `delete_user`**, an anonymous function runs some of the erasers before an account is deleted.

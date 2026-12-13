@@ -150,16 +150,17 @@
    {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "the `analytics:` checks, off and signed out"
+    "note": "the `analytics:` checks, off, signed out and while acting"
    },
    {
     "kind": "test",
     "name": "tests/e2e/specs/50-analytics.spec.js",
-    "note": "`Loading`: no key, signed out, a student, an Administrator"
+    "note": "`Loading`: no key, signed out, a student, an Administrator, an Administrator acting as a student"
    }
   ],
   "calls": [
    "cic_analytics_on",
+   "careers-industry-core/inc/accounts/actas.php#cic_acting_admin",
    "cic_analytics_role",
    "cic_analytics_id",
    "cic_analytics_opts",
@@ -185,7 +186,7 @@
    }
   ],
   "assumes": [
-   "`null` with analytics off, in wp-admin, for anyone signed in with `manage_options`, or for a role that maps to `''`; signed out, `id` and `role` are both `null`."
+   "`null` with analytics off, in wp-admin, while an Administrator acts as someone (`cic_acting_admin`), for anyone signed in with `manage_options`, or for a role that maps to `''`; signed out, `id` and `role` are both `null`."
   ]
  },
  "cic_analytics_settings_form": {
