@@ -10546,6 +10546,16 @@
         ]
       ]
     },
+    "Review event|Reviewer cancel confirm": {
+      "new": "Cancel this review? The student will be told, and the time won’t be offered again.",
+      "old": "Cancel this review? The student will be told.",
+      "text": [
+        [
+          "Cancel this review? The student will be told.",
+          "Cancel this review? The student will be told, and the time won’t be offered again."
+        ]
+      ]
+    },
     "Review event|Reviewer, not active": {
       "new": "Your sign-up for this event isn’t active. If you think this is a mistake, contact Industry Relations.",
       "old": "Your sign-up for this event isn’t active. Write to Industry Relations if that’s a surprise.",

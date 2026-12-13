@@ -790,7 +790,7 @@ $T  = $t0;
 $sc = [
 	'event'     => [ 'id' => 'e1', 'status' => 'active', 'title' => 'Review Night', 'start_ts' => $T, 'end_ts' => $T + 7200, 'new_start' => 0, 'new_end' => 0, 'settings' => [ 'len' => 20, 'gap' => 0, 'book_days' => 14, 'close_hours' => 24, 'per_student' => 1 ] ],
 	'sessions'  => [ 7 => [ 'id' => 7, 'event_id' => 'e1', 'reviewer_id' => 3, 'student_id' => 55, 'student_name' => 'Pat Student', 'slot_ts' => $T, 'status' => 'booked', 'seq' => 2 ] ],
-	'reviewers' => [ 3 => [ 'id' => 3, 'event_id' => 'e1', 'name' => 'Rae Reviewer', 'status' => 'approved' ] ],
+	'reviewers' => [ 3 => [ 'id' => 3, 'event_id' => 'e1', 'name' => 'Rae Reviewer', 'status' => 'approved', 'slots' => '[]' ] ],
 	'waiting'   => [],
 	'mine'      => [],
 	'tz'        => $tz,
@@ -810,6 +810,11 @@ check( 'change: no such session', 'cic_rev_none' === cic_rev_change_plan( 'staff
 
 $p = cic_rev_change_plan( 'reviewer_cancelled', [ 'session' => 7 ], $sc, $T - 3600 );
 check( 'change: a Reviewer cancels (after booking closes too): the student is told, staff alerted once', ! $p['error'] && $p['sessions'][7]['cancelled_by'] === 'reviewer' && $tpl( $p ) === [ 'rev_cancelled_reviewer>student:55/CANCEL' ] && str_contains( $p['alert'], 'Rae Reviewer cancelled their review with Pat Student' ) );
+$x = $sc; $x['reviewers'][3]['slots'] = wp_json_encode( [ $T, $T + 1200 ] );
+$p = cic_rev_change_plan( 'reviewer_cancelled', [ 'session' => 7 ], $x, $before );
+check( 'change: a Reviewer cancels: that time is no longer offered, and the waitlist isn\'t told a time opened', [ 3 => [ 'slots' => wp_json_encode( [ $T + 1200 ] ) ] ] === $p['reviewers'] && ! $p['wait']['opened'] );
+$p = cic_rev_change_plan( 'student_cancelled', [ 'session' => 7 ], $x, $before );
+check( 'change: ... while a student\'s cancel leaves the Reviewer\'s times as they are', [] === $p['reviewers'] && $p['wait']['opened'] );
 $p = cic_rev_change_plan( 'staff_cancelled', [ 'session' => 7 ], $sc, $before );
 check( 'change: staff cancel one session: both people are told, no staff alert', $tpl( $p ) === [ 'rev_cancelled_staff>student:55/CANCEL', 'rev_cancelled_staff>reviewer:3/CANCEL' ] && '' === $p['alert'] && $p['sessions'][7]['cancelled_by'] === 'staff' );
 

@@ -309,8 +309,12 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 				$mail( 'rev_cancelled_staff', 'student', (int) $s['student_id'], [ $sid ] );
 				$mail( 'rev_cancelled_staff', 'reviewer', (int) $rv['id'], [ $sid ] );
 			}
-			$plan['wait']['opened'] = true;
-			$plan['log']            = [ 'rev_cancel', (int) $s['student_id'], 'Review Session #' . $sid . ' cancelled by ' . $by ];
+			if ( 'reviewer' === $by ) { // they can't make that time: it is no longer offered, so no one is told it opened
+				$plan['reviewers'][ (int) $rv['id'] ] = [ 'slots' => wp_json_encode( array_values( array_diff( cic_rev_offered( $rv ), [ (int) $s['slot_ts'] ] ) ) ) ];
+			} else {
+				$plan['wait']['opened'] = true;
+			}
+			$plan['log'] = [ 'rev_cancel', (int) $s['student_id'], 'Review Session #' . $sid . ' cancelled by ' . $by ];
 			return $plan;
 
 		case 'student_booked':

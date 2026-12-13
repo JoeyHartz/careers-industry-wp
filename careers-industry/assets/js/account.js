@@ -745,7 +745,7 @@
     if (act === 'rev-edit') { REVEDIT = +a.dataset.id; renderTab(); var nf = $('#f-note'); if (nf) nf.focus(); return; }
     if (act === 'rev-edit-cancel') { REVEDIT = 0; renderTab(); return; }
     if (act === 'rev-cancel' || act === 'rev-rcancel') {
-      if (!window.confirm(act === 'rev-cancel' ? 'Cancel this review? Your reviewer will be told, and the time opens up for other students.' : 'Cancel this review? The student will be told.')) return;
+      if (!window.confirm(act === 'rev-cancel' ? 'Cancel this review? Your reviewer will be told, and the time opens up for other students.' : 'Cancel this review? The student will be told, and the time won’t be offered again.')) return;
       a.disabled = true;
       api('reviews/session/' + a.dataset.id, { method: 'DELETE' }).then(function () { return api('me'); }).then(function (d) { D = d; REVEDIT = 0; toast('<b>Cancelled.</b>'); renderAccount(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); });
       return;
