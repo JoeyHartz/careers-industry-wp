@@ -627,6 +627,41 @@ test.describe('Changing an Event people signed up for', () => {
     expect((await signups(request, e.id)).rows.map((r) => r.status)).toEqual(['confirmed', 'confirmed']);
   });
 
+  test('a full Event puts the next person on the waitlist, and a cancel moves them up and tells them', async ({ browser, baseURL, request }) => {
+    const title = 'Full ' + uniq();
+    const e = await event(request, workshop(title, { cap: '1' }));
+    const start = (await signups(request, e.id)).start;
+    const a = await as(browser, baseURL, 'student');
+    const b = await as(browser, baseURL, 'student2');
+    const signUp = async (u, more = {}) => {
+      const r = await u.page.request.post('/wp-json/ci/v1/signups', { headers: { 'X-WP-Nonce': await restNonce(u.page) }, data: { key: e.key, ts: start, ...more } });
+      expect(r.ok(), await r.text()).toBe(true);
+      return (await r.json()).list.find((x) => x.key === e.key && x.ts === start);
+    };
+    try {
+      await clearMail(request);
+      expect((await signUp(a)).status).toBe('confirmed');
+      const queued = await signUp(b);
+      expect([queued.status, queued.position]).toEqual(['waitlist', 1]);
+      expect((await sent(request, 'You’re signed up: ' + title)).map((m) => m.to)).toEqual(['student@illinois.edu']);
+      const told = await sent(request, 'Waitlist: ' + title);
+      expect(told.map((m) => m.to)).toEqual(['student2@illinois.edu']);
+      expect(told[0].message).toContain('you’re number 1 on the waitlist');
+
+      await clearMail(request);
+      expect(await signUp(a, { cancel: 1 })).toBeUndefined(); // gone from their list
+      expect((await signups(request, e.id)).rows.map((r) => r.status).sort()).toEqual(['cancelled', 'confirmed']);
+      expect((await signUp(b, { cancel: 0 })).status).toBe('confirmed'); // signing up again changes nothing
+      expect((await sent(request, 'You’re in: ' + title)).map((m) => m.to)).toEqual(['student2@illinois.edu']);
+      expect(await sent(request, 'You’re signed up: ' + title)).toEqual([]);
+    } finally {
+      await signUp(b, { cancel: 1 }).catch(() => {});
+      await a.ctx.close();
+      await b.ctx.close();
+    }
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
   test('turning sign-up off while people are signed up is refused; the form keeps what was typed and the Event keeps sign-up', async ({ page, request }) => {
     const title = 'Keep sign-up ' + uniq();
     const e = await event(request, workshop(title));
