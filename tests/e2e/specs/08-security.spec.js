@@ -224,7 +224,7 @@ test.describe('sign-in', () => {
 });
 
 test.describe('acting on someone’s behalf', () => {
-  test('an Administrator acting as a student can’t change their password, two-step, sharing or delete them', async ({ page, request, browser }) => {
+  test('an Administrator acting as a student can’t change their password, two-step, sharing or public listing, agree for them, or delete them', async ({ page, request, browser }) => {
     const { id } = await (await request.get('/wp-json/ci-e2e/v1/user/student')).json();
     await login(page, 'admin');
     await page.goto('/wp-admin/admin.php?page=cic-accounts&user=' + id);
@@ -232,7 +232,7 @@ test.describe('acting on someone’s behalf', () => {
     await page.waitForURL(/account/);
     await expect(page.locator('.cic-actas')).toBeVisible();
     const h = { 'X-WP-Nonce': await restNonce(page) };
-    for (const path of ['/ci/v1/me/password', '/ci/v1/ME/Password', '/ci/v1/me/2fa', '/ci/v1/me/delete', '/ci/v1/me/share']) {
+    for (const path of ['/ci/v1/me/password', '/ci/v1/ME/Password', '/ci/v1/me/2fa', '/ci/v1/me/delete', '/ci/v1/me/share', '/ci/v1/me/public', '/ci/v1/me/agree']) {
       const r = await page.request.post('/wp-json' + path, { headers: h, data: { current: 'x', password: 'New-pass-123!!', confirm: true } });
       expect(r.status(), path).toBe(403);
     }
