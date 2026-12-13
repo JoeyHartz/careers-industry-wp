@@ -812,11 +812,11 @@ function cic_rel_rest_kp_add( WP_REST_Request $r ) {
 
 /**
  * POST /rel/knowledge/{id}: only the keys the request has go to cic_kp_update() (an empty list removes its links), as
- * the signed-in staff member; { page }, or its refusal (404 for anything not a page or a new link to a record that
- * isn't there, 400 with the fields).
+ * the signed-in staff member, with rev (the version the form opened) when sent; { page }, or its refusal (404 for anything
+ * not a page or a new link to a record that isn't there, 400 with the fields, 409 when someone saved it since rev).
  */
 function cic_rel_rest_kp_update( WP_REST_Request $r ) {
-	$id = cic_kp_update( (int) $r['id'], cic_rel_body( $r, CIC_REL_KP_KEYS ), get_current_user_id() );
+	$id = cic_kp_update( (int) $r['id'], cic_rel_body( $r, CIC_REL_KP_KEYS ), get_current_user_id(), isset( $r['rev'] ) ? (int) $r['rev'] : null );
 	return cic_rel_private( is_wp_error( $id ) ? $id : [ 'page' => cic_kp_row( $id ) ] );
 }
 
@@ -1298,7 +1298,7 @@ function cic_rel_rest_routes(): void {
 				'methods'             => 'POST',
 				'permission_callback' => 'cic_rel_rest_can',
 				'callback'            => 'cic_rel_rest_kp_update',
-				'args'                => $id + cic_rel_args( [ 'title', 'kind', 'text', 'events', 'expos', 'orgs' ] ),
+				'args'                => $id + cic_rel_args( [ 'title', 'kind', 'text', 'events', 'expos', 'orgs' ], [ 'rev' ] ),
 			],
 			[
 				'methods'             => 'DELETE',
