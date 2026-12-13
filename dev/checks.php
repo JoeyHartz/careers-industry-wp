@@ -172,6 +172,16 @@ check( 'fallback: a stale lock is taken over', cic_lock( 'y', 0.3 ) === true );
 $un = (string) file_get_contents( "$ROOT/careers-industry-core/uninstall.php" );
 check( 'uninstall.php: first exits without WP_UNINSTALL_PLUGIN', (bool) preg_match( '/^<\?php\s*(\/\*\*.*?\*\/\s*)?if \( ! defined\( \'WP_UNINSTALL_PLUGIN\' \) \) \{\s*exit;\s*\}/s', $un ) );
 check( 'uninstall.php: wipes only when cic_uninstall_wipe is on', strpos( $un, "if ( ! get_option( 'cic_uninstall_wipe' ) ) {\n\treturn;" ) !== false );
+check( 'uninstall.php: no wipe while PostHog deletions wait (they are options the wipe would drop)', in_order( strpos( $un, 'if ( cic_wipe_waiting_erasures() ) {' ), strpos( $un, 'cic_uninstall_wipe();' ) ) );
+lift( "$core/uninstall-wipe.php", 'cic_wipe_waiting_erasures' );
+$GLOBALS['wpdb'] ??= null;
+$un_db = $GLOBALS['wpdb'];
+$GLOBALS['wpdb'] = new class() { public $options = 'wp_options'; public $q = ''; public $n = 0; function prepare( $sql, ...$a ) { return vsprintf( str_replace( '%s', "'%s'", $sql ), $a ); } function get_var( $sql ) { $this->q = $sql; return (string) $this->n; } };
+$GLOBALS['wpdb']->n = 2;
+check( 'uninstall wipe: counts the waiting PostHog deletions by their option names', 2 === cic_wipe_waiting_erasures() && str_contains( $GLOBALS['wpdb']->q, "LIKE 'cic\\_analytics\\_del\\_%'" ) );
+$GLOBALS['wpdb']->n = 0;
+check( 'uninstall wipe: ... and none waiting is 0', 0 === cic_wipe_waiting_erasures() );
+$GLOBALS['wpdb'] = $un_db;
 $wipe = (string) file_get_contents( "$core/uninstall-wipe.php" );
 $list = function ( $const ) use ( $wipe ) {
 	preg_match( '/const ' . $const . '\s*=\s*\[([^\]]*)\]/', $wipe, $m );
