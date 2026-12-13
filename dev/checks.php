@@ -184,6 +184,18 @@ check( 'login limit: when the count can\'t be read under its lock, the try is re
 cic_unlock( 'lf_' . md5( $lk ) );
 unset( $GLOBALS['__tr'][ $lk ] );
 
+/* Two-step codes from an authenticator app: the RFC 6238 SHA-1 test vectors, and no code accepted twice. */
+foreach ( [ 'cic_b32_encode', 'cic_b32_decode', 'cic_totp_code', 'cic_totp_check' ] as $fn ) lift( "$core/accounts/external.php", $fn );
+$tKey = cic_b32_encode( '12345678901234567890' );
+check( 'two-step: base32 encodes the RFC 6238 key and decodes it back', 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' === $tKey && '12345678901234567890' === cic_b32_decode( strtolower( $tKey ) ) );
+check( 'two-step: the codes match RFC 6238 (SHA-1, 6 digits) at 59 s, 1111111109 s and 2000000000 s', [ '287082', '081804', '279037' ] === [ cic_totp_code( $tKey, intdiv( 59, 30 ) ), cic_totp_code( $tKey, intdiv( 1111111109, 30 ) ), cic_totp_code( $tKey, intdiv( 2000000000, 30 ) ) ] );
+$tNow  = (int) floor( time() / 30 );
+$tCode = cic_totp_code( $tKey, $tNow );
+$tStep = cic_totp_check( $tKey, substr( $tCode, 0, 3 ) . ' ' . substr( $tCode, 3 ) );
+check( 'two-step: the current code is accepted (spaces ignored) and returns its step', is_int( $tStep ) && abs( $tStep - $tNow ) <= 1 );
+check( 'two-step: a code is refused once its step was used (no replays)', false === cic_totp_check( $tKey, $tCode, $tNow ) && false === cic_totp_check( $tKey, cic_totp_code( $tKey, $tNow - 1 ), $tNow - 1 ) );
+check( 'two-step: a code from two minutes ago, or one too short, is refused', false === cic_totp_check( $tKey, cic_totp_code( $tKey, $tNow - 4 ) ) && false === cic_totp_check( $tKey, '12345' ) );
+
 /* Deleting the plugin: uninstall.php does nothing unless WordPress is uninstalling it and the wipe was turned on, and the
    wipe knows every table, post type and role the plugin creates. */
 $un = (string) file_get_contents( "$ROOT/careers-industry-core/uninstall.php" );
