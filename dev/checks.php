@@ -167,6 +167,23 @@ check( 'fallback: lock again after unlock', cic_lock( 'y', 0 ) === true );
 $GLOBALS['__opt'][ 'cic_lock_' . md5( 'y' ) ] = time() - 5; // left behind by a request that died
 check( 'fallback: a stale lock is taken over', cic_lock( 'y', 0.3 ) === true );
 
+/* wp-login.php: the count of wrong passwords is read, checked and raised under one lock, so parallel guesses can't all pass a count below 10. */
+foreach ( [ 'cic_client_ip' ] as $fn ) lift( "$core/helpers.php", $fn );
+foreach ( [ 'cic_login_key', 'cic_login_limit' ] as $fn ) lift( "$core/security.php", $fn );
+$lk = cic_login_key();
+$GLOBALS['__tr'][ $lk ] = 9;
+$wrong = new WP_Error( 'incorrect_password', 'x' );
+check( 'login limit: the 10th wrong password is answered as wrong, and counted', $wrong === cic_login_limit( $wrong, 'ann', 'guess' ) && 10 === $GLOBALS['__tr'][ $lk ] );
+$who = (object) [ 'ID' => 5 ];
+check( 'login limit: after 10, even the right password is refused for 15 minutes', 'cic_too_many' === ( cic_login_limit( $who, 'ann', 'right' )->c ?? '' ) && 10 === $GLOBALS['__tr'][ $lk ] );
+$GLOBALS['__tr'][ $lk ] = 3;
+check( 'login limit: under 10, a right password signs in and isn\'t counted', $who === cic_login_limit( $who, 'ann', 'right' ) && 3 === $GLOBALS['__tr'][ $lk ] );
+check( 'login limit: an empty password (the form shown) isn\'t counted', $who === cic_login_limit( $who, '', '' ) && 3 === $GLOBALS['__tr'][ $lk ] );
+cic_lock( 'lf_' . md5( $lk ), 0 ); // another sign-in holds the count
+check( 'login limit: when the count can\'t be read under its lock, the try is refused, not let through', 'cic_too_many' === ( cic_login_limit( $who, 'ann', 'right' )->c ?? '' ) && 3 === $GLOBALS['__tr'][ $lk ] );
+cic_unlock( 'lf_' . md5( $lk ) );
+unset( $GLOBALS['__tr'][ $lk ] );
+
 /* Deleting the plugin: uninstall.php does nothing unless WordPress is uninstalling it and the wipe was turned on, and the
    wipe knows every table, post type and role the plugin creates. */
 $un = (string) file_get_contents( "$ROOT/careers-industry-core/uninstall.php" );
