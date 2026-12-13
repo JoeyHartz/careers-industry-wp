@@ -926,6 +926,10 @@ check( 'change: only the end moved: no session changes, no one is told', ! $p['e
 $x = $m; $x['event']['new_start'] = $T + 86400; $x['event']['new_end'] = $T + 86400 + 7200;
 $p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $x, $before );
 check( 'change: a move to another day gives the Review Event its new date\'s ID (ADR 0001) and the reminders again', ! $p['error'] && $p['rekey'] === cic_rev_id( 'cal-1@illinois.edu', $T + 86400, $tz ) && 0 === $p['sessions'][7]['reminded'] );
+check( 'change: ... and each Reviewer\'s schedule for the day again', 0 === ( $p['reviewers'][3]['scheduled'] ?? null ) );
+$p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $m, $before );
+check( 'change: a move within the day leaves the Reviewer\'s schedule as sent', ! array_key_exists( 'scheduled', $p['reviewers'][3] ) );
+$p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $x, $before );
 check( 'change: it can\'t move onto another Review Event\'s date', str_contains( (string) cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], [ 'clash' => true ] + $x, $before )['error']['message'], 'Another Review Event is already on that date' ) );
 $x = $m; $x['event']['status'] = 'active';
 check( 'change: a Review Event the calendar didn\'t move can\'t be shifted', 'This Review Event isn’t waiting to be shifted.' === cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $x, $before )['error']['message'] );

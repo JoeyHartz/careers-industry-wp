@@ -517,6 +517,9 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 			foreach ( $facts['reviewers'] as $rid => $rv ) {
 				$keep                                     = array_values( array_filter( array_map( $move, cic_rev_offered( $rv ) ), fn( $ts ) => in_array( $ts, $new, true ) || in_array( $ts, $booked[ (int) $rid ] ?? [], true ) ) );
 				$plan['reviewers'][ (int) $rid ]['slots'] = wp_json_encode( $keep );
+				if ( ! cic_rev_same_day( $start, (int) $row['start_ts'], $tz ) ) {
+					$plan['reviewers'][ (int) $rid ]['scheduled'] = 0; // another day: the schedule the day before is still to come
+				}
 			}
 			$plan['event'] = [
 				'start_ts'  => $start,
