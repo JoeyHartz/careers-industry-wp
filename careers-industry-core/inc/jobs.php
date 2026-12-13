@@ -48,6 +48,29 @@ const CIC_JOBS_STALE_MAX = DAY_IN_SECONDS;
  */
 function cic_jobs_key() {
 	return 'cic_jobs_' . md5( cic_jobs_feed_url( cic_jobs_opts() ) ); }
+/**
+ * The decoded feed as a list of postings, or null when it isn't a JSON list (an object, such as an error answer, is
+ * not). Each posting's text fields are text: a number is written as text, anything else is empty, so one odd row
+ * can't break the board's sorting. Other fields are kept as they are; an item that isn't a posting is dropped.
+ */
+function cic_jobs_clean( $data ) {
+	if ( ! is_array( $data ) || array_values( $data ) !== $data ) {
+		return null;
+	}
+	$out = [];
+	foreach ( $data as $p ) {
+		if ( ! is_array( $p ) ) {
+			continue;
+		}
+		foreach ( [ 'title', 'company', 'location', 'link', 'program', 'type', 'region', 'term', 'pay', 'benefits', 'note', 'found', 'apply_by' ] as $k ) {
+			if ( array_key_exists( $k, $p ) ) {
+				$p[ $k ] = is_scalar( $p[ $k ] ) && ! is_bool( $p[ $k ] ) ? (string) $p[ $k ] : '';
+			}
+		}
+		$out[] = $p;
+	}
+	return $out;
+}
 /** Whether the cached copy is still within its "Refresh every" time. */
 function cic_jobs_fresh() {
 	return get_transient( cic_jobs_key() ) !== false && ! get_transient( 'cic_jobs_fail' ); }
@@ -80,8 +103,8 @@ function cic_jobs_fetch( $force = false ) {
 	} elseif ( ( $code = wp_remote_retrieve_response_code( $r ) ) !== 200 ) {
 		$err = new WP_Error( 'cic_jobs_http', 'The feed returned HTTP ' . $code . '.' );
 	} else {
-		$data = json_decode( wp_remote_retrieve_body( $r ), true );
-		if ( ! is_array( $data ) ) {
+		$data = cic_jobs_clean( json_decode( wp_remote_retrieve_body( $r ), true ) );
+		if ( null === $data ) {
 			$err = new WP_Error( 'cic_jobs_json', 'The feed isn\'t a JSON list of postings.' );
 		}
 	}
@@ -104,7 +127,6 @@ function cic_jobs_fetch( $force = false ) {
 		return $err;
 	}
 	delete_transient( 'cic_jobs_fail' );
-	$data = array_values( array_filter( $data, 'is_array' ) );
 	set_transient( $key, $data, max( 1, (int) $o['cache'] ) * MINUTE_IN_SECONDS );
 	update_option(
 		'cic_jobs_stale',
