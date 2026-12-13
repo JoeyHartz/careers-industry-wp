@@ -21,8 +21,8 @@ Staff read and write pages through the <Term k="route">routes</Term> under `ci/v
 ## Where it fits
 
 - The post type uses the Contacts <Term k="capability">capability</Term>, `cic_manage_relationships`, as [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/) does, so the one grant in [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap) covers it.
-- A page's title is the post's title, its text the post's content, and the staff member who made it the post's author. Everything else is <Term k="post-meta">post meta</Term>: `cic_kp_kind` (a key of `CIC_KP_KINDS`: `howto`, `policy` or `wrapup`), `cic_kp_by` (who saved it last, the maker at first), and one row of `cic_kp_event`, `cic_kp_expo` or `cic_kp_org` for each link (an Event's or Organization's post ID, or an Expo's row ID in `cic_expo_expos`). The constant `CIC_KP_LINKS` pairs each list's name (`events`, `expos`, `orgs`) with the end of its meta key.
-- "Updated" is the post's own `post_modified`, so every save writes the post. Two staff saving one page at once: the later save wins.
+- A page's title is the post's title, its text the post's content, and the staff member who made it the post's author. Everything else is <Term k="post-meta">post meta</Term>: `cic_kp_kind` (a key of `CIC_KP_KINDS`: `howto`, `policy` or `wrapup`), `cic_kp_by` (who saved it last, the maker at first), `cic_kp_rev` (the page's revision, one more on every change, none until the first), and one row of `cic_kp_event`, `cic_kp_expo` or `cic_kp_org` for each link (an Event's or Organization's post ID, or an Expo's row ID in `cic_expo_expos`). The constant `CIC_KP_LINKS` pairs each list's name (`events`, `expos`, `orgs`) with the end of its meta key.
+- "Updated" is the post's own `post_modified`, so every save writes the post. Each page also has a revision, `cic_kp_rev`, one more on every change: the Knowledge tab's form sends back the revision it opened, and when someone else has saved the page since, the save is refused (409) rather than written over theirs.
 - An Expo is read with [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get) and listed with [`cic_expo_all`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_all), in [`expo/expos.php`](/codebase/careers-industry-core/inc/expo/expos/).
 - Staff are the Administrators with **Manage relationships**: [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
 - It saves through [`cic_tp_insert`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_insert), keeps text as written with [`cic_tp_text`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text), and refuses a record that's gone with [`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is) and [`cic_rel_missing`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing) from [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/). A refusal with fields is `cic_bad`, in [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
@@ -247,25 +247,28 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 **Related.** [`cic_kp_update`](#fn-cic_kp_update) changes a page.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_update" hash="2e67c4ffd1">
-<Summary>Changes a knowledge page: the fields sent, the links added or removed, and who saved it last.</Summary>
+<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_update" hash="a39e043351">
+<Summary>Changes a knowledge page: the fields sent, the links added or removed, and who saved it last. A save made from an older version of the page is refused, so two staff editing one page never silently write over each other.</Summary>
 
 **When it runs.** When staff change a page: [`cic_rel_rest_kp_update`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update) runs it for `POST /ci/v1/rel/knowledge/{id}`.
 
-**What goes in / what comes out.** `$id`, the page; `$in`, the fields sent; `$by`, the staff member saving. It hands back the page's ID, the 404 for a page that's gone or a new link to a record that isn't there, or the 400 refusal with each field's words.
+**What goes in / what comes out.** `$id`, the page; `$in`, the fields sent; `$by`, the staff member saving; `$rev`, the page's revision when the form was opened ([`cic_kp_row`](#fn-cic_kp_row)'s `rev`), or `null` to save without checking it. It hands back the page's ID, the 404 for a page that's gone or a new link to a record that isn't there, the 400 refusal with each field's words, the 409 `cic_rel_changed` ("Not saved: someone else saved this page while you were editing. Copy what you typed, then reload to see their version.") when the page was saved since `$rev`, or the 503 `cic_rel_busy` ("Not saved: someone else is saving this page. Try again in a moment.") when another save of the same page holds the lock for more than 5 seconds.
 
 <Walkthrough file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_update">
   <Step lines="1-4">Refuses anything that isn't a page still there ([`cic_kp_is`](#fn-cic_kp_is)).</Step>
   <Step lines="5-8">Cleans only the fields sent, and refuses any that failed.</Step>
   <Step lines="9-12">Checks only the links being added ([`cic_kp_links_ok`](#fn-cic_kp_links_ok)).</Step>
-  <Step lines="13-19">Gathers the new title and text, if sent.</Step>
-  <Step lines="20-23">Saves the post every time, even when only the links or the kind change, so its `post_modified` is this save: that is the page's "Updated" day.</Step>
-  <Step lines="24-29">Saves the kind if sent, the links sent ([`cic_kp_set_links`](#fn-cic_kp_set_links)) and `$by` as the last editor, and hands back the ID.</Step>
+  <Step lines="13-16">Takes this page's lock, `kp_` and the ID ([`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock)), waiting up to 5 seconds; without it, the 503. Every save of the page, with or without a revision, waits its turn here.</Step>
+  <Step lines="17-20">Under the lock: when a revision was sent and it isn't the stored `cic_kp_rev` (0 for a page never changed), someone else saved since the form opened, so nothing is written and the 409 comes back.</Step>
+  <Step lines="21-27">Gathers the new title and text, if sent.</Step>
+  <Step lines="28-31">Saves the post every time, even when only the links or the kind change, so its `post_modified` is this save: that is the page's "Updated" day.</Step>
+  <Step lines="32-37">Saves the kind if sent, the links sent ([`cic_kp_set_links`](#fn-cic_kp_set_links)) and `$by` as the last editor, then adds one to `cic_kp_rev`.</Step>
+  <Step lines="38-42">Lets go of the lock whatever happened (`finally`), the refusals above included, and hands back the ID.</Step>
 </Walkthrough>
 
-**If you changed this.** Skipping the post save when nothing in it changed would leave "Updated" on an older day. Two staff saving at once: the later save wins.
+**If you changed this.** Skipping the post save when nothing in it changed would leave "Updated" on an older day. The revision is checked and raised under one lock, so two saves of the same version can't both pass: the second waits, then finds the raised revision and gets the 409. A save with no revision (`$rev` `null`) is never refused this way and still raises the revision, so a form opened before it then gets the 409. Checking the revision before taking the lock would let two saves through again. `dev/checks.php` ("knowledge: a save made from an older version of the page is refused, checked and written under one lock") checks the order: the lock, the revision check, the 409, the post save, the new revision, the unlock. No end-to-end spec saves two forms of one page.
 
-**Related.** [`cic_kp_add`](#fn-cic_kp_add) makes a page.
+**Related.** [`cic_kp_add`](#fn-cic_kp_add) makes a page (with no `cic_kp_rev`, so its revision reads as 0). [`cic_kp_row`](#fn-cic_kp_row) sends the revision to the form, and [`save`](/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-save) sends it back. Uses [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock) and [`cic_unlock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_unlock).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_delete" hash="ab21c76ce4">
@@ -286,12 +289,12 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 **Related.** [`cic_task_delete`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_delete) deletes a task the same way.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_row" hash="e024feb884">
+<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_row" hash="d10879f26f">
 <Summary>Builds one page as the Knowledge tab and the list route show it, with its links named and its last save.</Summary>
 
 **When it runs.** [`cic_kp_list`](#fn-cic_kp_list) runs it for each page. [`cic_rel_rest_kp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add) and [`cic_rel_rest_kp_update`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update) answer a save with it.
 
-**What goes in / what comes out.** `$id`, the page. It hands back `id`, `title`, `kind`, `text`, `events` (each `id`, `title`, `date`), `expos` (the same), `orgs` (each `id`, `name`), `at` (the day of the last save, `Y-m-d` in the site's time) and `by`, or an empty list for anything that isn't a page. A linked record that is gone or in the Trash keeps its entry, with an empty title or name and `gone` true.
+**What goes in / what comes out.** `$id`, the page. It hands back `id`, `title`, `kind`, `text`, `events` (each `id`, `title`, `date`), `expos` (the same), `orgs` (each `id`, `name`), `at` (the day of the last save, `Y-m-d` in the site's time), `rev` (the page's revision, `cic_kp_rev`, 0 for a page never changed) and `by`, or an empty list for anything that isn't a page. A linked record that is gone or in the Trash keeps its entry, with an empty title or name and `gone` true.
 
 <Walkthrough file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_row">
   <Step lines="1-4">An empty list for anything that isn't a page still there.</Step>
@@ -300,7 +303,9 @@ The plugin loads it with the other relationships files, right after [`saved.php`
   <Step lines="14-27">Each linked Event that is still there ([`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is)) with its title and start day; any other, gone.</Step>
   <Step lines="28-44">Each linked Expo that [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get) still finds, with its title and start day; any other, gone.</Step>
   <Step lines="45-51">Each linked Organization still there, with its name; any other, gone.</Step>
-  <Step lines="52-55">`at` from `post_modified`, already in the site's time, and `by` from [`cic_kp_by_name`](#fn-cic_kp_by_name).</Step>
+  <Step lines="52">`at` from `post_modified`, already in the site's time.</Step>
+  <Step lines="53">`rev` from `cic_kp_rev`: the version the Knowledge tab's form sends back with a change, so [`cic_kp_update`](#fn-cic_kp_update) can refuse it once someone else has saved.</Step>
+  <Step lines="54-56">`by` from [`cic_kp_by_name`](#fn-cic_kp_by_name). The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The Knowledge tab reads this shape. Whatever shows the title, text and names escapes them: they are as written.

@@ -59,7 +59,8 @@
    { "kind": "post-meta", "name": "cic_org_level" }
   ],
   "assumes": [
-   "Tags come from get_the_terms, which reads the term cache get_posts filled, so there is no query per Contact."
+   "Tags come from get_the_terms, which reads the term cache get_posts filled, so there is no query per Contact.",
+   "WordPress stores an `&` in a tag's name and in a display name as `&amp;`, and the page escapes what it shows, so both go out decoded (`wp_specialchars_decode`)."
   ]
  },
  "cic_rel_org_panel": {
@@ -84,6 +85,9 @@
    { "kind": "post-meta", "name": "cic_org_loc" },
    { "kind": "post-meta", "name": "cic_org_site" },
    { "kind": "user-meta", "name": "cic_title" }
+  ],
+  "assumes": [
+   "WordPress stores an `&` in a display name as `&amp;`, and the panel escapes what it shows, so each Member's name goes out decoded (`wp_specialchars_decode`)."
   ]
  },
  "cic_rel_contact_panel": {
@@ -101,7 +105,8 @@
    { "kind": "post-meta", "name": "cic_contact_*", "note": "through cic_contact_get, the kept values and the connection included" }
   ],
   "assumes": [
-   "`account` is null when the connected account no longer exists; `locked` then lists every account field (cic_contact_locked)."
+   "`account` is null when the connected account no longer exists; `locked` then lists every account field (cic_contact_locked).",
+   "WordPress stores an `&` in a tag's name and in a display name as `&amp;`, and the panel escapes what it shows, so the tags and the account's name go out decoded (`wp_specialchars_decode`)."
   ]
  },
  "cic_rel_org_save": {
@@ -474,7 +479,8 @@
    "cic_rel_private"
   ],
   "reads": [
-   { "kind": "request", "name": "id, and whichever of title, kind, text, events, expos, orgs were sent" }
+   { "kind": "request", "name": "id, and whichever of title, kind, text, events, expos, orgs were sent" },
+   { "kind": "request", "name": "rev", "note": "the page's revision when the form opened; `null` to cic_kp_update when not sent" }
   ],
   "writes": [
    { "kind": "post", "name": "ci_knowledge", "note": "only the fields sent, through cic_kp_update" }
@@ -482,7 +488,9 @@
   "sends": [
    { "kind": "response", "name": "200 { page }" },
    { "kind": "response", "name": "400 cic_invalid with fields" },
-   { "kind": "response", "name": "404 cic_rel_missing", "note": "no such page, or a new link to a record that is gone" }
+   { "kind": "response", "name": "404 cic_rel_missing", "note": "no such page, or a new link to a record that is gone" },
+   { "kind": "response", "name": "409 cic_rel_changed", "note": "`rev` was sent and someone else saved the page since; nothing written" },
+   { "kind": "response", "name": "503 cic_rel_busy", "note": "another save of the page held its lock more than 5 seconds" }
   ]
  },
  "cic_rel_rest_kp_delete": {
