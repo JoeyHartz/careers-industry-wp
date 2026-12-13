@@ -770,37 +770,50 @@ function cic_acct_decide( $uid, $approve, $role = '', $note = '', $org = 0 ) {
 		return new WP_Error( 'cic_acct', 'That account can’t be changed here.' );
 	}
 	$ext = function_exists( 'cic_is_external' ) && cic_is_external( $u );
-	if ( $approve ) {
-		$role    = $role ?: ( get_user_meta( $uid, 'cic_req_role', true ) ?: 'student' );
-		$allowed = $ext ? [ 'employer', 'community', 'alumni' ] : [ 'student', 'faculty' ];
-		if ( ! in_array( $role, $allowed, true ) ) {
-			return new WP_Error( 'cic_acct', $ext ? 'Choose Employer Partner, Community Partner or Alumni.' : 'Choose Student or Faculty.' );
-		}
-		if ( $ext && get_user_meta( $uid, 'cic_status', true ) === 'unverified' ) {
-			return new WP_Error( 'cic_acct', 'They haven’t confirmed their email and set up two-step verification yet.' );
-		}
-		if ( in_array( $role, [ 'employer', 'community' ], true ) ) {
-			$oid = $org === 'new' ? cic_org_create( (string) get_user_meta( $uid, 'cic_org_name', true ) ?: $u->display_name, $role, get_user_meta( $uid, 'cic_personal_email', true ) ? '' : cic_email_domain( $u->user_email ) ) : (int) $org;
-			if ( is_wp_error( $oid ) ) {
-				return $oid;
-			}
-			if ( ! $oid || get_post_type( $oid ) !== 'ci_org' ) {
-				return new WP_Error( 'cic_acct', 'Choose the organization they belong to.' );
-			}
-			cic_org_link( $uid, $oid );
-		}
-		$u->set_role( 'ci_' . $role );
-		update_user_meta( $uid, 'cic_status', 'approved' );
-		update_user_meta( $uid, 'cic_approved_at', time() );
-		delete_user_meta( $uid, 'cic_declined_at' );
-		cic_log( 'approved', $uid, 'As ' . ( $ext ? CIC_EXT_ROLES[ $role ] : ucfirst( $role ) ) . ( $note ? '. Note: ' . $note : '' ) );
-	} else {
-		$u->set_role( 'ci_pending' );
-		update_user_meta( $uid, 'cic_status', 'declined' );
-		update_user_meta( $uid, 'cic_declined_at', time() );
-		cic_log( 'declined', $uid, $note );
+	// read, decide and write under one lock, so two presses at once (a double click, a reloaded form) decide it once: one organization, one email
+	$lock = 'acct_decide_' . (int) $uid;
+	if ( ! cic_lock( $lock, 5 ) ) {
+		return new WP_Error( 'cic_acct', 'Lots of requests right now. Please try again in a moment.' );
 	}
-	update_user_meta( $uid, 'cic_decision_note', $note );
+	try {
+		$st = get_user_meta( $uid, 'cic_status', true );
+		if ( ( $approve ? 'approved' : 'declined' ) === $st ) {
+			return new WP_Error( 'cic_acct', $approve ? 'This account is already approved.' : 'This account is already declined.' );
+		}
+		if ( $approve ) {
+			$role    = $role ?: ( get_user_meta( $uid, 'cic_req_role', true ) ?: 'student' );
+			$allowed = $ext ? [ 'employer', 'community', 'alumni' ] : [ 'student', 'faculty' ];
+			if ( ! in_array( $role, $allowed, true ) ) {
+				return new WP_Error( 'cic_acct', $ext ? 'Choose Employer Partner, Community Partner or Alumni.' : 'Choose Student or Faculty.' );
+			}
+			if ( $ext && 'unverified' === $st ) {
+				return new WP_Error( 'cic_acct', 'They haven’t confirmed their email and set up two-step verification yet.' );
+			}
+			if ( in_array( $role, [ 'employer', 'community' ], true ) ) {
+				$oid = $org === 'new' ? cic_org_create( (string) get_user_meta( $uid, 'cic_org_name', true ) ?: $u->display_name, $role, get_user_meta( $uid, 'cic_personal_email', true ) ? '' : cic_email_domain( $u->user_email ) ) : (int) $org;
+				if ( is_wp_error( $oid ) ) {
+					return $oid;
+				}
+				if ( ! $oid || get_post_type( $oid ) !== 'ci_org' ) {
+					return new WP_Error( 'cic_acct', 'Choose the organization they belong to.' );
+				}
+				cic_org_link( $uid, $oid );
+			}
+			$u->set_role( 'ci_' . $role );
+			update_user_meta( $uid, 'cic_status', 'approved' );
+			update_user_meta( $uid, 'cic_approved_at', time() );
+			delete_user_meta( $uid, 'cic_declined_at' );
+			cic_log( 'approved', $uid, 'As ' . ( $ext ? CIC_EXT_ROLES[ $role ] : ucfirst( $role ) ) . ( $note ? '. Note: ' . $note : '' ) );
+		} else {
+			$u->set_role( 'ci_pending' );
+			update_user_meta( $uid, 'cic_status', 'declined' );
+			update_user_meta( $uid, 'cic_declined_at', time() );
+			cic_log( 'declined', $uid, $note );
+		}
+		update_user_meta( $uid, 'cic_decision_note', $note );
+	} finally {
+		cic_unlock( $lock );
+	}
 	cic_acct_mail_decision( $uid, $approve, $note );
 	if ( function_exists( 'cic_invite_event' ) ) {
 		cic_invite_event( $uid, $approve ? 'approved' : 'declined' );

@@ -2789,6 +2789,8 @@ $em_a2 = substr( $og_a2, (int) strpos( $og_a2, "if ( empty( \$_GET['cic_empmail'
 check( 'work email link: opening it only asks; the button confirms and uses the link up', in_order( strpos( $em_a2, 'if ( ! cic_is_post() ) {' ), strpos( $em_a2, "cic_link_use( \$uid, 'empmail', \$t, false )" ), strpos( $em_a2, '<form method="post">' ), strpos( $em_a2, "cic_link_use( \$uid, 'empmail', \$t ) )" ), strpos( $em_a2, "\$r['status'] = 'pending';" ) ) );
 $ed_a2 = fn_body( "$core/accounts/orgs.php", 'cic_emp_decide' );
 check( 'Employer Partner decision: read and written under one lock, emailed after it', in_order( strpos( $ed_a2, 'cic_lock( $lock, 5 )' ), strpos( $ed_a2, '$r = cic_emp_req( $uid );' ), strpos( $ed_a2, 'cic_org_create(' ), strpos( $ed_a2, "update_user_meta( \$uid, 'cic_emp_req', \$r );" ), strpos( $ed_a2, 'cic_unlock( $lock );' ), strpos( $ed_a2, 'cic_email(' ) ) );
+$ad_a2 = fn_body( "$core/accounts/core.php", 'cic_acct_decide' );
+check( 'account decision: read and written under one lock, so a second press refuses instead of making a second organization; emailed after it', in_order( strpos( $ad_a2, 'cic_lock( $lock, 5 )' ), strpos( $ad_a2, "\$st = get_user_meta( \$uid, 'cic_status', true );" ), strpos( $ad_a2, "( \$approve ? 'approved' : 'declined' ) === \$st" ), strpos( $ad_a2, 'cic_org_create(' ), strpos( $ad_a2, "update_user_meta( \$uid, 'cic_status', 'approved' );" ), strpos( $ad_a2, 'cic_unlock( $lock );' ), strpos( $ad_a2, 'cic_acct_mail_decision(' ) ) );
 // S26: a two-step key is never stored readable; one stored that way before still reads
 lift( "$core/accounts/external.php", 'cic_seal' );
 lift( "$core/accounts/external.php", 'cic_unseal' );
