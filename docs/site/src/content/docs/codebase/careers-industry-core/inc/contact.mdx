@@ -35,7 +35,7 @@ Here is what happens when someone sends the form. Choose Next to follow it.
 Other code that uses this file:
 
 - [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data) in `site-data.php` hands the theme the topics, the hint under each one, the follow-up time and the public contact email, from [`cic_interests`](#fn-cic_interests), [`cic_interest_map`](#fn-cic_interest_map) and [`cic_site_opts`](#fn-cic_site_opts).
-- [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) in `admin-menu.php` shows [`cic_inquiry_settings_form`](#fn-cic_inquiry_settings_form) as the Inquiries tab of Settings.
+- [`cic_inquiries_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_inquiries_hub) in `admin-menu.php` shows [`cic_inquiry_settings_form`](#fn-cic_inquiry_settings_form) as Inquiries › Settings.
 - The account page lists a person's inquiries ([`cic_me_inquiries`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_inquiries)) and lets them add a follow-up (in [`accounts/manage.php`](/codebase/careers-industry-core/inc/accounts/manage/)). Both ask `cic_inquiry_allowed` first, and the follow-up is emailed to `cic_inquiry_recipients`.
 - [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/) reads the text this file saves back into its parts.
 - The route tells [`analytics.php`](/codebase/careers-industry-core/inc/analytics/) about each inquiry it saves, as the event `inquiry_sent`, with the topic and nothing about the person.
@@ -222,7 +222,7 @@ The confirmation goes to whatever email address was typed into the form, and it 
 <Function file="careers-industry-core/inc/contact.php" name="cic_inquiry_settings_form" hash="ce8d55a8f1">
 <Summary>Draws Inquiries › Settings: where inquiries go, the topics, the confirmation email, and how long inquiries are kept.</Summary>
 
-**When it runs.** When an Administrator opens the Inquiries tab of Settings. [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) in `admin-menu.php` lists it as that tab's screen.
+**When it runs.** When an Administrator opens Inquiries › Settings. [`cic_inquiries_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_inquiries_hub) in `admin-menu.php` lists it as that screen's only tab.
 
 **What goes in / what comes out.** Nothing goes in and nothing comes back. It prints the screen's <Term k="html">HTML</Term>.
 
@@ -242,5 +242,5 @@ The confirmation goes to whatever email address was typed into the form, and it 
 
 **If you changed this.** Only the screen would change. What is saved is decided by the cleaning callback added on `admin_init` (see "What runs when the file loads"), so a new box here needs a matching line there, or its value is thrown away.
 
-**Related.** Uses [`cic_site_opts`](#fn-cic_site_opts) and [`cic_inquiry_recipients`](#fn-cic_inquiry_recipients). Called by [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub).
+**Related.** Uses [`cic_site_opts`](#fn-cic_site_opts) and [`cic_inquiry_recipients`](#fn-cic_inquiry_recipients). Called by [`cic_inquiries_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_inquiries_hub).
 </Function>

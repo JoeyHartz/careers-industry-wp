@@ -867,7 +867,7 @@
    {
     "kind": "admin",
     "name": "Portfolio reviews › Expertise Areas",
-    "note": "the `review-areas` tab of the `cic-settings` screen"
+    "note": "the `review-areas` tab of the `cic-events` screen, under Portfolio reviews"
    }
   ],
   "calls": [
@@ -899,7 +899,7 @@
    {
     "kind": "admin",
     "name": "Portfolio reviews › Session Survey",
-    "note": "the `review-survey` tab of the `cic-settings` screen"
+    "note": "the `review-survey` tab of the `cic-events` screen, under Portfolio reviews"
    }
   ],
   "calls": [

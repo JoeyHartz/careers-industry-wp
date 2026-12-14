@@ -1,6 +1,6 @@
 ---
 title: admin.css
-description: The plugin's styles for its staff screens. They cover the Dashboard's cards, advising's week of open times, the long lists' search and pages, the survey question editor, and the Expo's check-in screen made for a phone.
+description: The plugin's styles for its staff screens. They cover Home's cards, advising's week of open times, the long lists' search and pages, the survey question editor, and the Expo's check-in screen made for a phone.
 source: careers-industry-core/assets/admin.css
 ---
 
@@ -33,7 +33,7 @@ The first part of the file has no comments. After it, each part starts with a co
 
 ### The older pieces at the top
 
-- **`.cic-admin .title`** makes a `.title` inside a plugin screen a little bigger. The Dashboard and the hub screens of [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) and advising's screen in `advising.php` wrap their content in `.cic-admin`.
+- **`.cic-admin .title`** makes a `.title` inside a plugin screen a little bigger. Home and the hub screens of [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) and advising's screen in `advising.php` wrap their content in `.cic-admin`.
 - **`.cic-ph`** styled a small row of photo thumbnails with a navy "no photo" box. No PHP prints `.cic-ph` or `.cic-ph__none` today. `admin.js` still removes a `.cic-ph__none` when an image is picked, if there is one.
 - **`.cic-src`** is a grey pill, with colored versions: green (`--feed`, `--page`), orange (`--default`), navy (`--override`) and red (`--none`). Two are used today: the green "Current" next to the current Expo in the Expo list (`expo/admin.php`) and the orange alert in the Portfolio reviews list (`reviews/admin.php`). `--override`, `--page` and `--none` are printed nowhere.
 - **`.cic-photos td`** is printed nowhere either.
@@ -58,9 +58,9 @@ Spacing for the rows of hours, and a fixed width for each time box. `advising.ph
 
 The filters, the search box and the pager of the long staff lists, made by [`cic_list_search`](/codebase/careers-industry-core/inc/helpers/#fn-cic_list_search) and [`cic_list_pager`](/codebase/careers-industry-core/inc/helpers/#fn-cic_list_pager) in `helpers.php`. `.cic-filters` stops WordPress's filter links from floating to the side, and the search box is 280 pixels wide, or narrower on a small screen (`max-width: 100%`).
 
-### The Dashboard's cards and map
+### Home's cards and map
 
-The comment says these moved out of a `<style>` tag in the page in version 1.21.0.
+The comment, which still calls the screen the Dashboard, says these moved out of a `<style>` tag in the page in version 1.21.0.
 
 - `.cic-cards` is the grid of Needs attention cards that [`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page) prints, at least 200 pixels each.
 - Each `.cic-card` is a white box, and its number (`.n`) is large.
@@ -79,7 +79,7 @@ Try the card's own rule here. The second box has the `is-due` bar written in by 
   html={`<a class="cic-card" href="#"><span class="n">0</span><b>Accounts to review</b><span>None waiting</span></a>\n<a class="cic-card is-due" href="#"><span class="n">3</span><b>Accounts to review</b><span>Waiting for you</span></a>`}
 />
 
-### The Dashboard's Edit the site links
+### Home's Edit the site links
 
 `.cic-edit-links` is a wrapping row of pill links, printed by [`cic_dashboard_edit`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_edit). A link marked `is-other` is grey instead of white. `.cic-recent` is the table of recent changes under it, with a fixed-width column (`td.w`) for when each change was made.
 

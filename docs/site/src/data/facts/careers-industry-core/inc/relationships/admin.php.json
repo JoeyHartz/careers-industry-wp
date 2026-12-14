@@ -115,8 +115,8 @@
     "triggers": [
       {
         "kind": "admin",
-        "name": "Settings, Relationships tab",
-        "note": "the `relationships` tab of `cic_settings_hub` in admin-menu.php"
+        "name": "Organizations › Settings",
+        "note": "the `settings` tab of `cic_orgs_hub` in admin-menu.php (Organizations › Settings)"
       },
       {
         "kind": "test",

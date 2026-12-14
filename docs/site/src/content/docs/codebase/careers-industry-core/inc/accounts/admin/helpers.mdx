@@ -38,7 +38,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_pending_users" hash="fcfae09e51">
 <Summary>Finds the accounts waiting for a first decision: the oldest 500 that are Pending and not declined, suspended or removed.</Summary>
 
-**When it runs.** Whenever the Review queue is drawn ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), whenever the waiting things are counted ([`cic_pending_count`](#fn-cic_pending_count)), and when the Careers & Industry dashboard builds its queue with `cic_dash_queue`, in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/).
+**When it runs.** Whenever the Review queue is drawn ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), whenever the waiting things are counted ([`cic_pending_count`](#fn-cic_pending_count)), and when Home builds its queue with `cic_dash_queue`, in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/).
 
 **What goes in / what comes out.** Nothing goes in. It hands back a list of WordPress user <Term k="object">objects</Term>, oldest sign-up first.
 

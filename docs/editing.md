@@ -41,7 +41,7 @@ Any page can be built in the block editor from WordPress's own blocks, in the si
 - **The site's features among your blocks (1.23.0):** every Careers & Industry section can be placed on a page built from blocks: the job board, events lists, the spring fair, advising booking, the inquiry form, student portfolios, the partner strip, the pathways, the FAQ, the home page's path and partner cards, and the resume and portfolio guides. In the inserter, search for its name (for example "Job board" or "Questions"); it fills the page's width and works as it does on its own page, and its wording is edited in its side panel as before. Turn off **Show its heading** in the side panel to leave out its own label and heading and put your own heading blocks above it.
 - A page made only of sections is drawn as before; as soon as it has any other block, WordPress draws it and each section fills its place. Without JavaScript, a feature placed among blocks shows a short note instead (the page's snapshot covers only pages made of sections). One of each feature per page.
 - Pages made of the coded sections keep working as before until they're converted.
-- **Converting the site's pages to blocks (1.25.0):** Appearance › **Convert pages** lists every page still made of sections.
+- **Converting the site's pages to blocks (1.25.0):** Site Content › **Convert pages** lists every page still made of sections.
   - **Preview** shows a page converted, without saving anything. **Convert** (or **Convert all**) saves it; the version before is kept with the page and as a revision, and **Restore** (or **Restore all**) puts back the kept version first (the revision only for a page converted before it was kept, while that revision is still there).
   - A converted page looks the same, but its page heading, text sections, lists, steps, figures, questions, tiles, partnership levels and buttons are ordinary blocks in the design system's styles: click to change the wording, move or remove blocks, swap a style, or add patterns between them.
   - **Features (1.29.0):** a part that shows live information or needs a script (the job board, events and dates, the spring fair's countdown, the eligibility check, the inquiry and booking forms, the guides, the home page's search box, student portfolios, the partner strip and alumni) becomes a *feature*: a small Careers & Industry block that holds only that live part. Its number, heading, intro text and links are ordinary blocks around it, so you can change, move or delete any of them. The feature's own wording (form labels, filter names, messages) is in its side panel under **Wording**. A list with nothing in it yet (no partners, no alumni) hides its heading too.
@@ -58,7 +58,7 @@ Any page can be built in the block editor from WordPress's own blocks, in the si
 
 ## Converting the original pages to blocks
 
-See **Converting the site's pages to blocks** above: Appearance › **Convert pages** previews, converts and restores each page.
+See **Converting the site's pages to blocks** above: Site Content › **Convert pages** previews, converts and restores each page.
 
 ## The site's features (section blocks)
 
@@ -118,7 +118,7 @@ Every page is edited in the block editor (Pages › the page):
 Pages are drawn by `site.js`, so on their own they arrive with an empty `<main>`. A snapshot is the HTML `site.js` drew for a page, stored with the page and printed by the server. Search engines, link previews, screen readers and visitors whose script fails then get the real content, and `site.js` redraws it as soon as it runs.
 
 - **Taken automatically** whenever a page is saved and published in the block editor. The editor opens the page in a hidden frame; the page draws itself as a first-time anonymous visitor would see it and stores the result.
-- **After a theme update**, rebuild them at **Site Content › Page snapshots**. A reminder appears on the Dashboard and the Pages list while any are missing or out of date.
+- **After a theme update**, rebuild them at **Site Content › Page snapshots**. A reminder appears on WordPress's Dashboard and the Pages list while any are missing or out of date.
 - **Live lists** (jobs, events, open advising times) show what they were when the snapshot was taken, until the script refreshes them.
 - **Only when current.** A snapshot is printed only while it matches the page's current content, so an edit made outside the editor never shows old text.
 - **Who can store one:** only people WordPress lets post unfiltered HTML (Administrators on a single site). The code is in `inc/snapshot.php`.
@@ -126,7 +126,7 @@ Pages are drawn by `site.js`, so on their own they arrive with an empty `<main>`
 
 ## Jobs, events, advising, inquiries, accounts and emails
 
-These have their own screens in the Core plugin (Careers & Industry in the admin menu). The plugin's [README](../careers-industry-core/README.md) explains each: the job feed, Events, the advising scheduler, collections, inquiries, accounts and sign-in, partners and alumni, permissions, the 118 editable emails and the background tasks. Events are explained next.
+These have their own screens in the Core plugin, one admin menu per job: Home, People, Organizations, Events, Advising, Inquiries, Site Content, Reports and Settings. The plugin's [README](../careers-industry-core/README.md) explains each: the job feed, Events, the advising scheduler, collections, inquiries, accounts and sign-in, partners and alumni, permissions, the 118 editable emails and the background tasks. Events are explained next.
 
 ## Events
 
@@ -183,7 +183,7 @@ The Employers page, the Community page and the partner strip come from Organizat
 2. Check each match, or choose **Create new**. The move never takes anything away from an organization: a published entry makes it Listed (a draft never unlists it), the level is only raised, In the Strip is only added, and empty fields are filled while nothing is overwritten. A note under an entry's name says what the move cuts or leaves behind (a summary over 300 characters, a location over 100, a website that isn't one, the semesters active); the CSV keeps the full text, and the activity log records what was cut.
 3. Press **Move**. The old entries are deleted, and the move runs once. Then rebuild the Employers, Community and Alumni page snapshots in **Site Content › Page snapshots**: the move marks them out of date, so they aren't shown until rebuilt.
 
-**Upgrading to 1.47.0.** On a site that already had content, updating doesn't create any Organizations, and the organizations you have aren't Listed yet. Until you run the move, the Employers and Community pages are empty, the strip on the home and Pathways pages is gone, and the Alumni page shows only Public Alumni Profiles: the old entries stay in the database but don't show. A warning on the Dashboard and the Careers & Industry screens links to the move screen until it's done. Run the move soon after updating.
+**Upgrading to 1.47.0.** On a site that already had content, updating doesn't create any Organizations, and the organizations you have aren't Listed yet. Until you run the move, the Employers and Community pages are empty, the strip on the home and Pathways pages is gone, and the Alumni page shows only Public Alumni Profiles: the old entries stay in the database but don't show. A warning on WordPress's Dashboard and the plugin's screens links to the move screen until it's done. Run the move soon after updating.
 
 ### Relationship and Prospects
 
@@ -200,7 +200,7 @@ Each organization has a **Relationship**: Prospect, Engaged, Partner or Dormant.
 
 A **Contact** is a person the program has a relationship with, who may or may not have an account: an Employer Partner's hiring manager, an alum, someone met at the Expo. Contacts are for staff only: they are never on the site, in the directory, in search, in a feed or in an email, and only people given **Manage relationships** (Settings › Team and access) see them. With *Turn on relationships* off (Organizations › Settings) there is no Contacts menu.
 
-- **Where.** *Contacts* under Careers & Industry, with *Tags* beside it. The list shows Name, Email, Organization, Class year, Tags and Account. Add one with **Add Contact**; the title is the name. Deleting one is your choice: move it to the Trash, then empty the Trash yourself (the site never empties it for you). Deleting it for good also deletes the touchpoints and notes about that Contact alone; ones also about an Organization stay with the Organization.
+- **Where.** *Contacts* under Organizations, with *Contact tags* after it. The list shows Name, Email, Organization, Class year, Tags and Account. Add one with **Add Contact**; the title is the name. Deleting one is your choice: move it to the Trash, then empty the Trash yourself (the site never empties it for you). Deleting it for good also deletes the touchpoints and notes about that Contact alone; ones also about an Organization stay with the Organization.
 - **What it holds.** Email, phone, LinkedIn, job title, Organization (pick from the list), the past organizations (kept for you when the Organization changes), class year, degree and address. An email can belong to only one Contact. The screen explains a refusal in a notice and saves nothing from the box: a class year later than this year or before 1950, a LinkedIn address that isn't linkedin.com, an email another Contact has (one in the Trash counts, so restoring never makes two), or the email of a student's account. **Students can't be Contacts.** A class year is for alumni.
 - **Connecting.** When someone's account is approved (or its email changes, or you save the Contact's email), the site looks for the Contact. An exact match on email (capitals and spaces don't matter) connects them straight away, and the Contacts list says *Connected by matching email* until you press **Got it**. Accounts that look alike (the same name, the same address without dots or a +tag, or an email one or two letters apart) are listed in the Contact's *Account* box, and the Contacts list shows *To confirm* in its Account column: press **Connect** or **Not this person**. Students, Administrators and accounts not yet approved are never connected, and a Contact and an account connect to one each at most.
 - **After connecting.** The person owns their profile. Their name, email, phone, job title, class year and degree (and the Organization, when they have one) come from their account, show as text on the Contact and can't be changed by staff; LinkedIn, address, tags and past organizations stay yours. Anything you had filled in that differed is kept in the *To review* box, with the date. If the account is deleted, or becomes an Administrator, the Contact keeps its values and is simply not connected any more.
@@ -493,7 +493,7 @@ The Illinois Design Expo is the yearly show where Organizations take a table and
 - **Registrations.** A registration starts Pending. **Confirm** it, or **Decline** it with a note the partner receives. A partner who withdraws a Confirmed registration asks first: you choose **Approve withdrawal** or **Refuse withdrawal**. **Reopen** brings a declined or withdrawn one back to Pending. Partners and staff are emailed at each step (a free package's emails don't mention an invoice) (Settings › Email, group *Illinois Design Expo*); the staff alert for a new registration goes to the address set on the *Illinois Design Expo* line of Settings › Email.
 - **Payment and tables.** Payment (**Not invoiced**, **Invoiced**, **Paid**) can be set once a registration is Confirmed; the partner's members are emailed, and the site takes no money. Give each Confirmed registration a **table label** (up to 20 characters, for example *B-12*).
 - **Logos.** A partner uploads PNG, JPEG or WebP (up to 2 MB) with the registration. There is no step to link a logo: the Expo shows the organization's own logo. A confirmed registration adds *Illinois Design Expo* to the organization's Ways engaged once the Expo has started.
-- **Download CSV** gives every registration, its Representatives, package, payment and table, safe to open in a spreadsheet. A card on the Careers & Industry dashboard counts the current Expo's registrations.
+- **Download CSV** gives every registration, its Representatives, package, payment and table, safe to open in a spreadsheet. A card on Home counts the current Expo's registrations.
 - **The Expo page lists no Events.** The Expo is run from this screen, not as an Event.
 
 ### Expo Attendees (1.43.0)
@@ -518,7 +518,7 @@ The Expo has its own Review Event, "Portfolio reviews at" the Expo's title, at t
 
 Phase 2 gives the Expo three pages under the Illinois Design Expo page: **Exhibitors**, **For partners** and **For students**. They are created when the site is upgraded, never over a page of that name, and are block pages from the start, so Convert pages doesn't offer them. Each starts with a heading and the **Expo menu**. The menu is a row of links drawn by the **Expo menu** feature from **Appearance › Menus › Illinois Design Expo menu**; it was filled once with a menu called "Expo", and you can change it like any menu.
 
-To give the Expo page the new landing layout, use Appearance › **Convert pages** on it. It keeps the wording already there and any date or status feature you placed, and puts the parts in order: photo hero with the date and the visitor's status, the Representative's table, the Expo menu, how the day runs, Exhibitors, a part for students, sign-up, a part for partners (each part shown with **Show to**), attending students, the recap, questions and "Stay posted".
+To give the Expo page the new landing layout, use Site Content › **Convert pages** on it. It keeps the wording already there and any date or status feature you placed, and puts the parts in order: photo hero with the date and the visitor's status, the Representative's table, the Expo menu, how the day runs, Exhibitors, a part for students, sign-up, a part for partners (each part shown with **Show to**), attending students, the recap, questions and "Stay posted".
 
 Features, in the block inserter's **Careers & Industry** group:
 
@@ -609,7 +609,7 @@ Two block pages join the Expo's pages, created when the site is upgraded and nev
 
 **The Expo menu** (Appearance › Menus › Illinois Design Expo menu) gains **Program** and **My Expo** once, when the upgrade runs in the dashboard, unless the menu already has them (as a page or a custom link to the page). Remove them and they stay removed. **My Expo** in the menu shows only to people taking part. On a new site the menu starts with all six pages.
 
-On the Expo page, use Appearance › **Convert pages** to rebuild the landing: **My Expo** sits after the status line (it draws nothing for people who aren't taking part), and **Table registration** is placed once, after the two partner groups. A card **My Expo** on the account's overview links to the page for people taking part, until the Expo ends.
+On the Expo page, use Site Content › **Convert pages** to rebuild the landing: **My Expo** sits after the status line (it draws nothing for people who aren't taking part), and **Table registration** is placed once, after the two partner groups. A card **My Expo** on the account's overview links to the page for people taking part, until the Expo ends.
 
 **Show to: Presenters.** A Group's **Advanced › Show to** also offers **Presenters**: people presenting a published Program Item and accepted Panelists. Like the others it tailors the page and is not access control.
 

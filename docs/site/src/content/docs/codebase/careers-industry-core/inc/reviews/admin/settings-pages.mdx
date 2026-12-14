@@ -1,6 +1,6 @@
 ---
 title: Settings pages and the dashboard card
-description: The last part of admin.php. Portfolio reviews › Expertise Areas, the Session Survey editor under Portfolio reviews › Session Survey, and the numbers on the dashboard's Portfolio reviews card.
+description: The last part of admin.php. Portfolio reviews › Expertise Areas, the Session Survey editor under Portfolio reviews › Session Survey, and the numbers on Home's Portfolio reviews card.
 source: careers-industry-core/inc/reviews/admin.php
 sidebar:
   label: Settings pages and dashboard
@@ -20,11 +20,11 @@ Some settings of portfolio reviews belong to the whole site, not to one [Review 
 - **Expertise Areas**: the list of [Expertise Areas](/domain-words/#expertise-area) [Reviewers](/domain-words/#reviewer) pick from, one per line.
 - **Session Survey**: the questions of the [Session Survey](/domain-words/#session-survey), which staff can add, reword, reorder and delete.
 
-It ends with the numbers the dashboard's Portfolio reviews card shows.
+It ends with the numbers Home's Portfolio reviews card shows.
 
 ## Where it fits
 
-- `cic_settings_hub`, in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), names [`cic_rev_areas_page`](#fn-cic_rev_areas_page) and [`cic_rev_survey_page`](#fn-cic_rev_survey_page) as the `review-areas` and `review-survey` tabs of the Settings page.
+- [`cic_events_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_events_hub), in `careers-industry-core/inc/admin-menu.php`, names [`cic_rev_areas_page`](#fn-cic_rev_areas_page) and [`cic_rev_survey_page`](#fn-cic_rev_survey_page) as the `review-areas` and `review-survey` tabs of the Events page. They sit under Portfolio reviews: the Portfolio reviews tab stays open while either is shown, with a row of links under the tabs: Review Events, Expertise Areas and Session Survey.
 - Their <Term k="form">forms</Term> go to [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions), like every other staff form here. It saves the areas with [`cic_rev_do_areas`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_areas) and the questions with `cic_rev_do_survey`, in `reviews/survey.php`.
 - The survey editor's buttons are worked by <Term k="javascript">JavaScript</Term> in [`careers-industry-core/assets/admin.js`](/codebase/careers-industry-core/assets/admin-js/).
 - `cic_dashboard_page`, in `admin-menu.php`, draws the dashboard card from [`cic_rev_dash`](#fn-cic_rev_dash).
@@ -35,10 +35,10 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) and [
 
 ## Functions
 
-<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_areas_page" hash="dd04dbfe9b">
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_areas_page" hash="7d181ff67d">
 <Summary>Draws Portfolio reviews › Expertise Areas: one box holding the list, one area per line, and a Save areas button.</Summary>
 
-**When it runs.** When staff open Portfolio reviews › Expertise Areas. The Settings page draws it as its `review-areas` tab.
+**When it runs.** When staff open Portfolio reviews › Expertise Areas. The Events page draws it as its `review-areas` tab, and its form posts back to the same address.
 
 **What goes in / what comes out.** Nothing goes in. It prints the page.
 
@@ -80,10 +80,10 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) and [
 **Related.** Called by [`cic_rev_survey_page`](#fn-cic_rev_survey_page).
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_survey_page" hash="63dc327509">
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_survey_page" hash="d0bf206329">
 <Summary>Draws Portfolio reviews › Session Survey: every question as an editable row, Add question, and Save survey. After a save with errors, it shows what staff typed rather than the saved list.</Summary>
 
-**When it runs.** When staff open Portfolio reviews › Session Survey, which the Settings page draws as its `review-survey` tab. It also runs after a save, when staff are sent back here.
+**When it runs.** When staff open Portfolio reviews › Session Survey, which the Events page draws as its `review-survey` tab. It also runs after a save, when staff are sent back here.
 
 **What goes in / what comes out.** Nothing goes in. It prints the page.
 
@@ -104,7 +104,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) and [
 </Function>
 
 <Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_dash" hash="9427185cd2">
-<Summary>Counts what the dashboard's Portfolio reviews card shows: upcoming Review Events, how many moved, how many have Reviewers waiting for approval, and how many need staff for either reason.</Summary>
+<Summary>Counts what Home's Portfolio reviews card shows: upcoming Review Events, how many moved, how many have Reviewers waiting for approval, and how many need staff for either reason.</Summary>
 
 **When it runs.** Each time an Administrator opens the plugin's dashboard page, `cic_dashboard_page` in `careers-industry-core/inc/admin-menu.php`. It draws the card only when there is at least one upcoming Review Event.
 

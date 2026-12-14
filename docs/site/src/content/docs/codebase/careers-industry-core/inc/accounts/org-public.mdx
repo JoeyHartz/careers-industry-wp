@@ -30,7 +30,7 @@ Here is what happens when a Member asks for their organization to be Listed. Cho
 <Flow title="A Member asks for their organization to be Listed">
   <Stage label="Ask" who="browser">On the account page, the Member chooses to ask. The page's script, [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/), sends `ask: list` to the address `me/org/listing`.</Stage>
   <Stage label="Wait" who="plugin">[`cic_org_list_ask`](#fn-cic_org_list_ask) saves the request on the organization, writes a line in the log and <Term k="email">emails</Term> Industry Relations.</Stage>
-  <Stage label="Queue" who="wordpress">The request waits in the Accounts review queue ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), which lists it with [`cic_org_list_requests`](#fn-cic_org_list_requests), and on the organization's edit screen.</Stage>
+  <Stage label="Queue" who="wordpress">The request waits in People › Review queue ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), which lists it with [`cic_org_list_requests`](#fn-cic_org_list_requests), and on the organization's edit screen.</Stage>
   <Stage label="Decide" who="plugin">Staff approve or decline it. [`cic_org_list_decide`](#fn-cic_org_list_decide) marks the organization Listed, or not, and emails the Member.</Stage>
   <Stage label="Show" who="browser">The next time the public data is built, [`cic_org_public_lists`](#fn-cic_org_public_lists) puts the organization on the Employers or Community page.</Stage>
 </Flow>
@@ -439,7 +439,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_requests" hash="3759b0cb50">
 <Summary>Lists the organizations with a request to be Listed waiting, oldest request first, with who asked and when.</Summary>
 
-**When it runs.** Wherever staff see what waits: the Accounts review queue ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), the count of things waiting ([`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count)), and the Dashboard's queue (`cic_dash_queue` in `accounts/dashboard.php`). `cic_org_save_public_fields` in `accounts/orgs.php` asks it whether ticking Listed answers a waiting request.
+**When it runs.** Wherever staff see what waits: People › Review queue ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), the count of things waiting ([`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count)), and Home's queue (`cic_dash_queue` in `accounts/dashboard.php`). `cic_org_save_public_fields` in `accounts/orgs.php` asks it whether ticking Listed answers a waiting request.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an array keyed by organization ID, each with `by`, the account that asked, and `at`, when.
 

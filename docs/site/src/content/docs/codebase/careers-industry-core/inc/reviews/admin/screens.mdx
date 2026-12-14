@@ -53,7 +53,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/), then
 **Related.** Calls [`cic_rev_admin_event`](#fn-cic_rev_admin_event) and [`cic_rev_admin_list`](#fn-cic_rev_admin_list).
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_list" hash="0a2e74c5f7">
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_list" hash="688d424053">
 <Summary>Draws the list of Review Events: the upcoming ones with their counts and alerts, then up to 20 past and Cancelled ones.</Summary>
 
 **When it runs.** From [`cic_rev_admin_page`](#fn-cic_rev_admin_page), when the address names no Review Event, or one that wasn't found.
@@ -63,7 +63,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/), then
 <Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_list">
   <Step lines="1-4">`global $wpdb` brings in WordPress's link to the <Term k="database">database</Term>, and `$t` is the Review Events <Term k="table">table</Term>. `$now` is two hours ago, so a Review Event stays in Upcoming until two hours after it ends.</Step>
   <Step lines="5-8">Two <Term k="query">queries</Term> in <Term k="sql">SQL</Term>, between comments that tell the <Term k="code">code</Term> checker they are intended. Upcoming: not Cancelled, and its end (or its start, when it has no later end) is after `$now`, soonest first. Past and Cancelled: the rest, newest first, at most 20.</Step>
-  <Step lines="9-10">The Add a Review Event button. It opens a new [Event](/domain-words/#event) with `cic_new=review` on its address, which [`cic_event_preset`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_preset) turns into a Portfolio Reviews Event with booking on. Then a paragraph on where each kind of Review Event is made and changed.</Step>
+  <Step lines="9-10">The Add a Review Event button. It opens a new [Event](/domain-words/#event) with `cic_new=review` on its address, which [`cic_event_preset`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_preset) turns into a Portfolio Reviews Event with booking on. Then a paragraph on where each kind of Review Event is made and changed, ending with a link to Portfolio reviews › Expertise Areas.</Step>
   <Step lines="11-12">The Upcoming table's headings, and a <Term k="loop">loop</Term> over its Review Events.</Step>
   <Step lines="13-15">Each row's settings are read from their saved <Term k="json">JSON</Term> and laid over the defaults, as `cic_rev_event` does. [`cic_rev_stats`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_stats) counts its Reviewers, booked Review Sessions and offered Slots. A Review Event whose status is `moved` gets the alert "The time moved".</Step>
   <Step lines="16-21">The cells: the date and times, the title, the [Event Format](/domain-words/#event-format) in words, Reviewers approved and waiting, [Review Sessions](/domain-words/#review-session) booked out of Slots offered, and the alert. Last, the Open button (a primary button when there is an alert) and, for an Event's Review Event, Edit the Event. Every value is <Term k="escape">escaped</Term> or made a whole number with `(int)`.</Step>

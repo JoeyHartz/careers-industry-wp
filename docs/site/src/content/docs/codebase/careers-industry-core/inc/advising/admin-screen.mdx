@@ -24,7 +24,7 @@ This part of [`advising.php`](/codebase/careers-industry-core/inc/advising/) als
 
 ## Where it fits
 
-- `careers-industry-core/inc/admin-menu.php` puts [`cic_adv_admin_page`](#fn-cic_adv_admin_page) on both screens: `cic_advising_hub` asks for its `requests` part, and `cic_settings_hub` for its `settings` part. The Advising menu item counts the requests waiting.
+- `careers-industry-core/inc/admin-menu.php` puts [`cic_adv_admin_page`](#fn-cic_adv_admin_page) on both screens: [`cic_advising_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_advising_hub) asks for its `requests` part on the Requests tab and its `settings` part on the Hours and booking tab. The Advising menu item counts the requests waiting.
 - The screen reads the times from [`cic_adv_slots`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_slots) and each request from [`cic_adv_req`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_req).
 - The list's search box, page links and the filter on `paged` and `s` come from `cic_list_q`, `cic_list_search` and `cic_list_pager` in `careers-industry-core/inc/helpers.php`. So do `cic_flash` and `cic_flash_back`, which show a message on the next screen and send the browser back there.
 

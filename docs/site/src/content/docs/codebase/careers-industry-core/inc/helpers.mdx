@@ -89,7 +89,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
   <Step lines="10-12">The end of the settings, the call and the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Both feeds would follow: a longer wait, for one, would make a slow feed hold up whatever is waiting for it, like the Dashboard's health table. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads `advising.php` to check that the calendar is read through this function only in the background or on a staff screen.
+**If you changed this.** Both feeds would follow: a longer wait, for one, would make a slow feed hold up whatever is waiting for it, like Home's "Is everything working?" table. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads `advising.php` to check that the calendar is read through this function only in the background or on a staff screen.
 
 **Related.** Called by `cic_jobs_fetch` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/) and [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch).
 </Function>
@@ -108,7 +108,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
   <Step lines="6">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** When a feed fails, staff and visitors would see the error sooner or later than now. Past `$max`, the feed counts as failed, and the Dashboard shows it red. `dev/checks.php` <Term k="test">tests</Term> this function: a copy of this address within its age is used, even exactly at its limit; a copy of another address, an older one, a bare list or `false` gives `null`; and an empty calendar is a good copy too.
+**If you changed this.** When a feed fails, staff and visitors would see the error sooner or later than now. Past `$max`, the feed counts as failed, and Home shows it red. `dev/checks.php` <Term k="test">tests</Term> this function: a copy of this address within its age is used, even exactly at its limit; a copy of another address, an older one, a bare list or `false` gives `null`; and an empty calendar is a good copy too.
 
 **Related.** Called by `cic_jobs_fetch` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/) and [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch).
 </Function>
@@ -171,7 +171,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
 <Function file="careers-industry-core/inc/helpers.php" name="cic_status_line" hash="5c0dabebd6">
 <Summary>Writes a short status line for a staff screen: a green tick and the text, or a red cross and the text.</Summary>
 
-**When it runs.** On the staff screens that report on a feed or a service: the Dashboard's "Is everything working?" ([`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health)), Settings › Job board feed (`cic_jobs_settings_page`), Advising › Hours and booking ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)) and Settings › Accounts and sign-in ([`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings)).
+**When it runs.** On the staff screens that report on a feed or a service: Home's "Is everything working?" ([`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health)), Settings › Job board feed (`cic_jobs_settings_page`), Advising › Hours and booking ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)) and Settings › Accounts and sign-in ([`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings)).
 
 **What goes in / what comes out.** `$ok`, true for good news. `$text`, what to say. It hands back the line's HTML.
 
@@ -288,7 +288,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
   <Step lines="43-47">Without an invite: it sends the wrapped email, takes `$sender` off the hook, and hands back the result.</Step>
 </Walkthrough>
 
-**If you changed this.** Every email the site sends would change. A queued email is built when it is queued but sent through here later, so a change here reaches emails already in the queue too. Calendar invites depend on the `Ical` part; the end-to-end tests read invites by running the same `phpmailer_init` hooks ([`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/)). Whether the email arrives at all depends on the server's mail setup, which the Dashboard's Email line reports.
+**If you changed this.** Every email the site sends would change. A queued email is built when it is queued but sent through here later, so a change here reaches emails already in the queue too. Calendar invites depend on the `Ical` part; the end-to-end tests read invites by running the same `phpmailer_init` hooks ([`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/)). Whether the email arrives at all depends on the server's mail setup, which Home's Email line reports.
 
 **Related.** Uses [`cic_mail_unsub_headers`](#fn-cic_mail_unsub_headers) and [`cic_mail_wrap`](#fn-cic_mail_wrap). Called by `cic_email` in `emails.php`, [`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run), and the places named under "When it runs".
 </Function>
