@@ -1,6 +1,6 @@
 ---
 title: uninstall.php
-description: What WordPress runs when staff delete the plugin. It removes the plugin's data only if staff turned that on in Settings › Personal data.
+description: What WordPress runs when staff delete the plugin. It removes the plugin's data only if staff turned that on in Settings › Personal data, and no deletion from PostHog is still waiting.
 source: careers-industry-core/uninstall.php
 ---
 
@@ -11,13 +11,13 @@ import Code from '../../../../components/Code.astro';
 
 When staff delete a <Term k="plugin">plugin</Term> on the Plugins screen, <Term k="wordpress">WordPress</Term> looks for a <Term k="file">file</Term> named `uninstall.php` in the plugin's <Term k="folder">folder</Term> and runs it. This is that file for Careers & Industry Core.
 
-Most of the time it does nothing, so the plugin's information stays in the <Term k="database">database</Term> and reinstalling the plugin brings everything back. Only when staff have ticked **Also delete all of its data** in Settings › Personal data does it remove the plugin's data.
+Most of the time it does nothing, so the plugin's information stays in the <Term k="database">database</Term> and reinstalling the plugin brings everything back. Only when staff have ticked **Also delete all of its data** in Settings › Personal data does it remove the plugin's data. Even then it holds back while a deletion from PostHog, the analytics service, is still waiting to be sent, because removing the data would lose that deletion.
 
 ## Where it fits
 
 - A plugin must be turned off before it can be deleted. So when this file runs, the plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), and everything it loads are **not** loaded.
 - The tick box is drawn by [`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings) in `inc/privacy.php`. Pressing Save sends it to the `admin_post_cic_privacy_save` <Term k="action">action</Term> in the same file, which saves it in the <Term k="option">option</Term> `cic_uninstall_wipe` (1 for on, 0 for off).
-- The removing is done by [`cic_uninstall_wipe`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_uninstall_wipe) in [`inc/uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/), the one file this one loads.
+- The removing is done by [`cic_uninstall_wipe`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_uninstall_wipe) in [`inc/uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/), the one file this one loads. The same file's [`cic_wipe_waiting_erasures`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_wipe_waiting_erasures) counts the PostHog deletions still waiting.
 
 ## Before reading this
 
@@ -32,8 +32,10 @@ This file has no <Term k="function">functions</Term> of its own. Its lines run f
 - **The comment** says what the file is for.
 - **The `WP_UNINSTALL_PLUGIN` check.** WordPress sets this <Term k="constant">constant</Term> only while it is deleting a plugin. If it isn't set, someone opened the file some other way, like typing its address into a <Term k="browser">browser</Term>, and the file stops with `exit`.
 - **The `cic_uninstall_wipe` check.** If the option is off, or was never saved, `return` ends the file here. Nothing is removed.
-- **The wipe.** Otherwise the file loads `inc/uninstall-wipe.php` (`__DIR__` is the folder this file is in) and calls `cic_uninstall_wipe()`, which removes the data.
+- **Loading the wipe.** Otherwise the file loads `inc/uninstall-wipe.php` (`__DIR__` is the folder this file is in).
+- **The waiting check.** `cic_wipe_waiting_erasures()` counts the deletions from PostHog still waiting. Each one is an option the wipe would remove, so if any wait, `return` ends the file here and nothing is removed. Reinstalling and turning the plugin on again sends them, and staff can delete the plugin again once they are done.
+- **The wipe.** Otherwise it calls `cic_uninstall_wipe()`, which removes the data.
 
 ## If you changed this
 
-Removing the option check would delete all of the plugin's data whenever the plugin is deleted, even to reinstall it. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> both checks: that the file first stops without `WP_UNINSTALL_PLUGIN`, and that it returns early unless `cic_uninstall_wipe` is on. The end-to-end test [`tests/e2e/specs/16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/) runs this file with the option off and checks that every <Term k="table">table</Term> is still there afterwards.
+Removing the option check would delete all of the plugin's data whenever the plugin is deleted, even to reinstall it. Removing the waiting check would let the wipe drop deletions PostHog hasn't done yet, so PostHog would keep the analytics of people who asked for theirs to go. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> all three checks: that the file first stops without `WP_UNINSTALL_PLUGIN`, that it returns early unless `cic_uninstall_wipe` is on, and that it asks `cic_wipe_waiting_erasures` before it calls `cic_uninstall_wipe`. The end-to-end test [`tests/e2e/specs/16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/) runs this file with the option off and checks that every <Term k="table">table</Term> is still there afterwards.

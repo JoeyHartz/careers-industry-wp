@@ -40,6 +40,25 @@
    "Returns `false` when the folder could not be read or removed."
   ]
  },
+ "cic_wipe_waiting_erasures": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/uninstall.php",
+    "note": "before `cic_uninstall_wipe`: the file returns without wiping when the count is above 0"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_analytics_del_%",
+    "note": "counted with SQL: one option per deletion from PostHog still waiting (`cic_analytics_forget`)"
+   }
+  ],
+  "assumes": [
+   "Changes nothing: gives the number of waiting deletions, 0 when none wait."
+  ]
+ },
  "cic_wipe_option_where": {
   "reads": [
    {
@@ -57,7 +76,7 @@
    {
     "kind": "call",
     "name": "careers-industry-core/uninstall.php",
-    "note": "when staff delete the plugin and `cic_uninstall_wipe` is on"
+    "note": "when staff delete the plugin, `cic_uninstall_wipe` is on and `cic_wipe_waiting_erasures` counts 0"
    },
    {
     "kind": "call",

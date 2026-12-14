@@ -501,8 +501,22 @@ add_action(
 		$t   = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) );
 		cic_no_store();
 		$signin = function_exists( 'cic_signin_url' ) ? cic_signin_url() : wp_login_url();
+		// Opening the link only asks; confirming takes the button (a POST), so a mail scanner that follows links can't
+		// confirm a sign-up someone else made with this address. The same answer for every bad link, so a link can't be
+		// used to learn which accounts are confirmed.
+		if ( ! cic_is_post() ) {
+			if ( ! $uid || ! cic_is_external( $uid ) || ! cic_link_use( $uid, 'verify', $t, false ) ) {
+				wp_safe_redirect( add_query_arg( 'm', 'link-expired', $signin ) );
+				exit;
+			}
+			wp_die(
+				'<h1>Confirm your email?</h1><p>Confirm <b>' . esc_html( get_userdata( $uid )->user_email ) . '</b> for your Careers &amp; Industry account. If you didn’t sign up, close this page: no account is made.</p>'
+				. '<form method="post"><p><button type="submit" class="button button-primary">Confirm my email</button></p></form>',
+				'Confirm your email',
+				[ 'response' => 200 ]
+			);
+		}
 		if ( ! $uid || ! cic_is_external( $uid ) || ! cic_link_use( $uid, 'verify', $t ) ) {
-			// the same answer for every bad link, so a link can't be used to learn which accounts are confirmed
 			wp_safe_redirect( add_query_arg( 'm', 'link-expired', $signin ) );
 			exit;
 		}

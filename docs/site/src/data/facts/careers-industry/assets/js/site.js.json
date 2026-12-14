@@ -2267,7 +2267,14 @@
    {
     "kind": "output",
     "name": "div.now.ways",
-    "note": "returned HTML; `w.t` is not escaped"
+    "note": "returned HTML; `w.t` is not escaped; the tile's class gets `w.tone` only when it is `hot` or `dark`"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "checks its source puts only `hot` or `dark` in the tile's class"
    }
   ]
  },

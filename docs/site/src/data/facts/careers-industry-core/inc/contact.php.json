@@ -12,6 +12,26 @@
    "Empty `inquiry_to` means the site's `admin_email`, filled in by `cic_site_opts` and `cic_inquiry_recipients`."
   ]
  },
+ "cic_inquiry_confirm_fill": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/inquiry",
+    "note": "from the route callback, for the confirmation's subject and for its message"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `inquiry confirmation` checks, which lift it and run it with made-up names"
+   }
+  ],
+  "assumes": [
+   "PURE.",
+   "`first_name` over 40 characters, `name` or `organization` over 80, or any of them holding `:`, `/`, `@`, a backslash, `www`, or a letter or digit followed by `.` and two or more letters, becomes `''`, and `, {placeholder}` (a comma, any spaces and the placeholder) is taken out of the wording. A name like `St.Clair` is left out too.",
+   "`topic` and `followup` are filled in unchecked: the route gives only a topic from `cic_interests` and the site's own follow-up time.",
+   "It hands back plain text and escapes nothing: the route escapes each paragraph of the message with `esc_html`, and passes the subject to `cic_mail` as it is."
+  ]
+ },
  "cic_site_opts": {
   "triggers": [
    {

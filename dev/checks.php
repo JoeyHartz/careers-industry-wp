@@ -167,11 +167,50 @@ check( 'fallback: lock again after unlock', cic_lock( 'y', 0 ) === true );
 $GLOBALS['__opt'][ 'cic_lock_' . md5( 'y' ) ] = time() - 5; // left behind by a request that died
 check( 'fallback: a stale lock is taken over', cic_lock( 'y', 0.3 ) === true );
 
+/* wp-login.php: the count of wrong passwords is read, checked and raised under one lock, so parallel guesses can't all pass a count below 10. */
+foreach ( [ 'cic_client_ip' ] as $fn ) lift( "$core/helpers.php", $fn );
+foreach ( [ 'cic_login_key', 'cic_login_limit' ] as $fn ) lift( "$core/security.php", $fn );
+$lk = cic_login_key();
+$GLOBALS['__tr'][ $lk ] = 9;
+$wrong = new WP_Error( 'incorrect_password', 'x' );
+check( 'login limit: the 10th wrong password is answered as wrong, and counted', $wrong === cic_login_limit( $wrong, 'ann', 'guess' ) && 10 === $GLOBALS['__tr'][ $lk ] );
+$who = (object) [ 'ID' => 5 ];
+check( 'login limit: after 10, even the right password is refused for 15 minutes', 'cic_too_many' === ( cic_login_limit( $who, 'ann', 'right' )->c ?? '' ) && 10 === $GLOBALS['__tr'][ $lk ] );
+$GLOBALS['__tr'][ $lk ] = 3;
+check( 'login limit: under 10, a right password signs in and isn\'t counted', $who === cic_login_limit( $who, 'ann', 'right' ) && 3 === $GLOBALS['__tr'][ $lk ] );
+check( 'login limit: an empty password (the form shown) isn\'t counted', $who === cic_login_limit( $who, '', '' ) && 3 === $GLOBALS['__tr'][ $lk ] );
+cic_lock( 'lf_' . md5( $lk ), 0 ); // another sign-in holds the count
+check( 'login limit: when the count can\'t be read under its lock, the try is refused, not let through', 'cic_too_many' === ( cic_login_limit( $who, 'ann', 'right' )->c ?? '' ) && 3 === $GLOBALS['__tr'][ $lk ] );
+cic_unlock( 'lf_' . md5( $lk ) );
+unset( $GLOBALS['__tr'][ $lk ] );
+
+/* Two-step codes from an authenticator app: the RFC 6238 SHA-1 test vectors, and no code accepted twice. */
+foreach ( [ 'cic_b32_encode', 'cic_b32_decode', 'cic_totp_code', 'cic_totp_check' ] as $fn ) lift( "$core/accounts/external.php", $fn );
+$tKey = cic_b32_encode( '12345678901234567890' );
+check( 'two-step: base32 encodes the RFC 6238 key and decodes it back', 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' === $tKey && '12345678901234567890' === cic_b32_decode( strtolower( $tKey ) ) );
+check( 'two-step: the codes match RFC 6238 (SHA-1, 6 digits) at 59 s, 1111111109 s and 2000000000 s', [ '287082', '081804', '279037' ] === [ cic_totp_code( $tKey, intdiv( 59, 30 ) ), cic_totp_code( $tKey, intdiv( 1111111109, 30 ) ), cic_totp_code( $tKey, intdiv( 2000000000, 30 ) ) ] );
+$tNow  = (int) floor( time() / 30 );
+$tCode = cic_totp_code( $tKey, $tNow );
+$tStep = cic_totp_check( $tKey, substr( $tCode, 0, 3 ) . ' ' . substr( $tCode, 3 ) );
+check( 'two-step: the current code is accepted (spaces ignored) and returns its step', is_int( $tStep ) && abs( $tStep - $tNow ) <= 1 );
+check( 'two-step: a code is refused once its step was used (no replays)', false === cic_totp_check( $tKey, $tCode, $tNow ) && false === cic_totp_check( $tKey, cic_totp_code( $tKey, $tNow - 1 ), $tNow - 1 ) );
+check( 'two-step: a code from two minutes ago, or one too short, is refused', false === cic_totp_check( $tKey, cic_totp_code( $tKey, $tNow - 4 ) ) && false === cic_totp_check( $tKey, '12345' ) );
+
 /* Deleting the plugin: uninstall.php does nothing unless WordPress is uninstalling it and the wipe was turned on, and the
    wipe knows every table, post type and role the plugin creates. */
 $un = (string) file_get_contents( "$ROOT/careers-industry-core/uninstall.php" );
 check( 'uninstall.php: first exits without WP_UNINSTALL_PLUGIN', (bool) preg_match( '/^<\?php\s*(\/\*\*.*?\*\/\s*)?if \( ! defined\( \'WP_UNINSTALL_PLUGIN\' \) \) \{\s*exit;\s*\}/s', $un ) );
 check( 'uninstall.php: wipes only when cic_uninstall_wipe is on', strpos( $un, "if ( ! get_option( 'cic_uninstall_wipe' ) ) {\n\treturn;" ) !== false );
+check( 'uninstall.php: no wipe while PostHog deletions wait (they are options the wipe would drop)', in_order( strpos( $un, 'if ( cic_wipe_waiting_erasures() ) {' ), strpos( $un, 'cic_uninstall_wipe();' ) ) );
+lift( "$core/uninstall-wipe.php", 'cic_wipe_waiting_erasures' );
+$GLOBALS['wpdb'] ??= null;
+$un_db = $GLOBALS['wpdb'];
+$GLOBALS['wpdb'] = new class() { public $options = 'wp_options'; public $q = ''; public $n = 0; function prepare( $sql, ...$a ) { return vsprintf( str_replace( '%s', "'%s'", $sql ), $a ); } function get_var( $sql ) { $this->q = $sql; return (string) $this->n; } };
+$GLOBALS['wpdb']->n = 2;
+check( 'uninstall wipe: counts the waiting PostHog deletions by their option names', 2 === cic_wipe_waiting_erasures() && str_contains( $GLOBALS['wpdb']->q, "LIKE 'cic\\_analytics\\_del\\_%'" ) );
+$GLOBALS['wpdb']->n = 0;
+check( 'uninstall wipe: ... and none waiting is 0', 0 === cic_wipe_waiting_erasures() );
+$GLOBALS['wpdb'] = $un_db;
 $wipe = (string) file_get_contents( "$core/uninstall-wipe.php" );
 $list = function ( $const ) use ( $wipe ) {
 	preg_match( '/const ' . $const . '\s*=\s*\[([^\]]*)\]/', $wipe, $m );
@@ -312,6 +351,12 @@ check( 'the Reviewer-without-account portfolio link is signed and the file route
 /* The pages' sections (1.27.0): site.js keeps only the text section; every other is in the file inc/sections.php lists
    for its page, so ci_section_files() can load it. */
 $site_js = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );
+lift( "$theme/sections.php", 'ci_section_views_in' );
+$svr = [ 7 => '<!-- wp:ci/section {"s":"contact.form"} /-->', 8 => '<!-- wp:block {"ref":7} /-->', 9 => '<!-- wp:block {"ref":9} /-->' ];
+$svf = fn( $id ) => $svr[ $id ] ?? '';
+check( 'section files: a page\'s own sections are found', [ 'home' ] === ci_section_views_in( '<!-- wp:ci/section {"s":"home.hero","x":1} /-->', $svf ) );
+check( 'section files: a section inside a synced pattern (wp:block ref) is found too', [ 'home', 'contact' ] === ci_section_views_in( '<!-- wp:ci/section {"s":"home.hero"} /--><!-- wp:block {"ref":7} /-->', $svf ) );
+check( 'section files: a pattern inside a pattern is followed, and a pattern that holds itself ends', [ 'contact' ] === ci_section_views_in( '<!-- wp:block {"ref":8} /-->', $svf ) && [] === ci_section_views_in( '<!-- wp:block {"ref":9} /-->', $svf ) );
 preg_match_all( "/SECTION\\('([a-z-]+)\\./", $site_js, $sm );
 check( 'site.js holds only the text section', array_unique( $sm[1] ) === [ 'any' ] );
 preg_match( '/const CI_SECTION_FILES = \[(.*?)\n\];/s', (string) file_get_contents( "$theme/sections.php" ), $fm );
@@ -398,6 +443,12 @@ check( 'analytics: empty settings are off, with an empty key and Project ID 0', 
 $GLOBALS['__opt']['cic_analytics'] = [ 'key' => 'phc_e2etest', 'project' => 5 ];
 check( 'analytics: on with a key; signed out, the front config carries no ID or role', cic_analytics_on() && [ 'key' => 'phc_e2etest', 'host' => 'https://us.i.posthog.com', 'assets' => 'https://us-assets.i.posthog.com', 'id' => null, 'role' => null ] === cic_analytics_front_config() );
 check( 'analytics: without CI_POSTHOG_PERSONAL_KEY, erasure is not ready', ! cic_analytics_personal_ready() );
+if ( ! function_exists( 'cic_acting_admin' ) ) {
+	function cic_acting_admin() { return (int) ( $GLOBALS['__acting'] ?? 0 ); } // stand-in: the real one reads the session (inc/accounts/actas.php)
+}
+$GLOBALS['__acting'] = 1;
+check( 'analytics: an Administrator acting as someone loads nothing from PostHog, as the server side sends nothing (cic_analytics_who)', null === cic_analytics_front_config() );
+$GLOBALS['__acting'] = 0;
 unset( $GLOBALS['__opt']['cic_analytics'] );
 $anSrc = (string) file_get_contents( "$core/analytics.php" );
 check( 'analytics settings form: the Erasure row names the person:write scope', str_contains( $anSrc, 'with the person:write scope' ) && str_contains( $anSrc, 'The key needs the person:write scope.' ) );
@@ -780,7 +831,7 @@ $T  = $t0;
 $sc = [
 	'event'     => [ 'id' => 'e1', 'status' => 'active', 'title' => 'Review Night', 'start_ts' => $T, 'end_ts' => $T + 7200, 'new_start' => 0, 'new_end' => 0, 'settings' => [ 'len' => 20, 'gap' => 0, 'book_days' => 14, 'close_hours' => 24, 'per_student' => 1 ] ],
 	'sessions'  => [ 7 => [ 'id' => 7, 'event_id' => 'e1', 'reviewer_id' => 3, 'student_id' => 55, 'student_name' => 'Pat Student', 'slot_ts' => $T, 'status' => 'booked', 'seq' => 2 ] ],
-	'reviewers' => [ 3 => [ 'id' => 3, 'event_id' => 'e1', 'name' => 'Rae Reviewer', 'status' => 'approved' ] ],
+	'reviewers' => [ 3 => [ 'id' => 3, 'event_id' => 'e1', 'name' => 'Rae Reviewer', 'status' => 'approved', 'slots' => '[]' ] ],
 	'waiting'   => [],
 	'mine'      => [],
 	'tz'        => $tz,
@@ -800,6 +851,11 @@ check( 'change: no such session', 'cic_rev_none' === cic_rev_change_plan( 'staff
 
 $p = cic_rev_change_plan( 'reviewer_cancelled', [ 'session' => 7 ], $sc, $T - 3600 );
 check( 'change: a Reviewer cancels (after booking closes too): the student is told, staff alerted once', ! $p['error'] && $p['sessions'][7]['cancelled_by'] === 'reviewer' && $tpl( $p ) === [ 'rev_cancelled_reviewer>student:55/CANCEL' ] && str_contains( $p['alert'], 'Rae Reviewer cancelled their review with Pat Student' ) );
+$x = $sc; $x['reviewers'][3]['slots'] = wp_json_encode( [ $T, $T + 1200 ] );
+$p = cic_rev_change_plan( 'reviewer_cancelled', [ 'session' => 7 ], $x, $before );
+check( 'change: a Reviewer cancels: that time is no longer offered, and the waitlist isn\'t told a time opened', [ 3 => [ 'slots' => wp_json_encode( [ $T + 1200 ] ) ] ] === $p['reviewers'] && ! $p['wait']['opened'] );
+$p = cic_rev_change_plan( 'student_cancelled', [ 'session' => 7 ], $x, $before );
+check( 'change: ... while a student\'s cancel leaves the Reviewer\'s times as they are', [] === $p['reviewers'] && $p['wait']['opened'] );
 $p = cic_rev_change_plan( 'staff_cancelled', [ 'session' => 7 ], $sc, $before );
 check( 'change: staff cancel one session: both people are told, no staff alert', $tpl( $p ) === [ 'rev_cancelled_staff>student:55/CANCEL', 'rev_cancelled_staff>reviewer:3/CANCEL' ] && '' === $p['alert'] && $p['sessions'][7]['cancelled_by'] === 'staff' );
 
@@ -888,6 +944,10 @@ check( 'change: only the end moved: no session changes, no one is told', ! $p['e
 $x = $m; $x['event']['new_start'] = $T + 86400; $x['event']['new_end'] = $T + 86400 + 7200;
 $p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $x, $before );
 check( 'change: a move to another day gives the Review Event its new date\'s ID (ADR 0001) and the reminders again', ! $p['error'] && $p['rekey'] === cic_rev_id( 'cal-1@illinois.edu', $T + 86400, $tz ) && 0 === $p['sessions'][7]['reminded'] );
+check( 'change: ... and each Reviewer\'s schedule for the day again', 0 === ( $p['reviewers'][3]['scheduled'] ?? null ) );
+$p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $m, $before );
+check( 'change: a move within the day leaves the Reviewer\'s schedule as sent', ! array_key_exists( 'scheduled', $p['reviewers'][3] ) );
+$p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $x, $before );
 check( 'change: it can\'t move onto another Review Event\'s date', str_contains( (string) cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], [ 'clash' => true ] + $x, $before )['error']['message'], 'Another Review Event is already on that date' ) );
 $x = $m; $x['event']['status'] = 'active';
 check( 'change: a Review Event the calendar didn\'t move can\'t be shifted', 'This Review Event isn’t waiting to be shifted.' === cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $x, $before )['error']['message'] );
@@ -2766,8 +2826,19 @@ $og_a2 = (string) file_get_contents( "$core/accounts/orgs.php" );
 check( 'organization: ticking Listed says why when the waiting request could not be approved', before( $og_a2, "\$res = cic_org_list_decide( \$id, true );", "cic_flash( 'warning', 'Not Listed: ' . \$res->get_error_message() );" ) );
 $em_a2 = substr( $og_a2, (int) strpos( $og_a2, "if ( empty( \$_GET['cic_empmail'] ) ) {" ), 3000 );
 check( 'work email link: opening it only asks; the button confirms and uses the link up', in_order( strpos( $em_a2, 'if ( ! cic_is_post() ) {' ), strpos( $em_a2, "cic_link_use( \$uid, 'empmail', \$t, false )" ), strpos( $em_a2, '<form method="post">' ), strpos( $em_a2, "cic_link_use( \$uid, 'empmail', \$t ) )" ), strpos( $em_a2, "\$r['status'] = 'pending';" ) ) );
+$vf_a5 = substr( $ext26, (int) strpos( $ext26, "if ( empty( \$_GET['cic_verify'] ) ) {" ), 3000 );
+check( 'email confirmation link: opening it only asks; the button confirms and uses the link up, so a mail scanner can\'t confirm a sign-up', in_order( strpos( $vf_a5, 'if ( ! cic_is_post() ) {' ), strpos( $vf_a5, "cic_link_use( \$uid, 'verify', \$t, false )" ), strpos( $vf_a5, '<form method="post">' ), strpos( $vf_a5, "cic_link_use( \$uid, 'verify', \$t ) )" ), strpos( $vf_a5, "update_user_meta( \$uid, 'cic_email_ok', time() );" ) ) );
 $ed_a2 = fn_body( "$core/accounts/orgs.php", 'cic_emp_decide' );
 check( 'Employer Partner decision: read and written under one lock, emailed after it', in_order( strpos( $ed_a2, 'cic_lock( $lock, 5 )' ), strpos( $ed_a2, '$r = cic_emp_req( $uid );' ), strpos( $ed_a2, 'cic_org_create(' ), strpos( $ed_a2, "update_user_meta( \$uid, 'cic_emp_req', \$r );" ), strpos( $ed_a2, 'cic_unlock( $lock );' ), strpos( $ed_a2, 'cic_email(' ) ) );
+$ad_a2 = fn_body( "$core/accounts/core.php", 'cic_acct_decide' );
+check( 'account decision: read and written under one lock, so a second press refuses instead of making a second organization; emailed after it', in_order( strpos( $ad_a2, 'cic_lock( $lock, 5 )' ), strpos( $ad_a2, "\$st = get_user_meta( \$uid, 'cic_status', true );" ), strpos( $ad_a2, "( \$approve ? 'approved' : 'declined' ) === \$st" ), strpos( $ad_a2, 'cic_org_create(' ), strpos( $ad_a2, "update_user_meta( \$uid, 'cic_status', 'approved' );" ), strpos( $ad_a2, 'cic_unlock( $lock );' ), strpos( $ad_a2, 'cic_acct_mail_decision(' ) ) );
+/* Section fields an editor can type keep quotes (ci_text_plain() strips only tags), so none goes into an attribute as typed. */
+$sj_a3 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );
+check( 'site.js: a ways tile\'s colour is only hot or dark, never the typed text, in its class', str_contains( $sj_a3, "(w.tone === 'hot' || w.tone === 'dark' ? ' ' + w.tone : '')" ) && ! str_contains( $sj_a3, "(w.tone ? ' ' + w.tone : '')" ) );
+$cr_a3 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/credit.js" );
+check( 'credit.js: a fact\'s count and decimal places are numbers before they go in data-count and data-dec', str_contains( $cr_a3, 'var c = parseFloat(f.c), dec = parseInt(f.dec, 10);' ) && ! str_contains( $cr_a3, "' data-count=\"' + f.c + '\"'" ) && ! str_contains( $cr_a3, "' data-dec=\"' + f.dec + '\"'" ) );
+$ac_a4 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/account.js" );
+check( 'account.js: the invitations list and the organization\'s members (other people\'s emails) are private screens for analytics', str_contains( $ac_a4, "sec('Your <i>invitations</i>', '', list, true)" ) && str_contains( block( $ac_a4, 'function orgTab() {' ), "Tell Industry Relations</a>.</p>', true)" ) );
 // S26: a two-step key is never stored readable; one stored that way before still reads
 lift( "$core/accounts/external.php", 'cic_seal' );
 lift( "$core/accounts/external.php", 'cic_unseal' );
@@ -2793,6 +2864,9 @@ $ac5 = (string) file_get_contents( "$core/accounts/actas.php" );
 check( 'acting: read from the current session token, never a cookie', false !== strpos( $aa5, 'wp_get_session_token()' ) && false !== strpos( $aa5, "\$s['cic_actas']" ) && false === strpos( $aa5, '$_COOKIE' ) );
 check( 'acting: the session is tagged and lasts 4 hours', false !== strpos( $as5, "add_filter( 'attach_session_information', \$tag" ) && false !== strpos( $as5, "add_filter( 'auth_cookie_expiration', \$life" ) && false !== strpos( $as5, 'CIC_ACTAS_HOURS * HOUR_IN_SECONDS' ) && before( $as5, "add_filter( 'attach_session_information'", 'wp_set_auth_cookie(' ) );
 check( 'acting: switching back is a POST with a nonce, and destroys the acting session', false === strpos( $ac5, "\$_GET['cic_switch_back']" ) && false !== strpos( $ac5, "check_admin_referer( 'cic_switch_back' )" ) && false !== strpos( $ac5, '->destroy( wp_get_session_token() )' ) && false !== strpos( $ac5, "wp_nonce_field( 'cic_switch_back'" ) );
+$al_a6 = block( $ac5, "foreach ( [ '/ci/v1/me/password'", '[' );
+check( 'acting: a public alumni listing and agreeing to the policies are the person\'s own (ADR 0004), so blocked while acting', str_contains( $al_a6, "'/ci/v1/me/public'" ) && str_contains( $al_a6, "'/ci/v1/me/agree'" ) );
+check( 'acting: onboarding while acting records no agreement for the person', str_contains( (string) file_get_contents( "$core/accounts/rest.php" ), "if ( \$q->get_param( 'agree' ) && cic_user_needs_agreement( \$uid ) && ! cic_acting_admin() ) {" ) );
 // S7: only an approved account manages a job or proposal, and an organization's only while a member
 $so7 = fn_body( "$core/accounts/submissions.php", 'cic_sub_owner_ok' );
 check( 'submissions: the approved check comes before the submitter or organization match', false !== strpos( $so7, "cic_user_status( \$uid ) !== 'approved'" ) && false !== strpos( $so7, "'cic_by'" ) && before( $so7, "cic_user_status( \$uid ) !== 'approved'", "'cic_by'" ) && false !== strpos( $so7, "'cic_org'" ) && before( $so7, "'cic_org'", "'cic_by'" ) );
@@ -3433,6 +3507,15 @@ check( 'S23: the release check follows no redirect', false !== strpos( $rel7, "'
 check( 'S23: the download host is one of GitHub\'s release asset hosts exactly', false !== strpos( $up7, "const ASSET_HOSTS          = [ 'release-assets.githubusercontent.com', 'objects.githubusercontent.com' ];" ) && false !== strpos( $up7, '! in_array( $host, self::ASSET_HOSTS, true )' ) && false === strpos( $up7, 'githubusercontent\\.com|' ) );
 $ver7 = substr( $up7, (int) strpos( $up7, 'private static function verified(' ), (int) strpos( $up7, 'public static function plugin_info(' ) - (int) strpos( $up7, 'private static function verified(' ) );
 check( 'S23: with no checksum the zip is deleted and an error returned', ( $e7 = strpos( $ver7, "if ( \$want === '' ) {\n\t\t\t\twp_delete_file( \$file );\n\t\t\t\treturn new WP_Error(" ) ) !== false && before( $ver7, "if ( \$want === '' ) {\n\t\t\t\twp_delete_file( \$file );\n\t\t\t\treturn new WP_Error(", 'hash_equals(' ) );
+/* The inquiry confirmation goes to any address the form is given, so it never repeats a typed link or address (the relay confirm_copy is off for). */
+lift( "$core/contact.php", 'cic_inquiry_confirm_fill' );
+$icf = fn( $first, $name = '', $org = '' ) => cic_inquiry_confirm_fill( "Thanks, {first_name}. From {name} at {organization}, about {topic}.", [ 'first_name' => $first, 'name' => $name, 'organization' => $org, 'topic' => 'Other', 'followup' => 'soon' ] );
+check( 'inquiry confirmation: a name is filled in', 'Thanks, Ann. From Ann Lee at Acme Inc., about Other.' === $icf( 'Ann', 'Ann Lee', 'Acme Inc.' ) );
+check( 'inquiry confirmation: names with accents, hyphens and apostrophes are names', 'Thanks, Zoë-Ann. From Zoë-Ann O’Neil at J.R. Studio, about Other.' === $icf( 'Zoë-Ann', 'Zoë-Ann O’Neil', 'J.R. Studio' ) );
+foreach ( [ 'https://netid-verify.example/login?u=you', 'netid-verify.example', 'www.x', 'me@x.edu', 'a/b', str_repeat( 'a', 41 ) ] as $bad ) {
+	check( 'inquiry confirmation: ' . json_encode( substr( $bad, 0, 24 ) ) . ' as a first name is left out, with its comma', 'Thanks. From Ann Lee at Acme, about Other.' === $icf( $bad, 'Ann Lee', 'Acme' ) );
+}
+check( 'inquiry confirmation: a link as the name or organization is left out too', 'Thanks, Ann. From  at , about Other.' === $icf( 'Ann', 'Ann https://x.example', 'go to x.example/now' ) );
 // Q26 (contact.php): a message keeps its backslashes
 $ct7 = (string) file_get_contents( "$core/contact.php" );
 check( 'Q26: an inquiry is slashed before wp_insert_post(), so its backslashes stay', false !== strpos( $ct7, "wp_insert_post(\n\t\t\t\t\t\twp_slash(\n\t\t\t\t\t\t\t[\n\t\t\t\t\t\t\t\t'post_type'    => 'ci_inquiry'," ) );
@@ -3523,6 +3606,13 @@ $fe7 = fn_body( "$core/advising.php", 'cic_adv_fetch' );
 check( 'P6: outside wp-admin the calendar is never fetched while a visitor waits: the background task reads it', ( $a7 = strpos( $fe7, 'if ( null !== $stale || ! is_admin() ) {' ) ) !== false && ( $h7 = strpos( $fe7, 'cic_http_get(' ) ) !== false && before( $fe7, 'if ( null !== $stale || ! is_admin() ) {', 'cic_http_get(' ) && false !== strpos( $fe7, "return \$stale ?? new WP_Error( 'cic_adv_feed'" ) );
 // Q3: both feeds keep their last good copy with its address and time, and use it only within the limit
 check( 'Q3: the calendar\'s copy is saved with its address and time, and read through cic_feed_copy()', 2 === substr_count( $fe7, "cic_feed_copy( get_option( 'cic_adv_stale' ), \$key, CIC_ADV_STALE_MAX, time() )" ) && false !== strpos( $fe7, "'key'  => \$key," ) && false !== strpos( $adv7, 'const CIC_ADV_STALE_MAX = 6 * HOUR_IN_SECONDS;' ) );
+/* The jobs feed is outside data: a list of postings whose text fields are text, or nothing (a JSON object isn't a list). */
+lift( "$core/jobs.php", 'cic_jobs_clean' );
+check( 'jobs feed: a JSON object is not a list of postings', null === cic_jobs_clean( [ 'error' => 'rate limited' ] ) && null === cic_jobs_clean( 'x' ) );
+check( 'jobs feed: an empty list is a list', [] === cic_jobs_clean( [] ) );
+$jc8 = cic_jobs_clean( [ [ 'title' => 'Designer', 'company' => 3, 'location' => null, 'link' => [ 'x' ], 'pay' => 25.5, 'extra' => [ 1 ] ], 'not a posting', [ 'title' => 'B', 'company' => 'Acme' ] ] );
+check( 'jobs feed: postings keep their order; a number becomes text, anything else in a text field empty; other fields stay; a non-posting goes', 2 === count( $jc8 ) && '3' === $jc8[0]['company'] && '' === $jc8[0]['location'] && '' === $jc8[0]['link'] && '25.5' === $jc8[0]['pay'] && [ 1 ] === $jc8[0]['extra'] && 'Acme' === $jc8[1]['company'] );
+check( 'jobs feed: the fetch reads the body through cic_jobs_clean()', str_contains( fn_body( "$core/jobs.php", 'cic_jobs_fetch' ), '$data = cic_jobs_clean( json_decode( wp_remote_retrieve_body( $r ), true ) );' ) );
 $jf7 = fn_body( "$core/jobs.php", 'cic_jobs_fetch' );
 check( 'Q3: the job feed\'s copy is saved with its address and time, and read through cic_feed_copy()', 2 === substr_count( $jf7, "cic_feed_copy( get_option( 'cic_jobs_stale' ), \$key, CIC_JOBS_STALE_MAX, time() )" ) && false !== strpos( $jf7, "'key'  => \$key," ) && false !== strpos( (string) file_get_contents( "$core/jobs.php" ), 'const CIC_JOBS_STALE_MAX = DAY_IN_SECONDS;' ) );
 check( 'Q3: the health row says when a feed is served from its last good copy', false !== strpos( $hl7 = fn_body( "$core/admin-menu.php", 'cic_dashboard_health' ), "count( \$jobs ) . ' postings' . \$jnow" ) && false !== strpos( $hl7, "'Busy times are being read' . \$anow" ) );
@@ -4921,6 +5011,14 @@ if ( '' !== $tkSrc ) {
 	check( 'task extras: cic_task_expos lists Expos not past or cancelled, or started in the last 90 days, at most 50, with id, title and date', false !== strpos( $txEx, 'cic_expo_all()' ) && false !== strpos( $txEx, "'past'" ) && false !== strpos( $txEx, "'cancelled'" ) && false !== strpos( $txEx, '90 * DAY_IN_SECONDS' ) && false !== strpos( $txEx, '50' ) && false !== strpos( $txEx, "'date'" ) && false !== strpos( $txEx, 'cic_ev_tz()' ) );
 	$txSp = fn_body( $tkFile, 'cic_task_spawn' );
 	check( 'task extras: a repeat\'s next task keeps the Expo, the links and the checklist with nothing done', false !== strpos( $txSp, "'cic_task_expo'" ) && false !== strpos( $txSp, "'cic_task_links'" ) && false !== strpos( $txSp, "'done' => false" ) );
+	// WordPress stores a tag's and a display name's & as &amp;; the page escapes again, so they go out decoded (review standards)
+	$rlIx = fn_body( "$core/relationships/rest.php", 'cic_rel_index_data' ); $rlOp = fn_body( "$core/relationships/rest.php", 'cic_rel_org_panel' ); $rlCp = fn_body( "$core/relationships/rest.php", 'cic_rel_contact_panel' );
+	check( 'relationships: tags and account names are sent decoded', str_contains( $rlIx, 'fn( $t ) => wp_specialchars_decode( (string) $t->name, ENT_QUOTES )' ) && str_contains( $rlIx, '[ wp_specialchars_decode( (string) $u->display_name, ENT_QUOTES ),' ) && str_contains( $rlOp, "'name'   => wp_specialchars_decode( (string) \$u->display_name, ENT_QUOTES )," ) && str_contains( $rlCp, "'name'  => wp_specialchars_decode( (string) \$u->display_name, ENT_QUOTES )," ) && str_contains( $rlCp, "'tags'        => array_map( fn( \$t ) => wp_specialchars_decode( \$t, ENT_QUOTES ), \$c['tags'] )," ) );
+	// two staff editing one knowledge page: the later save is refused (409), never written over the earlier one
+	$kpU = fn_body( "$core/relationships/knowledge.php", 'cic_kp_update' );
+	check( 'knowledge: a save made from an older version of the page is refused, checked and written under one lock', in_order( strpos( $kpU, "cic_lock( \$lock, 5 )" ), strpos( $kpU, "null !== \$rev && \$rev !== (int) get_post_meta( \$id, 'cic_kp_rev', true )" ), strpos( $kpU, "'status' => 409" ), strpos( $kpU, 'cic_tp_insert(' ), strpos( $kpU, "update_post_meta( \$id, 'cic_kp_rev', " ), strpos( $kpU, 'cic_unlock( $lock );' ) ) && str_contains( fn_body( "$core/relationships/knowledge.php", 'cic_kp_row' ), "'rev'    => (int) get_post_meta( \$id, 'cic_kp_rev', true )," ) && str_contains( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_kp_update' ), "isset( \$r['rev'] ) ? (int) \$r['rev'] : null" ) );
+	$kpJs = (string) file_get_contents( dirname( $core ) . '/assets/relationships-knowledge.js' );
+	check( 'knowledge tab: the form keeps the version it opened, sends it with Save, and keeps what was typed on a 409', str_contains( $kpJs, 'S.rev = p ? (p.rev || 0) : 0;' ) && str_contains( $kpJs, 'if (S.cur) body.rev = S.rev;' ) && str_contains( $kpJs, 'if (e.status === 409) { say(e.message); }' ) );
 	$txRest = (string) file_get_contents( "$core/relationships/rest.php" );
 	check( 'task extras: CIC_REL_TASK_KEYS has checklist and links', preg_match( '/^const CIC_REL_TASK_KEYS = \[([^\]]*)\]/m', $txRest, $txM ) && false !== strpos( $txM[1], "'checklist'" ) && false !== strpos( $txM[1], "'links'" ) );
 	check( 'task extras: the task routes take expo (an integer), checklist and links (arrays of objects, checklist items strings too)', false !== strpos( $txRest, "'event', 'expo', 'org', 'contact', 'from_id' ]" ) && false !== strpos( $txRest, "\$task_in['checklist']" ) && false !== strpos( $txRest, "\$task_in['links']" ) && false !== strpos( $txRest, "'type'       => [ 'object', 'string' ]" ) );
@@ -6143,14 +6241,14 @@ check( 'knowledge: the readers prime the pages\' meta in one go', false !== strp
 // Task 2: the routes, the panel's knowledge, the Event box and the Expo section
 $kpRest = (string) file_get_contents( "$core/relationships/rest.php" );
 $kpArgs = "cic_rel_args( [ 'title', 'kind', 'text', 'events', 'expos', 'orgs' ]";
-foreach ( [ [ '/rel/knowledge', 'GET', 'cic_rel_rest_kp_list', '' ], [ '/rel/knowledge', 'POST', 'cic_rel_rest_kp_add', "\s*'args'                => " . preg_quote( $kpArgs . ' ),', '#' ) ], [ '/rel/knowledge/(?P<id>\d+)', 'POST', 'cic_rel_rest_kp_update', "\s*'args'                => \\\$id \+ " . preg_quote( $kpArgs . ' ),', '#' ) ], [ '/rel/knowledge/(?P<id>\d+)', 'DELETE', 'cic_rel_rest_kp_delete', "\s*'args'                => \\\$id," ] ] as [ $kpPath, $kpMethod, $kpCb, $kpA ] ) {
+foreach ( [ [ '/rel/knowledge', 'GET', 'cic_rel_rest_kp_list', '' ], [ '/rel/knowledge', 'POST', 'cic_rel_rest_kp_add', "\s*'args'                => " . preg_quote( $kpArgs . ' ),', '#' ) ], [ '/rel/knowledge/(?P<id>\d+)', 'POST', 'cic_rel_rest_kp_update', "\s*'args'                => \\\$id \+ " . preg_quote( substr( $kpArgs, 0, -2 ) . " ], [ 'rev' ] ),", '#' ) ], [ '/rel/knowledge/(?P<id>\d+)', 'DELETE', 'cic_rel_rest_kp_delete', "\s*'args'                => \\\$id," ] ] as [ $kpPath, $kpMethod, $kpCb, $kpA ] ) {
 	check( "knowledge routes: $kpMethod $kpPath is registered with cic_rel_rest_can and $kpCb" . ( '' === $kpA ? '' : ', args from cic_rel_args()' ), (bool) preg_match( "#'" . preg_quote( $kpPath, '#' ) . "',\s*\[.*?'methods'             => '$kpMethod',\s*'permission_callback' => 'cic_rel_rest_can',\s*'callback'            => '$kpCb',$kpA#s", $kpRest ) && 1 === substr_count( $kpRest, "'$kpCb'" ) );
 	$kpCbBody = fn_body( "$core/relationships/rest.php", $kpCb );
 	check( "knowledge routes: $kpCb answers only through cic_rel_private()", '' !== $kpCbBody && substr_count( $kpCbBody, 'return ' ) === substr_count( $kpCbBody, 'return cic_rel_private(' ) );
 }
 check( 'knowledge routes: the list is { pages: cic_kp_list() }', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_kp_list' ), "[ 'pages' => cic_kp_list() ]" ) );
 check( 'knowledge routes: adding writes through cic_kp_add() as the signed-in staff member and answers 201 { page }', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_kp_add' ), 'cic_kp_add( cic_rel_body( $r, CIC_REL_KP_KEYS ), get_current_user_id() )' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_kp_add' ), "[ 'page' => cic_kp_row( \$id ) ], 201" ) );
-check( 'knowledge routes: an update sends cic_kp_update() only the keys the request has (cic_rel_body()), as the signed-in staff member', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_kp_update' ), 'cic_kp_update( (int) $r[\'id\'], cic_rel_body( $r, CIC_REL_KP_KEYS ), get_current_user_id() )' ) && false !== strpos( $kpRest, "const CIC_REL_KP_KEYS = [ 'title', 'kind', 'text', 'events', 'expos', 'orgs' ];" ) );
+check( 'knowledge routes: an update sends cic_kp_update() only the keys the request has (cic_rel_body()), as the signed-in staff member', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_kp_update' ), 'cic_kp_update( (int) $r[\'id\'], cic_rel_body( $r, CIC_REL_KP_KEYS ), get_current_user_id(), isset( $r[\'rev\'] ) ? (int) $r[\'rev\'] : null )' ) && false !== strpos( $kpRest, "const CIC_REL_KP_KEYS = [ 'title', 'kind', 'text', 'events', 'expos', 'orgs' ];" ) );
 check( 'knowledge routes: a delete runs cic_kp_delete() as the signed-in staff member (which logs it) and answers { deleted: id }', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_kp_delete' ), 'cic_kp_delete( $id, get_current_user_id() )' ) && false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_rest_kp_delete' ), "[ 'deleted' => \$id ]" ) && false === strpos( $kpRest, "'knowledge_deleted'" ) );
 check( 'knowledge routes: the Organization panel has knowledge from cic_kp_for( \'org\', $oid )', false !== strpos( fn_body( "$core/relationships/rest.php", 'cic_rel_org_panel' ), "'knowledge'   => cic_kp_for( 'org', \$oid )," ) );
 foreach ( [ 'cic_kp_event_box_add', 'cic_kp_event_box', 'cic_kp_expo_section' ] as $kpFn ) {

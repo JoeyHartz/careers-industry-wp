@@ -1971,6 +1971,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ## global
 
+### `$GLOBALS['__acting']`
+
+- Read by: `dev/checks.php#cic_acting_admin`
+
 ### `$GLOBALS['__cache_del']`
 
 - Written by: `dev/checks.php#wp_cache_delete`
@@ -4730,6 +4734,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry-core/inc/analytics.php#cic_analytics_erase`, `careers-industry-core/inc/analytics.php#cic_analytics_flush`, `careers-industry-core/inc/analytics.php#cic_analytics_front_config`, `careers-industry-core/inc/analytics.php#cic_analytics_on`, `careers-industry-core/inc/analytics.php#cic_analytics_opts`, `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`, `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
 - Written by: `tests/e2e/specs/50-analytics.spec.js#setKey`
 
+### `cic_analytics_del_%`
+
+- Read by: `careers-industry-core/inc/uninstall-wipe.php#cic_wipe_waiting_erasures`
+
 ### `cic_analytics_del_<Analytics ID>`
 
 - Read by: `careers-industry-core/careers-industry-core.php#cic_schedule_cron`, `careers-industry-core/inc/analytics.php#cic_analytics_erase`, `careers-industry-core/inc/analytics.php#cic_analytics_forget`
@@ -5154,6 +5162,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry-core/assets/relationships-saved.js#add`
 
+### `S.cur, S.rev, S.picks, S.names and S.base`
+
+- Written by: `careers-industry-core/assets/relationships-knowledge.js#openForm`
+
 ### `S.data`
 
 - Written by: `careers-industry-core/assets/relationships-saved.js#load`
@@ -5192,10 +5204,6 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `S.picks`
 
 - Read by: `careers-industry-core/assets/relationships-knowledge.js#picker`, `careers-industry-core/assets/relationships-knowledge.js#values`
-
-### `S.picks, S.names and S.base`
-
-- Written by: `careers-industry-core/assets/relationships-knowledge.js#openForm`
 
 ### `S.q`
 
@@ -5458,7 +5466,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/32-partner-orgs.spec.js#post`
 
-### `git diff --name-only HEAD^1 HEAD`
+### `git diff --no-renames --name-only HEAD^1 HEAD`
 
 - Read by: `.github/workflows/e2e.yml#jobs.changes`
 
@@ -5539,6 +5547,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `output test`
 
 - Written by: `.github/workflows/e2e.yml#jobs.changes`
+
+### `p.rev`
+
+- Read by: `careers-industry-core/assets/relationships-knowledge.js#openForm`
 
 ### `page.url()`
 
@@ -6216,6 +6228,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/inc/menus.php#ci_expo_menu_wanted`, `careers-industry/inc/sections.php#ci_section_files`
 
+### `wp_block`
+
+- Read by: `careers-industry/inc/sections.php#ci_section_files`
+
 ### `wp_template_part`
 
 - Read by: `careers-industry/inc/parts.php#ci_parts_save`
@@ -6733,6 +6749,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_links_ok`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_list`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
 - Written by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_set_links`
+
+### `cic_kp_rev`
+
+- Read by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
+- Written by: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_update`
 
 ### `cic_live_at`
 
@@ -7389,6 +7410,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/assets/relationships-knowledge.js#route`
 
+### `list`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#signUp`
+
 ### `location.hash`
 
 - Read by: `careers-industry/assets/js/account.js#tabFromHash`, `careers-industry/assets/js/site.js#window.CI_SITE.mount`, `careers-industry/assets/js/site.js#window.CI_SITE.route`
@@ -7504,6 +7529,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `rep, t`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#repQuery`
+
+### `rev`
+
+- Read by: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update`
 
 ### `rid`
 
@@ -8230,6 +8259,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/external.php#cic_lc_get`
 - Written by: `careers-industry-core/inc/accounts/external.php#cic_lc_end`, `careers-industry-core/inc/accounts/external.php#cic_lc_put`
+
+### `cic_lf_<md5 of the client address>`
+
+- Read by: `careers-industry-core/inc/security.php#cic_login_limit`
+- Written by: `careers-industry-core/inc/security.php#cic_login_limit`
 
 ### `cic_org_legacy_left`
 

@@ -4,7 +4,7 @@ We decided to send how people use the site to PostHog's US cloud: pageviews, aut
 
 Because PostHog then holds data about identified people, an Erasure or Account Deletion also deletes the person from PostHog through its API, by Analytics ID. An Export does not include it. An Erasure also replaces the account's Analytics ID, so what the person does afterwards isn't linked to their erased history.
 
-PostHog is never loaded for Administrators or in wp-admin, and autocapture and replay pause wherever one person sees another person's Personal Data (the account screen's Students tab, a Reviewer's "Booked with you" list, the Expo's Attending students list): students shared those details with named people, not with a recording service. Query strings are stripped from everything sent, apart from `utm_*` tags, because some addresses hold private-link tokens.
+PostHog is never loaded for Administrators or in wp-admin, and autocapture and replay pause wherever one person sees another person's Personal Data (the account screen's Students tab, a Reviewer's "Booked with you" list, an Organization's Members on the Organization tab, the invitations a person sent on the Invite tab, the Expo's Attending students list): students shared those details with named people, not with a recording service. Query strings are stripped from everything sent, apart from `utm_*` tags, because some addresses hold private-link tokens.
 
 The site sends nothing until a project key is entered in the plugin's Settings. The owner enters it only after the university approves the service.
 

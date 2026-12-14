@@ -71,7 +71,7 @@ function cic_rel_index_data(): array {
 	foreach ( $users as $u ) {
 		$oid = (int) get_user_meta( $u->ID, 'cic_org', true );
 		if ( $oid ) {
-			$mem[ $oid ][] = [ $u->display_name, $u->user_email, (string) get_user_meta( $u->ID, 'cic_title', true ) ];
+			$mem[ $oid ][] = [ wp_specialchars_decode( (string) $u->display_name, ENT_QUOTES ), $u->user_email, (string) get_user_meta( $u->ID, 'cic_title', true ) ];
 		}
 	}
 	$posts    = get_posts(
@@ -91,7 +91,7 @@ function cic_rel_index_data(): array {
 		$m           = fn( $k ) => (string) get_post_meta( $p->ID, 'cic_contact_' . $k, true );
 		$org         = (int) $m( 'org' );
 		$terms       = get_the_terms( $p, 'ci_contact_tag' );
-		$names       = is_array( $terms ) ? array_values( array_map( fn( $t ) => (string) $t->name, $terms ) ) : [];
+		$names       = is_array( $terms ) ? array_values( array_map( fn( $t ) => wp_specialchars_decode( (string) $t->name, ENT_QUOTES ), $terms ) ) : [];
 		$oname       = cic_tp_name( $org, 'ci_org' );
 		$row         = [
 			'id'        => (int) $p->ID,
@@ -161,7 +161,7 @@ function cic_rel_org_panel( int $oid ): array {
 	$members  = array_map(
 		fn( $u ) => [
 			'id'     => (int) $u->ID,
-			'name'   => (string) $u->display_name,
+			'name'   => wp_specialchars_decode( (string) $u->display_name, ENT_QUOTES ),
 			'email'  => (string) $u->user_email,
 			'title'  => (string) get_user_meta( $u->ID, 'cic_title', true ),
 			'status' => (string) cic_user_status( $u ),
@@ -226,7 +226,7 @@ function cic_rel_contact_panel( int $cid ): array {
 	$account = null;
 	if ( $u ) {
 		$account = [
-			'name'  => (string) $u->display_name,
+			'name'  => wp_specialchars_decode( (string) $u->display_name, ENT_QUOTES ),
 			'email' => (string) $u->user_email,
 			'how'   => (string) ( $c['connected']['how'] ?? '' ),
 			'at'    => cic_rel_day( (int) ( $c['connected']['at'] ?? 0 ) ),
@@ -265,7 +265,7 @@ function cic_rel_contact_panel( int $cid ): array {
 		'classYear'   => $c['class_year'],
 		'degree'      => $c['degree'],
 		'address'     => $c['address'],
-		'tags'        => $c['tags'],
+		'tags'        => array_map( fn( $t ) => wp_specialchars_decode( $t, ENT_QUOTES ), $c['tags'] ), // stored with & as &amp;
 		'locked'      => cic_contact_locked( $cid ),
 		'account'     => $account,
 		'kept'        => $kept,
@@ -812,11 +812,11 @@ function cic_rel_rest_kp_add( WP_REST_Request $r ) {
 
 /**
  * POST /rel/knowledge/{id}: only the keys the request has go to cic_kp_update() (an empty list removes its links), as
- * the signed-in staff member; { page }, or its refusal (404 for anything not a page or a new link to a record that
- * isn't there, 400 with the fields).
+ * the signed-in staff member, with rev (the version the form opened) when sent; { page }, or its refusal (404 for anything
+ * not a page or a new link to a record that isn't there, 400 with the fields, 409 when someone saved it since rev).
  */
 function cic_rel_rest_kp_update( WP_REST_Request $r ) {
-	$id = cic_kp_update( (int) $r['id'], cic_rel_body( $r, CIC_REL_KP_KEYS ), get_current_user_id() );
+	$id = cic_kp_update( (int) $r['id'], cic_rel_body( $r, CIC_REL_KP_KEYS ), get_current_user_id(), isset( $r['rev'] ) ? (int) $r['rev'] : null );
 	return cic_rel_private( is_wp_error( $id ) ? $id : [ 'page' => cic_kp_row( $id ) ] );
 }
 
@@ -1298,7 +1298,7 @@ function cic_rel_rest_routes(): void {
 				'methods'             => 'POST',
 				'permission_callback' => 'cic_rel_rest_can',
 				'callback'            => 'cic_rel_rest_kp_update',
-				'args'                => $id + cic_rel_args( [ 'title', 'kind', 'text', 'events', 'expos', 'orgs' ] ),
+				'args'                => $id + cic_rel_args( [ 'title', 'kind', 'text', 'events', 'expos', 'orgs' ], [ 'rev' ] ),
 			],
 			[
 				'methods'             => 'DELETE',

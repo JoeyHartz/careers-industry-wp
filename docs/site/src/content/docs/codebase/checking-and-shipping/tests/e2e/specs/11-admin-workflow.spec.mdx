@@ -72,7 +72,7 @@ Two lines load <Term k="playwright">Playwright</Term>'s `test` and `expect` and 
 **Related.** The form is drawn by [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page).
 </Function>
 
-<Function file="tests/e2e/specs/11-admin-workflow.spec.js" name="readyPartner" hash="4ec3c3a8e4">
+<Function file="tests/e2e/specs/11-admin-workflow.spec.js" name="readyPartner" hash="da00454d81">
 <Summary>Makes a new employer partner who has signed up, confirmed their email and set up two-step sign-in, so they are waiting for staff to review them, and hands back their email address.</Summary>
 
 **When it runs.** In the fourth test, once for each of the two partners, each with the `request` of a fresh browser context.
@@ -83,7 +83,7 @@ Two lines load <Term k="playwright">Playwright</Term>'s `test` and `expect` and 
   <Step lines="1">The name and its three <Term k="argument">arguments</Term>.</Step>
   <Step lines="2">A password, and an email address made from the first name, the time now in milliseconds and the organization, so each run's address is new.</Step>
   <Step lines="3">Signs up as an employer partner through `POST /wp-json/ci/v1/auth/join`, and expects `201`.</Step>
-  <Step lines="4">Waits for the confirmation email to that address, finds its link holding `cic_verify=` with [`linkIn`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-linkIn), and opens it. That confirms the address.</Step>
+  <Step lines="4">Waits for the confirmation email to that address, finds its link holding `cic_verify=` with [`linkIn`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-linkIn), and sends a `POST` to it, as the page's "Confirm my email" button does. That confirms the address. Opening the link with a `GET` would only show the "Confirm your email?" page and confirm nothing.</Step>
   <Step lines="5">Signs in through `POST /wp-json/ci/v1/auth/signin`.</Step>
   <Step lines="6">Chooses email as the two-step method (`POST /wp-json/ci/v1/auth/setup`), which sends a six-digit code.</Step>
   <Step lines="7">Waits for the email whose subject holds a six-digit number and which isn't the confirmation email.</Step>

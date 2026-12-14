@@ -297,11 +297,13 @@ function cic_kp_add( array $in, int $by ) {
  * Changes a page: each key of $in present changes (title, kind, text, events, expos, orgs; an empty list removes its
  * links). Only a link that isn't already stored is checked (cic_kp_links_ok()). The post is written every time, even
  * with nothing but links changing, so post_modified is the last save (Ruling 6), and $by becomes the last editor.
+ * $rev is the version the form was opened at (cic_kp_row()'s rev): when someone saved since, nothing is written, so two
+ * staff editing one page never silently write over each other. Checked and written under one lock per page.
  *
  * @return int|WP_Error The page's ID; cic_rel_missing (404) for anything not a page or a new link to a record that isn't
- *                      there; cic_invalid (400) with the fields.
+ *                      there; cic_invalid (400) with the fields; cic_rel_changed (409) when someone saved it since $rev.
  */
-function cic_kp_update( int $id, array $in, int $by ) {
+function cic_kp_update( int $id, array $in, int $by, ?int $rev = null ) {
 	if ( ! cic_kp_is( $id ) ) {
 		return cic_rel_missing();
 	}
@@ -313,22 +315,34 @@ function cic_kp_update( int $id, array $in, int $by ) {
 	if ( is_wp_error( $ok ) ) {
 		return $ok;
 	}
-	$post = [];
-	if ( isset( $fields['title'] ) ) {
-		$post['post_title'] = wp_slash( $fields['title'] );
+	$lock = 'kp_' . $id;
+	if ( ! cic_lock( $lock, 5 ) ) {
+		return new WP_Error( 'cic_rel_busy', 'Not saved: someone else is saving this page. Try again in a moment.', [ 'status' => 503 ] );
 	}
-	if ( isset( $fields['text'] ) ) {
-		$post['post_content'] = wp_slash( $fields['text'] );
+	try {
+		if ( null !== $rev && $rev !== (int) get_post_meta( $id, 'cic_kp_rev', true ) ) {
+			return new WP_Error( 'cic_rel_changed', 'Not saved: someone else saved this page while you were editing. Copy what you typed, then reload to see their version.', [ 'status' => 409 ] );
+		}
+		$post = [];
+		if ( isset( $fields['title'] ) ) {
+			$post['post_title'] = wp_slash( $fields['title'] );
+		}
+		if ( isset( $fields['text'] ) ) {
+			$post['post_content'] = wp_slash( $fields['text'] );
+		}
+		$done = cic_tp_insert( [ 'ID' => $id ] + $post );
+		if ( is_wp_error( $done ) ) {
+			return $done;
+		}
+		if ( isset( $fields['kind'] ) ) {
+			update_post_meta( $id, 'cic_kp_kind', $fields['kind'] );
+		}
+		cic_kp_set_links( $id, $fields );
+		update_post_meta( $id, 'cic_kp_by', $by );
+		update_post_meta( $id, 'cic_kp_rev', (int) get_post_meta( $id, 'cic_kp_rev', true ) + 1 );
+	} finally {
+		cic_unlock( $lock );
 	}
-	$done = cic_tp_insert( [ 'ID' => $id ] + $post );
-	if ( is_wp_error( $done ) ) {
-		return $done;
-	}
-	if ( isset( $fields['kind'] ) ) {
-		update_post_meta( $id, 'cic_kp_kind', $fields['kind'] );
-	}
-	cic_kp_set_links( $id, $fields );
-	update_post_meta( $id, 'cic_kp_by', $by );
 	return $id;
 }
 
@@ -410,6 +424,7 @@ function cic_kp_row( int $id ): array {
 			$ids( 'org' )
 		),
 		'at'     => substr( (string) $p->post_modified, 0, 10 ),
+		'rev'    => (int) get_post_meta( $id, 'cic_kp_rev', true ), // the version a form sends back (cic_kp_update())
 		'by'     => cic_kp_by_name( (int) get_post_meta( $id, 'cic_kp_by', true ) ),
 	];
 }

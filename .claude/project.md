@@ -90,17 +90,17 @@ Draft map, to confirm with the owner. Specs are in `tests/e2e/specs/`, named `NN
 
 | Feature | Source paths | Specs | Version |
 | --- | --- | --- | --- |
-| Accounts | careers-industry-core/inc/accounts/** | 04-accounts, 05-permissions | 1.0.5 |
+| Accounts | careers-industry-core/inc/accounts/** | 04-accounts, 05-permissions | 1.1.0 |
 | Events | careers-industry-core/inc/events/**, careers-industry-core/inc/{events,ics}.php, careers-industry/inc/event-page.php | 33-site-events, 34-event-sign-ups, 36-series-and-site-calendar, 46-event-plans | 1.0.0 |
-| Portfolio reviews | careers-industry-core/inc/reviews/** | 22-portfolio-reviews, 35-review-events-on-events | 1.0.3 |
+| Portfolio reviews | careers-industry-core/inc/reviews/** | 22-portfolio-reviews, 35-review-events-on-events | 1.0.4 |
 | Expo | careers-industry-core/inc/expo/**, careers-industry/inc/expo-pages.php | 24-expo-registrations through 31-expo-return | 1.0.4 |
-| Relationships | careers-industry-core/inc/relationships/** | 32-partner-orgs, 41-relationships, 42-contacts, 43-relationships-page, 44-relationships-import, 45-staff-tasks, 47-people-known, 48-saved-jobs, 49-knowledge-pages | 1.3.0 |
-| Pathways | careers-industry-core/inc/{pathways,pathway-pages}.php, careers-industry/inc/pathway-page.php | 37-pathways, 38-career-interests, 39-pathway-pages | 1.0.0 |
-| Jobs | careers-industry-core/inc/jobs.php | 40-job-pay | 1.0.0 |
+| Relationships | careers-industry-core/inc/relationships/** | 32-partner-orgs, 41-relationships, 42-contacts, 43-relationships-page, 44-relationships-import, 45-staff-tasks, 47-people-known, 48-saved-jobs, 49-knowledge-pages | 1.4.0 |
+| Pathways | careers-industry-core/inc/{pathways,pathway-pages}.php, careers-industry/inc/pathway-page.php, careers-industry-core/data/pathways.json | 37-pathways, 38-career-interests, 39-pathway-pages | 1.0.0 |
+| Jobs | careers-industry-core/inc/jobs.php | 40-job-pay | 1.0.1 |
 | Advising | careers-industry-core/inc/advising.php | 23-meetings | 1.0.2 |
-| Site building | careers-industry/inc/{blocks,block-styles,sections,section-patterns,parts,pages,menus,convert*,copy-migration}.php | 12-blocks, 13-features-in-blocks, 14-site-parts, 15-convert, 18-layout, 19-features, 20-patterns, 21-motion, 40-copy-migration | 1.0.5 |
-| Analytics | careers-industry-core/inc/analytics.php | 50-analytics | 1.0.0 |
-| Editing and admin | careers-industry-core/inc/{admin*,inquiries-admin}.php | 06-admin, 09-editing, 11-admin-workflow | 1.0.1 |
+| Site building | careers-industry/inc/{blocks,block-styles,sections,section-patterns,parts,pages,menus,convert*,copy-migration}.php, careers-industry/inc/copy-migration.json | 12-blocks, 13-features-in-blocks, 14-site-parts, 15-convert, 18-layout, 19-features, 20-patterns, 21-motion, 40-copy-migration | 1.0.6 |
+| Analytics | careers-industry-core/inc/analytics.php | 50-analytics | 1.0.1 |
+| Editing and admin | careers-industry-core/inc/{admin*,inquiries-admin}.php | 06-admin, 09-editing, 11-admin-workflow | 1.0.2 |
 
 - Shared paths (run everything): careers-industry-core/inc/{helpers,security,privacy,emails,site-data,collections,seed,contact,updater,uninstall-wipe}.php, careers-industry-core/*.php, careers-industry-core/assets/**, careers-industry/inc/{setup,shared-text,site-text,chrome,snapshot,snippet,guide-layout,updater}.*, careers-industry/*.php, careers-industry/assets/**, careers-industry/{parts,patterns,templates}/**, careers-industry/{theme.json,style.css}, tools/**, tests/e2e/* (setup, helpers, fixtures, config, mu-plugins)
 - Smoke specs (always run): 01-public, 02-snapshots, 03-forms, 07-accessibility, 08-security, 10-emails, 16-privacy, 17-scripts

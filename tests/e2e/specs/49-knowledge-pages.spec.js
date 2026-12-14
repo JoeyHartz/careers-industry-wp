@@ -150,6 +150,7 @@ test('staff list, add, change and delete knowledge pages through the routes', as
     orgs: [{ id: acme, name: 'E2E KP Acme Labs' }],
     at: '2026-01-05',
     by: me.name,
+    rev: 0,
   });
   expect(pages[0]).toMatchObject({ kind: 'wrapup', events: [], expos: [], orgs: [], at: '2026-02-05' });
 
@@ -164,6 +165,13 @@ test('staff list, add, change and delete knowledge pages through the routes', as
   // change: only what was sent changes
   const changed = await relOk(page, 'POST', `knowledge/${id}`, { title: 'E2E KP Made again', orgs: String(acme) });
   expect(changed.page).toMatchObject({ id, title: 'E2E KP Made again', kind: 'policy', text: 'Line one', events: [{ id: event }], orgs: [{ id: acme, name: 'E2E KP Acme Labs' }] });
+  expect(changed.page.rev).toBe(1);
+  // a save from a form opened before that change is refused, and changes nothing; one from the current version saves
+  const stale = await rel(page, 'POST', `knowledge/${id}`, { title: 'E2E KP Stale', rev: 0 });
+  expect(stale.status(), await stale.text()).toBe(409);
+  expect((await stale.json()).message).toBe('Not saved: someone else saved this page while you were editing. Copy what you typed, then reload to see their version.');
+  expect((await (await request.get(R + 'kp-get?id=' + id)).json()).title).toBe('E2E KP Made again');
+  expect((await relOk(page, 'POST', `knowledge/${id}`, { title: 'E2E KP Made again', rev: 1 })).page.rev).toBe(2);
 
   // refusals: each field's message under data.fields, nothing saved
   const bad = await rel(page, 'POST', 'knowledge', {

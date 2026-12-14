@@ -6,7 +6,7 @@ The site has a Start an inquiry page, where employer partners, community partner
 
 Page: `/codebase/careers-industry-core/inc/contact/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/contact.mdx`)
 
-Documented: 7. With facts: 7.
+Documented: 8. With facts: 8.
 
 ## `cic_inquiry_defaults`
 
@@ -22,6 +22,31 @@ The inquiry settings a site starts with, before staff save their own.
 - Assumes:
   - PURE. `confirm_copy` is off by default: a copy of the message would let the form send any text to any address.
   - Empty `inquiry_to` means the site's `admin_email`, filled in by `cic_site_opts` and `cic_inquiry_recipients`.
+
+## `cic_inquiry_confirm_fill`
+
+- Id: `careers-industry-core/inc/contact.php#cic_inquiry_confirm_fill`
+- Page: `/codebase/careers-industry-core/inc/contact/#fn-cic_inquiry_confirm_fill` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/contact.mdx`)
+
+Fills in the placeholders of the confirmation email's subject or message. It leaves out a name or organization that looks like a link or an email address, or is too long to be a name.
+
+- Runs when:
+  - rest `POST /ci/v1/inquiry`: from the route callback, for the confirmation's subject and for its message
+  - test `dev/checks.php`: the `inquiry confirmation` checks, which lift it and run it with made-up names
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - PURE.
+  - `first_name` over 40 characters, `name` or `organization` over 80, or any of them holding `:`, `/`, `@`, a backslash, `www`, or a letter or digit followed by `.` and two or more letters, becomes `''`, and `, {placeholder}` (a comma, any spaces and the placeholder) is taken out of the wording. A name like `St.Clair` is left out too.
+  - `topic` and `followup` are filled in unchecked: the route gives only a topic from `cic_interests` and the site's own follow-up time.
+  - It hands back plain text and escapes nothing: the route escapes each paragraph of the message with `esc_html`, and passes the subject to `cic_mail` as it is.
+
+Known quirks:
+
+- **text-mismatch, open** (`inquiry-confirm-fill-help-names-only-links`, found audit 2026-12-13 fixes): The settings help says only a name or organization that looks like a link or an email address is left out of the confirmation, but `cic_inquiry_confirm_fill` also leaves out a first name over 40 characters, a name or organization over 80, and any with a dot between letters (`St.Clair`), and removes only a comma before the placeholder.
+
+  So a template like "Hi {first_name}!" becomes "Hi !" when the name is left out; the default "Thanks, {first_name}." becomes "Thanks.".
+
+  Evidence: careers-industry-core/inc/contact.php:30-48 (the limits, the pattern `~[:/@\\\\]|www|\w\.\p{L}{2,}~iu`, and `/,\s*\{key\}/`); the help text at contact.php:316.
 
 ## `cic_site_opts`
 

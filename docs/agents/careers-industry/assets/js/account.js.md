@@ -1168,6 +1168,8 @@ Draws the Proposals tab: a form whose fields follow the kind chosen (an Event, a
 
 Draws the Invite tab: who they can invite, the invitation form, and the invitations they sent with their status.
 
+- Runs when:
+  - test `dev/checks.php`: checks its source passes `true` to `sec` for this section
 - Calls:
   - `careers-industry/assets/js/account.js#esc`
   - `careers-industry/assets/js/account.js#field`
@@ -1183,7 +1185,7 @@ Draws the Invite tab: who they can invite, the invitation form, and the invitati
   - global `INV_LABEL`
   - global `INV_STATUS`
 - Sends:
-  - output `returned HTML`: the Invite tab
+  - output `returned HTML`: the Invite tab; Your invitations is marked `ph-no-capture` and `data-ci-private`, Invite someone is not
 
 ## `orgTab`
 
@@ -1192,6 +1194,8 @@ Draws the Invite tab: who they can invite, the invitation form, and the invitati
 
 Draws the Organization tab: its name, kind and email domains, its people, and its public details for those who may change them.
 
+- Runs when:
+  - test `dev/checks.php`: checks its source passes `true` to `sec` for this section
 - Calls:
   - `careers-industry/assets/js/account.js#sec`
   - `careers-industry/assets/js/account.js#empty`
@@ -1204,7 +1208,7 @@ Draws the Organization tab: its name, kind and email domains, its people, and it
   - global `D.can.invite`
   - global `CI.routes.contact`
 - Sends:
-  - output `returned HTML`: the Organization tab
+  - output `returned HTML`: the Organization tab; the section with its Members is marked `ph-no-capture` and `data-ci-private`, "Not linked yet" and the public details are not
 
 ## `orgPublic`
 

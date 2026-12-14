@@ -2567,7 +2567,7 @@
   },
   {
    "k": "Review event|Reviewer cancel confirm",
-   "d": "Cancel this review? The student will be told."
+   "d": "Cancel this review? The student will be told, and the time won’t be offered again."
   },
   {
    "k": "Survey|Required",

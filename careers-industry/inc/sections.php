@@ -135,14 +135,28 @@ function ci_site_keys( $files ) {
 	}
 	return array_values( array_unique( $out ) );
 }
-/** The section files this page needs: its own view's, and those of every section in its content. */
+/**
+ * The views of the sections in $content, and in each synced pattern it places (`wp:block` with a `ref`), read with
+ * $read( id ) and followed into patterns inside patterns; each pattern once, so one that holds itself ends.
+ */
+function ci_section_views_in( $content, callable $read, array &$seen = [] ) {
+	$views = preg_match_all( '/<!-- wp:ci\/section \{[^}]*?"s":"([a-z-]+)\./', (string) $content, $m ) ? $m[1] : [];
+	if ( preg_match_all( '/<!-- wp:block \{[^}]*?"ref":(\d+)/', (string) $content, $r ) ) {
+		foreach ( array_map( 'intval', $r[1] ) as $id ) {
+			if ( ! isset( $seen[ $id ] ) ) {
+				$seen[ $id ] = true;
+				$views       = array_merge( $views, ci_section_views_in( $read( $id ), $read, $seen ) );
+			}
+		}
+	}
+	return array_values( array_unique( $views ) );
+}
+/** The section files this page needs: its own view's, and those of every section in its content and its synced patterns. */
 function ci_section_files() {
 	$views = [ ci_current_view() ];
 	if ( is_singular() ) {
-		$c = (string) get_post_field( 'post_content', get_queried_object() );
-		if ( preg_match_all( '/<!-- wp:ci\/section \{[^}]*?"s":"([a-z-]+)\./', $c, $m ) ) {
-			$views = array_merge( $views, $m[1] );
-		}
+		$read  = fn( $id ) => 'wp_block' === get_post_type( $id ) && 'publish' === get_post_status( $id ) ? (string) get_post_field( 'post_content', $id ) : '';
+		$views = array_merge( $views, ci_section_views_in( (string) get_post_field( 'post_content', get_queried_object() ), $read ) );
 	}
 	$out = [];
 	foreach ( CI_SECTION_FILES as $file => $vs ) {

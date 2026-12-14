@@ -16,7 +16,7 @@ A [Knowledge page](/domain-words/#knowledge-page) is a page of the School's know
 
 - **The list.** A search box ("Search knowledge pages by title, text, Event or Organization"), a segment for All and for each kind, each with how many pages the search matches, and "Add a page". Under them a count line ("12 knowledge pages.", or "3 pages match “atrium”.") and one row per page, the page updated last first: its title (a button that opens it), its kind, a line naming what it is linked to, and "Updated \{date\} by \{name\}". The list shows 25 rows, then "Show \{n\} more".
 - **One page.** It shows in place of the list, with "All knowledge pages" over it to go back: its title as a heading, its kind and updated line, Edit and Delete, its text, and "Linked to": "Event: \{title\}", "Expo: \{title\}" and "Organization: \{name\}", the name a button that opens the Organization's side panel. The address ends in `#kn-{id}` while it shows, so a link or a reload opens it again. Back on the list, the page's row is marked as the one last opened and takes the <Term k="focus">focus</Term>.
-- **The form.** "Add a page", or Edit, opens a form in the same place: Title, Kind, Text (with a line on the light formatting), and a picker for each of Events, Expos and Organizations, where a choice is added as a chip with Remove. The Expos picker lists a Cancelled Expo too, "(cancelled)" after its title. "Save page" saves it and shows the page with "Saved."; a refusal shows under its field. Leaving the form with something typed (Cancel, All knowledge pages, another tab, the Knowledge tab itself or a link) asks "Leave without saving? What you typed will be lost." first.
+- **The form.** "Add a page", or Edit, opens a form in the same place: Title, Kind, Text (with a line on the light formatting), and a picker for each of Events, Expos and Organizations, where a choice is added as a chip with Remove. The Expos picker lists a Cancelled Expo too, "(cancelled)" after its title. "Save page" saves it and shows the page with "Saved."; a refusal shows under its field. When someone else saved the page after the form opened, the save is refused with "Not saved: someone else saved this page while you were editing. Copy what you typed, then reload to see their version.", and the form keeps what was typed. Leaving the form with something typed (Cancel, All knowledge pages, another tab, the Knowledge tab itself or a link) asks "Leave without saving? What you typed will be lost." first.
 
 The text has a light formatting ([`relKpFormat`](#fn-relKpFormat)): a blank line starts a paragraph, a line starting `## ` is a heading, a line starting `- ` is a list item, and a web address is a link. Nothing else in the text is markup: every title, name and line of text goes through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc) before it is put in the page, so `<img src=x onerror=…>` or `&amp;` in a title shows as those characters.
 
@@ -44,7 +44,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 1. `R` is `window.cicRel`, the page's settings and shared functions. It looks for `#cic-rel-knowledge`, the tab's panel, and stops if it isn't there.
 2. `KP` is `cicRel.kp`, the settings from `page.php`, and `KINDS` its kinds (`howto`, `policy`, `wrapup`, with their names). It keeps the page size `PAGE` (25); the words `SEARCH`, `HINT` (the line under Text), `LEAVE` (the question), `BAD` ("Not saved. Check the fields marked below."), `FAIL` ("Something went wrong. Reload the page and try again."), `NOLOAD` ("Couldn’t load knowledge pages. Reload the page to try again.") and `GONE` ("That page isn’t there any more."); and `LISTS`, the three lists of links with their names and what a deleted one is called.
 3. `START` is the address the page was loaded with, when it named this tab (`&tab=knowledge`), else `null`. Only that first visit reads `&kp_event`, `&kp_expo` and `&kp_org`, the tab's own names; My tasks' `&event` and `&expo`, which it keeps in the address for its filter, are never read here, and a later visit to this tab mustn't read them as an Add.
-4. `S`, the state: the pages (`null` until loaded), the segment, the search, how many rows show, the view (`list`, `page` or `form`), the page open or being edited (0 for a new one), the row last opened, the form's picks, the form as drawn (`base`, to tell typed changes), the names of linked records the pickers don't list, and the latest load's number. It declares the functions below and the table `actions`, what each `data-kp` button does: [`open`](#fn-open), [`back`](#fn-back), [`add`](#fn-add), [`edit`](#fn-edit), [`cancel`](#fn-cancel), `delete` ([`remove`](#fn-remove)), [`more`](#fn-more~2), [`pick`](#fn-pick) and [`unpick`](#fn-unpick).
+4. `S`, the state: the pages (`null` until loaded), the segment, the search, how many rows show, the view (`list`, `page` or `form`), the page open or being edited (0 for a new one), the row last opened, the form's picks, the form as drawn (`base`, to tell typed changes), the names of linked records the pickers don't list, and the latest load's number. [`openForm`](#fn-openForm) adds `S.rev`, the revision of the page being edited. It declares the functions below and the table `actions`, what each `data-kp` button does: [`open`](#fn-open), [`back`](#fn-back), [`add`](#fn-add), [`edit`](#fn-edit), [`cancel`](#fn-cancel), `delete` ([`remove`](#fn-remove)), [`more`](#fn-more~2), [`pick`](#fn-pick) and [`unpick`](#fn-unpick).
 5. It adds four listeners:
    - **A click in the tab.** A segment button (`data-kp-seg`) chooses it, goes back to 25 rows and draws the list ([`drawList`](#fn-drawList)); a button with `data-kp` runs its action with the button's `data-id`. A button that is off does nothing.
    - **A submit in the tab**, from the form: [`save`](#fn-save), the page not reloaded.
@@ -644,7 +644,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`typed`](#fn-typed). Called by [`back`](#fn-back), [`cancel`](#fn-cancel), the `hashchange` listener and [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="openForm" hash="cf30e18ac9">
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="openForm" hash="f984ebcdfa">
 <Summary>Opens the form in place of the list or page: for the open page (Edit) or a new one, chosen records filled in from a link; the Title field takes the focus.</Summary>
 
 **When it runs.** On "Add a page" ([`add`](#fn-add)) and Edit ([`edit`](#fn-edit)), and from a link with `&kp_event`, `&kp_expo` or `&kp_org` ([`route`](#fn-route)).
@@ -653,20 +653,22 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 <Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="openForm">
   <Step lines="1-2">The name. What to fill in: the page, or an empty page of the link's kind (How-to with none).</Step>
-  <Step lines="3-5">The page being edited (0 for a new one); no kept names; no choices.</Step>
-  <Step lines="6-9">For Edit, the page's links as choices, and each one's name kept (`S.names`) in case its picker doesn't list it; a deleted one keeps none.</Step>
-  <Step lines="10-12">For a new page from a link, the link's choices.</Step>
-  <Step lines="13-16">The form's view ([`view`](#fn-view)), an empty status line ([`say`](#fn-say)), the kinds as options ([`opt`](#fn-opt)), and no values yet.</Step>
-  <Step lines="17-18">The form, `data-kp-form`, and its heading: "Add a page", or "Edit" and the title.</Step>
-  <Step lines="19">Title, at most 200 characters ([`field`](#fn-field)).</Step>
-  <Step lines="20">Kind.</Step>
-  <Step lines="21-22">Text, and under it the line on the light formatting, which the field names with `aria-describedby`.</Step>
-  <Step lines="23">The three pickers ([`picker`](#fn-picker)).</Step>
-  <Step lines="24-25">The place for a refusal not about one field, then "Save page" and Cancel.</Step>
-  <Step lines="26-28">The values as drawn, kept to tell typed changes ([`values`](#fn-values)); the focus to Title. The end of the function.</Step>
+  <Step lines="3">The page being edited (0 for a new one).</Step>
+  <Step lines="4">The page's revision, `rev` (0 for a new page, or a page the site sent without one): the version this form edits. [`save`](#fn-save) sends it back, and the site refuses the save once someone else has saved the page since.</Step>
+  <Step lines="5-6">No kept names; no choices.</Step>
+  <Step lines="7-10">For Edit, the page's links as choices, and each one's name kept (`S.names`) in case its picker doesn't list it; a deleted one keeps none.</Step>
+  <Step lines="11-13">For a new page from a link, the link's choices.</Step>
+  <Step lines="14-17">The form's view ([`view`](#fn-view)), an empty status line ([`say`](#fn-say)), the kinds as options ([`opt`](#fn-opt)), and no values yet.</Step>
+  <Step lines="18-19">The form, `data-kp-form`, and its heading: "Add a page", or "Edit" and the title.</Step>
+  <Step lines="20">Title, at most 200 characters ([`field`](#fn-field)).</Step>
+  <Step lines="21">Kind.</Step>
+  <Step lines="22-23">Text, and under it the line on the light formatting, which the field names with `aria-describedby`.</Step>
+  <Step lines="24">The three pickers ([`picker`](#fn-picker)).</Step>
+  <Step lines="25-26">The place for a refusal not about one field, then "Save page" and Cancel.</Step>
+  <Step lines="27-29">The values as drawn, kept to tell typed changes ([`values`](#fn-values)); the focus to Title. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 49 adds a page, edits one, and opens the form from an Organization's link with the Organization chosen.
+**If you changed this.** Spec 49 adds a page, edits one, and opens the form from an Organization's link with the Organization chosen. The revision is read from the page as the list last loaded it, so Edit after a save carries the saved page's new one ([`keep`](#fn-keep) puts it in the list).
 
 **Related.** Uses [`view`](#fn-view), [`say`](#fn-say), [`opt`](#fn-opt), [`field`](#fn-field), [`picker`](#fn-picker) and [`values`](#fn-values).
 </Function>
@@ -742,8 +744,8 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Used by [`save`](#fn-save). The same order as [`cic_kp_sort`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_sort).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-knowledge.js" name="save" hash="abaca66a0a">
-<Summary>Saves the form, a new page or a change; on success shows the page with "Saved.", on a refusal marks the fields, and on any other failure says so with the focus back on its button.</Summary>
+<Function file="careers-industry-core/assets/relationships-knowledge.js" name="save" hash="806864ccdc">
+<Summary>Saves the form, a new page or a change; on success shows the page with "Saved.", on a refusal marks the fields, when someone else saved the page first says so and keeps the form, and on any other failure says so with the focus back on its button.</Summary>
 
 **When it runs.** When the form is sent ("Save page", or Enter in Title).
 
@@ -752,15 +754,17 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 <Walkthrough file="careers-industry-core/assets/relationships-knowledge.js" name="save">
   <Step lines="1-2">The name. The values ([`values`](#fn-values)), the form's buttons that are on, and what has the focus (`had`, the button pressed, or Title after Enter).</Step>
   <Step lines="3">The body: the title, kind and text, and each list of choices as IDs joined with commas, the form the routes read.</Step>
-  <Step lines="4-6">Clears the last refusals ([`relClearErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors)), says "Saving…" ([`say`](#fn-say)) and turns the buttons off, so a double click saves once.</Step>
-  <Step lines="7">Posts to `rel/knowledge/{id}` for a change, `rel/knowledge` for a new page.</Step>
-  <Step lines="8-12">On success: the buttons on, the page kept ([`keep`](#fn-keep)) and shown ([`openPage`](#fn-openPage)), "Saved." in the status line, and the list loaded again ([`load`](#fn-load)).</Step>
-  <Step lines="13-16">On a refusal with fields (400): the buttons on, "Not saved. Check the fields marked below." and each message under its field ([`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors)), which moves the focus to the first. What was typed stays.</Step>
-  <Step lines="17">404: the site's message ("That record isn’t there any more."), and the list loaded again ([`load`](#fn-load)). The same 404 comes for the page itself gone and for a record newly linked in the form gone (an Event put in the Trash since it was chosen), and the answer doesn't say which, so the list is read again rather than the page taken off it: a page still there stays listed, and one gone leaves. Anything else: "Something went wrong. Reload the page and try again.". The form stays, so what was typed can be copied.</Step>
-  <Step lines="18-20">The focus back on the button that had it: a button that is turned off loses the focus to the page itself, and a keyboard or screen reader user would lose their place. The end of the request and of the function.</Step>
+  <Step lines="4">For a change, the revision the form opened at (`rev`, kept by [`openForm`](#fn-openForm)). A new page sends none.</Step>
+  <Step lines="5-7">Clears the last refusals ([`relClearErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors)), says "Saving…" ([`say`](#fn-say)) and turns the buttons off, so a double click saves once.</Step>
+  <Step lines="8">Posts to `rel/knowledge/{id}` for a change, `rel/knowledge` for a new page.</Step>
+  <Step lines="9-13">On success: the buttons on, the page kept ([`keep`](#fn-keep)) and shown ([`openPage`](#fn-openPage)), "Saved." in the status line, and the list loaded again ([`load`](#fn-load)).</Step>
+  <Step lines="14-17">On a refusal with fields (400): the buttons on, "Not saved. Check the fields marked below." and each message under its field ([`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors)), which moves the focus to the first. What was typed stays.</Step>
+  <Step lines="18">409, someone else saved the page since the form opened: the site's message ("Not saved: someone else saved this page while you were editing. Copy what you typed, then reload to see their version."). The form stays as it is, with what was typed, and the list isn't loaded again. The form still holds the old revision, so saving it again is refused the same way.</Step>
+  <Step lines="19">404: the site's message ("That record isn’t there any more."), and the list loaded again ([`load`](#fn-load)). The same 404 comes for the page itself gone and for a record newly linked in the form gone (an Event put in the Trash since it was chosen), and the answer doesn't say which, so the list is read again rather than the page taken off it: a page still there stays listed, and one gone leaves. Anything else, the 503 for a save already under way on the same page included: "Something went wrong. Reload the page and try again.". The form stays, so what was typed can be copied.</Step>
+  <Step lines="20-22">The focus back on the button that had it: a button that is turned off loses the focus to the page itself, and a keyboard or screen reader user would lose their place. The end of the request and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 49 saves with no title (refused, the text kept), adds a page, edits one and adds an Organization, and saves a page after the Event just linked went to the Trash (the message, the focus on Save page, and the page still listed), and saves a page deleted behind the tab's back (the message, the focus, and the list without it).
+**If you changed this.** Spec 49 saves with no title (refused, the text kept), adds a page, edits one and adds an Organization, and saves a page after the Event it newly linked went to the Trash (the message, the focus on Save page, and the page still listed), and saves a page deleted behind the tab's back (the message, the focus, and the list without it). No spec saves two forms of one page: `dev/checks.php` ("knowledge tab: the form keeps the version it opened, sends it with Save, and keeps what was typed on a 409") reads this file for the revision and the 409 branch.
 
 **Related.** Uses [`values`](#fn-values), [`say`](#fn-say), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), [`keep`](#fn-keep), [`openPage`](#fn-openPage) and [`load`](#fn-load). The site's side is [`cic_rel_rest_kp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add) and [`cic_rel_rest_kp_update`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update).
 </Function>

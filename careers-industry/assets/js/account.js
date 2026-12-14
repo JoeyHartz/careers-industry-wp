@@ -745,7 +745,7 @@
     if (act === 'rev-edit') { REVEDIT = +a.dataset.id; renderTab(); var nf = $('#f-note'); if (nf) nf.focus(); return; }
     if (act === 'rev-edit-cancel') { REVEDIT = 0; renderTab(); return; }
     if (act === 'rev-cancel' || act === 'rev-rcancel') {
-      if (!window.confirm(act === 'rev-cancel' ? 'Cancel this review? Your reviewer will be told, and the time opens up for other students.' : 'Cancel this review? The student will be told.')) return;
+      if (!window.confirm(act === 'rev-cancel' ? 'Cancel this review? Your reviewer will be told, and the time opens up for other students.' : 'Cancel this review? The student will be told, and the time won’t be offered again.')) return;
       a.disabled = true;
       api('reviews/session/' + a.dataset.id, { method: 'DELETE' }).then(function () { return api('me'); }).then(function (d) { D = d; REVEDIT = 0; toast('<b>Cancelled.</b>'); renderAccount(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); });
       return;
@@ -1286,7 +1286,7 @@
       field('iv-note', 'A note from you', { rows: 2, hint: 'Optional, included in the email' }) +
       '<div class="ax-row"><button class="btn solid" type="submit">Send invitation</button></div><p class="small muted" style="margin:0">An invitation fills in the sign-up for them. They still confirm their email, and Industry Relations approves every account. We’ll email you when they join and when they’re approved.</p></form>';
     var list = (D.invites || []).length ? '<div class="ac-list">' + D.invites.map(function (i) { return '<div class="ac-item"><div><div class="meta"><span class="ac-pill ' + (i.status === 'approved' ? 'confirmed' : i.status === 'expired' || i.status === 'declined' ? 'closed' : 'pending') + '">' + esc(INV_STATUS[i.status] || i.status) + '</span><span class="muted">' + esc(i.role) + '</span></div><h3>' + esc(i.email) + '</h3><p class="small muted" style="margin:0">Sent ' + esc(fmtDate(i.at)) + '</p></div></div>'; }).join('') + '</div>' : '';
-    return sec('Invite <i>someone</i>', intro, form) + (list ? sec('Your <i>invitations</i>', '', list) : '');
+    return sec('Invite <i>someone</i>', intro, form) + (list ? sec('Your <i>invitations</i>', '', list, true) : '');
   }
 
   /* ---- Organization ---- */
@@ -1297,7 +1297,7 @@
       '<p class="muted" style="margin:0 0 14px">Everyone here manages your organization’s jobs and proposals equally. If someone leaves, Industry Relations removes their access; everything they submitted stays with the organization.</p>' +
       '<div class="ac-list">' + o.members.map(function (m) { return '<div class="ac-item"><div><h3>' + esc(m.name) + (m.you ? ' <span class="small muted">(you)</span>' : '') + '</h3><p class="muted">' + esc([m.title, m.email].filter(Boolean).join(' · ')) + '</p></div>' + (m.status !== 'approved' ? '<div class="ac-acts"><span class="ac-pill closed">' + esc(m.status) + '</span></div>' : '') + '</div>'; }).join('') + '</div>' +
       ((D.can.invite || []).length ? '<p style="margin:16px 0 0"><a class="btn" href="#invite">Invite a colleague</a></p>' : '') +
-      '<p class="small muted" style="margin:12px 0 0">Someone left? <a class="link" href="' + esc(ROUTES.contact || '#') + '">Tell Industry Relations</a>.</p>') +
+      '<p class="small muted" style="margin:12px 0 0">Someone left? <a class="link" href="' + esc(ROUTES.contact || '#') + '">Tell Industry Relations</a>.</p>', true) +
       (o.canEdit ? orgPublic(o) : '');
   }
   /* The public details a Member keeps (website, location, summary, focus, industries, majors, logo) and the Listed status. */

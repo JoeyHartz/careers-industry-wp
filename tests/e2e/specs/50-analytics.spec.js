@@ -201,6 +201,25 @@ test.describe('Loading', () => {
       expect(seen).toEqual({ assets: 0, other: 0 });
     });
 
+    test('an Administrator acting as a student loads nothing', async ({ page, request }) => {
+      const seen = await fakePostHog(page);
+      const { id } = await (await request.get('/wp-json/ci-e2e/v1/user/student')).json();
+      await login(page, 'admin');
+      await page.goto('/wp-admin/admin.php?page=cic-accounts&user=' + id);
+      await page.locator('button[name=cic_actas_start]').click();
+      await page.waitForURL(/account/);
+      try {
+        await expect(page.locator('.cic-actas')).toBeVisible();
+        await expect(page.locator('script#ci-analytics-js')).toHaveCount(0);
+        await page.goto('/');
+        await expect(page.locator('script#ci-analytics-js')).toHaveCount(0);
+        expect(seen).toEqual({ assets: 0, other: 0 });
+      } finally {
+        await page.goto('/account/');
+        await Promise.all([page.waitForURL(/page=cic-accounts/), page.locator('.cic-actas button[name=cic_switch_back]').click()]);
+      }
+    });
+
     test('a student in a browser identified as someone else is reset before being identified', async ({ page }) => {
       const seen = await fakePostHog(page);
       await page.addInitScript(() => { window.__phState = 'identified'; window.__phDistinct = 'old-id'; });
@@ -675,7 +694,7 @@ test.describe('Server events', () => {
 
       // the new account's Analytics ID is the event's distinct ID: confirm the email, finish two-step verification by email
       // (the sign-in cookie is set only then), and read what the page hands the library
-      await ctx.request.get(linkIn(await waitForMail(request, (x) => x.to.includes(email) && /cic_verify=/.test(x.message)), /cic_verify=/));
+      await ctx.request.post(linkIn(await waitForMail(request, (x) => x.to.includes(email) && /cic_verify=/.test(x.message)), /cic_verify=/)) // the button: opening the link only asks;
       expect((await ctx.request.post(REST + 'auth/signin', { data: { email, password: pass } })).ok()).toBe(true);
       expect((await ctx.request.post(REST + 'auth/setup', { data: { method: 'email' } })).status()).toBe(200);
       const codeMail = await waitForMail(request, (x) => x.to.includes(email) && /\b\d{6}\b/.test(x.subject + x.message.replace(/<[^>]+>/g, ' ')) && !/cic_verify=/.test(x.message));

@@ -6,7 +6,7 @@ This file is small, and most of what it once held has moved to other files. Thre
 
 Page: `/codebase/careers-industry-core/inc/admin/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin.mdx`)
 
-Documented: 2. With facts: 2.
+Documented: 1. With facts: 1.
 
 ## `cic_smtp_ready`
 
@@ -31,26 +31,3 @@ Known quirks:
   The first four tests look for named mail plugins. The fifth counts any hook on `phpmailer_init`: a plugin that only logs mail or adds a header would make the Dashboard report working SMTP.
 
   Evidence: careers-industry-core/inc/admin.php:30; the Dashboard's Email line is built at careers-industry-core/inc/admin-menu.php:477. Nothing in this repository adds a lasting phpmailer_init hook (cic_mail adds and removes its own around each send).
-
-## `cic_site_settings_page`
-
-- Id: `careers-industry-core/inc/admin.php#cic_site_settings_page`
-- Page: `/codebase/careers-industry-core/inc/admin/#fn-cic_site_settings_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin.mdx`)
-
-An old name for the Settings › Email screen, which hands the work to `cic_email_settings_page` in `emails.php`.
-
-- Calls:
-  - `careers-industry-core/inc/emails.php#cic_email_settings_page`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
-- Sends:
-  - output `HTML`: the whole Settings › Email screen, through `cic_email_settings_page`
-- Assumes:
-  - Nothing in the repository calls it: the Email tab of Settings calls `cic_email_settings_page` directly.
-
-Known quirks:
-
-- **dead-code, open** (`site-settings-page-never-called`, found batch 4 (rest of the plugin)): `cic_site_settings_page` is never called: the Settings › Email tab calls `cic_email_settings_page` directly.
-
-  The comment above it (admin.php:33) says the screen moved to inc/emails.php in 1.20.0. The wrapper was left behind.
-
-  Evidence: careers-industry-core/inc/admin.php:34-36 defines it; a grep of careers-industry, careers-industry-core, dev, tests and tools finds no caller. careers-industry-core/inc/admin-menu.php:293 maps the 'email' tab to 'cic_email_settings_page'.

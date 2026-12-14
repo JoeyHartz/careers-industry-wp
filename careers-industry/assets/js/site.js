@@ -767,7 +767,7 @@ window.CI_SITE = function (CI_IN) {
     return '<div class="now ways">' + items.map(function (w) {
       var tagName = w.action ? 'button' : 'a';
       var attrs = w.action ? ' type="button" data-action="inquire" data-interest="' + esc(w.action) + '"' : ' href="' + esc(safeUrl(w.href) || '#') + '"';
-      return '<' + tagName + ' class="tile' + (w.tone ? ' ' + w.tone : '') + '"' + attrs + '><span class="k">' + esc(w.k) + '</span><b class="wt">' + w.t + '</b><span class="wd">' + esc(w.d) + '</span><span class="go">' + esc(w.go) + ' ' + ARR + '</span></' + tagName + '>';
+      return '<' + tagName + ' class="tile' + (w.tone === 'hot' || w.tone === 'dark' ? ' ' + w.tone : '') + '"' + attrs + '><span class="k">' + esc(w.k) + '</span><b class="wt">' + w.t + '</b><span class="wd">' + esc(w.d) + '</span><span class="go">' + esc(w.go) + ' ' + ARR + '</span></' + tagName + '>';
     }).join('') + '</div>';
   }
   function rows(list) {

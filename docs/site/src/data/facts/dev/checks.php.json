@@ -337,6 +337,17 @@
    "Declared only when no `add_settings_error` exists; `wp_shim.php` has none."
   ]
  },
+ "cic_acting_admin": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for the plugin's `cic_acting_admin` (in `inc/accounts/actas.php`), called by `cic_analytics_front_config` and `cic_analytics_who` in the analytics checks" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "$GLOBALS['__acting']", "note": "the acting Administrator's ID; 0 when unset. The analytics check sets it to 1, then back to 0" }
+  ],
+  "assumes": [
+   "Declared only when no `cic_acting_admin` exists; the checks never load `actas.php`."
+  ]
+ },
  "wp_generate_uuid4": {
   "triggers": [
    { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `wp_generate_uuid4`, called by `cic_analytics_capture` in the `analytics events:` checks" }

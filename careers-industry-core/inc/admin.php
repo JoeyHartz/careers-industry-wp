@@ -30,11 +30,6 @@ function cic_smtp_ready() {
 	return function_exists( 'wp_mail_smtp' ) || class_exists( 'PostmanOptions' ) || defined( 'FLUENTMAIL' ) || class_exists( 'EasyWPSMTP' ) || has_action( 'phpmailer_init' );
 }
 
-/** Settings › Email (since 1.20.0 in inc/emails.php). */
-function cic_site_settings_page() {
-	cic_email_settings_page();
-}
-
 /* Admin assets: media picker for event photos + styles for the grids. */
 add_action(
 	'admin_enqueue_scripts',

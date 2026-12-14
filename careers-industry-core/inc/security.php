@@ -125,24 +125,35 @@ add_filter(
 function cic_login_key() {
 	return 'cic_lf_' . md5( cic_client_ip() );
 }
-add_action(
-	'wp_login_failed',
-	function () {
-		$k = cic_login_key();
-		set_transient( $k, (int) get_transient( $k ) + 1, 15 * MINUTE_IN_SECONDS );
+/**
+ * The authenticate filter, after WordPress checks the password (so its answer can't replace this one). The count is
+ * read, checked and raised under one lock, so a burst of parallel guesses can't all pass a count still below 10; when
+ * the lock can't be had, the try is refused rather than let through.
+ */
+function cic_login_limit( $user, $username = '', $password = '' ) {
+	if ( '' === $password ) {
+		return $user; // the form shown, nothing tried
 	}
-);
-add_filter(
-	'authenticate',
-	function ( $user, $username = '', $password = '' ) {
-		if ( $password === '' || (int) get_transient( cic_login_key() ) < 10 ) {
-			return $user;
+	$k    = cic_login_key();
+	$lock = 'lf_' . md5( $k );
+	$no   = new WP_Error( 'cic_too_many', '<strong>Error:</strong> Too many wrong passwords from this connection. Wait 15 minutes and try again.' );
+	if ( ! cic_lock( $lock, 2 ) ) {
+		return $no;
+	}
+	try {
+		$n = (int) get_transient( $k );
+		if ( $n >= 10 ) {
+			return $no;
 		}
-		return new WP_Error( 'cic_too_many', '<strong>Error:</strong> Too many wrong passwords from this connection. Wait 15 minutes and try again.' );
-	},
-	99,
-	3
-); // after WordPress checks the password, so its answer can't replace this one
+		if ( is_wp_error( $user ) ) {
+			set_transient( $k, $n + 1, 15 * MINUTE_IN_SECONDS );
+		}
+		return $user;
+	} finally {
+		cic_unlock( $lock );
+	}
+}
+add_filter( 'authenticate', 'cic_login_limit', 99, 3 );
 // A successful sign-in doesn't clear the count: otherwise anyone with an account could alternate guesses with signing in.
 
 /* ---------- .htaccess: compression, caching and xmlrpc.php blocked (Apache and LiteSpeed) ---------- */

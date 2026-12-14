@@ -50,21 +50,35 @@
    "PURE apart from the constant. A section file not in `CI_SECTION_SITE` adds nothing; each key comes once, in the order first met."
   ]
  },
+ "ci_section_views_in": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "the `section files` checks, which lift it and run it with made-up content and patterns" }
+  ],
+  "calls": ["ci_section_views_in"],
+  "assumes": [
+   "PURE apart from `$read`: it reads nothing itself; `$read( $id )` hands back a pattern's content, or `''`.",
+   "Section blocks are found by a regular expression that needs `\"s\"` before any `}` in the block's settings, which is how PHP and the editor write them; patterns by `\"ref\":` and a number, before any `}`.",
+   "`$seen` is shared by reference across the calls, so each pattern is read once and a pattern that places itself, directly or through others, ends.",
+   "Hands back each view once, numbered from 0."
+  ]
+ },
  "ci_section_files": {
   "triggers": [
    { "kind": "hook", "name": "wp_enqueue_scripts", "note": "`setup.php`'s anonymous function that loads the site's scripts: the section files it loads before `site.js`, and whether the Career Interests script loads" }
   ],
   "calls": [
    "careers-industry/inc/pages.php#ci_current_view",
+   "ci_section_views_in",
    "careers-industry-core/inc/events/store.php#cic_event_view"
   ],
   "reads": [
    { "kind": "post", "name": "the queried post", "note": "its `post_content`, on a single view of any post type" },
+   { "kind": "post", "name": "wp_block", "note": "the `post_content` of each synced pattern the page places (and those they place), only when the pattern is Published, through `ci_section_views_in`" },
    { "kind": "global", "name": "CI_SECTION_FILES" }
   ],
   "assumes": [
    "It runs during a front-end request after WordPress has worked out the queried object (`is_singular`, `get_queried_object`).",
-   "It finds sections by searching the content's text with a regular expression, so a section held in a synced pattern or a template part is not seen; the expression needs `\"s\"` before any `}` in the block's settings, which is how PHP and the editor write them.",
+   "It finds sections through `ci_section_views_in`, which searches the content's text with a regular expression and follows the Published synced patterns (`wp:block` with a `ref`) it places; a section held in a template part, or on a page that isn't a single post or page, is not seen.",
    "An Event (`ci_event`) whose `cic_event_view` says `booking` also gets `review-event`, only when the Core plugin is active."
   ]
  },

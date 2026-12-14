@@ -192,7 +192,16 @@
    "cic_kp_set_links",
    "careers-industry-core/inc/accounts/rest.php#cic_bad",
    "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
-   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert"
+   "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_insert",
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_rev",
+    "note": "checked against `$rev` under the lock"
+   }
   ],
   "writes": [
    {
@@ -209,10 +218,16 @@
     "kind": "post-meta",
     "name": "cic_kp_by",
     "note": "`$by`, every save"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_rev",
+    "note": "one more on every save"
    }
   ],
   "assumes": [
-   "The caller has checked that `$by` has Manage relationships."
+   "The caller has checked that `$by` has Manage relationships.",
+   "`$rev`, when sent, is the revision the staff member's form opened at; `null` saves without checking it."
   ],
   "triggers": [
    {
@@ -270,6 +285,11 @@
    {
     "kind": "post-meta",
     "name": "cic_kp_by"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kp_rev",
+    "note": "the page's revision, 0 when there is none"
    },
    {
     "kind": "post-meta",

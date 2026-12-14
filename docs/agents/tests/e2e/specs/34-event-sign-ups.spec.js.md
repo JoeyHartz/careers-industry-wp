@@ -4,7 +4,7 @@ The first part of 34-event-sign-ups.spec.js. The file's shared helpers, then the
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-ups.spec/cancel-and-restore.mdx`)
 
-Documented: 39. With facts: 39.
+Documented: 40. With facts: 40.
 
 ## `event`
 
@@ -286,10 +286,10 @@ The body for a workshop five days away, 4 to 5 pm in Room 145, with any field re
   - `tests/e2e/helpers.js#day`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 
-## `signUp`
+## `signUp~2`
 
-- Id: `tests/e2e/specs/34-event-sign-ups.spec.js#signUp`
-- Page: `/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancelling-from-the-list/#fn-signUp` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-ups.spec/cancelling-from-the-list.mdx`)
+- Id: `tests/e2e/specs/34-event-sign-ups.spec.js#signUp~2`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancelling-from-the-list/#fn-signUp~2` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-ups.spec/cancelling-from-the-list.mdx`)
 
 Sends the plugin's own sign-up request as `student3`, for an Event key and a start time.
 
@@ -307,7 +307,7 @@ Sends the plugin's own sign-up request as `student3`, for an Event key and a sta
 Opens a separate browser window signed in as a test account: this group's copy of `as`.
 
 - Runs when:
-  - test `tests/e2e/specs/34-event-sign-ups.spec.js`: "moving the start to another day…" and "a new title emails nobody…", as `student`
+  - test `tests/e2e/specs/34-event-sign-ups.spec.js`: "moving the start to another day…" and "a new title emails nobody…", as `student`; "a full Event puts the next person on the waitlist…", as `student` and `student2`
 - Calls:
   - `tests/e2e/helpers.js#login`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
@@ -376,6 +376,25 @@ The body for a workshop five days away, 4 to 5 pm in Room 145, with any field re
 - Calls:
   - `tests/e2e/helpers.js#day`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+
+## `signUp`
+
+- Id: `tests/e2e/specs/34-event-sign-ups.spec.js#signUp`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-signUp` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-ups.spec/changing-an-event.mdx`)
+
+Signs one person up for the waitlist test's Event, or cancels, the way the Sign up button does, and hands back that person's row for the Event from their own list.
+
+- Runs when:
+  - test `tests/e2e/specs/34-event-sign-ups.spec.js`: "a full Event puts the next person on the waitlist…", five times (once in its `finally`)
+- Calls:
+  - `tests/e2e/helpers.js#restNonce`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `list`: the answer's own list of the person's live sign-ups; the row for the test's Event and start is handed back, or `undefined`
+- Sends:
+  - http `POST /wp-json/ci/v1/signups`: from the person's own browser, with `X-WP-Nonce`; `{ key, ts }` and optionally `cancel`; the answer must be a success
+- Assumes:
+  - The test's Event `e` and its `start` are set before it is called.
 
 ## `save~2`
 

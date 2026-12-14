@@ -309,6 +309,7 @@ function relKpMatch(page, words) {
   function openForm(p, prefill) {
     var d = p || { title: '', kind: (prefill && prefill.kind) || 'howto', text: '' };
     S.cur = p ? p.id : 0;
+    S.rev = p ? (p.rev || 0) : 0; // the version this form edits: a save from it is refused once someone else saved
     S.names = {};
     S.picks = { events: [], expos: [], orgs: [] };
     if (p) {
@@ -383,6 +384,7 @@ function relKpMatch(page, words) {
   function save(form) {
     var d = values(), buttons = $$('button', form).filter(function (b) { return !b.disabled; }), had = document.activeElement;
     var body = { title: d.title, kind: d.kind, text: d.text, events: d.events.join(','), expos: d.expos.join(','), orgs: d.orgs.join(',') };
+    if (S.cur) body.rev = S.rev;
     relClearErrors(form);
     say('Saving…');
     buttons.forEach(function (b) { b.disabled = true; });
@@ -396,7 +398,8 @@ function relKpMatch(page, words) {
       buttons.forEach(function (b) { b.disabled = false; });
       var fields = e.data && e.data.fields;
       if (e.status === 400 && fields && typeof fields === 'object') { say(BAD); relShowErrors(form, fields); return; }
-      if (e.status === 404) { say(e.message); load(); } else say(FAIL);
+      if (e.status === 409) { say(e.message); } // someone else saved: the form stays, with what was typed
+      else if (e.status === 404) { say(e.message); load(); } else say(FAIL);
       if (had && had.isConnected && buttons.indexOf(had) !== -1) had.focus();
     });
   }

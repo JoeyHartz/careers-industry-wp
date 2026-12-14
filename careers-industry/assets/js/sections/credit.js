@@ -37,7 +37,8 @@
   });
   SECTION('credit.glance', 'At a glance', function () {
     var facts = CREDIT_FACTS.map(function (f) {
-      var attr = f.c != null ? ' data-count="' + f.c + '"' + (f.dec ? ' data-dec="' + f.dec + '"' : '') + (f.suf ? ' data-suf="' + esc(f.suf) + '"' : '') : '';
+      var c = parseFloat(f.c), dec = parseInt(f.dec, 10); // typed fields: only numbers go in the attributes
+      var attr = isFinite(c) ? ' data-count="' + c + '"' + (dec > 0 ? ' data-dec="' + dec + '"' : '') + (f.suf ? ' data-suf="' + esc(f.suf) + '"' : '') : '';
       return '<div class="fact"><span class="v tabnum"' + attr + '>' + esc(f.v) + '</span><b>' + esc(f.t) + '</b><span class="muted small">' + esc(f.d) + '</span></div>';
     }).join('');
     return split(SN(), T('Internship credit|At a glance › Heading', 'Requirements at a glance'), '<div class="facts">' + facts + '</div>');

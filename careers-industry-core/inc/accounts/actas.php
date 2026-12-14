@@ -97,7 +97,7 @@ add_action(
 	99
 );
 
-/* Things nobody can do on someone else's behalf. */
+/* Things nobody can do on someone else's behalf: their sign-in, their account, and what they consent to or make public. */
 add_filter(
 	'rest_pre_dispatch',
 	function ( $res, $server, $req ) {
@@ -105,7 +105,7 @@ add_filter(
 			return $res;
 		}
 		$route = strtolower( (string) $req->get_route() ); // WordPress matches routes without regard to case, so compare that way too
-		foreach ( [ '/ci/v1/me/password', '/ci/v1/me/2fa', '/ci/v1/me/delete', '/ci/v1/me/share', '/ci/v1/directory/terms' ] as $r ) {
+		foreach ( [ '/ci/v1/me/password', '/ci/v1/me/2fa', '/ci/v1/me/delete', '/ci/v1/me/share', '/ci/v1/me/public', '/ci/v1/me/agree', '/ci/v1/directory/terms' ] as $r ) {
 			if ( strpos( $route, $r ) === 0 ) {
 				return new WP_Error( 'cic_actas', 'That isn’t available while acting on someone’s behalf. Ask them to do it themselves.', [ 'status' => 403 ] );
 			}

@@ -35,24 +35,24 @@ Read [The job feed and accounts](/codebase/careers-industry/assets/js/site/jobs-
 
 ## Functions
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.waysGrid" hash="3df88ec0fc">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.waysGrid" hash="e725f748e7">
 <Summary>Draws a grid of tiles, each a way to work with the program: a link, or a button that opens the contact form at the right interest.</Summary>
 
 **When it runs.** From the partner pages' sections, in `alumni.js`, `community.js` and `employers.js` (`A.waysGrid`).
 
-**What goes in / what comes out.** A list of tiles, each with a small label (`k`), a title (`t`), a description (`d`), the action words (`go`), an optional tone, and either an address (`href`) or a contact-form interest (`action`). It hands back the grid.
+**What goes in / what comes out.** A list of tiles, each with a small label (`k`), a title (`t`), a description (`d`), the action words (`go`), an optional tone (`hot` or `dark`, the tile's colour), and either an address (`href`) or a contact-form interest (`action`). It hands back the grid.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.waysGrid">
   <Step lines="1">The name.</Step>
   <Step lines="2">For each tile:</Step>
   <Step lines="3">A tile with an interest is a button; otherwise a link.</Step>
   <Step lines="4">The button gets `data-action="inquire"` and the interest, which the click listener answers. The link's address goes through [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl), or `#`.</Step>
-  <Step lines="5">The tile. The title is not escaped, so editors' `<i>` shows; the rest is.</Step>
+  <Step lines="5">The tile. Its class gets the tone only when it is exactly `hot` or `dark`; any other tone is left out, so text an editor types there can never reach the page's HTML. The title is not escaped, so editors' `<i>` shows; the rest is.</Step>
   <Step lines="6">The end of the tiles, joined.</Step>
   <Step lines="7">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The tiles on three partner pages change together.
+**If you changed this.** The tiles on three partner pages change together. A new tone needs adding to the comparison on line 5 as well as to the styles; a check in `dev/checks.php` makes sure the tone is never put in the class as typed.
 
 **Related.** Calls [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl).
 </Function>

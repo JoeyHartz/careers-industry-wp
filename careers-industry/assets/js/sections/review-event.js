@@ -338,7 +338,7 @@
         .catch(function (e2) { b.disabled = false; var m = document.querySelector('#rev-box .rev-werr'); if (m) m.textContent = e2.message || 'Please try again.'; RS.loading = false; load(); });
     }
     else if (a === 'rev-rcancel') {
-      if (!window.confirm(T('Review event|Reviewer cancel confirm', 'Cancel this review? The student will be told.'))) return;
+      if (!window.confirm(T('Review event|Reviewer cancel confirm', 'Cancel this review? The student will be told, and the time won’t be offered again.'))) return;
       var body = TOK ? { token: TOK.t } : {}; b.disabled = true;
       rest('reviews/session/' + b.getAttribute('data-sid'), { method: 'DELETE', body: body }).then(function () { RS.loading = false; RS.saved = ''; if (TOK) RS.data = null; load(); })
         .catch(function (e2) { b.disabled = false; var m = document.querySelector('#rev-box .rev-rerr'); if (m) m.textContent = e2.message || 'Please try again.'; });

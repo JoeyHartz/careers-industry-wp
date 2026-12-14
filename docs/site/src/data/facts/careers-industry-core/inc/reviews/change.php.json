@@ -188,7 +188,8 @@
   "assumes": [
    "PURE: it reads only `$cause`, `$what`, `$facts` and `$now`, and writes nothing; `cic_rev_change_write` and `cic_rev_change_tell` carry out what it returns.",
    "`$facts` is from `cic_rev_change_facts`, read under the event's lock.",
-   "A cancellation and every updated invite raise the session's `seq` by one; a move to another day sets `reminded` back to 0.",
+   "A cancellation and every updated invite raise the session's `seq` by one; a move to another day sets the session's `reminded` back to 0, and an `event_moved` to another day sets every Reviewer's `scheduled` back to 0.",
+   "A `reviewer_cancelled` takes the session's time out of the Reviewer's offered `slots` and leaves `wait.opened` false; a student's or staff's cancel sets `wait.opened` and leaves the Reviewer's times as they are.",
    "For `reviewer_room_changed`, a room the caller names for a Reviewer on Zoom is refused (`room_taken`) when another Reviewer has it in `$facts['rooms']`; a room the plan picks itself (their own, or `next_room`) is not checked."
   ]
  },

@@ -508,6 +508,9 @@
     "note": "`admin.php?page=cic-settings&tab=data`, the `data` tab of `cic_settings_hub` in admin-menu.php (needs `manage_options`)"
    }
   ],
+  "calls": [
+   "careers-industry-core/inc/uninstall-wipe.php#cic_wipe_waiting_erasures"
+  ],
   "reads": [
    {
     "kind": "request",
@@ -523,7 +526,7 @@
    {
     "kind": "output",
     "name": "the Personal data tab",
-    "note": "links to export-personal-data.php and erase-personal-data.php, and a form to admin-post.php (`action=cic_privacy_save`, nonce `cic_privacy_save`, checkbox `wipe`)"
+    "note": "links to export-personal-data.php and erase-personal-data.php, and a form to admin-post.php (`action=cic_privacy_save`, nonce `cic_privacy_save`, checkbox `wipe`); when PostHog deletions wait, a bold line with how many"
    }
   ],
   "assumes": [

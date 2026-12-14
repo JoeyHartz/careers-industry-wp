@@ -53,8 +53,8 @@
    },
    {
     "kind": "http",
-    "name": "GET the cic_verify= link",
-    "note": "from the confirmation email"
+    "name": "POST the cic_verify= link",
+    "note": "from the confirmation email; the POST the \"Confirm my email\" button sends, since a GET only asks"
    },
    {
     "kind": "http",

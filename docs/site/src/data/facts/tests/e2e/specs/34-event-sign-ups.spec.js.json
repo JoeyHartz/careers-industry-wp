@@ -583,7 +583,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
-    "note": "\"moving the start to another day…\" and \"a new title emails nobody…\", as `student`"
+    "note": "\"moving the start to another day…\" and \"a new title emails nobody…\", as `student`; \"a full Event puts the next person on the waitlist…\", as `student` and `student2`"
    }
   ],
   "calls": [
@@ -694,6 +694,35 @@
    "tests/e2e/helpers.js#day"
   ]
  },
+ "signUp": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"a full Event puts the next person on the waitlist…\", five times (once in its `finally`)"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "list",
+    "note": "the answer's own list of the person's live sign-ups; the row for the test's Event and start is handed back, or `undefined`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/signups",
+    "note": "from the person's own browser, with `X-WP-Nonce`; `{ key, ts }` and optionally `cancel`; the answer must be a success"
+   }
+  ],
+  "assumes": [
+   "The test's Event `e` and its `start` are set before it is called."
+  ]
+ },
  "save~2": {
   "triggers": [
    {
@@ -729,7 +758,7 @@
    "tests/e2e/helpers.js#day"
   ]
  },
- "signUp": {
+ "signUp~2": {
   "triggers": [
    {
     "kind": "test",

@@ -196,6 +196,7 @@ Builds the page's two lists, every Organization and every Contact, each with the
   - post-meta `cic_org_level`
 - Assumes:
   - Tags come from get_the_terms, which reads the term cache get_posts filled, so there is no query per Contact.
+  - WordPress stores an `&` in a tag's name and in a display name as `&amp;`, and the page escapes what it shows, so both go out decoded (`wp_specialchars_decode`).
 
 ## `cic_rel_org_panel`
 
@@ -228,6 +229,8 @@ Builds an Organization's panel: its details, Members, Contacts, touchpoints, not
   - post-meta `cic_org_loc`
   - post-meta `cic_org_site`
   - user-meta `cic_title`
+- Assumes:
+  - WordPress stores an `&` in a display name as `&amp;`, and the panel escapes what it shows, so each Member's name goes out decoded (`wp_specialchars_decode`).
 
 ## `cic_rel_contact_panel`
 
@@ -254,6 +257,7 @@ Builds a Contact's panel: its fields, what its account locks, the values kept wh
   - post-meta `cic_contact_*`: through cic_contact_get, the kept values and the connection included
 - Assumes:
   - `account` is null when the connected account no longer exists; `locked` then lists every account field (cic_contact_locked).
+  - WordPress stores an `&` in a tag's name and in a display name as `&amp;`, and the panel escapes what it shows, so the tags and the account's name go out decoded (`wp_specialchars_decode`).
 
 ## `cic_rel_org_save`
 
@@ -1044,12 +1048,15 @@ Answers `POST /ci/v1/rel/knowledge/{id}`: changes the fields of a knowledge page
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - request `id, and whichever of title, kind, text, events, expos, orgs were sent`
+  - request `rev`: the page's revision when the form opened; `null` to cic_kp_update when not sent
 - Writes:
   - post `ci_knowledge`: only the fields sent, through cic_kp_update
 - Sends:
   - response `200 { page }`
   - response `400 cic_invalid with fields`
   - response `404 cic_rel_missing`: no such page, or a new link to a record that is gone
+  - response `409 cic_rel_changed`: `rev` was sent and someone else saved the page since; nothing written
+  - response `503 cic_rel_busy`: another save of the page held its lock more than 5 seconds
 
 ## `cic_rel_rest_kp_delete`
 

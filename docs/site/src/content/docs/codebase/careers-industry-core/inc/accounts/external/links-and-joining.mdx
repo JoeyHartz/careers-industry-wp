@@ -54,21 +54,22 @@ Three calls to `cic_email_def`, in [`careers-industry-core/inc/emails.php`](/cod
 
 ## The email confirmation link
 
-The link in `signin_confirm_email` is the site's home address with `cic_verify` (the account's ID) and `t` (the token). Code at the action `template_redirect` answers it:
+The link in `signin_confirm_email` is the site's home address with `cic_verify` (the account's ID) and `t` (the token). Code at the action `template_redirect` answers it in two steps, like the link that resets two-step verification below. Opening the link only asks; the email is confirmed only when the person presses a button. Company mail systems often open every link in an email to scan it, and without the button such a scanner would confirm a sign-up that someone else made with that company's address.
 
 1. It does nothing unless the address has `cic_verify`.
 2. It reads the ID and the token, and calls `cic_no_store` from [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/). That sends <Term k="header">headers</Term> telling the <Term k="browser">browser</Term> and anything in between never to keep a copy, because the address carries a token.
-3. If the ID is 0, the account isn't external, or [`cic_link_use`](#fn-cic_link_use) says the token is wrong or expired, it sends the browser to the Sign in page with `m=link-expired`. The comment says why every bad link gets the same answer: a link can't then be used to find out which accounts are confirmed.
-4. Otherwise it saves the time in the user meta `cic_email_ok`, writes "email_confirmed" to the log, and calls [`cic_ext_ready_for_review`](#fn-cic_ext_ready_for_review). That does nothing yet for someone who joined moments ago, because two-step verification isn't set up.
-5. It sends the browser to the Sign in page with `m=verified` and the email, so the page can say the email is confirmed and fill in the address.
+3. **Opening the link** (any request that isn't a POST, checked by `cic_is_post` in `helpers.php`) only asks. If the ID is 0, the account isn't external, or [`cic_link_use`](#fn-cic_link_use), called with `false` so that it checks the token without using it up, says the token is wrong or expired, it sends the browser to the Sign in page with `m=link-expired`. Otherwise `wp_die` answers with a small page, with the <Term k="status-code">status code</Term> 200: "Confirm your email?", the account's address, the line "If you didn't sign up, close this page: no account is made.", and a **Confirm my email** button. Nothing is saved.
+4. **Pressing the button** sends a POST to the same address. The same three checks run again, and this time `cic_link_use` uses the link up. A bad link again goes to Sign in with `m=link-expired`. The comment says why every bad link gets the same answer: a link can't then be used to find out which accounts are confirmed.
+5. Otherwise it saves the time in the user meta `cic_email_ok`, writes "email_confirmed" to the log, and calls [`cic_ext_ready_for_review`](#fn-cic_ext_ready_for_review). That does nothing yet for someone who joined moments ago, because two-step verification isn't set up.
+6. It sends the browser to the Sign in page with `m=verified` and the email, so the page can say the email is confirmed and fill in the address.
 
-`cic_link_use` deletes the stored link, so the link works once. A second click gets "link-expired".
+`cic_link_use` deletes the stored link when the button is pressed, so the link confirms once. Opening it again afterwards, or pressing the button a second time, gets "link-expired". Opening it any number of times before the button is pressed uses nothing up. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks the order: the POST check, the look that doesn't use the link up, the form, the use that does, and only then `cic_email_ok`. The end-to-end test [`08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/) opens the link alone and checks that the account still can't sign in.
 
 ## The link that resets two-step verification
 
 The link in the "Lost your phone?" email has `cic_2fa_reset` (the account's ID) and `t`. Code at `template_redirect` answers it in two steps, because email programs and virus scanners sometimes open links by themselves:
 
-1. **Opening the link** (any request that isn't a POST, checked by `cic_is_post` in `helpers.php`) only asks. It checks the link without using it up (`cic_link_use` with `false`), sends the browser to Sign in with `link-expired` if it's bad, and otherwise answers with a small page: "Reset two-step verification?", and a button. `wp_die` draws that page, with the <Term k="status-code">status code</Term> 200.
+1. **Opening the link** (any request that isn't a POST, checked by `cic_is_post` in `helpers.php`) only asks. It checks the link without using it up (`cic_link_use` with `false`), sends the browser to Sign in with `link-expired` if it's bad, and otherwise answers with a small page: "Reset two-step verification?", and a button. `wp_die` draws that page, with the status code 200.
 2. **Pressing the button** sends a POST to the same address. Now the link is checked again and used up. The user meta `cic_2fa`, `cic_2fa_secret` and `cic_2fa_step` are deleted, so the next sign-in sets two-step verification up again. The owner gets `signin_2fa_was_reset`, with Industry Relations' address from `cic_adv_opts` in [`advising.php`](/codebase/careers-industry-core/inc/advising/) (or the site's admin email). The log gets "2fa_reset". The browser goes to Sign in with `m=2fa-reset` and the email.
 
 Both links' code calls `cic_no_store` first, which [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks.
@@ -119,7 +120,7 @@ The comment says why. Reset emails go through the mail queue, so one can take a 
 <Function file="careers-industry-core/inc/accounts/external.php" name="cic_link_use" hash="d3066213b5">
 <Summary>Checks a one-time link's token, and uses it up unless asked only to check.</Summary>
 
-**When it runs.** In both links that open a page (above), and in the route `/auth/reset`, twice: once to check and once to use up. In other files: code at `template_redirect` in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) (a work email) and [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/) (a personal email).
+**When it runs.** In both links that open a page (above), twice each: once to check when the link is opened, and once to use it up when its button is pressed. In the route `/auth/reset`, twice too: once to check and once to use up. In other files: code at `template_redirect` in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) (a work email) and [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/) (a personal email).
 
 **What goes in / what comes out.** The account's ID, the purpose, the token from the link, and whether to use it up (`true` unless the caller says otherwise). It hands back `true` when the token is right and still working, and, when using it up, only if this call is the one that deleted it.
 
@@ -154,7 +155,7 @@ The comment says why. Reset emails go through the mail queue, so one can take a 
 
 The comment above it explains the queue: the resend route answers the same whether or not the email has an account, and queuing keeps it from taking longer when it does.
 
-**If you changed this.** New partners and alumni would get a different confirmation email. A link sent before still works until it is replaced or a day passes. The end-to-end tests that sign up a partner find this email by `cic_verify=` in its text.
+**If you changed this.** New partners and alumni would get a different confirmation email. A link sent before still works until it is replaced or a day passes. The end-to-end tests that sign up a partner find this email by `cic_verify=` in its text and send a POST to the link, as the page's **Confirm my email** button does.
 
 **Related.** Uses [`cic_link_make`](#fn-cic_link_make), and `cic_email` and `cic_email_queue` in `emails.php`. Called by [`cic_ext_create`](#fn-cic_ext_create).
 </Function>

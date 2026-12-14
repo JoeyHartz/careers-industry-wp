@@ -20,8 +20,8 @@
   "reads": [
    {
     "kind": "other",
-    "name": "git diff --name-only HEAD^1 HEAD",
-    "note": "on a pull request only: the files it changes, from its merge commit and `main`"
+    "name": "git diff --no-renames --name-only HEAD^1 HEAD",
+    "note": "on a pull request only: the files it changes, from its merge commit and `main`; a moved file is listed under its old and its new path"
    }
   ],
   "writes": [

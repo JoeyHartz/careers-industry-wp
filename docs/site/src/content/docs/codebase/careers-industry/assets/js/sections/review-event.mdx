@@ -71,7 +71,7 @@ The whole file is one <Term k="anonymous-function">anonymous function</Term>, ad
   - `rev-terms` sends a Reviewer's agreement to the student information terms (`POST …/reviewer/<id>/terms`), once its box is ticked.
   - `rev-withdraw` asks "Withdraw from this event?" and, on yes, sends `DELETE …/reviewer/<id>`.
   - `rev-wait` and `rev-wait-leave` join or leave the waitlist (`POST` or `DELETE …/reviews/<id>/waitlist`).
-  - `rev-rcancel` asks "Cancel this review?" and, on yes, sends `DELETE …/reviews/session/<id>` for one booked session.
+  - `rev-rcancel` asks "Cancel this review? The student will be told, and the time won’t be offered again." (site text `Review event|Reviewer cancel confirm`) and, on yes, sends `DELETE …/reviews/session/<id>` for one booked session. The plugin then takes that time out of the Reviewer's offered times, so no other student can book it and the waitlist isn't told it opened.
 
   Each button that sends something is turned off until the answer comes, and an error's message is written into the nearest error line.
 - **Changes.** When a time's box is ticked or unticked in `#rev-box .rev-slots`, it is kept in `RS.ticks`, so a redraw before Save never loses it.

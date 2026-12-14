@@ -79,11 +79,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/accounts/actas.php
 
-- `cic_actas_button`, **text-mismatch, open** (`actas-blocked-list-incomplete`, found batch 3 (Accounts)): The button's description and the file's top comment name three things nobody can do while acting, but the REST filter refuses five.
+- `cic_actas_button`, **text-mismatch, open** (`actas-blocked-list-incomplete`, found batch 3 (Accounts)): The button's description and the file's top comment name three things nobody can do while acting, but the REST filter refuses seven.
 
-  Staff aren't told that a student's sharing and the student information terms can't be changed on someone's behalf either. The e2e test `08-security.spec.js` checks `/me/share` too.
+  Staff aren't told that a student's sharing, an alum's public profile, the student information terms and agreeing to the privacy notice and terms can't be changed on someone's behalf either. The e2e test `08-security.spec.js` checks `/me/share`, `/me/public` and `/me/agree` too.
 
-  Evidence: careers-industry-core/inc/accounts/actas.php:140 (and the header comment actas.php:3-6) name the password, two-step verification and deleting the account; actas.php:108 also refuses `/ci/v1/me/share` and `/ci/v1/directory/terms`.
+  Evidence: careers-industry-core/inc/accounts/actas.php:140 (and the header comment actas.php:3-6) name the password, two-step verification and deleting the account; actas.php:108 also refuses `/ci/v1/me/share`, `/ci/v1/me/public`, `/ci/v1/me/agree` and `/ci/v1/directory/terms`.
 - `cic_actas_start`, **question, open** (`actas-start-ignores-status`, found batch 3 (Accounts)): cic_actas_start doesn't check the account's status, so a crafted form can act as a declined, suspended or removed account; only the button hides it.
 
   Low risk, since only an Administrator can send it with a valid `cic_actas` nonce, but the rule lives in the screen, not in the function that acts.
@@ -332,11 +332,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `cic_policy_version`, **comment-mismatch, open** (`policy-header-wrong-menu-path`, found batch 3 (Accounts)): The file's header comment says to choose Accounts › Settings › "Ask everyone to agree again", and that this applies "at their next sign-in". The button is under Careers & Industry › Settings › Accounts and sign-in, and people are asked to agree on their next visit to the account page.
 
   Evidence: careers-industry-core/inc/accounts/policies.php:3-5. The menu: careers-industry-core/inc/admin-menu.php:59 and 63 (Settings is a sibling of Accounts), 289 (its Accounts and sign-in tab is cic_accounts_settings). The button: careers-industry-core/inc/accounts/admin.php:905-907. Staff's message: admin.php:266 ("at their next visit to their account"). account.js:129.
-- `cic_record_agreement`, **question, open** (`acting-admin-can-agree-to-policies`, found batch 3 (Accounts)): An Administrator acting on someone's behalf can agree to the privacy notice and terms for them, through `/me/agree` or the `agree` box on `/me/onboard`. `actas.php` blocks agreeing to the student information terms (`/ci/v1/directory/terms`) and changing sharing (`/me/share`) while acting, but not these two routes.
-
-  The log does show who did it. But a person's agreement to the policies is a consent much like the student information terms, which this rule says only the person may give. Is it meant to be allowed?
-
-  Evidence: careers-industry-core/inc/accounts/actas.php:108 (the blocked list: me/password, me/2fa, me/delete, me/share, directory/terms). rest.php:430-443 (/me/agree) and 418-420 (/me/onboard) call cic_record_agreement. cic_log in core.php:337-340 then records the Administrator as the actor.
 - `cic_user_needs_agreement`, **question, open** (`agreement-checked-only-by-account-page`, found batch 3 (Accounts)): Only the account page's script asks people to agree to a new privacy notice or terms version. No server route checks `cic_user_needs_agreement`, so someone who hasn't agreed again can keep using every other route (saving jobs, Event sign-ups, submissions, the directory).
 
   The notice's own wording says people will be told "when you next sign in" and asked to agree again. Is anything on the server meant to wait until they do?
@@ -488,11 +483,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/admin.php
 
-- `cic_site_settings_page`, **dead-code, open** (`site-settings-page-never-called`, found batch 4 (rest of the plugin)): `cic_site_settings_page` is never called: the Settings › Email tab calls `cic_email_settings_page` directly.
-
-  The comment above it (admin.php:33) says the screen moved to inc/emails.php in 1.20.0. The wrapper was left behind.
-
-  Evidence: careers-industry-core/inc/admin.php:34-36 defines it; a grep of careers-industry, careers-industry-core, dev, tests and tools finds no caller. careers-industry-core/inc/admin-menu.php:293 maps the 'email' tab to 'cic_email_settings_page'.
 - `cic_smtp_ready`, **question, open** (`smtp-ready-counts-any-phpmailer-hook`, found batch 4 (rest of the plugin)): `has_action( 'phpmailer_init' )` is true for any plugin that hooks `phpmailer_init` for any reason, so the Dashboard can say "An SMTP mailer is active" when no SMTP mailer is set up.
 
   The first four tests look for named mail plugins. The fifth counts any hook on `phpmailer_init`: a plugin that only logs mail or adds a header would make the Dashboard report working SMTP.
@@ -566,6 +556,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/contact.php
 
+- `cic_inquiry_confirm_fill`, **text-mismatch, open** (`inquiry-confirm-fill-help-names-only-links`, found audit 2026-12-13 fixes): The settings help says only a name or organization that looks like a link or an email address is left out of the confirmation, but `cic_inquiry_confirm_fill` also leaves out a first name over 40 characters, a name or organization over 80, and any with a dot between letters (`St.Clair`), and removes only a comma before the placeholder.
+
+  So a template like "Hi {first_name}!" becomes "Hi !" when the name is left out; the default "Thanks, {first_name}." becomes "Thanks.".
+
+  Evidence: careers-industry-core/inc/contact.php:30-48 (the limits, the pattern `~[:/@\\\\]|www|\w\.\p{L}{2,}~iu`, and `/,\s*\{key\}/`); the help text at contact.php:316.
 - `cic_inquiry_recipients`, **question, open** (`inquiry-copy-save-unchecked`, found batch 4 (rest of the plugin)): The inquiry route never checks whether `wp_insert_post` saved the private copy. If saving fails, Industry Relations is still emailed and the visitor still gets 201, and no copy is kept, although the file says the copy is there in case an email goes missing.
 
   The route is an anonymous function, so this note sits on the recipients function it emails. Logging the failure, or passing `true` as `wp_insert_post`'s second argument and acting on the `WP_Error`, would make a lost copy visible.
@@ -856,11 +851,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/jobs.php
 
-- `cic_jobs_fetch`, **question, open** (`jobs-fetch-accepts-any-json-array`, found batch 4 (rest of the plugin)): Any JSON array counts as a good feed, including an empty list, an object or a list of non-objects. It replaces the last good copy.
+- `cic_jobs_fetch`, **question, open** (`jobs-fetch-accepts-any-json-array`, found batch 4 (rest of the plugin)): An empty JSON list `[]` (or a list with no postings in it) counts as a good feed and replaces the last good copy.
 
-  If the feed briefly publishes `[]`, or an object such as `{"postings": [...]}` or `{"message":"x"}`, the board shows that. An object keeps only its array-valued members, so it becomes an empty list or one odd posting. The day-old fallback copy (`cic_jobs_stale`) is also overwritten, so the board can't fall back to the real postings, and shows only partners' jobs until the feed returns real postings. The error message at :85 says "isn't a JSON list of postings", but an object is accepted. Should an empty or non-list answer count as a failure that keeps the last good copy?
+  Since `cic_jobs_clean` (audit finding 12), a JSON object or an answer that isn't JSON is a `cic_jobs_json` failure that keeps the last good copy, and items that aren't postings are dropped. But `[]`, or a list of non-objects, which cleans to `[]`, passes: it is saved as the current copy and as `cic_jobs_stale`, and `cic_jobs_last_error` is deleted, so the board shows only partners' jobs until the feed returns postings. Should an empty list count as a failure that keeps the last good copy?
 
-  Evidence: careers-industry-core/inc/jobs.php:83-86 checks only `is_array( $data )`. Then :106-119 deletes `cic_jobs_fail`, keeps only array-valued items (:107), saves the list as the current copy and as `cic_jobs_stale`, and deletes `cic_jobs_last_error`.
+  Evidence: careers-industry-core/inc/jobs.php:56-73 (`cic_jobs_clean` returns `[]` for `[]`); :106-107 (only `null` fails); :129-141 (the success path).
 - `cic_jobs_key`, **comment-mismatch, open** (`jobs-key-carries-fetch-docblock`, found batch 4 (rest of the plugin)): The docblock above `cic_jobs_key` describes `cic_jobs_fetch` (fetch, cache, last good copy, returns postings or WP_Error), not this function.
 
   Evidence: careers-industry-core/inc/jobs.php:45-48: the comment 'Fetch + cache. On failure, returns the last good copy…' sits directly above `function cic_jobs_key()` at :49. `cic_jobs_fetch` at :55 has no comment of its own.
@@ -1101,11 +1096,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/security.php
 
-- `cic_login_key`, **question, open** (`login-limit-window-restarts`, found batch 4 (rest of the plugin)): The wp-login.php limit is a sliding window. Each failure, and each refused try while locked out, starts the 15 minutes again. The comment says '10 … in 15 minutes' and the message says 'Wait 15 minutes'.
+- `cic_login_limit`, **question, open** (`login-limit-window-restarts`, found batch 4 (rest of the plugin)): Below 10, each wrong try at wp-login.php starts the 15 minutes again, so 10 wrong tries with gaps under 15 minutes lock the connection out, though the comment says '10 … in 15 minutes'. Tries refused while locked out are not counted, so the lockout ends 15 minutes after the 10th.
 
-  The count is keyed by client address (`cic_client_ip`). So a shared campus or office address that keeps getting wrong tries less than 15 minutes apart stays locked out indefinitely, even for correct passwords. That may be intended, but it isn't what the wording says.
+  The count is keyed by client address (`cic_client_ip`), so on a shared campus or office address everyone's wrong tries count together. Since the audit fixes (finding 9) a refused try while locked out no longer adds to the count or restarts the window, so a lockout always ends; the window below 10 still slides. That may be intended, but it isn't what the wording says.
 
-  Evidence: careers-industry-core/inc/security.php:124 (comment). At :132, `set_transient( $k, … + 1, 15 * MINUTE_IN_SECONDS )` resets the expiry on every failure. At :141 the `authenticate` filter returns a `WP_Error` (`cic_too_many`). WordPress's `wp_authenticate` fires `wp_login_failed` for any WP_Error except `empty_username` and `empty_password`, so each locked-out try adds 1 and restarts the window.
+  Evidence: careers-industry-core/inc/security.php:144-149 in `cic_login_limit`: at 10 or more it refuses without writing; otherwise a WP_Error `$user` writes `set_transient( $k, $n + 1, 15 * MINUTE_IN_SECONDS )`, which resets the expiry.
 
 ### careers-industry-core/inc/seed.php
 
@@ -1376,7 +1371,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 - `window.CI_SITE`, **dead-code, open** (`site-xyz-and-remind-never-written`, found batch 6 (theme JavaScript)): `S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.
 
-  Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:607, 780 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 797 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
+  Evidence: site.js:226 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:606, 779 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 796 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
 - `window.CI_SITE.ADV_DONE`, **text-mismatch, open** (`advising-email-label-says-illinois`, found batch 6 (theme JavaScript)): The Career advising form always labels the email field "illinois.edu email *" with an illinois.edu placeholder, and "Request sent" by default promises "a calendar invite at your illinois.edu email". Staff can untick "Only @illinois.edu email addresses". Then any address is accepted and the invite goes to that address.
 
   `advising.js` is anonymous sections only (no units), so this note sits on `ADV_DONE`, which drives the "Request sent" box. The check depends on a setting. `site.js` refuses an address outside illinois.edu only when `ADV.illinoisOnly` is set. The plugin sets it from the `illinois` option (`cic_adv[illinois]`, the Settings tick box "Only @illinois.edu email addresses", on by default), and the server checks the same option. The label, the placeholder and the prefill rule (only an @illinois.edu address of the signed-in person) are fixed in the code. The "What happens next" sentence is wording staff can change, but its default names illinois.edu.
@@ -1732,11 +1727,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Today an unbalanced brace would give eval a ParseError. Where the lift is inside one of the file's `try { lift( … ); } catch ( Throwable $e )` blocks (e.g. :409, :411, :1945) that becomes a misleading "<name> exists" failure; elsewhere it stops the run before its summary. Either way CI fails rather than passes. Balanced braces in a string are harmless. Walking tokens, as fn_calls does, would remove the limit.
 
   Evidence: dev/checks.php:31-34 counts every { and } character in the raw text. fn_calls (dev/checks.php:81-94) uses token_get_all and so skips strings. js_fn_src's comment (dev/checks.php:3144) admits the same limit: "no braces in its strings".
-- `lift`, **dead-code, open** (`checks-lift-repeats`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): Nine functions are lifted twice from the same file. The second lift returns at once and does nothing.
+- `lift`, **dead-code, open** (`checks-lift-repeats`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): Eleven functions are lifted more than once from the same file. Each later lift returns at once and does nothing.
 
   Harmless. Each later group re-lists what it needs, which may be meant to keep the groups readable on their own. But each repeat reads like the first time the function appears, and a reader may think a fresh copy is loaded. A short comment, or dropping the repeats, would make that clear.
 
-  Evidence: dev/checks.php:203 and 1457 (cic_ev_tz); 357 and 2159 (cic_ics_fold); 412 and 600 (cic_rev_timing, cic_rev_session_end, cic_rev_same_day); 627 and 2685 (cic_expo_pick_current); 1134 and 2028 (cic_event_form_values); 1200 and 1458 (cic_event_row); 1936 and 1945 (cic_query_key_name). lift() returns when realpath($from) === realpath($file) (dev/checks.php:25).
+  Evidence (as of the 2026-12-13 audit fixes): dev/checks.php:171 and 2780 (cic_client_ip); 270, 1915 and 5280 (cic_ev_tz); 612, 1536 and 6114 (cic_log_label); 772 and 2626 (cic_ics_fold); 827 and 1034 (cic_rev_timing, cic_rev_session_end, cic_rev_same_day); 1592 and 2495 (cic_event_form_values); 1658 and 1916 (cic_event_row); 2403 and 2412 (cic_query_key_name); 5039 and 6202 (cic_tp_text). lift() returns when realpath($from) === realpath($file) (dev/checks.php:25).
 
 ### dev/wp_shim.php
 
@@ -1864,7 +1859,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Anchored on readyPartner because the test itself has no named unit; the file's three units are all helpers for other tests.
 
-  Evidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php:322-331 draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count.
+  Evidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php:353-360 draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count.
 
 ### tests/e2e/specs/12-blocks.spec.js
 
@@ -2348,6 +2343,13 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Services we use names the university's hosting and mail, Cloudflare Turnstile and Google Fonts; Cookies says the site's cookies keep you signed in and remember settings. With a key saved, `careers-industry/inc/setup.php` loads `analytics.js`, which starts PostHog with `persistence: 'cookie'`. The analytics design (docs/superpowers/specs/2026-12-11-posthog-analytics-design.md, Decision 14) adds the PostHog wording in phase 3, and analytics stays off until the owner saves a key, so the notice is only untrue if a key is saved before then.
 
   Evidence: careers-industry-core/inc/accounts/policies.php#cic_policy_privacy_html ("cic_policy_h( 'Services we use' )", "The site uses cookies to keep you signed in and to remember settings such as dark mode.") against careers-industry-core/inc/analytics.php#cic_analytics_front_config and careers-industry/assets/js/analytics.js ("persistence: 'cookie'").
+- `cic_record_agreement`, **question, fixed** (`acting-admin-can-agree-to-policies`, found batch 3 (Accounts)): An Administrator acting on someone's behalf can agree to the privacy notice and terms for them, through `/me/agree` or the `agree` box on `/me/onboard`. `actas.php` blocks agreeing to the student information terms (`/ci/v1/directory/terms`) and changing sharing (`/me/share`) while acting, but not these two routes.
+
+  The log does show who did it. But a person's agreement to the policies is a consent much like the student information terms, which this rule says only the person may give. Is it meant to be allowed?
+
+  Evidence: careers-industry-core/inc/accounts/actas.php:108 (the blocked list: me/password, me/2fa, me/delete, me/share, directory/terms). rest.php:430-443 (/me/agree) and 418-420 (/me/onboard) call cic_record_agreement. cic_log in core.php:337-340 then records the Administrator as the actor.
+
+  Fixed (audit finding 10, 2026-12-13): actas.php's blocked list now also refuses `/ci/v1/me/public` and `/ci/v1/me/agree`, and `/me/onboard` ignores `agree` while an Administrator is acting.
 
 ### careers-industry-core/inc/accounts/rest.php
 
@@ -2435,6 +2437,13 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The preview and the test use the same cleaned text, so staff see the broken link only if they look closely. Both cleaners also strip anything that looks like a tag, which is intended.
 
   Evidence: careers-industry-core/inc/emails.php:246-247 (the admin_init handler) and :194-195 (`cic_email_save`). WordPress's `_sanitize_text_fields` strips `/%[a-f0-9]{2}/i` in a loop.
+- `cic_email_settings_page`, **dead-code, fixed** (`site-settings-page-never-called`, found batch 4 (rest of the plugin)): `cic_site_settings_page` is never called: the Settings › Email tab calls `cic_email_settings_page` directly.
+
+  The comment above it (admin.php:33) says the screen moved to inc/emails.php in 1.20.0. The wrapper was left behind.
+
+  Evidence: careers-industry-core/inc/admin.php:34-36 defines it; a grep of careers-industry, careers-industry-core, dev, tests and tools finds no caller. careers-industry-core/inc/admin-menu.php:293 maps the 'email' tab to 'cic_email_settings_page'.
+
+  Fixed: the wrapper was deleted (audit finding 20, 2026-12-13). The note now points at `cic_email_settings_page`, the function the Email tab calls.
 
 ### careers-industry-core/inc/events/lifecycle.php
 

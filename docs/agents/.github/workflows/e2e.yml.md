@@ -21,7 +21,7 @@ Decides whether there is anything to test: not when every file a pull request ch
   - workflow `on: workflow_call`: from the Release workflow's `e2e` job
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
-  - other `git diff --name-only HEAD^1 HEAD`: on a pull request only: the files it changes, from its merge commit and `main`
+  - other `git diff --no-renames --name-only HEAD^1 HEAD`: on a pull request only: the files it changes, from its merge commit and `main`; a moved file is listed under its old and its new path
 - Writes:
   - other `output test`: `false` only when every changed file is under `docs/` or ends in `.md`; always `true` on a run that isn't a pull request
 - Sends:

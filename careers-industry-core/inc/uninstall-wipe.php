@@ -65,6 +65,14 @@ function cic_wipe_rmdir( $dir ) {
 	}
 	return @rmdir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 }
+/**
+ * How many PostHog deletions are still waiting (cic_analytics_forget(), inc/analytics.php). They are options the wipe
+ * would remove, so uninstall.php doesn't wipe while any waits: the data stays, and a reinstall finishes the deletions.
+ */
+function cic_wipe_waiting_erasures() {
+	global $wpdb;
+	return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE %s", 'cic\_analytics\_del\_%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a count of the plugin's own options
+}
 /** WHERE clause matching the plugin's option names. */
 function cic_wipe_option_where() {
 	global $wpdb;

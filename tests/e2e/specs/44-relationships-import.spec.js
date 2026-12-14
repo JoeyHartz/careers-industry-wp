@@ -401,7 +401,7 @@ test('a new file adds records, and the same file again changes nothing', async (
   const alum = await panel(page, 'contact', made.contacts[0]);
   expect(alum).toMatchObject({ name: 'E2E Imp New Alum', email: 'e2e.imp.alum@example.com', org: one, classYear: '2010', degree: 'gd' });
   expect(alum.pastOrgs.map((o) => o.id)).toEqual([three, two]);
-  expect([...alum.tags].sort()).toEqual(['E2E Imp Board &amp; panel', 'E2E Imp Mentor'].sort());
+  expect([...alum.tags].sort()).toEqual(['E2E Imp Board & panel', 'E2E Imp Mentor'].sort()); // sent decoded: stored as &amp;
   const pat = await panel(page, 'contact', made.contacts[1]);
   expect(pat.email).toBe('e2e.imp.pat@example.com');
   expect(pat.touchpoints).toHaveLength(1);

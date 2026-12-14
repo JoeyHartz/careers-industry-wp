@@ -782,11 +782,13 @@ Emails a person staff's decision on their account: "Account approved", with what
 - Id: `careers-industry-core/inc/accounts/core.php#cic_acct_decide`
 - Page: `/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/core.mdx`)
 
-Staff approve or decline an account. Approving gives it its role (linking a partner to their Organization first); declining moves it to Pending. Either way it is logged, the person is emailed, and whoever invited them is told.
+Staff approve or decline an account. Approving gives it its role (linking a partner to their Organization first); declining moves it to Pending. Either way it is logged, the person is emailed, and whoever invited them is told. An account already approved can't be approved again, and one already declined can't be declined again.
 
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_is_admin_user`
   - `careers-industry-core/inc/accounts/external.php#cic_is_external`
+  - `careers-industry-core/inc/helpers.php#cic_lock`
+  - `careers-industry-core/inc/helpers.php#cic_unlock`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_create`
   - `careers-industry-core/inc/accounts/external.php#cic_email_domain`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_link`
@@ -797,7 +799,7 @@ Staff approve or decline an account. Approving gives it its role (linking a part
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
 - Reads:
   - user-meta `cic_req_role`: the role when none is given
-  - user-meta `cic_status`: a partner or alumni account still `unverified` is refused
+  - user-meta `cic_status`: read under the lock: the same decision again is refused (`already approved` / `already declined`); a partner or alumni account still `unverified` is refused on approval
   - user-meta `cic_org_name`: the new organization's name, for `$org` `new`
   - user-meta `cic_personal_email`: when set, the new organization gets no email domain
 - Writes:
@@ -810,7 +812,8 @@ Staff approve or decline an account. Approving gives it its role (linking a part
   - event `set_user_role`: fired by `WP_User::set_role` when the role changes
 - Assumes:
   - The caller has checked that the person asking is an Administrator and checked the nonce.
-  - It does not look at the account's current status: approving or declining works on any account that is not an Administrator's.
+  - Only the same decision again is refused: a declined account can be approved and an approved one declined; it works on any account that is not an Administrator's.
+  - The status is read and the decision written under the lock `acct_decide_<uid>` (waits up to 5 seconds, else refused); the email and the invitation event come after the lock.
 
 ## `cic_acct_suspend`
 

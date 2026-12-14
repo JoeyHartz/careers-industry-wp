@@ -415,7 +415,7 @@ add_action(
 					if ( get_user_meta( $uid, 'cic_status', true ) !== 'declined' ) {
 						update_user_meta( $uid, 'cic_status', 'pending' );
 					}
-					if ( $q->get_param( 'agree' ) && cic_user_needs_agreement( $uid ) ) {
+					if ( $q->get_param( 'agree' ) && cic_user_needs_agreement( $uid ) && ! cic_acting_admin() ) { // their own agreement, never given for them
 						cic_record_agreement( $uid );
 					}
 					if ( ! $first && cic_user_status( $uid ) === 'pending' ) {

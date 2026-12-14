@@ -57,7 +57,7 @@ Makes a new employer partner who has signed up, confirmed their email and set up
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `POST /wp-json/ci/v1/auth/join`: as an employer partner; expects 201
-  - http `GET the cic_verify= link`: from the confirmation email
+  - http `POST the cic_verify= link`: from the confirmation email; the POST the "Confirm my email" button sends, since a GET only asks
   - http `POST /wp-json/ci/v1/auth/signin`
   - http `POST /wp-json/ci/v1/auth/setup`: `method: email`
   - http `POST /wp-json/ci/v1/auth/setup/confirm`: the six-digit code from the email's subject; expects 200
@@ -71,4 +71,4 @@ Known quirks:
 
   Anchored on readyPartner because the test itself has no named unit; the file's three units are all helpers for other tests.
 
-  Evidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php:322-331 draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count.
+  Evidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php:353-360 draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count.

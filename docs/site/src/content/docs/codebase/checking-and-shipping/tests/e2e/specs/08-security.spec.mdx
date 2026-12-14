@@ -99,9 +99,10 @@ Both tests make partner accounts with new addresses, and clear the rate limits f
 
 1. `POST /auth/join` as an employer must answer `201`.
 2. `POST /auth/signin` before the email is confirmed must answer `403`: the route refuses with "Confirm your email first".
-3. It opens the `cic_verify=` link from the "Confirm your email" message, then signs in again: `200`, with `step: 'setup'`, because two-step verification isn't set up yet.
-4. `POST /auth/setup` with the method `email` sends a six-digit code by email. A wrong code (`000000`, or `111111` if the real one is `000000`) must be refused; the emailed code must answer `200`.
-5. With the nonce, `GET /me` must show the account as `kind: 'pending'` and `status: 'pending'`, having asked to be an employer, and nowhere `"kind":"employer"`. The partner is signed in, but waits for staff, so they have none of a partner's tools yet. Confirming the code signed the partner in through [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done), which ran [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review) and put the account in staff's queue.
+3. It opens the `cic_verify=` link from the "Confirm your email" message with a `GET`, as a mail scanner that follows links would. The page must say "Confirm your email?", and signing in must still answer `403`: opening the link only asks. The email link's handler in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/) confirms the address only on a `POST`, the "Confirm my email" button.
+4. It sends that `POST` to the link, then signs in again: `200`, with `step: 'setup'`, because two-step verification isn't set up yet.
+5. `POST /auth/setup` with the method `email` sends a six-digit code by email. A wrong code (`000000`, or `111111` if the real one is `000000`) must be refused; the emailed code must answer `200`.
+6. With the nonce, `GET /me` must show the account as `kind: 'pending'` and `status: 'pending'`, having asked to be an employer, and nowhere `"kind":"employer"`. The partner is signed in, but waits for staff, so they have none of a partner's tools yet. Confirming the code signed the partner in through [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done), which ran [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review) and put the account in staff's queue.
 
 ### Wrong passwords lock an account, and an unknown email gets the same answers
 
@@ -111,10 +112,10 @@ It makes an account, then signs in six times with a wrong password, using [`trie
 
 An Administrator can act as a student, to see and do what the student would. [`actas.php`](/codebase/careers-industry-core/inc/accounts/actas/) refuses a few routes while acting, so the Administrator can't take over the account.
 
-### An Administrator acting as a student can't change their password, two-step, sharing or delete them
+### An Administrator acting as a student can't change their password, two-step, sharing or public listing, agree for them, or delete them
 
 1. Signed in as the Administrator, it opens the student's screen in Accounts and presses **Act as**. It must land on the account page with the acting banner `.cic-actas` on show.
-2. With the nonce, `POST` to `/me/password`, `/ME/Password`, `/me/2fa`, `/me/delete` and `/me/share` must each answer `403`. `/ME/Password` checks the case: WordPress finds routes whatever their letter case, so the filter compares in lowercase too.
+2. With the nonce, `POST` to `/me/password`, `/ME/Password`, `/me/2fa`, `/me/delete`, `/me/share`, `/me/public` and `/me/agree` must each answer `403`. `/me/public` turns an alum's public profile on or off, and `/me/agree` agrees to the privacy notice and terms of use: both are the person's own choice, so an Administrator acting for them can't make either. The student isn't an alum, but `actas.php` refuses these addresses before the route itself runs. `/ME/Password` checks the case: WordPress finds routes whatever their letter case, so the filter compares in lowercase too.
 3. There must be no `cic_actas` cookie: the acting state lives in the sign-in session itself, which [`cic_actas_start`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_actas_start) tags.
 4. Opening `/?cic_switch_back=1` must change nothing: switching back takes a `POST` with a nonce, so a link can't do it.
 5. It keeps a copy of the acting cookies, then presses the banner's **Switch back**. It must land on the Accounts screen, signed in as `admin`.

@@ -346,6 +346,13 @@
    "$",
    "careers-industry-core/assets/relationships.js#relEsc"
   ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "p.rev",
+    "note": "the page's revision, as [`cic_kp_row`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_row) sends it"
+   }
+  ],
   "writes": [
    {
     "kind": "dom",
@@ -354,7 +361,7 @@
    },
    {
     "kind": "other",
-    "name": "S.picks, S.names and S.base"
+    "name": "S.cur, S.rev, S.picks, S.names and S.base"
    }
   ]
  },
@@ -402,6 +409,11 @@
    {
     "kind": "js-event",
     "name": "submit of [data-kp-form]"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads the file for the revision sent with a change and the 409 branch"
    }
   ],
   "calls": [
@@ -419,11 +431,12 @@
    {
     "kind": "http",
     "name": "POST /wp-json/ci/v1/rel/knowledge or /rel/knowledge/{id}",
-    "note": "{ title, kind, text, events, expos, orgs }, each list as IDs joined with commas"
+    "note": "{ title, kind, text, events, expos, orgs }, each list as IDs joined with commas, and `rev` for a change"
    }
   ],
   "assumes": [
-   "A 404 is the page gone or a record newly linked gone (both cic_rel_missing), so it loads the list again rather than taking the page off it."
+   "A 404 is the page gone or a record newly linked gone (both cic_rel_missing), so it loads the list again rather than taking the page off it.",
+   "A 409 is someone else's save since the form opened (cic_rel_changed): the form stays, with the old revision, so a second save is refused too until the page is reloaded."
   ]
  },
  "remove": {
