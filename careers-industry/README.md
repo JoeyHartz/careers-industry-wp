@@ -12,7 +12,7 @@ All live data comes from the companion plugin, **Careers & Industry Core**: jobs
    Activation does three things:
    - Creates the content collections and loads the Pathways roles and industries.
    - Adds the five current partners as Organizations (Listed, In the Strip), plus a sample Student Portfolios draft.
-   - Loads the jobs feed and your published Outlook calendar once. Events are made on the site (Careers & Industry › Events › All events), so there is nothing to load for them.
+   - Loads the jobs feed and your published Outlook calendar once. Events are made on the site (Events › All events), so there is nothing to load for them.
 2. **Appearance › Themes › Add New › Upload:** `careers-industry.zip`, then Activate.
    Activation creates all 19 pages and sets Home as the front page. It also sets permalinks to *Post name* and the time zone to Chicago.
 3. **Email.** Install **WP Mail SMTP**, or use the campus mail relay, so these are actually delivered:
@@ -22,11 +22,11 @@ All live data comes from the companion plugin, **Careers & Industry Core**: jobs
    - **Feeds:** each feed also refreshes itself when its cached copy is older than its refresh time (the calendar in the background, so a visitor never waits on Outlook).
    - **Advising times:** open times are worked out fresh every time the page loads, and an unanswered request past its release time no longer holds its time.
    - **Unanswered requests:** they're also released whenever the Advising admin page is opened.
-5. Open **Careers & Industry › Overview** to check that every feed shows ✓.
+5. Open **Home** and check that every line under "Is everything working?" shows ✓.
 
 ## Pages
 
-Every page starts out made of *Careers & Industry section* blocks that draw it; Appearance › **Convert pages** turns them into ordinary blocks (see [docs/editing.md](../docs/editing.md)).
+Every page starts out made of *Careers & Industry section* blocks that draw it; Site Content › **Convert pages** turns them into ordinary blocks (see [docs/editing.md](../docs/editing.md)).
 
 - **Heading and intro:** the **page title** is the big heading. The intro under it is part of the page's first section; the excerpt follows it automatically (for search results and link previews) unless a **Search snippet** is set in the page's settings panel.
 - **Adding other pages:** any page you add without the block (e.g. a privacy notice) uses the site's heading style plus your own content.
@@ -61,4 +61,4 @@ Every page starts out made of *Careers & Industry section* blocks that draw it; 
 
 - **Dark mode:** follows the visitor's system setting, and the toggle remembers their choice.
 - **Logged-in admins:** the WordPress admin bar is accounted for in the sticky header.
-- **Search engines:** pages are drawn on the server from their blocks; section blocks' live parts are covered by page snapshots (Appearance › Page snapshots).
+- **Search engines:** pages are drawn on the server from their blocks; section blocks' live parts are covered by page snapshots (Site Content › Page snapshots).
