@@ -39,7 +39,7 @@
 .cic-rel__name:hover, .cic-rel__link:hover { color: var(--cic-accent); text-decoration: underline; }
 .cic-rel__name:focus, .cic-rel__link:focus { color: var(--cic-accent); box-shadow: 0 0 0 2px var(--cic-focus); outline: 2px solid transparent; border-radius: 2px; }
 
-/* Chips: the Relationship, 90+ days quiet, tags and Account */
+/* Chips: the Relationship, 90+ days quiet, tags, Account and Account to confirm */
 .cic-rel__chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cic-rel__chip, .cic-rel__tag { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; line-height: 1.7; }
 .cic-rel__chip { font-weight: 600; background: var(--cic-sunk); color: var(--cic-muted); }
@@ -47,6 +47,7 @@
 .cic-rel__chip.is-engaged { background: var(--cic-ok-bg); color: var(--cic-ok); }
 .cic-rel__chip.is-dormant { background: var(--cic-sunk); color: var(--cic-muted); box-shadow: inset 0 0 0 1px var(--cic-rule); }
 .cic-rel__chip.is-quiet { background: var(--cic-bad-bg); color: var(--cic-bad); }
+.cic-rel__chip.is-confirm { background: var(--cic-warn-bg); color: var(--cic-warn); }
 .cic-rel__tag { background: var(--cic-sunk); color: var(--cic-muted); box-shadow: inset 0 0 0 1px var(--cic-rule); }
 .cic-rel__level { color: var(--cic-muted); font-size: 12px; }
 

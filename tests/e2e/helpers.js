@@ -249,4 +249,14 @@ async function leaveDashboard(browser) {
 const NOTICE = '.components-notice, .notices-inline-notices__notice';
 const ERROR_NOTICE = '.components-notice.is-error, .notices-inline-notices__notice.is-error';
 
-module.exports = { NOTICE, ERROR_NOTICE, USERS, login, formLogin, saveLogins, mail, clearMail, waitForMail, linkIn, runCron, phEvents, phClear, phDown, phDeletes, phPersonal, ourPhpErrors, watchErrors, watchQuiet, leaveDashboard, restNonce, day, uniq };
+/**
+ * Opens another tab of an admin page from the tab row above it (cic_hub_nav()): the tabs are links, so this waits for the
+ * new page and checks it marks the tab as the current one.
+ */
+async function openTab(page, label) {
+  const tab = page.locator('.nav-tab-wrapper .nav-tab').getByText(label, { exact: true });
+  await Promise.all([page.waitForNavigation(), tab.click()]);
+  await expect(page.locator('.nav-tab-wrapper .nav-tab-active')).toHaveText(label);
+}
+
+module.exports = { openTab, NOTICE, ERROR_NOTICE, USERS, login, formLogin, saveLogins, mail, clearMail, waitForMail, linkIn, runCron, phEvents, phClear, phDown, phDeletes, phPersonal, ourPhpErrors, watchErrors, watchQuiet, leaveDashboard, restNonce, day, uniq };

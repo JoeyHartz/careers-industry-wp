@@ -91,7 +91,7 @@ test('the menus: one per job, in the order of the work, then WordPress’s own',
   expect(await sub('toplevel_page_cic-settings')).toEqual(['Accounts and sign-in', 'Team and access', 'Email', 'Job board feed', 'Analytics', 'Personal data', 'Guides']);
   const content = await sub('toplevel_page_cic-content');
   expect(content.slice(-2)).toEqual(['Page snapshots', 'Convert pages']);
-  expect(await sub('toplevel_page_cic-orgs')).toEqual(expect.arrayContaining(['Organizations', 'Jobs and proposals', 'Settings']));
+  expect(await sub('toplevel_page_cic-orgs')).toEqual(['Organizations', 'Jobs and proposals', 'Settings']); // without Manage relationships
 });
 
 test('a tab’s own menu item is the current one, and one account opens under Accounts', async ({ page }) => {
@@ -108,6 +108,10 @@ test('a tab’s own menu item is the current one, and one account opens under Ac
   await expect(current()).toHaveText('All events');
   await page.goto('/wp-admin/admin.php?page=cic-accounts&user=1');
   await expect(current()).toHaveText('Accounts');
+  // an Organization's edit screen and Add Organization open under Organizations
+  await page.goto('/wp-admin/post-new.php?post_type=ci_org');
+  await expect(page.locator('#adminmenu li.wp-has-current-submenu > a .wp-menu-name')).toHaveText('Organizations');
+  await expect(current()).toHaveText('Organizations');
   await page.goto('/wp-admin/edit.php?post_type=page');
   await expect(page.locator('#adminmenu li.wp-has-current-submenu > a .wp-menu-name')).toHaveText('Site Content');
   await expect(current()).toHaveText('Pages');
@@ -127,6 +131,12 @@ test('every older admin address opens its new place', async ({ page }) => {
     ['admin.php?page=cic-accounts&tab=orgs&move=1', /page=cic-orgs&move=1$/],
     ['admin.php?page=cic-accounts&tab=subs', /page=cic-orgs&tab=subs$/],
     ['admin.php?page=cic-settings&tab=relationships', /page=cic-orgs&tab=settings$/],
+    ['admin.php?page=cic-relationships', /page=cic-orgs$/],
+    ['admin.php?page=cic-relationships&tab=orgs', /page=cic-orgs&tab=orgs$/],
+    ['admin.php?page=cic-relationships&tab=contacts&seg=tolink', /page=cic-orgs&tab=contacts&seg=tolink$/],
+    ['admin.php?page=cic-relationships&tab=knowledge&kp_org=5', /page=cic-orgs&tab=knowledge&kp_org=5$/],
+    ['admin.php?page=cic-relationships&tab=plans', /page=cic-events&tab=plans$/],
+    ['admin.php?page=cic-orgs&tab=list', /page=cic-orgs$/],
     ['admin.php?page=cic-settings&tab=advising', /page=cic-advising&tab=settings$/],
     ['admin.php?page=cic-settings&tab=inquiries', /page=cic-inquiries$/],
     ['admin.php?page=cic-settings&tab=review-areas', /page=cic-events&tab=review-areas$/],

@@ -1,11 +1,11 @@
-// Import and export on the Relationships page: Organizations, Contacts, touchpoints and staff tasks as CSV files, for
+// Organizations › Import and export: Organizations, Contacts, touchpoints and staff tasks as CSV files, for
 // staff with Manage relationships only. Serial; the helper route imp-reset deletes every record this spec makes (seeded
 // through spec 43's relp-seed, or named "E2E Imp …"), takes Manage relationships from the admin and turns the module back
 // on. Spec 42's contact-reset runs too, for the connected Contact the import tests make with its contact-account, and
 // spec 45's task-reset, for the tasks ("E2E Task …"), Events and staff accounts the staff task tests make. The plan
 // template steps tests clean with spec 46's plan-reset.
 const { test, expect } = require('@playwright/test');
-const { login, restNonce, day } = require('../helpers');
+const { login, restNonce, day, openTab } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -174,7 +174,7 @@ test('an export has the template\'s columns and one row per record', async ({ pa
     String(dana), 'E2E Imp Dana', 'dana@quokka.test', "'+1 217-555-0100", '', '', 'E2E Imp Quokka Ltd', '',
     'Advisory committee; E2E Imp tag', 'yes', '2019', 'gd', '', '', '', '', '',
   ]);
-  // a draft Contact is on the Relationships page, so it is in the export too
+  // a draft Contact is in Organizations › Contacts, so it is in the export too
   expect(files.contacts[draft]).toEqual([String(draft), 'E2E Imp Draft Person', 'draft@quokka.test', '', '', '', '', '', '', '', '', '', '', '', '', '', '']);
   expect(files.contacts[nomail]).toEqual([String(nomail), 'E2E Imp Nomail', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '']);
   expect(files.touchpoints[lunch]).toEqual([String(lunch), day(0), 'Meeting', 'E2E Imp lunch', 'E2E Imp Quokka Ltd', 'dana@quokka.test']);
@@ -832,13 +832,13 @@ test('a student\'s email is a problem, and no Contact is made or given it', asyn
 
 // ---------- the Import and export tab ----------
 
-const IO_PAGE = '/wp-admin/admin.php?page=cic-relationships&tab=io';
+const IO_PAGE = '/wp-admin/admin.php?page=cic-orgs&tab=io';
 const fs = require('fs');
 
 /** Opens the Import and export tab as the signed-in admin and waits for it to draw. */
 async function openIo(page) {
   await page.goto(IO_PAGE);
-  await expect(page.locator('#cic-rel-tab-io')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.nav-tab-active')).toHaveText('Import and export');
   await expect(page.locator('#cic-rel-io')).toBeVisible();
   await expect(page.locator('#cic-rel-body')).toBeHidden();
   await expect(page.locator('#cic-io-preview')).toBeVisible();
@@ -897,11 +897,12 @@ test('preview, then import, from the screen', async ({ page, request }) => {
   const [log] = await (await request.get(R + 'imp-log?action=rel_import')).json();
   expect(log.detail).toBe('Contacts, people.csv: 2 added, 0 updated, 0 skipped, 0 with problems');
   // the lists show the new records
-  await page.locator('#cic-rel-tab-contacts').click();
+  await openTab(page, 'Contacts');
   await page.locator('#cic-rel-q').fill('E2E Imp Screen Two');
   await expect(page.locator('#cic-rel-list .cic-rel__name', { hasText: 'E2E Imp Screen Two' })).toBeVisible();
   // the same file again: nothing to import, and the skipped rows are behind a button
-  await page.locator('#cic-rel-tab-io').click();
+  await openTab(page, 'Import and export');
+  await expect(page.locator('#cic-io-preview')).toBeVisible();
   await chooseFile(page, 'contacts', csv, 'people.csv');
   await page.getByRole('button', { name: 'Preview' }).click();
   await expect(page.locator('#cic-io-out [role="status"]')).toHaveText('0 to add, 0 to update, 2 to skip, 0 with problems');
@@ -978,7 +979,7 @@ test('a Windows-1252 file is read, and the preview says so once', async ({ page 
   await expect(page.locator('#cic-io-out .cic-rel__plan')).toContainText('E2E Imp Zoë');
   await page.getByRole('button', { name: 'Import 1 change' }).click();
   await expect(page.locator('#cic-io-out [role="status"]')).toHaveText('1 added, 0 updated, 0 skipped, 0 with problems. Logged in the activity log.');
-  await page.locator('#cic-rel-tab-contacts').click();
+  await openTab(page, 'Contacts');
   await page.locator('#cic-rel-q').fill('E2E Imp Zoë');
   await expect(page.locator('#cic-rel-list .cic-rel__name', { hasText: 'E2E Imp Zoë' })).toBeVisible();
 });

@@ -4,8 +4,8 @@
     pages through ci/v1/rel/knowledge and ci/v1/rel/knowledge/{id}. It runs after relationships.js and
     relationships-panel.js and uses relEsc, relDate, relShowErrors, relClearErrors, cicRel.api, cicRel.data (the
     Organizations), cicRel.ready (the index's first load) and cicRel.kp (the kinds, Events and Expos from
-    cic_rel_page_config()); relationships.js calls cicRel.kp.show() when the tab opens and cicRel.kp.leave() before
-    another tab does. */
+    cic_rel_page_config()); relationships.js calls cicRel.kp.show() when the page opens on this tab. Leaving the page with
+    typed changes in the form (another menu item or tab, a reload) asks first, through the browser's own question. */
 
 /* The tab's pure helpers. They are top-level so dev/checks.php can lift and run them. */
 
@@ -556,8 +556,14 @@ function relKpMatch(page, words) {
     return !el.hidden && S.cur ? ['#kn-', S.cur].join('') : '';
   }
 
+  // the tabs are menu links that load a new page: leaving with typed changes asks first, with the browser's own question
+  window.addEventListener('beforeunload', function (ev) {
+    if (!typed()) return;
+    ev.preventDefault();
+    ev.returnValue = '';
+  });
+
   R.kp.show = show;
-  R.kp.leave = leave;
   R.kp.hash = hash;
   // relationships.js ran first: when the address named this tab it has already shown the panel, before there was a show()
   if (!el.hidden) show();

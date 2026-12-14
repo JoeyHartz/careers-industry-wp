@@ -112,9 +112,18 @@ test('the upgrade gives every Organization a Relationship once', async ({ reques
   expect((await relOf(request, lvl)).stored).toBe('partner');
 });
 
-// The Relationship on the staff screens: the box on the Organization screen and the column in Organizations.
+// The Relationship on the staff screens: the box on the Organization screen and the chip in the Organizations list.
 const ORGS = '/wp-admin/admin.php?page=cic-orgs';
 const ADD = '/wp-admin/post-new.php?post_type=ci_org';
+
+/** Opens the Organizations list, searches for the name and returns that Organization's row. */
+async function listRow(page, name) {
+  await page.goto(ORGS);
+  await expect(page.locator('#cic-rel-count')).toContainText(/\d/);
+  await page.fill('#cic-rel-q', name);
+  await expect(page.locator('#cic-rel-count')).toContainText(`for “${name}”`);
+  return page.locator('.cic-rel__row', { has: page.locator('.cic-rel__name', { hasText: new RegExp(`^${name}$`) }) });
+}
 
 /** Tick Manage relationships for the signed-in admin on Settings › Team and access. */
 async function givePermission(page) {
@@ -165,18 +174,17 @@ test('staff with the permission set Relationship', async ({ page, request }) => 
   await Promise.all([page.waitForNavigation(), page.locator('#publish').click()]);
   expect((await relOf(request, id)).stored).toBe('dormant');
 
-  // the list shows the column and each Organization's Relationship
-  await page.goto(ORGS);
-  await expect(page.locator('th', { hasText: 'Relationship' })).toHaveCount(1);
-  await expect(page.locator('tr', { hasText: 'E2E Rel Added Prospect' })).toContainText('Dormant');
+  // the list shows the Relationship segments and each Organization's Relationship
+  const added = await listRow(page, 'E2E Rel Added Prospect');
+  await expect(page.locator('#cic-rel-bars [aria-label="Relationship"]')).toHaveCount(1);
+  await expect(added.locator('.cic-rel__chip').first()).toHaveText('Dormant');
 
   // one with a Partnership level shows the Partner line and no select
   const lv = await relOrg(request, { name: 'E2E Rel Box Level', level: 'Supporter' });
   await page.goto('/wp-admin/post.php?post=' + lv + '&action=edit');
   await expect(page.locator('#cic-rel')).toContainText('Partner, because it has a Partnership level.');
   await expect(page.locator('select[name="cic_relationship"]')).toHaveCount(0);
-  await page.goto(ORGS);
-  await expect(page.locator('tr', { hasText: 'E2E Rel Box Level' })).toContainText('Partner');
+  await expect((await listRow(page, 'E2E Rel Box Level')).locator('.cic-rel__chip').first()).toHaveText('Partner');
 
   // one with a Member has no Prospect option, and says why
   const mem = await relOrg(request, { name: 'E2E Rel Box Member' });
@@ -195,7 +203,7 @@ test('without the permission there is no Relationship', async ({ page, request }
   const o = await relOrg(request, { name: 'E2E Rel Hidden', relationship: 'prospect' });
   await login(page, 'admin');
 
-  // an Administrator nobody ticked, then a ticked one with the module off: no box, no column, and the log row has no detail
+  // an Administrator nobody ticked, then a ticked one with the module off: no box, no chip, and the log row has no detail
   for (const moduleOff of [false, true]) {
     if (moduleOff) {
       await givePermission(page);
@@ -207,9 +215,10 @@ test('without the permission there is no Relationship', async ({ page, request }
     await expect(page.locator('#cic-org')).toBeVisible();
     await expect(page.locator('#cic-rel')).toHaveCount(0);
     await expect(page.locator('select[name="cic_relationship"]')).toHaveCount(0);
-    await page.goto(ORGS);
-    await expect(page.locator('tr', { hasText: 'E2E Rel Hidden' })).toHaveCount(1);
-    await expect(page.locator('th', { hasText: 'Relationship' })).toHaveCount(0);
+    const row = await listRow(page, 'E2E Rel Hidden');
+    await expect(row).toHaveCount(1);
+    await expect(row.locator('.cic-rel__chip:not(.is-site)')).toHaveCount(0);
+    await expect(page.locator('#cic-rel-bars [aria-label="Relationship"]')).toHaveCount(0);
     await page.goto(ACTIVITY + '&act=org_relationship');
     await expect(page.locator('body')).toContainText('Relationship changed');
     await expect(page.locator('body')).not.toContainText('→ ');

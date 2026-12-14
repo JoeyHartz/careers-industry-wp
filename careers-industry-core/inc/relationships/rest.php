@@ -130,6 +130,7 @@ function cic_rel_index_data( bool $full = true ): array {
 			'degree'    => $m( 'degree' ),
 			'tags'      => $names,
 			'connected' => (int) $m( 'user' ) > 0,
+			'confirm'   => ! (int) $m( 'user' ) && array_filter( (array) get_post_meta( $p->ID, 'cic_contact_maybe', true ) ) ? true : false, // an account to confirm
 			'last'      => $last['contact'][ (int) $p->ID ] ?? '',
 			'tasks'     => $open['contact'][ (int) $p->ID ] ?? 0,
 		];

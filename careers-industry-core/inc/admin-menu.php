@@ -340,10 +340,11 @@ add_action(
  * The WordPress Contacts table, opened as the menu used to open it (edit.php?post_type=ci_contact and nothing else), is
  * Organizations › Contacts now (2026-12-14, admin redesign step 3). With anything more in the address (the Trash, a
  * search, the message after a Contact is trashed or restored) the table stays, so the Trash and its Undo still work.
+ * Only for someone who can see Contacts (cic_rel_can()): anyone else gets WordPress's own refusal, as before.
  */
 function cic_contacts_table_moved() {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only reads which screen is asked for
-	if ( 'ci_contact' === sanitize_key( wp_unslash( $_GET['post_type'] ?? '' ) ) && [ 'post_type' ] === array_keys( $_GET ) ) {
+	if ( cic_rel_can() && 'ci_contact' === sanitize_key( wp_unslash( $_GET['post_type'] ?? '' ) ) && [ 'post_type' ] === array_keys( $_GET ) ) {
 		wp_safe_redirect( cic_admin_url( 'cic-orgs', 'contacts' ) );
 		exit;
 	}

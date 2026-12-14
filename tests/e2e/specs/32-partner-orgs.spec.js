@@ -95,10 +95,10 @@ test("staff set Beta Co's details, level, Listed and In the Strip, and they stay
   await expect(page.locator('[name="cic_org_strip"]')).toBeChecked();
   await expect(page.locator('[name="cic_org_ticks[]"][value="trip"]')).toBeChecked();
   await expect(page.locator('[name="cic_org_ticks[]"][value="studio"]')).not.toBeChecked();
+  // the Organizations list shows how it is on the site
   await page.goto('/wp-admin/admin.php?page=cic-orgs');
-  const row = page.locator('tr', { hasText: 'Beta Co' });
-  await expect(row).toContainText('Listed');
-  await expect(row).toContainText('✓');
+  const row = page.locator('.cic-rel__row', { has: page.locator('.cic-rel__name', { hasText: /^Beta Co$/ }) });
+  await expect(row.locator('.cic-rel__chip.is-site')).toHaveText(['Listed', 'In the Strip']);
 });
 
 test('a javascript: website from staff is not saved, the saved one stays, and staff are told', async ({ page, request }) => {

@@ -15,7 +15,6 @@ const SCREENS = [
   'admin.php?page=cic-orgs',
   'admin.php?page=cic-orgs&tab=subs',
   'admin.php?page=cic-orgs&tab=settings',
-  'edit.php?post_type=ci_contact',
   'admin.php?page=cic-events',
   'admin.php?page=cic-events&tab=signups',
   'admin.php?page=cic-events&tab=reviews',
@@ -136,8 +135,9 @@ for (const mode of ['light', 'dark']) {
   });
 }
 
-// The Relationships page is drawn by its own script, behind Manage relationships: each of its tabs, in both modes.
-test('the Relationships page meets WCAG 2 AA in light and dark mode', async ({ page, request }) => {
+// The Relationships app's screens with Manage relationships (Organizations' tabs and Events › Plan templates), each drawn
+// by its own script, in both modes. The plain Organizations list is in SCREENS.
+test('the Relationships app’s screens meet WCAG 2 AA in light and dark mode', async ({ page, request }) => {
   test.setTimeout(120000);
   const R = '/wp-json/ci-e2e/v1/';
   await request.post(R + 'relp-reset');
@@ -150,9 +150,9 @@ test('the Relationships page meets WCAG 2 AA in light and dark mode', async ({ p
     const problems = [];
     for (const mode of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: mode });
-      for (const tab of ['tasks', 'orgs', 'contacts', 'io', 'plans', 'saved', 'knowledge']) {
-        await page.goto('/wp-admin/admin.php?page=cic-relationships&tab=' + tab);
-        await expect(page.locator('[role="tab"][aria-selected="true"]')).toBeVisible();
+      for (const tab of ['cic-orgs&tab=tasks', 'cic-orgs', 'cic-orgs&tab=contacts', 'cic-orgs&tab=io', 'cic-events&tab=plans', 'cic-orgs&tab=saved', 'cic-orgs&tab=knowledge']) {
+        await page.goto('/wp-admin/admin.php?page=' + tab);
+        await expect(page.locator('.nav-tab-active')).toBeVisible();
         await page.waitForLoadState('networkidle');
         await page.addScriptTag({ content: AXE });
         const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations

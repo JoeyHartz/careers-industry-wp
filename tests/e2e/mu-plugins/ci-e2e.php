@@ -4072,6 +4072,9 @@ add_action(
 							]
 						);
 						update_user_meta( $uid, 'cic_e2e_rel', 1 );
+						if ( $r['ext'] ) {
+							update_user_meta( $uid, 'cic_ext', 1 ); // a partner account, as one made through Join is
+						}
 						$u = get_userdata( $uid );
 					}
 					if ( ! $u ) {

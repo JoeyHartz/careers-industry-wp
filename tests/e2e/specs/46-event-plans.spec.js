@@ -93,8 +93,8 @@ test('a task can be about an Expo, with a checklist and links', async ({ page, r
   expect(moved.status()).toBe(404);
   expect((await moved.json()).code).toBe('cic_rel_missing');
 
-  // the Relationships page knows the Expos a task can be about
-  await page.goto('/wp-admin/admin.php?page=cic-relationships');
+  // the Relationships app knows the Expos a task can be about
+  await page.goto('/wp-admin/admin.php?page=cic-orgs');
   const expos = await page.evaluate(() => window.cicRel.expos);
   expect(expos).toEqual(expect.arrayContaining([{ id: expo, title: 'E2E Plan Expo Spring', date: '2027-03-04' }]));
 });
@@ -236,9 +236,9 @@ async function threeSteps(request, title, owner, words = {}) {
   });
 }
 
-/** The signed-in staff member's user ID, as the Relationships page knows it. */
+/** The signed-in staff member's user ID, as the Relationships app knows it. */
 async function me(page) {
-  await page.goto('/wp-admin/admin.php?page=cic-relationships');
+  await page.goto('/wp-admin/admin.php?page=cic-orgs');
   return page.evaluate(() => window.cicRel.me);
 }
 
@@ -817,9 +817,9 @@ test('a step deleted from one plan stays deleted when you Apply', async ({ page,
   expect(await relOk(page, 'POST', 'templates/' + tpl + '/apply')).toEqual({ events: 2, changed: 0, added: 0 });
 });
 
-// ---- the Plan templates tab ----
+// ---- the Plan templates tab, under Events ----
 
-const TAB = '/wp-admin/admin.php?page=cic-relationships&tab=plans';
+const TAB = '/wp-admin/admin.php?page=cic-events&tab=plans';
 
 /** The templates the routes know, as { id, title, steps, uses }. */
 async function templatesNow(page) {
@@ -841,7 +841,9 @@ test('make a template on the tab', async ({ page, request }) => {
   await login(page, 'admin');
   await givePermission(page);
   await page.goto(TAB);
-  await expect(page.getByRole('tab', { name: 'Plan templates' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.wrap h1')).toHaveText('Events');
+  await expect(page.locator('.nav-tab-active')).toHaveText('Plan templates');
+  await expect(page.locator('#cic-rel-body')).toBeHidden(); // the Organizations list isn't drawn here
   await expect(page.getByText('No plan templates yet.')).toBeVisible();
 
   await page.getByRole('button', { name: 'New template' }).click();
@@ -953,7 +955,7 @@ test('the tab at phone width', async ({ page }) => {
   expect(box.x + box.width).toBeLessThanOrEqual(390);
 });
 
-const TASKS = '/wp-admin/admin.php?page=cic-relationships&tab=tasks';
+const TASKS = '/wp-admin/admin.php?page=cic-orgs&tab=tasks';
 
 test('a plan step in My tasks', async ({ page, request }) => {
   await request.post(R + 'plan-reset');

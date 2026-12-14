@@ -318,7 +318,7 @@ test('a staff member who loses the permission keeps their tasks', async ({ page,
 });
 
 // ---------- Tasks on the side panel and the Open tasks segment ----------
-const PAGE = '/wp-admin/admin.php?page=cic-relationships';
+const PAGE = '/wp-admin/admin.php?page=cic-orgs';
 const MONTHS = ['Jan.', 'Feb.', 'March', 'April', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
 
 /** A Y-m-d as the panel's relDate() writes it, year included: "Dec. 9, 2026". */
@@ -662,9 +662,9 @@ test('My tasks groups what’s due', async ({ page, request }) => {
   await make(request, { title: 'E2E Task group yesterday', due: day(-1) });
   await make(request, { title: 'E2E Task group theirs', due: day(1), owner: staff.id });
   const tab = await openTasks(page);
-  await expect(page.locator('#cic-rel-tab-tasks')).toHaveAttribute('aria-selected', 'true');
-  // the tab is the first of seven
-  expect(await page.locator('.cic-rel__tabs [role="tab"]').allInnerTexts()).toEqual(['My tasks', 'Organizations', 'Contacts', 'Import and export', 'Plan templates', 'Saved jobs', 'Knowledge']);
+  // My tasks is the third tab of Organizations, after the Organizations list and Contacts
+  await expect(page.locator('.nav-tab-active')).toHaveText('My tasks');
+  expect(await page.locator('.nav-tab-wrapper .nav-tab').allInnerTexts()).toEqual(['Organizations', 'Contacts', 'My tasks', 'Jobs and proposals', 'Knowledge', 'Saved jobs', 'Import and export', 'Settings']);
   const expected = [
     ['overdue', 'E2E Task group yesterday'],
     ['today', 'E2E Task group today'],
@@ -774,7 +774,7 @@ test('add a task for an Event from its edit screen’s link', async ({ page, req
   let tasks = await box();
   await expect(tasks).not.toContainText('Other tasks'); // the Plan box (phase 7): no tasks about it yet
   const href = await tasks.getByRole('link', { name: 'Add and change tasks in My tasks' }).getAttribute('href');
-  expect(href).toMatch(new RegExp(`page=cic-relationships&tab=tasks&event=${ev}$`));
+  expect(href).toMatch(new RegExp(`page=cic-orgs&tab=tasks&event=${ev}$`));
   await page.goto(href);
   const tab = page.locator('#cic-rel-tasks');
   await expect(tab.locator('#cic-rel-t-event')).toContainText('Showing tasks for E2E Task Event Portfolio night');
