@@ -284,7 +284,9 @@ body.cic-ui { background: var(--cic-bg); color: var(--cic-ink); }
 .cic-ui #wpbody-content .button-primary[disabled],
 .cic-ui #wpbody-content .button-primary:disabled { opacity: .5; background: transparent; border-color: var(--cic-muted); color: var(--cic-muted) !important; cursor: not-allowed; }
 .cic-ui #wpbody-content .button-link {
-	min-height: 0;
+	display: inline-flex;
+	align-items: center;
+	min-height: 24px; /* a target at least 24px tall (WCAG 2.5.8), though it reads as a link */
 	padding: 0;
 	border: 0;
 	border-radius: 0;
