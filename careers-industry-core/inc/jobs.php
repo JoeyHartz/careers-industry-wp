@@ -253,7 +253,7 @@ function cic_jobs_settings_page() {
 						echo '<br><span class="description">Last successful load: ' . esc_html( wp_date( 'M j, g:i a', $ok ) ) . '</span>';
 					}
 					if ( $err ) {
-						echo '<br><span class="description" style="color:#b3261e">Last error ' . esc_html( wp_date( 'M j, g:i a', $err['time'] ) ) . ': ' . esc_html( $err['msg'] ) . '</span>';
+						echo '<br><span class="description cic-is-bad">Last error ' . esc_html( wp_date( 'M j, g:i a', $err['time'] ) ) . ': ' . esc_html( $err['msg'] ) . '</span>';
 					}
 					?></td></tr>
 			</table>

@@ -346,7 +346,7 @@ function cic_org_move_page(): void {
 			}
 			$sel .= '</select>';
 			$cuts = cic_org_move_cuts( $e );
-			$flag = $cuts ? '<br><span class="cic-move-cut" style="color:#b32d2e">' . implode( '<br>', array_map( 'esc_html', $cuts ) ) . '</span>' : '';
+			$flag = $cuts ? '<br><span class="cic-move-cut cic-is-bad">' . implode( '<br>', array_map( 'esc_html', $cuts ) ) . '</span>' : '';
 			echo '<tr><td><strong>' . esc_html( $e['name'] ) . '</strong>' . $flag . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $flag is built from escaped parts
 			echo '<td>' . ( 'community' === $e['kind'] ? 'Community Partners' : 'Employers' ) . '</td><td>' . ( $e['published'] ? 'Published' : 'Draft' ) . '</td><td>' . esc_html( $e['site'] ) . '</td><td>' . $sel . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sel is built from escaped parts
 		}

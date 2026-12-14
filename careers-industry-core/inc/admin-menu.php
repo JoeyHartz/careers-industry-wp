@@ -341,12 +341,11 @@ function cic_hub_nav( $page, $tabs, $tab ) {
 	$kids = array_filter( $tabs, fn( $t ) => ( $t['under'] ?? '' ) === $open );
 	if ( $kids ) {
 		$row = [ $open => $tabs[ $open ]['sub'] ?? $tabs[ $open ][0] ] + array_map( fn( $t ) => $t[0], $kids );
-		$h  .= '<nav class="cic-subnav" aria-label="' . esc_attr( $tabs[ $open ][0] ) . '"><ul class="subsubsub">';
-		$i   = 0;
+		$h  .= '<nav class="cic-subnav" aria-label="' . esc_attr( $tabs[ $open ][0] ) . '"><ul class="cic-subnav__list">';
 		foreach ( $row as $k => $label ) {
-			$h .= '<li>' . ( $i++ ? ' | ' : '' ) . '<a href="' . esc_url( cic_admin_url( $page, $k ) ) . '"' . ( $tab === $k ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a></li>';
+			$h .= '<li><a href="' . esc_url( cic_admin_url( $page, $k ) ) . '"' . ( $tab === $k ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a></li>';
 		}
-		$h .= '</ul></nav><br class="clear">';
+		$h .= '</ul></nav>';
 	}
 	return $h;
 }

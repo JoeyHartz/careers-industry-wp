@@ -6319,7 +6319,7 @@ check( 'knowledge tab: the page\'s heading takes the focus (tabindex -1); the ad
 check( 'knowledge tab: the Organizations picker reads cicRel.data.orgs; Events and Expos read cicRel.kp', false !== strpos( $kpJs, 'R.data && R.data.orgs' ) && false !== strpos( $kpJs, 'KP.events' ) && false !== strpos( $kpJs, 'KP.expos' ) );
 check( 'knowledge tab: the lists go to the routes as comma-separated IDs', false !== strpos( $kpJs, "events: d.events.join(',')" ) && false !== strpos( $kpJs, "expos: d.expos.join(',')" ) && false !== strpos( $kpJs, "orgs: d.orgs.join(',')" ) );
 $kpCss = (string) file_get_contents( "$ROOT/careers-industry-core/assets/relationships.css" );
-check( 'knowledge tab: the styles are under cic-rel-kp__; the reading text sits in a white box at most 720px wide', false !== strpos( $kpCss, '.cic-rel-kp__page' ) && (bool) preg_match( '/\.cic-rel-kp__page[^{]*\{[^}]*max-width: 720px;[^}]*background: #fff;/', $kpCss ) && (bool) preg_match( '/@media[^{]*max-width: 782px\)\s*\{[^}]*\.cic-rel-kp__/s', $kpCss ) );
+check( 'knowledge tab: the styles are under cic-rel-kp__; the reading text sits in a card-coloured box (white in light mode) at most 720px wide', false !== strpos( $kpCss, '.cic-rel-kp__page' ) && (bool) preg_match( '/\.cic-rel-kp__page[^{]*\{[^}]*max-width: 720px;[^}]*background: var\(--cic-card\);/', $kpCss ) && (bool) preg_match( '/@media[^{]*max-width: 782px\)\s*\{[^}]*\.cic-rel-kp__/s', $kpCss ) );
 check( 'knowledge fold: the panel\'s Organization folds have knowledge right after notes, titled "Knowledge pages", open when it has any pages', false !== strpos( $rsJs, "org: ['log', 'tasks', 'touchpoints', 'saved', 'notes', 'knowledge', 'contacts', 'members', 'details']" ) && false !== strpos( $rsJs, "knowledge: 'Knowledge pages'" ) && false !== strpos( $rsJs, "if (fold === 'knowledge') return (d.knowledge || []).length > 0;" ) );
 $kpFold = js_run( js_fn_src( $rsJs, 'relFoldSummary' ) . "\nconsole.log(JSON.stringify({ a: relFoldSummary('knowledge', { knowledge: [ {}, {}, {} ] }), b: relFoldSummary('knowledge', { knowledge: [] }), c: relFoldSummary('knowledge', {}) }));" );
 check( 'knowledge fold: the closed summary is the count or "None yet"', '3' === ( $kpFold['a'] ?? '' ) && 'None yet' === ( $kpFold['b'] ?? '' ) && 'None yet' === ( $kpFold['c'] ?? '' ) );
@@ -7107,6 +7107,33 @@ foreach ( [ 'snapshot.php' => 'ci-snapshots', 'convert-admin.php' => 'ci-convert
 	$navSrc = (string) file_get_contents( "$theme/$navF" );
 	check( "nav: $navF registers and links $navS through the Site Content tool helpers", false !== strpos( $navSrc, "ci_admin_tool_page( " ) && false === strpos( $navSrc, 'add_theme_page(' ) && false === strpos( $navSrc, "themes.php?page=$navS" ) );
 }
+
+// ---- Admin look (admin redesign step 2): the colour scheme, the design system on Careers & Industry screens, light and dark ----
+lift( "$core/admin-ui.php", 'cic_ui_screen' );
+foreach ( [
+	[ 'cic-events', '', '', false, true ], [ 'cic-settings', '', '', false, true ], [ 'ci-snapshots', '', '', false, true ],
+	[ '', 'edit', 'ci_inquiry', false, true ], [ '', 'edit', 'page', false, true ], [ '', 'edit-tags', 'ci_contact', false, true ], [ '', 'post', 'ci_inquiry', false, true ],
+	[ '', 'post', 'page', true, false ], [ '', 'post', 'ci_event', true, false ], [ '', 'post', 'page', false, false ], [ '', 'users', '', false, false ],
+	[ '', 'dashboard', '', false, false ], [ '', 'edit', 'post', false, false ], [ 'other-plugin', '', '', false, false ], [ 'cicada', '', '', false, false ],
+] as [ $uiP, $uiB, $uiT, $uiE, $uiWant ] ) {
+	check( "admin look: page '$uiP', screen '$uiB', type '$uiT'" . ( $uiE ? ' (block editor)' : '' ) . ( $uiWant ? ' gets' : ' does not get' ) . ' the design system', $uiWant === cic_ui_screen( $uiP, $uiB, $uiT, $uiE ) );
+}
+$ui = (string) file_get_contents( "$core/admin-ui.php" );
+check( 'admin look: the colour scheme is registered from the compiled file, and given to each Administrator once', false !== strpos( $ui, "CIC_URL . 'assets/admin-scheme.css'" ) && false !== strpos( $ui, "update_user_meta( \$uid, 'admin_color', CIC_ADMIN_SCHEME );" ) && false !== strpos( $ui, "! get_user_meta( \$uid, 'cic_scheme_set', true )" ) );
+check( 'admin look: the mode goes onto <html> as data-theme, the attribute the site\'s tokens read', false !== strpos( $ui, "' data-theme=\"' . esc_attr( \$mode ) . '\"'" ) && false !== strpos( (string) file_get_contents( "$theme/../assets/css/tokens.css" ), ':root[data-theme="dark"]' ) );
+check( 'admin look: only light and dark are kept as a mode; anything else means match the device', false !== strpos( fn_body( "$core/admin-ui.php", 'cic_admin_mode' ), "in_array( \$m, [ 'light', 'dark' ], true ) ? \$m : ''" ) );
+$uiCss = (string) file_get_contents( "$core/../assets/admin-ui.css" );
+check( 'admin look: every rule in admin-ui.css is scoped to Careers & Industry screens', ! preg_match( '/(^|})\s*(?!\.cic-ui|body\.cic-ui|:root|html\[data-cic-ui\]|:where\(\.cic-ui|@media|\/\*)[^\s}@][^{]*\{/', preg_replace( '#/\*.*?\*/#s', '', $uiCss ) ) );
+check( 'admin look: dark mode is set the same two ways as the site (the attribute, else the device)', false !== strpos( $uiCss, ':root:not([data-theme="light"]) .cic-ui {' ) && false !== strpos( $uiCss, ':root[data-theme="dark"] .cic-ui {' ) );
+foreach ( [ 'admin.css', 'relationships.css' ] as $uiF ) {
+	$uiSrc = preg_replace( '#/\*.*?\*/#s', '', (string) file_get_contents( "$core/../assets/$uiF" ) );
+	preg_match_all( '/#[0-9a-fA-F]{3,6}\b/', preg_replace( '/\.cic-ph[^{]*\{[^}]*\}/', '', $uiSrc ), $uiHex );
+	check( "admin look: $uiF takes its colours from the admin tokens, so dark mode reaches it (" . implode( ' ', array_unique( $uiHex[0] ) ) . ')', array_diff( array_unique( array_map( 'strtolower', $uiHex[0] ) ), [ '#2e8b57' ] ) === [] );
+}
+check( 'admin look: status lines carry a class, not a fixed colour', false !== strpos( fn_body( "$core/helpers.php", 'cic_status_line' ), "'cic-is-ok' : 'cic-is-bad'" ) && false === strpos( fn_body( "$core/helpers.php", 'cic_status_line' ), 'style=' ) );
+$uiScheme = (string) file_get_contents( "$core/../assets/admin-scheme.css" );
+check( 'admin look: the compiled colour scheme says how it was built, and has the orange marker on the current page', 0 === strpos( $uiScheme, '/*! Careers & Industry admin colour scheme. Generated by tools/admin-scheme/build.sh' ) && false !== strpos( $uiScheme, 'box-shadow: inset 4px 0 0 #ff5f05;' ) );
+check( 'admin look: the second row of tabs is a list of links without separators', false !== strpos( fn_body( "$core/admin-menu.php", 'cic_hub_nav' ), '<ul class="cic-subnav__list">' ) && false === strpos( fn_body( "$core/admin-menu.php", 'cic_hub_nav' ), "' | '" ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
