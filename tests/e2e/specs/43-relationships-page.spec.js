@@ -648,6 +648,7 @@ test('an Organization’s page and its Members’ account pages link to each oth
   await expect(page.locator('.nav-tab-active')).toHaveText('Jobs and proposals');
   await expect(page.locator('#wpbody-content')).toContainText('From E2E Relp Linked Co only.');
   await expect(page.getByRole('link', { name: 'Show every Organization’s' })).toHaveAttribute('href', /page=cic-orgs&tab=subs$/);
+  await givePermission(page); // the tests after this one need Manage relationships
 });
 
 test('markup in names shows as text', async ({ page, request }) => {
