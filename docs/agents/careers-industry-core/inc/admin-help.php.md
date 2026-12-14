@@ -25,7 +25,7 @@ Holds the help text for the plugin's screens: for each screen, a list of tab tit
   - Its parts are named by the screens' `page` values: `cic-collections` (Home), `cic-accounts` (People), `cic-advising`, `cic-events`, `cic-reports`, `cic-settings`. A screen without a part, like `cic-orgs` or `cic-inquiries`, gets no Help tabs.
   - The Settings tab's sentence names the Settings tabs and where each feature's own settings are; it doesn't read `cic_settings_tabs`, so a new tab needs it changed by hand.
   - Home's tab calls the health table "Health" (the screen says "Is everything working?") and names only four of the Needs attention cards.
-  - The "One person" tab says to open someone from "All accounts"; that tab of People is now called Accounts.
+  - The "One person" tab says to open someone from Accounts, the People tab that lists every account.
   - Falls back to `/site-calendar.ics` on the site when `cic_event_cal_url` is not defined.
   - `dev/checks.php` reads this file's text for what the Help says about the Webtools calendar.
 
@@ -36,8 +36,3 @@ Known quirks:
   Staff looking for a "Health" section won't find one by that name.
 
   Evidence: careers-industry-core/inc/admin-help.php:15 (the Home part) against careers-industry-core/inc/admin-menu.php:666 (the heading) and admin-menu.php:518-540 (the cards, two of them conditional).
-- **text-mismatch, open** (`help-one-person-says-all-accounts`, found admin redesign step 1 (2026-12-14)): The People help's "One person" tab says to open someone from "All accounts", but that tab is now called Accounts.
-
-  In the admin redesign's step 1 the People tab and its menu item were renamed Accounts; the help kept the old name.
-
-  Evidence: careers-industry-core/inc/admin-help.php:19 ("Open someone from <b>All accounts</b>") against careers-industry-core/inc/admin-menu.php:90 (`add_submenu_page( 'cic-accounts', 'Accounts', 'Accounts', …`).

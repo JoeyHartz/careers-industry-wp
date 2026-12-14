@@ -444,11 +444,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Staff looking for a "Health" section won't find one by that name.
 
   Evidence: careers-industry-core/inc/admin-help.php:15 (the Home part) against careers-industry-core/inc/admin-menu.php:666 (the heading) and admin-menu.php:518-540 (the cards, two of them conditional).
-- `cic_help_tabs`, **text-mismatch, open** (`help-one-person-says-all-accounts`, found admin redesign step 1 (2026-12-14)): The People help's "One person" tab says to open someone from "All accounts", but that tab is now called Accounts.
-
-  In the admin redesign's step 1 the People tab and its menu item were renamed Accounts; the help kept the old name.
-
-  Evidence: careers-industry-core/inc/admin-help.php:19 ("Open someone from <b>All accounts</b>") against careers-industry-core/inc/admin-menu.php:90 (`add_submenu_page( 'cic-accounts', 'Accounts', 'Accounts', …`).
 
 ### careers-industry-core/inc/admin-menu.php
 
@@ -2385,6 +2380,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/admin-help.php
 
+- `cic_help_tabs`, **text-mismatch, fixed** (`help-one-person-says-all-accounts`, found admin redesign step 1 (2026-12-14)): The People help's "One person" tab says to open someone from "All accounts", but that tab is now called Accounts.
+
+  In the admin redesign's step 1 the People tab and its menu item were renamed Accounts; the help kept the old name.
+
+  Evidence: careers-industry-core/inc/admin-help.php:19 ("Open someone from <b>All accounts</b>") against careers-industry-core/inc/admin-menu.php:90 (`add_submenu_page( 'cic-accounts', 'Accounts', 'Accounts', …`).
 - `cic_help_tabs`, **text-mismatch, fixed** (`help-settings-tab-misses-tabs`, found batch 4 (rest of the plugin)): The Settings Help tab says it lists Settings "one tab each" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.
 
   The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.

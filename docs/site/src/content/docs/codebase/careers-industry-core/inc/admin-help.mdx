@@ -36,7 +36,7 @@ Otherwise it adds one Help tab for each title in that part, with `add_help_tab`.
 
 ## Functions
 
-<Function file="careers-industry-core/inc/admin-help.php" name="cic_help_tabs" hash="013e0a5aa6">
+<Function file="careers-industry-core/inc/admin-help.php" name="cic_help_tabs" hash="aa1671d397">
 <Summary>Holds the help text for the plugin's screens: for each screen, a list of tab titles, each with its text written as HTML.</Summary>
 
 **When it runs.** Each time any staff screen opens. The `current_screen` code above calls it before it knows whether the screen is one of the plugin's, then keeps only the part for the screen's `page`. Nothing else calls it.
@@ -55,7 +55,7 @@ Otherwise it adds one Help tab for each title in that part, with `add_help_tab`.
   <Step lines="33-34">The end of the array and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see the new advice the next time they open a screen's Help. Nothing stores it. The words are WordPress screen text, not the site's own wording, so staff can't change them from a Settings screen. Several parts describe what other code does, in words that can drift from it. The Settings tab lists the Settings tabs in a sentence, so a tab added to [`cic_settings_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_tabs) needs that sentence changed too. Home's tab calls the health table "Health", but Home's own heading for it is "Is everything working?", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards. The "One person" tab says to open someone from "All accounts", but that tab is now called Accounts. The Events tabs say who is emailed when an Event changes. If you change how Events behave, read those tabs again. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this file's text: it checks that the Help says exactly once that the site neither reads from nor sends to the [Webtools calendar](/domain-words/#webtools-calendar), and that the staff screens no longer mention the old calendar screen.
+**If you changed this.** Staff would see the new advice the next time they open a screen's Help. Nothing stores it. The words are WordPress screen text, not the site's own wording, so staff can't change them from a Settings screen. Several parts describe what other code does, in words that can drift from it. The Settings tab lists the Settings tabs in a sentence, so a tab added to [`cic_settings_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_tabs) needs that sentence changed too. Home's tab calls the health table "Health", but Home's own heading for it is "Is everything working?", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards. The Events tabs say who is emailed when an Event changes. If you change how Events behave, read those tabs again. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this file's text: it checks that the Help says exactly once that the site neither reads from nor sends to the [Webtools calendar](/domain-words/#webtools-calendar), and that the staff screens no longer mention the old calendar screen.
 
 **Related.** Uses [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url) and [`cic_event_cal_url`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_url). Called only by the `current_screen` code in this file.
 </Function>

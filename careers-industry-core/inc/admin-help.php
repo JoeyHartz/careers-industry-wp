@@ -16,7 +16,7 @@ function cic_help_tabs() {
 		],
 		'cic-accounts'    => [
 			'Reviewing accounts' => '<p>The <b>Review queue</b> lists people waiting for an account. For each one, choose their role (and, for partners, their organization) and press <b>Approve</b> or <b>Decline</b>. An optional note goes into the email they get.</p><p>NetID students can be approved together: tick them and use <b>Approve selected</b>.</p>',
-			'One person'         => '<p>Open someone from <b>All accounts</b> to change their role, major or organization, suspend them, reset their two-step verification, act on their behalf, set their own permissions, or see their activity.</p><p><b>Act as</b> signs you in as them (a banner shows the whole time). You can’t change their password, two-step verification or sharing, or delete them, that way.</p>',
+			'One person'         => '<p>Open someone from <b>Accounts</b> to change their role, major or organization, suspend them, reset their two-step verification, act on their behalf, set their own permissions, or see their activity.</p><p><b>Act as</b> signs you in as them (a banner shows the whole time). You can’t change their password, two-step verification or sharing, or delete them, that way.</p>',
 			'Emails'             => '<p>The approval and decline emails, invitations and the rest are edited in <a href="' . $s( 'email' ) . '">Settings › Email</a>.</p>',
 		],
 		'cic-advising'    => [

@@ -121,7 +121,7 @@ function cic_org_move_pending(): bool {
 
 /*
  * Until the move, the Employers, Community and Alumni pages don't show the old entries: tell Administrators on the
- * Dashboard and every Careers & Industry screen (not the move screen itself).
+ * WordPress dashboard, Home and every screen of our menus (not the move screen itself).
  */
 add_action(
 	'admin_notices',

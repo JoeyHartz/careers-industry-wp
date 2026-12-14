@@ -20480,7 +20480,7 @@
    "file": "careers-industry-core/inc/admin-help.php",
    "name": "cic_help_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-help/#fn-cic_help_tabs",
-   "pageHash": "013e0a5aa6",
+   "pageHash": "aa1671d397",
    "summary": "Holds the help text for the plugin's screens: for each screen, a list of tab titles, each with its text written as HTML.",
    "hasFacts": true,
    "triggers": [
@@ -20498,7 +20498,7 @@
     "Its parts are named by the screens' `page` values: `cic-collections` (Home), `cic-accounts` (People), `cic-advising`, `cic-events`, `cic-reports`, `cic-settings`. A screen without a part, like `cic-orgs` or `cic-inquiries`, gets no Help tabs.",
     "The Settings tab's sentence names the Settings tabs and where each feature's own settings are; it doesn't read `cic_settings_tabs`, so a new tab needs it changed by hand.",
     "Home's tab calls the health table \"Health\" (the screen says \"Is everything working?\") and names only four of the Needs attention cards.",
-    "The \"One person\" tab says to open someone from \"All accounts\"; that tab of People is now called Accounts.",
+    "The \"One person\" tab says to open someone from Accounts, the People tab that lists every account.",
     "Falls back to `/site-calendar.ics` on the site when `cic_event_cal_url` is not defined.",
     "`dev/checks.php` reads this file's text for what the Help says about the Webtools calendar."
    ]
@@ -126151,7 +126151,7 @@
   {
    "id": "help-dashboard-tab-names-health",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "013e0a5aa6",
+   "hash": "aa1671d397",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
@@ -126161,9 +126161,9 @@
   {
    "id": "help-one-person-says-all-accounts",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "013e0a5aa6",
+   "hash": "aa1671d397",
    "kind": "text-mismatch",
-   "status": "open",
+   "status": "fixed",
    "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",
    "detail": "In the admin redesign's step 1 the People tab and its menu item were renamed Accounts; the help kept the old name.\n\nEvidence: careers-industry-core/inc/admin-help.php:19 (\"Open someone from <b>All accounts</b>\") against careers-industry-core/inc/admin-menu.php:90 (`add_submenu_page( 'cic-accounts', 'Accounts', 'Accounts', …`).",
    "found": "admin redesign step 1 (2026-12-14)"
@@ -126171,7 +126171,7 @@
   {
    "id": "help-settings-tab-misses-tabs",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "013e0a5aa6",
+   "hash": "aa1671d397",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
