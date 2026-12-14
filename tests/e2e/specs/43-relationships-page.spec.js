@@ -19,7 +19,7 @@ test.afterAll(async ({ request }) => {
   await request.post(R + 'rel-reset');
 });
 
-/** Tick Manage relationships for the signed-in admin on Settings › Permissions (as spec 42 does). */
+/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as spec 42 does). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
@@ -436,7 +436,7 @@ test('creating a Contact from the panel', async ({ page, request }) => {
 const PAGE = '/wp-admin/admin.php?page=cic-relationships';
 const AXE = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
-/** Untick Manage relationships for the signed-in admin on Settings › Permissions. */
+/** Untick Manage relationships for the signed-in admin on Settings › Team and access. */
 async function takePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').uncheck();

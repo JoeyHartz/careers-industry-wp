@@ -21,7 +21,7 @@ test.afterAll(async ({ request }) => {
   await request.post(R + 'contact-reset');
 });
 
-/** Tick Manage relationships for the signed-in admin on Settings › Permissions (as spec 41 does). */
+/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as spec 41 does). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();

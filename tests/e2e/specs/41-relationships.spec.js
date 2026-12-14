@@ -1,4 +1,4 @@
-// Relationships: the switch on Settings › Relationships and the Manage relationships permission on Settings › Permissions.
+// Relationships: the switch on Organizations › Settings and the Manage relationships permission on Settings › Team and access.
 // Being an Administrator isn't enough to have it; someone has to tick it. With the switch off the Permissions section
 // isn't shown. Serial; the helper route rel-reset puts the switch and the permission back.
 const { test, expect } = require('@playwright/test');
@@ -25,7 +25,7 @@ test('the switch and the permission', async ({ page, request }) => {
   await page.goto(SETTINGS);
   const sw = page.getByLabel('Turn on relationships');
   await expect(sw).toBeChecked();
-  await expect(page.locator('body')).toContainText('Only people given Manage relationships in Permissions see it.');
+  await expect(page.locator('body')).toContainText('Only people given Manage relationships in Settings › Team and access see it.');
 
   // Manage relationships: the admin is listed, unticked
   await page.goto(PERMS);
@@ -112,11 +112,11 @@ test('the upgrade gives every Organization a Relationship once', async ({ reques
   expect((await relOf(request, lvl)).stored).toBe('partner');
 });
 
-// The Relationship on the staff screens: the box on the Organization screen and the column in Accounts › Organizations.
+// The Relationship on the staff screens: the box on the Organization screen and the column in Organizations.
 const ORGS = '/wp-admin/admin.php?page=cic-orgs';
 const ADD = '/wp-admin/post-new.php?post_type=ci_org';
 
-/** Tick Manage relationships for the signed-in admin on Settings › Permissions. */
+/** Tick Manage relationships for the signed-in admin on Settings › Team and access. */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('input[name="cic_rel_manage[]"]').first().check();

@@ -1582,7 +1582,7 @@ test.describe('Staff', () => {
 });
 
 
-// The Session Survey's questions are edited in Settings › Session Survey.
+// The Session Survey's questions are edited in Portfolio reviews › Session Survey.
 test.describe('Session Survey', () => {
   const SURVEY = '/wp-admin/admin.php?page=cic-events&tab=review-survey';
   const rowOf = (page, wording) => page.locator('[data-cic-sv-row]').filter({ has: page.locator('input[data-sv="label"][value="' + wording + '"]') });
