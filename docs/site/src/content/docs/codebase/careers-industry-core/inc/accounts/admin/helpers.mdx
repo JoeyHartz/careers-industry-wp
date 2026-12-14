@@ -111,7 +111,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_members_by_org" hash="28a2dfd881">
 <Summary>Lists every account linked to an Organization, grouped by organization, with one query.</Summary>
 
-**When it runs.** On the Organizations list, from [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs), and on the Reports screen in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/), whose measures count the organizations that have accounts linked to them.
+**When it runs.** On the Reports screen in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/), whose measures count the organizations that have accounts linked to them.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an array keyed by organization ID. Each holds a list of the accounts linked to it, each with its `ID` and `display_name`, in name order.
 
@@ -122,15 +122,15 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
   <Step lines="8-9">It hands back the groups.</Step>
 </Walkthrough>
 
-**If you changed this.** The Members column on the Organizations list and the Reports screen's count of organizations with accounts would change together. `dev/checks.php` checks that both read the members this way, from one query, rather than one query per organization. Every account with `cic_org` is listed, whatever its status, so a suspended [Member](/domain-words/#member) still shows.
+**If you changed this.** The Reports screen's count of organizations with accounts would change. The Organizations list counts its Members its own way, in [`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data), from one `get_users`. `dev/checks.php` checks that the Reports measures read the members this way, from one query, rather than one query per organization. Every account with `cic_org` is listed, whatever its status, so a suspended [Member](/domain-words/#member) still shows.
 
-**Related.** Called by [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) and the Reports screen in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/). An account is linked by `cic_org_link`, in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link).
+**Related.** Called by the Reports screen in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/). An account is linked by `cic_org_link`, in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_count_by_org" hash="fc3d7c481c">
 <Summary>Counts how many posts of one type each Organization has, with one query.</Summary>
 
-**When it runs.** Twice from [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs): once for jobs and once for proposals.
+**When it runs.** Twice from each of [`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data), for the Organizations list, and [`cic_rel_org_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel), for an Organization's page: once for jobs and once for proposals.
 
 **What goes in / what comes out.** `$type` is the post type to count. It hands back an array of organization ID to count. An organization with none isn't in it.
 
@@ -143,7 +143,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
 
 **If you changed this.** The Jobs and Proposals columns on the Organizations list would change. Jobs and proposals of every status are counted: waiting, live, closed and declined alike.
 
-**Related.** Called by [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs).
+**Related.** Called by [`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data) and [`cic_rel_org_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_role_choices" hash="b3caa2207c">

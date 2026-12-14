@@ -5336,7 +5336,7 @@
   "kind": "bug",
   "status": "open",
   "summary": "The count in each segment button (\"How-to 3\") is drawn with `.cic-rel__n` at reduced opacity, which gives about 3.8:1 under the test admin colour scheme, below the 4.5:1 WCAG 2.2 AA asks for text.",
-  "detail": "The same class is used for counts elsewhere on the Relationships page. The ratio depends on the admin colour scheme in use; 3.8:1 is what the end-to-end site's scheme gives.\n\nEvidence: careers-industry-core/assets/relationships.css (`.cic-rel__n`); careers-industry-core/assets/relationships-knowledge.js, `segs`.",
+  "detail": "The same class is used for counts elsewhere in the Relationships app. The ratio depends on the admin colour scheme in use; 3.8:1 is what the end-to-end site's scheme gives.\n\nEvidence: careers-industry-core/assets/relationships.css (`.cic-rel__n`); careers-industry-core/assets/relationships-knowledge.js, `segs`.",
   "found": "relationships phase 10, Task 4"
  },
  {
@@ -5365,7 +5365,7 @@
   "hash": "7acfb9b863",
   "kind": "performance",
   "status": "open",
-  "summary": "`cic_kp_events()` loads every Event (`numberposts` -1) and sorts them all before keeping the first 500, so a site with many Events loads them all on each Relationships page load.",
+  "summary": "`cic_kp_events()` loads every Event (`numberposts` -1) and sorts them all before keeping the first 500, so a site with many Events loads them all on each load of a screen the Relationships app draws.",
   "detail": "The 500 limit (Ruling 7) is applied after the sort, which is what puts the newest first, so a query-level limit would need the sort in the query (by `cic_ev_start` meta). The Events are loaded with their term cache off, but every post and its start meta is still read.\n\nEvidence: careers-industry-core/inc/relationships/knowledge.php, `cic_kp_events` (`get_posts` with `numberposts` -1, then `array_slice( $out, 0, 500 )`).",
   "found": "relationships phase 10, Task 4"
  },

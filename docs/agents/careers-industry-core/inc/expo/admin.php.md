@@ -729,6 +729,7 @@ Turns a Table Registration's stored status, like `withdraw_req`, into the words 
 - Called by:
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_csv`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_events`
 - Assumes:
   - An unknown status is shown with its first letter in capitals.
 
@@ -869,6 +870,7 @@ Makes the address of the Illinois Design Expo screen: the list of Expos, or one 
   - `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_global`
   - `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_start_post`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_events`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 - Assumes:
   - `admin.php?page=cic-events&tab=expo`, with `expo=<ID>` when `$expo_id` is not 0, then `$args`.

@@ -6,7 +6,7 @@ When staff sign in to WordPress, the menu down the left side of the dashboard le
 
 Page: `/codebase/careers-industry-core/inc/admin-menu/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Documented: 22. With facts: 22.
+Documented: 26. With facts: 26.
 
 ## `cic_admin_url`
 
@@ -16,17 +16,22 @@ Documented: 22. With facts: 22.
 Makes the address of a plugin screen, with an optional tab and other settings: `cic_admin_url( 'cic-settings', 'email' )` gives `…/wp-admin/admin.php?page=cic-settings&tab=email`.
 
 - Called by:
+  - `careers-industry-core/inc/accounts/admin.php#cic_account_links`
+  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_subs`
   - `careers-industry-core/inc/accounts/admin.php#cic_signups_page`
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_events`
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_links`
   - `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports`
   - `careers-industry-core/inc/admin-help.php#cic_help_tabs`
+  - `careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved`
   - `careers-industry-core/inc/admin-menu.php#cic_content_page`
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
   - `careers-industry-core/inc/admin-menu.php#cic_hub_nav`
+  - `careers-industry-core/inc/admin-menu.php#cic_org_admin_url`
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
   - `careers-industry-core/inc/emails.php#cic_email_edit_page`
   - `careers-industry-core/inc/emails.php#cic_email_settings_page`
@@ -35,6 +40,7 @@ Makes the address of a plugin screen, with an optional tab and other settings: `
   - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
   - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url`
@@ -43,6 +49,38 @@ Makes the address of a plugin screen, with an optional tab and other settings: `
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_staff_alert`
 - Assumes:
   - PURE apart from WordPress's `admin_url`. Gives `admin.php?page=<page>`, with `tab` only when one is given, then any other arguments.
+
+## `cic_org_admin_url`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_org_admin_url`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_org_admin_url` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Makes the address of an Organization's page: Organizations with `#org-` and its ID at the end, which opens its side panel.
+
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_org_admin_link`
+- Assumes:
+  - PURE. The part after `#` opens the Organization's panel in the Relationships app; the address is not escaped.
+
+## `cic_org_admin_link`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_org_admin_link`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_org_admin_link` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Writes a link to an Organization's page, with its name as the words. With no Organization, the name alone.
+
+- Runs when:
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: an Organization's page and its Members' account pages link to each other
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_org_admin_url`
+  - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
+- Called by:
+  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
+  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_subs`
+- Sends:
+  - output `a link to the Organization's page`: returned, not printed; the name alone when the ID is 0
 
 ## `cic_menu_tab`
 
@@ -94,7 +132,7 @@ Writes a menu badge: a number in WordPress's own red bubble, or nothing when the
 - Id: `careers-industry-core/inc/admin-menu.php#cic_menu_current`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_current` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Tells WordPress which menu item to highlight: the open tab's own item, the item of the tab it sits under, Accounts for one account's page, or Contact tags on its own screen.
+Tells WordPress which menu item to highlight: the open tab's own item, the item of the tab it sits under, Accounts for one account's page, Contacts on WordPress's own Contact and Contact Tags screens, and Organizations on an Organization's.
 
 - Runs when:
   - filter `submenu_file`
@@ -106,7 +144,7 @@ Tells WordPress which menu item to highlight: the open tab's own item, the item 
   - request `$_GET[tab]`
   - request `$_GET[user]`: one account's page counts as the `all` tab
   - global `$submenu`
-  - other `the current screen`: `get_current_screen()`: the Contact Tags screen highlights its own item
+  - other `the current screen`: `get_current_screen()`: the Contact Tags and Contact screens highlight Contacts, an Organization's screen Organizations
 - Assumes:
   - A tab in `CIC_TAB_UNDER` highlights the tab it sits under.
   - It answers its own slug only when the open menu has an item with it; otherwise WordPress's choice stays.
@@ -123,8 +161,30 @@ Says where an old staff address lives now: the page and tab it moved to, or noth
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
   - PURE. `*` stands for any tab of a page that moved whole.
+  - A `*` entry whose tab is `null` keeps the address's own tab (the old Relationships tabs).
   - An empty tab in the answer means the screen's first tab.
   - The caller keeps the address's other arguments and redirects only on a GET.
+
+## `cic_contacts_table_moved`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_contacts_table_moved` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Sends someone with Manage relationships who opens WordPress's plain Contacts table to Organizations › Contacts instead. With anything more in the address, like the Trash, the table stays.
+
+- Runs when:
+  - hook `load-edit.php`
+  - test `dev/checks.php`: the `contacts screens:` check of the plain Contacts table
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `$_GET[post_type]`: redirects only when `post_type=ci_contact` is all the address holds
+- Sends:
+  - redirect `Organizations › Contacts`: only for Manage relationships
+- Assumes:
+  - The Trash, a search or a message keeps WordPress's own table, so its Undo still works.
 
 ## `cic_embed`
 
@@ -161,7 +221,7 @@ Writes the row of tabs of a tabbed screen, and a second, smaller row for tabs th
 - Id: `careers-industry-core/inc/admin-menu.php#cic_hub`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws a screen with tabs: its title, an optional sentence under it, any notice, the row of tabs, and the open tab's own screen under them.
+Draws a screen with tabs: its title, the open tab's buttons beside it, a sentence under it, any notice, the row of tabs, and the open tab's own screen under them.
 
 - Calls:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
@@ -183,7 +243,7 @@ Draws a screen with tabs: its title, an optional sentence under it, any notice, 
   - other `settings errors`: `get_settings_errors()`: when one of type `error` is there, "Saved." is left out
   - user-meta `wp_capabilities`: `manage_options`, through `current_user_can`
 - Sends:
-  - output `HTML`: the heading, intro, notices (a handler's `WP_Error` as an error notice, any other message as a success one, and "Saved." after a settings save that left no error), the tab rows from `cic_hub_nav` and the chosen tab's screen
+  - output `HTML`: the heading with the open tab's `actions` as buttons, the open tab's `intro` or the page's, notices (a handler's `WP_Error` as an error notice, any other message as a success one, and "Saved." after a settings save that left no error), the tab rows from `cic_hub_nav` and the chosen tab's screen
 - Assumes:
   - Prints nothing for anyone without `manage_options`.
   - An unknown `tab` shows the first tab.
@@ -221,7 +281,7 @@ Draws Advising, with two tabs: Requests, with the number of pending requests bes
 - Id: `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_events_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws Events, with four tabs (All events, Sign-ups and check-in, Portfolio reviews and Illinois Design Expo) and two more under Portfolio reviews: Expertise Areas and Session Survey.
+Draws Events, with four tabs (All events, Sign-ups and check-in, Portfolio reviews and Illinois Design Expo), two more under Portfolio reviews (Expertise Areas and Session Survey), and Plan templates for people with Manage relationships.
 
 - Runs when:
   - admin `Events`
@@ -233,24 +293,48 @@ Draws Events, with four tabs (All events, Sign-ups and check-in, Portfolio revie
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_page`
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - output `HTML`
+
+## `cic_orgs_tabs`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Lists Organizations' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, My tasks, Jobs and proposals, Knowledge, Saved jobs, Import and export, Settings. The relationship tabs are only for people with Manage relationships.
+
+- Runs when:
+  - test `dev/checks.php`: the `rel page:`, `relationships:` and `contacts screens:` checks of the tabs, their order and the Contacts buttons
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
+  - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_page`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
+- Reads:
+  - request `$_GET[move]`: read when the Organizations tab is drawn: the move screen instead of the list
+  - post `ci_contact`: how many are in the Trash, through `wp_count_posts`
+  - other `CIC_REL_APP_TABS`: the Relationships app's tabs and whether each needs Manage relationships
+- Assumes:
+  - The tab names are the old Relationships screen's, so its old addresses keep their tab.
+  - Jobs and proposals and Settings name their screens as strings (`cic_accounts_subs`, `cic_rel_settings_page`), run later by `cic_embed`.
 
 ## `cic_orgs_hub`
 
 - Id: `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws Organizations, with three tabs: the list of every Organization, the Jobs and proposals they send, and Settings, the switch that turns Relationships on or off.
+Draws Organizations: one list of every Organization, each opening its own page, and the other tabs of `cic_orgs_tabs`.
 
 - Runs when:
   - admin `Organizations`
 - Calls:
   - `careers-industry-core/inc/admin-menu.php#cic_hub`
-  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs`
-  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_subs`
-  - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - output `HTML`
@@ -394,7 +478,7 @@ Known quirks:
 
   Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.
 
-  Evidence: careers-industry-core/inc/admin-menu.php:536 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:523 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.
+  Evidence: careers-industry-core/inc/admin-menu.php:608 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:595 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.
 
 ## `cic_dashboard_edit`
 

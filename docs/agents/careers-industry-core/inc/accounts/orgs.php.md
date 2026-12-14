@@ -49,7 +49,6 @@ Reads every Organization, A to Z by name.
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_get`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
-  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs`
   - `careers-industry-core/inc/accounts/admin.php#cic_org_select`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_orgs`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_public_lists`

@@ -116,7 +116,7 @@ Lists the Events a page can be linked to: every Event not in the Trash, newest f
 
 Known quirks:
 
-- **performance, open** (`knowledge-event-picker-loads-all-events`, found relationships phase 10, Task 4): `cic_kp_events()` loads every Event (`numberposts` -1) and sorts them all before keeping the first 500, so a site with many Events loads them all on each Relationships page load.
+- **performance, open** (`knowledge-event-picker-loads-all-events`, found relationships phase 10, Task 4): `cic_kp_events()` loads every Event (`numberposts` -1) and sorts them all before keeping the first 500, so a site with many Events loads them all on each load of a screen the Relationships app draws.
 
   The 500 limit (Ruling 7) is applied after the sort, which is what puts the newest first, so a query-level limit would need the sort in the query (by `cic_ev_start` meta). The Events are loaded with their term cache off, but every post and its start meta is still read.
 

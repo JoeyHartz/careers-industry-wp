@@ -320,6 +320,7 @@ Makes the address of the Portfolio reviews screen: the list, or one Review Event
 - Calls:
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
 - Called by:
+  - `careers-industry-core/inc/accounts/admin.php#cic_account_reviews`
   - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
   - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_review`

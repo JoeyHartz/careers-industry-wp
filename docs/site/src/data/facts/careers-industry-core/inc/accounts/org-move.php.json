@@ -394,7 +394,7 @@
    }
   ],
   "assumes": [
-   "The caller (`cic_accounts_orgs`, on a screen only Administrators can open) has checked the person may see it."
+   "The caller (the Organizations tab of `cic_orgs_tabs`, with `move=1`, on a screen only Administrators can open) has checked the person may see it."
   ]
  }
 }

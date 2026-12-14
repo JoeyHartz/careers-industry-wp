@@ -995,7 +995,7 @@ The rest is wrapped in a function that runs straight away:
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="knowledge">
   <Step lines="1-2">The name. The pages.</Step>
-  <Step lines="3-4">Each page ([`items`](#fn-items)): its title, through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), as a link to `admin.php?page=cic-relationships&tab=knowledge#kn-{id}`, the page on the Knowledge tab.</Step>
+  <Step lines="3-4">Each page ([`items`](#fn-items)): its title, through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), as a link to `admin.php?page=cic-orgs&tab=knowledge#kn-{id}`, the page on the Knowledge tab.</Step>
   <Step lines="5">Under it, in grey, its kind's name (from `cicRel.kp.kinds`), ", updated", the date ([`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate)) and "by" and who saved it last: "Event wrap-up, updated May 2, 2026 by Dana Lee".</Step>
   <Step lines="6">None: "No knowledge pages about this Organization yet."</Step>
   <Step lines="7-8">Then "Add a page", a button-styled link to the Knowledge tab with `&kp_org=` and the Organization's ID, which opens Add a page with it chosen. The end of the function.</Step>

@@ -1,12 +1,12 @@
 # tests/e2e/specs/43-relationships-page.spec.js
 
-The end-to-end test of touchpoints, notes and the Relationships page. Touchpoints and notes are on no public page, an Erasure removes a Contact's ones, the ci/v1/rel/ routes refuse everyone without Manage relationships and save only what the rules allow, and the page's lists, search, segments and filters work, at phone width too.
+The end-to-end test of touchpoints, notes and the Organizations list with its pages (the Relationships app). Touchpoints and notes are on no public page, an Erasure removes a Contact's ones, the ci/v1/rel/ routes refuse everyone without Manage relationships except an Administrator reading the plain list, and save only what the rules allow, and the list's search, segments and filters work, at phone width too.
 
-This file holds the end-to-end test of touchpoints and notes, staff's private record of what happened with an Organization or a Contact, of the staff routes the Relationships page reads and writes, and of the page itself. It seeds records and looks for them everywhere a visitor or a student could see them, erases a Contact and checks what goes with it, calls each route as every kind of person and checks what each one saves and refuses, then opens the page in a browser and uses its search, segments and filters. Its first comment says so. The file is serial, with a clean-up before and after.
+This file holds the end-to-end test of touchpoints and notes, staff's private record of what happened with an Organization or a Contact, of the staff routes the Organizations list and its pages (the Relationships app) read and write, and of the list itself, which every Administrator sees and Manage relationships fills out with Contacts and the relationship. It seeds records and looks for them everywhere a visitor or a student could see them, erases a Contact and checks what goes with it, calls each route as every kind of person and checks what each one saves and refuses, then opens the page in a browser and uses its search, segments and filters. Its first comment says so. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
 
-Documented: 15. With facts: 10.
+Documented: 17. With facts: 12.
 
 ## `givePermission`
 
@@ -39,13 +39,14 @@ Makes Organizations, Contacts, touchpoints and notes through the helper route `r
 - Id: `tests/e2e/specs/43-relationships-page.spec.js#rel`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-rel` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
 
-Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships page would send.
+Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships app would send.
 
 - Runs when:
   - test `tests/e2e/specs/43-relationships-page.spec.js`: every route test
 - Calls:
   - `tests/e2e/helpers.js#restNonce`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `tests/e2e/specs/43-relationships-page.spec.js#plain`
 - Sends:
   - http `/wp-json/ci/v1/rel/…`: GET, POST or DELETE, with X-WP-Nonce, through page.request
 
@@ -54,13 +55,33 @@ Calls one of the staff routes as whoever `page` is signed in as, with the nonce 
 - Id: `tests/e2e/specs/43-relationships-page.spec.js#refuse`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-refuse` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
 
-Calls five staff routes one way and expects every one to refuse with the same status and code, and to say nothing about the seeded records.
+Calls staff routes one way, all five unless told which, and expects every one to refuse with the same status and code, and to say nothing about the seeded records.
 
 - Runs when:
-  - test `tests/e2e/specs/43-relationships-page.spec.js`: the refusals test, five times
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: the refusals test, signed out, as `student` and as `editor`; and through `plain`, with the writing routes only
+- Called by:
+  - `tests/e2e/specs/43-relationships-page.spec.js#plain`
 - Assumes:
   - The seeded names, summary, note and email are in no refusal.
+
+## `plain`
+
+- Id: `tests/e2e/specs/43-relationships-page.spec.js#plain`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-plain` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
+
+Checks what an Administrator without Manage relationships gets from the routes: the writing ones refuse, and the Organizations list and an Organization's page answer with nothing about the relationship.
+
+- Runs when:
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: the refusals test, for `admin` without the permission and with the module off
+- Calls:
+  - `tests/e2e/specs/43-relationships-page.spec.js#refuse`
+  - `tests/e2e/specs/43-relationships-page.spec.js#rel`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - http `GET /wp-json/ci/v1/rel/index`
+  - http `GET /wp-json/ci/v1/rel/org/{id}`
+- Assumes:
+  - `page` is signed in as an Administrator who can't manage relationships.
 
 ## `count`
 
@@ -83,7 +104,7 @@ How many touchpoints Dana has, read through `relp-list`.
 Takes Manage relationships from the signed-in `admin` through Settings › Team and access.
 
 - Runs when:
-  - test `tests/e2e/specs/43-relationships-page.spec.js`: the menu test
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: the Organizations list test and the linking test
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form, unticked
@@ -93,7 +114,7 @@ Takes Manage relationships from the signed-in `admin` through Settings › Team 
 - Id: `tests/e2e/specs/43-relationships-page.spec.js#openPage`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-openPage` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
 
-Opens the Relationships page and waits until its lists are drawn.
+Opens the Organizations list (one of its tabs, or a record's page, as `query` says) and waits until its lists are drawn.
 
 - Runs when:
   - test `tests/e2e/specs/43-relationships-page.spec.js`: every page test
@@ -101,7 +122,7 @@ Opens the Relationships page and waits until its lists are drawn.
 - Reads:
   - dom `#cic-rel-count`
 - Sends:
-  - http `GET /wp-admin/admin.php?page=cic-relationships`
+  - http `GET /wp-admin/admin.php?page=cic-orgs`
 
 ## `search`
 
@@ -143,6 +164,19 @@ Gives the names of every row the list shows.
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - dom `#cic-rel-list .cic-rel__name`
+
+## `menu`
+
+- Id: `tests/e2e/specs/43-relationships-page.spec.js#menu`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-menu` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
+
+The words of the Organizations menu's items, in order.
+
+- Runs when:
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: the Organizations list test, without and with the permission
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - dom `#toplevel_page_cic-orgs .wp-submenu a`
 
 ## `openPanel`
 

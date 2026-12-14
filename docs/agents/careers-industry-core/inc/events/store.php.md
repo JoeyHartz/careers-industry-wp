@@ -74,6 +74,7 @@ Makes an Event's sign-up key: a code of 32 letters and digits made from its ID, 
 - Called by:
   - `careers-industry-core/inc/events.php#cic_events_for_site_build`
   - `careers-industry-core/inc/events/admin.php#cic_event_apply`
+  - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
   - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_ensure`

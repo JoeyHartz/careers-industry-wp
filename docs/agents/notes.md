@@ -57,7 +57,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Evidence: careers-industry-core/assets/relationships-knowledge.js, `relKpFormat` (the `/^## /` and `/^- /` tests).
 - `segs`, **bug, open** (`knowledge-segment-count-contrast`, found relationships phase 10, Task 4): The count in each segment button ("How-to 3") is drawn with `.cic-rel__n` at reduced opacity, which gives about 3.8:1 under the test admin colour scheme, below the 4.5:1 WCAG 2.2 AA asks for text.
 
-  The same class is used for counts elsewhere on the Relationships page. The ratio depends on the admin colour scheme in use; 3.8:1 is what the end-to-end site's scheme gives.
+  The same class is used for counts elsewhere in the Relationships app. The ratio depends on the admin colour scheme in use; 3.8:1 is what the end-to-end site's scheme gives.
 
   Evidence: careers-industry-core/assets/relationships.css (`.cic-rel__n`); careers-industry-core/assets/relationships-knowledge.js, `segs`.
 
@@ -111,12 +111,12 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   The same pattern was fixed for All accounts (the comment there says it "stopped at 500 before, without saying so").
 
-  Evidence: careers-industry-core/inc/accounts/admin.php:825-826 (LIMIT 50, heading 'Activity (last 90 days)'); admin.php:582.
+  Evidence: careers-industry-core/inc/accounts/admin.php:844-845 (LIMIT 50, heading 'Activity (last 90 days)'); admin.php:592.
 - `cic_accounts_one`, **question, open** (`status-label-classes-unstyled`, found batch 3 (Accounts)): The status labels on the account screens use the classes cic-st and cic-st--<status>, but no stylesheet has a rule for them. The badges they seem meant to be show as plain text.
 
   The pages describe the labels without colors because of this. Either add the rules to admin.css or drop the classes.
 
-  Evidence: careers-industry-core/inc/accounts/admin.php:387 ('Personal email'), :651 (All accounts status), :668 (status beside the name), :1074 (checked-in tick); `grep -rn cic-st` finds the classes only in admin.php; careers-industry-core/assets/admin.css has no rule for them.
+  Evidence: careers-industry-core/inc/accounts/admin.php:385 ('Personal email'), :661 (All accounts status), :678 (status beside the name), :1163 (checked-in tick); `grep -rn cic-st` finds the classes only in admin.php; no stylesheet in careers-industry-core/assets/ has a rule for them.
 - `cic_signups_page`, **question, open** (`checkin-resubmits-on-refresh`, found batch 3 (Accounts)): The Check in and Undo forms are handled while the page is drawn, not redirected with a one-time notice like the other staff forms. Refreshing the page after Check in sends the form again, saves a new check-in time and writes another checked_in log line.
 
   It does little harm, since the person stays checked in, but the time changes and the log gets a duplicate line.
@@ -459,7 +459,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.
 
-  Evidence: careers-industry-core/inc/admin-menu.php:536 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:523 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.
+  Evidence: careers-industry-core/inc/admin-menu.php:608 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:595 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.
 - `cic_hub`, **dead-code, open** (`hub-account-handler-loop-unreachable`, found batch 4 (rest of the plugin)): The account-handler loop in `cic_hub` can never produce a message, so its notices (an error for a WP_Error, a success notice otherwise) never show; on a POST to a tabbed screen it only calls each handler a second time.
 
   On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notices that follow the loop are therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)
@@ -908,7 +908,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The box is drawn by PHP when the edit screen loads, from the post's status then (`auto-draft`). The block editor saves without reloading, so the box isn't drawn again and the missing Add a page stays until a reload. Nothing wrong is shown, but staff may not see why the link is missing.
 
   Evidence: careers-industry-core/inc/relationships/knowledge.php, `cic_kp_event_box` (the `auto-draft` test).
-- `cic_kp_events`, **performance, open** (`knowledge-event-picker-loads-all-events`, found relationships phase 10, Task 4): `cic_kp_events()` loads every Event (`numberposts` -1) and sorts them all before keeping the first 500, so a site with many Events loads them all on each Relationships page load.
+- `cic_kp_events`, **performance, open** (`knowledge-event-picker-loads-all-events`, found relationships phase 10, Task 4): `cic_kp_events()` loads every Event (`numberposts` -1) and sorts them all before keeping the first 500, so a site with many Events loads them all on each load of a screen the Relationships app draws.
 
   The 500 limit (Ruling 7) is applied after the sort, which is what puts the newest first, so a query-level limit would need the sort in the query (by `cic_ev_start` meta). The Events are loaded with their term cache off, but every post and its start meta is still read.
 
@@ -2220,7 +2220,9 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   User IDs and post IDs are separate sequences, so small numbers collide routinely. On Reports › Activity log the same rows show the colliding account's name, or "Deleted account", in the Account column.
 
-  Evidence: careers-industry-core/inc/accounts/admin.php:825 (WHERE subject_id = %d), :842-844 (cic_log_table reads subject_id as a user); careers-industry-core/inc/accounts/org-public.php:582, :631, :670, :726; careers-industry-core/inc/accounts/orgs.php:354; careers-industry-core/inc/accounts/org-move.php:270 (cic_log with $oid or $id as subject_id).
+  Evidence: careers-industry-core/inc/accounts/admin.php:844 (WHERE subject_id = %d), :845-846 (cic_log_table reads subject_id as a user); careers-industry-core/inc/accounts/org-public.php:582, :631, :670, :726; careers-industry-core/inc/accounts/orgs.php:354; careers-industry-core/inc/accounts/org-move.php:270 (cic_log with $oid or $id as subject_id).
+
+  Fixed: the query now also has `AND cic_log_acct_sql()` (careers-industry-core/inc/accounts/admin.php:844), which leaves out the actions in CIC_LOG_ORG_ACTIONS, the ones logged with an Organization's ID (careers-industry-core/inc/accounts/core.php:334-340).
 
 ### careers-industry-core/inc/accounts/alumni.php
 
@@ -2401,7 +2403,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page ("Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).
 
-  Fixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:559, "Accounts and sign-in, team and access, email, job board feed, analytics, personal data."). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus.
+  Fixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:631, "Accounts and sign-in, team and access, email, job board feed, analytics, personal data."). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus.
 - `cic_settings_hub`, **comment-mismatch, fixed** (`admin-menu-header-misses-tabs`, found batch 4 (rest of the plugin)): The file's header comment lists the Settings tabs without Analytics, Expertise Areas, Session Survey and Guides.
 
   The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.

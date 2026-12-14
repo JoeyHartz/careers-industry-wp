@@ -151,7 +151,6 @@ Reads a post's title as it is saved, without the "Private:" WordPress puts in fr
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_all`
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_invites`
-  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
   - `careers-industry-core/inc/accounts/admin.php#cic_queue_listing`
   - `careers-industry-core/inc/accounts/alumni.php#cic_alumni_public`
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`
@@ -169,6 +168,7 @@ Reads a post's title as it is saved, without the "Private:" WordPress puts in fr
   - `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
   - `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`
   - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+  - `careers-industry-core/inc/admin-menu.php#cic_org_admin_link`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_connect`

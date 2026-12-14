@@ -89,8 +89,7 @@ Draws Organizations › Settings: the "Turn on relationships" checkbox, its hint
   - test `tests/e2e/specs/41-relationships.spec.js`
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_on`
-- Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - option `cic_rel_on`
 - Sends:
@@ -175,7 +174,7 @@ Prints an Event's or an Expo's plan and tasks: "Plan from \{template\}" and its 
   - output `"Plan from {template}" and the steps`: title, due line or "Done {date}", "Ticked by the site", owner; all escaped
   - output `"Other tasks"`: the open tasks about it that are not plan steps
   - output `"Due dates are set when the Event has a date."`: with a plan and no event day; "Expo" for an Expo
-  - output `the link "Change the plan in My tasks"`: or "Add and change tasks in My tasks" with no plan; to admin.php?page=cic-relationships&tab=tasks&event={id} or &expo={id}
+  - output `the link "Change the plan in My tasks"`: or "Add and change tasks in My tasks" with no plan; to admin.php?page=cic-orgs&tab=tasks&event={id} or &expo={id}
 - Assumes:
   - My tasks does not read &expo= yet, so the Expo section's link opens My tasks unfiltered until a later part of phase 7.
 
@@ -201,7 +200,7 @@ Prints the template select of a plan not yet started, "Start a plan from a templ
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_expo_section`
 - Sends:
   - output `the select "Start a plan from a template"`: cic_plan_tpl, "No plan" first only when asked
-  - output `"No plan templates yet. Make one under Relationships › Plan templates."`: with no templates; links to &tab=plans
+  - output `"No plan templates yet. Make one under Events › Plan templates."`: with no templates; links to admin.php?page=cic-events&tab=plans
 
 ## `cic_plan_box`
 

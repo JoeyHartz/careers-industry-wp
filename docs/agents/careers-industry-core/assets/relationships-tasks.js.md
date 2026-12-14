@@ -1,8 +1,8 @@
 # careers-industry-core/assets/relationships-tasks.js
 
-The My tasks tab of the Relationships page. It lists staff tasks in groups by due date for one person or everyone, adds, changes, finishes, reopens and deletes them in place, and can be filtered to one Event, from the link on the Event's edit screen.
+Organizations › My tasks, a tab of the Relationships app. It lists staff tasks in groups by due date for one person or everyone, adds, changes, finishes, reopens and deletes them in place, and can be filtered to one Event, from the link on the Event's edit screen.
 
-On the Relationships page, the first tab, "My tasks", is where staff with Manage relationships keep up with their staff tasks: private to-dos about an Event, an Organization or a Contact. This file draws that tab and talks to the task routes behind it. The tab, top to bottom:
+Under Organizations, the "My tasks" tab, third after the Organizations list and Contacts, is where staff with Manage relationships keep up with their staff tasks: private to-dos about an Event, an Organization or a Contact. This file draws that tab and talks to the task routes behind it. The tab, top to bottom:
 
 Page: `/codebase/careers-industry-core/assets/relationships-tasks-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-tasks-js.mdx`)
 
@@ -505,13 +505,14 @@ Deletes a task, after a confirm.
 Opens the tab: draws its frame the first time, reads the Event and Expo the address names, and loads the tasks.
 
 - Runs when:
-  - js-event `the My tasks tab opening`: through setTab
-  - page-load `the Relationships page with &tab=tasks`
+  - call `careers-industry-core/assets/relationships.js`: showTab, as cicRel.tasks.show, as a page opened on this tab starts
+  - page-load `Organizations › My tasks (admin.php?page=cic-orgs&tab=tasks)`
 - Calls:
   - `careers-industry-core/assets/relationships-tasks.js#frame`
   - `careers-industry-core/assets/relationships-tasks.js#drawControls`
   - `careers-industry-core/assets/relationships-tasks.js#drawFeed`
   - `careers-industry-core/assets/relationships-tasks.js#load`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/assets/relationships.js#showTab`
 - Reads:
   - request `the address's event and #task-id`: &event=12, #task-12

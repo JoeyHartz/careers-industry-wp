@@ -1,8 +1,8 @@
 # careers-industry-core/assets/relationships-knowledge.js
 
-The Knowledge tab of the Relationships page. It lists the School's knowledge pages with a search and a segment for each kind, shows one page in place of the list, and adds, changes and deletes pages, each with its text in light formatting and its links to Events, Expos and Organizations.
+Organizations › Knowledge, a tab of the Relationships app. It lists the School's knowledge pages with a search and a segment for each kind, shows one page in place of the list, and adds, changes and deletes pages, each with its text in light formatting and its links to Events, Expos and Organizations.
 
-A Knowledge page is a page of the School's know-how that staff write for each other: a How-to, a Policy or an Event wrap-up, linked to any number of Events, Expos and Organizations. The site keeps them and their rules on the server (`knowledge.php`). This file is where staff read and write them in the browser: the Relationships page's last tab, "Knowledge".
+A Knowledge page is a page of the School's know-how that staff write for each other: a How-to, a Policy or an Event wrap-up, linked to any number of Events, Expos and Organizations. The site keeps them and their rules on the server (`knowledge.php`). This file is where staff read and write them in the browser: Organizations › Knowledge, a tab of the Relationships app that only staff with Manage relationships see.
 
 Page: `/codebase/careers-industry-core/assets/relationships-knowledge-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-knowledge-js.mdx`)
 
@@ -245,7 +245,7 @@ Known quirks:
 
 - **bug, open** (`knowledge-segment-count-contrast`, found relationships phase 10, Task 4): The count in each segment button ("How-to 3") is drawn with `.cic-rel__n` at reduced opacity, which gives about 3.8:1 under the test admin colour scheme, below the 4.5:1 WCAG 2.2 AA asks for text.
 
-  The same class is used for counts elsewhere on the Relationships page. The ratio depends on the admin colour scheme in use; 3.8:1 is what the end-to-end site's scheme gives.
+  The same class is used for counts elsewhere in the Relationships app. The ratio depends on the admin colour scheme in use; 3.8:1 is what the end-to-end site's scheme gives.
 
   Evidence: careers-industry-core/assets/relationships.css (`.cic-rel__n`); careers-industry-core/assets/relationships-knowledge.js, `segs`.
 
@@ -523,6 +523,8 @@ What the form holds: title, kind, text and the three lists of choices.
 
 Says whether the form shows with changes not saved.
 
+- Runs when:
+  - js-event `beforeunload`: the listener asks the browser to check before leaving the page while the form has typed changes
 - Calls:
   - `careers-industry-core/assets/relationships-knowledge.js#values`
 - Called by:
@@ -536,13 +538,12 @@ Says whether the form shows with changes not saved.
 Says whether it is fine to put the form away: nothing typed, or staff agree to "Leave without saving? What you typed will be lost."
 
 - Runs when:
-  - call `careers-industry-core/assets/relationships.js`: setTab, as cicRel.kp.leave, before another tab opens or this one is drawn afresh
+  - js-event `Cancel, All knowledge pages and a #kn-{id} address`: through back, cancel and the hashchange listener
 - Calls:
   - `careers-industry-core/assets/relationships-knowledge.js#typed`
 - Called by:
   - `careers-industry-core/assets/relationships-knowledge.js#back`
   - `careers-industry-core/assets/relationships-knowledge.js#cancel`
-  - `careers-industry-core/assets/relationships.js#setTab`
 
 ## `openForm`
 
@@ -736,7 +737,7 @@ Shows what the address asks for, once the pages and the index are in: Add a page
 Shows the tab: draws its frame, starts the state again, shows "Loading…", then loads the pages and waits for the index before doing what the address asks.
 
 - Runs when:
-  - call `careers-industry-core/assets/relationships.js`: setTab, as cicRel.kp.show, each time the tab opens
+  - call `careers-industry-core/assets/relationships.js`: showTab, as cicRel.kp.show, as a page opened on this tab starts
   - file-load `careers-industry-core/assets/relationships-knowledge.js`: when the page opened on the tab
 - Calls:
   - `careers-industry-core/assets/relationships-knowledge.js#frame`
@@ -746,7 +747,7 @@ Shows the tab: draws its frame, starts the state again, shows "Loading…", then
   - `careers-industry-core/assets/relationships-knowledge.js#route`
   - `careers-industry-core/assets/relationships-knowledge.js#$`
 - Called by:
-  - `careers-industry-core/assets/relationships.js#setTab`
+  - `careers-industry-core/assets/relationships.js#showTab`
 - Reads:
   - global `cicRel.ready`: the index's first load
 

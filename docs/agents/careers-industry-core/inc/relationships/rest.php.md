@@ -1,12 +1,12 @@
 # careers-industry-core/inc/relationships/rest.php
 
-The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, the Staff task and Plan template routes, the CSV export, import preview and import, the saved jobs report, and the knowledge pages.
+The ci/v1/rel/ routes the Relationships app reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, the Staff task and Plan template routes, the CSV export, import preview and import, the saved jobs report, and the knowledge pages.
 
-The Relationships page is a staff screen built in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This file holds the addresses it asks, called routes, and the functions that answer them.
+The Relationships app (the Organizations list and its tabs) is drawn in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This file holds the addresses it asks, called routes, and the functions that answer them.
 
 Page: `/codebase/careers-industry-core/inc/relationships/rest/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Documented: 56. With facts: 56.
+Documented: 59. With facts: 59.
 
 ## `cic_rel_rest_can`
 
@@ -16,13 +16,42 @@ Documented: 56. With facts: 56.
 Decides whether the person asking may use a Relationships route: signed out is a 401, signed in without Manage relationships a 403.
 
 - Runs when:
-  - rest `GET /ci/v1/rel/index`: and every other ci/v1/rel/ route, as its permission_callback
+  - rest `POST /ci/v1/rel/contacts`: and every other ci/v1/rel/ route but GET rel/index and GET rel/org/{id}, as its permission_callback
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - response `401 rest_forbidden "Sign in first."`: signed out, or no X-WP-Nonce
   - response `403 cic_rel_forbidden "You need Manage relationships for this."`
+
+## `cic_rel_rest_read`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_read`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_read` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Decides whether the person asking may read the lists or an Organization's panel: signed out is a 401, signed in without being an Administrator a 403.
+
+- Runs when:
+  - rest `GET /ci/v1/rel/index`: as its permission_callback
+  - rest `GET /ci/v1/rel/org/(?P<id>\d+)`: as its permission_callback
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - response `401 rest_forbidden "Sign in first."`: signed out, or no X-WP-Nonce
+  - response `403 cic_rel_forbidden "You need to be an Administrator for this."`: signed in without manage_options
+
+## `cic_rel_listed`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_listed`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_listed` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Says how an Organization shows on the site: `'listed'` when it is Listed, `'asked'` when it asked to be listed, otherwise `''`.
+
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+- Reads:
+  - post-meta `cic_org_listed`
+  - post-meta `cic_org_list_req`
 
 ## `cic_rel_private`
 
@@ -172,7 +201,7 @@ A moment as a day, `Y-m-d`, in the site's time zone; empty for none.
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Builds the page's two lists, every Organization and every Contact, each with the line search matches against and its count of open tasks, plus every tag and class year and how many people are held to link.
+Builds the app's two lists, every Organization and, with `$full`, every Contact, each with the line search matches against; with `$full` also each record's latest touchpoint and open tasks, every tag and class year, and how many people are held to link.
 
 - Calls:
   - `careers-industry-core/inc/relationships/touchpoints.php#cic_tp_last_dates`
@@ -182,6 +211,8 @@ Builds the page's two lists, every Organization and every Contact, each with the
   - `careers-industry-core/inc/relationships/relationship.php#cic_org_relationship`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_stati`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_find`
+  - `careers-industry-core/inc/accounts/admin.php#cic_count_by_org`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_listed`
   - `careers-industry-core/inc/relationships/people.php#cic_people_held_count`
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
@@ -190,6 +221,7 @@ Builds the page's two lists, every Organization and every Contact, each with the
   - user-meta `cic_title`
   - post `ci_contact`: every one outside the Trash
   - post-meta `cic_contact_*`
+  - post-meta `cic_contact_maybe`: for confirm, on a Contact with no account
   - post `ci_org`: through cic_orgs_all, Prospects and drafts included
   - post-meta `cic_org_site`
   - post-meta `cic_org_loc`
@@ -203,7 +235,7 @@ Builds the page's two lists, every Organization and every Contact, each with the
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks, saved jobs and knowledge pages.
+Builds an Organization's panel, its page in the admin: its details, how it shows on the site, its Members (each linking to their account page), its jobs and proposals and its Expo Table Registrations; with `$full`, also its Relationship, Contacts, touchpoints, notes, tasks, saved jobs and knowledge pages.
 
 - Calls:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_is`
@@ -219,6 +251,11 @@ Builds an Organization's panel: its details, Members, Contacts, touchpoints, not
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_list`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_for`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_listed`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_events`
+  - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`
+  - `careers-industry-core/inc/accounts/admin.php#cic_count_by_org`
+  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
 - Called by:
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_from_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
@@ -231,6 +268,26 @@ Builds an Organization's panel: its details, Members, Contacts, touchpoints, not
   - user-meta `cic_title`
 - Assumes:
   - WordPress stores an `&` in a display name as `&amp;`, and the panel escapes what it shows, so each Member's name goes out decoded (`wp_specialchars_decode`).
+
+## `cic_rel_org_events`
+
+- Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_org_events`
+- Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_events` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
+
+Lists an Organization's Table Registrations at the Illinois Design Expo, newest Expo first, each with the Expo's title and date, the registration's status and the Expo's screen in the admin.
+
+- Calls:
+  - `careers-industry-core/inc/expo/schema.php#cic_expo_tables`
+  - `careers-industry-core/inc/expo/expos.php#cic_expo_get`
+  - `careers-industry-core/inc/events.php#cic_ev_tz`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_reg_status_label`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
+- Called by:
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
+- Reads:
+  - table `wp_cic_expo_regs`: expo_id and status of every row for the Organization, newest Expo first
+- Assumes:
+  - The Expo module may not be loaded: with no cic_expo_tables the list is empty.
 
 ## `cic_rel_contact_panel`
 
@@ -389,11 +446,12 @@ The values a request sent, for the named fields only.
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_index` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Answers `GET /ci/v1/rel/index` with the page's two lists.
+Answers `GET /ci/v1/rel/index` with the app's lists: the full ones with Manage relationships, the plain Organizations list without it.
 
 - Runs when:
   - rest `GET /ci/v1/rel/index`
 - Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_index_data`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
@@ -405,11 +463,12 @@ Answers `GET /ci/v1/rel/index` with the page's two lists.
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_org` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Answers `GET /ci/v1/rel/org/{id}` with an Organization's panel, or a 404.
+Answers `GET /ci/v1/rel/org/{id}` with an Organization's panel, full with Manage relationships and plain without it, or a 404.
 
 - Runs when:
   - rest `GET /ci/v1/rel/org/(?P<id>\d+)`
 - Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_missing`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_private`
@@ -1144,7 +1203,7 @@ Describes a route's fields for WordPress: each text a string, each ID a whole nu
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Registers the twenty-five `ci/v1/rel/` routes, each with the one permission check.
+Registers the twenty-five `ci/v1/rel/` routes, each with its permission check: `cic_rel_rest_read` for the two reads every Administrator makes, `cic_rel_rest_can` for the rest.
 
 - Runs when:
   - hook `rest_api_init`
@@ -1153,6 +1212,6 @@ Registers the twenty-five `ci/v1/rel/` routes, each with the one permission chec
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_valid_who`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
-  - Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private.
+  - Every method of every route has permission_callback cic_rel_rest_can, but for GET rel/index and GET rel/org/{id}, which take cic_rel_rest_read and trim their answers for an Administrator without Manage relationships; every callback answers through cic_rel_private.
   - A task's `checklist` items may be text or objects and its `links` only objects; the cleaners in tasks.php judge what they hold.
   - A template step's `checklist` and `links` list text before array, so WordPress keeps a string a string; the cleaners in plans.php judge what they hold.

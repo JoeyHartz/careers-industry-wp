@@ -1,12 +1,12 @@
 # tests/e2e/helpers.js
 
-The shared helpers of the end-to-end tests. They sign the test people in, read the email and the analytics events and deletions the test site caught, wait for a page to stop moving, run background tasks, and make dates and names.
+The shared helpers of the end-to-end tests. They sign the test people in, read the email and the analytics events and deletions the test site caught, wait for a page to stop moving, open another tab of an admin page, run background tasks, and make dates and names.
 
 The end-to-end tests in `tests/e2e/specs/` do the same few jobs again and again: sign someone in, check what was emailed, wait for a page to settle. This file does each of those jobs once, so every spec can borrow it. It is JavaScript, run by Node.js inside Playwright, the tool that drives the browser in these tests.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/helpers/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/helpers.mdx`)
 
-Documented: 23. With facts: 23.
+Documented: 24. With facts: 24.
 
 ## `formLogin`
 
@@ -496,3 +496,19 @@ Moves every open page of the browser that is in the WordPress dashboard to a bla
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - redirect `about:blank`: for every open page whose address is under `/wp-admin/`, in every browser context
+
+## `openTab`
+
+- Id: `tests/e2e/helpers.js#openTab`
+- Page: `/codebase/checking-and-shipping/tests/e2e/helpers/#fn-openTab` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/helpers.mdx`)
+
+Opens another tab of an admin page from the row of tabs above it, waits for the new page, and checks the row marks that tab as the current one.
+
+- Runs when:
+  - test `tests/e2e/specs/44-relationships-import.spec.js`: Organizations › Contacts and Import and export, in two screen tests
+  - test `tests/e2e/specs/48-saved-jobs.spec.js`: Organizations › Saved jobs
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - dom `.nav-tab-wrapper .nav-tab`: the tab named `label`, and the one marked `nav-tab-active`
+- Assumes:
+  - The page has the tab row cic_hub_nav() prints, and its tabs are links that load a new page.

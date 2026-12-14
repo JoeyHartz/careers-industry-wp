@@ -873,7 +873,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_plan_start" hash="c1981b219c">
 <Summary>Answers `POST /ci/v1/rel/plans`: starts the plan of an Event or an Expo from a template, as the signed-in staff member, and answers the new tasks.</Summary>
 
-**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. Nothing on the Relationships page sends it yet; spec `46-event-plans` does, and the screens start plans through the forms in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/).
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. Nothing in the Relationships app sends it yet; spec `46-event-plans` does, and the screens start plans through the forms in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/).
 
 **What goes in / what comes out.** `$r`, the request, with `template` and `event` or `expo` (whole numbers). It hands back `{ tasks }`, the new tasks' rows in step order, with status 201; or the refusals of [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start): 404 `cic_rel_missing` for a template that isn't there (with `fields.template`) or an Event or Expo that isn't, 400 with "This template has no steps yet." under `fields.template` for a template with no steps, 400 with `fields.plan` when it already has a plan.
 
@@ -931,7 +931,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_export" hash="29caf3245a">
 <Summary>Answers `GET /ci/v1/rel/export`: every Organization, Contact or touchpoint as a CSV file, logged.</Summary>
 
-**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. Nothing on the Relationships page sends it yet; spec `44-relationships-import` does.
+**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes. Nothing in the Relationships app sends it yet; spec `44-relationships-import` does.
 
 **What goes in / what comes out.** `$r`, the request, with `kind`: `orgs`, `contacts`, `touchpoints`, `tasks` or `steps`. It hands back `{ kind, filename, rows, csv }`: the kind, a file name such as `organizations-2026-12-07.csv`, the number of records, and the file's text. A missing or unknown kind is a 400 with "Not exported. Check the fields marked below." and, under `kind`, "Choose what the file holds: Organizations, Contacts, Touchpoints, Staff tasks or Plan template steps."
 

@@ -186,6 +186,7 @@ Reads one Expo by its ID, and remembers it for the rest of the request.
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_upcoming`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_events`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 - Reads:

@@ -322,7 +322,7 @@ Opens a separate browser window signed in as a test account: this group's copy o
 Opens an Event in the block editor with the Details box showing.
 
 - Runs when:
-  - test `tests/e2e/specs/34-event-sign-ups.spec.js`: "moving the start to another day…", "turning sign-up off…" and "when the sign-ups cannot be moved…"
+  - test `tests/e2e/specs/34-event-sign-ups.spec.js`: "moving the start to another day…", "turning sign-up off…", "when the sign-ups cannot be moved…" and "the Details box links to the Event’s own sign-ups…"
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - global `wp.data`: `core/editor`'s current post ID, in the tab

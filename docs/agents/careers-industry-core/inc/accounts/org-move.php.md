@@ -288,7 +288,7 @@ Draws Organizations › Move: each old entry with the organization it goes to, w
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_entries_csv_url`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_alumni_csv_url`
 - Called by:
-  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs`
+  - `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
 - Reads:
   - option `cic_orgs_moved`
   - post `ci_employer, ci_community, ci_alumni`: every old entry
@@ -296,4 +296,4 @@ Draws Organizations › Move: each old entry with the organization it goes to, w
 - Sends:
   - output `the Move the old partner lists screen`: the date of the move once done; otherwise the table `#cic-move-orgs` with a `to[<entry id>]` choice per entry, the two CSV links, the alumni box `alumni_ok`, and the form `#cic-move-form` posting `cic_acct_do` `orgs_move`
 - Assumes:
-  - The caller (`cic_accounts_orgs`, on a screen only Administrators can open) has checked the person may see it.
+  - The caller (the Organizations tab of `cic_orgs_tabs`, with `move=1`, on a screen only Administrators can open) has checked the person may see it.

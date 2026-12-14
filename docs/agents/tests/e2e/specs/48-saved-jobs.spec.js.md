@@ -1,8 +1,8 @@
 # tests/e2e/specs/48-saved-jobs.spec.js
 
-The end-to-end tests of the saved jobs report, its routes and its screens. Signed out each is 401, and 403 for a student (who can still save jobs) and for an Administrator without Manage relationships; with it, GET rel/saved counts a seeded site's saves exactly under the Organization each posting matches, a partner job on its own Organization and a posting no longer in the feed not live, and leaves out alumni's and faculty's saves; an Organization's panel has the same numbers; the feed's stale and failed states; the CSV export is one row per saved posting per student, formula-safe, and logged; and Add as prospect makes a Prospect with its website, refuses one already added or gone, finds a name with < and %41 (only a key, not sanitized) and matches it to its cleaned stored name, refuses a name that cleans to nothing, and changes nothing public. On the Relationships page, the Saved jobs tab's Report and Not yet Organizations, Export CSV, Add as prospect (and one answered after staff switched segments), the feed line (with the count line empty when the feed failed), the panel's Saved jobs fold, markup shown as text, a phone's width, an empty site, and a student name with & shown as written.
+The end-to-end tests of the saved jobs report, its routes and its screens. Signed out each is 401, and 403 for a student (who can still save jobs) and for an Administrator without Manage relationships; with it, GET rel/saved counts a seeded site's saves exactly under the Organization each posting matches, a partner job on its own Organization and a posting no longer in the feed not live, and leaves out alumni's and faculty's saves; an Organization's panel has the same numbers; the feed's stale and failed states; the CSV export is one row per saved posting per student, formula-safe, and logged; and Add as prospect makes a Prospect with its website, refuses one already added or gone, finds a name with < and %41 (only a key, not sanitized) and matches it to its cleaned stored name, refuses a name that cleans to nothing, and changes nothing public. In Organizations › Saved jobs, the Report and Not yet Organizations, Export CSV, Add as prospect (and one answered after staff switched segments), the feed line (with the count line empty when the feed failed), the panel's Saved jobs fold, markup shown as text, a phone's width, an empty site, and a student name with & shown as written.
 
-This file holds the end-to-end tests of the saved jobs report: which students saved which postings on the job board, grouped by the Organization each posting belongs to, and the employers in the job feed that aren't Organizations yet, which staff can add as Prospects. It has seventeen tests. The first seven are of the staff routes: who may use them, the report's counts, the job feed's states, the CSV export, and Add as prospect (three times: as a whole, for a name with `<` and `%41`, and for a name that cleans to nothing). It calls the routes as a signed-in Administrator given Manage relationships. The other ten open the Relationships page's Saved jobs tab and an Organization's panel in a browser. The file is serial, with a clean-up before and after.
+This file holds the end-to-end tests of the saved jobs report: which students saved which postings on the job board, grouped by the Organization each posting belongs to, and the employers in the job feed that aren't Organizations yet, which staff can add as Prospects. It has seventeen tests. The first seven are of the staff routes: who may use them, the report's counts, the job feed's states, the CSV export, and Add as prospect (three times: as a whole, for a name with `<` and `%41`, and for a name that cleans to nothing). It calls the routes as a signed-in Administrator given Manage relationships. The other ten open Organizations › Saved jobs and an Organization's panel in a browser. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobs.spec.mdx`)
 
@@ -136,13 +136,13 @@ Puts the site back to this file's seed for the screen tests: the job feed, Kestr
 - Id: `tests/e2e/specs/48-saved-jobs.spec.js#openSaved`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-openSaved` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobs.spec.mdx`)
 
-Opens the Relationships page on the Saved jobs tab, with a segment when asked, and waits until the report has loaded.
+Opens Organizations › Saved jobs, with a segment when asked, and waits until the report has loaded.
 
 - Runs when:
   - test `tests/e2e/specs/48-saved-jobs.spec.js`: the screen tests
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `GET /wp-admin/admin.php?page=cic-relationships&tab=saved`
+  - http `GET /wp-admin/admin.php?page=cic-orgs&tab=saved`
 
 ## `sjRow`
 

@@ -1575,15 +1575,18 @@
     {
      "kind": "call",
      "name": "careers-industry-core/assets/relationships.js",
-     "note": "setTab calls cicRel.io.show()"
+     "note": "showTab calls cicRel.io.show() as a page opened on this tab starts"
     },
     {
      "kind": "page-load",
-     "name": "the Relationships page opened on &tab=io"
+     "name": "Organizations › Import and export (admin.php?page=cic-orgs&tab=io)"
     }
    ],
    "calls": [
     "careers-industry-core/assets/relationships-import.js#draw"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#showTab"
    ]
   },
   "careers-industry-core/assets/relationships-import.js#table": {
@@ -1935,9 +1938,9 @@
    "hasFacts": true,
    "triggers": [
     {
-     "kind": "call",
-     "name": "careers-industry-core/assets/relationships.js",
-     "note": "setTab, as cicRel.kp.leave, before another tab opens or this one is drawn afresh"
+     "kind": "js-event",
+     "name": "Cancel, All knowledge pages and a #kn-{id} address",
+     "note": "through back, cancel and the hashchange listener"
     }
    ],
    "calls": [
@@ -1945,8 +1948,7 @@
    ],
    "calledBy": [
     "careers-industry-core/assets/relationships-knowledge.js#back",
-    "careers-industry-core/assets/relationships-knowledge.js#cancel",
-    "careers-industry-core/assets/relationships.js#setTab"
+    "careers-industry-core/assets/relationships-knowledge.js#cancel"
    ]
   },
   "careers-industry-core/assets/relationships-knowledge.js#links": {
@@ -2605,7 +2607,7 @@
     {
      "kind": "call",
      "name": "careers-industry-core/assets/relationships.js",
-     "note": "setTab, as cicRel.kp.show, each time the tab opens"
+     "note": "showTab, as cicRel.kp.show, as a page opened on this tab starts"
     },
     {
      "kind": "file-load",
@@ -2629,7 +2631,7 @@
     }
    ],
    "calledBy": [
-    "careers-industry-core/assets/relationships.js#setTab"
+    "careers-industry-core/assets/relationships.js#showTab"
    ]
   },
   "careers-industry-core/assets/relationships-knowledge.js#showList": {
@@ -2661,6 +2663,13 @@
    "pageHash": "ec0d9b804a",
    "summary": "Says whether the form shows with changes not saved.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "js-event",
+     "name": "beforeunload",
+     "note": "the listener asks the browser to check before leaving the page while the form has typed changes"
+    }
+   ],
    "calls": [
     "careers-industry-core/assets/relationships-knowledge.js#values"
    ],
@@ -2813,7 +2822,10 @@
    "summary": "Writes one HTML attribute with its value escaped: ` name=\"value\"`.",
    "hasFacts": false,
    "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#events",
     "careers-industry-core/assets/relationships-panel.js#knowledge",
+    "careers-industry-core/assets/relationships-panel.js#orgFacts",
+    "careers-industry-core/assets/relationships-panel.js#subs",
     "careers-industry-core/assets/relationships-panel.js#taskRow"
    ]
   },
@@ -2966,8 +2978,8 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "details",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-details",
-   "pageHash": "2598695da1",
-   "summary": "The body of \"Details\": the Organization's form or the Contact's.",
+   "pageHash": "0ed2211dc2",
+   "summary": "The body of \"Details\": the Organization's form, its details as text on the plain panel, or the Contact's form.",
    "hasFacts": false
   },
   "careers-industry-core/assets/relationships-panel.js#details~2": {
@@ -3003,7 +3015,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "dflt",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-dflt",
-   "pageHash": "55b07cc945",
+   "pageHash": "5e45ba8147",
    "summary": "Each fold's default when staff haven't chosen.",
    "hasFacts": false,
    "calledBy": [
@@ -3014,11 +3026,12 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "drawBody",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-drawBody",
-   "pageHash": "de45925cdd",
+   "pageHash": "273c084759",
    "summary": "Draws the header and the folds from `P.data`, keeping what staff typed (except in the form just saved), the scroll and the focus.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/assets/relationships-panel.js#head",
+    "careers-industry-core/assets/relationships-panel.js#foldsOf",
     "careers-industry-core/assets/relationships-panel.js#fold",
     "careers-industry-core/assets/relationships-panel.js#focusKey",
     "careers-industry-core/assets/relationships-panel.js#relTaskRepeat"
@@ -3038,6 +3051,27 @@
     "careers-industry-core/assets/relationships-panel.js#redraw",
     "careers-industry-core/assets/relationships-panel.js#reload",
     "careers-industry-core/assets/relationships-panel.js#took"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#events": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "events",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-events",
+   "pageHash": "ac57b2d557",
+   "summary": "The body of an Organization's \"Events\": its Table Registrations at the Illinois Design Expo, each a link to it, with its status and date.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#items",
+    "careers-industry-core/assets/relationships-panel.js#attr",
+    "careers-industry-core/assets/relationships.js#relEsc",
+    "careers-industry-core/assets/relationships.js#relDate"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the Events fold's body",
+     "note": "each Table Registration at the Illinois Design Expo, its title a link, with its status and date"
+    }
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#fld": {
@@ -3088,6 +3122,21 @@
     "careers-industry-core/assets/relationships-panel.js#drawBody"
    ]
   },
+  "careers-industry-core/assets/relationships-panel.js#foldsOf": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "foldsOf",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-foldsOf",
+   "pageHash": "4f8b155b00",
+   "summary": "Gives a panel's folds, in order: the plain panel's four, or those of an Organization or a Contact.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#plain"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#drawBody",
+    "careers-industry-core/assets/relationships-panel.js#open"
+   ]
+  },
   "careers-industry-core/assets/relationships-panel.js#formEnd": {
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "formEnd",
@@ -3103,8 +3152,8 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "head",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-head",
-   "pageHash": "cf5287a3a5",
-   "summary": "The header: the name, the sub line, the Relationship (an Organization's), the last touchpoint and the three main buttons.",
+   "pageHash": "25d87b0963",
+   "summary": "The header: the name, the sub line, how an Organization shows on the site, then (except on the plain panel) the Relationship, the last touchpoint and the three main buttons.",
    "hasFacts": false,
    "calledBy": [
     "careers-industry-core/assets/relationships-panel.js#drawBody"
@@ -3137,6 +3186,7 @@
    "summary": "Builds a list of rows, each drawn by a function.",
    "hasFacts": false,
    "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#events",
     "careers-industry-core/assets/relationships-panel.js#knowledge",
     "careers-industry-core/assets/relationships-panel.js#tasks"
    ]
@@ -3217,7 +3267,8 @@
    "summary": "A field its account owns: its label and its value as text, not an input.",
    "hasFacts": false,
    "calledBy": [
-    "careers-industry-core/assets/relationships-panel.js#contactDetails"
+    "careers-industry-core/assets/relationships-panel.js#contactDetails",
+    "careers-industry-core/assets/relationships-panel.js#orgFacts"
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#log": {
@@ -3258,8 +3309,8 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "members",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-members",
-   "pageHash": "d59de102cf",
-   "summary": "The body of an Organization's \"Members\": each account's name, job title, email and status, read-only.",
+   "pageHash": "42356bdc58",
+   "summary": "The body of an Organization's \"Members\": each account's name (a link to its account page), job title, email and status, read-only.",
    "hasFacts": false
   },
   "careers-industry-core/assets/relationships-panel.js#motion": {
@@ -3332,7 +3383,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "open",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-open",
-   "pageHash": "6877b22012",
+   "pageHash": "a2a9b95dd6",
    "summary": "Opens a record's panel: shows it, says \"Loading…\", fetches it and draws it with the remembered folds.",
    "hasFacts": true,
    "triggers": [
@@ -3345,6 +3396,7 @@
    "calls": [
     "careers-industry-core/assets/relationships-panel.js#bar",
     "careers-industry-core/assets/relationships.js#R.api",
+    "careers-industry-core/assets/relationships-panel.js#foldsOf",
     "careers-industry-core/assets/relationships-panel.js#saved",
     "careers-industry-core/assets/relationships-panel.js#relFoldOpen",
     "careers-industry-core/assets/relationships-panel.js#dflt",
@@ -3384,6 +3436,31 @@
    "summary": "An Organization's Details: Name, Website, Location and Email domains, Save details, and the link to the full edit screen.",
    "hasFacts": false
   },
+  "careers-industry-core/assets/relationships-panel.js#orgFacts": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "orgFacts",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgFacts",
+   "pageHash": "732080e4b6",
+   "summary": "An Organization's Details as text, for the plain panel: Website, Location and Email domains, and an \"Edit details\" button to its edit screen.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#locked",
+    "careers-industry-core/assets/relationships-panel.js#attr"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the plain panel's Details",
+     "note": "Website, Location and Email domains as text, then Edit details, a link to the Organization's edit screen"
+    }
+   ]
+  },
   "careers-industry-core/assets/relationships-panel.js#orgOptions": {
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "orgOptions",
@@ -3407,6 +3484,24 @@
     "careers-industry-core/assets/relationships-panel.js#setTaskStatus",
     "careers-industry-core/assets/relationships-panel.js#task",
     "careers-industry-core/assets/relationships-panel.js#task-edit"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#plain": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "plain",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-plain",
+   "pageHash": "3e3755466e",
+   "summary": "Says whether a panel is the plain one: an Organization's, sent to someone without Manage relationships.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "other",
+     "name": "the panel's full",
+     "note": "false only on the panel of an Administrator without Manage relationships, from cic_rel_org_panel()"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#foldsOf"
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#redraw": {
@@ -3494,7 +3589,7 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "relFoldSummary",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relFoldSummary",
-   "pageHash": "02cb2cc8c5",
+   "pageHash": "8ef0ee3b42",
    "summary": "The text a closed fold shows on its right.",
    "hasFacts": true,
    "triggers": [
@@ -3509,6 +3604,9 @@
    ],
    "assumes": [
     "Dates are Y-m-d, so the latest is found by comparing them as text."
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships-panel.js#subs"
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#relFoldSummary.list": {
@@ -4050,6 +4148,32 @@
    "hasFacts": false,
    "calledBy": [
     "careers-industry-core/assets/relationships-panel.js#contactDetails"
+   ]
+  },
+  "careers-industry-core/assets/relationships-panel.js#subs": {
+   "file": "careers-industry-core/assets/relationships-panel.js",
+   "name": "subs",
+   "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-subs",
+   "pageHash": "89dbd34461",
+   "summary": "The body of an Organization's \"Jobs and proposals\": how many it has submitted, and a link to them in Organizations › Jobs and proposals.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships-panel.js#relFoldSummary",
+    "careers-industry-core/assets/relationships.js#relEsc",
+    "careers-industry-core/assets/relationships-panel.js#attr"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the Jobs and proposals fold's body",
+     "note": "the counts, then a link to admin.php?page=cic-orgs&tab=subs&org={id}"
+    }
    ]
   },
   "careers-industry-core/assets/relationships-panel.js#task": {
@@ -5131,18 +5255,21 @@
    "hasFacts": true,
    "triggers": [
     {
-     "kind": "js-event",
-     "name": "the Plan templates tab opening",
-     "note": "through setTab"
+     "kind": "call",
+     "name": "careers-industry-core/assets/relationships.js",
+     "note": "showTab, as cicRel.plans.show, as a page opened on this tab starts"
     },
     {
      "kind": "page-load",
-     "name": "the Relationships page with &tab=plans"
+     "name": "Events › Plan templates (admin.php?page=cic-events&tab=plans)"
     }
    ],
    "calls": [
     "careers-industry-core/assets/relationships-plans.js#frame",
     "careers-industry-core/assets/relationships-plans.js#load"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#showTab"
    ]
   },
   "careers-industry-core/assets/relationships-plans.js#showRefusals": {
@@ -5845,7 +5972,7 @@
     {
      "kind": "call",
      "name": "careers-industry-core/assets/relationships.js",
-     "note": "setTab, as cicRel.saved.show, each time the tab opens"
+     "note": "showTab, as cicRel.saved.show, as a page opened on this tab starts"
     },
     {
      "kind": "file-load",
@@ -5859,6 +5986,9 @@
     "careers-industry-core/assets/relationships-saved.js#load",
     "careers-industry-core/assets/relationships.js#relEsc",
     "careers-industry-core/assets/relationships-saved.js#$"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#showTab"
    ]
   },
   "careers-industry-core/assets/relationships-saved.js#toggle": {
@@ -6556,13 +6686,13 @@
    "hasFacts": true,
    "triggers": [
     {
-     "kind": "js-event",
-     "name": "the My tasks tab opening",
-     "note": "through setTab"
+     "kind": "call",
+     "name": "careers-industry-core/assets/relationships.js",
+     "note": "showTab, as cicRel.tasks.show, as a page opened on this tab starts"
     },
     {
      "kind": "page-load",
-     "name": "the Relationships page with &tab=tasks"
+     "name": "Organizations › My tasks (admin.php?page=cic-orgs&tab=tasks)"
     }
    ],
    "calls": [
@@ -6577,6 +6707,9 @@
      "name": "the address's event and #task-id",
      "note": "&event=12, #task-12"
     }
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#showTab"
    ]
   },
   "careers-industry-core/assets/relationships-tasks.js#tick": {
@@ -6625,7 +6758,6 @@
    "summary": "Finds every element that matches a selector, as a plain list.",
    "hasFacts": true,
    "calledBy": [
-    "careers-industry-core/assets/relationships.js#setTab",
     "careers-industry-core/assets/relationships.js#syncBars"
    ]
   },
@@ -6672,7 +6804,7 @@
    "triggers": [
     {
      "kind": "page-load",
-     "name": "the Relationships page"
+     "name": "the Relationships app's screens (Organizations' tabs, Events › Plan templates)"
     }
    ],
    "calls": [
@@ -6761,8 +6893,8 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "contactRow",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-contactRow",
-   "pageHash": "6eb22d6500",
-   "summary": "Builds one Contact's row: the name as a button with the class line, \"\\{Job title\\} at \\{Organization\\}\" with the Organization as a button, the email, the tags, \"Account\" when connected, and the last touchpoint.",
+   "pageHash": "7474a538ba",
+   "summary": "Builds one Contact's row: the name as a button with the class line, \"\\{Job title\\} at \\{Organization\\}\" with the Organization as a button, the email, the tags, \"Account\" when connected or \"Account to confirm\" when an account may be theirs, and the last touchpoint.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/assets/relationships.js#relEsc",
@@ -6777,18 +6909,14 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "drawBars",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-drawBars",
-   "pageHash": "f86aabd384",
+   "pageHash": "63d14b2934",
    "summary": "Draws the open tab's segment buttons and filters: the type buttons for Organizations, or the tag and class year selects for Contacts.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "page-load",
-     "name": "the Relationships page",
-     "note": "through setTab, then again when the index loads"
-    },
-    {
-     "kind": "js-event",
-     "name": "click on a tab"
+     "name": "the Relationships app's screens (Organizations' tabs, Events › Plan templates)",
+     "note": "through showTab, then again when the index loads"
     }
    ],
    "calls": [
@@ -6803,7 +6931,7 @@
    ],
    "calledBy": [
     "careers-industry-core/assets/relationships.js#R.load",
-    "careers-industry-core/assets/relationships.js#setTab"
+    "careers-industry-core/assets/relationships.js#showTab"
    ]
   },
   "careers-industry-core/assets/relationships.js#drawBars.opt": {
@@ -6861,7 +6989,7 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "inSeg",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-inSeg",
-   "pageHash": "f49128da00",
+   "pageHash": "71a81c6ed0",
    "summary": "Says whether a record is in a segment, such as \"Active\" or \"Alumni\".",
    "hasFacts": true,
    "calls": [
@@ -6876,12 +7004,13 @@
    "file": "careers-industry-core/assets/relationships.js",
    "name": "orgRow",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-orgRow",
-   "pageHash": "beb5e01b9e",
-   "summary": "Builds one Organization's row: its name as a button, its type and location, its Relationship, Partnership level and \"90+ days quiet\", and on the right its Contacts and last touchpoint.",
+   "pageHash": "e2adb78b97",
+   "summary": "Builds one Organization's row: its name as a button, its type and location, its Relationship, Partnership level and \"90+ days quiet\" (with Manage relationships), how it shows on the site, and on the right its counts and last touchpoint.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/assets/relationships.js#relEsc",
     "careers-industry-core/assets/relationships.js#relQuiet",
+    "careers-industry-core/assets/relationships.js#relOrgCounts",
     "careers-industry-core/assets/relationships.js#relSince"
    ],
    "calledBy": [
@@ -6898,7 +7027,7 @@
    "calledBy": [
     "careers-industry-core/assets/relationships.js#drawBars",
     "careers-industry-core/assets/relationships.js#render",
-    "careers-industry-core/assets/relationships.js#setTab"
+    "careers-industry-core/assets/relationships.js#showTab"
    ]
   },
   "careers-industry-core/assets/relationships.js#relClassLine": {
@@ -6942,6 +7071,7 @@
    "calledBy": [
     "careers-industry-core/assets/relationships-knowledge.js#choices",
     "careers-industry-core/assets/relationships-knowledge.js#relKpUpdated",
+    "careers-industry-core/assets/relationships-panel.js#events",
     "careers-industry-core/assets/relationships-panel.js#knowledge",
     "careers-industry-core/assets/relationships-panel.js#relFoldSummary",
     "careers-industry-core/assets/relationships-panel.js#relTaskForm",
@@ -7027,11 +7157,13 @@
     "careers-industry-core/assets/relationships-knowledge.js#relKpFormat.inline",
     "careers-industry-core/assets/relationships-knowledge.js#row",
     "careers-industry-core/assets/relationships-knowledge.js#segs",
+    "careers-industry-core/assets/relationships-panel.js#events",
     "careers-industry-core/assets/relationships-panel.js#knowledge",
     "careers-industry-core/assets/relationships-panel.js#relTaskForm",
     "careers-industry-core/assets/relationships-panel.js#relTaskForm.field",
     "careers-industry-core/assets/relationships-panel.js#relTaskForm.input",
     "careers-industry-core/assets/relationships-panel.js#saved~2",
+    "careers-industry-core/assets/relationships-panel.js#subs",
     "careers-industry-core/assets/relationships-panel.js#taskRow",
     "careers-industry-core/assets/relationships-people.js#choices",
     "careers-industry-core/assets/relationships-people.js#compare",
@@ -7076,6 +7208,38 @@
    ],
    "calledBy": [
     "careers-industry-core/assets/relationships.js#render"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relOrgCounts": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relOrgCounts",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relOrgCounts",
+   "pageHash": "af14192f92",
+   "summary": "Writes an Organization row's counts: \"2 Contacts · 3 Members · 1 job · 2 proposals\", leaving out any that are 0, and the Contacts unless the person has Manage relationships.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `relOrgCounts` check, run in node"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/assets/relationships.js#relOrgCounts.one"
+   ],
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#orgRow"
+   ]
+  },
+  "careers-industry-core/assets/relationships.js#relOrgCounts.one": {
+   "file": "careers-industry-core/assets/relationships.js",
+   "name": "relOrgCounts.one",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-relOrgCounts-one",
+   "pageHash": "c193c6ba1d",
+   "summary": "Writes one count with its word, \"1 job\" or \"3 jobs\", or nothing for 0.",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/assets/relationships.js#relOrgCounts"
    ]
   },
   "careers-industry-core/assets/relationships.js#relQuiet": {
@@ -7180,7 +7344,7 @@
    ],
    "calledBy": [
     "careers-industry-core/assets/relationships.js#R.load",
-    "careers-industry-core/assets/relationships.js#setTab"
+    "careers-industry-core/assets/relationships.js#showTab"
    ]
   },
   "careers-industry-core/assets/relationships.js#rows": {
@@ -7199,41 +7363,41 @@
     "careers-industry-core/assets/relationships.js#render"
    ]
   },
-  "careers-industry-core/assets/relationships.js#setTab": {
+  "careers-industry-core/assets/relationships.js#showTab": {
    "file": "careers-industry-core/assets/relationships.js",
-   "name": "setTab",
-   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-setTab",
-   "pageHash": "37240be9bc",
-   "summary": "Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates, Saved jobs or Knowledge, and keeps the choice in the page's address so a reload stays on it. Leaving Knowledge, or choosing it again, with typed changes in its form asks first.",
+   "name": "showTab",
+   "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-showTab",
+   "pageHash": "954a0f7f32",
+   "summary": "Shows the part of the app the address's tab names, once, as the page starts: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates, Saved jobs or Knowledge.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "page-load",
-     "name": "the Relationships page",
-     "note": "with the address's tab"
-    },
-    {
-     "kind": "js-event",
-     "name": "click on a tab; ArrowLeft, ArrowRight, Home or End in the tab list"
+     "name": "the Relationships app's screens (Organizations' tabs, Events › Plan templates)",
+     "note": "once, with the address's tab"
     }
    ],
    "calls": [
     "careers-industry-core/assets/relationships.js#own",
     "careers-industry-core/assets/relationships.js#drawBars",
     "careers-industry-core/assets/relationships.js#render",
-    "careers-industry-core/assets/relationships.js#$$",
-    "careers-industry-core/assets/relationships-knowledge.js#leave",
+    "careers-industry-core/assets/relationships-import.js#show",
+    "careers-industry-core/assets/relationships-tasks.js#show",
+    "careers-industry-core/assets/relationships-plans.js#show",
+    "careers-industry-core/assets/relationships-saved.js#show",
     "careers-industry-core/assets/relationships-knowledge.js#show"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "window.cicRel.full",
+     "note": "through `TABS`: without Manage relationships only `orgs`"
+    }
    ],
    "writes": [
     {
      "kind": "dom",
-     "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans, #cic-rel-saved and #cic-rel-knowledge"
-    },
-    {
-     "kind": "other",
-     "name": "the address's tab parameter, through history.replaceState",
-     "note": "leaving Knowledge also takes off its #kn-{id}"
+     "name": "the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans, #cic-rel-saved and #cic-rel-knowledge"
     }
    ]
   },
@@ -7539,6 +7703,80 @@
     "careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions"
    ]
   },
+  "careers-industry-core/inc/accounts/admin.php#cic_account_links": {
+   "file": "careers-industry-core/inc/accounts/admin.php",
+   "name": "cic_account_links",
+   "page": "/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_account_links",
+   "pageHash": "bde2faeb2e",
+   "summary": "Adds the rows of an account's page that link to its other records: its Contact, its Advising Requests and the Review Events it takes part in. Each row shows only when there is something to link.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+    "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+    "careers-industry-core/inc/accounts/admin.php#cic_account_reviews"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_adv_request",
+     "note": "private ones whose `ci_email` is the account's email, counted"
+    },
+    {
+     "kind": "post-meta",
+     "name": "ci_email"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "rows of the account's details",
+     "note": "Contact (only for Manage relationships), Advising and Portfolio reviews, each only when there is something to link to"
+    }
+   ],
+   "assumes": [
+    "Advising Requests are matched by email, so one sent from another address isn't counted."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/admin.php#cic_accounts_one"
+   ]
+  },
+  "careers-industry-core/inc/accounts/admin.php#cic_account_reviews": {
+   "file": "careers-industry-core/inc/accounts/admin.php",
+   "name": "cic_account_reviews",
+   "page": "/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_account_reviews",
+   "pageHash": "e5926a249b",
+   "summary": "Lists the Review Events an account takes part in, newest first, at most 20: those where it has Review Sessions as a student, and those it reviews at.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+    "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url"
+   ],
+   "reads": [
+    {
+     "kind": "table",
+     "name": "wp_cic_rev_sessions",
+     "note": "the account's Review Sessions as a student, counted per Review Event"
+    },
+    {
+     "kind": "table",
+     "name": "wp_cic_rev_reviewers",
+     "note": "the Review Events where the account is a Reviewer"
+    },
+    {
+     "kind": "table",
+     "name": "wp_cic_rev_events",
+     "note": "each Review Event's title and start"
+    }
+   ],
+   "assumes": [
+    "Newest first, at most 20.",
+    "Returns `[]` when the reviews code isn't loaded."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/admin.php#cic_account_links"
+   ]
+  },
   "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions": {
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_actions",
@@ -7818,8 +8056,8 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_one",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one",
-   "pageHash": "15dec52fe3",
-   "summary": "Draws one account's page: who they are and what they chose, the decision or reactivation, Edit details, Access, their profile and files, their permissions, sign-ups and activity, and Delete account.",
+   "pageHash": "58db1d2de2",
+   "summary": "Draws one account's page: who they are and what they chose, links to their other records, the decision or reactivation, Edit details, Access, their profile and files, their permissions, sign-ups and activity, and Delete account.",
    "hasFacts": true,
    "triggers": [
     {
@@ -7853,7 +8091,6 @@
     "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
     "careers-industry-core/inc/accounts/external.php#cic_2fa_method",
     "careers-industry-core/inc/accounts/admin.php#cic_fmt_time",
-    "careers-industry-core/inc/accounts/core.php#cic_ptitle",
     "careers-industry-core/inc/accounts/orgs.php#cic_emp_req",
     "careers-industry-core/inc/accounts/core.php#cic_user_netid",
     "careers-industry-core/inc/accounts/admin.php#cic_acct_row_meta",
@@ -7874,7 +8111,10 @@
     "careers-industry-core/inc/accounts/alumni.php#cic_public_prefs",
     "careers-industry-core/inc/accounts/alumni.php#cic_alum_missing",
     "careers-industry-core/inc/accounts/core.php#cic_log_acct_sql",
-    "careers-industry-core/inc/accounts/admin.php#cic_log_table"
+    "careers-industry-core/inc/accounts/admin.php#cic_log_table",
+    "careers-industry-core/inc/accounts/admin.php#cic_account_links",
+    "careers-industry-core/inc/admin-menu.php#cic_org_admin_link",
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
    ],
    "reads": [
     {
@@ -7916,48 +8156,6 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_page"
-   ]
-  },
-  "careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs": {
-   "file": "careers-industry-core/inc/accounts/admin.php",
-   "name": "cic_accounts_orgs",
-   "page": "/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs",
-   "pageHash": "d00df23c66",
-   "summary": "Draws the Organizations list, the first tab of the Organizations menu: a table of every Organization with its type, its Relationship (only for people with Manage relationships), domains, Members, jobs, proposals, whether it is Listed and whether it is In the Strip.",
-   "hasFacts": true,
-   "triggers": [
-    {
-     "kind": "test",
-     "name": "tests/e2e/specs/32-partner-orgs.spec.js",
-     "note": "an organization's row says Listed and ✓"
-    }
-   ],
-   "calls": [
-    "careers-industry-core/inc/accounts/org-move.php#cic_org_move_page",
-    "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
-    "careers-industry-core/inc/accounts/admin.php#cic_count_by_org",
-    "careers-industry-core/inc/accounts/admin.php#cic_members_by_org",
-    "careers-industry-core/inc/accounts/admin.php#cic_acct_url"
-   ],
-   "reads": [
-    {
-     "kind": "request",
-     "name": "move",
-     "note": "shows the move screen instead"
-    },
-    {
-     "kind": "post-meta",
-     "name": "cic_org_listed, cic_org_list_req, cic_org_strip"
-    }
-   ],
-   "sends": [
-    {
-     "kind": "output",
-     "name": "the Organizations tab"
-    }
-   ],
-   "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_orgs_hub"
    ]
   },
   "careers-industry-core/inc/accounts/admin.php#cic_accounts_page": {
@@ -8112,15 +8310,29 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_subs",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs",
-   "pageHash": "6d5e208499",
-   "summary": "Draws Organizations › Jobs and proposals: up to 200 jobs with their status and a Close button for each live one, then up to 200 proposals with their details.",
+   "pageHash": "32371a09dd",
+   "summary": "Draws Organizations › Jobs and proposals: up to 200 jobs with their status and a Close button for each live one, then up to 200 proposals with their details. With `org=` in the address, only one Organization's.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the tab for one Organization"
+    }
+   ],
    "calls": [
     "careers-industry-core/inc/accounts/submissions.php#cic_job_data",
     "careers-industry-core/inc/accounts/submissions.php#cic_prop_data",
-    "careers-industry-core/inc/accounts/admin.php#cic_fmt_time"
+    "careers-industry-core/inc/accounts/admin.php#cic_fmt_time",
+    "careers-industry-core/inc/admin-menu.php#cic_org_admin_link",
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
    ],
    "reads": [
+    {
+     "kind": "request",
+     "name": "org",
+     "note": "an Organization's ID: only what it sent"
+    },
     {
      "kind": "post",
      "name": "ci_job_sub",
@@ -8130,6 +8342,11 @@
      "kind": "post",
      "name": "ci_proposal",
      "note": "up to 200, any status"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org",
+     "note": "which Organization sent each job or proposal"
     }
    ],
    "sends": [
@@ -8138,9 +8355,6 @@
      "name": "the Jobs and proposals tab",
      "note": "a `sub_close` form for each live job"
     }
-   ],
-   "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_orgs_hub"
    ]
   },
   "careers-industry-core/inc/accounts/admin.php#cic_acct_row_meta": {
@@ -8184,7 +8398,6 @@
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_all",
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_invites",
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-    "careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs",
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_page",
     "careers-industry-core/inc/accounts/admin.php#cic_log_table",
     "careers-industry-core/inc/accounts/admin.php#cic_queue_declined",
@@ -8197,7 +8410,8 @@
     "careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue",
     "careers-industry-core/inc/accounts/org-move.php#cic_org_move_page",
     "careers-industry-core/inc/accounts/perms.php#cic_accounts_perms",
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page"
+    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
    ]
   },
   "careers-industry-core/inc/accounts/admin.php#cic_count_by_org": {
@@ -8218,7 +8432,8 @@
     "An organization with none of that type is missing from the result, not 0."
    ],
    "calledBy": [
-    "careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs"
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
    ]
   },
   "careers-industry-core/inc/accounts/admin.php#cic_emp_requests": {
@@ -8347,7 +8562,6 @@
     "Keys are organization IDs as whole numbers; it does not check they are still `ci_org` posts."
    ],
    "calledBy": [
-    "careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs",
     "careers-industry-core/inc/accounts/reports.php#cic_report"
    ]
   },
@@ -10998,7 +11212,6 @@
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_all",
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_invites",
-    "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
     "careers-industry-core/inc/accounts/admin.php#cic_queue_listing",
     "careers-industry-core/inc/accounts/alumni.php#cic_alumni_public",
     "careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries",
@@ -11016,6 +11229,7 @@
     "careers-industry-core/inc/accounts/submissions.php#cic_job_data",
     "careers-industry-core/inc/accounts/submissions.php#cic_prop_data",
     "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
+    "careers-industry-core/inc/admin-menu.php#cic_org_admin_link",
     "careers-industry-core/inc/privacy.php#cic_priv_groups",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_can_connect",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_connect",
@@ -14741,10 +14955,10 @@
     }
    ],
    "assumes": [
-    "The caller (`cic_accounts_orgs`, on a screen only Administrators can open) has checked the person may see it."
+    "The caller (the Organizations tab of `cic_orgs_tabs`, with `move=1`, on a screen only Administrators can open) has checked the person may see it."
    ],
    "calledBy": [
-    "careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs"
+    "careers-industry-core/inc/admin-menu.php#cic_orgs_tabs"
    ]
   },
   "careers-industry-core/inc/accounts/org-move.php#cic_org_move_pending": {
@@ -16814,7 +17028,6 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-    "careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs",
     "careers-industry-core/inc/accounts/admin.php#cic_org_select",
     "careers-industry-core/inc/accounts/org-move.php#cic_org_move_orgs",
     "careers-industry-core/inc/accounts/org-public.php#cic_org_public_lists",
@@ -19111,6 +19324,7 @@
     "careers-industry-core/inc/accounts/manage.php#cic_me_open_events",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_promote",
+    "careers-industry-core/inc/events/admin.php#cic_event_details_box",
     "careers-industry-core/inc/events/admin.php#cic_events_admin_page"
    ]
   },
@@ -20507,7 +20721,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_admin_moved",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_moved",
-   "pageHash": "c343765252",
+   "pageHash": "dee5d40ed9",
    "summary": "Says where an old staff address lives now: the page and tab it moved to, or nothing when it hasn't moved.",
    "hasFacts": true,
    "triggers": [
@@ -20519,6 +20733,7 @@
    ],
    "assumes": [
     "PURE. `*` stands for any tab of a page that moved whole.",
+    "A `*` entry whose tab is `null` keeps the address's own tab (the old Relationships tabs).",
     "An empty tab in the answer means the screen's first tab.",
     "The caller keeps the address's other arguments and redirects only on a GET."
    ]
@@ -20534,17 +20749,22 @@
     "PURE apart from WordPress's `admin_url`. Gives `admin.php?page=<page>`, with `tab` only when one is given, then any other arguments."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/admin.php#cic_account_links",
+    "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_page",
+    "careers-industry-core/inc/accounts/admin.php#cic_accounts_subs",
     "careers-industry-core/inc/accounts/admin.php#cic_signups_page",
     "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events",
     "careers-industry-core/inc/accounts/dashboard.php#cic_dash_links",
     "careers-industry-core/inc/accounts/reports.php#cic_accounts_reports",
     "careers-industry-core/inc/admin-help.php#cic_help_tabs",
+    "careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved",
     "careers-industry-core/inc/admin-menu.php#cic_content_page",
     "careers-industry-core/inc/admin-menu.php#cic_dashboard_edit",
     "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
     "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
     "careers-industry-core/inc/admin-menu.php#cic_hub_nav",
+    "careers-industry-core/inc/admin-menu.php#cic_org_admin_url",
     "careers-industry-core/inc/advising.php#cic_adv_admin_page",
     "careers-industry-core/inc/emails.php#cic_email_edit_page",
     "careers-industry-core/inc/emails.php#cic_email_settings_page",
@@ -20553,6 +20773,7 @@
     "careers-industry-core/inc/events/admin.php#cic_event_details_box",
     "careers-industry-core/inc/events/admin.php#cic_events_admin_page",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url",
@@ -20587,6 +20808,46 @@
    ],
    "assumes": [
     "The Requests tab's count is the menu badge's, so it can be a minute old."
+   ]
+  },
+  "careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_contacts_table_moved",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_contacts_table_moved",
+   "pageHash": "690c882c01",
+   "summary": "Sends someone with Manage relationships who opens WordPress's plain Contacts table to Organizations › Contacts instead. With anything more in the address, like the Trash, the table stays.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "load-edit.php"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `contacts screens:` check of the plain Contacts table"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "$_GET[post_type]",
+     "note": "redirects only when `post_type=ci_contact` is all the address holds"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "redirect",
+     "name": "Organizations › Contacts",
+     "note": "only for Manage relationships"
+    }
+   ],
+   "assumes": [
+    "The Trash, a search or a message keeps WordPress's own table, so its Undo still works."
    ]
   },
   "careers-industry-core/inc/admin-menu.php#cic_content_page": {
@@ -20755,7 +21016,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_dashboard_page",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page",
-   "pageHash": "c06240505f",
+   "pageHash": "f5d26a4421",
    "summary": "Draws Home: what needs attention, whether the feeds and email work, links to edit the site, and a map of where things are.",
    "hasFacts": true,
    "triggers": [
@@ -20817,8 +21078,8 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_events_hub",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_events_hub",
-   "pageHash": "1ff353549e",
-   "summary": "Draws Events, with four tabs (All events, Sign-ups and check-in, Portfolio reviews and Illinois Design Expo) and two more under Portfolio reviews: Expertise Areas and Session Survey.",
+   "pageHash": "6a3ec36bbc",
+   "summary": "Draws Events, with four tabs (All events, Sign-ups and check-in, Portfolio reviews and Illinois Design Expo), two more under Portfolio reviews (Expertise Areas and Session Survey), and Plan templates for people with Manage relationships.",
    "hasFacts": true,
    "triggers": [
     {
@@ -20833,7 +21094,9 @@
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page",
-    "careers-industry-core/inc/expo/admin.php#cic_expo_admin_page"
+    "careers-industry-core/inc/expo/admin.php#cic_expo_admin_page",
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+    "careers-industry-core/inc/relationships/page.php#cic_rel_shell"
    ],
    "sends": [
     {
@@ -20846,8 +21109,8 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_hub",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub",
-   "pageHash": "fa15983f45",
-   "summary": "Draws a screen with tabs: its title, an optional sentence under it, any notice, the row of tabs, and the open tab's own screen under them.",
+   "pageHash": "1e57b2df31",
+   "summary": "Draws a screen with tabs: its title, the open tab's buttons beside it, a sentence under it, any notice, the row of tabs, and the open tab's own screen under them.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
@@ -20882,7 +21145,7 @@
     {
      "kind": "output",
      "name": "HTML",
-     "note": "the heading, intro, notices (a handler's `WP_Error` as an error notice, any other message as a success one, and \"Saved.\" after a settings save that left no error), the tab rows from `cic_hub_nav` and the chosen tab's screen"
+     "note": "the heading with the open tab's `actions` as buttons, the open tab's `intro` or the page's, notices (a handler's `WP_Error` as an error notice, any other message as a success one, and \"Saved.\" after a settings save that left no error), the tab rows from `cic_hub_nav` and the chosen tab's screen"
     }
    ],
    "assumes": [
@@ -21011,8 +21274,8 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_menu_current",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_current",
-   "pageHash": "7354274dc7",
-   "summary": "Tells WordPress which menu item to highlight: the open tab's own item, the item of the tab it sits under, Accounts for one account's page, or Contact tags on its own screen.",
+   "pageHash": "94369693c4",
+   "summary": "Tells WordPress which menu item to highlight: the open tab's own item, the item of the tab it sits under, Accounts for one account's page, Contacts on WordPress's own Contact and Contact Tags screens, and Organizations on an Organization's.",
    "hasFacts": true,
    "triggers": [
     {
@@ -21044,7 +21307,7 @@
     {
      "kind": "other",
      "name": "the current screen",
-     "note": "`get_current_screen()`: the Contact Tags screen highlights its own item"
+     "note": "`get_current_screen()`: the Contact Tags and Contact screens highlight Contacts, an Organization's screen Organizations"
     }
    ],
    "assumes": [
@@ -21066,12 +21329,59 @@
     "careers-industry-core/inc/admin-menu.php#cic_menu_current"
    ]
   },
+  "careers-industry-core/inc/admin-menu.php#cic_org_admin_link": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_org_admin_link",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_org_admin_link",
+   "pageHash": "bafe6d1d74",
+   "summary": "Writes a link to an Organization's page, with its name as the words. With no Organization, the name alone.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "an Organization's page and its Members' account pages link to each other"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/admin-menu.php#cic_org_admin_url",
+    "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "a link to the Organization's page",
+     "note": "returned, not printed; the name alone when the ID is 0"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
+    "careers-industry-core/inc/accounts/admin.php#cic_accounts_subs"
+   ]
+  },
+  "careers-industry-core/inc/admin-menu.php#cic_org_admin_url": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_org_admin_url",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_org_admin_url",
+   "pageHash": "957d06bff2",
+   "summary": "Makes the address of an Organization's page: Organizations with `#org-` and its ID at the end, which opens its side panel.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+   ],
+   "assumes": [
+    "PURE. The part after `#` opens the Organization's panel in the Relationships app; the address is not escaped."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_org_admin_link"
+   ]
+  },
   "careers-industry-core/inc/admin-menu.php#cic_orgs_hub": {
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_orgs_hub",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_hub",
-   "pageHash": "d21e0dacd1",
-   "summary": "Draws Organizations, with three tabs: the list of every Organization, the Jobs and proposals they send, and Settings, the switch that turns Relationships on or off.",
+   "pageHash": "48b9724a27",
+   "summary": "Draws Organizations: one list of every Organization, each opening its own page, and the other tabs of `cic_orgs_tabs`.",
    "hasFacts": true,
    "triggers": [
     {
@@ -21081,15 +21391,62 @@
    ],
    "calls": [
     "careers-industry-core/inc/admin-menu.php#cic_hub",
-    "careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs",
-    "careers-industry-core/inc/accounts/admin.php#cic_accounts_subs",
-    "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page"
+    "careers-industry-core/inc/admin-menu.php#cic_orgs_tabs"
    ],
    "sends": [
     {
      "kind": "output",
      "name": "HTML"
     }
+   ]
+  },
+  "careers-industry-core/inc/admin-menu.php#cic_orgs_tabs": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_orgs_tabs",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs",
+   "pageHash": "a94c0d82b0",
+   "summary": "Lists Organizations' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, My tasks, Jobs and proposals, Knowledge, Saved jobs, Import and export, Settings. The relationship tabs are only for people with Manage relationships.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `rel page:`, `relationships:` and `contacts screens:` checks of the tabs, their order and the Contacts buttons"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+    "careers-industry-core/inc/relationships/page.php#cic_rel_shell",
+    "careers-industry-core/inc/accounts/org-move.php#cic_org_move_page"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "$_GET[move]",
+     "note": "read when the Organizations tab is drawn: the move screen instead of the list"
+    },
+    {
+     "kind": "post",
+     "name": "ci_contact",
+     "note": "how many are in the Trash, through `wp_count_posts`"
+    },
+    {
+     "kind": "other",
+     "name": "CIC_REL_APP_TABS",
+     "note": "the Relationships app's tabs and whether each needs Manage relationships"
+    }
+   ],
+   "assumes": [
+    "The tab names are the old Relationships screen's, so its old addresses keep their tab.",
+    "Jobs and proposals and Settings name their screens as strings (`cic_accounts_subs`, `cic_rel_settings_page`), run later by `cic_embed`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_orgs_hub"
    ]
   },
   "careers-industry-core/inc/admin-menu.php#cic_reports_hub": {
@@ -25559,6 +25916,7 @@
     "careers-industry-core/inc/relationships/people.php#cic_people_of_review",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_event_day",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_upcoming",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_events",
     "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_entries",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_events",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_expos",
@@ -25901,14 +26259,19 @@
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_details_box",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_details_box",
-   "pageHash": "29dc6c33cc",
-   "summary": "Draws the Details box: the messages about this Event, its Cancel or Restore, its Series, and the form fields for its facts.",
+   "pageHash": "b5370efee0",
+   "summary": "Draws the Details box: the messages about this Event, its Cancel or Restore, its Series, the form fields for its facts, and links to its sign-ups or its Review Event.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "admin",
      "name": "the Details meta box on the ci_event editor",
      "note": "added at `add_meta_boxes_ci_event`"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+     "note": "the Details box links to the Event's own sign-ups, with how many signed up; a Draft has no link"
     }
    ],
    "calls": [
@@ -25928,6 +26291,8 @@
     "careers-industry-core/inc/events/rules.php#cic_event_can_restore",
     "careers-industry-core/inc/events/series.php#cic_event_series_box",
     "careers-industry-core/inc/events.php#cic_ev_pages",
+    "careers-industry-core/inc/accounts/signups.php#cic_signup_counts",
+    "careers-industry-core/inc/events/store.php#cic_event_key",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url"
    ],
    "reads": [
@@ -29238,6 +29603,7 @@
    "calledBy": [
     "careers-industry-core/inc/events.php#cic_events_for_site_build",
     "careers-industry-core/inc/events/admin.php#cic_event_apply",
+    "careers-industry-core/inc/events/admin.php#cic_event_details_box",
     "careers-industry-core/inc/events/admin.php#cic_events_admin_page",
     "careers-industry-core/inc/events/booking.php#cic_event_rev",
     "careers-industry-core/inc/events/booking.php#cic_event_rev_ensure",
@@ -30487,6 +30853,7 @@
     "careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_global",
     "careers-industry-core/inc/relationships/admin.php#cic_people_run_post",
     "careers-industry-core/inc/relationships/admin.php#cic_plan_start_post",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_events",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_row"
    ]
   },
@@ -32246,7 +32613,8 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs",
-    "careers-industry-core/inc/expo/admin.php#cic_expo_csv"
+    "careers-industry-core/inc/expo/admin.php#cic_expo_csv",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_events"
    ]
   },
   "careers-industry-core/inc/expo/admin.php#cic_expo_regs_of": {
@@ -34066,6 +34434,7 @@
     "careers-industry-core/inc/relationships/plans.php#cic_plan_event_day",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_start",
     "careers-industry-core/inc/relationships/plans.php#cic_plan_upcoming",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_events",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_row"
    ]
@@ -44669,7 +45038,8 @@
     "careers-industry-core/inc/expo/survey.php#cic_expo_survey_send",
     "careers-industry-core/inc/privacy.php#cic_priv_groups",
     "careers-industry-core/inc/relationships/people.php#cic_people_exhibitors",
-    "careers-industry-core/inc/relationships/people.php#cic_people_of_expo"
+    "careers-industry-core/inc/relationships/people.php#cic_people_of_expo",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_events"
    ]
   },
   "careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey": {
@@ -49179,7 +49549,7 @@
    "file": "careers-industry-core/inc/relationships/admin.php",
    "name": "cic_people_section",
    "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_section",
-   "pageHash": "7e13a71f76",
+   "pageHash": "40dd99bb6c",
    "summary": "Draws the People who took part section of an Expo's or a Review Event's screen: what will happen before the event is over, and after it how many people wait under To link, with the button that logs who took part now.",
    "hasFacts": true,
    "triggers": [
@@ -49423,7 +49793,7 @@
    "file": "careers-industry-core/inc/relationships/admin.php",
    "name": "cic_plan_lines",
    "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_lines",
-   "pageHash": "329c8077ed",
+   "pageHash": "3f40da9475",
    "summary": "Prints an Event's or an Expo's plan and tasks: \"Plan from \\{template\\}\" and its steps, the other open tasks under \"Other tasks\", the line about due dates while it has no date, and a link to My tasks.",
    "hasFacts": true,
    "triggers": [
@@ -49466,7 +49836,7 @@
     {
      "kind": "output",
      "name": "the link \"Change the plan in My tasks\"",
-     "note": "or \"Add and change tasks in My tasks\" with no plan; to admin.php?page=cic-relationships&tab=tasks&event={id} or &expo={id}"
+     "note": "or \"Add and change tasks in My tasks\" with no plan; to admin.php?page=cic-orgs&tab=tasks&event={id} or &expo={id}"
     }
    ],
    "assumes": [
@@ -49512,7 +49882,7 @@
    "file": "careers-industry-core/inc/relationships/admin.php",
    "name": "cic_plan_select",
    "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_select",
-   "pageHash": "974d03e1e5",
+   "pageHash": "27275bcbfa",
    "summary": "Prints the template select of a plan not yet started, \"Start a plan from a template\", or, with no templates, \"No plan templates yet.\" with a link to make one. Says whether it drew the select.",
    "hasFacts": true,
    "calls": [
@@ -49526,8 +49896,8 @@
     },
     {
      "kind": "output",
-     "name": "\"No plan templates yet. Make one under Relationships › Plan templates.\"",
-     "note": "with no templates; links to &tab=plans"
+     "name": "\"No plan templates yet. Make one under Events › Plan templates.\"",
+     "note": "with no templates; links to admin.php?page=cic-events&tab=plans"
     }
    ],
    "calledBy": [
@@ -49891,9 +50261,6 @@
    ],
    "assumes": [
     "Its caller, `cic_hub`, has checked `manage_options`."
-   ],
-   "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_orgs_hub"
    ]
   },
   "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save": {
@@ -51246,8 +51613,8 @@
    "file": "careers-industry-core/inc/relationships/contacts-admin.php",
    "name": "cic_contact_told_notice",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_told_notice",
-   "pageHash": "195da2af65",
-   "summary": "On the Contacts list, names the Contacts connected by matching email that staff haven't seen yet, with a \"Got it\" button.",
+   "pageHash": "5798b9a5c2",
+   "summary": "On Organizations › Contacts and the WordPress Contacts table, names the Contacts connected by matching email that staff haven't seen yet, with a \"Got it\" button.",
    "hasFacts": true,
    "triggers": [
     {
@@ -51261,12 +51628,18 @@
    ],
    "reads": [
     {
+     "kind": "request",
+     "name": "tab",
+     "note": "from the address, to know Organizations › Contacts from the other tabs"
+    },
+    {
      "kind": "option",
      "name": "cic_contact_told"
     }
    ],
    "assumes": [
-    "The Got it form posts to admin-post action cic_contact_told_seen with nonce cic_contact_told; its handler comes in a later part of the module."
+    "The Got it form posts to admin-post action cic_contact_told_seen with nonce cic_contact_told, which cic_contact_told_seen_post in connect.php handles.",
+    "Organizations' tabs all have the screen id toplevel_page_cic-orgs, so only the tab tells Contacts apart."
    ]
   },
   "careers-industry-core/inc/relationships/contacts.php#cic_contact_by_email": {
@@ -51428,6 +51801,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/admin.php#cic_account_links",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_meta_changed",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_role_set",
@@ -51650,7 +52024,7 @@
    "file": "careers-industry-core/inc/relationships/contacts.php",
    "name": "cic_contact_register",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_register",
-   "pageHash": "63e5206ad6",
+   "pageHash": "f4a9851b25",
    "summary": "Registers the post type `ci_contact` and its taxonomy `ci_contact_tag`, both private, and both only for people with the Contacts capability.",
    "hasFacts": true,
    "triggers": [
@@ -51662,7 +52036,8 @@
    "assumes": [
     "Every capability of the post type and the taxonomy, `read` included, maps to `cic_manage_relationships`, which only `cic_contact_grant_cap` grants.",
     "Not public, not queryable, not in search, REST, menus or sitemaps, and no rewrite or query variable: WordPress gives a Contact no public address.",
-    "`can_export` false: Tools › Export leaves Contacts out."
+    "`can_export` false: Tools › Export leaves Contacts out.",
+    "`show_in_menu` false: no menu item of its own; the Contacts list in the menu is Organizations › Contacts (admin-menu.php)."
    ]
   },
   "careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields": {
@@ -51832,7 +52207,11 @@
     "A person who isn't signed in (0), and a person who has the meta but is no longer an Administrator, both get `false`."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/admin.php#cic_account_links",
     "careers-industry-core/inc/accounts/core.php#cic_log_detail",
+    "careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved",
+    "careers-industry-core/inc/admin-menu.php#cic_events_hub",
+    "careers-industry-core/inc/admin-menu.php#cic_orgs_tabs",
     "careers-industry-core/inc/relationships/admin.php#cic_people_run_post",
     "careers-industry-core/inc/relationships/admin.php#cic_people_section",
     "careers-industry-core/inc/relationships/admin.php#cic_plan_box_save",
@@ -51850,7 +52229,12 @@
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box",
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box_add",
     "careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section",
+    "careers-industry-core/inc/relationships/page.php#cic_rel_app_here",
+    "careers-industry-core/inc/relationships/page.php#cic_rel_page_config",
+    "careers-industry-core/inc/relationships/page.php#cic_rel_shell",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org",
     "careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_staff"
@@ -53186,7 +53570,7 @@
    "name": "cic_imp_write",
    "page": "/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write",
    "pageHash": "6f7bd3ec61",
-   "summary": "Writes one planned row to the site through the same code the Relationships page uses, only the columns that change.",
+   "summary": "Writes one planned row to the site through the same code the Organizations page uses, only the columns that change.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/orgs.php#cic_org_create",
@@ -53342,7 +53726,7 @@
    "file": "careers-industry-core/inc/relationships/knowledge.php",
    "name": "cic_kp_box_list",
    "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_box_list",
-   "pageHash": "ea7c217bf6",
+   "pageHash": "6883ac722d",
    "summary": "The list of an Event's or an Expo's knowledge pages, as the Event box and the Expo section show it.",
    "hasFacts": true,
    "triggers": [
@@ -53959,37 +54343,36 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_update"
    ]
   },
-  "careers-industry-core/inc/relationships/page.php#cic_rel_page": {
+  "careers-industry-core/inc/relationships/page.php#cic_rel_app_here": {
    "file": "careers-industry-core/inc/relationships/page.php",
-   "name": "cic_rel_page",
-   "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page",
-   "pageHash": "f46f608807",
-   "summary": "Prints the page's frame: the heading, the seven tabs, the search box, empty places for the segments, the count line and the list, the My tasks, Import and export, Plan templates, Saved jobs and Knowledge panels, and the empty side panel.",
+   "name": "cic_rel_app_here",
+   "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_app_here",
+   "pageHash": "8a26dccf06",
+   "summary": "Says whether the screen being built is one the app draws: a tab of Organizations in `CIC_REL_APP_TABS` (or Organizations with no tab), or Events › Plan templates for someone with Manage relationships.",
    "hasFacts": true,
-   "triggers": [
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+   ],
+   "reads": [
     {
-     "kind": "admin",
-     "name": "Organizations › Relationships (admin.php?page=cic-relationships)"
-    },
-    {
-     "kind": "test",
-     "name": "tests/e2e/specs/43-relationships-page.spec.js",
-     "note": "the page and list tests"
+     "kind": "request",
+     "name": "tab",
+     "note": "which tab of Organizations or Events is showing"
     }
    ],
-   "sends": [
-    {
-     "kind": "output",
-     "name": "the page's frame: heading, tabs, search box, #cic-rel-bars, #cic-rel-count (role=status, the list's live region; the panel has its own, #cic-rel-p-status), #cic-rel-list, #cic-rel-scrim, #cic-rel-panel"
-    }
+   "assumes": [
+    "`CIC_REL_APP_TABS` lists every tab of Organizations the app draws; Plan templates is the only one under Events."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/page.php#cic_rel_page_assets"
    ]
   },
   "careers-industry-core/inc/relationships/page.php#cic_rel_page_assets": {
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page_assets",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets",
-   "pageHash": "486f9d2155",
-   "summary": "Loads the page's styles and its eight scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, the \"To link\" list, the Saved jobs tab, then the Knowledge tab), and the settings before them, on the Relationships page and nowhere else.",
+   "pageHash": "52b8f7ceaa",
+   "summary": "Loads the app's styles and its eight scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, the \"To link\" list, the Saved jobs tab, then the Knowledge tab), and the settings before them, on the screens the app draws and nowhere else.",
    "hasFacts": true,
    "triggers": [
     {
@@ -53998,13 +54381,14 @@
     }
    ],
    "calls": [
+    "careers-industry-core/inc/relationships/page.php#cic_rel_app_here",
     "careers-industry-core/inc/relationships/page.php#cic_rel_page_config"
    ],
    "sends": [
     {
      "kind": "output",
      "name": "assets/relationships.css and assets/relationships.js (handles cic-relationships)",
-     "note": "on the Relationships page only"
+     "note": "on the screens the app draws only (cic_rel_app_here)"
     },
     {
      "kind": "output",
@@ -54013,22 +54397,23 @@
     },
     {
      "kind": "output",
-     "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, expos, feed, plans, io, kp }",
+     "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, expos, feed, full, plans, io, kp }",
      "note": "an inline script before relationships.js, with JSON_HEX_TAG"
     }
    ],
    "assumes": [
-    "The page's hook name is asked of get_plugin_page_hook( 'cic-relationships', 'cic-orgs' ) rather than written out, because it is built from the Organizations menu's title."
+    "`full` only chooses what the scripts draw; the routes check Manage relationships themselves."
    ]
   },
   "careers-industry-core/inc/relationships/page.php#cic_rel_page_config": {
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_page_config",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config",
-   "pageHash": "0e929de5e0",
-   "summary": "Gathers the settings the page's scripts need: where the routes are, a security code, today's date, the fixed lists of words, and for tasks who is signed in, who can be assigned, which Events and Expos a task can be about, that the calendar link exists, and the Plan templates and self-ticking checks; for the Knowledge tab, the kinds of page and the Events and Expos a page can link to.",
+   "pageHash": "f95d44f867",
+   "summary": "Gathers the settings the app's scripts need: where the routes are, a security code, today's date, the fixed lists of words, whether the person has Manage relationships, and for tasks who is signed in, who can be assigned, which Events and Expos a task can be about, that the calendar link exists, and the Plan templates and self-ticking checks; for the Knowledge tab, the kinds of page and the Events and Expos a page can link to.",
    "hasFacts": true,
    "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_staff",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_events",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_expos",
@@ -54049,21 +54434,45 @@
     "careers-industry-core/inc/relationships/page.php#cic_rel_page_assets"
    ]
   },
-  "careers-industry-core/inc/relationships/page.php#cic_rel_page_menu": {
+  "careers-industry-core/inc/relationships/page.php#cic_rel_shell": {
    "file": "careers-industry-core/inc/relationships/page.php",
-   "name": "cic_rel_page_menu",
-   "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_menu",
-   "pageHash": "90a54a9b15",
-   "summary": "Adds \"Relationships\" to the Organizations menu, for people with Manage relationships.",
+   "name": "cic_rel_shell",
+   "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell",
+   "pageHash": "0200c762c3",
+   "summary": "Prints the app's frame inside a tab of Organizations (or Events › Plan templates): the search box, empty places for the segments, the count line and the list, the My tasks, Import and export, Plan templates, Saved jobs and Knowledge regions, and the empty side panel.",
    "hasFacts": true,
    "triggers": [
     {
-     "kind": "hook",
-     "name": "admin_menu"
+     "kind": "admin",
+     "name": "Organizations › Organizations, Contacts, My tasks, Knowledge, Saved jobs, Import and export (admin.php?page=cic-orgs&tab=…)"
+    },
+    {
+     "kind": "admin",
+     "name": "Events › Plan templates (admin.php?page=cic-events&tab=plans)",
+     "note": "Manage relationships only"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the list tests, with and without Manage relationships"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the app's frame: search box, #cic-rel-bars, #cic-rel-count (role=status, the list's live region; the panel has its own, #cic-rel-p-status), #cic-rel-list, the hidden tasks, io, plans, saved and knowledge regions, #cic-rel-scrim, #cic-rel-panel",
+     "note": "no heading or tab row: cic_hub() prints those"
     }
    ],
    "assumes": [
-    "WordPress adds no item, and refuses the address, for anyone without cic_manage_relationships, which only cic_contact_grant_cap() grants."
+    "The caller is cic_hub(), which prints the page's title, actions and tab row around it."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_events_hub",
+    "careers-industry-core/inc/admin-menu.php#cic_orgs_tabs"
    ]
   },
   "careers-industry-core/inc/relationships/people.php#cic_people_after": {
@@ -56816,8 +57225,8 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_index_data",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data",
-   "pageHash": "91f526575b",
-   "summary": "Builds the page's two lists, every Organization and every Contact, each with the line search matches against and its count of open tasks, plus every tag and class year and how many people are held to link.",
+   "pageHash": "3e85503343",
+   "summary": "Builds the app's two lists, every Organization and, with `$full`, every Contact, each with the line search matches against; with `$full` also each record's latest touchpoint and open tasks, every tag and class year, and how many people are held to link.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_last_dates",
@@ -56827,6 +57236,8 @@
     "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_stati",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_find",
+    "careers-industry-core/inc/accounts/admin.php#cic_count_by_org",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_listed",
     "careers-industry-core/inc/relationships/people.php#cic_people_held_count"
    ],
    "reads": [
@@ -56847,6 +57258,11 @@
     {
      "kind": "post-meta",
      "name": "cic_contact_*"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_contact_maybe",
+     "note": "for confirm, on a Contact with no account"
     },
     {
      "kind": "post",
@@ -56909,6 +57325,28 @@
     "careers-industry-core/inc/relationships/tasks.php#cic_task_row"
    ]
   },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_listed": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_listed",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_listed",
+   "pageHash": "b498676c53",
+   "summary": "Says how an Organization shows on the site: `'listed'` when it is Listed, `'asked'` when it asked to be listed, otherwise `''`.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "cic_org_listed"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_org_list_req"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
+   ]
+  },
   "careers-industry-core/inc/relationships/rest.php#cic_rel_missing": {
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_missing",
@@ -56946,12 +57384,40 @@
     "careers-industry-core/inc/relationships/tasks.php#cic_task_update"
    ]
   },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_org_events": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_org_events",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_events",
+   "pageHash": "b9fae162b7",
+   "summary": "Lists an Organization's Table Registrations at the Illinois Design Expo, newest Expo first, each with the Expo's title and date, the registration's status and the Expo's screen in the admin.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+    "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+    "careers-industry-core/inc/events.php#cic_ev_tz",
+    "careers-industry-core/inc/expo/admin.php#cic_expo_reg_status_label",
+    "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url"
+   ],
+   "reads": [
+    {
+     "kind": "table",
+     "name": "wp_cic_expo_regs",
+     "note": "expo_id and status of every row for the Organization, newest Expo first"
+    }
+   ],
+   "assumes": [
+    "The Expo module may not be loaded: with no cic_expo_tables the list is empty."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
+   ]
+  },
   "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel": {
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_org_panel",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel",
-   "pageHash": "16d33219f0",
-   "summary": "Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks, saved jobs and knowledge pages.",
+   "pageHash": "63d8f457a7",
+   "summary": "Builds an Organization's panel, its page in the admin: its details, how it shows on the site, its Members (each linking to their account page), its jobs and proposals and its Expo Table Registrations; with `$full`, also its Relationship, Contacts, touchpoints, notes, tasks, saved jobs and knowledge pages.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/rest.php#cic_rel_is",
@@ -56966,7 +57432,12 @@
     "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list",
     "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org",
-    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_for"
+    "careers-industry-core/inc/relationships/knowledge.php#cic_kp_for",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_listed",
+    "careers-industry-core/inc/relationships/rest.php#cic_rel_org_events",
+    "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
+    "careers-industry-core/inc/accounts/admin.php#cic_count_by_org",
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
    ],
    "reads": [
     {
@@ -57133,8 +57604,8 @@
    "triggers": [
     {
      "kind": "rest",
-     "name": "GET /ci/v1/rel/index",
-     "note": "and every other ci/v1/rel/ route, as its permission_callback"
+     "name": "POST /ci/v1/rel/contacts",
+     "note": "and every other ci/v1/rel/ route but GET rel/index and GET rel/org/{id}, as its permission_callback"
     }
    ],
    "calls": [
@@ -57363,8 +57834,8 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_index",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_index",
-   "pageHash": "c4b8ada8bd",
-   "summary": "Answers `GET /ci/v1/rel/index` with the page's two lists.",
+   "pageHash": "b26ac62bf5",
+   "summary": "Answers `GET /ci/v1/rel/index` with the app's lists: the full ones with Manage relationships, the plain Organizations list without it.",
    "hasFacts": true,
    "triggers": [
     {
@@ -57373,6 +57844,7 @@
     }
    ],
    "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_index_data",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
    ],
@@ -57652,8 +58124,8 @@
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_org",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_org",
-   "pageHash": "471a9fe340",
-   "summary": "Answers `GET /ci/v1/rel/org/{id}` with an Organization's panel, or a 404.",
+   "pageHash": "a662182438",
+   "summary": "Answers `GET /ci/v1/rel/org/{id}` with an Organization's panel, full with Manage relationships and plain without it, or a 404.",
    "hasFacts": true,
    "triggers": [
     {
@@ -57662,6 +58134,7 @@
     }
    ],
    "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_missing",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_private"
@@ -57807,12 +58280,44 @@
     }
    ]
   },
+  "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_read": {
+   "file": "careers-industry-core/inc/relationships/rest.php",
+   "name": "cic_rel_rest_read",
+   "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_read",
+   "pageHash": "22455671fb",
+   "summary": "Decides whether the person asking may read the lists or an Organization's panel: signed out is a 401, signed in without being an Administrator a 403.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/index",
+     "note": "as its permission_callback"
+    },
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/rel/org/(?P<id>\\d+)",
+     "note": "as its permission_callback"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "response",
+     "name": "401 rest_forbidden \"Sign in first.\"",
+     "note": "signed out, or no X-WP-Nonce"
+    },
+    {
+     "kind": "response",
+     "name": "403 cic_rel_forbidden \"You need to be an Administrator for this.\"",
+     "note": "signed in without manage_options"
+    }
+   ]
+  },
   "careers-industry-core/inc/relationships/rest.php#cic_rel_rest_routes": {
    "file": "careers-industry-core/inc/relationships/rest.php",
    "name": "cic_rel_rest_routes",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_routes",
-   "pageHash": "3fb785a3c8",
-   "summary": "Registers the twenty-five `ci/v1/rel/` routes, each with the one permission check.",
+   "pageHash": "2887acd03b",
+   "summary": "Registers the twenty-five `ci/v1/rel/` routes, each with its permission check: `cic_rel_rest_read` for the two reads every Administrator makes, `cic_rel_rest_can` for the rest.",
    "hasFacts": true,
    "triggers": [
     {
@@ -57825,7 +58330,7 @@
     "careers-industry-core/inc/relationships/rest.php#cic_rel_valid_who"
    ],
    "assumes": [
-    "Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private.",
+    "Every method of every route has permission_callback cic_rel_rest_can, but for GET rel/index and GET rel/org/{id}, which take cic_rel_rest_read and trim their answers for an Administrator without Manage relationships; every callback answers through cic_rel_private.",
     "A task's `checklist` items may be text or objects and its `links` only objects; the cleaners in tasks.php judge what they hold.",
     "A template step's `checklist` and `links` list text before array, so WordPress keeps a string a string; the cleaners in plans.php judge what they hold."
    ]
@@ -58845,7 +59350,7 @@
    "file": "careers-industry-core/inc/relationships/task-feed.php",
    "name": "cic_task_feed_entries",
    "page": "/codebase/careers-industry-core/inc/relationships/task-feed/#fn-cic_task_feed_entries",
-   "pageHash": "863876609b",
+   "pageHash": "8fa49ee1bb",
    "summary": "Turns task rows into calendar entries: one all-day entry for each open task that has a due date.",
    "hasFacts": true,
    "triggers": [
@@ -59045,7 +59550,7 @@
    "file": "careers-industry-core/inc/relationships/task-mail.php",
    "name": "cic_task_tick",
    "page": "/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_tick",
-   "pageHash": "689f7bb327",
+   "pageHash": "95b41cea91",
    "summary": "The daily run's task emails: on a Monday, each staff member's week; every morning, the tasks that just became overdue.",
    "hasFacts": true,
    "triggers": [
@@ -61213,6 +61718,7 @@
     "The list when `$event_id` is empty, otherwise `admin.php?page=cic-events&tab=reviews&ev=<ID>`, plus `$args`."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/admin.php#cic_account_reviews",
     "careers-industry-core/inc/events/admin.php#cic_event_details_box",
     "careers-industry-core/inc/events/admin.php#cic_events_admin_page",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_review",
@@ -65908,6 +66414,7 @@
     "Each name is `$wpdb->prefix` plus `cic_rev_events`, `cic_rev_reviewers`, `cic_rev_sessions`, `cic_rev_waitlist` or `cic_rev_answers`, keyed `events`, `reviewers`, `sessions`, `waitlist`, `answers`; it does not check that the tables exist."
    ],
    "calledBy": [
+    "careers-industry-core/inc/accounts/admin.php#cic_account_reviews",
     "careers-industry-core/inc/accounts/org-public.php#cic_org_ways_hits",
     "careers-industry-core/inc/events/booking.php#cic_event_rev_counts",
     "careers-industry-core/inc/events/booking.php#cic_event_rev_delete",
@@ -107433,6 +107940,36 @@
     "tests/e2e/specs/35-review-events-on-events.spec.js#about"
    ]
   },
+  "tests/e2e/helpers.js#openTab": {
+   "file": "tests/e2e/helpers.js",
+   "name": "openTab",
+   "page": "/codebase/checking-and-shipping/tests/e2e/helpers/#fn-openTab",
+   "pageHash": "2a7c6e7077",
+   "summary": "Opens another tab of an admin page from the row of tabs above it, waits for the new page, and checks the row marks that tab as the current one.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/44-relationships-import.spec.js",
+     "note": "Organizations › Contacts and Import and export, in two screen tests"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "Organizations › Saved jobs"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": ".nav-tab-wrapper .nav-tab",
+     "note": "the tab named `label`, and the one marked `nav-tab-active`"
+    }
+   ],
+   "assumes": [
+    "The page has the tab row cic_hub_nav() prints, and its tabs are links that load a new page."
+   ]
+  },
   "tests/e2e/helpers.js#ourPhpErrors": {
    "file": "tests/e2e/helpers.js",
    "name": "ourPhpErrors",
@@ -116029,7 +116566,7 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
-     "note": "\"moving the start to another day…\", \"turning sign-up off…\" and \"when the sign-ups cannot be moved…\""
+     "note": "\"moving the start to another day…\", \"turning sign-up off…\", \"when the sign-ups cannot be moved…\" and \"the Details box links to the Event’s own sign-ups…\""
     }
    ],
    "reads": [
@@ -119299,6 +119836,36 @@
     }
    ]
   },
+  "tests/e2e/specs/41-relationships.spec.js#listRow": {
+   "file": "tests/e2e/specs/41-relationships.spec.js",
+   "name": "listRow",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/#fn-listRow",
+   "pageHash": "6e47535ddd",
+   "summary": "Opens the Organizations list, searches for an Organization's name and hands back its row.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/41-relationships.spec.js",
+     "note": "in the fifth and sixth tests"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-count",
+     "note": "a number, then \"for “{name}”\" once the search has run"
+    },
+    {
+     "kind": "dom",
+     "name": ".cic-rel__row",
+     "note": "the row whose `.cic-rel__name` is the whole name"
+    }
+   ],
+   "assumes": [
+    "The admin is signed in, and the name holds no character a regular expression treats specially."
+   ]
+  },
   "tests/e2e/specs/41-relationships.spec.js#postOrgForm": {
    "file": "tests/e2e/specs/41-relationships.spec.js",
    "name": "postOrgForm",
@@ -119381,6 +119948,28 @@
     {
      "kind": "http",
      "name": "POST /wp-json/ci-e2e/v1/rel-org"
+    }
+   ]
+  },
+  "tests/e2e/specs/42-contacts.spec.js#contactRow": {
+   "file": "tests/e2e/specs/42-contacts.spec.js",
+   "name": "contactRow",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-contactRow",
+   "pageHash": "e5704cf00f",
+   "summary": "Finds the row of Organizations › Contacts that has a Contact's name.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "in the first test and the near-match test"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": ".cic-rel__row",
+     "note": "the row holding a `.cic-rel__name` with the name"
     }
    ]
   },
@@ -119536,6 +120125,31 @@
     "The helper route does not run cic_contact_saved, so the match happens when the account is made."
    ]
   },
+  "tests/e2e/specs/42-contacts.spec.js#openContacts": {
+   "file": "tests/e2e/specs/42-contacts.spec.js",
+   "name": "openContacts",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-openContacts",
+   "pageHash": "126c5fcd02",
+   "summary": "Opens Organizations › Contacts, from its own address or from the WordPress table's old one, and waits for the list to be drawn.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/42-contacts.spec.js",
+     "note": "in the first test (from the WordPress table's address) and the two connecting tests that read the list"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#cic-rel-count",
+     "note": "\"{n} of {m} Contacts\", once the list is drawn"
+    }
+   ],
+   "assumes": [
+    "The person signed in has Manage relationships, so the table's address redirects."
+   ]
+  },
   "tests/e2e/specs/42-contacts.spec.js#pairs": {
    "file": "tests/e2e/specs/42-contacts.spec.js",
    "name": "pairs",
@@ -119600,8 +120214,8 @@
    "file": "tests/e2e/specs/42-contacts.spec.js",
    "name": "refused",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-refused",
-   "pageHash": "2b5ee26b39",
-   "summary": "Checks that the signed-in person can't see Contacts: no menu link, and the list and the Contact's edit screen both refuse them.",
+   "pageHash": "fb24e6007a",
+   "summary": "Checks that the signed-in person can't see Contacts: no menu link to the WordPress table or to Organizations › Contacts, and the table and the Contact's edit screen both refuse them.",
    "hasFacts": true,
    "triggers": [
     {
@@ -119724,6 +120338,27 @@
     }
    ]
   },
+  "tests/e2e/specs/43-relationships-page.spec.js#menu": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "menu",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-menu",
+   "pageHash": "20fea50c83",
+   "summary": "The words of the Organizations menu's items, in order.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the Organizations list test, without and with the permission"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#toplevel_page_cic-orgs .wp-submenu a"
+    }
+   ]
+  },
   "tests/e2e/specs/43-relationships-page.spec.js#namesUnder": {
    "file": "tests/e2e/specs/43-relationships-page.spec.js",
    "name": "namesUnder",
@@ -119758,7 +120393,7 @@
    "name": "openPage",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-openPage",
    "pageHash": "b8a9a784d9",
-   "summary": "Opens the Relationships page and waits until its lists are drawn.",
+   "summary": "Opens the Organizations list (one of its tabs, or a record's page, as `query` says) and waits until its lists are drawn.",
    "hasFacts": true,
    "triggers": [
     {
@@ -119776,7 +120411,7 @@
    "sends": [
     {
      "kind": "http",
-     "name": "GET /wp-admin/admin.php?page=cic-relationships"
+     "name": "GET /wp-admin/admin.php?page=cic-orgs"
     }
    ]
   },
@@ -119788,22 +120423,57 @@
    "summary": "Opens the page at a record's address and waits for its panel's name.",
    "hasFacts": false
   },
-  "tests/e2e/specs/43-relationships-page.spec.js#refuse": {
+  "tests/e2e/specs/43-relationships-page.spec.js#plain": {
    "file": "tests/e2e/specs/43-relationships-page.spec.js",
-   "name": "refuse",
-   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-refuse",
-   "pageHash": "ba8822dd6e",
-   "summary": "Calls five staff routes one way and expects every one to refuse with the same status and code, and to say nothing about the seeded records.",
+   "name": "plain",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-plain",
+   "pageHash": "c15fcf3f30",
+   "summary": "Checks what an Administrator without Manage relationships gets from the routes: the writing ones refuse, and the Organizations list and an Organization's page answer with nothing about the relationship.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "test",
      "name": "tests/e2e/specs/43-relationships-page.spec.js",
-     "note": "the refusals test, five times"
+     "note": "the refusals test, for `admin` without the permission and with the module off"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/43-relationships-page.spec.js#refuse",
+    "tests/e2e/specs/43-relationships-page.spec.js#rel"
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/rel/index"
+    },
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/rel/org/{id}"
+    }
+   ],
+   "assumes": [
+    "`page` is signed in as an Administrator who can't manage relationships."
+   ]
+  },
+  "tests/e2e/specs/43-relationships-page.spec.js#refuse": {
+   "file": "tests/e2e/specs/43-relationships-page.spec.js",
+   "name": "refuse",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-refuse",
+   "pageHash": "bf12a60b9c",
+   "summary": "Calls staff routes one way, all five unless told which, and expects every one to refuse with the same status and code, and to say nothing about the seeded records.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/43-relationships-page.spec.js",
+     "note": "the refusals test, signed out, as `student` and as `editor`; and through `plain`, with the writing routes only"
     }
    ],
    "assumes": [
     "The seeded names, summary, note and email are in no refusal."
+   ],
+   "calledBy": [
+    "tests/e2e/specs/43-relationships-page.spec.js#plain"
    ]
   },
   "tests/e2e/specs/43-relationships-page.spec.js#rel": {
@@ -119811,7 +120481,7 @@
    "name": "rel",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-rel",
    "pageHash": "cbfb13659d",
-   "summary": "Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships page would send.",
+   "summary": "Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships app would send.",
    "hasFacts": true,
    "triggers": [
     {
@@ -119829,6 +120499,9 @@
      "name": "/wp-json/ci/v1/rel/…",
      "note": "GET, POST or DELETE, with X-WP-Nonce, through page.request"
     }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/43-relationships-page.spec.js#plain"
    ]
   },
   "tests/e2e/specs/43-relationships-page.spec.js#search": {
@@ -119890,7 +120563,7 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/43-relationships-page.spec.js",
-     "note": "the menu test"
+     "note": "the Organizations list test and the linking test"
     }
    ],
    "sends": [
@@ -120211,8 +120884,8 @@
    "file": "tests/e2e/specs/44-relationships-import.spec.js",
    "name": "openIo",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-openIo",
-   "pageHash": "b4f103272d",
-   "summary": "Opens the Import and export tab as the signed-in admin and waits for it to be drawn.",
+   "pageHash": "73a267673e",
+   "summary": "Opens Organizations › Import and export as the signed-in admin and waits for it to be drawn.",
    "hasFacts": true,
    "triggers": [
     {
@@ -120224,7 +120897,8 @@
    "reads": [
     {
      "kind": "dom",
-     "name": "the Import and export tab"
+     "name": "the Import and export tab",
+     "note": "and the tab row's `.nav-tab-active`"
     }
    ]
   },
@@ -120304,7 +120978,7 @@
    "name": "rel",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-rel",
    "pageHash": "cbfb13659d",
-   "summary": "Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships page would send.",
+   "summary": "Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships app would send.",
    "hasFacts": true,
    "triggers": [
     {
@@ -120531,7 +121205,7 @@
    "name": "openPanel",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-openPanel",
    "pageHash": "b3df827911",
-   "summary": "Opens the Relationships page at a record's address and waits for the panel to show its name.",
+   "summary": "Opens Organizations at a record's address and waits for the panel to show its name.",
    "hasFacts": true,
    "reads": [
     {
@@ -120754,8 +121428,8 @@
    "file": "tests/e2e/specs/46-event-plans.spec.js",
    "name": "me",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/46-event-plansspec/#fn-me",
-   "pageHash": "ebafcea0f9",
-   "summary": "Hands back the signed-in staff member's user ID, as the Relationships page knows it.",
+   "pageHash": "54b4fc70fb",
+   "summary": "Hands back the signed-in staff member's user ID, as the Relationships app knows it.",
    "hasFacts": true,
    "triggers": [
     {
@@ -120767,7 +121441,7 @@
    "sends": [
     {
      "kind": "http",
-     "name": "GET /wp-admin/admin.php?page=cic-relationships"
+     "name": "GET /wp-admin/admin.php?page=cic-orgs"
     }
    ]
   },
@@ -121099,7 +121773,7 @@
    "name": "openToLink",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-openToLink",
    "pageHash": "2447177ef1",
-   "summary": "Opens Relationships › Contacts › To link from the address and waits for its count line.",
+   "summary": "Opens Organizations › Contacts › To link from the address and waits for its count line.",
    "hasFacts": true,
    "triggers": [
     {
@@ -121111,7 +121785,7 @@
    "sends": [
     {
      "kind": "http",
-     "name": "GET /wp-admin/admin.php?page=cic-relationships&tab=contacts&seg=tolink"
+     "name": "GET /wp-admin/admin.php?page=cic-orgs&tab=contacts&seg=tolink"
     }
    ]
   },
@@ -121424,7 +122098,7 @@
    "name": "openSaved",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-openSaved",
    "pageHash": "a39de5d82d",
-   "summary": "Opens the Relationships page on the Saved jobs tab, with a segment when asked, and waits until the report has loaded.",
+   "summary": "Opens Organizations › Saved jobs, with a segment when asked, and waits until the report has loaded.",
    "hasFacts": true,
    "triggers": [
     {
@@ -121436,7 +122110,7 @@
    "sends": [
     {
      "kind": "http",
-     "name": "GET /wp-admin/admin.php?page=cic-relationships&tab=saved"
+     "name": "GET /wp-admin/admin.php?page=cic-orgs&tab=saved"
     }
    ]
   },
@@ -121776,8 +122450,8 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "openTab",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-openTab",
-   "pageHash": "2e92639adb",
-   "summary": "Opens the Relationships page on the Knowledge tab, with anything more in its address, and hands back the tab's panel.",
+   "pageHash": "dc9cff3577",
+   "summary": "Opens Organizations › Knowledge, with anything more in its address, and hands back the tab's panel.",
    "hasFacts": true,
    "triggers": [
     {
@@ -124013,21 +124687,21 @@
   {
    "id": "account-activity-capped-at-50",
    "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-   "hash": "15dec52fe3",
+   "hash": "58db1d2de2",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "The heading 'Activity (last 90 days)' sits over a query that stops at the newest 50 lines. A busy account's older lines within the 90 days are not shown, and the page doesn't say so.",
-   "detail": "The same pattern was fixed for All accounts (the comment there says it \"stopped at 500 before, without saying so\").\n\nEvidence: careers-industry-core/inc/accounts/admin.php:825-826 (LIMIT 50, heading 'Activity (last 90 days)'); admin.php:582.",
+   "detail": "The same pattern was fixed for All accounts (the comment there says it \"stopped at 500 before, without saying so\").\n\nEvidence: careers-industry-core/inc/accounts/admin.php:844-845 (LIMIT 50, heading 'Activity (last 90 days)'); admin.php:592.",
    "found": "batch 3 (Accounts)"
   },
   {
    "id": "account-activity-mixes-org-log-rows",
    "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-   "hash": "15dec52fe3",
+   "hash": "58db1d2de2",
    "kind": "bug",
    "status": "fixed",
    "summary": "An account's Activity section picks log rows by subject_id, but several actions log an Organization's post ID as subject_id. So an account whose user ID equals an organization's post ID shows that organization's log lines, and cic_log_table labels them with that account.",
-   "detail": "User IDs and post IDs are separate sequences, so small numbers collide routinely. On Reports › Activity log the same rows show the colliding account's name, or \"Deleted account\", in the Account column.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:825 (WHERE subject_id = %d), :842-844 (cic_log_table reads subject_id as a user); careers-industry-core/inc/accounts/org-public.php:582, :631, :670, :726; careers-industry-core/inc/accounts/orgs.php:354; careers-industry-core/inc/accounts/org-move.php:270 (cic_log with $oid or $id as subject_id).",
+   "detail": "User IDs and post IDs are separate sequences, so small numbers collide routinely. On Reports › Activity log the same rows show the colliding account's name, or \"Deleted account\", in the Account column.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:844 (WHERE subject_id = %d), :845-846 (cic_log_table reads subject_id as a user); careers-industry-core/inc/accounts/org-public.php:582, :631, :670, :726; careers-industry-core/inc/accounts/orgs.php:354; careers-industry-core/inc/accounts/org-move.php:270 (cic_log with $oid or $id as subject_id).\n\nFixed: the query now also has `AND cic_log_acct_sql()` (careers-industry-core/inc/accounts/admin.php:844), which leaves out the actions in CIC_LOG_ORG_ACTIONS, the ones logged with an Organization's ID (careers-industry-core/inc/accounts/core.php:334-340).",
    "found": "batch 3 (Accounts)"
   },
   {
@@ -124823,11 +125497,11 @@
   {
    "id": "dashboard-cards-miscount",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
-   "hash": "c06240505f",
+   "hash": "f5d26a4421",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "Two cards on Home miscount: the Expo card says \"table registrations to confirm\" but also counts requests to withdraw, and the Event sign-ups card says \"N upcoming events\" where N is at most 12 Events that have sign-up records.",
-   "detail": "Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.\n\nEvidence: careers-industry-core/inc/admin-menu.php:536 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:523 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.",
+   "detail": "Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.\n\nEvidence: careers-industry-core/inc/admin-menu.php:608 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:595 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -124843,11 +125517,11 @@
   {
    "id": "dashboard-settings-line-misses-tabs",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
-   "hash": "c06240505f",
+   "hash": "f5d26a4421",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The Dashboard's \"Where things are\" Settings line lists only six Settings tabs, leaving out Relationships, Analytics, Expertise Areas, Session Survey, Personal data and Guides.",
-   "detail": "The line predates the Relationships, Analytics, Portfolio review and privacy tabs.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page (\"Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).\n\nFixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:559, \"Accounts and sign-in, team and access, email, job board feed, analytics, personal data.\"). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus.",
+   "detail": "The line predates the Relationships, Analytics, Portfolio review and privacy tabs.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page (\"Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).\n\nFixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:631, \"Accounts and sign-in, team and access, email, job board feed, analytics, personal data.\"). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -126363,7 +127037,7 @@
   {
    "id": "hub-account-handler-loop-unreachable",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_hub",
-   "hash": "fa15983f45",
+   "hash": "1e57b2df31",
    "kind": "dead-code",
    "status": "open",
    "summary": "The account-handler loop in `cic_hub` can never produce a message, so its notices (an error for a WP_Error, a success notice otherwise) never show; on a POST to a tabbed screen it only calls each handler a second time.",
@@ -126646,7 +127320,7 @@
    "hash": "7acfb9b863",
    "kind": "performance",
    "status": "open",
-   "summary": "`cic_kp_events()` loads every Event (`numberposts` -1) and sorts them all before keeping the first 500, so a site with many Events loads them all on each Relationships page load.",
+   "summary": "`cic_kp_events()` loads every Event (`numberposts` -1) and sorts them all before keeping the first 500, so a site with many Events loads them all on each load of a screen the Relationships app draws.",
    "detail": "The 500 limit (Ruling 7) is applied after the sort, which is what puts the newest first, so a query-level limit would need the sort in the query (by `cic_ev_start` meta). The Events are loaded with their term cache off, but every post and its start meta is still read.\n\nEvidence: careers-industry-core/inc/relationships/knowledge.php, `cic_kp_events` (`get_posts` with `numberposts` -1, then `array_slice( $out, 0, 500 )`).",
    "found": "relationships phase 10, Task 4"
   },
@@ -126677,7 +127351,7 @@
    "kind": "bug",
    "status": "open",
    "summary": "The count in each segment button (\"How-to 3\") is drawn with `.cic-rel__n` at reduced opacity, which gives about 3.8:1 under the test admin colour scheme, below the 4.5:1 WCAG 2.2 AA asks for text.",
-   "detail": "The same class is used for counts elsewhere on the Relationships page. The ratio depends on the admin colour scheme in use; 3.8:1 is what the end-to-end site's scheme gives.\n\nEvidence: careers-industry-core/assets/relationships.css (`.cic-rel__n`); careers-industry-core/assets/relationships-knowledge.js, `segs`.",
+   "detail": "The same class is used for counts elsewhere in the Relationships app. The ratio depends on the admin colour scheme in use; 3.8:1 is what the end-to-end site's scheme gives.\n\nEvidence: careers-industry-core/assets/relationships.css (`.cic-rel__n`); careers-industry-core/assets/relationships-knowledge.js, `segs`.",
    "found": "relationships phase 10, Task 4"
   },
   {
@@ -127133,7 +127807,7 @@
   {
    "id": "plan-box-esc-html-entity-in-title",
    "unit": "careers-industry-core/inc/relationships/admin.php#cic_plan_lines",
-   "hash": "329c8077ed",
+   "hash": "3f40da9475",
    "kind": "bug",
    "status": "open",
    "summary": "The Plan box, the Expo's Plan section and the task pickers print each task title and the template's name with `esc_html`, which doesn't encode an entity again, so a title typed as `Book A &amp; B` shows as \"Book A & B\", not as typed.",
@@ -129243,11 +129917,11 @@
   {
    "id": "status-label-classes-unstyled",
    "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-   "hash": "15dec52fe3",
+   "hash": "58db1d2de2",
    "kind": "question",
    "status": "open",
    "summary": "The status labels on the account screens use the classes cic-st and cic-st--<status>, but no stylesheet has a rule for them. The badges they seem meant to be show as plain text.",
-   "detail": "The pages describe the labels without colors because of this. Either add the rules to admin.css or drop the classes.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:387 ('Personal email'), :651 (All accounts status), :668 (status beside the name), :1074 (checked-in tick); `grep -rn cic-st` finds the classes only in admin.php; careers-industry-core/assets/admin.css has no rule for them.",
+   "detail": "The pages describe the labels without colors because of this. Either add the rules to admin.css or drop the classes.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:385 ('Personal email'), :661 (All accounts status), :678 (status beside the name), :1163 (checked-in tick); `grep -rn cic-st` finds the classes only in admin.php; no stylesheet in careers-industry-core/assets/ has a rule for them.",
    "found": "batch 3 (Accounts)"
   },
   {

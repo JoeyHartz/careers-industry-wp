@@ -1,12 +1,12 @@
 # careers-industry-core/assets/relationships-panel.js
 
-The side panel of the Relationships page. It shows one Organization or Contact beside the list, with folds for logging a touchpoint, the tasks, the touchpoints, an Organization's saved jobs, notes, an Organization's Contacts and Members, and Details, and saves each change through the staff routes.
+The Relationships app's side panel, an Organization's or a Contact's page. It shows one record beside the list, with folds for logging a touchpoint, the tasks, the touchpoints, an Organization's saved jobs, notes, an Organization's Contacts, Members, jobs and proposals and Events, and Details, and saves each change through the staff routes.
 
-On the Relationships page, pressing a name in the list opens a panel on the right for that record: an Organization or a Contact. This file draws that panel and does everything in it. It is the screen staff use most: logging a touchpoint should take a few seconds, a refusal should say exactly what to fix, and it has to work on a phone.
+In the Organizations list (and the Contacts list), pressing a name opens a panel on the right for that record: an Organization or a Contact. The panel is the record's page in the admin: other screens, such as an account's page, link to an Organization's as `admin.php?page=cic-orgs#org-12`. This file draws that panel and does everything in it. It is the screen staff use most: logging a touchpoint should take a few seconds, a refusal should say exactly what to fix, and it has to work on a phone.
 
 Page: `/codebase/careers-industry-core/assets/relationships-panel-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-Documented: 87. With facts: 49.
+Documented: 92. With facts: 54.
 
 ## `relFoldOpen`
 
@@ -44,7 +44,8 @@ The text a closed fold shows on its right.
   - test `dev/checks.php`: lifted and run by the rel panel checks
 - Calls:
   - `careers-industry-core/assets/relationships.js#relDate`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#subs`
 - Assumes:
   - Dates are Y-m-d, so the latest is found by comparing them as text.
 
@@ -314,7 +315,10 @@ How to scroll: smoothly, or at once when the person asked their computer for red
 Writes one HTML attribute with its value escaped: ` name="value"`.
 
 - Called by:
+  - `careers-industry-core/assets/relationships-panel.js#events`
   - `careers-industry-core/assets/relationships-panel.js#knowledge`
+  - `careers-industry-core/assets/relationships-panel.js#orgFacts`
+  - `careers-industry-core/assets/relationships-panel.js#subs`
   - `careers-industry-core/assets/relationships-panel.js#taskRow`
 - Facts: none recorded yet.
 
@@ -326,9 +330,35 @@ Writes one HTML attribute with its value escaped: ` name="value"`.
 Builds a list of rows, each drawn by a function.
 
 - Called by:
+  - `careers-industry-core/assets/relationships-panel.js#events`
   - `careers-industry-core/assets/relationships-panel.js#knowledge`
   - `careers-industry-core/assets/relationships-panel.js#tasks`
 - Facts: none recorded yet.
+
+## `plain`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#plain`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-plain` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Says whether a panel is the plain one: an Organization's, sent to someone without Manage relationships.
+
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#foldsOf`
+- Reads:
+  - other `the panel's full`: false only on the panel of an Administrator without Manage relationships, from cic_rel_org_panel()
+
+## `foldsOf`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#foldsOf`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-foldsOf` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+Gives a panel's folds, in order: the plain panel's four, or those of an Organization or a Contact.
+
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#plain`
+- Called by:
+  - `careers-industry-core/assets/relationships-panel.js#drawBody`
+  - `careers-industry-core/assets/relationships-panel.js#open`
 
 ## `link`
 
@@ -440,6 +470,7 @@ A field its account owns: its label and its value as text, not an input.
 
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#contactDetails`
+  - `careers-industry-core/assets/relationships-panel.js#orgFacts`
 - Facts: none recorded yet.
 
 ## `btn`
@@ -469,7 +500,7 @@ The top bar (the kind of record, the status line and Close) and the empty place 
 - Id: `careers-industry-core/assets/relationships-panel.js#head`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-head` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-The header: the name, the sub line, the Relationship (an Organization's), the last touchpoint and the three main buttons.
+The header: the name, the sub line, how an Organization shows on the site, then (except on the plain panel) the Relationship, the last touchpoint and the three main buttons.
 
 - Called by:
   - `careers-industry-core/assets/relationships-panel.js#drawBody`
@@ -598,16 +629,49 @@ The body of an Organization's "Knowledge pages": each knowledge page linked to i
 - Id: `careers-industry-core/assets/relationships-panel.js#members`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-members` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-The body of an Organization's "Members": each account's name, job title, email and status, read-only.
+The body of an Organization's "Members": each account's name (a link to its account page), job title, email and status, read-only.
 
 - Facts: none recorded yet.
+
+## `subs`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#subs`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-subs` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The body of an Organization's "Jobs and proposals": how many it has submitted, and a link to them in Organizations › Jobs and proposals.
+
+- Runs when:
+  - test `tests/e2e/specs/43-relationships-page.spec.js`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#relFoldSummary`
+  - `careers-industry-core/assets/relationships.js#relEsc`
+  - `careers-industry-core/assets/relationships-panel.js#attr`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - output `the Jobs and proposals fold's body`: the counts, then a link to admin.php?page=cic-orgs&tab=subs&org={id}
+
+## `events`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#events`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-events` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+The body of an Organization's "Events": its Table Registrations at the Illinois Design Expo, each a link to it, with its status and date.
+
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#items`
+  - `careers-industry-core/assets/relationships-panel.js#attr`
+  - `careers-industry-core/assets/relationships.js#relEsc`
+  - `careers-industry-core/assets/relationships.js#relDate`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - output `the Events fold's body`: each Table Registration at the Illinois Design Expo, its title a link, with its status and date
 
 ## `details`
 
 - Id: `careers-industry-core/assets/relationships-panel.js#details`
 - Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-details` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
 
-The body of "Details": the Organization's form or the Contact's.
+The body of "Details": the Organization's form, its details as text on the plain panel, or the Contact's form.
 
 - Facts: none recorded yet.
 
@@ -646,6 +710,22 @@ One task in the Tasks fold: its title, due line, chips and buttons, or its form 
 An Organization's Details: Name, Website, Location and Email domains, Save details, and the link to the full edit screen.
 
 - Facts: none recorded yet.
+
+## `orgFacts`
+
+- Id: `careers-industry-core/assets/relationships-panel.js#orgFacts`
+- Page: `/codebase/careers-industry-core/assets/relationships-panel-js/#fn-orgFacts` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-panel-js.mdx`)
+
+An Organization's Details as text, for the plain panel: Website, Location and Email domains, and an "Edit details" button to its edit screen.
+
+- Runs when:
+  - test `tests/e2e/specs/43-relationships-page.spec.js`
+- Calls:
+  - `careers-industry-core/assets/relationships-panel.js#locked`
+  - `careers-industry-core/assets/relationships-panel.js#attr`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - output `the plain panel's Details`: Website, Location and Email domains as text, then Edit details, a link to the Organization's edit screen
 
 ## `orgOptions`
 
@@ -699,6 +779,7 @@ Draws the header and the folds from `P.data`, keeping what staff typed (except i
 
 - Calls:
   - `careers-industry-core/assets/relationships-panel.js#head`
+  - `careers-industry-core/assets/relationships-panel.js#foldsOf`
   - `careers-industry-core/assets/relationships-panel.js#fold`
   - `careers-industry-core/assets/relationships-panel.js#focusKey`
   - `careers-industry-core/assets/relationships-panel.js#relTaskRepeat`
@@ -1114,6 +1195,7 @@ Opens a record's panel: shows it, says "Loading…", fetches it and draws it wit
 - Calls:
   - `careers-industry-core/assets/relationships-panel.js#bar`
   - `careers-industry-core/assets/relationships.js#R.api`
+  - `careers-industry-core/assets/relationships-panel.js#foldsOf`
   - `careers-industry-core/assets/relationships-panel.js#saved`
   - `careers-industry-core/assets/relationships-panel.js#relFoldOpen`
   - `careers-industry-core/assets/relationships-panel.js#dflt`

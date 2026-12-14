@@ -1,12 +1,12 @@
 # tests/e2e/specs/41-relationships.spec.js
 
-The end-to-end tests of Relationships. The switch and the Manage relationships permission; Partner following the Partnership level; a Member joining a Prospect making it Engaged; the one-time upgrade giving every Organization a Relationship; and the Relationship box and column on the staff screens, with forged saves.
+The end-to-end tests of Relationships. The switch and the Manage relationships permission; Partner following the Partnership level; a Member joining a Prospect making it Engaged; the one-time upgrade giving every Organization a Relationship; and the Relationship box and the Relationship in the Organizations list, with forged saves.
 
-This file holds the end-to-end tests of Relationships. The first checks the switch on Organizations › Settings and the Manage relationships section of Settings › Team and access; its first comment says so in three lines. The next three check the rules for each Organization's Relationship. The last three check the staff screens: the Relationship box on the Organization edit screen, the Relationship column in Organizations, and forged saves; and a Prospect being on no public page. The file is serial, with a clean-up before and after.
+This file holds the end-to-end tests of Relationships. The first checks the switch on Organizations › Settings and the Manage relationships section of Settings › Team and access; its first comment says so in three lines. The next three check the rules for each Organization's Relationship. The last three check the staff screens: the Relationship box on the Organization edit screen, the Relationship in the Organizations list, and forged saves; and a Prospect being on no public page. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/41-relationships.spec.mdx`)
 
-Documented: 5. With facts: 5.
+Documented: 6. With facts: 6.
 
 ## `relOrg`
 
@@ -33,6 +33,22 @@ Reads a test Organization's Relationship through the helper route `rel-org`.
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - http `GET /wp-json/ci-e2e/v1/rel-org`
+
+## `listRow`
+
+- Id: `tests/e2e/specs/41-relationships.spec.js#listRow`
+- Page: `/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/#fn-listRow` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/41-relationships.spec.mdx`)
+
+Opens the Organizations list, searches for an Organization's name and hands back its row.
+
+- Runs when:
+  - test `tests/e2e/specs/41-relationships.spec.js`: in the fifth and sixth tests
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - dom `#cic-rel-count`: a number, then "for “{name}”" once the search has run
+  - dom `.cic-rel__row`: the row whose `.cic-rel__name` is the whole name
+- Assumes:
+  - The admin is signed in, and the name holds no character a regular expression treats specially.
 
 ## `givePermission`
 

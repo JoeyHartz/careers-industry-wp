@@ -149,6 +149,7 @@ Counts how many people are confirmed and how many are on the waitlist for one Ev
   - `careers-industry-core/inc/accounts/manage.php#cic_me_open_events`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_promote`
+  - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
   - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
 - Reads:
   - table `wp_cic_signups`: counts by status for the key and start; only `confirmed` and `waitlist` are kept
