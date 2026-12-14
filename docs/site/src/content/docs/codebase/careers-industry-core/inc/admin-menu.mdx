@@ -116,7 +116,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Called by [`cic_hub_nav`](#fn-cic_hub_nav), [`cic_dashboard_page`](#fn-cic_dashboard_page), [`cic_dashboard_edit`](#fn-cic_dashboard_edit), [`cic_dashboard_health`](#fn-cic_dashboard_health), [`cic_help_tabs`](/codebase/careers-industry-core/inc/admin-help/#fn-cic_help_tabs), [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page), [`cic_rev_admin_url`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_url), [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url), [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page), [`cic_dash_links`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_links) and others.
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_org_admin_url" hash="0000000000">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_org_admin_url" hash="957d06bff2">
 <Summary>Makes the address of an [Organization](/domain-words/#organization)'s page: Organizations with `#org-` and its ID at the end, which opens its side panel.</Summary>
 
 **When it runs.** Whenever code links to an Organization's page. [`cic_org_admin_link`](#fn-cic_org_admin_link) uses it for every link it writes.
@@ -134,7 +134,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_org_admin_link`](#fn-cic_org_admin_link).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_org_admin_link" hash="0000000000">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_org_admin_link" hash="bafe6d1d74">
 <Summary>Writes a link to an [Organization](/domain-words/#organization)'s page, with its name as the words. With no Organization, the name alone.</Summary>
 
 **When it runs.** Wherever a staff screen names an Organization: one account's page ([`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)), Organizations › Jobs and proposals ([`cic_accounts_subs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs)) and other account screens.
@@ -211,7 +211,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Called by the `admin_menu` code here and in [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_menu_current" hash="7354274dc7">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_menu_current" hash="94369693c4">
 <Summary>Tells WordPress which menu item to highlight: the open tab's own item, the item of the tab it sits under, Accounts for one account's page, Contacts on WordPress's own Contact and Contact Tags screens, and Organizations on an Organization's.</Summary>
 
 **When it runs.** On every staff screen, as the filter `submenu_file`, while WordPress draws the menu.
@@ -235,7 +235,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_menu_tab`](#fn-cic_menu_tab) and the constant `CIC_TAB_UNDER`.
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_admin_moved" hash="c343765252">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_admin_moved" hash="dee5d40ed9">
 <Summary>Says where an old staff address lives now: the page and tab it moved to, or nothing when it hasn't moved.</Summary>
 
 **When it runs.** On a plain visit to any plugin screen: the file's `admin_init` code calls it with the address's `page` and `tab`, and redirects when it gets an answer. `dev/checks.php` calls it with every old address.
@@ -259,7 +259,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Called by the file's `admin_init` code, which then uses [`cic_admin_url`](#fn-cic_admin_url).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_contacts_table_moved" hash="0000000000">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_contacts_table_moved" hash="690c882c01">
 <Summary>Sends someone with Manage relationships who opens WordPress's plain Contacts table to Organizations › Contacts instead. With anything more in the address, like the Trash, the table stays.</Summary>
 
 **When it runs.** On the hook `load-edit.php`, as WordPress starts to load any of its own lists of <Term k="post">posts</Term>, before it prints anything.
@@ -321,7 +321,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_hub`](#fn-cic_hub).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_hub" hash="fa15983f45">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_hub" hash="1e57b2df31">
 <Summary>Draws a screen with tabs: its title, the open tab's buttons beside it, a sentence under it, any notice, the row of tabs, and the open tab's own screen under them.</Summary>
 
 **When it runs.** When an Administrator opens Organizations, Events, Advising, Inquiries › Settings, Reports or Settings: [`cic_orgs_hub`](#fn-cic_orgs_hub), [`cic_events_hub`](#fn-cic_events_hub), [`cic_advising_hub`](#fn-cic_advising_hub), [`cic_inquiries_hub`](#fn-cic_inquiries_hub), [`cic_reports_hub`](#fn-cic_reports_hub) and [`cic_settings_hub`](#fn-cic_settings_hub) each call it with their own tabs.
@@ -369,7 +369,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_hub`](#fn-cic_hub), [`cic_menu_counts`](#fn-cic_menu_counts) and [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_events_hub" hash="1ff353549e">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_events_hub" hash="6a3ec36bbc">
 <Summary>Draws Events, with four tabs (All events, Sign-ups and check-in, Portfolio reviews and Illinois Design Expo), two more under Portfolio reviews (Expertise Areas and Session Survey), and Plan templates for people with Manage relationships.</Summary>
 
 **When it runs.** When an Administrator opens Events or one of its items. The `admin_menu` code names it as the Events menu's screen. Many links lead here, like Home's Event sign-ups and Portfolio reviews cards.
@@ -392,7 +392,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_hub`](#fn-cic_hub), [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) and the seven tab screens named above.
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_orgs_tabs" hash="0000000000">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_orgs_tabs" hash="a94c0d82b0">
 <Summary>Lists Organizations' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, My tasks, Jobs and proposals, Knowledge, Saved jobs, Import and export, Settings. The relationship tabs are only for people with Manage relationships.</Summary>
 
 **When it runs.** Twice on an Organizations screen: the `admin_menu` code calls it to add one menu item per tab, and [`cic_orgs_hub`](#fn-cic_orgs_hub) to draw the tabs. On any other staff screen, only the menu code calls it.
@@ -414,7 +414,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can), [`cic_rel_shell`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell), [`cic_org_move_page`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_page), [`cic_accounts_subs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs) and [`cic_rel_settings_page`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page). Called by [`cic_orgs_hub`](#fn-cic_orgs_hub) and the file's `admin_menu` code.
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_orgs_hub" hash="d21e0dacd1">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_orgs_hub" hash="48b9724a27">
 <Summary>Draws Organizations: one list of every [Organization](/domain-words/#organization), each opening its own page, and the other tabs of [`cic_orgs_tabs`](#fn-cic_orgs_tabs).</Summary>
 
 **When it runs.** When an Administrator opens Organizations or one of its tabs' items. The `admin_menu` code names it as the Organizations menu's screen. The old addresses `page=cic-accounts&tab=orgs`, `tab=subs`, `page=cic-settings&tab=relationships` and every `page=cic-relationships` tab but Plan templates are sent here too.
@@ -544,7 +544,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_page" hash="c06240505f">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_page" hash="f5d26a4421">
 <Summary>Draws Home: what needs attention, whether the feeds and email work, links to edit the site, and a map of where things are.</Summary>
 
 **When it runs.** When anyone with `edit_posts` opens the Home menu. The `admin_menu` code names it as that menu's screen.

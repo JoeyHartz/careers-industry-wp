@@ -1322,7 +1322,7 @@
  {
   "id": "account-activity-mixes-org-log-rows",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-  "hash": "15dec52fe3",
+  "hash": "58db1d2de2",
   "kind": "bug",
   "status": "fixed",
   "summary": "An account's Activity section picks log rows by subject_id, but several actions log an Organization's post ID as subject_id. So an account whose user ID equals an organization's post ID shows that organization's log lines, and cic_log_table labels them with that account.",
@@ -1352,7 +1352,7 @@
  {
   "id": "account-activity-capped-at-50",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-  "hash": "15dec52fe3",
+  "hash": "58db1d2de2",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "The heading 'Activity (last 90 days)' sits over a query that stops at the newest 50 lines. A busy account's older lines within the 90 days are not shown, and the page doesn't say so.",
@@ -1372,7 +1372,7 @@
  {
   "id": "status-label-classes-unstyled",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-  "hash": "15dec52fe3",
+  "hash": "58db1d2de2",
   "kind": "question",
   "status": "open",
   "summary": "The status labels on the account screens use the classes cic-st and cic-st--<status>, but no stylesheet has a rule for them. The badges they seem meant to be show as plain text.",
@@ -2432,7 +2432,7 @@
  {
   "id": "hub-account-handler-loop-unreachable",
   "unit": "careers-industry-core/inc/admin-menu.php#cic_hub",
-  "hash": "fa15983f45",
+  "hash": "1e57b2df31",
   "kind": "dead-code",
   "status": "open",
   "summary": "The account-handler loop in `cic_hub` can never produce a message, so its notices (an error for a WP_Error, a success notice otherwise) never show; on a POST to a tabbed screen it only calls each handler a second time.",
@@ -2442,7 +2442,7 @@
  {
   "id": "dashboard-cards-miscount",
   "unit": "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
-  "hash": "c06240505f",
+  "hash": "f5d26a4421",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "Two cards on Home miscount: the Expo card says \"table registrations to confirm\" but also counts requests to withdraw, and the Event sign-ups card says \"N upcoming events\" where N is at most 12 Events that have sign-up records.",
@@ -2452,7 +2452,7 @@
  {
   "id": "dashboard-settings-line-misses-tabs",
   "unit": "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
-  "hash": "c06240505f",
+  "hash": "f5d26a4421",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "The Dashboard's \"Where things are\" Settings line lists only six Settings tabs, leaving out Relationships, Analytics, Expertise Areas, Session Survey, Personal data and Guides.",
