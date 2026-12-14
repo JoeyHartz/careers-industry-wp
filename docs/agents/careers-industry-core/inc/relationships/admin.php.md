@@ -1,6 +1,6 @@
 # careers-industry-core/inc/relationships/admin.php
 
-The Relationships module's staff screens, the switch on Settings › Relationships, the Manage relationships section on Settings › Permissions, the Relationship box on the Organization screen, the Plan box on the Event screen, the Plan section of an Expo's screen and the new Expo form's Plan template, and the forms that save them.
+The Relationships module's staff screens, the switch on Organizations › Settings, the Manage relationships section on Settings › Team and access, the Relationship box on the Organization screen, the Plan box on the Event screen, the Plan section of an Expo's screen and the new Expo form's Plan template, and the forms that save them.
 
 This file draws and saves the places staff control Relationships:
 
@@ -13,7 +13,7 @@ Documented: 22. With facts: 22.
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Saves the switch on Settings › Relationships, logs a change, and sends staff back with "Saved."
+Saves the switch on Organizations › Settings, logs a change, and sends staff back with "Saved."
 
 - Runs when:
   - hook `admin_init`
@@ -40,7 +40,7 @@ Saves the switch on Settings › Relationships, logs a change, and sends staff b
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Saves the Manage relationships boxes on Settings › Permissions: gives it to every Administrator who is ticked and takes it from every one who isn't.
+Saves the Manage relationships boxes on Settings › Team and access: gives it to every Administrator who is ticked and takes it from every one who isn't.
 
 - Runs when:
   - hook `admin_init`
@@ -82,15 +82,15 @@ Lists every Administrator, by display name.
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Draws Settings › Relationships: the "Turn on relationships" checkbox, its hint and a Save button.
+Draws Organizations › Settings: the "Turn on relationships" checkbox, its hint and a Save button.
 
 - Runs when:
-  - admin `Careers & Industry › Settings, Relationships tab`: the `relationships` tab of `cic_settings_hub` in admin-menu.php
+  - admin `Organizations › Settings`: the `settings` tab of `cic_orgs_hub` in admin-menu.php (Organizations › Settings)
   - test `tests/e2e/specs/41-relationships.spec.js`
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_on`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
 - Reads:
   - option `cic_rel_on`
 - Sends:
@@ -103,7 +103,7 @@ Draws Settings › Relationships: the "Turn on relationships" checkbox, its hint
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Draws the Manage relationships section at the end of Settings › Permissions: a box for each Administrator, ticked for those who have it. Draws nothing while the module is off.
+Draws the Manage relationships section at the end of Settings › Team and access: a box for each Administrator, ticked for those who have it. Draws nothing while the module is off.
 
 - Runs when:
   - call `careers-industry-core/inc/accounts/perms.php`: the end of `cic_accounts_perms`

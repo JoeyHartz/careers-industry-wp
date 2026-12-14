@@ -164,7 +164,7 @@ Known quirks:
 - Id: `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 - Page: `/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_settings_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/jobs.mdx`)
 
-Draws Careers & Industry › Settings › Job board feed: the four settings, which address is being read, whether it works, and a button to fetch now.
+Draws Settings › Job board feed: the four settings, which address is being read, whether it works, and a button to fetch now.
 
 - Calls:
   - `careers-industry-core/inc/jobs.php#cic_jobs_opts`
@@ -172,7 +172,7 @@ Draws Careers & Industry › Settings › Job board feed: the four settings, whi
   - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
   - `careers-industry-core/inc/helpers.php#cic_status_line`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 - Reads:
   - option `cic_jobs`
   - option `cic_jobs_last_error`

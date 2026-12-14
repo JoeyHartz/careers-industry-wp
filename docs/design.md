@@ -32,7 +32,7 @@ Who uses the Careers & Industry site's screens, components and flows, where they
 
 - Light: the default on the public site.
 - Dark: on the public site, follows `prefers-color-scheme`; a site toggle overrides either way (`data-theme` on `:root`).
-- Staff admin screens follow WordPress admin's single theme.
+- Staff admin screens follow WordPress admin's single theme for now. Light and dark mode for them is decided (2026-12-14) and comes in step 2 of the admin redesign.
 
 ## Design system
 
@@ -62,7 +62,12 @@ The target is the config's Accessibility target, and the check is its Accessibil
 | Deleting a staff record is permanent, after a confirm, and logged | A deliberate staff action, never silent | 2026-12-07 (relationships phase 4) |
 | Public changes to an Organization (Listed, In the Strip, logo) are made only on its edit screen | A public change is made where its effect is explained | 2026-12-07 (relationships phase 4) |
 | Prospects never appear on a public page | Nothing about a Prospect is public | 2026-12-06 (relationships phase 2) |
+| The staff admin has one menu per job (Home, People, Organizations, Events, Advising, Inquiries, Site Content, Reports, Settings), with every screen in the menu and each setting with its feature | Two crowded menus hid where things were; a setting lives where its work is done, and a connected screen is linked, not repeated | 2026-12-14 (admin redesign, step 1) |
+| Posts and Comments are hidden in wp-admin | The site publishes neither | 2026-12-14 (admin redesign) |
+| Every Administrator sees the merged Organizations list; relationship details show only with Manage relationships | One list of Organizations, without exposing relationship work to people who don't do it | 2026-12-14 (admin redesign) |
+| Staff screens will offer light and dark mode | The owner's choice; it comes in step 2 of the admin redesign, until then wp-admin's single theme stays | 2026-12-14 (admin redesign) |
+| Event-day staff screens work on a phone; other redesigned staff screens down to 782px | Staff run check-in from a phone at events | 2026-12-14 (admin redesign) |
 
 ## Open questions
 
-- Does a new staff screen need to work on a phone at events?
+None open. Whether staff screens must work on a phone was answered on 2026-12-14: event-day screens do (see the decisions above).

@@ -1156,7 +1156,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs`
 
-- `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+- `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
 
 ## `careers-industry-core/inc/accounts/admin.php#cic_accounts_queue`
 
@@ -1164,11 +1164,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
 
-- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 
 ## `careers-industry-core/inc/accounts/admin.php#cic_accounts_subs`
 
-- `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+- `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
 
 ## `careers-industry-core/inc/accounts/admin.php#cic_acct_row_meta`
 
@@ -1195,7 +1195,6 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
 - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_page`
 - `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
-- `careers-industry-core/inc/admin-menu.php#cic_content_page`
 - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 
 ## `careers-industry-core/inc/accounts/admin.php#cic_count_by_org`
@@ -1247,6 +1246,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/accounts/admin.php#cic_pending_count`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+- `careers-industry-core/inc/admin-menu.php#cic_menu_counts`
 
 ## `careers-industry-core/inc/accounts/admin.php#cic_pending_subs`
 
@@ -2390,7 +2390,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
 
-- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_settings_team`
 
 ## `careers-industry-core/inc/accounts/perms.php#cic_can`
 
@@ -2499,7 +2499,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/accounts/reports.php#cic_accounts_admins`
 
-- `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+- `careers-industry-core/inc/admin-menu.php#cic_settings_team`
 
 ## `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports`
 
@@ -2782,12 +2782,11 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_links`
 - `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports`
 - `careers-industry-core/inc/admin-help.php#cic_help_tabs`
-- `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_content_page`
 - `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
 - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
 - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
-- `careers-industry-core/inc/admin-menu.php#cic_hub`
-- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_hub_nav`
 - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
 - `careers-industry-core/inc/emails.php#cic_email_edit_page`
 - `careers-industry-core/inc/emails.php#cic_email_settings_page`
@@ -2823,8 +2822,30 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
 - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_inquiries_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
 - `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
 - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+
+## `careers-industry-core/inc/admin-menu.php#cic_hub_nav`
+
+- `careers-industry-core/inc/admin-menu.php#cic_hub`
+
+## `careers-industry-core/inc/admin-menu.php#cic_menu_counts`
+
+- `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
+
+## `careers-industry-core/inc/admin-menu.php#cic_menu_tab`
+
+- `careers-industry-core/inc/admin-menu.php#cic_menu_current`
+
+## `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
+
+- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+
+## `careers-industry-core/inc/admin-menu.php#cic_settings_team`
+
+- `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 
 ## `careers-industry-core/inc/admin.php#cic_smtp_ready`
 
@@ -2833,7 +2854,6 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/advising.php#cic_adv_admin_page`
 
 - `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
-- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 
 ## `careers-industry-core/inc/advising.php#cic_adv_blocked_dates`
 
@@ -3158,7 +3178,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
 
-- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 
 ## `careers-industry-core/inc/analytics.php#cic_analytics_who`
 
@@ -3205,7 +3225,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/contact.php#cic_inquiry_settings_form`
 
-- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_inquiries_hub`
 
 ## `careers-industry-core/inc/contact.php#cic_interest_map`
 
@@ -3372,7 +3392,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/emails.php#cic_email_settings_page`
 
-- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 
 ## `careers-industry-core/inc/emails.php#cic_email_text`
 
@@ -6731,7 +6751,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 
-- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 
 ## `careers-industry-core/inc/pathway-pages.php#cic_pp_address`
 
@@ -6849,7 +6869,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/privacy.php#cic_privacy_settings`
 
-- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 
 ## `careers-industry-core/inc/relationships/admin.php#cic_people_section`
 
@@ -6886,7 +6906,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page`
 
-- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
 
 ## `careers-industry-core/inc/relationships/connect.php#cic_contact_account_values`
 
@@ -8428,7 +8448,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page`
 
-- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_booked_count`
 
@@ -8534,7 +8554,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page`
 
-- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_row`
 
@@ -14541,7 +14561,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry/inc/guide-layout.php#ci_guide_settings_form`
 
-- `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 
 ## `careers-industry/inc/guide-layout.php#ci_pg_added_key`
 

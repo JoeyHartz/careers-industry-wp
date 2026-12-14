@@ -99,7 +99,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 - `cic_accounts_actions`, **question, open** (`edit-role-skips-approval-facts`, found batch 3 (Accounts)): Edit details can move an account from Pending (waiting, declined, suspended or removed) to an approved role, with status 'approved', without setting cic_approved_at and without an organization for Employer or Community Partner, unlike cic_acct_decide.
 
-  An account approved this way is missing from the Reports measures and from the dashboard's "new accounts" count, and a partner can hold `ci_employer` with no organization. A suspended or removed account moved back this way also keeps its `cic_prev_role`, which Reactivate (`cic_acct_suspend`) deletes and `cic_expo_kind` still reads. The screen says the change sends no email, so the silence is intended. The missing facts may not be.
+  An account approved this way is missing from the Reports measures and from Home's "new accounts" count, and a partner can hold `ci_employer` with no organization. A suspended or removed account moved back this way also keeps its `cic_prev_role`, which Reactivate (`cic_acct_suspend`) deletes and `cic_expo_kind` still reads. The screen says the change sends no email, so the silence is intended. The missing facts may not be.
 
   Evidence: careers-industry-core/inc/accounts/admin.php:212-219; careers-industry-core/inc/accounts/core.php:742-754 (cic_acct_decide requires an organization for partner roles and sets cic_approved_at); careers-industry-core/inc/accounts/reports.php:422 and careers-industry-core/inc/accounts/dashboard.php:211 (count by cic_approved_at).
 - `cic_accounts_activity`, **question, open** (`activity-filter-misses-actions`, found batch 3 (Accounts)): The Activity log's filter lists 58 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, rel_import and rel_export, plan_template_deleted and plan_template_applied, people_logged, saved_export and knowledge_deleted were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.
@@ -309,7 +309,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   The check sits in an anonymous function, so the note is on `cic_org_public_fields`, the function it guards. Harmless, but the check suggests a new organization has no public details yet, which isn't so.
 
-  Evidence: careers-industry-core/inc/accounts/orgs.php:190-200 (the anonymous meta box callback: `cic_org_get( $p->ID ) ?: […]`, `if ( $p->ID )`, `$p->ID ? cic_org_members( $p->ID ) : []`); WordPress's post-new.php calls `get_default_post_to_edit( $post_type, true )`, which inserts an auto-draft, and `cic_org_get` returns an array for any `ci_org` post whatever its status.
+  Evidence: careers-industry-core/inc/accounts/orgs.php:194-204 (the anonymous meta box callback: `cic_org_get( $p->ID ) ?: […]`, `if ( $p->ID )`, `$p->ID ? cic_org_members( $p->ID ) : []`); WordPress's post-new.php calls `get_default_post_to_edit( $post_type, true )`, which inserts an auto-draft, and `cic_org_get` returns an array for any `ci_org` post whatever its status.
 - `cic_org_remove_member`, **question, open** (`removing-alum-member-demotes-account`, found batch 3 (Accounts)): Removing a Member who is an alum (linked through an approved Employer Partner request) moves their whole account to Pending with the status `removed`, so they lose their alumni account too, not only the organization. Their `cic_emp_req` stays `approved`.
 
   Question for the owner: should an alum who leaves their company keep their alumni account (unlink and end their employer status only)?
@@ -439,47 +439,37 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/admin-help.php
 
-- `cic_help_tabs`, **text-mismatch, open** (`help-dashboard-tab-names-health`, found batch 4 (rest of the plugin)): The Dashboard's Help tab calls the health table "Health", but the Dashboard heads it "Is everything working?", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.
+- `cic_help_tabs`, **text-mismatch, open** (`help-dashboard-tab-names-health`, found batch 4 (rest of the plugin)): Home's Help tab calls the health table "Health", but Home heads it "Is everything working?", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.
 
   Staff looking for a "Health" section won't find one by that name.
 
-  Evidence: careers-industry-core/inc/admin-help.php:15 against careers-industry-core/inc/admin-menu.php:463 (the heading) and admin-menu.php:322-335 (the two conditional cards).
-- `cic_help_tabs`, **text-mismatch, open** (`help-settings-tab-misses-tabs`, found batch 4 (rest of the plugin)): The Settings Help tab says it lists Settings "one tab each" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.
+  Evidence: careers-industry-core/inc/admin-help.php:15 (the Home part) against careers-industry-core/inc/admin-menu.php:666 (the heading) and admin-menu.php:518-540 (the cards, two of them conditional).
+- `cic_help_tabs`, **text-mismatch, open** (`help-one-person-says-all-accounts`, found admin redesign step 1 (2026-12-14)): The People help's "One person" tab says to open someone from "All accounts", but that tab is now called Accounts.
 
-  The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.
+  In the admin redesign's step 1 the People tab and its menu item were renamed Accounts; the help kept the old name.
 
-  Evidence: careers-industry-core/inc/admin-help.php#cic_help_tabs ("Everything that changes how the site works, one tab each") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.
+  Evidence: careers-industry-core/inc/admin-help.php:19 ("Open someone from <b>All accounts</b>") against careers-industry-core/inc/admin-menu.php:90 (`add_submenu_page( 'cic-accounts', 'Accounts', 'Accounts', …`).
 
 ### careers-industry-core/inc/admin-menu.php
 
 - `cic_content_page`, **text-mismatch, open** (`site-content-card-says-header-footer`, found batch 5 (theme PHP)): Site Content's card that links to the theme's `ci-footer` screen is titled "Header & footer" and says "Header buttons, the footer, the page-not-found page and the site’s messages", but that screen is "Site messages" and edits only the page-not-found page and the messages; the header and footer are edited in the Site Editor.
 
-  Evidence: careers-industry-core/inc/admin-menu.php:434-436; careers-industry/inc/site-text.php:217-219 (menu title "Site messages"), :263 (`<h1>Site messages</h1>`), :269 ("The header and footer are edited in the Site Editor"), :254-257 (`CI_SITEWIDE_TEXT` holds only `Not found` and `Messages`).
-- `cic_dashboard_health`, **performance, open** (`dashboard-health-waits-on-feeds`, found batch 4 (rest of the plugin)): Opening the Dashboard can wait on up to three outside requests, one after another, each with a 12-second timeout.
+  Evidence: careers-industry-core/inc/admin-menu.php:638 (the card); careers-industry/inc/site-text.php:245 (menu title "Site messages"), :300 (`<h1>Site messages</h1>`), :306 ("The header and footer are edited in the Site Editor"). Home's Edit the site row (admin-menu.php:585) already calls the same link "Site messages".
+- `cic_dashboard_health`, **performance, open** (`dashboard-health-waits-on-feeds`, found batch 4 (rest of the plugin)): Opening Home can wait on up to three outside requests, one after another, each with a 12-second timeout.
 
-  Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Dashboard can take over 30 seconds while slow feeds time out.
+  Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Home can take over 30 seconds while slow feeds time out.
 
-  Evidence: careers-industry-core/inc/admin-menu.php:464-465 call cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); admin-menu.php:479 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).
-- `cic_dashboard_page`, **text-mismatch, open** (`dashboard-cards-miscount`, found batch 4 (rest of the plugin)): Two Dashboard cards miscount: the Expo card says "table registrations to confirm" but also counts requests to withdraw, and the Event sign-ups card says "N upcoming events" where N is at most 12 Events that have sign-up records.
+  Evidence: careers-industry-core/inc/admin-menu.php:667-668 call cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); admin-menu.php:682 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).
+- `cic_dashboard_page`, **text-mismatch, open** (`dashboard-cards-miscount`, found batch 4 (rest of the plugin)): Two cards on Home miscount: the Expo card says "table registrations to confirm" but also counts requests to withdraw, and the Event sign-ups card says "N upcoming events" where N is at most 12 Events that have sign-up records.
 
   Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.
 
-  Evidence: careers-industry-core/inc/admin-menu.php:334 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2135 sets to pending + withdraw_req. admin-menu.php:321 uses count( cic_dash_events() ); careers-industry-core/inc/accounts/dashboard.php:173 groups sign-up rows from 6 hours ago on with LIMIT 12.
-- `cic_dashboard_page`, **text-mismatch, open** (`dashboard-settings-line-misses-tabs`, found batch 4 (rest of the plugin)): The Dashboard's "Where things are" Settings line lists only six Settings tabs, leaving out Relationships, Analytics, Expertise Areas, Session Survey, Personal data and Guides.
-
-  The line predates the Relationships, Analytics, Portfolio review and privacy tabs.
-
-  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page ("Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).
+  Evidence: careers-industry-core/inc/admin-menu.php:536 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:523 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.
 - `cic_hub`, **dead-code, open** (`hub-account-handler-loop-unreachable`, found batch 4 (rest of the plugin)): The account-handler loop in `cic_hub` can never produce a message, so its notices (an error for a WP_Error, a success notice otherwise) never show; on a POST to a tabbed screen it only calls each handler a second time.
 
   On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notices that follow the loop are therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)
 
   Evidence: careers-industry-core/inc/admin-menu.php#cic_hub runs "foreach ( [ 'cic_accounts_actions', 'cic_perms_actions', 'cic_convert_actions', 'cic_admins_actions' ] as $f )"; the file's `admin_init` hook runs the same four on every POST from a `manage_options` user and calls `cic_flash_back` (redirect and exit, careers-industry-core/inc/helpers.php#cic_flash_back) whenever one returns a message or WP_Error.
-- `cic_settings_hub`, **comment-mismatch, open** (`admin-menu-header-misses-tabs`, found batch 4 (rest of the plugin)): The file's header comment lists the Settings tabs without Analytics, Expertise Areas, Session Survey and Guides.
-
-  The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.
-
-  Evidence: the header comment of careers-industry-core/inc/admin-menu.php ("Settings         accounts & sign-in · permissions · relationships") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ("'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ]", "'review-areas'  => [ 'Expertise Areas'", "+ $guides").
 
 ### careers-industry-core/inc/admin.php
 
@@ -491,11 +481,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/advising.php
 
-- `cic_adv_admin_page`, **text-mismatch, open** (`adv-screen-names-wrong-sender`, found batch 4 (rest of the plugin)): The Advising screen says emails and invites come from the cic_adv_org() address, and Settings › Advising says the mail relay must be allowed to send as "Invites come from". But the From header of advising emails comes only from Settings › Email (`cic_mail_from`). cic_adv_org() is used only for the ORGANIZER line inside the calendar file.
+- `cic_adv_admin_page`, **text-mismatch, open** (`adv-screen-names-wrong-sender`, found batch 4 (rest of the plugin)): The Advising screen says emails and invites come from the cic_adv_org() address, and Advising › Hours and booking says the mail relay must be allowed to send as "Invites come from". But the From header of advising emails comes only from Settings › Email (`cic_mail_from`). cic_adv_org() is used only for the ORGANIZER line inside the calendar file.
 
-  When Settings › Advising › Invites come from differs from Settings › Email › Emails come from, the email's sender and the invite's organizer differ, and the screen's claim is wrong. The same happens when Settings › Email is empty: cic_adv_org then falls back to the adviser's notify address, and the mail goes out from WordPress's default sender.
+  When Advising › Hours and booking › Invites come from differs from Settings › Email › Emails come from, the email's sender and the invite's organizer differ, and the screen's claim is wrong. The same happens when Settings › Email is empty: cic_adv_org then falls back to the adviser's notify address, and the mail goes out from WordPress's default sender.
 
-  Evidence: advising.php:1676-1677 ("Emails and invites come from <b>name <email></b>"), :1876 ("Your mail relay must be allowed to send as this address"); :777-784 cic_adv_org; :1062-1096 cic_adv_mail_confirmed passes only ical, ical_method and reply_to to cic_email (no 'from'); helpers.php:133-151 cic_mail sets From from get_option('cic_mail_from') unless $args['from'] is given.
+  Evidence: advising.php:1693 ("Emails and invites come from <b>name <email></b>"), :1892 ("Your mail relay must be allowed to send as this address"); :777-784 cic_adv_org; :1062-1096 cic_adv_mail_confirmed passes only ical, ical_method and reply_to to cic_email (no 'from'); helpers.php:133-151 cic_mail sets From from get_option('cic_mail_from') unless $args['from'] is given.
 - `cic_adv_create_locked`, **dead-code, open** (`adv-create-locked-unused-opts`, found batch 4 (rest of the plugin)): cic_adv_create_locked reads the settings into $o with cic_adv_opts() and never uses them.
 
   Evidence: advising.php:589 `$o  = cic_adv_opts();`; no later use of $o in :590-648.
@@ -2393,6 +2383,33 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/accounts/submissions.php:143-158, 63-66, 406-407, 501-502; careers-industry-core/inc/accounts/rest.php:174-175; careers-industry/assets/js/account.js:1230, 1257.
 
+### careers-industry-core/inc/admin-help.php
+
+- `cic_help_tabs`, **text-mismatch, fixed** (`help-settings-tab-misses-tabs`, found batch 4 (rest of the plugin)): The Settings Help tab says it lists Settings "one tab each" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.
+
+  The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.
+
+  Evidence: careers-industry-core/inc/admin-help.php#cic_help_tabs ("Everything that changes how the site works, one tab each") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.
+
+  Fixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:40) names each tab that Settings now has, with Team and access for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events.
+
+### careers-industry-core/inc/admin-menu.php
+
+- `cic_dashboard_page`, **text-mismatch, fixed** (`dashboard-settings-line-misses-tabs`, found batch 4 (rest of the plugin)): The Dashboard's "Where things are" Settings line lists only six Settings tabs, leaving out Relationships, Analytics, Expertise Areas, Session Survey, Personal data and Guides.
+
+  The line predates the Relationships, Analytics, Portfolio review and privacy tabs.
+
+  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page ("Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).
+
+  Fixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:559, "Accounts and sign-in, team and access, email, job board feed, analytics, personal data."). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus.
+- `cic_settings_hub`, **comment-mismatch, fixed** (`admin-menu-header-misses-tabs`, found batch 4 (rest of the plugin)): The file's header comment lists the Settings tabs without Analytics, Expertise Areas, Session Survey and Guides.
+
+  The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.
+
+  Evidence: the header comment of careers-industry-core/inc/admin-menu.php ("Settings         accounts & sign-in · permissions · relationships") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ("'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ]", "'review-areas'  => [ 'Expertise Areas'", "+ $guides").
+
+  Fixed: in the admin redesign's step 1 (2026-12-14) the header comment was rewritten with one line per menu. Its Settings line names every tab of `cic_settings_tabs`: Accounts and sign-in, Team and access, Email, Job board feed, Analytics, Personal data and Guides. Expertise Areas and Session Survey moved to Events, under Portfolio reviews, and Relationships, advising and inquiries settings moved to their own menus, which the header lists too.
+
 ### careers-industry-core/inc/advising.php
 
 - `cic_adv_admin_page`, **bug, fixed** (`adv-confirm-note-never-sent`, found batch 4 (rest of the plugin)): The requests list shows an "Optional note to them" box beside Confirm + send invite. A note given when confirming is saved to `ci_reply` but never sent: the confirmed emails have no {reply} placeholder, and cic_adv_mail_confirmed passes none.
@@ -2441,7 +2458,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   The comment above it (admin.php:33) says the screen moved to inc/emails.php in 1.20.0. The wrapper was left behind.
 
-  Evidence: careers-industry-core/inc/admin.php:34-36 defines it; a grep of careers-industry, careers-industry-core, dev, tests and tools finds no caller. careers-industry-core/inc/admin-menu.php:293 maps the 'email' tab to 'cic_email_settings_page'.
+  Evidence: careers-industry-core/inc/admin.php:34-36 defines it; a grep of careers-industry, careers-industry-core, dev, tests and tools finds no caller. careers-industry-core/inc/admin-menu.php:483 (cic_settings_tabs) maps the 'email' tab to 'cic_email_settings_page'.
 
   Fixed: the wrapper was deleted (audit finding 20, 2026-12-13). The note now points at `cic_email_settings_page`, the function the Email tab calls.
 

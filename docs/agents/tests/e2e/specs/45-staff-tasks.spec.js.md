@@ -13,13 +13,13 @@ Documented: 16. With facts: 14.
 - Id: `tests/e2e/specs/45-staff-tasks.spec.js#givePermission`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-givePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasks.spec.mdx`)
 
-Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 43 does.
+Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 43 does.
 
 - Runs when:
   - test `tests/e2e/specs/45-staff-tasks.spec.js`: each test, after admin signs in
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `POST /wp-admin/admin.php?page=cic-settings&tab=perms`: the Manage relationships form on Settings › Permissions
+  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form on Settings › Team and access
 
 ## `seed`
 

@@ -61,7 +61,7 @@ Says whether an account may use the student directory: approved, with the `cic_d
 - Reads:
   - user-meta `cic_student_terms`: through `cic_student_terms_ok`, unless `$need_terms` is false
   - user-meta `cic_status`: through `cic_user_status`, for an account not in an approved role
-  - other `capabilities `cic_directory` and `manage_options``: through `user_can`; `cic_directory` belongs to the faculty, partner and alumni roles and to Administrators, and `perms.php`'s `user_has_cap` filter turns it off where Settings › Permissions (option `cic_perms`) or the account's own override (user meta `cic_perm_over`) switches the directory off; it is never given to students
+  - other `capabilities `cic_directory` and `manage_options``: through `user_can`; `cic_directory` belongs to the faculty, partner and alumni roles and to Administrators, and `perms.php`'s `user_has_cap` filter turns it off where Settings › Team and access (option `cic_perms`) or the account's own override (user meta `cic_perm_over`) switches the directory off; it is never given to students
 - Assumes:
   - An account with `manage_options` passes without having agreed to the terms, although the comment above the function says Administrators have also agreed.
 

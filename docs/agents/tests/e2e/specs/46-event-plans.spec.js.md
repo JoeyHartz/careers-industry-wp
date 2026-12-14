@@ -13,13 +13,13 @@ Documented: 19. With facts: 19.
 - Id: `tests/e2e/specs/46-event-plans.spec.js#givePermission`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/46-event-plansspec/#fn-givePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/46-event-plans.spec.mdx`)
 
-Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 45 does.
+Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 45 does.
 
 - Runs when:
   - test `tests/e2e/specs/46-event-plans.spec.js`: the test, after admin signs in
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `POST /wp-admin/admin.php?page=cic-settings&tab=perms`: the Manage relationships form on Settings › Permissions
+  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form on Settings › Team and access
 
 ## `rel`
 

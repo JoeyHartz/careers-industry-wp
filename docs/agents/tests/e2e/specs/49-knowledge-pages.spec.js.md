@@ -48,13 +48,13 @@ How wide the page is, in pixels, scroll included.
 - Id: `tests/e2e/specs/49-knowledge-pages.spec.js#givePermission`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-givePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pages.spec.mdx`)
 
-Ticks Manage relationships for the signed-in `admin` on Settings › Permissions.
+Ticks Manage relationships for the signed-in `admin` on Settings › Team and access.
 
 - Runs when:
   - test `tests/e2e/specs/49-knowledge-pages.spec.js`: the route test and the screens test, after admin signs in
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `POST /wp-admin/admin.php?page=cic-settings&tab=perms`: the Manage relationships form on Settings › Permissions
+  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form on Settings › Team and access
 
 ## `rel`
 

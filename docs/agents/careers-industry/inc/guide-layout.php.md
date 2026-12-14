@@ -273,13 +273,13 @@ Answers the layout editor's History: the page's revisions, newest first, one for
 - Id: `careers-industry/inc/guide-layout.php#ci_guide_settings_form`
 - Page: `/codebase/careers-industry/inc/guide-layout-php/#fn-ci_guide_settings_form` (`docs/site/src/content/docs/codebase/careers-industry/inc/guide-layout-php.mdx`)
 
-Draws the Guides tab of Careers & Industry › Settings: a choice between drawing the guide from layout data and the classic drawing, with a Save button.
+Draws the Guides tab of Settings: a choice between drawing the guide from layout data and the classic drawing, with a Save button.
 
 - Runs when:
-  - admin `Careers & Industry › Settings › Guides`: the plugin's `cic_settings_hub` lists it as the Guides tab when this theme's function exists
+  - admin `Settings › Guides`: the plugin's `cic_settings_hub` lists it as the Guides tab when this theme's function exists
 - Calls:
   - `careers-industry/inc/guide-layout.php#ci_gl_mode`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 - Sends:
   - output `the Portfolio guide layouts form`: posts to `admin-post.php` with action `ci_guide_layouts` and its nonce; printed only for `manage_options`

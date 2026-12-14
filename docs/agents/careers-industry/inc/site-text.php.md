@@ -6,7 +6,7 @@ Almost every word on the site, from a page's heading to the line "Removed from s
 
 Page: `/codebase/careers-industry/inc/site-text-php/` (`docs/site/src/content/docs/codebase/careers-industry/inc/site-text-php.mdx`)
 
-Documented: 11. With facts: 11.
+Documented: 13. With facts: 13.
 
 ## `ci_text_fields`
 
@@ -208,6 +208,39 @@ Known quirks:
   Either show the history somewhere (as the guide layouts' history route does) or stop writing it.
 
   Evidence: site-text.php:15 (`CI_TEXT_HIST`), :169, :193-202, :210; `grep -rn 'ci_site_text_hist\|CI_TEXT_HIST'` over careers-industry, careers-industry-core, dev, tests, tools and .github finds only these lines, and dev/checks.php:3602 and :3620, which only name the option and clear it for a check; careers-industry-core/inc/uninstall-wipe.php:26 (`CIC_WIPE_OPTION_LIKE` is `cic\_%` and transients only).
+
+## `ci_admin_tool_page`
+
+- Id: `careers-industry/inc/site-text.php#ci_admin_tool_page`
+- Page: `/codebase/careers-industry/inc/site-text-php/#fn-ci_admin_tool_page` (`docs/site/src/content/docs/codebase/careers-industry/inc/site-text-php.mdx`)
+
+Adds one of the theme's staff tools to the menu: under the plugin's Site Content menu when the plugin is on, under Appearance when it isn't.
+
+- Runs when:
+  - call `careers-industry/inc/site-text.php`: Site messages, on `admin_menu` at priority 20
+  - call `careers-industry/inc/snapshot.php`: Page snapshots, on `admin_menu`
+  - call `careers-industry/inc/convert-admin.php`: Convert pages, on `admin_menu`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `$admin_page_hooks`: whether the plugin's `cic-content` menu exists
+- Assumes:
+  - The plugin's Site Content menu is made before this runs (the plugin adds it at priority 9).
+
+## `ci_admin_tool_url`
+
+- Id: `careers-industry/inc/site-text.php#ci_admin_tool_url`
+- Page: `/codebase/careers-industry/inc/site-text-php/#fn-ci_admin_tool_url` (`docs/site/src/content/docs/codebase/careers-industry/inc/site-text-php.mdx`)
+
+Makes the address of one of the theme's staff tools, in whichever menu it sits: `ci_admin_tool_url( 'ci-convert' )` gives `…/wp-admin/admin.php?page=ci-convert` with the plugin, and `…/wp-admin/admin.php?page=ci-convert` without it.
+
+- Runs when:
+  - call `careers-industry/inc/site-text.php`: the redirect from the old Appearance addresses
+  - call `careers-industry/inc/snapshot.php`: the notice that pages need a new snapshot
+  - call `careers-industry/inc/convert-admin.php`: Back to Convert pages, and the redirect after converting
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - The plugin is on when `cic_admin_url` exists, and then the tools sit in Site Content (`admin.php`); otherwise under Appearance (`themes.php`).
+  - The address is not escaped.
 
 ## `ci_text_sitewide`
 

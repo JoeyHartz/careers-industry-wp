@@ -513,7 +513,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
 <Function file="careers-industry-core/inc/helpers.php" name="cic_list_q" hash="8a3aac0c03">
 <Summary>Reads a staff list's page number and search words from the address.</Summary>
 
-**When it runs.** When a long staff list is drawn: Advising's requests ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)), All accounts ([`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all)) and the Activity log ([`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity)). [`cic_list_search`](#fn-cic_list_search) and [`cic_list_pager`](#fn-cic_list_pager) call it too.
+**When it runs.** When a long staff list is drawn: Advising's requests ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)), People › Accounts ([`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all)) and the Activity log ([`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity)). [`cic_list_search`](#fn-cic_list_search) and [`cic_list_pager`](#fn-cic_list_pager) call it too.
 
 **What goes in / what comes out.** Nothing goes in. It hands back a pair: the page number, at least 1, and the search words, cleaned and trimmed.
 
@@ -553,7 +553,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
 <Function file="careers-industry-core/inc/helpers.php" name="cic_list_pager" hash="7427369cdf">
 <Summary>Writes "12 items · page 2 of 5" with Previous and Next buttons under a staff list, or only the count when everything fits on one page.</Summary>
 
-**When it runs.** Under Advising's requests ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)), and above and below All accounts ([`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all)) and the Activity log ([`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity)).
+**When it runs.** Under Advising's requests ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)), and above and below People › Accounts ([`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all)) and the Activity log ([`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity)).
 
 **What goes in / what comes out.** `$total`, how many items the list has. `$per`, how many show on a page. `$anchor`, a part of the page to jump to, or nothing. It hands back the line's HTML.
 
@@ -568,7 +568,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
   <Step lines="15-16">Closes the line, and hands it back.</Step>
 </Walkthrough>
 
-**If you changed this.** The three lists' pagers would change. `dev/checks.php` checks that All accounts prints the pager twice, with its total, and that Previous from past the end goes to the last page.
+**If you changed this.** The three lists' pagers would change. `dev/checks.php` checks that People › Accounts prints the pager twice, with its total, and that Previous from past the end goes to the last page.
 
 **Related.** Uses [`cic_list_q`](#fn-cic_list_q). Called by the lists named under "When it runs".
 </Function>

@@ -2,7 +2,7 @@
 
 Three small jobs for the staff screens. It registers the "Emails come from" setting, loads the plugin's own styles and script on its screens, and answers whether a mail plugin is installed.
 
-This file is small, and most of what it once held has moved to other files. Three things are left. It tells WordPress about one setting, the name and address emails come from. It loads the plugin's own CSS and JavaScript on the plugin's staff screens. And it holds `cic_smtp_ready`, which the Dashboard screen asks whether email is likely to arrive.
+This file is small, and most of what it once held has moved to other files. Three things are left. It tells WordPress about one setting, the name and address emails come from. It loads the plugin's own CSS and JavaScript on the plugin's staff screens. And it holds `cic_smtp_ready`, which the Home screen asks whether email is likely to arrive.
 
 Page: `/codebase/careers-industry-core/inc/admin/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin.mdx`)
 
@@ -13,7 +13,7 @@ Documented: 1. With facts: 1.
 - Id: `careers-industry-core/inc/admin.php#cic_smtp_ready`
 - Page: `/codebase/careers-industry-core/inc/admin/#fn-cic_smtp_ready` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin.mdx`)
 
-Guesses whether a mail plugin is installed that sends the site's email through a proper mail server, so the Dashboard can warn staff when there isn't one.
+Guesses whether a mail plugin is installed that sends the site's email through a proper mail server, so Home can warn staff when there isn't one.
 
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
@@ -22,7 +22,7 @@ Guesses whether a mail plugin is installed that sends the site's email through a
   - other `wp_mail_smtp(), PostmanOptions, FLUENTMAIL, EasyWPSMTP`: whether a known mail plugin defined these names
 - Assumes:
   - Any code joined to `phpmailer_init` counts as a mail plugin, whatever it does there.
-  - `cic_mail` adds its own `phpmailer_init` code only while it sends, so it never makes this true on the Dashboard.
+  - `cic_mail` adds its own `phpmailer_init` code only while it sends, so it never makes this true on Home.
 
 Known quirks:
 

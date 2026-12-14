@@ -236,7 +236,7 @@ Adds a student, found by their email address, to an open cell of the grid: a wal
 - Id: `careers-industry-core/inc/reviews/admin.php#cic_rev_do_areas`
 - Page: `/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_areas` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/reviews/admin/actions.mdx`)
 
-Saves the list of Expertise Areas from Settings › Expertise Areas, one per line, without blanks or repeats.
+Saves the list of Expertise Areas from Portfolio reviews › Expertise Areas, one per line, without blanks or repeats.
 
 - Calls:
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_line`
@@ -289,7 +289,7 @@ Receives every staff form of Portfolio reviews. It checks who sent it and its no
 - Writes:
   - transient `cic_flash_<user ID>`: the message shown on the next screen, through `cic_flash`
 - Sends:
-  - redirect `the screen it came from`: the Review Event's screen (after a Shift, under its new ID), or Settings › Session Survey or Settings › Expertise Areas
+  - redirect `the screen it came from`: the Review Event's screen (after a Shift, under its new ID), or Portfolio reviews › Session Survey or Portfolio reviews › Expertise Areas
 - Assumes:
   - Only `manage_options` may post (`wp_die` 403 otherwise); a bad nonce stops at `check_admin_referer`.
   - A Shift or Cancel event that fails shows the Session Change's own error message, then "Nothing was changed."
@@ -795,15 +795,15 @@ Draws the grid of Reviewers against Slots. Each cell is booked, open or not offe
 - Id: `careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page`
 - Page: `/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_areas_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/reviews/admin/settings-pages.mdx`)
 
-Draws Settings › Expertise Areas: one box holding the list, one area per line, and a Save areas button.
+Draws Portfolio reviews › Expertise Areas: one box holding the list, one area per line, and a Save areas button.
 
 - Runs when:
-  - admin `Settings › Expertise Areas`: the `review-areas` tab of the `cic-settings` screen
+  - admin `Portfolio reviews › Expertise Areas`: the `review-areas` tab of the `cic-events` screen, under Portfolio reviews
 - Calls:
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_areas`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 - Sends:
   - output `the Expertise Areas form`: posting `cic_rev_do=areas` with nonce `cic_rev_areas`
 
@@ -826,16 +826,16 @@ Builds the HTML of one question in the Session Survey editor: its wording, its t
 - Id: `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page`
 - Page: `/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/reviews/admin/settings-pages.mdx`)
 
-Draws Settings › Session Survey: every question as an editable row, Add question, and Save survey. After a save with errors, it shows what staff typed rather than the saved list.
+Draws Portfolio reviews › Session Survey: every question as an editable row, Add question, and Save survey. After a save with errors, it shows what staff typed rather than the saved list.
 
 - Runs when:
-  - admin `Settings › Session Survey`: the `review-survey` tab of the `cic-settings` screen
+  - admin `Portfolio reviews › Session Survey`: the `review-survey` tab of the `cic-events` screen, under Portfolio reviews
 - Calls:
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_questions`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_row`
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 - Reads:
   - transient `cic_rev_survey_draft_<user ID>`: the edits from a save that had errors, deleted once read
 - Writes:
@@ -848,7 +848,7 @@ Draws Settings › Session Survey: every question as an editable row, Add questi
 - Id: `careers-industry-core/inc/reviews/admin.php#cic_rev_dash`
 - Page: `/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_dash` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/reviews/admin/settings-pages.mdx`)
 
-Counts what the dashboard's Portfolio reviews card shows: upcoming Review Events, how many moved, how many have Reviewers waiting for approval, and how many need staff for either reason.
+Counts what Home's Portfolio reviews card shows: upcoming Review Events, how many moved, how many have Reviewers waiting for approval, and how many need staff for either reason.
 
 - Calls:
   - `careers-industry-core/inc/reviews/schema.php#cic_rev_tables`

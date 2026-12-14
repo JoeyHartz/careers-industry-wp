@@ -1,8 +1,8 @@
 # careers-industry-core/inc/accounts/reports.php
 
-Making and removing Administrators, and the ten activity reports in Careers & Industry › Reports, each with a CSV download.
+Making and removing Administrators, and the ten activity reports in Reports, each with a CSV download.
 
-This file does two jobs for Industry Relations staff. The first is the Administrators tab of Careers & Industry › Accounts: who has full access to the site, a form to make someone an Administrator by their NetID (their university sign-in name), and a Remove button for each of the others.
+This file does two jobs for Industry Relations staff. The first is the Administrators part of Settings › Team and access: who has full access to the site, a form to make someone an Administrator by their NetID (their university sign-in name), and a Remove button for each of the others.
 
 Page: `/codebase/careers-industry-core/inc/accounts/reports/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/reports.mdx`)
 
@@ -63,15 +63,15 @@ Known quirks:
 Draws the Administrators tab: a table of every Administrator with how they sign in and a Remove button, and the form to make someone an Administrator.
 
 - Runs when:
-  - test `tests/e2e/specs/06-admin.spec.js`: opens every tab of Accounts, Administrators among them
+  - test `tests/e2e/specs/06-admin.spec.js`: opens Settings › Team and access and checks the Administrators heading
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_user_netid`
 - Called by:
-  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_team`
 - Reads:
   - user-meta `wp_capabilities`: every account with the `administrator` role, by display name
 - Sends:
-  - output `the Administrators tab`: a table with a Remove form (nonce `cic_adm_do`) for every other Administrator while there are two or more, and the Make Administrator form
+  - output `the Administrators part of Settings › Team and access`: a table with a Remove form (nonce `cic_adm_do`) for every other Administrator while there are two or more, and the Make Administrator form
 - Assumes:
   - Its caller has checked `manage_options`; both forms are handled by `cic_admins_actions`.
 
@@ -177,7 +177,7 @@ Known quirks:
 Draws the Reports tab: the date range, a button for each report, the chosen report as a table, and its Download CSV link.
 
 - Runs when:
-  - admin `Careers & Industry › Reports, Reports tab`: the `reports` tab of `cic_reports_hub` in admin-menu.php
+  - admin `Reports, Reports tab`: the `reports` tab of `cic_reports_hub` in admin-menu.php
   - test `tests/e2e/specs/06-admin.spec.js`: opens the Reports page and its tabs
   - test `tests/e2e/specs/38-career-interests.spec.js`: reads the `sharing` and `interests` tables
 - Calls:

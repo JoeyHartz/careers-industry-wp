@@ -1,6 +1,6 @@
 # careers-industry/inc/snapshot.php
 
-Page snapshots. The HTML site.js drew for a page, captured in a hidden frame and stored with the page, so the server can print real content before the script runs. Where snapshots are kept, when one is printed, and the Appearance › Page snapshots screen.
+Page snapshots. The HTML site.js drew for a page, captured in a hidden frame and stored with the page, so the server can print real content before the script runs. Where snapshots are kept, when one is printed, and the Site Content › Page snapshots screen.
 
 Most of the site's pages are drawn in the browser by `assets/js/site.js`. Until that script runs, the page's main area is empty. Search engines, link previews, screen readers and anyone whose script fails would see nothing there.
 
@@ -354,10 +354,10 @@ Makes a page's capture link: its address with `?ci_snapshot=` and a new nonce.
 - Id: `careers-industry/inc/snapshot.php#ci_snapshots_page`
 - Page: `/codebase/careers-industry/inc/snapshot/#fn-ci_snapshots_page` (`docs/site/src/content/docs/codebase/careers-industry/inc/snapshot.mdx`)
 
-Draws Appearance › Page snapshots: a table of every page that can have a snapshot, with its state and when it was taken, and two buttons that rebuild snapshots one page at a time in a hidden frame.
+Draws Site Content › Page snapshots: a table of every page that can have a snapshot, with its state and when it was taken, and two buttons that rebuild snapshots one page at a time in a hidden frame.
 
 - Runs when:
-  - admin `Appearance › Page snapshots`: `themes.php?page=ci-snapshots`, added at `admin_menu` for `unfiltered_html`
+  - admin `Site Content › Page snapshots`: `admin.php?page=ci-snapshots`, added at `admin_menu` for `unfiltered_html`
   - test `tests/e2e/specs/02-snapshots.spec.js`: "rebuilding every snapshot gives visitors real content without JavaScript"
   - test `tests/e2e/specs/06-admin.spec.js`: opens the screen among the admin screens it checks
   - test `tests/e2e/specs/15-convert.spec.js`: reads a capture nonce from the screen

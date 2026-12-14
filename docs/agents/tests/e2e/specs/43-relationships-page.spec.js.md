@@ -13,13 +13,13 @@ Documented: 15. With facts: 10.
 - Id: `tests/e2e/specs/43-relationships-page.spec.js#givePermission`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-givePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
 
-Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 42 does.
+Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 42 does.
 
 - Runs when:
   - test `tests/e2e/specs/43-relationships-page.spec.js`: the refusals, index and connected Contact tests, after admin signs in
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `POST /wp-admin/admin.php?page=cic-settings&tab=perms`: the Manage relationships form on Settings › Permissions
+  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form on Settings › Team and access
 
 ## `seed`
 
@@ -80,13 +80,13 @@ How many touchpoints Dana has, read through `relp-list`.
 - Id: `tests/e2e/specs/43-relationships-page.spec.js#takePermission`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-takePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-page.spec.mdx`)
 
-Takes Manage relationships from the signed-in `admin` through Settings › Permissions.
+Takes Manage relationships from the signed-in `admin` through Settings › Team and access.
 
 - Runs when:
   - test `tests/e2e/specs/43-relationships-page.spec.js`: the menu test
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `POST /wp-admin/admin.php?page=cic-settings&tab=perms`: the Manage relationships form, unticked
+  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form, unticked
 
 ## `openPage`
 

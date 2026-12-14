@@ -1,6 +1,6 @@
 # careers-industry-core/inc/relationships/page.php
 
-The Relationships page. Its menu item under Careers & Industry, the empty shell its script fills, and the script, styles and settings it loads, for people with Manage relationships only.
+The Relationships page. Its menu item under Organizations, the empty shell its script fills, and the script, styles and settings it loads, for people with Manage relationships only.
 
 The Relationships page is where staff find and keep up with Organizations and Contacts: one search across both, segments such as "Quiet 90+ days", filters, and a side panel for each record. It is the plugin's first staff screen built in JavaScript: the page itself is an empty frame, and a script fills it with data it asks the site for.
 
@@ -13,7 +13,7 @@ Documented: 4. With facts: 4.
 - Id: `careers-industry-core/inc/relationships/page.php#cic_rel_page_menu`
 - Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_menu` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Adds "Relationships" to the Careers & Industry menu, for people with Manage relationships.
+Adds "Relationships" to the Organizations menu, for people with Manage relationships.
 
 - Runs when:
   - hook `admin_menu`
@@ -59,7 +59,7 @@ Loads the page's styles and its eight scripts (the lists, the side panel, My tas
   - output `the page's other scripts: relationships-panel, -tasks, -import, -plans, -people, -saved and -knowledge (handles cic-relationships-…)`: each after relationships.js, the knowledge script last
   - output `window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, expos, feed, plans, io, kp }`: an inline script before relationships.js, with JSON_HEX_TAG
 - Assumes:
-  - The page's hook name is asked of get_plugin_page_hook(), because it starts with the Careers & Industry menu's title, which changes with the count it shows.
+  - The page's hook name is asked of get_plugin_page_hook( 'cic-relationships', 'cic-orgs' ) rather than written out, because it is built from the Organizations menu's title.
 
 ## `cic_rel_page`
 
@@ -69,7 +69,7 @@ Loads the page's styles and its eight scripts (the lists, the side panel, My tas
 Prints the page's frame: the heading, the seven tabs, the search box, empty places for the segments, the count line and the list, the My tasks, Import and export, Plan templates, Saved jobs and Knowledge panels, and the empty side panel.
 
 - Runs when:
-  - admin `Careers & Industry › Relationships (admin.php?page=cic-relationships)`
+  - admin `Organizations › Relationships (admin.php?page=cic-relationships)`
   - test `tests/e2e/specs/43-relationships-page.spec.js`: the page and list tests
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:

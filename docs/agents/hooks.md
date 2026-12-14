@@ -4,21 +4,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 ## admin
 
-- `Appearance › Convert pages`: `careers-industry/inc/convert-admin.php#ci_conv_screen` (`themes.php?page=ci-convert`, added at `admin_menu` for `edit_pages`)
-- `Appearance › Page snapshots`: `careers-industry/inc/snapshot.php#ci_snapshots_page` (`themes.php?page=ci-snapshots`, added at `admin_menu` for `unfiltered_html`)
-- `Careers & Industry › Accounts`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_page` (`add_submenu_page` for `cic-accounts` in admin-menu.php)
-- `Careers & Industry › Advising`: `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
-- `Careers & Industry › Dashboard`: `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
-- `Careers & Industry › Events`: `careers-industry-core/inc/admin-menu.php#cic_events_hub`
-- `Careers & Industry › Relationships (admin.php?page=cic-relationships)`: `careers-industry-core/inc/relationships/page.php#cic_rel_page`
-- `Careers & Industry › Reports`: `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
-- `Careers & Industry › Reports, Reports tab`: `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports` (the `reports` tab of `cic_reports_hub` in admin-menu.php)
-- `Careers & Industry › Settings`: `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
-- `Careers & Industry › Settings › Guides`: `careers-industry/inc/guide-layout.php#ci_guide_settings_form` (the plugin's `cic_settings_hub` lists it as the Guides tab when this theme's function exists)
-- `Careers & Industry › Settings › Inquiries`: `careers-industry-core/inc/contact.php#cic_inquiry_settings_form` (the `inquiries` tab listed in `cic_settings_hub`)
-- `Careers & Industry › Settings, Permissions tab`: `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms` (the `perms` tab of `cic_settings_hub` in admin-menu.php)
-- `Careers & Industry › Settings, Relationships tab`: `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page` (the `relationships` tab of `cic_settings_hub` in admin-menu.php)
+- `Advising`: `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
 - `Details meta box (`cic_fields`)`: `careers-industry-core/inc/collections.php#cic_render_field` (on the edit screen of a Student Portfolio, Pathway, Role Title or Industry: the box's anonymous callback calls it once per field)
+- `Events`: `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 - `Events › All events`: `careers-industry-core/inc/events/admin.php#cic_events_admin_page` (the `events` tab of the `cic-events` hub (`cic_events_hub` in `admin-menu.php`))
 - `Events › Illinois Design Expo`: `careers-industry-core/inc/expo/admin.php#cic_expo_admin_page` (the `expo` tab of the `cic-events` screen, set up in `careers-industry-core/inc/admin-menu.php`)
 - `Events › Portfolio reviews`: `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page` (the `reviews` tab of the `cic-events` screen)
@@ -26,20 +14,35 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `Events › Portfolio reviews › Print run-of-show`: `careers-industry-core/inc/reviews/admin.php#cic_rev_print` (the `admin_init` closure in this file, for `?page=cic-events&tab=reviews&print=1&ev=<ID>`)
 - `Events › Portfolio reviews: Print run-of-show and Download CSV`: `careers-industry-core/inc/reviews/events.php#cic_rev_event` (the `admin_init` and `admin_post_cic_rev_csv` closures in `reviews/admin.php`)
 - `Events › Sign-ups and check-in`: `careers-industry-core/inc/accounts/admin.php#cic_signups_page` (the `signups` tab of the `cic-events` screen)
+- `Home`: `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+- `Inquiries › Settings`: `careers-industry-core/inc/admin-menu.php#cic_inquiries_hub`
+- `Inquiries › Settings`: `careers-industry-core/inc/contact.php#cic_inquiry_settings_form` (the `settings` tab of `cic_inquiries_hub` in admin-menu.php)
 - `Organization meta box (add_meta_boxes_ci_org)`: `careers-industry-core/inc/accounts/orgs.php#cic_org_get` (the box on a `ci_org` edit screen reads the type and domains to show)
 - `Organization meta box (add_meta_boxes_ci_org)`: `careers-industry-core/inc/accounts/orgs.php#cic_org_members` (the Members table)
 - `Organization meta box (add_meta_boxes_ci_org)`: `careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields` (only when the post has an ID, which on WordPress's edit screen is always: Add organization saves an empty draft first)
+- `Organizations`: `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
+- `Organizations › Relationships (admin.php?page=cic-relationships)`: `careers-industry-core/inc/relationships/page.php#cic_rel_page`
+- `Organizations › Settings`: `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page` (the `settings` tab of `cic_orgs_hub` in admin-menu.php (Organizations › Settings))
+- `People`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_page` (`add_menu_page` for `cic-accounts` in admin-menu.php; its other items are the same page with a `tab`)
+- `Portfolio reviews › Expertise Areas`: `careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page` (the `review-areas` tab of the `cic-events` screen, under Portfolio reviews)
+- `Portfolio reviews › Session Survey`: `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page` (the `review-survey` tab of the `cic-events` screen, under Portfolio reviews)
 - `Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)`: `careers-industry-core/inc/jobs.php#cic_jobs_fetch` (`manage_options` and the `cic_jobs_refresh` nonce; forced; the result is flashed with `cic_flash` and `cic_flash_back`)
+- `Reports`: `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
 - `Reports › Activity log`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_activity` (the `activity` tab of the `cic-reports` screen)
+- `Reports, Reports tab`: `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports` (the `reports` tab of `cic_reports_hub` in admin-menu.php)
+- `Settings`: `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 - `Settings › Accounts and sign-in`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings` (the `accounts` tab of the `cic-settings` screen)
 - `Settings › Accounts and sign-in`: `careers-industry-core/inc/accounts/signups.php#cic_test_event_ts` (the `cic_acct` setting's sanitize callback in admin.php calls it with `$renew` true when the test Event is on)
 - `Settings › Analytics`: `careers-industry-core/inc/analytics.php#cic_analytics_settings_form` (listed as the `analytics` tab by `cic_settings_hub`; an Administrator opens it)
 - `Settings › Email: a meeting email's preview`: `careers-industry-core/inc/advising.php#cic_mtg_sample_details` (called by name, as the `details` sample of each `mtg_` definition, from `cic_email_sample_vars` in `careers-industry-core/inc/emails.php`)
 - `Settings › Email: an advising email's preview`: `careers-industry-core/inc/advising.php#cic_adv_sample_details` (called by name, as the `details` sample of each `adv_` definition, from `cic_email_sample_vars` in `careers-industry-core/inc/emails.php`)
-- `Settings › Expertise Areas`: `careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page` (the `review-areas` tab of the `cic-settings` screen)
+- `Settings › Guides`: `careers-industry/inc/guide-layout.php#ci_guide_settings_form` (the plugin's `cic_settings_hub` lists it as the Guides tab when this theme's function exists)
 - `Settings › Personal data`: `careers-industry-core/inc/privacy.php#cic_privacy_settings` (`admin.php?page=cic-settings&tab=data`, the `data` tab of `cic_settings_hub` in admin-menu.php (needs `manage_options`))
-- `Settings › Session Survey`: `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page` (the `review-survey` tab of the `cic-settings` screen)
+- `Settings › Team and access`: `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms` (the Permissions part of Settings › Team and access, drawn by `cic_settings_team` in admin-menu.php)
+- `Settings › Team and access`: `careers-industry-core/inc/admin-menu.php#cic_settings_team`
+- `Site Content › Convert pages`: `careers-industry/inc/convert-admin.php#ci_conv_screen` (`admin.php?page=ci-convert`, added at `admin_menu` for `edit_pages`)
 - `Site Content › Overview`: `careers-industry-core/inc/admin-menu.php#cic_content_page`
+- `Site Content › Page snapshots`: `careers-industry/inc/snapshot.php#ci_snapshots_page` (`admin.php?page=ci-snapshots`, added at `admin_menu` for `unfiltered_html`)
 - `Site messages (admin.php?page=ci-footer)`: `careers-industry/inc/site-text.php#ci_footer_page` (added on `admin_menu` (priority 20) under Site Content (`cic-content`) when the plugin made it, otherwise under Appearance; needs `edit_theme_options`)
 - `Tools › Erase Personal Data`: `careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now` (the Event sign-ups eraser in inc/privacy.php, for each upcoming Event where the person was confirmed)
 - `admin-post.php?action=cic_contact_connect`: `careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post` (the Connect link in the Account box)
@@ -257,10 +260,16 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsLayout~2` (reading `G.rsLayout`)
 - `careers-industry/functions.php`: `careers-industry-core/inc/updater.php#CI_GitHub_Updater::register` (for the theme; plugins load before the theme, so while the plugin is active this is the class the theme's call reaches)
 - `careers-industry/functions.php`: `careers-industry/inc/updater.php#CI_GitHub_Updater::register` (for the theme, on every request; it reaches this copy only when this copy made the class, which is while the Core plugin is off)
+- `careers-industry/inc/convert-admin.php`: `careers-industry/inc/site-text.php#ci_admin_tool_page` (Convert pages, on `admin_menu`)
+- `careers-industry/inc/convert-admin.php`: `careers-industry/inc/site-text.php#ci_admin_tool_url` (Back to Convert pages, and the redirect after converting)
 - `careers-industry/inc/sections.php`: `careers-industry-core/inc/events.php#cic_events_for_lists` (the `enqueue_block_editor_assets` code, for the block editor's copy of the lists)
 - `careers-industry/inc/sections.php`: `careers-industry-core/inc/events.php#cic_events_for_site` (the `enqueue_block_editor_assets` code, only when `cic_events_for_lists` does not exist)
 - `careers-industry/inc/sections.php`: `careers-industry-core/inc/expo/expos.php#cic_expo_front` (an anonymous function that gives the block editor the real Expo)
 - `careers-industry/inc/setup.php`: `careers-industry-core/inc/analytics.php#cic_analytics_front_config` (the `wp_enqueue_scripts` callback, once for each front-end page, before it loads `analytics.js`)
+- `careers-industry/inc/site-text.php`: `careers-industry/inc/site-text.php#ci_admin_tool_page` (Site messages, on `admin_menu` at priority 20)
+- `careers-industry/inc/site-text.php`: `careers-industry/inc/site-text.php#ci_admin_tool_url` (the redirect from the old Appearance addresses)
+- `careers-industry/inc/snapshot.php`: `careers-industry/inc/site-text.php#ci_admin_tool_page` (Page snapshots, on `admin_menu`)
+- `careers-industry/inc/snapshot.php`: `careers-industry/inc/site-text.php#ci_admin_tool_url` (the notice that pages need a new snapshot)
 - `dev/checks.php`: `dev/checks.php#add_option` (stand-in for WordPress's `add_option`, called by the lifted `cic_lock` in its option-row fallback, and by `cic_analytics_capture` and `cic_analytics_forget` in the analytics checks)
 - `dev/checks.php`: `dev/checks.php#add_settings_error` (stand-in for WordPress's `add_settings_error`, called by `cic_analytics_clean` for a bad key)
 - `dev/checks.php`: `dev/checks.php#before` (the text checks that compare two positions)
@@ -564,6 +573,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `sanitize_option_cic_site`: `careers-industry-core/inc/contact.php#cic_inquiry_defaults` (the settings' cleaning callback, registered with `register_setting` on `admin_init`, falls back to these for a field the form didn't send)
 - `sanitize_post_meta__ci_guide_layout_for_page`: `careers-industry/inc/guide-layout.php#ci_gl_clean_saved` (the post meta's `sanitize_callback`, registered at `init`: WordPress runs it on every save of `_ci_guide_layout` on a page, which the block editor does through the REST API)
 - `sanitize_post_meta_ci_<field key>_for_<post type>`: `careers-industry-core/inc/collections.php#cic_clean_field` (the sanitize callback `cic_register_collections` gives each field's meta: every `update_post_meta` of it, from any code)
+- `submenu_file`: `careers-industry-core/inc/admin-menu.php#cic_menu_current`
 - `upgrader_pre_download`: `careers-industry-core/inc/updater.php#CI_GitHub_Updater::download` (before WordPress downloads any update package)
 - `upgrader_pre_download`: `careers-industry/inc/updater.php#CI_GitHub_Updater::download` (before WordPress downloads any update package)
 - `use_block_editor_for_post_type`: `careers-industry-core/inc/collections.php#cic_fields` (this file's anonymous function: a post type with fields gets the plain edit screen, not the block editor)
@@ -1862,6 +1872,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide` (reads its body: pending only, the note through `sanitize_textarea_field`, and the pay checked through `cic_pay_fields` before the status is written)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/submissions.php#cic_sub_owner_ok` (its source is read by the S7 checks)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/submissions.php#cic_subs_for` (reads the filter on each record's `cic_org`)
+- `dev/checks.php`: `careers-industry-core/inc/admin-menu.php#cic_admin_moved` (the `nav:` checks, one per moved address and for addresses that stay)
 - `dev/checks.php`: `careers-industry-core/inc/advising.php#cic_adv_blocked_dates` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/advising.php#cic_adv_create` (reads its source: the emails go after the lock is released)
 - `dev/checks.php`: `careers-industry-core/inc/advising.php#cic_adv_create_locked` (reads its source: one-open check before `wp_insert_post`, no `cic_adv_mail_` call, `ci_user` saved when signed in)
@@ -2374,9 +2385,11 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/05-permissions.spec.js`: `careers-industry/inc/snapshot.php#ci_snapshot_can` ("people who can’t post raw HTML can’t store a page snapshot")
 - `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_page` (opens the page and each of its tabs)
 - `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms` (opens every Settings tab)
-- `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/accounts/reports.php#cic_accounts_admins` (opens every tab of Accounts, Administrators among them)
+- `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/accounts/reports.php#cic_accounts_admins` (opens Settings › Team and access and checks the Administrators heading)
 - `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports` (opens the Reports page and its tabs)
 - `tests/e2e/specs/06-admin.spec.js`: `careers-industry/inc/snapshot.php#ci_snapshots_page` (opens the screen among the admin screens it checks)
+- `tests/e2e/specs/06-admin.spec.js`: `tests/e2e/specs/06-admin.spec.js#current` (the current-item test, after each screen opens)
+- `tests/e2e/specs/06-admin.spec.js`: `tests/e2e/specs/06-admin.spec.js#sub` (the menus test, once per menu checked)
 - `tests/e2e/specs/07-accessibility.spec.js`: `tests/e2e/helpers.js#watchQuiet` (once per test, before the pages load)
 - `tests/e2e/specs/07-accessibility.spec.js`: `tests/e2e/helpers.js#watchQuiet.quiet` (after each `goto` and after scrolling, as `quiet(1200)` and `quiet(900)`)
 - `tests/e2e/specs/08-security.spec.js`: `careers-industry-core/inc/accounts/actas.php#cic_actas_start` ("acting on someone’s behalf")

@@ -26,13 +26,13 @@ A posting's saved key, as the job board builds it: its link, title, company and 
 - Id: `tests/e2e/specs/48-saved-jobs.spec.js#givePermission`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-givePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobs.spec.mdx`)
 
-Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 45 does.
+Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 45 does.
 
 - Runs when:
   - test `tests/e2e/specs/48-saved-jobs.spec.js`: the test of the report's counts, after admin signs in
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `POST /wp-admin/admin.php?page=cic-settings&tab=perms`: the Manage relationships form on Settings › Permissions
+  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form on Settings › Team and access
 
 ## `rel`
 

@@ -167,7 +167,7 @@ Presses Convert or Restore on the Illinois Design Expo row of the Convert pages 
   - global `admin`: the group's staff tab
   - dom `tr`: the row whose bold name is exactly "Illinois Design Expo"
 - Sends:
-  - http `GET /wp-admin/themes.php?page=ci-convert`: then the row's button sends its form; for `Restore` the confirm box is accepted
+  - http `GET /wp-admin/admin.php?page=ci-convert`: then the row's button sends its form; for `Restore` the confirm box is accepted
 
 ## `around`
 

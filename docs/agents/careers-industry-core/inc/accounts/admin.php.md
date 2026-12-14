@@ -1,6 +1,6 @@
 # careers-industry-core/inc/accounts/admin.php
 
-The fourth part of accounts/admin.php. The All accounts list, one account's page from top to bottom, the activity table, Reports › Activity log, and Settings › Accounts and sign-in.
+The fourth part of accounts/admin.php. The Accounts list, one account's page from top to bottom, the activity table, Reports › Activity log, and Settings › Accounts and sign-in.
 
 Page: `/codebase/careers-industry-core/inc/accounts/admin/account-screens/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/account-screens.mdx`)
 
@@ -11,7 +11,7 @@ Documented: 31. With facts: 31.
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_accounts_all`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/account-screens.mdx`)
 
-Draws the All accounts tab: filter buttons, a search box, the total, and a table of accounts 100 to a page.
+Draws the Accounts tab of People: filter buttons, a search box, the total, and a table of accounts 100 to a page.
 
 - Calls:
   - `careers-industry-core/inc/helpers.php#cic_list_q`
@@ -181,7 +181,7 @@ Draws Settings › Accounts and sign-in: a setup check with a green tick or red 
   - `careers-industry-core/inc/security.php#cic_htaccess_status_html`
   - `careers-industry-core/inc/accounts/policies.php#cic_policy_url`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 - Reads:
   - option `cic_acct`: through `cic_acct_opts`
   - table `wp_cic_mailq`: waiting and given-up counts
@@ -243,8 +243,8 @@ Receives a form sent from the Accounts screens, does the action it names, and ha
   - table `wp_cic_log`: `role_changed`, `org_left`, `details_changed`, `settings`, `job_closed`, `2fa_reset`, through `cic_log`
   - transient `cic_flash_<user ID>`: `orgs_move` only, through `cic_flash`
 - Sends:
-  - redirect `Accounts › All accounts`: after `delete`, with `msg=deleted`
-  - redirect `Accounts › Organizations`: after `orgs_move`, with `move=1` when it failed
+  - redirect `People › Accounts`: after `delete`, with `msg=deleted`
+  - redirect `Organizations`: after `orgs_move`, with `move=1` when it failed
   - email `the account, Employer Partner, listing, job or proposal decision, and the invitation`: sent by the functions it calls, not here
 - Assumes:
   - Only `manage_options` gets past the first line; a bad nonce stops at `check_admin_referer`.
@@ -256,7 +256,7 @@ Known quirks:
 
 - **question, open** (`edit-role-skips-approval-facts`, found batch 3 (Accounts)): Edit details can move an account from Pending (waiting, declined, suspended or removed) to an approved role, with status 'approved', without setting cic_approved_at and without an organization for Employer or Community Partner, unlike cic_acct_decide.
 
-  An account approved this way is missing from the Reports measures and from the dashboard's "new accounts" count, and a partner can hold `ci_employer` with no organization. A suspended or removed account moved back this way also keeps its `cic_prev_role`, which Reactivate (`cic_acct_suspend`) deletes and `cic_expo_kind` still reads. The screen says the change sends no email, so the silence is intended. The missing facts may not be.
+  An account approved this way is missing from the Reports measures and from Home's "new accounts" count, and a partner can hold `ci_employer` with no organization. A suspended or removed account moved back this way also keeps its `cic_prev_role`, which Reactivate (`cic_acct_suspend`) deletes and `cic_expo_kind` still reads. The screen says the change sends no email, so the silence is intended. The missing facts may not be.
 
   Evidence: careers-industry-core/inc/accounts/admin.php:212-219; careers-industry-core/inc/accounts/core.php:742-754 (cic_acct_decide requires an organization for partner roles and sets cic_approved_at); careers-industry-core/inc/accounts/reports.php:422 and careers-industry-core/inc/accounts/dashboard.php:211 (count by cic_approved_at).
 
@@ -328,6 +328,7 @@ Counts everything waiting for a decision: accounts, Employer Partner requests, j
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_menu_counts`
 - Assumes:
   - Each list is read in full to be counted, each capped (500, 500, 200, 200, 200).
 
@@ -404,7 +405,6 @@ Makes the address of the Accounts screen, with any extra settings added to it.
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_page`
   - `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
-  - `careers-industry-core/inc/admin-menu.php#cic_content_page`
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Assumes:
   - PURE apart from `admin_url`: `admin.php?page=cic-accounts` plus `$args`, not escaped.
@@ -450,7 +450,7 @@ Prints a time kept in the database as UTC text the same way as cic_fmt_time, in 
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites.mdx`)
 
-Draws the Organizations tab: a table of every Organization with its type, its Relationship (only for people with Manage relationships), domains, Members, jobs, proposals, whether it is Listed and whether it is In the Strip.
+Draws the Organizations list, the first tab of the Organizations menu: a table of every Organization with its type, its Relationship (only for people with Manage relationships), domains, Members, jobs, proposals, whether it is Listed and whether it is In the Strip.
 
 - Runs when:
   - test `tests/e2e/specs/32-partner-orgs.spec.js`: an organization's row says Listed and ✓
@@ -461,7 +461,7 @@ Draws the Organizations tab: a table of every Organization with its type, its Re
   - `careers-industry-core/inc/accounts/admin.php#cic_members_by_org`
   - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`
 - Called by:
-  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
 - Reads:
   - request `move`: shows the move screen instead
   - post-meta `cic_org_listed, cic_org_list_req, cic_org_strip`
@@ -473,14 +473,14 @@ Draws the Organizations tab: a table of every Organization with its type, its Re
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_accounts_subs`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites.mdx`)
 
-Draws the Jobs and proposals tab: up to 200 jobs with their status and a Close button for each live one, then up to 200 proposals with their details.
+Draws Organizations › Jobs and proposals: up to 200 jobs with their status and a Close button for each live one, then up to 200 proposals with their details.
 
 - Calls:
   - `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
   - `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`
   - `careers-industry-core/inc/accounts/admin.php#cic_fmt_time`
 - Called by:
-  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
 - Reads:
   - post `ci_job_sub`: up to 200, any status
   - post `ci_proposal`: up to 200, any status
@@ -492,7 +492,7 @@ Draws the Jobs and proposals tab: up to 200 jobs with their status and a Close b
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_accounts_invites`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_invites` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites.mdx`)
 
-Draws the Invitations tab: a form to invite someone, and the newest 300 invitations with who sent them and how far each got.
+Draws the Invitations tab of People: a form to invite someone, and the newest 300 invitations with who sent them and how far each got.
 
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
@@ -513,10 +513,10 @@ Draws the Invitations tab: a form to invite someone, and the newest 300 invitati
 - Id: `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
 - Page: `/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/admin/review-queue.mdx`)
 
-Draws Careers & Industry › Accounts: any message, the Preview mode notice, the row of tabs, and the tab or account that was chosen.
+Draws People: any message, the Preview mode notice, the row of tabs, and the tab or account that was chosen.
 
 - Runs when:
-  - admin `Careers & Industry › Accounts`: `add_submenu_page` for `cic-accounts` in admin-menu.php
+  - admin `People`: `add_menu_page` for `cic-accounts` in admin-menu.php; its other items are the same page with a `tab`
   - test `tests/e2e/specs/06-admin.spec.js`: opens the page and each of its tabs
 - Calls:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
@@ -529,18 +529,15 @@ Draws Careers & Industry › Accounts: any message, the Preview mode notice, the
   - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_all`
-  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs`
-  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_subs`
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_invites`
   - `careers-industry-core/inc/accounts/convert.php#cic_accounts_graduating`
-  - `careers-industry-core/inc/accounts/reports.php#cic_accounts_admins`
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_queue`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - request `tab, user, msg`: from the address
   - option `cic_acct`: `live`, through `cic_acct_opts`
 - Sends:
-  - output `the Accounts page`: notices, the seven tabs, and the chosen tab or account
+  - output `People`: notices, the four tabs (Review queue, Accounts, Invitations, Graduating), and the chosen tab or account
 - Assumes:
   - It prints nothing for a user without `manage_options`.
   - An unknown tab draws the Review queue.

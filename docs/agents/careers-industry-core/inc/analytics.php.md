@@ -177,7 +177,7 @@ Draws the Analytics tab of Settings: whether analytics is on, whether Erasure ca
   - `careers-industry-core/inc/analytics.php#cic_analytics_personal_ready`
   - `careers-industry-core/inc/helpers.php#cic_status_line`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 - Reads:
   - option `cic_analytics`: through `cic_analytics_opts`
   - other `CI_POSTHOG_PERSONAL_KEY`: a constant in `wp-config.php`; only tested for being defined and not empty

@@ -2,7 +2,7 @@
 
 The end-to-end tests of Relationships. The switch and the Manage relationships permission; Partner following the Partnership level; a Member joining a Prospect making it Engaged; the one-time upgrade giving every Organization a Relationship; and the Relationship box and column on the staff screens, with forged saves.
 
-This file holds the end-to-end tests of Relationships. The first checks the switch on Settings › Relationships and the Manage relationships section of Settings › Permissions; its first comment says so in three lines. The next three check the rules for each Organization's Relationship. The last three check the staff screens: the Relationship box on the Organization edit screen, the Relationship column in Accounts › Organizations, and forged saves; and a Prospect being on no public page. The file is serial, with a clean-up before and after.
+This file holds the end-to-end tests of Relationships. The first checks the switch on Organizations › Settings and the Manage relationships section of Settings › Team and access; its first comment says so in three lines. The next three check the rules for each Organization's Relationship. The last three check the staff screens: the Relationship box on the Organization edit screen, the Relationship column in Organizations, and forged saves; and a Prospect being on no public page. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/41-relationships.spec.mdx`)
 
@@ -39,7 +39,7 @@ Reads a test Organization's Relationship through the helper route `rel-org`.
 - Id: `tests/e2e/specs/41-relationships.spec.js#givePermission`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/#fn-givePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/41-relationships.spec.mdx`)
 
-Gives the signed-in Administrator Manage relationships through Settings › Permissions.
+Gives the signed-in Administrator Manage relationships through Settings › Team and access.
 
 - Runs when:
   - test `tests/e2e/specs/41-relationships.spec.js`: the fifth, sixth and seventh tests

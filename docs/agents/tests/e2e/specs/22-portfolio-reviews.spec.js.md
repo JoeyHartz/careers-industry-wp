@@ -498,7 +498,7 @@ Known quirks:
 - Id: `tests/e2e/specs/22-portfolio-reviews.spec.js#rowOf`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/session-survey/#fn-rowOf` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviews.spec/session-survey.mdx`)
 
-Finds a question's row on Settings › Session Survey by the question's exact wording.
+Finds a question's row on Portfolio reviews › Session Survey by the question's exact wording.
 
 - Runs when:
   - test `tests/e2e/specs/22-portfolio-reviews.spec.js`: "admins add, reword, reorder and delete questions"
@@ -511,7 +511,7 @@ Finds a question's row on Settings › Session Survey by the question's exact wo
 - Id: `tests/e2e/specs/22-portfolio-reviews.spec.js#labels`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/session-survey/#fn-labels` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviews.spec/session-survey.mdx`)
 
-Reads the wording of every question on Settings › Session Survey, in order.
+Reads the wording of every question on Portfolio reviews › Session Survey, in order.
 
 - Runs when:
   - test `tests/e2e/specs/22-portfolio-reviews.spec.js`: both tests of the Session Survey group

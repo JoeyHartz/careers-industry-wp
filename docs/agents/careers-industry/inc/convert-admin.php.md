@@ -1,8 +1,8 @@
 # careers-industry/inc/convert-admin.php
 
-The Appearance › Convert pages screen. Preview a page made of sections as ordinary blocks, convert one page or all of them, and put a page back the way it was.
+The Site Content › Convert pages screen. Preview a page made of sections as ordinary blocks, convert one page or all of them, and put a page back the way it was.
 
-The page converter in `convert.php` can write a page made of the theme's sections as ordinary blocks. This file gives staff the screen that uses it, under Appearance › Convert pages in the dashboard. It offers three things:
+The page converter in `convert.php` can write a page made of the theme's sections as ordinary blocks. This file gives staff the screen that uses it, under Site Content › Convert pages in the dashboard. It offers three things:
 
 Page: `/codebase/careers-industry/inc/convert-admin/` (`docs/site/src/content/docs/codebase/careers-industry/inc/convert-admin.mdx`)
 
@@ -238,10 +238,10 @@ Known quirks:
 - Id: `careers-industry/inc/convert-admin.php#ci_conv_screen`
 - Page: `/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_screen` (`docs/site/src/content/docs/codebase/careers-industry/inc/convert-admin.mdx`)
 
-Draws Appearance › Convert pages: the message from the last button pressed, the pages to convert with what each would become, and the pages already converted.
+Draws Site Content › Convert pages: the message from the last button pressed, the pages to convert with what each would become, and the pages already converted.
 
 - Runs when:
-  - admin `Appearance › Convert pages`: `themes.php?page=ci-convert`, added at `admin_menu` for `edit_pages`
+  - admin `Site Content › Convert pages`: `admin.php?page=ci-convert`, added at `admin_menu` for `edit_pages`
 - Calls:
   - `careers-industry/inc/convert-admin.php#ci_conv_candidates`
   - `careers-industry/inc/sections.php#ci_sections_json`

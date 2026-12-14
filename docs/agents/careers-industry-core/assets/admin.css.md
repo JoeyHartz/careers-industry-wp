@@ -1,6 +1,6 @@
 # careers-industry-core/assets/admin.css
 
-The plugin's styles for its staff screens. They cover the Dashboard's cards, advising's week of open times, the long lists' search and pages, the survey question editor, and the Expo's check-in screen made for a phone.
+The plugin's styles for its staff screens. They cover Home's cards, advising's week of open times, the long lists' search and pages, the survey question editor, and the Expo's check-in screen made for a phone.
 
 WordPress's staff screens come with their own look: grey background, white tables, blue buttons. Most Careers & Industry screens use that look as it is. This file adds the few styles the plugin needs on top: cards, colored labels, grids, and a check-in screen that works at the door on a phone.
 

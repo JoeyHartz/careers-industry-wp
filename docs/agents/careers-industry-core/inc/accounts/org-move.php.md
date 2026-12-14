@@ -275,7 +275,7 @@ Makes the download link for every old Employers and Community entry, with all th
 - Id: `careers-industry-core/inc/accounts/org-move.php#cic_org_move_page`
 - Page: `/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/org-move.mdx`)
 
-Draws Accounts › Organizations › Move: each old entry with the organization it goes to, what it loses, the alumni list, and the Move button. After the move, it says when it happened.
+Draws Organizations › Move: each old entry with the organization it goes to, what it loses, the alumni list, and the Move button. After the move, it says when it happened.
 
 - Calls:
   - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`

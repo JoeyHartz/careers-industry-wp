@@ -168,7 +168,7 @@ Known quirks:
 - Id: `careers-industry-core/inc/accounts/convert.php#cic_accounts_graduating`
 - Page: `/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_accounts_graduating` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/convert.mdx`)
 
-Draws the Graduating tab of Careers & Industry › Accounts: who is ready to become an alum, who is missing a confirmed personal email, and the buttons to convert or remind them.
+Draws the Graduating tab of People: who is ready to become an alum, who is missing a confirmed personal email, and the buttons to convert or remind them.
 
 - Calls:
   - `careers-industry-core/inc/accounts/convert.php#cic_seniors`
@@ -184,7 +184,7 @@ Draws the Graduating tab of Careers & Industry › Accounts: who is ready to bec
   - option `cic_acct`: `convert` and `convert_day`, through `cic_acct_opts`
   - option `cic_convert_last`
 - Sends:
-  - output `Accounts › Graduating`: the intro, the last run, the Ready to convert table with Convert now forms, the missing list with the reminder form, and the Convert all form
+  - output `People › Graduating`: the intro, the last run, the Ready to convert table with Convert now forms, the missing list with the reminder form, and the Convert all form
 - Assumes:
   - The caller (`cic_accounts_page`) has checked `manage_options`.
 

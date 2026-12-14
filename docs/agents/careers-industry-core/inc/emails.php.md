@@ -505,7 +505,7 @@ Draws Settings › Email: the sender, who gets staff alerts, and the list of eve
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
   - `careers-industry-core/inc/accounts/admin.php#cic_fmt_time`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 - Reads:
   - request `$_GET[email]`
   - option `cic_mail_from`
