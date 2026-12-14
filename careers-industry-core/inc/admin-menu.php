@@ -4,9 +4,11 @@
  *
  *  Home            what needs attention, and whether the feeds and email are working
  *  People          Review queue · Accounts · Invitations · Graduating (one account opens its own page)
- *  Organizations   Organizations · Relationships · Contacts · Contact tags · Jobs and proposals · Settings
- *                  (Relationships, Contacts and Contact tags need Manage relationships; inc/relationships/page.php)
+ *  Organizations   Organizations · Contacts · My tasks · Jobs and proposals · Knowledge · Saved jobs · Import and export · Settings
+ *                  (one Organizations list for every Administrator, each Organization's page its side panel; Contacts, My
+ *                  tasks, Knowledge, Saved jobs and Import and export need Manage relationships; inc/relationships/page.php)
  *  Events          All events · Sign-ups and check-in · Portfolio reviews (with Expertise Areas and Session Survey) · Illinois Design Expo
+ *                  · Plan templates (Manage relationships)
  *  Advising        Requests · Hours and booking
  *  Inquiries       Inbox · Settings
  *  Site Content    Overview · Pages · Student portfolios · Pathways · Role Titles · Industries · Majors · Menus · Site messages · Page snapshots · Convert pages
@@ -24,6 +26,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** Where things live now. */
 function cic_admin_url( $page, $tab = '', $args = [] ) {
 	return add_query_arg( array_merge( [ 'page' => $page ], $tab ? [ 'tab' => $tab ] : [], $args ), admin_url( 'admin.php' ) );
+}
+
+/** An Organization's page: its panel on Organizations (2026-12-14, admin redesign step 3). */
+function cic_org_admin_url( $oid ) {
+	return cic_admin_url( 'cic-orgs' ) . '#org-' . (int) $oid;
+}
+
+/** A link to an Organization's page, its name escaped; just the name when there is no Organization. */
+function cic_org_admin_link( $oid, $name = '' ) {
+	$name = '' !== (string) $name ? (string) $name : cic_ptitle( (int) $oid );
+	return (int) $oid ? '<a href="' . esc_url( cic_org_admin_url( $oid ) ) . '">' . esc_html( $name ) . '</a>' : esc_html( $name );
 }
 
 /** The menu slug of a page's tab: the address WordPress links to and highlights. */
@@ -91,17 +104,23 @@ add_action(
 		add_submenu_page( 'cic-accounts', 'Invitations', 'Invitations', 'manage_options', cic_menu_tab( 'cic-accounts', 'invites' ) );
 		add_submenu_page( 'cic-accounts', 'Graduating', 'Graduating', 'manage_options', cic_menu_tab( 'cic-accounts', 'graduating' ) );
 
-		// Relationships, Contacts and Contact tags join this menu from inc/relationships/ and the Contacts post type
+		// one item per tab; the relationship tabs only for Manage relationships (cic_orgs_tabs())
 		add_menu_page( 'Organizations', 'Organizations', 'manage_options', 'cic-orgs', 'cic_orgs_hub', 'dashicons-building', 3 );
 		add_submenu_page( 'cic-orgs', 'Organizations', 'Organizations', 'manage_options', 'cic-orgs', 'cic_orgs_hub' );
-		add_submenu_page( 'cic-orgs', 'Jobs and proposals', 'Jobs and proposals', 'manage_options', cic_menu_tab( 'cic-orgs', 'subs' ) );
-		add_submenu_page( 'cic-orgs', 'Settings', 'Settings', 'manage_options', cic_menu_tab( 'cic-orgs', 'settings' ) );
+		foreach ( cic_orgs_tabs() as $k => $t ) {
+			if ( 'orgs' !== $k ) {
+				add_submenu_page( 'cic-orgs', $t[0], $t[0], 'manage_options', cic_menu_tab( 'cic-orgs', $k ) );
+			}
+		}
 
 		add_menu_page( 'Events', 'Events', 'manage_options', 'cic-events', 'cic_events_hub', 'dashicons-calendar-alt', 3 );
 		add_submenu_page( 'cic-events', 'All events', 'All events', 'manage_options', 'cic-events', 'cic_events_hub' );
 		add_submenu_page( 'cic-events', 'Sign-ups and check-in', 'Sign-ups and check-in', 'manage_options', cic_menu_tab( 'cic-events', 'signups' ) );
 		add_submenu_page( 'cic-events', 'Portfolio reviews', 'Portfolio reviews', 'manage_options', cic_menu_tab( 'cic-events', 'reviews' ) );
 		add_submenu_page( 'cic-events', 'Illinois Design Expo', 'Illinois Design Expo', 'manage_options', cic_menu_tab( 'cic-events', 'expo' ) );
+		if ( cic_rel_can() ) {
+			add_submenu_page( 'cic-events', 'Plan templates', 'Plan templates', 'manage_options', cic_menu_tab( 'cic-events', 'plans' ) );
+		}
 
 		add_menu_page( 'Advising', 'Advising' . $b( $adv ), 'manage_options', 'cic-advising', 'cic_advising_hub', 'dashicons-format-chat', 3 );
 		add_submenu_page( 'cic-advising', 'Requests', 'Requests' . $b( $adv ), 'manage_options', 'cic-advising', 'cic_advising_hub' );
@@ -129,7 +148,7 @@ add_action(
 		}
 
 		// Old addresses, kept so bookmarks and email links still work (they redirect; see below).
-		foreach ( [ 'cic-jobs', 'cic-signups', 'cic-site' ] as $old ) {
+		foreach ( [ 'cic-jobs', 'cic-signups', 'cic-site', 'cic-relationships' ] as $old ) {
 			add_submenu_page( '', 'Moved', 'Moved', 'manage_options', $old, '__return_null' );
 		}
 
@@ -178,7 +197,6 @@ add_action(
 		}
 		unset( $top );
 		$order = [
-			'cic-orgs'    => [ 'cic-orgs', 'cic-relationships', 'edit.php?post_type=ci_contact', 'edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact', cic_menu_tab( 'cic-orgs', 'subs' ), cic_menu_tab( 'cic-orgs', 'settings' ) ],
 			'cic-content' => [ 'cic-content', 'edit.php?post_type=page', 'edit.php?post_type=ci_portfolio', 'edit.php?post_type=ci_pathway', 'edit.php?post_type=ci_role', 'edit.php?post_type=ci_industry', 'edit-tags.php?taxonomy=ci_major', 'nav-menus.php', 'ci-footer', 'ci-snapshots', 'ci-convert' ],
 		];
 		foreach ( $order as $parent => $slugs ) {
@@ -199,22 +217,18 @@ add_action(
 	999
 );
 
-/* Tags for Contacts: WordPress doesn't list a taxonomy under a post type that sits in a custom menu, so staff get it here. */
-add_action(
-	'admin_menu',
-	function () {
-		add_submenu_page( 'cic-orgs', 'Contact tags', 'Contact tags', 'cic_manage_relationships', 'edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact' );
-	}
-);
-
 /**
  * Which submenu item is the current one. A tab of one of our pages highlights its own item (admin.php?page=…&tab=…), or
- * the item it sits under (CIC_TAB_UNDER); one account's page highlights Accounts; the Contact tags screen its own item.
+ * the item it sits under (CIC_TAB_UNDER); one account's page highlights Accounts; an Organization's edit screen
+ * highlights Organizations, and a Contact's, the Contacts table with its Trash, and the Contact tags highlight Contacts.
  */
 function cic_menu_current( $file, $parent = '' ) {
 	$s = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-	if ( $s && $s->taxonomy === 'ci_contact_tag' ) {
-		return 'edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact';
+	if ( $s && ( 'ci_contact_tag' === $s->taxonomy || 'ci_contact' === $s->post_type ) ) {
+		return cic_menu_tab( 'cic-orgs', 'contacts' );
+	}
+	if ( $s && 'ci_org' === $s->post_type ) {
+		return 'cic-orgs';
 	}
 	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only reads which screen is showing
 	$page = sanitize_key( $_GET['page'] ?? '' );
@@ -248,7 +262,7 @@ add_filter(
 		if ( $s->id === 'nav-menus' && isset( $_GET['ci'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which screen is showing
 			return 'cic-content';
 		}
-		if ( $s->taxonomy === 'ci_contact_tag' ) {
+		if ( $s->taxonomy === 'ci_contact_tag' || in_array( $s->post_type, [ 'ci_contact', 'ci_org' ], true ) ) {
 			return 'cic-orgs';
 		}
 		if ( $s->taxonomy === 'ci_major' ) {
@@ -263,16 +277,23 @@ add_filter(
 
 /* ---------- Old addresses ---------- */
 /**
- * Where an older admin address lives now: [ page, tab ] for page=$page&tab=$tab, or null when it hasn't moved.
+ * Where an older admin address lives now: [ page, tab ] for page=$page&tab=$tab, or null when it hasn't moved. A '*' entry
+ * whose tab is null keeps the address's own tab (cic-relationships&tab=contacts is cic-orgs&tab=contacts).
  * Pure, so dev/checks.php tests it. The caller keeps the address's other arguments (move=1, user=…, view=…).
  */
 function cic_admin_moved( $page, $tab ) {
 	$moved = [
-		'cic-signups'  => [ '*' => [ 'cic-events', 'signups' ] ],
-		'cic-jobs'     => [ '*' => [ 'cic-settings', 'jobs' ] ],
-		'cic-site'     => [ '*' => [ 'cic-settings', 'email' ] ],
-		'cic-events'   => [ 'calendar' => [ 'cic-events', 'events' ] ], // the calendar screen is gone; its place is All events
-		'cic-accounts' => [
+		'cic-signups'       => [ '*' => [ 'cic-events', 'signups' ] ],
+		'cic-jobs'          => [ '*' => [ 'cic-settings', 'jobs' ] ],
+		'cic-site'          => [ '*' => [ 'cic-settings', 'email' ] ],
+		'cic-events'        => [ 'calendar' => [ 'cic-events', 'events' ] ], // the calendar screen is gone; its place is All events
+		// step 3: Relationships' tabs are Organizations' own (same tab names), and Plan templates is Events'
+		'cic-relationships' => [
+			'plans' => [ 'cic-events', 'plans' ],
+			'*'     => [ 'cic-orgs', null ], // null: the same tab
+		],
+		'cic-orgs'          => [ 'list' => [ 'cic-orgs', '' ] ], // the Organizations tab is the page's first
+		'cic-accounts'      => [
 			'reports'  => [ 'cic-reports', 'reports' ],
 			'activity' => [ 'cic-reports', 'activity' ],
 			'settings' => [ 'cic-settings', 'accounts' ],
@@ -281,7 +302,7 @@ function cic_admin_moved( $page, $tab ) {
 			'orgs'     => [ 'cic-orgs', '' ],
 			'subs'     => [ 'cic-orgs', 'subs' ],
 		],
-		'cic-settings' => [
+		'cic-settings'      => [
 			'perms'         => [ 'cic-settings', 'team' ],
 			'relationships' => [ 'cic-orgs', 'settings' ],
 			'advising'      => [ 'cic-advising', 'settings' ],
@@ -290,7 +311,8 @@ function cic_admin_moved( $page, $tab ) {
 			'review-survey' => [ 'cic-events', 'review-survey' ],
 		],
 	];
-	return $moved[ $page ][ $tab ] ?? $moved[ $page ]['*'] ?? null;
+	$to = $moved[ $page ][ $tab ] ?? $moved[ $page ]['*'] ?? null;
+	return $to && null === $to[1] ? [ $to[0], $tab ] : $to;
 }
 
 add_action(
@@ -313,6 +335,20 @@ add_action(
 		}
 	}
 );
+
+/**
+ * The WordPress Contacts table, opened as the menu used to open it (edit.php?post_type=ci_contact and nothing else), is
+ * Organizations › Contacts now (2026-12-14, admin redesign step 3). With anything more in the address (the Trash, a
+ * search, the message after a Contact is trashed or restored) the table stays, so the Trash and its Undo still work.
+ */
+function cic_contacts_table_moved() {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only reads which screen is asked for
+	if ( 'ci_contact' === sanitize_key( wp_unslash( $_GET['post_type'] ?? '' ) ) && [ 'post_type' ] === array_keys( $_GET ) ) {
+		wp_safe_redirect( cic_admin_url( 'cic-orgs', 'contacts' ) );
+		exit;
+	}
+}
+add_action( 'load-edit.php', 'cic_contacts_table_moved' );
 
 /* ---------- Tabbed pages ---------- */
 /** Run a page function written as a stand-alone screen and show it inside a tab: drop its own wrapper and title. */
@@ -349,6 +385,10 @@ function cic_hub_nav( $page, $tabs, $tab ) {
 	}
 	return $h;
 }
+/**
+ * A tabbed page: its title, the open tab's actions next to it ('actions' => [ [ label, url ], … ]), the open tab's own
+ * line ('intro') or the page's ($intro), the messages, the tab row (cic_hub_nav()) and the open tab's screen.
+ */
 function cic_hub( $page, $title, $tabs, $intro = '' ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
@@ -364,7 +404,12 @@ function cic_hub( $page, $title, $tabs, $intro = '' ) {
 			$msg = $f();
 		}
 	}
-	echo '<div class="wrap cic-admin"><h1>' . esc_html( $title ) . '</h1>';
+	echo '<div class="wrap cic-admin"><h1 class="wp-heading-inline">' . esc_html( $title ) . '</h1>';
+	foreach ( $tabs[ $tab ]['actions'] ?? [] as [ $label, $url ] ) { // the tab's main actions, next to the title
+		echo ' <a class="page-title-action" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
+	}
+	echo '<hr class="wp-header-end">';
+	$intro = $tabs[ $tab ]['intro'] ?? $intro;
 	if ( $intro ) {
 		echo '<p class="description" style="max-width:820px">' . wp_kses_post( $intro ) . '</p>';
 	}
@@ -421,20 +466,47 @@ function cic_events_hub() {
 				'under' => 'reviews',
 			],
 			'expo'          => [ 'Illinois Design Expo', 'cic_expo_admin_page' ],
-		]
+		] + ( cic_rel_can() ? [ 'plans' => [ 'Plan templates', 'cic_rel_shell' ] ] : [] ) // drawn by the Relationships app
 	);
 }
-/** Organizations: every Organization (the list from Accounts), what they submit, and the Relationships settings. */
+/**
+ * Organizations' tabs for whoever is signed in, in the menu's order: the one Organizations list (the Relationships app,
+ * cic_rel_shell(); with &move=1, moving the old entries, cic_org_move_page()), Contacts and My tasks, Jobs and
+ * proposals, the other relationship tabs, then the Relationships settings. The relationship tabs (CIC_REL_APP_TABS) are
+ * for Manage relationships only.
+ */
+function cic_orgs_tabs() {
+	$rel  = cic_rel_can();
+	$tabs = [
+		'orgs' => [
+			'Organizations',
+			fn() => empty( $_GET['move'] ) ? cic_rel_shell() : cic_org_move_page(), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which screen to show
+			'actions' => [ [ 'Add Organization', admin_url( 'post-new.php?post_type=ci_org' ) ] ],
+			'intro'   => 'Employer and community partners belong to an Organization. Colleagues can join only with an email at one of its domains, and everything the Organization submits stays with it when someone leaves. Choose an Organization to open its page.',
+		],
+	];
+	foreach ( CIC_REL_APP_TABS as $k => [ $label, $needs ] ) {
+		if ( 'orgs' !== $k && ( ! $needs || $rel ) ) {
+			$tabs[ $k ] = [ $label, 'cic_rel_shell' ];
+		}
+	}
+	if ( isset( $tabs['contacts'] ) ) { // the Contacts list's own actions: one Contact, its tags, and the Trash when it holds any
+		$trash                       = (int) ( wp_count_posts( 'ci_contact' )->trash ?? 0 );
+		$tabs['contacts']['actions'] = array_merge(
+			[
+				[ 'Add Contact', admin_url( 'post-new.php?post_type=ci_contact' ) ],
+				[ 'Tags', admin_url( 'edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact' ) ],
+			],
+			$trash ? [ [ 'Trash (' . $trash . ')', admin_url( 'edit.php?post_type=ci_contact&post_status=trash' ) ] ] : []
+		);
+	}
+	$first = array_intersect_key( $tabs, array_flip( [ 'orgs', 'contacts', 'tasks' ] ) );
+	return $first + [ 'subs' => [ 'Jobs and proposals', 'cic_accounts_subs' ] ] + array_diff_key( $tabs, $first ) + [ 'settings' => [ 'Settings', 'cic_rel_settings_page' ] ];
+}
+
+/** Organizations: one list of every Organization, each opening its own page, and the tabs of cic_orgs_tabs(). */
 function cic_orgs_hub() {
-	cic_hub(
-		'cic-orgs',
-		'Organizations',
-		[
-			'list'     => [ 'Organizations', 'cic_accounts_orgs' ],
-			'subs'     => [ 'Jobs and proposals', 'cic_accounts_subs' ],
-			'settings' => [ 'Settings', 'cic_rel_settings_page' ],
-		]
-	);
+	cic_hub( 'cic-orgs', 'Organizations', cic_orgs_tabs() );
 }
 /** Inquiries › Settings: where inquiries go and the reply people get. The inbox itself is the Inquiry post type's list. */
 function cic_inquiries_hub() {
@@ -550,8 +622,8 @@ function cic_dashboard_page() {
 	echo '<h2 class="title" style="margin-top:28px">Where things are</h2><div class="cic-map">';
 	$map = [
 		[ 'People', 'The review queue, every account, invitations and graduating seniors.', cic_acct_url() ],
-		[ 'Organizations', 'Every Organization, Relationships and Contacts, and the jobs and proposals they send.', cic_admin_url( 'cic-orgs' ) ],
-		[ 'Events', 'All events (add and change them here), sign-ups and check-in, portfolio reviews, the Illinois Design Expo.', cic_admin_url( 'cic-events' ) ],
+		[ 'Organizations', 'Every Organization, each with its own page; Contacts and My tasks; and the jobs and proposals they send.', cic_admin_url( 'cic-orgs' ) ],
+		[ 'Events', 'All events (add and change them here), sign-ups and check-in, portfolio reviews, the Illinois Design Expo, plan templates.', cic_admin_url( 'cic-events' ) ],
 		[ 'Advising', 'Requests waiting to confirm, upcoming appointments and open times, and the hours and booking rules.', cic_admin_url( 'cic-advising' ) ],
 		[ 'Inquiries', 'Messages from the contact form, with their status (New, Replied, Closed), and where they go.', admin_url( 'edit.php?post_type=ci_inquiry' ) ],
 		[ 'Reports', 'Measures of success and other reports (with CSV), and the activity log.', cic_admin_url( 'cic-reports' ) ],

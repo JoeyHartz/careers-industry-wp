@@ -30,7 +30,7 @@ cic_email_def(
 			'name'   => 'Joey',
 			'sunday' => 'Dec. 13',
 			'tasks'  => cic_email_block( '<ul style="margin:0 0 12px;padding-left:20px;"><li>Send the portfolio book · Overdue since Dec. 4 · Acme Corp</li><li>Call Dana back · Due Dec. 9 · Dana Lee</li></ul>' ),
-			'link'   => 'https://example.com/wp-admin/admin.php?page=cic-relationships&tab=tasks',
+			'link'   => 'https://example.com/wp-admin/admin.php?page=cic-orgs&tab=tasks',
 		],
 	]
 );
@@ -56,7 +56,7 @@ cic_email_def(
 			'task'  => 'Send the portfolio book',
 			'due'   => 'Dec. 4',
 			'about' => ' It’s about Acme Corp.',
-			'link'  => 'https://example.com/wp-admin/admin.php?page=cic-relationships&tab=tasks#task-12',
+			'link'  => 'https://example.com/wp-admin/admin.php?page=cic-orgs&tab=tasks#task-12',
 		],
 	]
 );
@@ -97,7 +97,7 @@ function cic_task_tick( int $now ): array {
 	$day    = DateTimeImmutable::createFromFormat( '!Y-m-d', $today );
 	$sunday = $day->modify( '+6 days' )->format( 'Y-m-d' );
 	$low    = $day->modify( '-7 days' )->format( 'Y-m-d' );
-	$link   = admin_url( 'admin.php?page=cic-relationships&tab=tasks' );
+	$link   = admin_url( 'admin.php?page=cic-orgs&tab=tasks' );
 	$open   = array_filter( cic_task_list( [] )['open'], fn( $r ) => '' !== $r['due'] );
 	if ( '1' === wp_date( 'N', $now ) ) {
 		$week = wp_date( 'o-\WW', $now );

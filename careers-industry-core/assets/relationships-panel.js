@@ -1,4 +1,4 @@
-/*! Careers & Industry Core: the Relationships page's side panel. It shows one Organization or Contact from
+/*! Careers & Industry Core: the Relationships app's side panel, an Organization's or a Contact's page. It shows one Organization or Contact from
     ci/v1/rel/org/{id} or ci/v1/rel/contact/{id} (inc/relationships/rest.php) and saves touchpoints, notes, tasks, Contacts and
     details through the same routes. It runs after relationships.js and uses its helpers (relEsc, relDate, relSince,
     relClassLine) and cicRel.api, cicRel.open and cicRel.refresh; an Organization's Saved jobs fold draws its postings with
@@ -40,6 +40,12 @@ function relFoldSummary(fold, data) {
   if (fold === 'notes') { var notes = list('notes').length; return notes ? String(notes) : 'None yet'; }
   if (fold === 'knowledge') { var pages = list('knowledge').length; return pages ? String(pages) : 'None yet'; }
   if (fold === 'members') { var members = list('members').length; return members ? String(members) : 'None'; }
+  if (fold === 'subs') {
+    var s = d.subs || {}, j = parseInt(s.jobs, 10) || 0, p = parseInt(s.props, 10) || 0;
+    var bits = [j ? j + (j === 1 ? ' job' : ' jobs') : '', p ? p + (p === 1 ? ' proposal' : ' proposals') : ''].filter(Boolean);
+    return bits.length ? bits.join(', ') : 'None yet';
+  }
+  if (fold === 'events') { var ev = list('events').length; return ev ? ev + (ev === 1 ? ' Table Registration' : ' Table Registrations') : 'None yet'; }
   if (fold === 'saved') {
     var sv = d.saved || {}, st = parseInt(sv.students, 10) || 0, sp = Array.isArray(sv.postings) ? sv.postings.length : 0;
     return st ? [st, st === 1 ? ' student, ' : ' students, ', sp, sp === 1 ? ' posting' : ' postings'].join('') : 'None yet';
@@ -212,9 +218,11 @@ function relFormValues(form) {
   var GONE = 'That record isn’t there any more.';
   var BAD = 'Not saved. Check the fields marked below.';
   var KEY = 'cicRelFolds';
-  var FOLDS = { org: ['log', 'tasks', 'touchpoints', 'saved', 'notes', 'knowledge', 'contacts', 'members', 'details'], contact: ['log', 'tasks', 'touchpoints', 'notes', 'details'] };
-  var TITLES = { log: 'Log a touchpoint', tasks: 'Tasks', touchpoints: 'Touchpoints', saved: 'Saved jobs', notes: 'Notes', knowledge: 'Knowledge pages', contacts: 'Contacts', members: 'Members', details: 'Details' };
-  var KP = 'admin.php?page=cic-relationships&tab=knowledge'; // the Knowledge tab's address, from this page's own
+  var FOLDS = { org: ['log', 'tasks', 'touchpoints', 'saved', 'notes', 'knowledge', 'contacts', 'members', 'subs', 'events', 'details'], contact: ['log', 'tasks', 'touchpoints', 'notes', 'details'] };
+  // an Organization's page for an Administrator without Manage relationships (its panel's full is false)
+  var PLAIN = ['members', 'subs', 'events', 'details'];
+  var TITLES = { log: 'Log a touchpoint', tasks: 'Tasks', touchpoints: 'Touchpoints', saved: 'Saved jobs', notes: 'Notes', knowledge: 'Knowledge pages', contacts: 'Contacts', members: 'Members', subs: 'Jobs and proposals', events: 'Events', details: 'Details' };
+  var KP = 'admin.php?page=cic-orgs&tab=knowledge'; // the Knowledge tab's address, from this page's own
   var KPK = (R.kp && R.kp.kinds) || {};
   var LOSE = 'Close without saving? What you typed will be lost.';
   // the state: which record, its panel, which folds are open, the Contact form and the note being edited, and who opened it
@@ -229,6 +237,10 @@ function relFormValues(form) {
   function attr(name, v) { return ' ' + name + '="' + relEsc(v) + '"'; }
   /** A list of items, each drawn by fn. */
   function items(list, fn) { return ['<ul class="cic-rel-p__items">', list.map(fn).join(''), '</ul>'].join(''); }
+  /** Whether a panel is the plain one: an Organization's, for someone without Manage relationships. */
+  function plain(d) { return !!d && d.kind === 'org' && d.full === false; }
+  /** A panel's folds, in order. */
+  function foldsOf(d) { return plain(d) ? PLAIN : FOLDS[d.kind === 'contact' ? 'contact' : 'org']; }
   /** A link to a record's panel: #org-12. */
   function link(kind, id, name, cls) { return '<a' + (cls ? attr('class', cls) : '') + attr('href', ['#' + kind, id].join('-')) + '>' + relEsc(name) + '</a>'; }
 
@@ -243,8 +255,16 @@ function relFormValues(form) {
     s[[P.kind, fold].join(':')] = on;
     try { window.localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* private browsing: not kept */ }
   }
-  /** Each fold's default: Log open with no touchpoints; Tasks open with an open one; Touchpoints, Notes, Knowledge pages and Contacts open when they have any; Saved jobs closed. */
+  /**
+   * Each fold's default: Log open with no touchpoints; Tasks open with an open one; Touchpoints, Notes, Knowledge pages
+   * and Contacts open when they have any; Saved jobs closed. On the plain panel, Members, Jobs and proposals and Events
+   * open when they have any; on the whole one they start closed.
+   */
   function dflt(fold, d) {
+    if (fold === 'members' || fold === 'subs' || fold === 'events') {
+      var s = d.subs || {}, has = fold === 'members' ? (d.members || []).length : fold === 'events' ? (d.events || []).length : (s.jobs || 0) + (s.props || 0);
+      return plain(d) && has > 0;
+    }
     if (fold === 'log') return !d.touchpoints.length;
     if (fold === 'tasks') return (d.tasks || []).some(function (t) { return t.status !== 'done'; });
     if (fold === 'touchpoints') return d.touchpoints.length > 0;
@@ -304,6 +324,9 @@ function relFormValues(form) {
       sub = [relEsc(relClassLine(d)), work, relEsc(city)].filter(Boolean).join(' · ');
     }
     if (sub) h += '<p class="cic-rel-p__sub">' + sub + '</p>';
+    var site = d.kind === 'org' ? [d.listed === 'listed' ? 'Listed on the site' : d.listed === 'asked' ? 'Asked to be listed' : '', d.strip ? 'In the Strip' : ''].filter(Boolean) : [];
+    if (site.length) h += '<p class="cic-rel-p__sub">' + relEsc(site.join(' · ')) + '</p>';
+    if (plain(d)) return '<div class="cic-rel-p__head">' + h + '</div>';
     if (d.kind === 'org') {
       h += '<div class="cic-rel-p__rel" data-name="relationship"><label class="screen-reader-text" for="cic-rel-p-rel">Relationship</label>';
       if (d.rel === 'partner') {
@@ -428,12 +451,25 @@ function relFormValues(form) {
       if (!d.members.length) return '<p class="cic-rel-p__empty">No one has signed up from this Organization yet.</p>';
       return items(d.members, function (m) {
         var st = String(m.status || ''), status = st.charAt(0).toUpperCase() + st.slice(1);
-        return '<li class="cic-rel-p__item"><div class="cic-rel-p__what"><strong>' + relEsc(m.name) + '</strong>' +
+        var name = m.url ? '<a' + attr('href', m.url) + '>' + relEsc(m.name) + '</a>' : relEsc(m.name); // their account's page
+        return '<li class="cic-rel-p__item"><div class="cic-rel-p__what"><strong>' + name + '</strong>' +
           (m.title ? ' <span class="cic-rel-p__muted">' + relEsc(m.title) + '</span>' : '') +
           '<div class="cic-rel-p__muted">' + [m.email, status].filter(Boolean).map(relEsc).join(' · ') + '</div></div></li>';
       });
     },
-    details: function (d) { return d.kind === 'org' ? orgDetails(d) : contactDetails(d); }
+    subs: function (d) {
+      var s = d.subs || {}, line = relFoldSummary('subs', d);
+      return '<p>' + relEsc(line === 'None yet' ? 'Nothing submitted for the job board or as a proposal yet.' : line + ', in Jobs and proposals.') + '</p>' +
+        (s.url ? '<p><a class="button"' + attr('href', s.url) + '>See them in Jobs and proposals</a></p>' : '');
+    },
+    events: function (d) {
+      if (!(d.events || []).length) return '<p class="cic-rel-p__empty">No Table Registrations at the Illinois Design Expo yet.</p>';
+      return items(d.events, function (e) {
+        return '<li class="cic-rel-p__item"><div class="cic-rel-p__what"><a' + attr('href', e.url) + '>' + relEsc(e.title) + '</a>' +
+          '<div class="cic-rel-p__muted">' + relEsc([['Table Registration: ', e.status].join(''), relDate(e.date)].filter(Boolean).join(' · ')) + '</div></div></li>';
+      });
+    },
+    details: function (d) { return d.kind === 'org' ? (plain(d) ? orgFacts(d) : orgDetails(d)) : contactDetails(d); }
   };
 
   /** The Contacts fold's form, editing a Contact in place or adding one; fields its account owns show as text. */
@@ -476,6 +512,12 @@ function relFormValues(form) {
       fld('Location', 'cic-rel-p-d-loc', 'loc', inp('cic-rel-p-d-loc', 'loc', d.loc)) +
       fld('Email domains', 'cic-rel-p-d-domains', 'domains', area('cic-rel-p-d-domains', 'domains', (d.domains || []).join('\n'), '', 3), 'One per line. People who sign up with these get matched to this Organization.') +
       formEnd(submit('Save details') + ' <a class="cic-rel-p__edit"' + attr('href', d.edit) + '>Open the full edit screen</a>') + '</form>';
+  }
+
+  /** An Organization's details as text, for the plain panel: changes are made on its full edit screen. */
+  function orgFacts(d) {
+    return locked('Website', d.site) + locked('Location', d.loc) + locked('Email domains', (d.domains || []).join(', ')) +
+      '<p><a class="button cic-rel-p__edit"' + attr('href', d.edit) + '>Edit details</a></p>';
   }
 
   /** The Organization select: "None" and every Organization in the index, and the Contact's own if it isn't there. */
@@ -542,7 +584,7 @@ function relFormValues(form) {
     $$('[data-form] [id]', box).forEach(function (f) {
       if (fresh.indexOf(f.closest('[data-form]').getAttribute('data-form')) === -1 && 'value' in f) keep[f.id] = f.value;
     });
-    box.innerHTML = head(d) + FOLDS[d.kind].map(function (f) { return fold(f, d); }).join('');
+    box.innerHTML = head(d) + foldsOf(d).map(function (f) { return fold(f, d); }).join('');
     Object.keys(keep).forEach(function (id) {
       var f = document.getElementById(id);
       if (f && box.contains(f)) f.value = keep[id];
@@ -837,7 +879,7 @@ function relFormValues(form) {
       P.data = d;
       var s = saved();
       P.open = {};
-      FOLDS[kind].forEach(function (f) { P.open[f] = relFoldOpen(s, kind, f, dflt(f, d)); });
+      foldsOf(d).forEach(function (f) { P.open[f] = relFoldOpen(s, kind, f, dflt(f, d)); });
       drawBody();
       $('#cic-rel-p-name').focus();
     }, function (e) {

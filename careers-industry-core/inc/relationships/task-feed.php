@@ -58,7 +58,7 @@ function cic_task_feed_entries( array $rows, string $site ): array {
 			'allday'   => true,
 			'desc'     => trim( trim( cic_task_about_line( $r ) ) . "\n\n" . trim( (string) ( $r['notes'] ?? '' ) ) ),
 			'modified' => (int) ( $r['modified'] ?? 0 ),
-			'url'      => admin_url( 'admin.php?page=cic-relationships&tab=tasks#task-' . $id ),
+			'url'      => admin_url( 'admin.php?page=cic-orgs&tab=tasks#task-' . $id ),
 			'tz'       => $tz,
 		];
 	}

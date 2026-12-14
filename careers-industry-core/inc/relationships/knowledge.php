@@ -520,7 +520,7 @@ function cic_kp_box_list( string $kind, int $id, bool $add = true ): string {
 	if ( $pages ) {
 		$out .= '<ul>';
 		foreach ( $pages as $p ) {
-			$out .= '<li><a href="' . esc_url( admin_url( 'admin.php?page=cic-relationships&tab=knowledge#kn-' . $p['id'] ) ) . '">' . htmlspecialchars( $p['title'], ENT_QUOTES, 'UTF-8', true ) . '</a></li>';
+			$out .= '<li><a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&tab=knowledge#kn-' . $p['id'] ) ) . '">' . htmlspecialchars( $p['title'], ENT_QUOTES, 'UTF-8', true ) . '</a></li>';
 		}
 		$out .= '</ul>';
 	} else {
@@ -529,7 +529,7 @@ function cic_kp_box_list( string $kind, int $id, bool $add = true ): string {
 	if ( ! $add ) {
 		return $out;
 	}
-	return $out . '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-relationships&tab=knowledge&kp_' . $kind . '=' . $id ) ) . '">Add a page</a></p>';
+	return $out . '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&tab=knowledge&kp_' . $kind . '=' . $id ) ) . '">Add a page</a></p>';
 }
 
 /**

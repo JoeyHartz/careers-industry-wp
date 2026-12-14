@@ -1,12 +1,7 @@
-/* Careers & Industry Core: the Relationships page (inc/relationships/page.php, drawn by relationships.js and
-   relationships-panel.js). Every class here starts with cic-rel, so nothing reaches another screen (html.cic-rel-locked is
-   set only by the panel, on this page). The admin design system (admin-ui.css) styles the buttons, tabs and fields, and
+/* Careers & Industry Core: the Relationships app (inc/relationships/page.php, drawn by relationships.js and
+   relationships-panel.js inside Organizations' tabs and Events › Plan templates). Every class here starts with cic-rel,
+   so nothing reaches another screen (html.cic-rel-locked is set only by the panel, on these screens). The admin design system (admin-ui.css) styles the buttons, tabs and fields, and
    every colour here is one of its --cic-* names, so the page follows light and dark mode. */
-
-/* Tabs: WordPress's nav tabs, as buttons */
-.cic-rel .cic-rel__tabs { margin-bottom: 16px; }
-.cic-rel .nav-tab { cursor: pointer; font-family: inherit; }
-.cic-rel .nav-tab:focus-visible { box-shadow: 0 0 0 2px var(--cic-focus); outline: 2px solid transparent; }
 
 /* Search */
 .cic-rel__search { margin: 0 0 12px; }

@@ -21,6 +21,26 @@ function cic_rel_rest_can() {
 	return cic_rel_can() ? true : new WP_Error( 'cic_rel_forbidden', 'You need Manage relationships for this.', [ 'status' => 403 ] );
 }
 
+/**
+ * The permission callback of the two routes every Administrator reads (2026-12-14, admin redesign step 3): GET rel/index,
+ * the Organizations list, and GET rel/org/{id}, an Organization's page. 401 signed out, 403 for anyone who isn't an
+ * Administrator. What they answer depends on cic_rel_can(): without Manage relationships, nothing about relationships.
+ */
+function cic_rel_rest_read() {
+	if ( ! is_user_logged_in() ) {
+		return new WP_Error( 'rest_forbidden', 'Sign in first.', [ 'status' => 401 ] );
+	}
+	return current_user_can( 'manage_options' ) ? true : new WP_Error( 'cic_rel_forbidden', 'You need to be an Administrator for this.', [ 'status' => 403 ] );
+}
+
+/** How an Organization shows on the site: 'listed' (Listed), 'asked' (it asked to be listed) or '' (neither). */
+function cic_rel_listed( int $oid ): string {
+	if ( (int) get_post_meta( $oid, 'cic_org_listed', true ) ) {
+		return 'listed';
+	}
+	return get_post_meta( $oid, 'cic_org_list_req', true ) ? 'asked' : '';
+}
+
 /** An answer of these routes, or an error as its response: never cached. */
 function cic_rel_private( $data, int $status = 200 ): WP_REST_Response {
 	$resp = is_wp_error( $data ) ? rest_convert_error_to_response( $data ) : new WP_REST_Response( $data, $status );
@@ -57,11 +77,17 @@ function cic_rel_day( int $ts ): string {
 /**
  * The lists the page loads once: every Organization cic_orgs_all() returns (Prospects included) and every Contact not
  * in the Trash, each with a lowercase find string, and the Contacts' tags and class years. Members come from one
- * get_users(), the last touchpoints from one query, and each one's open tasks from one more.
+ * get_users(), the last touchpoints from one query, and each one's open tasks from one more. Every Organization has its
+ * Members, jobs and proposals counted (two queries for the whole list), how it shows on the site (cic_rel_listed()) and
+ * whether it is In the Strip. With $full false (an Administrator without Manage relationships) the answer has nothing
+ * about relationships: no Relationship, level, last touchpoint, Contacts or tasks, no Contacts list, tags or class years,
+ * and full is false, so the page draws the plain list.
  */
-function cic_rel_index_data(): array {
-	$last  = cic_tp_last_dates();
-	$open  = cic_task_open_counts();
+function cic_rel_index_data( bool $full = true ): array {
+	$jobs  = cic_count_by_org( 'ci_job_sub' );
+	$props = cic_count_by_org( 'ci_proposal' );
+	$last  = $full ? cic_tp_last_dates() : [];
+	$open  = $full ? cic_task_open_counts() : [];
 	$users = get_users(
 		[
 			'meta_key' => 'cic_org', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
@@ -74,7 +100,7 @@ function cic_rel_index_data(): array {
 			$mem[ $oid ][] = [ wp_specialchars_decode( (string) $u->display_name, ENT_QUOTES ), $u->user_email, (string) get_user_meta( $u->ID, 'cic_title', true ) ];
 		}
 	}
-	$posts    = get_posts(
+	$posts    = ! $full ? [] : get_posts(
 		[
 			'post_type'   => 'ci_contact',
 			'post_status' => cic_rel_contact_stati(),
@@ -123,21 +149,30 @@ function cic_rel_index_data(): array {
 		$site   = (string) get_post_meta( $oid, 'cic_org_site', true );
 		$loc    = (string) get_post_meta( $oid, 'cic_org_loc', true );
 		$people = array_merge( $by_org[ $oid ] ?? [], $mem[ $oid ] ?? [] );
-		$orgs[] = [
-			'id'       => $oid,
-			'name'     => (string) $o['name'],
-			'type'     => 'community' === $o['type'] ? 'community' : 'employer',
-			'rel'      => cic_org_relationship( $oid ),
-			'level'    => (string) get_post_meta( $oid, 'cic_org_level', true ),
-			'loc'      => $loc,
-			'site'     => $site,
-			'domains'  => array_values( array_map( 'strval', $o['domains'] ) ),
-			'last'     => $last['org'][ $oid ] ?? '',
-			'contacts' => count( $by_org[ $oid ] ?? [] ),
-			'members'  => count( $mem[ $oid ] ?? [] ),
-			'tasks'    => $open['org'][ $oid ] ?? 0,
-			'find'     => cic_rel_find( array_merge( [ $o['name'] ], $o['domains'], [ $site, $loc ], ...$people ) ),
+		$row    = [
+			'id'      => $oid,
+			'name'    => (string) $o['name'],
+			'type'    => 'community' === $o['type'] ? 'community' : 'employer',
+			'loc'     => $loc,
+			'site'    => $site,
+			'domains' => array_values( array_map( 'strval', $o['domains'] ) ),
+			'members' => count( $mem[ $oid ] ?? [] ),
+			'jobs'    => $jobs[ $oid ] ?? 0,
+			'props'   => $props[ $oid ] ?? 0,
+			'listed'  => cic_rel_listed( $oid ),
+			'strip'   => (bool) get_post_meta( $oid, 'cic_org_strip', true ),
+			'find'    => cic_rel_find( array_merge( [ $o['name'] ], $o['domains'], [ $site, $loc ], ...$people ) ),
 		];
+		if ( $full ) {
+			$row += [
+				'rel'      => cic_org_relationship( $oid ),
+				'level'    => (string) get_post_meta( $oid, 'cic_org_level', true ),
+				'last'     => $last['org'][ $oid ] ?? '',
+				'contacts' => count( $by_org[ $oid ] ?? [] ),
+				'tasks'    => $open['org'][ $oid ] ?? 0,
+			];
+		}
+		$orgs[] = $row;
 	}
 	$tags = array_values( array_unique( $tags ) );
 	natcasesort( $tags );
@@ -148,26 +183,59 @@ function cic_rel_index_data(): array {
 		'contacts' => $contacts,
 		'tags'     => array_values( $tags ),
 		'years'    => $years,
-		'toLink'   => cic_people_held_count(),
+		'toLink'   => $full ? cic_people_held_count() : 0,
+		'full'     => $full,
 	];
 }
 
-/** The Organization panel: its details, Members, Contacts, touchpoints, notes, tasks (open, then done in the last 30 days), saved jobs (cic_sj_for_org()) and knowledge pages (cic_kp_for(), short rows); [] when it isn't an Organization or is in the Trash. */
-function cic_rel_org_panel( int $oid ): array {
+/**
+ * The Organization panel, its page in the admin: its details, how it shows on the site (listed, strip), Members (each
+ * with its account page's address), its jobs and proposals (counted, with the address of Jobs and proposals filtered to
+ * it), its Expo Table Registrations (cic_rel_org_events()); and with $full (Manage relationships), its Relationship,
+ * Contacts, touchpoints, notes, tasks (open, then done in the last 30 days), saved jobs (cic_sj_for_org()) and knowledge
+ * pages (cic_kp_for(), short rows). [] when it isn't an Organization or is in the Trash.
+ */
+function cic_rel_org_panel( int $oid, bool $full = true ): array {
 	if ( ! cic_rel_is( $oid, 'ci_org' ) ) {
 		return [];
 	}
-	$o        = cic_org_get( $oid );
-	$members  = array_map(
+	$o       = cic_org_get( $oid );
+	$members = array_map(
 		fn( $u ) => [
 			'id'     => (int) $u->ID,
 			'name'   => wp_specialchars_decode( (string) $u->display_name, ENT_QUOTES ),
 			'email'  => (string) $u->user_email,
 			'title'  => (string) get_user_meta( $u->ID, 'cic_title', true ),
 			'status' => (string) cic_user_status( $u ),
+			'url'    => cic_acct_url( [ 'user' => (int) $u->ID ] ),
 		],
 		cic_org_members( $oid )
 	);
+	$jobs    = cic_count_by_org( 'ci_job_sub' );
+	$props   = cic_count_by_org( 'ci_proposal' );
+	$panel   = [
+		'kind'    => 'org',
+		'id'      => $oid,
+		'name'    => (string) $o['name'],
+		'type'    => 'community' === $o['type'] ? 'community' : 'employer',
+		'loc'     => (string) get_post_meta( $oid, 'cic_org_loc', true ),
+		'site'    => (string) get_post_meta( $oid, 'cic_org_site', true ),
+		'domains' => array_values( array_map( 'strval', $o['domains'] ) ),
+		'listed'  => cic_rel_listed( $oid ),
+		'strip'   => (bool) get_post_meta( $oid, 'cic_org_strip', true ),
+		'edit'    => admin_url( 'post.php?post=' . $oid . '&action=edit' ),
+		'members' => $members,
+		'subs'    => [
+			'jobs'  => $jobs[ $oid ] ?? 0,
+			'props' => $props[ $oid ] ?? 0,
+			'url'   => cic_admin_url( 'cic-orgs', 'subs', [ 'org' => $oid ] ),
+		],
+		'events'  => cic_rel_org_events( $oid ),
+		'full'    => $full,
+	];
+	if ( ! $full ) {
+		return $panel;
+	}
 	$contacts = [];
 	foreach ( get_posts(
 		[
@@ -194,18 +262,9 @@ function cic_rel_org_panel( int $oid ): array {
 	}
 	$tps   = cic_tp_list( 'org', $oid );
 	$tasks = cic_task_list( [ 'org' => $oid ] );
-	return [
-		'kind'        => 'org',
-		'id'          => $oid,
-		'name'        => (string) $o['name'],
-		'type'        => 'community' === $o['type'] ? 'community' : 'employer',
+	return $panel + [
 		'rel'         => cic_org_relationship( $oid ),
 		'level'       => (string) get_post_meta( $oid, 'cic_org_level', true ),
-		'loc'         => (string) get_post_meta( $oid, 'cic_org_loc', true ),
-		'site'        => (string) get_post_meta( $oid, 'cic_org_site', true ),
-		'domains'     => array_values( array_map( 'strval', $o['domains'] ) ),
-		'edit'        => admin_url( 'post.php?post=' . $oid . '&action=edit' ),
-		'members'     => $members,
 		'contacts'    => $contacts,
 		'touchpoints' => $tps,
 		'notes'       => cic_note_list( 'org', $oid ),
@@ -214,6 +273,33 @@ function cic_rel_org_panel( int $oid ): array {
 		'saved'       => cic_sj_for_org( $oid ),
 		'knowledge'   => cic_kp_for( 'org', $oid ),
 	];
+}
+
+/**
+ * An Organization's Events: its Table Registrations at the Illinois Design Expo, newest Expo first, each as { title (the
+ * Expo's), date (its Y-m-d), status (cic_expo_reg_status_label()), url (the Expo's screen) }. One query for the registrations; [] without the Expo tables.
+ */
+function cic_rel_org_events( int $oid ): array {
+	global $wpdb;
+	if ( ! function_exists( 'cic_expo_tables' ) ) {
+		return [];
+	}
+	$t    = cic_expo_tables()['regs'];
+	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT expo_id, status FROM $t WHERE org_id = %d ORDER BY expo_id DESC", $oid ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	$out  = [];
+	foreach ( $rows as $r ) {
+		$e = cic_expo_get( (int) $r['expo_id'] );
+		if ( ! $e ) {
+			continue;
+		}
+		$out[] = [
+			'title'  => (string) ( $e['title'] ?? 'Illinois Design Expo' ),
+			'date'   => ! empty( $e['start_ts'] ) ? wp_date( 'Y-m-d', (int) $e['start_ts'], cic_ev_tz() ) : '',
+			'status' => cic_expo_reg_status_label( (string) $r['status'] ),
+			'url'    => cic_expo_admin_url( (int) $r['expo_id'] ),
+		];
+	}
+	return $out;
 }
 
 /** The Contact panel: its fields, what its account locks, the values kept at connecting, touchpoints, notes and tasks (open, then done in the last 30 days); [] when it isn't a Contact or is in the Trash. */
@@ -451,12 +537,12 @@ function cic_rel_body( WP_REST_Request $r, array $keys ): array {
 
 /** GET /rel/index. */
 function cic_rel_rest_index() {
-	return cic_rel_private( cic_rel_index_data() );
+	return cic_rel_private( cic_rel_index_data( cic_rel_can() ) );
 }
 
-/** GET /rel/org/{id}. */
+/** GET /rel/org/{id}: the whole panel with Manage relationships, the plain one without. */
 function cic_rel_rest_org( WP_REST_Request $r ) {
-	$panel = cic_rel_org_panel( (int) $r['id'] );
+	$panel = cic_rel_org_panel( (int) $r['id'], cic_rel_can() );
 	return cic_rel_private( $panel ? $panel : cic_rel_missing() );
 }
 
@@ -953,7 +1039,7 @@ function cic_rel_rest_routes(): void {
 		'/rel/index',
 		[
 			'methods'             => 'GET',
-			'permission_callback' => 'cic_rel_rest_can',
+			'permission_callback' => 'cic_rel_rest_read',
 			'callback'            => 'cic_rel_rest_index',
 		]
 	);
@@ -963,7 +1049,7 @@ function cic_rel_rest_routes(): void {
 		[
 			[
 				'methods'             => 'GET',
-				'permission_callback' => 'cic_rel_rest_can',
+				'permission_callback' => 'cic_rel_rest_read',
 				'callback'            => 'cic_rel_rest_org',
 				'args'                => $id,
 			],

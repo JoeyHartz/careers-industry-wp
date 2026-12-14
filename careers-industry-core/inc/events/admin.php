@@ -90,6 +90,19 @@ function cic_event_details_box( $post ) {
 	echo '</select></td></tr>';
 	echo '<tr><th scope="row">Sign-up</th><td><label><input type="checkbox" name="cic_ev[signup]" value="1"' . checked( $f['signup'], true, false ) . '> People can sign up</label><br><label for="cic-ev-cap">Limit</label> <input type="number" id="cic-ev-cap" name="cic_ev[cap]" min="0" max="10000" class="small-text" value="' . esc_attr( $f['cap'] ? (string) $f['cap'] : '' ) . '"> <span class="description">0 or empty for no limit</span>';
 	echo '<br><label><input type="checkbox" name="cic_ev[booking]" value="1"' . checked( $f['booking'], true, false ) . '> Students book Review Sessions (booking)</label> <span class="description">For a Portfolio Reviews Event. Replaces ordinary sign-up.</span>';
+	if ( $f['signup'] && ! $f['booking'] && $f['start'] > 0 && 'draft' !== $state ) { // step 3: the Event's own sign-ups, linked rather than repeated
+		$c = cic_signup_counts( cic_event_key( (int) $post->ID ), $f['start'] );
+		echo '<br><a href="' . esc_url(
+			cic_admin_url(
+				'cic-events',
+				'signups',
+				[
+					'key' => cic_event_key( (int) $post->ID ),
+					'ts'  => $f['start'],
+				]
+			)
+		) . '">' . esc_html( 'Sign-ups and check-in (' . (int) $c['confirmed'] . ' signed up)' ) . '</a>';
+	}
 	$row = $f['booking'] ? cic_event_rev( (int) $post->ID ) : null; // B1: a Draft has no Review Event yet
 	if ( $row ) {
 		echo '<br><a href="' . esc_url( cic_rev_admin_url( $row['id'] ) ) . '">Reviewers, Slots and settings</a>';
