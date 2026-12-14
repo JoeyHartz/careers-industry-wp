@@ -87,6 +87,8 @@ html[data-cic-ui] { background: var(--paper, #f8f6f2); }
 body.cic-ui { background: var(--cic-bg); color: var(--cic-ink); }
 .cic-ui #wpbody-content { font-family: var(--cic-font); font-size: 14px; line-height: 1.55; color: var(--cic-ink); }
 .cic-ui #wpbody-content :where(button, input, select, textarea) { font-family: inherit; }
+/* the hidden attribute wins over the display these styles give buttons and links */
+.cic-ui #wpbody-content [hidden] { display: none !important; }
 .cic-ui #wpbody-content :where(h1, h2, h3, h4, th, label, legend, strong, b, dt) { color: var(--cic-ink); }
 .cic-ui #wpfooter { color: var(--cic-muted); }
 .cic-ui #wpfooter a { color: var(--cic-muted); }
