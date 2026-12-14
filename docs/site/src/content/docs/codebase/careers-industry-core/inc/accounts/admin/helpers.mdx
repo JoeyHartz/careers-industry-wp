@@ -18,7 +18,7 @@ import Step from '../../../../../../../components/Step.astro';
 This is the first part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/), the <Term k="file">file</Term> behind the staff screens of accounts. It holds the small <Term k="function">functions</Term> the screens lean on:
 
 - **What waits for a decision.** [`cic_pending_users`](#fn-cic_pending_users), [`cic_emp_requests`](#fn-cic_emp_requests) and [`cic_pending_subs`](#fn-cic_pending_subs) each read one kind of request from the <Term k="database">database</Term>, and [`cic_pending_count`](#fn-cic_pending_count) adds them up.
-- **Counts per [Organization](/domain-words/#organization)**, for the Organizations tab and the Reports screen, each read with one <Term k="query">query</Term>.
+- **Counts per [Organization](/domain-words/#organization)**, for the Organizations list and the Reports screen, each read with one <Term k="query">query</Term>.
 - **Which <Term k="role">roles</Term> an account may be given**, the address of the Accounts screen, and two ways of printing a date.
 
 Between the counts and the roles, the file also tells <Term k="wordpress">WordPress</Term> about the Settings › Accounts and sign-in <Term k="option">option</Term>. [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/#what-runs-when-the-file-loads) explains that code.
@@ -94,7 +94,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_pending_count" hash="551637c1a3">
 <Summary>Counts everything waiting for a decision: accounts, Employer Partner requests, jobs, proposals and requests to be Listed.</Summary>
 
-**When it runs.** Each time the Accounts page is drawn, by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), for the "Review queue (n)" tab. Code in `careers-industry-core/inc/admin-menu.php`, at the `admin_menu` action, also shows it beside Accounts in the menu, and keeps that number for a minute.
+**When it runs.** Each time People is drawn, by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), for the "Review queue (n)" tab. [`cic_menu_counts`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_counts) in `admin-menu.php` also counts it for the badges beside People and Review queue in the menu, and keeps that number for a minute.
 
 **What goes in / what comes out.** Nothing goes in. It hands back a whole number.
 
@@ -111,7 +111,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_members_by_org" hash="28a2dfd881">
 <Summary>Lists every account linked to an Organization, grouped by organization, with one query.</Summary>
 
-**When it runs.** On the Organizations tab, from [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs), and on the Reports screen in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/), whose measures count the organizations that have accounts linked to them.
+**When it runs.** On the Organizations list, from [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs), and on the Reports screen in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/), whose measures count the organizations that have accounts linked to them.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an array keyed by organization ID. Each holds a list of the accounts linked to it, each with its `ID` and `display_name`, in name order.
 
@@ -122,7 +122,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
   <Step lines="8-9">It hands back the groups.</Step>
 </Walkthrough>
 
-**If you changed this.** The Members column on the Organizations tab and the Reports screen's count of organizations with accounts would change together. `dev/checks.php` checks that both read the members this way, from one query, rather than one query per organization. Every account with `cic_org` is listed, whatever its status, so a suspended [Member](/domain-words/#member) still shows.
+**If you changed this.** The Members column on the Organizations list and the Reports screen's count of organizations with accounts would change together. `dev/checks.php` checks that both read the members this way, from one query, rather than one query per organization. Every account with `cic_org` is listed, whatever its status, so a suspended [Member](/domain-words/#member) still shows.
 
 **Related.** Called by [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) and the Reports screen in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/). An account is linked by `cic_org_link`, in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link).
 </Function>
@@ -141,7 +141,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) firs
   <Step lines="8-9">It hands back the counts.</Step>
 </Walkthrough>
 
-**If you changed this.** The Jobs and Proposals columns on the Organizations tab would change. Jobs and proposals of every status are counted: waiting, live, closed and declined alike.
+**If you changed this.** The Jobs and Proposals columns on the Organizations list would change. Jobs and proposals of every status are counted: waiting, live, closed and declined alike.
 
 **Related.** Called by [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs).
 </Function>

@@ -195,7 +195,7 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Careers & Industry › Settings, Permissions tab",
+    "name": "Settings, Permissions tab",
     "note": "the `perms` tab of `cic_settings_hub` in admin-menu.php"
    },
    {

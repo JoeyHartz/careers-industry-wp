@@ -23,7 +23,7 @@ Some things stay with the person alone. While acting, nobody can change the pers
 Choose Next to follow one visit as someone else, from the button to Switch back.
 
 <Flow title="An Administrator acts on a partner's behalf">
-  <Stage label="Button" who="plugin">On a person's page in Careers & Industry › Accounts, [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) in `admin.php` calls [`cic_actas_button`](#fn-cic_actas_button) for an approved or pending account, and it draws "Act as …".</Stage>
+  <Stage label="Button" who="plugin">On a person's page in People, [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) in `admin.php` calls [`cic_actas_button`](#fn-cic_actas_button) for an approved or pending account, and it draws "Act as …".</Stage>
   <Stage label="Start" who="wordpress">The button sends a <Term k="form">form</Term>. Before the page is drawn, this file's code at the <Term k="action">action</Term> `admin_init` checks it and calls [`cic_actas_start`](#fn-cic_actas_start). That signs the browser in as the person, in a sign-in <Term k="session">session</Term> marked with the Administrator's ID.</Stage>
   <Stage label="Acting" who="browser">The <Term k="browser">browser</Term> lands on the person's account page. Every page shows the banner. [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) in `core.php` asks [`cic_acting_admin`](#fn-cic_acting_admin) each time it writes, and records the Administrator as the one who did it.</Stage>
   <Stage label="Refused" who="plugin">A few addresses of the <Term k="rest-api">REST API</Term> answer "That isn't available while acting on someone's behalf." They are the seven for the password, two-step verification, deleting the account, sharing, the public profile, agreeing to the policies and the directory terms.</Stage>
@@ -102,7 +102,7 @@ The end-to-end <Term k="test">tests</Term> in [`tests/e2e/specs/08-security.spec
 <Function file="careers-industry-core/inc/accounts/actas.php" name="cic_actas_button" hash="9cf957ac79">
 <Summary>Draws the "Act on their behalf" part of a person's page in Accounts: a sentence about what acting means, and the "Act as …" button.</Summary>
 
-**When it runs.** When staff open one person's page in Careers & Industry › Accounts. [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) in `admin.php` calls it for an account whose status is approved or pending.
+**When it runs.** When staff open one person's page in People. [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) in `admin.php` calls it for an account whose status is approved or pending.
 
 **What goes in / what comes out.** The person's user ID. It prints <Term k="html">HTML</Term> and hands back nothing.
 

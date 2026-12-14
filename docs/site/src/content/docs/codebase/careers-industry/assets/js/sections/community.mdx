@@ -19,7 +19,7 @@ Every piece of wording here is a default. Staff can change each one, and the sec
 - The community partners come from the plugin. [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists) gathers every [Listed](/domain-words/#listed) community [Organization](/domain-words/#organization), and `sections.php` lets this page's `CI.site` hold only `community`. `site.js` gives the list to this file as `A.COMMUNITY`.
 - The example project is one of the Partner with us page's example projects (`A.PROJECTS`, in `site.js`). That list is shared wording: staff edit it once, in the Sponsored studios section of Partner with us, and [`inc/shared-text.php`](/codebase/careers-industry/inc/shared-text/) gives their version to this page too. [`partners.js`](/codebase/careers-industry/assets/js/sections/partners/) shows the whole list.
 - The Employers page, [`employers.js`](/codebase/careers-industry/assets/js/sections/employers/), has the same shape for employers.
-- Staff can turn the page into ordinary <Term k="block">blocks</Term> on Appearance › Convert pages. The theme's [`inc/convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) then writes blocks for the page heading (its button too), Good for both sides and Work together, and [`inc/convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/) writes one for the example project, from the same wording.
+- Staff can turn the page into ordinary <Term k="block">blocks</Term> on Site Content › Convert pages. The theme's [`inc/convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) then writes blocks for the page heading (its button too), Good for both sides and Work together, and [`inc/convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/) writes one for the example project, from the same wording.
 
 ## Before reading this
 
@@ -41,7 +41,7 @@ Then it registers five sections with `SECTION`. Each drawing function inside is 
 
 ## If you changed this
 
-The Community page would show your change, for any wording staff haven't changed. A change to how the cards look in `partnerCards` or `waysGrid` means changing `site.js`, and it reaches the Employers page too, which draws its cards and tiles with the same helpers. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date. The converter on Appearance › Convert pages reads its defaults from that copy.
+The Community page would show your change, for any wording staff haven't changed. A change to how the cards look in `partnerCards` or `waysGrid` means changing `site.js`, and it reaches the Employers page too, which draws its cards and tiles with the same helpers. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date. The converter on Site Content › Convert pages reads its defaults from that copy.
 
 Staff can place Partner logos on a page built from blocks as a feature (Community partner logos, in `inc/convert-features.php`). There `split` draws only the section's body, without its eyebrow and heading, which are ordinary blocks around it.
 

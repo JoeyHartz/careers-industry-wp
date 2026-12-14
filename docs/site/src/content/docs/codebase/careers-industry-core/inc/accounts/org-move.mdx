@@ -26,7 +26,7 @@ Here is the move from the reminder to the last deleted entry. Choose Next to fol
 
 <Flow title="Staff move the old partner lists">
   <Stage label="Reminder" who="wordpress">On the <Term k="dashboard">Dashboard</Term> and every Careers & Industry screen, an Administrator sees "Move the old partner lists." while [`cic_org_move_pending`](#fn-cic_org_move_pending) says entries are left.</Stage>
-  <Stage label="Screen" who="plugin">The link opens Accounts › Organizations › Move. [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) hands the screen to [`cic_org_move_page`](#fn-cic_org_move_page), which lists each entry with the organization it would go to.</Stage>
+  <Stage label="Screen" who="plugin">The link opens Organizations › Move. [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) hands the screen to [`cic_org_move_page`](#fn-cic_org_move_page), which lists each entry with the organization it would go to.</Stage>
   <Stage label="Keep a copy" who="browser">Staff download the CSV files. Two handlers in this file send them.</Stage>
   <Stage label="Move" who="plugin">Staff press Move. [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) checks the <Term k="nonce">nonce</Term> and calls [`cic_org_move_run`](#fn-cic_org_move_run).</Stage>
   <Stage label="Each entry" who="plugin">For each entry, [`cic_org_move_apply`](#fn-cic_org_move_apply) fills the organization by the rules of [`cic_org_move_plan`](#fn-cic_org_move_plan), and [`cic_org_legacy_delete`](#fn-cic_org_legacy_delete) deletes the entry.</Stage>
@@ -45,7 +45,7 @@ An old entry's details are post meta whose names start `ci_`: `ci_website`, `ci_
 
 The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordPress). Then it adds three <Term k="anonymous-function">anonymous functions</Term> to WordPress <Term k="action">actions</Term>.
 
-**The reminder**, at `admin_notices`, the action where screens print their notices. It shows only to someone with `manage_options`. It shows on screens whose `page` starts `cic-`, on the Dashboard and on an organization's screens, but not on the move screen itself. It shows only while [`cic_org_move_pending`](#fn-cic_org_move_pending) says yes. The notice says the Employers, Community and Alumni pages won't show the old entries until they are moved, and links to the move screen.
+**The reminder**, at `admin_notices`, the action where screens print their notices. It shows only to someone with `manage_options`. It shows on screens whose `page` starts `cic-`, on WordPress's Dashboard and on an organization's screens. It means to leave out the move screen itself, but it checks for that screen's old address, `page=cic-accounts` with `move`, so on the move screen's address now, `page=cic-orgs&move=1`, it shows too (see the code note on [`cic_org_move_page`](#fn-cic_org_move_page)). It shows only while [`cic_org_move_pending`](#fn-cic_org_move_pending) says yes. The notice says the Employers, Community and Alumni pages won't show the old entries until they are moved, and links to the move screen.
 
 **The alumni CSV**, at `admin_init`, which runs at the start of every admin screen. It acts only when the address has `cic_orgs_alumni_csv`. Someone without `manage_options` gets "Not allowed." with the <Term k="status-code">status code</Term> 403. Then `check_admin_referer` checks the nonce `cic_orgs_alumni_csv`. It sends <Term k="header">headers</Term> that say "don't keep a copy" and "this is a file to save" (`alumni-list-` and today's date, `.csv`). It writes one row per old Alumni entry: name, program (the majors' names), class year, title, company, ways involved, and `Published` or `Draft`. Every cell goes through `cic_csv_safe` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), so a cell can't run as a formula in a spreadsheet. Then it stops, so no page is drawn.
 
@@ -121,7 +121,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_legacy_left" hash="613ef64463">
 <Summary>Says whether any old Employers, Community Partners or Alumni entry is left. The answer is remembered for ten minutes.</Summary>
 
-**When it runs.** From [`cic_org_move_pending`](#fn-cic_org_move_pending), which is asked on the Dashboard and every Careers & Industry screen.
+**When it runs.** From [`cic_org_move_pending`](#fn-cic_org_move_pending), which is asked on WordPress's Dashboard and every plugin screen whose `page` starts `cic-`.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
 
@@ -257,7 +257,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **Related.** Uses [`cic_org_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_details), [`cic_org_move_plan`](#fn-cic_org_move_plan), [`cic_org_clean_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_clean_details), [`cic_org_get`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_get) and [`cic_org_save_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_save_details). Called by [`cic_org_move_run`](#fn-cic_org_move_run).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_run" hash="ecfdb0672f">
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_run" hash="941506fd1f">
 <Summary>The move itself. It checks every choice first, then moves each old Employers and Community entry onto its organization, deletes the old entries and the Alumni entries, drops the old Expo links, and records that the move is done.</Summary>
 
 **When it runs.** When an Administrator presses Move on the move screen. [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) handles the action `orgs_move`, after checking the nonce and `manage_options`. It shows the message as a notice, through `cic_flash` in `helpers.php`.
@@ -278,7 +278,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="45-49">Each Alumni entry is deleted the same way.</Step>
   <Step lines="50-51">The post meta `cic_org_employer` is deleted from every post, because the old Expo links point at entries that are gone. Then the option `cic_orgs_moved` gets the time, without loading it on every page. It is written only now, after everything is moved.</Step>
   <Step lines="52-54">The public data is built again (`cic_bust_site_data`), the remembered "entries left" answer is forgotten ([`cic_org_legacy_forget`](#fn-cic_org_legacy_forget)), and the WordPress action `cic_snapshots_stale` tells the theme the Employers, Community and Alumni page snapshots are out of date.</Step>
-  <Step lines="55-59">The message, like "Moved 3 organizations; removed 2 alumni entries.", goes in the log as `orgs_moved`. Staff see it with a reminder to rebuild the three page snapshots in Appearance › Page snapshots. The first number counts the entries in `$plan`, not the organizations, so two entries moved onto one organization still say "Moved 2 organizations".</Step>
+  <Step lines="55-59">The message, like "Moved 3 organizations; removed 2 alumni entries.", goes in the log as `orgs_moved`. Staff see it with a reminder to rebuild the three page snapshots in Site Content › Page snapshots. The first number counts the entries in `$plan`, not the organizations, so two entries moved onto one organization still say "Moved 2 organizations".</Step>
   <Step lines="60-63">`finally` lets go of the lock, whichever way the function ended.</Step>
 </Walkthrough>
 
@@ -287,7 +287,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **Related.** Uses `cic_lock` and `cic_unlock` in `helpers.php`, [`cic_org_legacy_entries`](#fn-cic_org_legacy_entries), [`cic_org_legacy_posts`](#fn-cic_org_legacy_posts), [`cic_org_move_orgs`](#fn-cic_org_move_orgs), [`cic_org_match`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_match), [`cic_org_industry_choices`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_industry_choices), [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create), [`cic_org_move_apply`](#fn-cic_org_move_apply), [`cic_org_move_cuts`](#fn-cic_org_move_cuts), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), [`cic_org_legacy_delete`](#fn-cic_org_legacy_delete), `cic_bust_site_data` and [`cic_org_legacy_forget`](#fn-cic_org_legacy_forget). Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_alumni_csv_url" hash="5129680ed3">
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_alumni_csv_url" hash="ffa042bf84">
 <Summary>Makes the download link for the old Alumni entries' CSV.</Summary>
 
 **When it runs.** On the move screen, when Alumni entries are left ([`cic_org_move_page`](#fn-cic_org_move_page)).
@@ -297,7 +297,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_alumni_csv_url">
   <Step lines="1">The name and `: string`.</Step>
   <Step lines="2-6">WordPress's `add_query_arg` adds two <Term k="query-variable">query variables</Term> to an address: `cic_orgs_alumni_csv` and `_wpnonce`, a nonce made for `cic_orgs_alumni_csv` by `wp_create_nonce`.</Step>
-  <Step lines="7-9">The address they are added to: Accounts › Organizations › Move.</Step>
+  <Step lines="7-9">The address they are added to: Organizations › Move.</Step>
 </Walkthrough>
 
 **If you changed this.** The alumni CSV handler at `admin_init` looks for the same name and checks the same nonce, so both must change together. The end-to-end test "the alumni CSV has its header and both entries" downloads it.
@@ -305,7 +305,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **Related.** Called by [`cic_org_move_page`](#fn-cic_org_move_page).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_entries_csv_url" hash="77a7c5f339">
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_entries_csv_url" hash="a471b66d51">
 <Summary>Makes the download link for every old Employers and Community entry, with all their fields.</Summary>
 
 **When it runs.** On the move screen, under the table of entries ([`cic_org_move_page`](#fn-cic_org_move_page)).
@@ -315,7 +315,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_entries_csv_url">
   <Step lines="1">The name and `: string`.</Step>
   <Step lines="2-6">Adds `cic_orgs_entries_csv` and a nonce made for `cic_orgs_entries_csv`.</Step>
-  <Step lines="7-9">To the address of Accounts › Organizations › Move.</Step>
+  <Step lines="7-9">To the address of Organizations › Move.</Step>
 </Walkthrough>
 
 **If you changed this.** The entries CSV handler at `admin_init` must change with it. The end-to-end test "the move screen flags what an entry loses, and the entries CSV has every field in full" downloads it.
@@ -323,10 +323,10 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **Related.** Called by [`cic_org_move_page`](#fn-cic_org_move_page).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_page" hash="7adbb455ac">
-<Summary>Draws Accounts › Organizations › Move: each old entry with the organization it goes to, what it loses, the alumni list, and the Move button. After the move, it says when it happened.</Summary>
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_page" hash="20ce1780e0">
+<Summary>Draws Organizations › Move: each old entry with the organization it goes to, what it loses, the alumni list, and the Move button. After the move, it says when it happened.</Summary>
 
-**When it runs.** When an Administrator opens the Organizations tab with `move=1` in the address: [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) hands the screen to it.
+**When it runs.** When an Administrator opens Organizations with `move=1` in the address: [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) hands the screen to it.
 
 **What goes in / what comes out.** Nothing goes in. It prints <Term k="html">HTML</Term> and hands back nothing.
 

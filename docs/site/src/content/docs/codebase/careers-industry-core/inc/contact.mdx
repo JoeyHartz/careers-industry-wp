@@ -1,6 +1,6 @@
 ---
 title: contact.php
-description: The Start an inquiry form's back end. The address the form sends to, the private copy of each inquiry, the emails to Industry Relations and to the person who wrote, the Settings › Inquiries screen, and the daily clean-up of old inquiries.
+description: The Start an inquiry form's back end. The address the form sends to, the private copy of each inquiry, the emails to Industry Relations and to the person who wrote, the Inquiries › Settings screen, and the daily clean-up of old inquiries.
 source: careers-industry-core/inc/contact.php
 ---
 
@@ -18,7 +18,7 @@ The site has a Start an inquiry page, where employer partners, community partner
 
 This <Term k="file">file</Term> is everything behind that <Term k="form">form</Term>. It adds the address the form sends to, checks what arrives, keeps a private copy of each inquiry in <Term k="wordpress">WordPress</Term>, <Term k="email">emails</Term> Industry Relations, and can email a short confirmation to the person who wrote. It also holds the inquiry settings (where inquiries go, the topics, the confirmation's wording, how long to keep them), the screen where staff change them, and the clean-up that deletes old inquiries.
 
-The copy is kept in case an email goes missing. Staff read the copies under Careers & Industry › Inquiries, which [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/) turns into a list with a status for each inquiry.
+The copy is kept in case an email goes missing. Staff read the copies under Inquiries, which [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/) turns into a list with a status for each inquiry.
 
 ## Where it fits
 
@@ -35,7 +35,7 @@ Here is what happens when someone sends the form. Choose Next to follow it.
 Other code that uses this file:
 
 - [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data) in `site-data.php` hands the theme the topics, the hint under each one, the follow-up time and the public contact email, from [`cic_interests`](#fn-cic_interests), [`cic_interest_map`](#fn-cic_interest_map) and [`cic_site_opts`](#fn-cic_site_opts).
-- [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) in `admin-menu.php` shows [`cic_inquiry_settings_form`](#fn-cic_inquiry_settings_form) as the Inquiries tab of Careers & Industry › Settings.
+- [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) in `admin-menu.php` shows [`cic_inquiry_settings_form`](#fn-cic_inquiry_settings_form) as the Inquiries tab of Settings.
 - The account page lists a person's inquiries ([`cic_me_inquiries`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_inquiries)) and lets them add a follow-up (in [`accounts/manage.php`](/codebase/careers-industry-core/inc/accounts/manage/)). Both ask `cic_inquiry_allowed` first, and the follow-up is emailed to `cic_inquiry_recipients`.
 - [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/) reads the text this file saves back into its parts.
 - The route tells [`analytics.php`](/codebase/careers-industry-core/inc/analytics/) about each inquiry it saves, as the event `inquiry_sent`, with the topic and nothing about the person.
@@ -70,7 +70,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 
 **The setting** (`admin_init`). It registers the option `cic_site` in the settings group `cic_inquiries`, so the settings form can save it through WordPress's `options.php`. Before it is saved, a <Term k="callback">callback</Term> cleans each field. The recipients keep only real email addresses, joined with commas. The follow-up time falls back to its default when left empty. The two checkboxes become 0 or 1, and "Keep inquiries for" stays between 0 and 3650 days. The callback also deletes the theme's saved copy of the site data, with [`cic_bust_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_bust_site_data), so the page shows the new topics.
 
-**The note on the Inquiries list** (`all_admin_notices`). On the list of inquiries, and only for someone with `manage_options`, it prints a note: "Sent to" and the recipients, with a link to Settings › Inquiries.
+**The note on the Inquiries list** (`all_admin_notices`). On the list of inquiries, and only for someone with `manage_options`, it prints a note: "Sent to" and the recipients, with a link to Inquiries › Settings.
 
 **The clean-up** (the <Term k="cron">cron</Term> hook `cic_cron_advising`). The <Term k="plugin">plugin</Term>'s main file runs that hook every 5 minutes, for career advising. This function does its work at most once a day: it stops if "Keep inquiries for" is 0, or while the <Term k="transient">transient</Term> `cic_inq_purged` exists, and sets that transient for a day before it starts. It finds up to 200 inquiries received more than that many days ago and deletes them for good, without moving them to the Trash first. Inquiries already in the Trash are not among them: WordPress's `any` status leaves the Trash out.
 
@@ -94,7 +94,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
   <Step lines="12-13">The end of the array and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Only sites that never saved Settings › Inquiries would see the change, because a saved setting wins. Changing a default topic's name also matters to the buttons across the site that pick a topic by name: the settings screen warns staff to keep those names.
+**If you changed this.** Only sites that never saved Inquiries › Settings would see the change, because a saved setting wins. Changing a default topic's name also matters to the buttons across the site that pick a topic by name: the settings screen warns staff to keep those names.
 
 **Related.** Called by [`cic_site_opts`](#fn-cic_site_opts) and the settings' cleaning callback.
 </Function>
@@ -220,9 +220,9 @@ The confirmation goes to whatever email address was typed into the form, and it 
 </Function>
 
 <Function file="careers-industry-core/inc/contact.php" name="cic_inquiry_settings_form" hash="ce8d55a8f1">
-<Summary>Draws Careers & Industry › Settings › Inquiries: where inquiries go, the topics, the confirmation email, and how long inquiries are kept.</Summary>
+<Summary>Draws Inquiries › Settings: where inquiries go, the topics, the confirmation email, and how long inquiries are kept.</Summary>
 
-**When it runs.** When an Administrator opens the Inquiries tab of Careers & Industry › Settings. [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) in `admin-menu.php` lists it as that tab's screen.
+**When it runs.** When an Administrator opens the Inquiries tab of Settings. [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) in `admin-menu.php` lists it as that tab's screen.
 
 **What goes in / what comes out.** Nothing goes in and nothing comes back. It prints the screen's <Term k="html">HTML</Term>.
 

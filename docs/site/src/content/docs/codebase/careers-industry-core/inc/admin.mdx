@@ -41,7 +41,7 @@ The comment above that second hook says the script is a "media picker for event 
 <Function file="careers-industry-core/inc/admin.php" name="cic_smtp_ready" hash="daa51b4e1a">
 <Summary>Guesses whether a mail plugin is installed that sends the site's email through a proper mail server, so the Dashboard can warn staff when there isn't one.</Summary>
 
-**When it runs.** Each time an Administrator opens Careers & Industry › Dashboard: [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) asks it for the Email line of "Is everything working?". Nothing else calls it.
+**When it runs.** Each time an Administrator opens Home: [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) asks it for the Email line of "Is everything working?". Nothing else calls it.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `true` when it finds a sign of a mail plugin, and `false` when it finds none.
 

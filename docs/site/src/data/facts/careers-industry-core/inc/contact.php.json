@@ -168,7 +168,7 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Careers & Industry › Settings › Inquiries",
+    "name": "Inquiries › Settings",
     "note": "the `inquiries` tab listed in `cic_settings_hub`"
    }
   ],

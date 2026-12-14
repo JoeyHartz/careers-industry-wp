@@ -27,7 +27,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login` and `restNonce` from the helpers, and sets the file to run in order. It keeps `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Permissions), the four employer names (Kestrel, Birch, Corvid and Bluebird, each "E2E SJ …"), `MARKUP` (a title holding an `img` tag) and `FORMULA` (a title starting `=`). It defines [`key`](#fn-key).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login` and `restNonce` from the helpers, and sets the file to run in order. It keeps `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Team and access), the four employer names (Kestrel, Birch, Corvid and Bluebird, each "E2E SJ …"), `MARKUP` (a title holding an `img` tag) and `FORMULA` (a title starting `=`). It defines [`key`](#fn-key).
 
 Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting from "Kestrel Labs" whose link is on `jobs.` and Kestrel's domain; `F3` and `F4`, Corvid's two postings, one on Corvid's own site and one on a job site, `FORMULA` its title; and `F5`, Bluebird's one posting on a job site. `PARTNER` is a partner job for Birch under another company name, `OLD` a Birch posting no longer in the feed, its title `MARKUP`, and `NOKEY` the old-style key `job-abc`. `STUDENTS` are three students: A (Graphic Design, next year) saves `F1`, `OLD` and `F3`; B (Industrial Design, no year) saves `F1`, `F2` and `F4`; C (no program, the year after) saves `F2`, the partner job, `job-abc`, and `F2` again. It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`report`](#fn-report), [`parseCsv`](#fn-parseCsv) and [`posting`](#fn-posting), and keeps `seed` (what `sj-seed` made) and `base` (the report before it). For the screens it keeps `PAGE` (the Relationships page) and defines [`today`](#fn-today), [`seedScreen`](#fn-seedScreen), [`openSaved`](#fn-openSaved) and [`sjRow`](#fn-sjRow).
 
@@ -119,7 +119,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 </Function>
 
 <Function file="tests/e2e/specs/48-saved-jobs.spec.js" name="givePermission" hash="1a504267bd">
-<Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 45 does.</Summary>
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 45 does.</Summary>
 
 **When it runs.** The test of the report's counts calls it after `admin` signs in.
 
@@ -127,7 +127,7 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 
 <Walkthrough file="tests/e2e/specs/48-saved-jobs.spec.js" name="givePermission">
   <Step lines="1">The name.</Step>
-  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="2">Opens Settings › Team and access.</Step>
   <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
   <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
   <Step lines="5">Expects the green "Saved." notice.</Step>

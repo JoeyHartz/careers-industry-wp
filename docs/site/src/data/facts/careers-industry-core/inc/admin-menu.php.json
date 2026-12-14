@@ -4,10 +4,125 @@
    "PURE apart from WordPress's `admin_url`. Gives `admin.php?page=<page>`, with `tab` only when one is given, then any other arguments."
   ]
  },
+ "cic_menu_tab": {
+  "assumes": [
+   "PURE. Gives `admin.php?page=<page>&tab=<tab>` without the site's address, the form WordPress compares menu slugs in."
+  ]
+ },
+ "cic_menu_counts": {
+  "calls": [
+   "careers-industry-core/inc/accounts/admin.php#cic_pending_count"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`manage_options`, through `current_user_can`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_menu_counts"
+   },
+   {
+    "kind": "post",
+    "name": "ci_adv_request",
+    "note": "private requests with `ci_status` = pending, counted"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_status"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_menu_counts",
+    "note": "the two counts, for one minute"
+   }
+  ],
+  "assumes": [
+   "Anyone without `manage_options` gets `[ 0, 0 ]` and runs no query.",
+   "Nothing clears the transient when a count changes, so a badge can be up to a minute behind."
+  ]
+ },
+ "cic_menu_badge": {
+  "assumes": [
+   "PURE. Gives an empty string for 0, otherwise the number in WordPress's `awaiting-mod` and `pending-count` spans, with a space in front."
+  ]
+ },
+ "cic_menu_current": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "submenu_file"
+   }
+  ],
+  "calls": [
+   "cic_menu_tab"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "$_GET[page]"
+   },
+   {
+    "kind": "request",
+    "name": "$_GET[tab]"
+   },
+   {
+    "kind": "request",
+    "name": "$_GET[user]",
+    "note": "one account's page counts as the `all` tab"
+   },
+   {
+    "kind": "global",
+    "name": "$submenu"
+   },
+   {
+    "kind": "other",
+    "name": "the current screen",
+    "note": "`get_current_screen()`: the Contact Tags screen highlights its own item"
+   }
+  ],
+  "assumes": [
+   "A tab in `CIC_TAB_UNDER` highlights the tab it sits under.",
+   "It answers its own slug only when the open menu has an item with it; otherwise WordPress's choice stays."
+  ]
+ },
+ "cic_admin_moved": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `nav:` checks, one per moved address and for addresses that stay"
+   }
+  ],
+  "assumes": [
+   "PURE. `*` stands for any tab of a page that moved whole.",
+   "An empty tab in the answer means the screen's first tab.",
+   "The caller keeps the address's other arguments and redirects only on a GET."
+  ]
+ },
  "cic_embed": {
   "assumes": [
    "`$fn` is a function name or a closure that prints a stand-alone screen.",
    "Only the first `<div class=\"wrap…\">` becomes `cic-tabbody` (its other classes kept), and only the first `<h1>…</h1>` is removed."
+  ]
+ },
+ "cic_hub_nav": {
+  "calls": [
+   "cic_admin_url"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "returned, not printed: the main row of tabs (only when there is more than one) and the second row of tabs that sit `under` the open one"
+   }
+  ],
+  "assumes": [
+   "Each tab is `[ label, screen ]`, optionally with `under` (the tab it sits under) or `sub` (its label in the second row).",
+   "Every label and link is escaped here."
   ]
  },
  "cic_hub": {
@@ -16,8 +131,8 @@
    "careers-industry-core/inc/accounts/perms.php#cic_perms_actions",
    "careers-industry-core/inc/accounts/convert.php#cic_convert_actions",
    "careers-industry-core/inc/accounts/reports.php#cic_admins_actions",
-   "cic_admin_url",
-   "cic_embed"
+   "cic_embed",
+   "cic_hub_nav"
   ],
   "reads": [
    {
@@ -44,7 +159,7 @@
    {
     "kind": "output",
     "name": "HTML",
-    "note": "the heading, intro, notices (a handler's `WP_Error` as an error notice, any other message as a success one, and \"Saved.\" after a settings save that left no error), tabs and the chosen tab's screen"
+    "note": "the heading, intro, notices (a handler's `WP_Error` as an error notice, any other message as a success one, and \"Saved.\" after a settings save that left no error), the tab rows from `cic_hub_nav` and the chosen tab's screen"
    }
   ],
   "assumes": [
@@ -57,37 +172,29 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Careers & Industry › Advising"
+    "name": "Advising"
    }
   ],
   "calls": [
    "cic_hub",
-   "cic_admin_url",
+   "cic_menu_counts",
    "careers-industry-core/inc/advising.php#cic_adv_admin_page"
-  ],
-  "reads": [
-   {
-    "kind": "post",
-    "name": "ci_adv_request",
-    "note": "private requests with `ci_status` = pending, counted"
-   },
-   {
-    "kind": "post-meta",
-    "name": "ci_status"
-   }
   ],
   "sends": [
    {
     "kind": "output",
     "name": "HTML"
    }
+  ],
+  "assumes": [
+   "The Requests tab's count is the menu badge's, so it can be a minute old."
   ]
  },
  "cic_events_hub": {
   "triggers": [
    {
     "kind": "admin",
-    "name": "Careers & Industry › Events"
+    "name": "Events"
    }
   ],
   "calls": [
@@ -95,6 +202,8 @@
    "careers-industry-core/inc/events/admin.php#cic_events_admin_page",
    "careers-industry-core/inc/accounts/admin.php#cic_signups_page",
    "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page",
+   "careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page",
+   "careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page",
    "careers-industry-core/inc/expo/admin.php#cic_expo_admin_page"
   ],
   "sends": [
@@ -104,11 +213,52 @@
    }
   ]
  },
+ "cic_orgs_hub": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Organizations"
+   }
+  ],
+  "calls": [
+   "cic_hub",
+   "careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs",
+   "careers-industry-core/inc/accounts/admin.php#cic_accounts_subs",
+   "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML"
+   }
+  ]
+ },
+ "cic_inquiries_hub": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Inquiries › Settings"
+   }
+  ],
+  "calls": [
+   "cic_hub",
+   "careers-industry-core/inc/contact.php#cic_inquiry_settings_form"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML"
+   }
+  ],
+  "assumes": [
+   "One tab, so no row of tabs is drawn."
+  ]
+ },
  "cic_reports_hub": {
   "triggers": [
    {
     "kind": "admin",
-    "name": "Careers & Industry › Reports"
+    "name": "Reports"
    }
   ],
   "calls": [
@@ -123,37 +273,56 @@
    }
   ]
  },
+ "cic_settings_tabs": {
+  "calls": [
+   "careers-industry-core/inc/accounts/admin.php#cic_accounts_settings",
+   "cic_settings_team",
+   "careers-industry-core/inc/emails.php#cic_email_settings_page",
+   "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
+   "careers-industry-core/inc/analytics.php#cic_analytics_settings_form",
+   "careers-industry-core/inc/privacy.php#cic_privacy_settings",
+   "careers-industry/inc/guide-layout.php#ci_guide_settings_form"
+  ],
+  "assumes": [
+   "The Guides tab is there only when the theme defines `ci_guide_settings_form`.",
+   "It names the screen functions without calling them; the tab that opens is run by `cic_hub`."
+  ]
+ },
+ "cic_settings_team": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Settings › Team and access"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/reports.php#cic_accounts_admins",
+   "careers-industry-core/inc/accounts/perms.php#cic_accounts_perms"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "the Administrators, then the Permissions"
+   }
+  ]
+ },
  "cic_settings_hub": {
   "triggers": [
    {
     "kind": "admin",
-    "name": "Careers & Industry › Settings"
+    "name": "Settings"
    }
   ],
   "calls": [
    "cic_hub",
-   "cic_admin_url",
-   "careers-industry-core/inc/accounts/admin.php#cic_accounts_settings",
-   "careers-industry-core/inc/accounts/perms.php#cic_accounts_perms",
-   "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page",
-   "careers-industry-core/inc/advising.php#cic_adv_admin_page",
-   "careers-industry-core/inc/contact.php#cic_inquiry_settings_form",
-   "careers-industry-core/inc/emails.php#cic_email_settings_page",
-   "careers-industry-core/inc/analytics.php#cic_analytics_settings_form",
-   "careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page",
-   "careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page",
-   "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
-   "careers-industry-core/inc/privacy.php#cic_privacy_settings",
-   "careers-industry/inc/guide-layout.php#ci_guide_settings_form"
+   "cic_settings_tabs"
   ],
   "sends": [
    {
     "kind": "output",
     "name": "HTML"
    }
-  ],
-  "assumes": [
-   "The Guides tab shows only when the theme defines `ci_guide_settings_form`."
   ]
  },
  "cic_dash_card": {
@@ -165,7 +334,7 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Careers & Industry › Dashboard"
+    "name": "Home"
    }
   ],
   "calls": [
@@ -262,7 +431,7 @@
   ],
   "calls": [
    "careers-industry-core/inc/accounts/org-move.php#cic_org_move_pending",
-   "careers-industry-core/inc/accounts/admin.php#cic_acct_url"
+   "cic_admin_url"
   ],
   "reads": [
    {

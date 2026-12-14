@@ -1,6 +1,6 @@
 ---
 title: admin.php
-description: The staff screens of Portfolio reviews. The list of Review Events and each one's screen, the staff actions they send, the run-of-show and CSV, Settings › Expertise Areas and Session Survey, and the dashboard card.
+description: The staff screens of Portfolio reviews. The list of Review Events and each one's screen, the staff actions they send, the run-of-show and CSV, Portfolio reviews › Expertise Areas and Session Survey, and the dashboard card.
 source: careers-industry-core/inc/reviews/admin.php
 sidebar:
   label: About admin.php
@@ -18,7 +18,7 @@ This <Term k="file">file</Term> is everything Administrators see when they look 
 - **Events › Portfolio reviews**, a list of every [Review Event](/domain-words/#review-event). Open one to see its settings, its [Reviewers](/domain-words/#reviewer) and a grid of Reviewers against [Slots](/domain-words/#slot), where staff add, move, cancel and check in [Review Sessions](/domain-words/#review-session).
 - **The staff actions** those screens send: approve a Reviewer, save the settings, move a Review Session, add a walk-in, and the rest. Each is a <Term k="form">form</Term> with its own <Term k="nonce">nonce</Term>.
 - **The run-of-show**, a plain page to print on the day, and the <Term k="csv">CSV</Term> download of the same list.
-- **Settings › Expertise Areas** and **Settings › Session Survey**, where staff edit the [Expertise Areas](/domain-words/#expertise-area) Reviewers pick from and the questions of the [Session Survey](/domain-words/#session-survey).
+- **Portfolio reviews › Expertise Areas** and **Portfolio reviews › Session Survey**, where staff edit the [Expertise Areas](/domain-words/#expertise-area) Reviewers pick from and the questions of the [Session Survey](/domain-words/#session-survey).
 - What the dashboard's **Portfolio reviews card** counts.
 
 What each action does to the Review Sessions mostly lives elsewhere in `careers-industry-core/inc/reviews/`. This file checks who is asking, passes on what staff chose, and says what happened.
@@ -33,7 +33,7 @@ The file runs past 800 lines, so its explanation is split into one page per part
 | [Staff actions](/codebase/careers-industry-core/inc/reviews/admin/actions/) | Check-in, each action's own <Term k="function">function</Term>, and [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions), which receives every staff form. |
 | [The Portfolio reviews screens](/codebase/careers-industry-core/inc/reviews/admin/screens/) | The list of Review Events, and one Review Event's screen part by part: its alert, settings, Reviewers, grid and Session Survey answers. |
 | [Run-of-show and CSV](/codebase/careers-industry-core/inc/reviews/admin/run-of-show/) | The printable page and the download, and the two pieces of <Term k="code">code</Term> that answer them. |
-| [Settings pages and the dashboard card](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/) | Settings › Expertise Areas, Settings › Session Survey, and the counts on the dashboard. |
+| [Settings pages and the dashboard card](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/) | Portfolio reviews › Expertise Areas, Portfolio reviews › Session Survey, and the counts on the dashboard. |
 
 ## Where it fits
 

@@ -40,7 +40,7 @@ The sample events and job listings in `site.js` are only used when the plugin is
 
 - `inc/section-patterns.php` registers a pattern per section (`careers-industry/section-<page>-<id>`) from the converter's generators with the original wording (`ci_pat_wording()`), in a category per page. Built only for the editor and REST requests, and kept in a transient until the theme version, `site-text.json` or the file changes.
 - The inserter offers the features in `ci_feature_list()` (`inc/convert-features.php`, passed as `CI_ED.features`): variations with `{ s, c: true }`. The whole-section variations stay registered with an empty scope, so whole sections already on pages still show and edit.
-- Fresh sites still start with pages made of sections (the original design, and the reference the tests and the converter compare against); **Convert all** on Appearance › Convert pages turns them into blocks.
+- Fresh sites still start with pages made of sections (the original design, and the reference the tests and the converter compare against); **Convert all** on Site Content › Convert pages turns them into blocks.
 
 ## Motion on blocks (1.32.0)
 

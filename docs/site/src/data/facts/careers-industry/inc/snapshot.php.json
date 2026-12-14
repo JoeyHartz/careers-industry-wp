@@ -470,8 +470,8 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Appearance › Page snapshots",
-    "note": "`themes.php?page=ci-snapshots`, added at `admin_menu` for `unfiltered_html`"
+    "name": "Site Content › Page snapshots",
+    "note": "`admin.php?page=ci-snapshots`, added at `admin_menu` for `unfiltered_html`"
    },
    {
     "kind": "test",

@@ -1,6 +1,6 @@
 ---
 title: page.php
-description: The Relationships page. Its menu item under Careers & Industry, the empty shell its script fills, and the script, styles and settings it loads, for people with Manage relationships only.
+description: The Relationships page. Its menu item under Organizations, the empty shell its script fills, and the script, styles and settings it loads, for people with Manage relationships only.
 source: careers-industry-core/inc/relationships/page.php
 ---
 
@@ -21,7 +21,7 @@ This <Term k="file">file</Term> is the part on the <Term k="server">server</Term
 - The script that draws the lists is [`assets/relationships.js`](/codebase/careers-industry-core/assets/relationships-js/), the script that draws the side panel is [`assets/relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), the script that draws the My tasks tab is [`assets/relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/), the script that draws the Import and export tab is [`assets/relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/), the script that draws the Plan templates tab is [`assets/relationships-plans.js`](/codebase/careers-industry-core/assets/relationships-plans-js/), the script that draws the Contacts tab's "To link" list is [`assets/relationships-people.js`](/codebase/careers-industry-core/assets/relationships-people-js/), the script that draws the Saved jobs tab is [`assets/relationships-saved.js`](/codebase/careers-industry-core/assets/relationships-saved-js/), the script that draws the Knowledge tab is [`assets/relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/), and their styles are [`assets/relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
 - The scripts read their data from the staff <Term k="route">routes</Term> in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): the lists from `GET ci/v1/rel/index`, a panel from `GET ci/v1/rel/org/{id}` or `GET ci/v1/rel/contact/{id}`, an export from `GET ci/v1/rel/export`, a preview or import from `POST ci/v1/rel/import/preview` and `POST ci/v1/rel/import`, the people to link from `GET ci/v1/rel/people`, and the saved jobs report from `GET ci/v1/rel/saved` (with its export, `GET ci/v1/rel/saved/export`, and Add as prospect, `POST ci/v1/rel/saved/prospect`), and they send each save there too.
 - The capability `cic_manage_relationships` is granted only by [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap), to an Administrator given Manage relationships while the module is on.
-- [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) puts the menu item in its place, after Accounts and before Contacts.
+- [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) puts the menu item in its place, after the Organizations list and before Contacts.
 - [`admin.php`](/codebase/careers-industry-core/inc/admin/) also loads [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) and [`admin.js`](/codebase/careers-industry-core/assets/admin-js/) here, as on every plugin screen. They don't clash: every rule in `relationships.css` starts with `.cic-rel`, and `admin.js` finds none of its own elements on this page.
 - Spec `43-relationships-page` opens the page as staff with and without the permission, and at phone width. Spec `47-people-known` opens its "To link" list, spec `48-saved-jobs` its Saved jobs tab, and spec `49-knowledge-pages` its Knowledge tab.
 
@@ -40,8 +40,8 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 
 ## Functions
 
-<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_menu" hash="7428a03826">
-<Summary>Adds "Relationships" to the Careers & Industry menu, for people with Manage relationships.</Summary>
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_menu" hash="90a54a9b15">
+<Summary>Adds "Relationships" to the Organizations menu, for people with Manage relationships.</Summary>
 
 **When it runs.** On `admin_menu`, as every staff screen is built.
 
@@ -49,7 +49,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 
 <Walkthrough file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_menu">
   <Step lines="1">The name. It takes nothing.</Step>
-  <Step lines="2">Adds the item under the menu `cic-collections` (Careers & Industry): the screen's title and the item's label are both "Relationships", it needs `cic_manage_relationships`, its address is `admin.php?page=cic-relationships`, and [`cic_rel_page`](#fn-cic_rel_page) draws it. WordPress adds nothing for someone without the capability, so they have no item and the address is refused.</Step>
+  <Step lines="2">Adds the item under the menu `cic-orgs` (Organizations): the screen's title and the item's label are both "Relationships", it needs `cic_manage_relationships`, its address is `admin.php?page=cic-relationships`, and [`cic_rel_page`](#fn-cic_rel_page) draws it. WordPress adds nothing for someone without the capability, so they have no item and the address is refused.</Step>
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
@@ -89,7 +89,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** Called by [`cic_rel_page_assets`](#fn-cic_rel_page_assets).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_assets" hash="a10e2009dc">
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_assets" hash="486f9d2155">
 <Summary>Loads the page's styles and its eight scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, the "To link" list, the Saved jobs tab, then the Knowledge tab), and the settings before them, on the Relationships page and nowhere else.</Summary>
 
 **When it runs.** On `admin_enqueue_scripts`, on every staff screen. It stops at once on any screen but this one.
@@ -98,7 +98,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 
 <Walkthrough file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_assets">
   <Step lines="1">The name, and the screen's name.</Step>
-  <Step lines="2-4">Asks WordPress for this page's screen name with `get_plugin_page_hook` and stops unless it is the one being built. The name can't be written out by hand: it starts with the Careers & Industry menu's title, which changes when the menu shows a count. For someone without the capability, the page isn't registered, so the answer is nothing and this stops too.</Step>
+  <Step lines="2-4">Asks WordPress for this page's screen name with `get_plugin_page_hook` and stops unless it is the one being built. Asking, rather than writing the name out, keeps this right if the Organizations menu's title ever changes, since the name is built from it. The function asks for the page under `cic-orgs`. For someone without the capability, the page isn't registered, so the answer is nothing and this stops too.</Step>
   <Step lines="5">Loads [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/) as `cic-relationships`.</Step>
   <Step lines="6">Loads [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) as `cic-relationships`, at the end of the page. Both carry the plugin's version (`CIC_VERSION`), so a browser fetches the new copy after an update.</Step>
   <Step lines="7">Loads [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/) as `cic-relationships-panel`, with `cic-relationships` as what it needs first, so WordPress always prints it after the lists' script. The panel uses that script's helpers and `cicRel.api`.</Step>
@@ -120,7 +120,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 <Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page" hash="f46f608807">
 <Summary>Prints the page's frame: the heading, the seven tabs, the search box, empty places for the segments, the count line and the list, the My tasks, Import and export, Plan templates, Saved jobs and Knowledge panels, and the empty side panel.</Summary>
 
-**When it runs.** When someone opens Careers & Industry › Relationships. WordPress has already checked the capability by then.
+**When it runs.** When someone opens Organizations › Relationships. WordPress has already checked the capability by then.
 
 **What goes in / what comes out.** Nothing goes in. It prints the <Term k="html">HTML</Term> and hands nothing back.
 

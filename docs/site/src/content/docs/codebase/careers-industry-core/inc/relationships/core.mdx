@@ -64,7 +64,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** An Administrator who isn't ticked on Settings › Permissions must still be told no, and someone ticked who has since stopped being an Administrator must too. The Relationships checks in `dev/checks.php` run the six cases (no switch saved, switch off, ticked, ticked with the module off, not ticked, ticked without `manage_options`).
+**If you changed this.** An Administrator who isn't ticked on Settings › Team and access must still be told no, and someone ticked who has since stopped being an Administrator must too. The Relationships checks in `dev/checks.php` run the six cases (no switch saved, switch off, ticked, ticked with the module off, not ticked, ticked without `manage_options`).
 
 **Related.** Uses [`cic_rel_on`](#fn-cic_rel_on). Called by [`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail). The Manage relationships section in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/) ticks its boxes from the same user meta, [`cic_rel_set_permission`](#fn-cic_rel_set_permission) writes it, and `cic_perm_over` in [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/) is the other permission data an erased account keeps.
 </Function>
@@ -72,7 +72,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 <Function file="careers-industry-core/inc/relationships/core.php" name="cic_rel_set_permission" hash="b967a53730">
 <Summary>Gives or takes away Manage relationships for one Administrator, and records it in the activity log when it changed something.</Summary>
 
-**When it runs.** From [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save), once for each Administrator, when staff press Save on Settings › Permissions.
+**When it runs.** From [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save), once for each Administrator, when staff press Save on Settings › Team and access.
 
 **What goes in / what comes out.** `$uid`, the account's ID, and `$give`, `true` to give it or `false` to take it away. It hands back `true` when it changed something and `false` when it did not, including when it refused.
 

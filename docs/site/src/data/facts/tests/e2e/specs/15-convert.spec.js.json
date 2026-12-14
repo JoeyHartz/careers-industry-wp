@@ -58,7 +58,7 @@
    { "kind": "dom", "name": ".notice-success, .notice-error" }
   ],
   "sends": [
-   { "kind": "http", "name": "GET /wp-admin/themes.php?page=ci-convert", "note": "then the button's form post to `admin-post.php` (action `ci_convert`)" }
+   { "kind": "http", "name": "GET /wp-admin/admin.php?page=ci-convert", "note": "then the button's form post to `admin-post.php` (action `ci_convert`)" }
   ],
   "assumes": ["The first button holding the label is the one meant: \"Restore\" also matches \"Restore all\", which comes after the rows' buttons on the screen."]
  },

@@ -243,12 +243,12 @@
   "sends": [
    {
     "kind": "redirect",
-    "name": "Accounts › All accounts",
+    "name": "People › Accounts",
     "note": "after `delete`, with `msg=deleted`"
    },
    {
     "kind": "redirect",
-    "name": "Accounts › Organizations",
+    "name": "Organizations",
     "note": "after `orgs_move`, with `move=1` when it failed"
    },
    {
@@ -268,8 +268,8 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Careers & Industry › Accounts",
-    "note": "`add_submenu_page` for `cic-accounts` in admin-menu.php"
+    "name": "People",
+    "note": "`add_menu_page` for `cic-accounts` in admin-menu.php; its other items are the same page with a `tab`"
    },
    {
     "kind": "test",
@@ -288,11 +288,8 @@
    "cic_acct_url",
    "cic_accounts_one",
    "cic_accounts_all",
-   "cic_accounts_orgs",
-   "cic_accounts_subs",
    "cic_accounts_invites",
    "careers-industry-core/inc/accounts/convert.php#cic_accounts_graduating",
-   "careers-industry-core/inc/accounts/reports.php#cic_accounts_admins",
    "cic_accounts_queue"
   ],
   "reads": [
@@ -310,8 +307,8 @@
   "sends": [
    {
     "kind": "output",
-    "name": "the Accounts page",
-    "note": "notices, the seven tabs, and the chosen tab or account"
+    "name": "People",
+    "note": "notices, the four tabs (Review queue, Accounts, Invitations, Graduating), and the chosen tab or account"
    }
   ],
   "assumes": [

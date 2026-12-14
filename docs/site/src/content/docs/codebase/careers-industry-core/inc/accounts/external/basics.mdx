@@ -76,7 +76,7 @@ Read [About external.php](/codebase/careers-industry-core/inc/accounts/external/
 
 **When it runs.** In the Join route, before it reads the form (see [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/#join-make-an-account)), and in `cic_acct_front` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/), which tells the Join page what to show.
 
-**What goes in / what comes out.** Nothing goes in. It hands back `true` when "Partner and alumni sign-up" is switched on in Accounts › Settings, and `false` otherwise.
+**What goes in / what comes out.** Nothing goes in. It hands back `true` when "Partner and alumni sign-up" is switched on in Settings › Accounts and sign-in, and `false` otherwise.
 
 <Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_ext_open">
   <Step lines="1-2">`cic_acct_opts`, in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), reads the accounts settings from the <Term k="option">option</Term> `cic_acct`, filled in with the defaults. `external` is the switch, `0` by default. `! empty()` turns it into `true` or `false`.</Step>
@@ -142,7 +142,7 @@ The comment above the function says these emails come "from the site's own addre
 <Function file="careers-industry-core/inc/accounts/external.php" name="cic_turnstile_ready" hash="9162ea442c">
 <Summary>Says whether Cloudflare Turnstile, the robot check, is set up: whether its secret key is in the site's settings file.</Summary>
 
-**When it runs.** In [`cic_turnstile_check`](#fn-cic_turnstile_check) before every check. In the theme's [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/), at the action `wp_enqueue_scripts`, to load Cloudflare's script on the Sign in and Join pages. In `cic_acct_front` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/), to give those pages the public key. And on Accounts › Settings, in `cic_accounts_settings` in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/), which shows whether the key was found.
+**When it runs.** In [`cic_turnstile_check`](#fn-cic_turnstile_check) before every check. In the theme's [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/), at the action `wp_enqueue_scripts`, to load Cloudflare's script on the Sign in and Join pages. In `cic_acct_front` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/), to give those pages the public key. And on Settings › Accounts and sign-in, in `cic_accounts_settings` in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/), which shows whether the key was found.
 
 **What goes in / what comes out.** Nothing goes in. It hands back whether `CI_TURNSTILE_SECRET` is defined and not empty.
 

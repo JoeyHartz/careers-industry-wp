@@ -27,7 +27,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads Node's `crypto` and <Term k="playwright">Playwright</Term>'s `test` and `expect`, sets the file to run in order, and keeps `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Permissions), the two Organization names (`E2E People Acme` and `E2E People Beta`) and the emails it uses. It loads `login` and `restNonce` from the helpers. It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`personKey`](#fn-personKey), [`state`](#fn-state) and [`run`](#fn-run), and keeps `seed` (what `people-seed` made) and `ev` (the Expo's event key) for the later tests.
+It loads Node's `crypto` and <Term k="playwright">Playwright</Term>'s `test` and `expect`, sets the file to run in order, and keeps `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Team and access), the two Organization names (`E2E People Acme` and `E2E People Beta`) and the emails it uses. It loads `login` and `restNonce` from the helpers. It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`personKey`](#fn-personKey), [`state`](#fn-state) and [`run`](#fn-run), and keeps `seed` (what `people-seed` made) and `ev` (the Expo's event key) for the later tests.
 
 Before the tests of the page it keeps `PAGE` (the Relationships page), `AXE` (axe-core's script, read from `node_modules`), the people and Contacts those tests seed (Dana, Later and Bold, whose name is `<b>E2E People Bold</b>`, with their emails and their Contacts' emails), defines [`apDate`](#fn-apDate), [`openToLink`](#fn-openToLink), [`targetsOk`](#fn-targetsOk) and [`axeOk`](#fn-axeOk), and keeps `list`, what that seed made.
 
@@ -109,7 +109,7 @@ Before the Review Focus tests it defines [`stateOf`](#fn-stateOf) and [`seedOver
 ## Functions
 
 <Function file="tests/e2e/specs/47-people-known.spec.js" name="givePermission" hash="1a504267bd">
-<Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 45 does.</Summary>
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 45 does.</Summary>
 
 **When it runs.** The tests of the staff routes call it after `admin` signs in.
 
@@ -117,7 +117,7 @@ Before the Review Focus tests it defines [`stateOf`](#fn-stateOf) and [`seedOver
 
 <Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="givePermission">
   <Step lines="1">The name.</Step>
-  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="2">Opens Settings › Team and access.</Step>
   <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
   <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
   <Step lines="5">Expects the green "Saved." notice.</Step>

@@ -27,7 +27,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login` and `restNonce` from the helpers, and sets the file to run in order. It keeps `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Permissions), `EXPO_ADMIN` (the Expo screen), `PAGE` (the Relationships page) and `LEAD` (a refusal's message, "Not saved. Check the fields marked below."). It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`relOk`](#fn-relOk), [`helper`](#fn-helper), [`seed`](#fn-seed), [`makeEvent`](#fn-makeEvent), [`makeExpo`](#fn-makeExpo), [`eventEditor`](#fn-eventEditor), [`uniq`](#fn-uniq), [`myName`](#fn-myName) and [`openTab`](#fn-openTab).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login` and `restNonce` from the helpers, and sets the file to run in order. It keeps `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Team and access), `EXPO_ADMIN` (the Expo screen), `PAGE` (the Relationships page) and `LEAD` (a refusal's message, "Not saved. Check the fields marked below."). It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`relOk`](#fn-relOk), [`helper`](#fn-helper), [`seed`](#fn-seed), [`makeEvent`](#fn-makeEvent), [`makeExpo`](#fn-makeExpo), [`eventEditor`](#fn-eventEditor), [`uniq`](#fn-uniq), [`myName`](#fn-myName) and [`openTab`](#fn-openTab).
 
 - **Before the tests**, `kp-reset` deletes the spec's pages, Events, Expos and Organizations, switches the module on and takes Manage relationships from `admin`.
 - **After them**, `kp-reset` again.
@@ -164,7 +164,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `logi
 </Function>
 
 <Function file="tests/e2e/specs/49-knowledge-pages.spec.js" name="givePermission" hash="1a504267bd">
-<Summary>Ticks Manage relationships for the signed-in `admin` on Settings › Permissions.</Summary>
+<Summary>Ticks Manage relationships for the signed-in `admin` on Settings › Team and access.</Summary>
 
 **When it runs.** At the start of each of the nine tests that use the staff routes or the Relationships page, after `admin` signs in.
 

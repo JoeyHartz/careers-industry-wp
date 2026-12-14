@@ -54,7 +54,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
 <Function file="careers-industry-core/inc/helpers.php" name="cic_tz" hash="c0ae88520e">
 <Summary>Gives a time zone by name, `America/Chicago` unless asked for another, and remembers each one it made.</Summary>
 
-**When it runs.** Whenever advising needs its time zone: [`cic_adv_tz`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz) calls it with the zone set in Settings › Advising. That is its only caller. [Events](/domain-words/#event) use their own, `cic_ev_tz` in [`events.php`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz).
+**When it runs.** Whenever advising needs its time zone: [`cic_adv_tz`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz) calls it with the zone set in Advising › Hours and booking. That is its only caller. [Events](/domain-words/#event) use their own, `cic_ev_tz` in [`events.php`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz).
 
 **What goes in / what comes out.** `$name`, a time zone's name like `America/New_York`, or nothing. It hands back PHP's `DateTimeZone` object for it.
 
@@ -171,7 +171,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
 <Function file="careers-industry-core/inc/helpers.php" name="cic_status_line" hash="5c0dabebd6">
 <Summary>Writes a short status line for a staff screen: a green tick and the text, or a red cross and the text.</Summary>
 
-**When it runs.** On the staff screens that report on a feed or a service: the Dashboard's "Is everything working?" ([`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health)), Settings › Job board feed (`cic_jobs_settings_page`), Settings › Advising ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)) and Settings › Accounts and sign-in ([`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings)).
+**When it runs.** On the staff screens that report on a feed or a service: the Dashboard's "Is everything working?" ([`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health)), Settings › Job board feed (`cic_jobs_settings_page`), Advising › Hours and booking ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)) and Settings › Accounts and sign-in ([`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings)).
 
 **What goes in / what comes out.** `$ok`, true for good news. `$text`, what to say. It hands back the line's HTML.
 
@@ -269,7 +269,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
 <Function file="careers-industry-core/inc/helpers.php" name="cic_mail" hash="6ded2ed033">
 <Summary>Sends one email from the site: in the site's branded frame, from the address set in Settings, with an optional reply-to address, unsubscribe link and calendar invites.</Summary>
 
-**When it runs.** For almost every email the plugin sends. `cic_email` in [`emails.php`](/codebase/careers-industry-core/inc/emails/) sends each email by its ID through it, and Settings › Email's "Send me a test" does too. The email queue ([`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run)) sends each queued email through it, except the ones queued as system emails. The test invite on Settings › Advising and the copy of a contact form message call it directly. The sign-in and account security emails, queued or not, use `cic_mail_system` in `accounts/external.php` instead.
+**When it runs.** For almost every email the plugin sends. `cic_email` in [`emails.php`](/codebase/careers-industry-core/inc/emails/) sends each email by its ID through it, and Settings › Email's "Send me a test" does too. The email queue ([`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run)) sends each queued email through it, except the ones queued as system emails. The test invite on Advising › Hours and booking and the copy of a contact form message call it directly. The sign-in and account security emails, queued or not, use `cic_mail_system` in `accounts/external.php` instead.
 
 **What goes in / what comes out.** `$to`, the address. `$subject`. `$html`, the message's inside, as HTML. `$args`, optional extras: `reply_to`, an address for replies; `unsubscribe`, a one-click unsubscribe address; `from`, a name and address to send from instead of the site's; `ical`, a calendar invite; `ical_method`, how the invite is meant (`REQUEST` unless told, or `CANCEL`); and `ical_more`, more invites. It hands back `true` when WordPress handed the email on to be sent.
 

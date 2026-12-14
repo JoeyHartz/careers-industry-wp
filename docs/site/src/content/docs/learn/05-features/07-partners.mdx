@@ -48,7 +48,7 @@ Read the `return` line as three ways to say yes. Someone signed out (`! $uid`) m
 
 ## The topics come from one setting
 
-Staff write the topics in Settings › Inquiries, one per line, as a name, a `|` and a hint shown under the message box. [`cic_interest_map`](/codebase/careers-industry-core/inc/contact/#fn-cic_interest_map) turns that text into topics. Choose each step in turn and watch which lines light up.
+Staff write the topics in Inquiries › Settings, one per line, as a name, a `|` and a hint shown under the message box. [`cic_interest_map`](/codebase/careers-industry-core/inc/contact/#fn-cic_interest_map) turns that text into topics. Choose each step in turn and watch which lines light up.
 
 <Walkthrough file="careers-industry-core/inc/contact.php" name="cic_interest_map" hash="a0766ed339">
   <Step lines="1">The function needs nothing. It hands back an <Term k="array">array</Term> of topic names, each with its hint.</Step>
@@ -80,7 +80,7 @@ The route itself is an <Term k="anonymous-function">anonymous function</Term>, s
 
 ## Staff answer an inquiry
 
-Inquiries hold people's contact details, so only Administrators open them, under Careers & Industry › Inquiries, and no one can add one by hand. [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/) makes the list something staff can work through.
+Inquiries hold people's contact details, so only Administrators open them, under Inquiries, and no one can add one by hand. [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/) makes the list something staff can work through.
 
 - **A status.** Each inquiry is New, Replied or Closed. [`cic_inq_status`](/codebase/careers-industry-core/inc/inquiries-admin/#fn-cic_inq_status) reads it from the post meta `ci_inq_status`, and anything it doesn't know, or no status at all, counts as New.
 - **A count.** [`cic_inq_new_count`](/codebase/careers-industry-core/inc/inquiries-admin/#fn-cic_inq_new_count) counts the New ones for the badge on the menu. It keeps the count as a <Term k="transient">saved copy</Term> for five minutes. [`cic_inq_set_status`](/codebase/careers-industry-core/inc/inquiries-admin/#fn-cic_inq_set_status) clears that copy whenever a status changes, and saving any inquiry, a new one included, clears it too.
@@ -126,11 +126,11 @@ Visitors rarely start a fetch at all. Every ten minutes, the cron job `cic_cron_
 
 ## A partner posts a job
 
-Faculty, Employer Partners, Community Partners and alumni approved as Employer Partners can send jobs from their account page, unless staff change that under Settings › Permissions. The form goes to `ci/v1/me/jobs` in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
+Faculty, Employer Partners, Community Partners and alumni approved as Employer Partners can send jobs from their account page, unless staff change that under Settings › Team and access. The form goes to `ci/v1/me/jobs` in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
 
 1. **The check.** [`cic_job_fields`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_fields) checks the role, company, place, who it's for, the kind of job, the region and the link to apply. Pay is required too: the lowest pay (or the only figure), whether it is hourly or yearly, and the benefits ("None" is a fine answer), with an optional highest pay, all checked by [`cic_pay_fields`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_pay_fields). An apply-by date must be real and not in the past. One account may send 30 jobs a day.
 2. **Waiting.** The job is saved as a private post of the post type `ci_job_sub`, marked `pending`, and tied to the person's organization. Industry Relations gets a "Job to review" email.
-3. **The decision.** Staff approve or decline it in the Review queue of Careers & Industry › Accounts. [`cic_sub_decide`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide) marks it `live` (or `declined`), may tidy its wording first, and emails the person who sent it. Staff may correct the pay too, but only when approving, and the same rules check it: a job from before pay was required may go live without figures.
+3. **The decision.** Staff approve or decline it in the Review queue of People. [`cic_sub_decide`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide) marks it `live` (or `declined`), may tidy its wording first, and emails the person who sent it. Staff may correct the pay too, but only when approving, and the same rules check it: a job from before pay was required may go live without figures.
 4. **On the board.** A `live` job joins the board through `cic_jobsub_public`. Once the end of its apply-by day has passed, in the site's time, [`cic_job_status`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_status) says `closed` instead, and it leaves the board without anyone pressing anything.
 5. **Closing early.** Any approved Member of the organization can close a live job or withdraw a waiting one: the job belongs to the organization.
 
@@ -155,7 +155,7 @@ Things to try:
 - Empty the Name box and press Send inquiry. The page asks for your name before anything leaves the browser.
 - Fill in a name and a made-up email address, and send. The thank-you screen uses your first name. A copy of the site running in your browser most likely can't send email, so don't expect a message, but the inquiry is saved whether or not the email goes.
 
-If the page greets you as signed in, this copy has signed you in as its own Administrator, who may send too. Then open Careers & Industry › Inquiries in the dashboard to find your inquiry, marked New. If the box says the site couldn't start, you haven't missed anything: the Flow above follows the same steps.
+If the page greets you as signed in, this copy has signed you in as its own Administrator, who may send too. Then open Inquiries in the dashboard to find your inquiry, marked New. If the box says the site couldn't start, you haven't missed anything: the Flow above follows the same steps.
 
 ## Check your understanding
 

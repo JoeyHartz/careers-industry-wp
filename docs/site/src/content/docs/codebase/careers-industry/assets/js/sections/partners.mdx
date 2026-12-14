@@ -17,7 +17,7 @@ Every piece of wording here is a default. Staff can change each one, and the sec
 - The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks them from the list `CI_SECTION_FILES`, where `partners` is this file and the Partner with us page. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before `site.js`.
 - The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
 - Three of its lists live in `site.js`, not here: the ways in (`A.WAYS`), which [`home.js`](/codebase/careers-industry/assets/js/sections/home/) also shows, and the studio timeline and example projects (`A.PROJ_STEPS`, `A.PROJECTS`), which only this file draws.
-- Staff can turn the page into ordinary <Term k="block">blocks</Term> on Appearance › Convert pages. The theme's [`inc/convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) then writes blocks for the Partnership levels from the same wording.
+- Staff can turn the page into ordinary <Term k="block">blocks</Term> on Site Content › Convert pages. The theme's [`inc/convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) then writes blocks for the Partnership levels from the same wording.
 
 ## Before reading this
 

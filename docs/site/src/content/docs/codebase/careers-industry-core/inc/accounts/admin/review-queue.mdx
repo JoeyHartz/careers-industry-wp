@@ -1,6 +1,6 @@
 ---
 title: The Accounts page and its Review queue
-description: The third part of accounts/admin.php. Careers & Industry › Accounts with its tabs, and the Review queue section by section, from partner and alumni accounts to declined requests.
+description: The third part of accounts/admin.php. People with its tabs, and the Review queue section by section, from partner and alumni accounts to declined requests.
 source: careers-industry-core/inc/accounts/admin.php
 sidebar:
   label: Accounts page and Review queue
@@ -15,7 +15,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this part is for
 
-This part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) draws Careers & Industry › Accounts in <Term k="wordpress">WordPress</Term>'s <Term k="dashboard">dashboard</Term>: its heading, its row of tabs, and the first tab, the **Review queue**. The Review queue shows everything waiting for staff to decide, one section for each kind:
+This part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) draws People in <Term k="wordpress">WordPress</Term>'s <Term k="dashboard">dashboard</Term>: its heading, its row of tabs, and the first tab, the **Review queue**. The Review queue shows everything waiting for staff to decide, one section for each kind:
 
 - partner and alumni accounts,
 - alumni asking to be Employer Partners,
@@ -39,10 +39,10 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 
 ## Functions
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_page" hash="3c8eece4cd">
-<Summary>Draws Careers & Industry › Accounts: any message, the Preview mode notice, the row of tabs, and the tab or account that was chosen.</Summary>
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_page" hash="e6eafdde07">
+<Summary>Draws People: any message, the Preview mode notice, the row of tabs, and the tab or account that was chosen.</Summary>
 
-**When it runs.** When staff open Careers & Industry › Accounts. Code in `careers-industry-core/inc/admin-menu.php`, at WordPress's `admin_menu` <Term k="action">action</Term>, adds the page with `add_submenu_page` and names this function to draw it.
+**When it runs.** When staff open People or one of its items (Review queue, Accounts, Invitations, Graduating). Code in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), at WordPress's `admin_menu` <Term k="action">action</Term>, adds the People menu with `add_menu_page` and names this function to draw it. Each other item is the same page with its `tab` in the address.
 
 **What goes in / what comes out.** Nothing is handed in. It reads `tab`, `user` and `msg` from the address. It hands back nothing: it prints the page.
 
@@ -51,17 +51,17 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="5">It asks each of four functions in turn whether a form was sent: this file's [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), then the ones for permissions ([`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/)), the alumni conversion ([`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/)) and Administrators ([`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/)). `?:` moves on to the next one while the answer is empty. Code at `admin_init` has normally done this already and sent the <Term k="browser">browser</Term> back, so the answer is usually empty here.</Step>
   <Step lines="6-8">After a Delete, the address carries `msg=deleted`, which becomes "Account deleted."</Step>
   <Step lines="9-11">The tab, `pending` (the Review queue) when none is named, the account's ID when one is named, and the count of what waits, from [`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count).</Step>
-  <Step lines="12">The page's wrapper and heading.</Step>
+  <Step lines="12">The page's wrapper and its heading, "People".</Step>
   <Step lines="13-15">While the `live` switch in Settings › Accounts and sign-in is off, a blue notice says the site is in Preview mode, with a link to that setting. `cic_acct_opts`, in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), reads the settings.</Step>
   <Step lines="16-20">An error <Term k="object">object</Term> shows as a red notice and any other message as a green one. Both are <Term k="escape">escaped</Term>.</Step>
-  <Step lines="21-33">The row of tabs. A <Term k="loop">loop</Term> prints a link for each of the seven, the Review queue with its count when it isn't 0. The chosen tab is marked active, unless one account's page is open.</Step>
-  <Step lines="34-50">What to draw below the tabs: one account's page when `user` is set, otherwise the function for the tab. A tab name it doesn't know draws the Review queue.</Step>
-  <Step lines="51-52">The wrapper is closed.</Step>
+  <Step lines="21-30">The row of tabs. A <Term k="loop">loop</Term> prints a link for each of the four: the Review queue with its count when it isn't 0, Accounts, Invitations and Graduating. The chosen tab is marked active; while one account's page is open, Accounts is.</Step>
+  <Step lines="31-41">What to draw below the tabs: one account's page when `user` is set, otherwise the function for the tab. A tab name it doesn't know draws the Review queue.</Step>
+  <Step lines="42-43">The wrapper is closed.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see a different page. The tab count is read each time the page is drawn, but the count beside Accounts in the menu is kept for a minute. Old addresses to tabs that moved away (`reports`, `activity`, `settings`, `perms`) never reach this function: code in `admin-menu.php` sends them to the Reports and Settings pages first. The end-to-end <Term k="test">test</Term> `06-admin` opens this page and each of its tabs as an Administrator and checks that none shows an error.
+**If you changed this.** Staff would see a different page. The tab count is read each time the page is drawn, but the count beside Accounts in the menu is kept for a minute. Old addresses to tabs that moved away (`reports`, `activity`, `settings`, `perms`, `admins`, `orgs`, `subs`) never reach this function: [`cic_admin_moved`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_moved) in `admin-menu.php` sends them to Reports, Settings or Organizations first. The menu's items for these tabs are `admin.php?page=cic-accounts&tab=…` addresses, so renaming a tab here needs the menu changed too. The end-to-end <Term k="test">test</Term> `06-admin` opens this page and each of its tabs as an Administrator and checks that none shows an error.
 
-**Related.** Calls [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), [`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), and one tab function: [`cic_accounts_queue`](#fn-cic_accounts_queue), [`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one), [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs), [`cic_accounts_subs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs), [`cic_accounts_invites`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_invites), `cic_accounts_graduating` or `cic_accounts_admins`.
+**Related.** Calls [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), [`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), and one tab function: [`cic_accounts_queue`](#fn-cic_accounts_queue), [`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one), [`cic_accounts_invites`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_invites) or `cic_accounts_graduating`.
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_acct_row_meta" hash="c96a3b3887">

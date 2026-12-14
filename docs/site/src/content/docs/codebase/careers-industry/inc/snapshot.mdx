@@ -1,6 +1,6 @@
 ---
 title: snapshot.php
-description: Page snapshots. The HTML site.js drew for a page, captured in a hidden frame and stored with the page, so the server can print real content before the script runs. Where snapshots are kept, when one is printed, and the Appearance › Page snapshots screen.
+description: Page snapshots. The HTML site.js drew for a page, captured in a hidden frame and stored with the page, so the server can print real content before the script runs. Where snapshots are kept, when one is printed, and the Site Content › Page snapshots screen.
 source: careers-industry/inc/snapshot.php
 ---
 
@@ -18,14 +18,14 @@ Most of the site's pages are drawn in the <Term k="browser">browser</Term> by [`
 
 A **snapshot** fixes that. It is a copy of the <Term k="html">HTML</Term> `site.js` drew for a page, taken once in a browser and stored with the page. The <Term k="server">server</Term> then prints that copy inside the page's `<main>`, so the content is there from the first moment. When `site.js` runs, it draws the page again over the copy.
 
-This <Term k="file">file</Term> keeps the snapshots: where each one is stored, who may store one, when one is still right to print, and the screen under Appearance › Page snapshots where staff rebuild them.
+This <Term k="file">file</Term> keeps the snapshots: where each one is stored, who may store one, when one is still right to print, and the screen under Site Content › Page snapshots where staff rebuild them.
 
 ## Where it fits
 
 Choose Next to follow one snapshot from the moment it is taken to the moment a visitor sees it.
 
 <Flow title="Taking a snapshot and printing it">
-  <Stage label="Open" who="browser">Staff save a page in the editor, or press a button on Appearance › Page snapshots. Either way, a hidden <Term k="iframe">frame</Term> opens the page's capture link: its address with `?ci_snapshot=` and a <Term k="nonce">nonce</Term> ([`ci_snapshot_url`](#fn-ci_snapshot_url)).</Stage>
+  <Stage label="Open" who="browser">Staff save a page in the editor, or press a button on Site Content › Page snapshots. Either way, a hidden <Term k="iframe">frame</Term> opens the page's capture link: its address with `?ci_snapshot=` and a <Term k="nonce">nonce</Term> ([`ci_snapshot_url`](#fn-ci_snapshot_url)).</Stage>
   <Stage label="Capture" who="theme">[`ci_snapshot_request`](#fn-ci_snapshot_request) checks the nonce and that the person may store a snapshot. If so, the page is drawn as a visitor who isn't signed in would see it: no account details, nothing from the browser's own storage, and never kept in a <Term k="cache">cache</Term>.</Stage>
   <Stage label="Post" who="browser">`site.js` draws the page, then sends the HTML it drew to the <Term k="rest-api">REST API</Term> address `/ci/v1/snapshot`, and tells the window that opened it how it went.</Stage>
   <Stage label="Store" who="database">This file's route checks the sender again ([`ci_snapshot_can`](#fn-ci_snapshot_can)) and stores the HTML in a private <Term k="post">post</Term> of its own ([`ci_snapshot_put`](#fn-ci_snapshot_put)), with a signature of the page as it is now ([`ci_snapshot_sig`](#fn-ci_snapshot_sig)).</Stage>
@@ -70,7 +70,7 @@ It joins twelve <Term k="anonymous-function">anonymous functions</Term> to hooks
 - **At the <Term k="filter">filter</Term> `ci_front_data`, priority 99**: on a capture request, it removes `me` (who is signed in) from the facts `site.js` reads, and adds `snapshot` with the page's ID. `site.js` sees `snapshot` and reads nothing from the browser's own storage, so a capture taken by an Administrator shows the page as a first-time visitor sees it.
 - **At `template_redirect`**, on a capture request, it sends WordPress's "never keep a copy" <Term k="header">headers</Term> (`nocache_headers`) and `X-Robots-Tag: noindex, nofollow`, which asks search engines not to list the capture link.
 - **At `rest_api_init`**, it adds the route `POST /ci/v1/snapshot`, described below.
-- **At `admin_menu`**, it adds Appearance › Page snapshots for people with the <Term k="capability">capability</Term> `unfiltered_html`. Its address is `themes.php?page=ci-snapshots`, and [`ci_snapshots_page`](#fn-ci_snapshots_page) draws it.
+- **At `admin_menu`**, it adds Site Content › Page snapshots for people with the <Term k="capability">capability</Term> `unfiltered_html`. Its address is `admin.php?page=ci-snapshots`, and [`ci_snapshots_page`](#fn-ci_snapshots_page) draws it.
 - **At `admin_notices`**, on the dashboard's home and the Pages list, for people with `unfiltered_html`, it shows how many pages need a new snapshot, with a link to the screen. Counting reads every page's record, so the count is kept for an hour in the <Term k="transient">transient</Term> `ci_snap_due`, with the theme's version. It counts every page whose snapshot isn't `fresh` ([`ci_snapshot_state`](#fn-ci_snapshot_state)), using [`ci_snapshot_pages`](#fn-ci_snapshot_pages) and [`ci_snapshot_infos`](#fn-ci_snapshot_infos). It shows nothing when the count is 0.
 - **At `save_post_page`, `deleted_post`, `switch_theme`, `upgrader_process_complete` and `update_option_ci_shared_frozen`**, five small functions delete `ci_snap_due`, so the count is worked out again next time.
 - **At `cic_snapshots_stale`**, it runs [`ci_snapshot_mark_stale`](#fn-ci_snapshot_mark_stale), by name.
@@ -102,7 +102,7 @@ The route `POST /ci/v1/snapshot` is where `site.js` sends a capture. Its permiss
   <Step lines="12-13">The signature: an MD5 hash of the content, title and excerpt joined with `|`, and the borrowed wording as <Term k="json">JSON</Term> when there is any. It is stored in the memo and handed back in one step.</Step>
 </Walkthrough>
 
-**If you changed this.** Every stored snapshot would stop matching at once, so no page would print one until each was rebuilt from Appearance › Page snapshots. Leaving a part out (the excerpt, say) would let a snapshot keep printing after staff change that part. Run `tests/e2e/specs/02-snapshots.spec.js` after a change.
+**If you changed this.** Every stored snapshot would stop matching at once, so no page would print one until each was rebuilt from Site Content › Page snapshots. Leaving a part out (the excerpt, say) would let a snapshot keep printing after staff change that part. Run `tests/e2e/specs/02-snapshots.spec.js` after a change.
 
 **Related.** Uses `ci_shared_text_for` in [`shared-text.php`](/codebase/careers-industry/inc/shared-text/#fn-ci_shared_text_for). Called by [`ci_snapshot_state`](#fn-ci_snapshot_state), [`ci_snapshot_html`](#fn-ci_snapshot_html), [`ci_snapshot_mount`](#fn-ci_snapshot_mount) and the route.
 </Function>
@@ -260,7 +260,7 @@ The route `POST /ci/v1/snapshot` is where `site.js` sends a capture. Its permiss
 <Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_state" hash="955632068d">
 <Summary>Says what state a page's snapshot is in: `fresh`, `outdated` (taken with an older theme version, still printed), `stale` (the page changed since, not printed) or `missing`.</Summary>
 
-**When it runs.** On Appearance › Page snapshots, for each row ([`ci_snapshots_page`](#fn-ci_snapshots_page)), and when the dashboard's count is worked out at `admin_notices`. The test-only route `/ci-e2e/v1/snap-fake` answers with it.
+**When it runs.** On Site Content › Page snapshots, for each row ([`ci_snapshots_page`](#fn-ci_snapshots_page)), and when the dashboard's count is worked out at `admin_notices`. The test-only route `/ci-e2e/v1/snap-fake` answers with it.
 
 **What goes in / what comes out.** A page's ID and, if the caller has it, the page's small record (`sig` and `v`). It hands back one of the four words.
 
@@ -352,7 +352,7 @@ The route `POST /ci/v1/snapshot` is where `site.js` sends a capture. Its permiss
 <Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_pages" hash="0a394c481b">
 <Summary>Lists the pages that can have a snapshot: every published page made with the site's section blocks (or the old one-piece page block), apart from the account pages.</Summary>
 
-**When it runs.** On Appearance › Page snapshots ([`ci_snapshots_page`](#fn-ci_snapshots_page)), and when the dashboard's count is worked out.
+**When it runs.** On Site Content › Page snapshots ([`ci_snapshots_page`](#fn-ci_snapshots_page)), and when the dashboard's count is worked out.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an array of pages.
 
@@ -371,7 +371,7 @@ The route `POST /ci/v1/snapshot` is where `site.js` sends a capture. Its permiss
 <Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_url" hash="dcc6b8700d">
 <Summary>Makes a page's capture link: its address with `?ci_snapshot=` and a new nonce.</Summary>
 
-**When it runs.** On Appearance › Page snapshots, once for each page that needs a snapshot and once for every page ([`ci_snapshots_page`](#fn-ci_snapshots_page)).
+**When it runs.** On Site Content › Page snapshots, once for each page that needs a snapshot and once for every page ([`ci_snapshots_page`](#fn-ci_snapshots_page)).
 
 **What goes in / what comes out.** A page's ID. It hands back a <Term k="url">web address</Term>.
 
@@ -385,9 +385,9 @@ The route `POST /ci/v1/snapshot` is where `site.js` sends a capture. Its permiss
 </Function>
 
 <Function file="careers-industry/inc/snapshot.php" name="ci_snapshots_page" hash="8401ca8a42">
-<Summary>Draws Appearance › Page snapshots: a table of every page that can have a snapshot, with its state and when it was taken, and two buttons that rebuild snapshots one page at a time in a hidden frame.</Summary>
+<Summary>Draws Site Content › Page snapshots: a table of every page that can have a snapshot, with its state and when it was taken, and two buttons that rebuild snapshots one page at a time in a hidden frame.</Summary>
 
-**When it runs.** When someone with `unfiltered_html` opens Appearance › Page snapshots in the dashboard (`themes.php?page=ci-snapshots`). The end-to-end tests `02-snapshots.spec.js`, [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) and [`15-convert.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) open it.
+**When it runs.** When someone with `unfiltered_html` opens Site Content › Page snapshots in the dashboard (`admin.php?page=ci-snapshots`). The end-to-end tests `02-snapshots.spec.js`, [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) and [`15-convert.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) open it.
 
 **What goes in / what comes out.** Nothing goes in. It prints the screen: HTML, then a small <Term k="javascript">JavaScript</Term> program.
 

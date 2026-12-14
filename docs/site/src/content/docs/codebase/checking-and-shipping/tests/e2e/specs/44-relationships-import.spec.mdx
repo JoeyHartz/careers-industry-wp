@@ -29,7 +29,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed), [`rel`](#fn-rel), [`exportKind`](#fn-exportKind) and [`parseCsv`](#fn-parseCsv), and keeps `COLUMNS`, each kind's columns in order, and `FILES`, the start of each kind's file name (`staff-tasks` for staff tasks). After the export tests it defines the import's helpers: [`toCsv`](#fn-toCsv), [`count`](#fn-count), [`preview`](#fn-preview), [`importFile`](#fn-importFile), [`rowAt`](#fn-rowAt), [`panel`](#fn-panel), [`exportOurs`](#fn-exportOurs), [`formBody`](#fn-formBody) and [`relForm`](#fn-relForm). The screen tests add `IO_PAGE`, the tab's address (`&tab=io`), `fs`, and the helpers [`openIo`](#fn-openIo) and [`chooseFile`](#fn-chooseFile). The staff task tests add [`makeTask`](#fn-makeTask), [`getTask`](#fn-getTask) and [`exportTasks`](#fn-exportTasks). `COLUMNS` and `FILES` have `steps` too (`plan-template-steps`).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes) and `PERMS` (Settings › Team and access). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed), [`rel`](#fn-rel), [`exportKind`](#fn-exportKind) and [`parseCsv`](#fn-parseCsv), and keeps `COLUMNS`, each kind's columns in order, and `FILES`, the start of each kind's file name (`staff-tasks` for staff tasks). After the export tests it defines the import's helpers: [`toCsv`](#fn-toCsv), [`count`](#fn-count), [`preview`](#fn-preview), [`importFile`](#fn-importFile), [`rowAt`](#fn-rowAt), [`panel`](#fn-panel), [`exportOurs`](#fn-exportOurs), [`formBody`](#fn-formBody) and [`relForm`](#fn-relForm). The screen tests add `IO_PAGE`, the tab's address (`&tab=io`), `fs`, and the helpers [`openIo`](#fn-openIo) and [`chooseFile`](#fn-chooseFile). The staff task tests add [`makeTask`](#fn-makeTask), [`getTask`](#fn-getTask) and [`exportTasks`](#fn-exportTasks). `COLUMNS` and `FILES` have `steps` too (`plan-template-steps`).
 
 Last comes a group of its own, "plan template steps", which runs spec 46's `plan-reset` before and after it (deleting the templates named "E2E Plan …", and the staff accounts through `task-reset`), and defines [`makeTemplate`](#fn-makeTemplate), [`getTemplate`](#fn-getTemplate) and [`exportSteps`](#fn-exportSteps).
 
@@ -313,14 +313,14 @@ Last comes a group of its own, "plan template steps", which runs spec 46's `plan
 ## Functions
 
 <Function file="tests/e2e/specs/44-relationships-import.spec.js" name="givePermission" hash="1a504267bd">
-<Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 43 does.</Summary>
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 43 does.</Summary>
 
 **When it runs.** Each test, after `admin` signs in.
 
 **What goes in / what comes out.** `page`, signed in as `admin`. It hands back nothing; it ends with "Saved." showing.
 
 <Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="givePermission">
-  <Step lines="1-2">The name, and Settings › Permissions.</Step>
+  <Step lines="1-2">The name, and Settings › Team and access.</Step>
   <Step lines="3-4">Ticks the Manage relationships box in the line for `admin@example.com`, presses Save and waits for the page to reload.</Step>
   <Step lines="5-6">Expects the green "Saved." notice. The end of the function.</Step>
 </Walkthrough>

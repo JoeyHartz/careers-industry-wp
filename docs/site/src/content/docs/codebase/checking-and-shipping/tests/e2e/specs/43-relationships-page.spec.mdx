@@ -29,7 +29,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). Before the second test it keeps the texts `AS_WRITTEN`, `NOTE_SENT` and `NOTE_KEPT`, and before the third the address `REL` (the staff routes) and `acme`, which the index test fills and the tests after it use. It defines three small functions, [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`rel`](#fn-rel). Before the page tests it keeps the page's address `PAGE` and the accessibility checker `AXE` (axe-core's script, read from its file), and defines [`takePermission`](#fn-takePermission), [`openPage`](#fn-openPage), [`search`](#fn-search), [`namesUnder`](#fn-namesUnder) and [`listed`](#fn-listed).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Team and access). Before the second test it keeps the texts `AS_WRITTEN`, `NOTE_SENT` and `NOTE_KEPT`, and before the third the address `REL` (the staff routes) and `acme`, which the index test fills and the tests after it use. It defines three small functions, [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`rel`](#fn-rel). Before the page tests it keeps the page's address `PAGE` and the accessibility checker `AXE` (axe-core's script, read from its file), and defines [`takePermission`](#fn-takePermission), [`openPage`](#fn-openPage), [`search`](#fn-search), [`namesUnder`](#fn-namesUnder) and [`listed`](#fn-listed).
 
 - **Before the tests**, `relp-reset` deletes every record the helper routes made and every touchpoint and note about them, turns the module back on and takes Manage relationships from `admin`.
 - **After them**, `relp-reset` again, then spec 42's `contact-reset` (the connected Contact and its account) and spec 41's `rel-reset` (the Member `rel-link` made).
@@ -236,7 +236,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 ## Functions
 
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="givePermission" hash="1a504267bd">
-<Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 42 does.</Summary>
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 42 does.</Summary>
 
 **When it runs.** The refusals test, the index test and the connected Contact test call it, each after `admin` signs in.
 
@@ -244,7 +244,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 <Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="givePermission">
   <Step lines="1">The name.</Step>
-  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="2">Opens Settings › Team and access.</Step>
   <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
   <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
   <Step lines="5">Expects the green "Saved." notice.</Step>
@@ -326,7 +326,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 </Function>
 
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="takePermission" hash="b416043646">
-<Summary>Takes Manage relationships from the signed-in `admin` through Settings › Permissions.</Summary>
+<Summary>Takes Manage relationships from the signed-in `admin` through Settings › Team and access.</Summary>
 
 **When it runs.** At the start of the menu test.
 
@@ -334,7 +334,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 <Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="takePermission">
   <Step lines="1">The name.</Step>
-  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="2">Opens Settings › Team and access.</Step>
   <Step lines="3">Unticks the Manage relationships box in the line for `admin@example.com`.</Step>
   <Step lines="4-5">Presses Save, waits for the reload and expects "Saved.".</Step>
   <Step lines="6">The end of the function.</Step>

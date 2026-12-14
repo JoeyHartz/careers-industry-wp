@@ -28,7 +28,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `LIST` (the Contacts list), `PERMS` (Settings › Permissions) and `SETTINGS` (Settings › Relationships), the Contact's name `NAME` ("E2E Contact Zebedee") and its Tag `TAG` (`e2e-advisory`). It also defines two small functions, [`givePermission`](#fn-givePermission) and [`refused`](#fn-refused). Before the second test come `ADD` (Add Contact), [`f`](#fn-f), [`formNonce`](#fn-formNonce) and [`save`](#fn-save); before the connecting tests, `ACTIVITY` (the activity log), `ADA_PASS` (the password of the account the first of them makes), [`edit`](#fn-edit), [`getContact`](#fn-getContact), [`makeContact`](#fn-makeContact), [`makeAccount`](#fn-makeAccount), and `ada`, which holds that first account's Contact, ID and login for the next two tests.
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `LIST` (the Contacts list), `PERMS` (Settings › Team and access) and `SETTINGS` (Organizations › Settings), the Contact's name `NAME` ("E2E Contact Zebedee") and its Tag `TAG` (`e2e-advisory`). It also defines two small functions, [`givePermission`](#fn-givePermission) and [`refused`](#fn-refused). Before the second test come `ADD` (Add Contact), [`f`](#fn-f), [`formNonce`](#fn-formNonce) and [`save`](#fn-save); before the connecting tests, `ACTIVITY` (the activity log), `ADA_PASS` (the password of the account the first of them makes), [`edit`](#fn-edit), [`getContact`](#fn-getContact), [`makeContact`](#fn-makeContact), [`makeAccount`](#fn-makeAccount), and `ada`, which holds that first account's Contact, ID and login for the next two tests.
 
 - **Before and after the tests**, `contact-reset` deletes every Contact and account the helper routes made, the Contacts' Tags and the test Organizations, deletes the option `cic_contact_told`, turns the module back on (it deletes the option `cic_rel_on`) and takes Manage relationships from `admin`.
 
@@ -44,7 +44,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 3. Signed in as `student`: the Alumni page doesn't contain "Zebedee".
 4. Signed in as `admin`, an Administrator without Manage relationships: `GET /wp-json/ci/v1/directory` answers 200 (an Administrator can use the directory, unlike a student, so the check isn't empty) and doesn't contain "Zebedee"; then [`refused`](#fn-refused).
 5. Given Manage relationships ([`givePermission`](#fn-givePermission)): the menu has a "Contacts" link to the list, and the list's row for the Contact shows its name and its Tag.
-6. With "Turn on relationships" unticked and saved on Settings › Relationships: `refused` again.
+6. With "Turn on relationships" unticked and saved on Organizations › Settings: `refused` again.
 7. After `contact-reset` (the module back on) and a new Contact, signed in as `editor`: `refused`.
 
 **Staff add and edit a Contact.**
@@ -151,7 +151,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 ## Functions
 
 <Function file="tests/e2e/specs/42-contacts.spec.js" name="givePermission" hash="1a504267bd">
-<Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 41 does.</Summary>
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 41 does.</Summary>
 
 **When it runs.** Once in the test, at step 5.
 
@@ -159,7 +159,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 
 <Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="givePermission">
   <Step lines="1">The name.</Step>
-  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="2">Opens Settings › Team and access.</Step>
   <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
   <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
   <Step lines="5">Expects the green "Saved." notice.</Step>

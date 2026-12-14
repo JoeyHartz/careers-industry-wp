@@ -1,6 +1,6 @@
 ---
-title: All accounts, one account, activity and settings
-description: The fourth part of accounts/admin.php. The All accounts list, one account's page from top to bottom, the activity table, Reports › Activity log, and Settings › Accounts and sign-in.
+title: Accounts, one account, activity and settings
+description: The fourth part of accounts/admin.php. The Accounts list, one account's page from top to bottom, the activity table, Reports › Activity log, and Settings › Accounts and sign-in.
 source: careers-industry-core/inc/accounts/admin.php
 sidebar:
   label: Account screens and settings
@@ -17,7 +17,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 This part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) draws four staff screens:
 
-- **All accounts**, a tab of Careers & Industry › Accounts: every account, 100 to a page, with filter buttons and a search box.
+- **Accounts**, a tab of People (and an item of its menu): every account, 100 to a page, with filter buttons and a search box.
 - **One account's page**, opened by clicking a name anywhere on these screens. It shows what the person chose, lets staff decide, edit, suspend or delete, and lists their <Term k="file">files</Term>, [Event](/domain-words/#event) sign-ups and activity.
 - **Reports › Activity log**, everything that happened to accounts in the last 90 days.
 - **Settings › Accounts and sign-in**, a check of the site's setup and the switches kept in the <Term k="option">option</Term> `cic_acct`.
@@ -37,9 +37,9 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 ## Functions
 
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_all" hash="dd33fa7562">
-<Summary>Draws the All accounts tab: filter buttons, a search box, the total, and a <Term k="table">table</Term> of accounts 100 to a page.</Summary>
+<Summary>Draws the Accounts tab of People: filter buttons, a search box, the total, and a <Term k="table">table</Term> of accounts 100 to a page.</Summary>
 
-**When it runs.** From [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), when the All accounts tab is chosen.
+**When it runs.** From [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), when the Accounts tab (`tab=all`) is chosen.
 
 **What goes in / what comes out.** Nothing is handed in. It reads `f` (the filter), `s` (the search words) and `paged` (the page) from the address. It prints the tab.
 
@@ -75,7 +75,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 <Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_one">
   <Step lines="1-6">`global $wpdb` brings in WordPress's link to the <Term k="database">database</Term>. An account that doesn't exist gets "That account no longer exists."</Step>
   <Step lines="7-10">Its kind and status, its profile (`cic_profile`, in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile)), and the names of the accounts tables (`cic_acct_tables`).</Step>
-  <Step lines="11-12">A Back link, to All accounts for an approved account and to the Review queue otherwise, and the person's name with their status.</Step>
+  <Step lines="11-12">A Back link, to the Accounts tab for an approved account and to the Review queue otherwise, and the person's name with their status.</Step>
   <Step lines="13-14">The table of facts starts. `$ext` says whether it is a partner or alumni account.</Step>
   <Step lines="15-17">For a partner or alumni account: their organization and how they do two-step verification, from `cic_2fa_method` in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/).</Step>
   <Step lines="18">Their email, linked so it opens a new email, and when they confirmed it.</Step>
@@ -140,7 +140,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_activity" hash="14efa8e105">
 <Summary>Draws Reports › Activity log: a filter by kind of action and the log, newest first, 100 lines to a page.</Summary>
 
-**When it runs.** When staff open the Activity log tab of Careers & Industry › Reports. `cic_reports_hub`, in `careers-industry-core/inc/admin-menu.php`, names it as that tab's function.
+**When it runs.** When staff open the Activity log tab of Reports. `cic_reports_hub`, in `careers-industry-core/inc/admin-menu.php`, names it as that tab's function.
 
 **What goes in / what comes out.** Nothing is handed in. It reads `act` (the kind of action) and `paged` from the address. It prints the tab.
 
@@ -161,7 +161,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_settings" hash="deca266052">
 <Summary>Draws Settings › Accounts and sign-in: a setup check with a green tick or red cross for each thing the accounts need, the switches for accounts, and a button to ask everyone to agree to the privacy notice and terms again.</Summary>
 
-**When it runs.** When staff open the Accounts and sign-in tab of Careers & Industry › Settings. `cic_settings_hub`, in `careers-industry-core/inc/admin-menu.php`, names it as that tab's function.
+**When it runs.** When staff open the Accounts and sign-in tab of Settings. `cic_settings_hub`, in `careers-industry-core/inc/admin-menu.php`, names it as that tab's function.
 
 **What goes in / what comes out.** Nothing goes in. It prints the tab.
 

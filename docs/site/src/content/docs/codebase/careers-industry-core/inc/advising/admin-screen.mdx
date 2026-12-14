@@ -17,8 +17,8 @@ import Step from '../../../../../../components/Step.astro';
 
 Administrators look after advising in two places in the <Term k="dashboard">dashboard</Term>, and one <Term k="function">function</Term> draws both:
 
-- **Advising › Requests and open times** shows the next two weeks as a grid of times, each colored by its status, and below it the list of requests, with buttons to confirm, decline or cancel each one.
-- **Settings › Advising** holds every setting: the calendar's address, the weekly hours, blocked dates, appointment length, the topics, who the emails go to, and more. Under the form are two buttons, Refresh calendar now and Send me a test invite.
+- **Advising › Requests** shows the next two weeks as a grid of times, each colored by its status, and below it the list of requests, with buttons to confirm, decline or cancel each one.
+- **Advising › Hours and booking** holds every setting: the calendar's address, the weekly hours, blocked dates, appointment length, the topics, who the emails go to, and more. Under the form are two buttons, Refresh calendar now and Send me a test invite.
 
 This part of [`advising.php`](/codebase/careers-industry-core/inc/advising/) also holds the two pieces of code that answer those screens, both at WordPress's `admin_init` <Term k="action">action</Term>.
 
@@ -62,10 +62,10 @@ Each one ends with `cic_flash_back`, which sends the browser back to the screen 
 
 ## Functions
 
-<Function file="careers-industry-core/inc/advising.php" name="cic_adv_admin_page" hash="23e29acade">
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_admin_page" hash="f7d26f249f">
 <Summary>Draws the Advising screen: the next days as a grid of times, the list of requests with their buttons, the settings form, or all of them.</Summary>
 
-**When it runs.** When an Administrator opens Advising › Requests and open times (`cic_advising_hub` asks for `requests`) or Settings › Advising (`cic_settings_hub` asks for `settings`), both in `careers-industry-core/inc/admin-menu.php`.
+**When it runs.** When an Administrator opens Advising › Requests (`cic_advising_hub` asks for `requests`) or Advising › Hours and booking (the same function asks for `settings`), in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_advising_hub).
 
 **What goes in / what comes out.** `$part`: `requests` for the grid and the list, `settings` for the settings form and its two buttons, or nothing for everything. It prints the screen and hands back nothing.
 
@@ -80,7 +80,7 @@ Each one ends with `cic_flash_back`, which sends the browser back to the screen 
   <Step lines="23-25">Two paragraphs explaining how booking works, for students and for partners and alumni.</Step>
   <Step lines="26-28">Unless only the settings were asked for: the heading for the next days, and the legend of colors, one per status.</Step>
   <Step lines="29-30">If the calendar can't be read, a warning that busy times aren't shown and students see the backup link.</Step>
-  <Step lines="31-40">The grid: for each day, its label and every time, each a `span` whose <Term k="css">CSS</Term> class (`s-open`, `s-busy` and so on) gives its color, with the status as its tooltip. If there are no days, a link to Settings › Advising to set the weekly hours.</Step>
+  <Step lines="31-40">The grid: for each day, its label and every time, each a `span` whose <Term k="css">CSS</Term> class (`s-open`, `s-busy` and so on) gives its color, with the status as its tooltip. If there are no days, a link to Advising › Hours and booking to set the weekly hours.</Step>
   <Step lines="41-42">The Requests heading, with `id="requests"` so a link can jump to it.</Step>
   <Step lines="43-45">`cic_list_q` reads which page of the list and what was searched for.</Step>
   <Step lines="46-55">Which filter: Upcoming (the default), Waiting for you, Past, Declined, Cancelled or All. An unknown one becomes Upcoming.</Step>

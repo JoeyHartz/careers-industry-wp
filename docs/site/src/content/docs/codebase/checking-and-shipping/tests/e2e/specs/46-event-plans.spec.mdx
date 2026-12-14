@@ -32,7 +32,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Permissions) `EXPO_ADMIN` (Events › Illinois Design Expo) and, before the last three tests, `TASKS` (the My tasks tab). It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`relOk`](#fn-relOk), [`makeExpo`](#fn-makeExpo) and, after the first test, [`makeTemplate`](#fn-makeTemplate). Before the tests of starting a plan it defines [`makeEvent`](#fn-makeEvent), [`threeSteps`](#fn-threeSteps), [`me`](#fn-me) and [`eventEditor`](#fn-eventEditor); the Plan box test has a small function of its own, [`saveDraft`](#fn-saveDraft), and the test of plans never being public another, [`naming`](#fn-naming). Before the tests of a plan following its Event it defines [`move`](#fn-move), [`tasksOf`](#fn-tasksOf) and [`planToMove`](#fn-planToMove), and `MOVED`, the tasks as they should be after a move by a week. Before the tests of Apply it defines [`taskCount`](#fn-taskCount) and [`taskGet`](#fn-taskGet), and `applied`, the template the first of them changed, for the second.
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Team and access) `EXPO_ADMIN` (Events › Illinois Design Expo) and, before the last three tests, `TASKS` (the My tasks tab). It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`relOk`](#fn-relOk), [`makeExpo`](#fn-makeExpo) and, after the first test, [`makeTemplate`](#fn-makeTemplate). Before the tests of starting a plan it defines [`makeEvent`](#fn-makeEvent), [`threeSteps`](#fn-threeSteps), [`me`](#fn-me) and [`eventEditor`](#fn-eventEditor); the Plan box test has a small function of its own, [`saveDraft`](#fn-saveDraft), and the test of plans never being public another, [`naming`](#fn-naming). Before the tests of a plan following its Event it defines [`move`](#fn-move), [`tasksOf`](#fn-tasksOf) and [`planToMove`](#fn-planToMove), and `MOVED`, the tasks as they should be after a move by a week. Before the tests of Apply it defines [`taskCount`](#fn-taskCount) and [`taskGet`](#fn-taskGet), and `applied`, the template the first of them changed, for the second.
 
 - **Before the tests**, `plan-reset` deletes every task, Event, Expo and plan template the tests made, then runs `task-reset`, which takes Manage relationships from `admin`.
 - **After them**, `plan-reset` again.
@@ -215,7 +215,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 ## Functions
 
 <Function file="tests/e2e/specs/46-event-plans.spec.js" name="givePermission" hash="1a504267bd">
-<Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 45 does.</Summary>
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 45 does.</Summary>
 
 **When it runs.** The test calls it after `admin` signs in.
 
@@ -223,7 +223,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 
 <Walkthrough file="tests/e2e/specs/46-event-plans.spec.js" name="givePermission">
   <Step lines="1">The name.</Step>
-  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="2">Opens Settings › Team and access.</Step>
   <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
   <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
   <Step lines="5">Expects the green "Saved." notice.</Step>

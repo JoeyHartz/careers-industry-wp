@@ -31,7 +31,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Permissions). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`make`](#fn-make), and, below the last tests, [`comingMonday`](#fn-comingMonday), [`tick`](#fn-tick) and [`mailsTo`](#fn-mailsTo) for the email tests, and, below the first tests, the route address `REL` and [`rel`](#fn-rel) and [`relOk`](#fn-relOk), which call a task route as the signed-in person. Below the route tests, for the panel tests: the page's address `PAGE`, the month names `MONTHS`, [`ap`](#fn-ap), [`openPanel`](#fn-openPanel), [`taskRows`](#fn-taskRows) and [`addForm`](#fn-addForm). Last, for the My tasks tests: the tab's address `TASKS`, [`openTasks`](#fn-openTasks) and [`groupOf`](#fn-groupOf); the Event test has a small function of its own, [`box`](#fn-box).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the two helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Team and access). It defines [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`make`](#fn-make), and, below the last tests, [`comingMonday`](#fn-comingMonday), [`tick`](#fn-tick) and [`mailsTo`](#fn-mailsTo) for the email tests, and, below the first tests, the route address `REL` and [`rel`](#fn-rel) and [`relOk`](#fn-relOk), which call a task route as the signed-in person. Below the route tests, for the panel tests: the page's address `PAGE`, the month names `MONTHS`, [`ap`](#fn-ap), [`openPanel`](#fn-openPanel), [`taskRows`](#fn-taskRows) and [`addForm`](#fn-addForm). Last, for the My tasks tests: the tab's address `TASKS`, [`openTasks`](#fn-openTasks) and [`groupOf`](#fn-groupOf); the Event test has a small function of its own, [`box`](#fn-box).
 
 - **Before the tests**, `task-reset` deletes every task the tests made and the accounts `task-staff` made, then runs `relp-reset`, which deletes the seeded records, turns the module back on and takes Manage relationships from `admin`.
 - **After them**, `task-reset` again.
@@ -235,7 +235,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 1. With the permission, [`feedLink`](#fn-feedLink) reads the link. With the last character changed it answers 404 with the text "Not found." as `text/plain`, not cached; so does a token that is too short.
 2. `relp-switch` turns the module off: the real link answers 404. It is turned back on and the link answers 200 again.
-3. On Settings › Permissions the box for `admin` is unticked and saved. The same link now answers 404.
+3. On Settings › Team and access the box for `admin` is unticked and saved. The same link now answers 404.
 
 **The link is staff-only to make.**
 
@@ -245,7 +245,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 ## Functions
 
 <Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="givePermission" hash="1a504267bd">
-<Summary>Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 43 does.</Summary>
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 43 does.</Summary>
 
 **When it runs.** Each test calls it after `admin` signs in.
 
@@ -253,7 +253,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 <Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="givePermission">
   <Step lines="1">The name.</Step>
-  <Step lines="2">Opens Settings › Permissions.</Step>
+  <Step lines="2">Opens Settings › Team and access.</Step>
   <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
   <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
   <Step lines="5">Expects the green "Saved." notice.</Step>

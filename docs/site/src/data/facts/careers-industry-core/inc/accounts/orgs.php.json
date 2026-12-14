@@ -474,7 +474,7 @@
    {
     "kind": "output",
     "name": "form #cic-org-list-form",
-    "note": "printed at `admin_footer`, outside the post form: posts to Accounts › Organizations with the `cic_acct_do` nonce and the organization's ID"
+    "note": "printed at `admin_footer`, outside the post form: posts to Organizations with the `cic_acct_do` nonce and the organization's ID"
    }
   ],
   "assumes": [

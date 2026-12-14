@@ -232,7 +232,7 @@ The error, shown above the settings screen, says: "That doesn’t look like a Po
 <Function file="careers-industry-core/inc/analytics.php" name="cic_analytics_settings_form" hash="75616ff825">
 <Summary>Draws the Analytics tab of Settings: whether analytics is on, whether Erasure can delete from PostHog, and the two fields, Project API key and Project ID.</Summary>
 
-**When it runs.** When an Administrator opens Careers & Industry › Settings › Analytics. [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) lists it as that tab.
+**When it runs.** When an Administrator opens Settings › Analytics. [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) lists it as that tab.
 
 **What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the form. The Status row says "Analytics is on. Recordings and events go to PostHog’s US cloud." or "Analytics is off. The site loads nothing from PostHog.". The Erasure row says either that the personal API key was found in `wp-config.php`, or what is missing: the key (a personal API key with the `person:write` scope), the Project ID, or both. When the key is found it adds that the key needs the `person:write` scope. With the key and Project ID there but analytics off (the project API key empty), the row is marked not ready and says "Personal API key found in wp-config.php. Erasure waits while analytics is off: deletions go to PostHog once the project API key is saved again.", because [`cic_analytics_erase`](#fn-cic_analytics_erase) sends nothing then. The form posts to WordPress's `options.php`, which saves through [`cic_analytics_clean`](#fn-cic_analytics_clean).
 

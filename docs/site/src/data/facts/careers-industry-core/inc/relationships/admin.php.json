@@ -115,7 +115,7 @@
     "triggers": [
       {
         "kind": "admin",
-        "name": "Careers & Industry › Settings, Relationships tab",
+        "name": "Settings, Relationships tab",
         "note": "the `relationships` tab of `cic_settings_hub` in admin-menu.php"
       },
       {

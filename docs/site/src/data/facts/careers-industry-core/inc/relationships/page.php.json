@@ -57,14 +57,14 @@
    }
   ],
   "assumes": [
-   "The page's hook name is asked of get_plugin_page_hook(), because it starts with the Careers & Industry menu's title, which changes with the count it shows."
+   "The page's hook name is asked of get_plugin_page_hook( 'cic-relationships', 'cic-orgs' ) rather than written out, because it is built from the Organizations menu's title."
   ]
  },
  "cic_rel_page": {
   "triggers": [
    {
     "kind": "admin",
-    "name": "Careers & Industry › Relationships (admin.php?page=cic-relationships)"
+    "name": "Organizations › Relationships (admin.php?page=cic-relationships)"
    },
    {
     "kind": "test",

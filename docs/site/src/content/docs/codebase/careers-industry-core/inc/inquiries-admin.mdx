@@ -23,7 +23,7 @@ This <Term k="file">file</Term> makes those posts easy for Industry Relations to
 Here is what happens when staff mark an inquiry Replied from the list. Choose Next to follow it.
 
 <Flow title="Staff mark an inquiry Replied">
-  <Stage label="List" who="wordpress">Staff open Careers & Industry › Inquiries. <Term k="wordpress">WordPress</Term> draws its own list of posts, and the <Term k="hook">hooks</Term> in this file change its columns, the links under each row and the links above the list.</Stage>
+  <Stage label="List" who="wordpress">Staff open Inquiries. <Term k="wordpress">WordPress</Term> draws its own list of posts, and the <Term k="hook">hooks</Term> in this file change its columns, the links under each row and the links above the list.</Stage>
   <Stage label="Click" who="browser">Under a row, staff choose "Mark replied". The link goes to WordPress's `admin-post.php` with `action=cic_inq_status`, the inquiry's ID, `s=replied` and a <Term k="nonce">nonce</Term>.</Stage>
   <Stage label="Check" who="plugin">The <Term k="anonymous-function">anonymous function</Term> waiting at `admin_post_cic_inq_status` checks the nonce and that the person may edit this inquiry.</Stage>
   <Stage label="Save" who="database">[`cic_inq_set_status`](#fn-cic_inq_set_status) saves `replied` in the post meta and forgets the saved count of new inquiries.</Stage>

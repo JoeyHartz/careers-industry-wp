@@ -44,7 +44,7 @@ It adds these hooks:
 
 ## Functions
 
-<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_register" hash="588ee8c9ad">
+<Function file="careers-industry-core/inc/relationships/contacts.php" name="cic_contact_register" hash="63e5206ad6">
 <Summary>Registers the post type `ci_contact` and its taxonomy `ci_contact_tag`, both private, and both only for people with the Contacts capability.</Summary>
 
 **When it runs.** On WordPress's `init` hook, on every request.
@@ -55,7 +55,7 @@ It adds these hooks:
   <Step lines="1-5">Builds `$caps`: every capability a post type uses (editing, publishing, reading private posts, deleting, creating, and plain `read`) maps to the one capability `cic_manage_relationships`. Only [`cic_contact_grant_cap`](#fn-cic_contact_grant_cap) grants it. Mapping `read` too means even a published Contact can't be read by an account that only has WordPress's everyday `read`.</Step>
   <Step lines="6-18">Registers `ci_contact` with its labels: "Contacts", "Contact", and "Add Contact" on the add screen.</Step>
   <Step lines="19-26">Never public. `public`, `publicly_queryable`, `show_in_rest`, `show_in_nav_menus` and `has_archive` are all false and `exclude_from_search` is true. With no rewrite and no query variable there is no address for a Contact, `?post_type=ci_contact` is ignored, and WordPress leaves it out of search, feeds, menus, its own <Term k="rest-api">REST API</Term> (`/wp/v2`) and its sitemaps.</Step>
-  <Step lines="27-29">Shown on the staff screens, as Contacts under the Careers & Industry menu (`cic-collections`). The only field WordPress shows is the title, which is the name.</Step>
+  <Step lines="27-29">Shown on the staff screens, as Contacts under the Organizations menu (`cic-orgs`). The only field WordPress shows is the title, which is the name.</Step>
   <Step lines="30-34">`delete_with_user` false: deleting the account that made a Contact doesn't delete it. `can_export` false: Tools › Export, which any Administrator can use, leaves Contacts and their meta out of the file it makes. `map_meta_cap` lets WordPress turn "edit this Contact" into the capabilities in `$caps`, under the type names `cic_contact` and `cic_contacts`.</Step>
   <Step lines="35-37">`cic_title_placeholder` is read by the plugin's `enter_title_here` filter in [`collections.php`](/codebase/careers-industry-core/inc/collections/): the title box on the edit screen says "Name".</Step>
   <Step lines="38-55">Registers the taxonomy `ci_contact_tag` on Contacts, labeled "Tags", with the same privacy: not public or queryable, not in REST, the tag cloud or menus, no address. `show_admin_column` adds a Tags column to the Contacts list, and `hierarchical` false makes them tags, not categories.</Step>
