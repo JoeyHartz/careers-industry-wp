@@ -139,6 +139,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 2. The Organization's page, opened from its address (`#org-{id}`), has the folds Members, Jobs and proposals, Events and Details, and nothing about the relationship. The test opens the folds that start closed. Jobs and proposals says "Nothing submitted for the job board or as a proposal yet." and links to `page=cic-orgs&tab=subs&org={id}`; Details links "Edit details" to the Organization's edit screen.
 3. The Member's name links to their account's page (`page=cic-accounts&user={id}`), which links the Organization's name back to `page=cic-orgs#org-{id}`; that link opens its page again.
 4. Jobs and proposals with `&org={id}` is the current tab, says "From E2E Relp Linked Co only." and links "Show every Organization’s" to the whole list.
+5. It gives the admin Manage relationships back ([`givePermission`](#fn-givePermission)): the tests after it, run in order, need it.
 
 **Markup in names shows as text.**
 
