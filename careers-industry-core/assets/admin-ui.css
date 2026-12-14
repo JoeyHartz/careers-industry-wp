@@ -528,7 +528,8 @@ body.cic-ui { background: var(--cic-bg); color: var(--cic-ink); }
 /* ---------- Narrow screens ---------- */
 @media screen and (max-width: 782px) {
 	.cic-ui .wrap > h1 { font-size: 26px; }
-	.cic-ui .nav-tab-wrapper { gap: 0 20px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+	/* the tabs wrap onto a second line rather than scroll, so none is out of sight */
+	.cic-ui .nav-tab-wrapper { gap: 0 20px; }
 	.cic-ui .nav-tab { white-space: nowrap; }
 	.cic-ui #wpbody-content .form-table th { padding: 14px 0 4px; }
 	/* fields too: 16px text, so a phone doesn't zoom in when one is tapped */
