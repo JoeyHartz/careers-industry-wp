@@ -1,4 +1,4 @@
-// Converting pages made of sections into ordinary blocks (Appearance › Convert pages): every page's converted blocks
+// Converting pages made of sections into ordinary blocks (Site Content › Convert pages): every page's converted blocks
 // are valid; a preview saves nothing; a converted page looks like the original (its headings in the same places) and
 // its live parts still work; its snapshot covers the parts among the blocks; Restore puts the original back.
 const { test, expect } = require('@playwright/test');
@@ -124,7 +124,7 @@ test('a converted page looks like the original and its live parts work; Restore 
     await expect(v.locator('.wp-block-details').nth(1)).toHaveAttribute('open', '');
 
     // its snapshot covers the section among the blocks: visitors without JavaScript see it
-    // (taken as Appearance › Page snapshots does: the page opened with a capture link, as an Administrator)
+    // (taken as Site Content › Page snapshots does: the page opened with a capture link, as an Administrator)
     await page.goto('/wp-admin/admin.php?page=ci-snapshots');
     const nonce = (await page.content()).match(/ci_snapshot=([a-f0-9]+)/)[1];
     const cap = await page.context().newPage();

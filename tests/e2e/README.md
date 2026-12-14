@@ -9,7 +9,7 @@ They run on the newest WordPress only: the one site the theme and plugin run on 
 | Spec | What it checks |
 |---|---|
 | `01-public` | Every page loads and draws its content with no script errors. The job feed, an Event and the advising times come through. The guide script loads only on guide pages. |
-| `02-snapshots` | Appearance › Page snapshots rebuilds every page. Visitors get real content without JavaScript, with nothing personal in it. Saving a page in the editor takes a new snapshot. The account pages get none. |
+| `02-snapshots` | Site Content › Page snapshots rebuilds every page. Visitors get real content without JavaScript, with nothing personal in it. Saving a page in the editor takes a new snapshot. The account pages get none. |
 | `03-forms` | An inquiry reaches Industry Relations. An advising request is held, then confirmed from the adviser's email link (with the button press). A forged link is refused. |
 | `04-accounts` | A student's personal email counts only after the link sent to it is used, and the link works once. |
 | `05-permissions` | Editors can't read inquiries or Organizations. A Contributor can't store a `javascript:` link (in a Student Portfolios entry). Only people who may post raw HTML can store a snapshot. |

@@ -438,7 +438,7 @@ Writes a section block that draws only the live part of a section, like the Expo
 
 Known quirks:
 
-- **comment-mismatch, open** (`patterns-expo-differs-from-convert`, found batch 7 (theme styles, data, templates and patterns)): The comment says the Illinois Design Expo pattern is the landing page "as Appearance › Convert pages writes it". Convert pages writes different blocks in several places.
+- **comment-mismatch, open** (`patterns-expo-differs-from-convert`, found batch 7 (theme styles, data, templates and patterns)): The comment says the Illinois Design Expo pattern is the landing page "as Site Content › Convert pages writes it". Convert pages writes different blocks in several places.
 
   The differences come from `ci_conv_expo_landing` in `careers-industry/inc/expo-pages.php`. Its recap, `ci_expo_recap`, has the figures 20–35, ID + GD and 1 day; the pattern's recap has 42, 87 and 600. Its FAQ has a fourth question, "Can I get feedback on my portfolio?", and opens the first answer; the pattern has three questions, all closed. Its menu group has className `ci-expo-menu-wrap`, and the pattern's has none. Its feature headings come from wording (`ci_expo_feature_split`), and the pattern types them in. The two are written separately (`patterns.py` and `expo-pages.php`), so nothing keeps them in step.
 

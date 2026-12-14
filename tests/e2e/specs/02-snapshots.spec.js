@@ -1,4 +1,4 @@
-// Page snapshots (inc/snapshot.php): server-rendered content, rebuilt from Appearance › Page snapshots and after editor saves.
+// Page snapshots (inc/snapshot.php): server-rendered content, rebuilt from Site Content › Page snapshots and after editor saves.
 const { test, expect } = require('@playwright/test');
 const { login, restNonce } = require('../helpers');
 

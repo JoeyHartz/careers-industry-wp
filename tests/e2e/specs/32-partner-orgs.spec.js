@@ -794,7 +794,7 @@ test('after the move, the Employers, Community and Alumni page snapshots are out
     await admin.goto(MOVE);
     await admin.check('[name="alumni_ok"]');
     await Promise.all([admin.waitForNavigation(), moveButton(admin).click()]);
-    await expect(admin.locator('.notice-success')).toContainText('Appearance › Page snapshots');
+    await expect(admin.locator('.notice-success')).toContainText('Site Content › Page snapshots');
     expect(await (await request.get(SNAP, { params: { views } })).json()).toEqual({ employers: 'stale', community: 'stale', alumni: 'stale' });
     const pub = await (await newContext(browser)).newPage();
     const html = await (await pub.request.get('/employers/')).text();
