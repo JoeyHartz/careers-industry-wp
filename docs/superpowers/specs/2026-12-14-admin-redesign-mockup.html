@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin redesign mockup: Home and Organizations</title>
+<!-- A static picture for the admin redesign proposal (2026-12-14-admin-redesign-design.md). Not working code; the numbers are made up. -->
+<style>
+@font-face { font-family: "Inter Tight"; src: url("../../../careers-industry/assets/fonts/InterTight-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Fraunces; src: url("../../../careers-industry/assets/fonts/Fraunces-Variable.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --paper: #f8f6f2; --paper-2: #ece8df; --card: #fff; --ink: #13294b; --slate: #34476a; --rule: #cdd2da;
+  --navy: #13294b; --navy-2: #1a3359; --deep: #131f36; --orange: #ff5f05; --orange-ink: #c84500; --tint: #ffe3d2; --mist: #d5dbe5;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --radius-sm: 4px; --radius-pill: 999px; --focus: #c84500;
+  --font-display: Fraunces, Georgia, serif; --font-sans: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.5 var(--font-sans); color: var(--ink); background: var(--paper); }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.frame { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+.bar { grid-column: 1 / -1; height: 32px; background: var(--deep); color: var(--mist); display: flex; align-items: center; padding: 0 var(--space-4); font-size: 13px; gap: var(--space-5); }
+/* Sidebar: the proposed admin colour scheme */
+nav.side { background: var(--navy); color: #fff; padding: var(--space-3) 0; font-size: 14px; }
+nav.side .brand { padding: var(--space-2) var(--space-4) var(--space-4); font: 600 15px/1.2 var(--font-display); }
+nav.side ul { list-style: none; margin: 0; padding: 0; }
+nav.side > ul > li > a { display: flex; justify-content: space-between; align-items: center; padding: 9px var(--space-4); text-decoration: none; color: var(--mist); border-left: 3px solid transparent; }
+nav.side > ul > li > a:hover { color: #fff; background: var(--navy-2); }
+nav.side li.on > a { color: #fff; background: var(--navy-2); border-left-color: var(--orange); font-weight: 600; }
+nav.side li.on ul { background: var(--deep); padding: var(--space-1) 0 var(--space-2); }
+nav.side li.on ul a { display: flex; justify-content: space-between; padding: 6px var(--space-4) 6px 34px; color: var(--mist); text-decoration: none; font-size: 13px; }
+nav.side li.on ul a.on { color: #fff; font-weight: 600; }
+.badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--orange); color: var(--navy); font: 700 11px/20px var(--font-sans); text-align: center; }
+nav.side .divider { margin: var(--space-3) var(--space-4); border-top: 1px solid var(--navy-2); padding-top: var(--space-2); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #8b9bb8; }
+nav.side .wp a { color: #a9b6cc; font-size: 13px; padding: 6px var(--space-4); }
+/* Page */
+main { padding: var(--space-6) var(--space-7); max-width: 1240px; }
+.ph { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-5); margin-bottom: var(--space-5); }
+.ph h1 { margin: 0; font: 500 34px/1.1 var(--font-display); letter-spacing: -.01em; }
+.ph p { margin: var(--space-2) 0 0; color: var(--slate); max-width: 60ch; }
+.subnav { display: flex; gap: var(--space-5); border-bottom: 1px solid var(--rule); margin: 0 0 var(--space-5); }
+.subnav a { padding: var(--space-2) 0 10px; text-decoration: none; color: var(--slate); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.subnav a.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--orange); }
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-4); border-radius: var(--radius-sm); border: 1px solid var(--navy); background: var(--navy); color: #fff; font: 600 14px var(--font-sans); text-decoration: none; cursor: pointer; white-space: nowrap; }
+.btn.ghost { background: transparent; color: var(--navy); }
+.btn.sm { min-height: 30px; padding: 0 var(--space-3); font-size: 13px; }
+h2 { font: 600 13px/1 var(--font-sans); text-transform: uppercase; letter-spacing: .08em; color: var(--slate); margin: var(--space-6) 0 var(--space-3); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-3); }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: var(--space-4); text-decoration: none; display: flex; flex-direction: column; gap: 2px; }
+.card .n { font: 500 32px/1.1 var(--font-display); }
+.card b { font-weight: 600; }
+.card span { color: var(--slate); font-size: 13px; }
+.card.due { border-top: 3px solid var(--orange); }
+.card:hover { border-color: var(--navy); }
+.cols { display: grid; grid-template-columns: 3fr 2fr; gap: var(--space-5); }
+.panel { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-sm); }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 600; font-size: 12px; color: var(--slate); padding: 10px var(--space-4); border-bottom: 1px solid var(--rule); background: var(--paper); }
+td { padding: 12px var(--space-4); border-bottom: 1px solid var(--paper-2); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: #fbfaf7; }
+td small { display: block; color: var(--slate); }
+td.r { text-align: right; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; background: var(--paper-2); color: var(--slate); }
+.pill.ok { background: #d7f0dd; color: #14532d; }
+.pill.wait { background: var(--tint); color: #8a2f00; }
+.pill.navy { background: var(--navy); color: #fff; }
+.health { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #2e8b57; flex: none; }
+.tools { display: flex; gap: var(--space-3); margin-bottom: var(--space-3); }
+.tools input, .tools select { min-height: 36px; border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 0 var(--space-3); font: inherit; background: var(--card); color: var(--ink); }
+.tools input { flex: 1; max-width: 360px; }
+.caption { margin: var(--space-7) 0 var(--space-3); padding-top: var(--space-4); border-top: 2px dashed var(--rule); color: var(--slate); font-size: 13px; }
+.links a { color: var(--orange-ink); font-weight: 600; text-decoration: none; }
+@media (max-width: 900px) { .cols { grid-template-columns: 1fr; } main { padding: var(--space-5); } }
+@media (max-width: 782px) { .frame { grid-template-columns: 1fr; } nav.side { display: none; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="bar"><span>Careers &amp; Industry</span><span>View site</span></div>
+
+  <nav class="side" aria-label="Main menu">
+    <div class="brand">Careers &amp; Industry</div>
+    <ul>
+      <li class="on"><a href="#home" aria-current="page">Home</a></li>
+      <li><a href="#">People <span class="badge">4</span></a></li>
+      <li class="on"><a href="#orgs">Organizations</a>
+        <ul>
+          <li><a class="on" href="#orgs">Organizations</a></li>
+          <li><a href="#">Contacts</a></li>
+          <li><a href="#">Jobs and proposals <span class="badge">2</span></a></li>
+          <li><a href="#">Knowledge</a></li>
+          <li><a href="#">Saved jobs</a></li>
+          <li><a href="#">Import and export</a></li>
+        </ul>
+      </li>
+      <li><a href="#">Events</a></li>
+      <li><a href="#">Advising <span class="badge">3</span></a></li>
+      <li><a href="#">Inquiries <span class="badge">1</span></a></li>
+      <li><a href="#">Site Content</a></li>
+      <li><a href="#">Reports</a></li>
+      <li><a href="#">Settings</a></li>
+    </ul>
+    <div class="divider">WordPress</div>
+    <ul class="wp">
+      <li><a href="#">Media</a></li><li><a href="#">Appearance</a></li><li><a href="#">Plugins</a></li><li><a href="#">Users</a></li><li><a href="#">Tools</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <!-- Home -->
+    <section id="home" aria-labelledby="h-home">
+      <div class="ph">
+        <div><h1 id="h-home">Good morning</h1><p>What needs you today. Every card opens the list it counts.</p></div>
+      </div>
+
+      <h2>Needs attention</h2>
+      <div class="cards">
+        <a class="card due" href="#"><span class="n">4</span><b>To review</b><span>Oldest waiting since Dec 9</span></a>
+        <a class="card due" href="#"><span class="n">3</span><b>Advising Requests</b><span>Waiting to confirm</span></a>
+        <a class="card due" href="#"><span class="n">1</span><b>New Inquiries</b><span>Not answered yet</span></a>
+        <a class="card due" href="#"><span class="n">2</span><b>Table Registrations</b><span>Illinois Design Expo</span></a>
+        <a class="card" href="#"><span class="n">0</span><b>Reviewers waiting</b><span>All caught up</span></a>
+      </div>
+
+      <div class="cols">
+        <div>
+          <h2>Coming up</h2>
+          <div class="panel"><table>
+            <thead><tr><th>When</th><th>What</th><th>Signed up</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>Tue, Dec 15<small>2:00 pm</small></td><td><b>Spring Portfolio Review</b><small>Review Event · 18 Reviewers</small></td><td>42</td><td class="r"><a class="btn sm ghost" href="#">Open</a></td></tr>
+              <tr><td>Thu, Dec 17<small>11:00 am</small></td><td><b>Advising with Sam Lee</b><small>Meeting</small></td><td>—</td><td class="r"><a class="btn sm ghost" href="#">Open</a></td></tr>
+              <tr><td>Fri, Feb 26</td><td><b>Illinois Design Expo</b><small>Expo · 31 Exhibitors</small></td><td>210</td><td class="r"><a class="btn sm ghost" href="#">Open</a></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div>
+          <h2>My tasks</h2>
+          <div class="panel"><table><tbody>
+            <tr><td><b>Send the Expo Sponsorship Packages</b><small>Due Dec 16 · Illinois Design Expo</small></td><td class="r"><span class="pill wait">Due soon</span></td></tr>
+            <tr><td><b>Follow up with Acme Studio</b><small>Due Dec 22 · Organization</small></td><td class="r"><span class="pill">Open</span></td></tr>
+          </tbody></table></div>
+          <h2>Is everything working?</h2>
+          <div class="panel health"><span class="dot" aria-hidden="true"></span><span>Job board feed, advising calendar, email and updates are all working.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <p class="caption">Below: the Organizations page, one list in place of today's two.</p>
+
+    <!-- Organizations -->
+    <section id="orgs" aria-labelledby="h-orgs">
+      <div class="ph">
+        <div><h1 id="h-orgs">Organizations</h1><p>Every employer and community partner, with their Members, Contacts and what they’ve submitted. Open one to see its page.</p></div>
+        <a class="btn" href="#">Add Organization</a>
+      </div>
+      <div class="tools">
+        
+        <input id="q" type="search" aria-label="Search Organizations and Contacts" placeholder="Search Organizations and Contacts">
+        <select aria-label="Relationship"><option>Any relationship</option><option>Partner</option><option>Prospect</option></select>
+        <select aria-label="Type"><option>Any type</option><option>Employer</option><option>Community</option></select>
+      </div>
+      <div class="panel"><table>
+        <thead><tr><th>Organization</th><th>Relationship</th><th>Members</th><th>Contacts</th><th>Jobs</th><th>On the site</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><b>Acme Studio</b><small>Employer · acme.com</small></td><td><span class="pill navy">Partner</span></td><td class="links"><a href="#">2</a></td><td class="links"><a href="#">5</a></td><td class="links"><a href="#">3</a></td><td><span class="pill ok">Listed · In the Strip</span></td><td class="r"><a class="btn sm ghost" href="#">Open</a></td></tr>
+          <tr><td><b>Prairie Makers Co-op</b><small>Community · prairiemakers.org</small></td><td><span class="pill">Prospect</span></td><td>0</td><td class="links"><a href="#">1</a></td><td>0</td><td><span class="pill">Not listed</span></td><td class="r"><a class="btn sm ghost" href="#">Open</a></td></tr>
+          <tr><td><b>Northfield Design Group</b><small>Employer · northfield.com</small></td><td><span class="pill navy">Partner</span></td><td class="links"><a href="#">1</a></td><td class="links"><a href="#">3</a></td><td class="links"><a href="#">1</a></td><td><span class="pill wait">Asked to be listed</span></td><td class="r"><a class="btn sm ghost" href="#">Open</a></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
