@@ -394,10 +394,8 @@ body.cic-ui { background: var(--cic-bg); color: var(--cic-ink); }
 	border-color: var(--cic-rule);
 	background: var(--cic-card);
 	color: var(--cic-muted);
-	font-size: 12px;
+	font-size: 13px;
 	font-weight: 600;
-	letter-spacing: .03em;
-	text-transform: uppercase;
 	line-height: 1.4;
 }
 .cic-ui #wpbody-content .widefat thead th,
