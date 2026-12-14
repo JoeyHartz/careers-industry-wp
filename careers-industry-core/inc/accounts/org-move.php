@@ -132,7 +132,7 @@ add_action(
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		$page   = sanitize_key( wp_unslash( $_GET['page'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which screen this is
 		$ours   = 0 === strpos( $page, 'cic-' ) || ( $screen && ( 'dashboard' === $screen->id || 'ci_org' === $screen->post_type ) );
-		if ( ! $ours || ( 'cic-accounts' === $page && ! empty( $_GET['move'] ) ) || ! cic_org_move_pending() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( ! $ours || ( 'cic-orgs' === $page && ! empty( $_GET['move'] ) ) || ! cic_org_move_pending() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return;
 		}
 		echo '<div class="notice notice-warning" id="cic-move-notice"><p><strong>Move the old partner lists.</strong> The Employers, Community and Alumni pages show Organizations and Public Alumni Profiles now, and won’t show the entries in the old Employers, Community Partners and Alumni lists until you move them. <a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&move=1' ) ) . '">Move them to Organizations</a></p></div>';

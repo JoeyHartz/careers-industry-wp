@@ -1,0 +1,33 @@
+{
+ "sub": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/06-admin.spec.js",
+    "note": "the menus test, once per menu checked"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#<id> .wp-submenu a",
+    "note": "the menu items' text, a badge number at the end taken off"
+   }
+  ]
+ },
+ "current": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/06-admin.spec.js",
+    "note": "the current-item test, after each screen opens"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#adminmenu li.wp-has-current-submenu .wp-submenu li.current a"
+   }
+  ]
+ }
+}
