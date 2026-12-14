@@ -324,7 +324,7 @@ function cic_email_settings_page() {
 	settings_fields( 'cic_site' );
 	echo '<h2 class="title">Sending</h2><table class="form-table" role="presentation">';
 	echo '<tr><th scope="row">Emails come from</th><td><input type="text" name="cic_mail_from[name]" value="' . esc_attr( $f['name'] ?? '' ) . '" placeholder="Name, Industry Relations" class="regular-text" aria-label="From name"> <input type="email" name="cic_mail_from[email]" value="' . esc_attr( $f['email'] ?? '' ) . '" placeholder="netid@illinois.edu" class="regular-text" aria-label="From address"><p class="description">For the emails below about advising, accounts, invitations and inquiries. Sign-in emails (codes, verification, resets) and WordPress’s own emails use your SMTP plugin’s address. It must be an address your mail relay may send as; leave it empty to use the SMTP plugin’s address for everything.</p></td></tr>';
-	echo '</table><h2 class="title">Who gets notified</h2><p class="description" style="max-width:760px">Alerts to Industry Relations. Empty: the advising address (' . esc_html( $adv ) . ', set in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'advising' ) ) . '">Settings › Advising</a>), as before.</p><table class="form-table" role="presentation">';
+	echo '</table><h2 class="title">Who gets notified</h2><p class="description" style="max-width:760px">Alerts to Industry Relations. Empty: the advising address (' . esc_html( $adv ) . ', set in <a href="' . esc_url( cic_admin_url( 'cic-advising', 'settings' ) ) . '">Advising › Hours and booking</a>), as before.</p><table class="form-table" role="presentation">';
 	foreach ( [
 		'accounts'    => [ 'New accounts to review', 'A NetID student or faculty member asks for an account, a partner or alumnus finishes signing up, or someone asks to join an employer as a partner.' ],
 		'submissions' => [ 'Jobs and proposals to review', 'A partner, alumnus or faculty member submits a job, an event or a project.' ],
@@ -333,8 +333,8 @@ function cic_email_settings_page() {
 	] as $k => [ $label, $help ] ) {
 		echo '<tr><th scope="row"><label for="cic-notify-' . esc_attr( $k ) . '">' . esc_html( $label ) . '</label></th><td><input type="email" id="cic-notify-' . esc_attr( $k ) . '" name="cic_notify[' . esc_attr( $k ) . ']" value="' . esc_attr( $n[ $k ] ?? '' ) . '" placeholder="' . esc_attr( $adv ) . '" class="regular-text"><p class="description">' . esc_html( $help ) . '</p></td></tr>';
 	}
-	echo '<tr><th scope="row">Advising requests</th><td><p class="description" style="margin-top:6px">Set in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'advising' ) ) . '">Settings › Advising</a> (Notify).</p></td></tr>';
-	echo '<tr><th scope="row">Inquiries</th><td><p class="description" style="margin-top:6px">Set in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'inquiries' ) ) . '">Settings › Inquiries</a> (Recipients).</p></td></tr>';
+	echo '<tr><th scope="row">Advising requests</th><td><p class="description" style="margin-top:6px">Set in <a href="' . esc_url( cic_admin_url( 'cic-advising', 'settings' ) ) . '">Advising › Hours and booking</a> (Notify).</p></td></tr>';
+	echo '<tr><th scope="row">Inquiries</th><td><p class="description" style="margin-top:6px">Set in <a href="' . esc_url( cic_admin_url( 'cic-inquiries' ) ) . '">Inquiries › Settings</a> (Recipients).</p></td></tr>';
 	echo '</table>';
 	submit_button( 'Save' );
 	echo '</form>';
@@ -355,7 +355,7 @@ function cic_email_settings_page() {
 			echo '<tr data-q="' . esc_attr( $text ) . '"><td><a href="' . esc_url( $url ) . '"><b>' . esc_html( $d['label'] ) . '</b></a><br><span class="description">' . esc_html( cic_email_text( $eid )[0] ) . '</span></td><td>' . esc_html( $d['to'] ) . '</td><td>' . ( $s ? 'Edited ' . esc_html( function_exists( 'cic_fmt_time' ) ? cic_fmt_time( (int) ( $s['at'] ?? 0 ) ) : wp_date( 'M j, Y', (int) ( $s['at'] ?? 0 ) ) ) : '<span class="description">Original</span>' ) . '</td></tr>';
 		}
 		if ( $g === 'Inquiries' ) {
-			echo '<tr data-q="inquiry confirmation the person who wrote"><td><a href="' . esc_url( cic_admin_url( 'cic-settings', 'inquiries' ) ) . '"><b>Inquiry confirmation</b></a><br><span class="description">Edited in Settings › Inquiries</span></td><td>The person who wrote</td><td><span class="description">See Inquiries</span></td></tr>';
+			echo '<tr data-q="inquiry confirmation the person who wrote"><td><a href="' . esc_url( cic_admin_url( 'cic-inquiries' ) ) . '"><b>Inquiry confirmation</b></a><br><span class="description">Edited in Inquiries › Settings</span></td><td>The person who wrote</td><td><span class="description">See Inquiries</span></td></tr>';
 		}
 		echo '</tbody></table>';
 	}

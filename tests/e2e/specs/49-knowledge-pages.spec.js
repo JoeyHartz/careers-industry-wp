@@ -10,7 +10,7 @@ test.describe.configure({ mode: 'serial' });
 
 const R = '/wp-json/ci-e2e/v1/';
 const REL = '/wp-json/ci/v1/rel/';
-const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=perms';
+const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=team';
 const EXPO_ADMIN = '/wp-admin/admin.php?page=cic-events&tab=expo';
 const PAGE = '/wp-admin/admin.php?page=cic-relationships';
 const LEAD = 'Not saved. Check the fields marked below.';

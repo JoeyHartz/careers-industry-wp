@@ -8,7 +8,7 @@ const { login, restNonce, day } = require('../helpers');
 test.describe.configure({ mode: 'serial' });
 
 const R = '/wp-json/ci-e2e/v1/';
-const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=perms';
+const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=team';
 
 test.beforeAll(async ({ request }) => {
   await request.post(R + 'relp-reset');
@@ -479,9 +479,10 @@ test('the page is in the menu only with Manage relationships', async ({ page }) 
   await givePermission(page);
   const item = page.locator('#adminmenu a[href="admin.php?page=cic-relationships"]');
   await expect(item).toHaveText('Relationships');
-  // after Accounts and before Contacts
-  const order = await page.locator('#toplevel_page_cic-collections .wp-submenu a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-  expect(order.indexOf('admin.php?page=cic-relationships')).toBeGreaterThan(order.indexOf('admin.php?page=cic-accounts'));
+  // in the Organizations menu, after the Organizations list and before Contacts
+  const order = await page.locator('#toplevel_page_cic-orgs .wp-submenu a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  expect(order.indexOf('admin.php?page=cic-orgs')).toBeGreaterThan(-1);
+  expect(order.indexOf('admin.php?page=cic-relationships')).toBeGreaterThan(order.indexOf('admin.php?page=cic-orgs'));
   expect(order.indexOf('admin.php?page=cic-relationships')).toBeLessThan(order.indexOf('edit.php?post_type=ci_contact'));
   await openPage(page);
   await expect(page.locator('#cic-rel h1')).toHaveText('Relationships');

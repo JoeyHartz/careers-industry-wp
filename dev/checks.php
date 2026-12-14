@@ -4296,8 +4296,8 @@ check( 'relationships: the switch handler checks manage_options and its nonce be
 $relPerm = fn_body( "$core/relationships/admin.php", 'cic_rel_perm_save' );
 check( 'relationships: the permission handler checks manage_options and its nonce before it writes', in_order( strpos( $relPerm, "current_user_can( 'manage_options' )" ), strpos( $relPerm, "check_admin_referer( 'cic_rel_perm' )" ), strpos( $relPerm, 'cic_rel_set_permission(' ) ) );
 check( 'relationships: the Permissions section prints nothing with the module off', false !== strpos( fn_body( "$core/relationships/admin.php", 'cic_rel_perm_section' ), '! cic_rel_on()' ) );
-$relHub = fn_body( "$core/admin-menu.php", 'cic_settings_hub' );
-check( 'relationships: Settings has a Relationships tab after Permissions', in_order( strpos( $relHub, "'perms'" ), strpos( $relHub, "'relationships' => [ 'Relationships', 'cic_rel_settings_page' ]" ) ) );
+$relHub = fn_body( "$core/admin-menu.php", 'cic_orgs_hub' );
+check( 'relationships: Organizations has a Settings tab (the switch) after Jobs and proposals', in_order( strpos( $relHub, "'subs'" ), strpos( $relHub, "'settings' => [ 'Settings', 'cic_rel_settings_page' ]" ) ) );
 check( 'relationships: Settings › Permissions ends with the Manage relationships section', false !== strpos( fn_body( "$core/accounts/perms.php", 'cic_accounts_perms' ), 'cic_rel_perm_section();' ) );
 $relLab = fn_body( "$core/accounts/core.php", 'cic_log_label' );
 check( 'relationships: the activity log has labels for the switch and the permission', false !== strpos( $relLab, "'rel_switch'" ) && false !== strpos( $relLab, 'Relationships module switched' ) && false !== strpos( $relLab, "'rel_permission'" ) && false !== strpos( $relLab, 'Manage relationships changed' ) );
@@ -4466,7 +4466,7 @@ if ( '' !== $ctSrc ) {
 	$ctReg = fn_body( $ctFile, 'cic_contact_register' );
 	$ctPt  = preg_replace( "/\s+/", " ", block( $ctReg, "register_post_type(\n\t\t'ci_contact'", "(" ) );
 	$ctTx  = preg_replace( "/\s+/", " ", block( $ctReg, "register_taxonomy(\n\t\t'ci_contact_tag'", "(" ) );
-	foreach ( [ "'public'              => false", "'publicly_queryable'  => false", "'exclude_from_search' => true", "'show_in_rest'        => false", "'show_in_nav_menus'   => false", "'has_archive'         => false", "'rewrite'             => false", "'query_var'           => false", "'show_ui'             => true", "'show_in_menu'        => 'cic-collections'", "'supports'            => [ 'title' ]", "'delete_with_user'    => false", "'can_export'          => false", "'map_meta_cap'        => true", "'capability_type'     => [ 'cic_contact', 'cic_contacts' ]", "'name'          => 'Contacts'", "'singular_name' => 'Contact'", "'add_new_item'  => 'Add Contact'", "'cic_title_placeholder' => 'Name'" ] as $ctNeed ) {
+	foreach ( [ "'public'              => false", "'publicly_queryable'  => false", "'exclude_from_search' => true", "'show_in_rest'        => false", "'show_in_nav_menus'   => false", "'has_archive'         => false", "'rewrite'             => false", "'query_var'           => false", "'show_ui'             => true", "'show_in_menu'        => 'cic-orgs'", "'supports'            => [ 'title' ]", "'delete_with_user'    => false", "'can_export'          => false", "'map_meta_cap'        => true", "'capability_type'     => [ 'cic_contact', 'cic_contacts' ]", "'name'          => 'Contacts'", "'singular_name' => 'Contact'", "'add_new_item'  => 'Add Contact'", "'cic_title_placeholder' => 'Name'" ] as $ctNeed ) {
 		check( "contacts: ci_contact is registered with $ctNeed", false !== strpos( $ctPt, preg_replace( "/\s+/", " ", $ctNeed ) ) );
 	}
 	foreach ( [ "'public'             => false", "'publicly_queryable' => false", "'show_ui'            => true", "'show_in_rest'       => false", "'show_tagcloud'      => false", "'show_in_nav_menus'  => false", "'show_admin_column'  => true", "'rewrite'            => false", "'query_var'          => false", "'hierarchical'       => false", "'name'          => 'Tags'", "'singular_name' => 'Tag'" ] as $ctNeed ) {
@@ -4630,7 +4630,7 @@ $cnBox = fn_body( $caFile, 'cic_contact_box' );
 check( 'contacts screens: a stored Organization in the trash stays in the select, chosen, marked "(in the trash)"', false !== strpos( $cnBox, "'trash' === get_post_status(" ) && false !== strpos( $cnBox, ' (in the trash)' ) );
 check( 'contacts: the context checks accept the stored Organization even when it is in the trash', false !== strpos( fn_body( $ctFile, 'cic_contact_validate' ), "(int) get_post_meta( \$cid, 'cic_contact_org', true )" ) );
 $caMenu = (string) file_get_contents( "$core/admin-menu.php" );
-check( 'contacts screens: the menu order has Contacts then Tags after Accounts and Relationships', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact', 'edit-tags\.php\?taxonomy=ci_contact_tag&post_type=ci_contact', 'cic-advising'/", $caMenu ) );
+check( 'contacts screens: Organizations\' menu order has Contacts then Contact tags after the list and Relationships', (bool) preg_match( "/'cic-orgs' +=> \[ 'cic-orgs', 'cic-relationships', 'edit\.php\?post_type=ci_contact', 'edit-tags\.php\?taxonomy=ci_contact_tag&post_type=ci_contact', cic_menu_tab\( 'cic-orgs', 'subs' \)/", $caMenu ) );
 check( 'contacts screens: Tags is a submenu under Collections for Manage relationships', false !== strpos( $caMenu, "'cic_manage_relationships', 'edit-tags.php?taxonomy=ci_contact_tag&post_type=ci_contact'" ) );
 check( 'contacts screens: the Tags screen opens the Collections menu', false !== strpos( $caMenu, "'ci_contact_tag'" ) );
 // No Contact data in the site's data, the REST routes, the directory, the Alumni page or emails
@@ -5617,11 +5617,11 @@ $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relat
 check( 'rel page: inc/relationships/page.php, assets/relationships.js and assets/relationships.css exist', '' !== $rpSrc && '' !== $rpJs && is_file( "$ROOT/careers-industry-core/assets/relationships.css" ) );
 check( 'rel page: the module loads core, relationship, contacts, connect, touchpoints, tasks, task-mail, task-feed, plans, plan-follow, people, saved, knowledge, csv, import, admin, contacts-admin, rest, then page', (bool) preg_match( "/foreach \( \[ 'core', 'relationship', 'contacts', 'connect', 'touchpoints', 'tasks', 'task-mail', 'task-feed', 'plans', 'plan-follow', 'people', 'saved', 'knowledge', 'csv', 'import', 'admin', 'contacts-admin', 'rest', 'page' \] as \\\$cic_part \) \{/", $relMain ) );
 $rpMenu = (string) file_get_contents( "$core/admin-menu.php" );
-check( 'rel page: the menu order has Relationships after Accounts and before Contacts', (bool) preg_match( "/'cic-accounts', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
+check( 'rel page: Organizations\' menu order has Relationships after the list and before Contacts', (bool) preg_match( "/'cic-orgs', 'cic-relationships', 'edit\.php\?post_type=ci_contact'/", $rpMenu ) );
 $rpM = fn_body( $rpFile, 'cic_rel_page_menu' );
-check( 'rel page: the menu item is "Relationships" under Collections, slug cic-relationships, for cic_manage_relationships', false !== strpos( $rpM, "add_submenu_page( 'cic-collections', 'Relationships', 'Relationships', 'cic_manage_relationships', 'cic-relationships', 'cic_rel_page' )" ) && false !== strpos( $rpSrc, "add_action( 'admin_menu', 'cic_rel_page_menu' );" ) );
+check( 'rel page: the menu item is "Relationships" under Organizations, slug cic-relationships, for cic_manage_relationships', false !== strpos( $rpM, "add_submenu_page( 'cic-orgs', 'Relationships', 'Relationships', 'cic_manage_relationships', 'cic-relationships', 'cic_rel_page' )" ) && false !== strpos( $rpSrc, "add_action( 'admin_menu', 'cic_rel_page_menu' );" ) );
 $rpA = fn_body( $rpFile, 'cic_rel_page_assets' );
-check( 'rel page: the assets load only on the page\'s own hook', false !== strpos( $rpSrc, "add_action( 'admin_enqueue_scripts', 'cic_rel_page_assets' );" ) && in_order( strpos( $rpA, "get_plugin_page_hook( 'cic-relationships', 'cic-collections' ) !== \$hook" ), strpos( $rpA, 'return;' ), strpos( $rpA, 'wp_enqueue_script(' ) ) );
+check( 'rel page: the assets load only on the page\'s own hook', false !== strpos( $rpSrc, "add_action( 'admin_enqueue_scripts', 'cic_rel_page_assets' );" ) && in_order( strpos( $rpA, "get_plugin_page_hook( 'cic-relationships', 'cic-orgs' ) !== \$hook" ), strpos( $rpA, 'return;' ), strpos( $rpA, 'wp_enqueue_script(' ) ) );
 check( 'rel page: script and style handles cic-relationships, versioned with CIC_VERSION', false !== strpos( $rpA, "wp_enqueue_script( 'cic-relationships', CIC_URL . 'assets/relationships.js', [], CIC_VERSION, true )" ) && false !== strpos( $rpA, "wp_enqueue_style( 'cic-relationships', CIC_URL . 'assets/relationships.css', [], CIC_VERSION )" ) );
 check( 'rel page: window.cicRel comes before the script, with JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE', false !== strpos( $rpA, "wp_add_inline_script( 'cic-relationships', 'window.cicRel = ' . wp_json_encode( cic_rel_page_config(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' )" ) );
 $rpC = fn_body( $rpFile, 'cic_rel_page_config' );
@@ -7058,6 +7058,53 @@ foreach ( [ 'Product Design', 'Branding', 'CMF', 'Marketing', 'UI/UX', 'Service 
 	}
 	check( "copy portfolio-guide: the $pgType example changes only by the staff and dorm wording and its stage titles' italics", null !== $pgEx && $pgEx === ( $ci_copy_def[ "Portfolio guide|$pgType example" ] ?? false ) );
 }
+// ---- Admin navigation (admin redesign step 1): one menu per job, every older address redirects ----
+lift( "$core/admin-menu.php", 'cic_admin_moved' );
+foreach ( [
+	[ 'cic-settings', 'perms', [ 'cic-settings', 'team' ] ],
+	[ 'cic-accounts', 'admins', [ 'cic-settings', 'team' ] ],
+	[ 'cic-accounts', 'perms', [ 'cic-settings', 'team' ] ],
+	[ 'cic-accounts', 'orgs', [ 'cic-orgs', '' ] ],
+	[ 'cic-accounts', 'subs', [ 'cic-orgs', 'subs' ] ],
+	[ 'cic-accounts', 'reports', [ 'cic-reports', 'reports' ] ],
+	[ 'cic-accounts', 'activity', [ 'cic-reports', 'activity' ] ],
+	[ 'cic-accounts', 'settings', [ 'cic-settings', 'accounts' ] ],
+	[ 'cic-settings', 'relationships', [ 'cic-orgs', 'settings' ] ],
+	[ 'cic-settings', 'advising', [ 'cic-advising', 'settings' ] ],
+	[ 'cic-settings', 'inquiries', [ 'cic-inquiries', '' ] ],
+	[ 'cic-settings', 'review-areas', [ 'cic-events', 'review-areas' ] ],
+	[ 'cic-settings', 'review-survey', [ 'cic-events', 'review-survey' ] ],
+	[ 'cic-events', 'calendar', [ 'cic-events', 'events' ] ],
+	[ 'cic-signups', '', [ 'cic-events', 'signups' ] ],
+	[ 'cic-signups', 'any', [ 'cic-events', 'signups' ] ],
+	[ 'cic-jobs', '', [ 'cic-settings', 'jobs' ] ],
+	[ 'cic-site', '', [ 'cic-settings', 'email' ] ],
+] as [ $mvP, $mvT, $mvTo ] ) {
+	check( "nav: page=$mvP&tab=$mvT moves to " . implode( '&tab=', $mvTo ), cic_admin_moved( $mvP, $mvT ) === $mvTo );
+}
+foreach ( [ [ 'cic-accounts', '' ], [ 'cic-accounts', 'all' ], [ 'cic-settings', 'email' ], [ 'cic-settings', 'team' ], [ 'cic-events', 'reviews' ], [ 'cic-orgs', '' ], [ 'cic-advising', 'settings' ], [ 'cic-collections', '' ] ] as [ $mvP, $mvT ] ) {
+	check( "nav: page=$mvP&tab=$mvT stays where it is", null === cic_admin_moved( $mvP, $mvT ) );
+}
+$nav = (string) file_get_contents( "$core/admin-menu.php" );
+check( 'nav: every moved address is a GET that keeps its other arguments', false !== strpos( $nav, 'if ( wp_doing_ajax() || cic_is_post() || empty( $_GET[\'page\'] ) ) {' ) && false !== strpos( $nav, "wp_safe_redirect( cic_admin_url( \$to[0], \$to[1], \$keep ) );" ) );
+check( 'nav: the program\'s menus come first, in the order of the work, then a divider and WordPress\'s own', false !== strpos( $nav, "\$ours = [ 'cic-collections', 'cic-accounts', 'cic-orgs', 'cic-events', 'cic-advising', 'edit.php?post_type=ci_inquiry', 'cic-content', 'cic-reports', 'cic-settings', 'separator1', 'index.php' ];" ) && false !== strpos( $nav, "add_filter( 'custom_menu_order', '__return_true' );" ) );
+check( 'nav: Posts, Comments and the second Pages menu are hidden, with their submenus', false !== strpos( $nav, "foreach ( [ 'edit.php', 'edit-comments.php', 'edit.php?post_type=page' ] as \$hidden ) {" ) && false !== strpos( $nav, "remove_menu_page( \$hidden );" ) && false !== strpos( $nav, "unset( \$GLOBALS['submenu'][ \$hidden ] );" ) );
+check( 'nav: WordPress\'s own Settings menu is called WordPress settings', false !== strpos( $nav, "\$top[0] = 'WordPress settings';" ) );
+$navSet = fn_body( "$core/admin-menu.php", 'cic_settings_tabs' );
+check( 'nav: Settings holds only site-wide settings, with Team and access', false !== strpos( $navSet, "'team'      => [ 'Team and access', 'cic_settings_team' ]" ) && ! preg_match( "/'(perms|advising|inquiries|review-areas|review-survey|relationships)'\s*=>/", $navSet ) );
+check( 'nav: Team and access shows the Administrators, then the Permissions', in_order( strpos( $tm = fn_body( "$core/admin-menu.php", 'cic_settings_team' ), 'cic_accounts_admins();' ), strpos( $tm, 'cic_accounts_perms();' ) ) );
+$navEv = fn_body( "$core/admin-menu.php", 'cic_events_hub' );
+check( 'nav: Expertise Areas and the Session Survey are tabs under Portfolio reviews', false !== strpos( $navEv, "'under' => 'reviews'" ) && 2 === substr_count( $navEv, "'under' => 'reviews'" ) && false !== strpos( $nav, "'review-areas'  => 'reviews'," ) );
+check( 'nav: the People page no longer draws Organizations, Jobs and proposals or Administrators', ! preg_match( "/'(orgs|subs|admins)'\s*=>\s*'/", fn_body( "$core/accounts/admin.php", 'cic_accounts_page' ) ) );
+check( 'nav: Inquiries is a menu of its own, its list called Inbox', false !== strpos( $ctc = (string) file_get_contents( "$core/contact.php" ), "'all_items'     => 'Inbox'," ) && false !== strpos( $ctc, "'show_in_menu'    => true," ) );
+check( 'nav: a tab under another highlights that tab\'s menu item', false !== strpos( fn_body( "$core/admin-menu.php", 'cic_menu_current' ), '$tab  = CIC_TAB_UNDER[ $page ][ $tab ] ?? $tab;' ) );
+$navTool = (string) file_get_contents( "$theme/site-text.php" );
+check( 'nav: the theme\'s tools sit in Site Content with the plugin, Appearance without it, and their old Appearance addresses redirect', false !== strpos( $navTool, "add_submenu_page( 'cic-content', \$title, \$menu, \$cap, \$slug, \$fn );" ) && false !== strpos( $navTool, "add_theme_page( \$title, \$menu, \$cap, \$slug, \$fn );" ) && false !== strpos( $navTool, "in_array( \$page, [ 'ci-footer', 'ci-snapshots', 'ci-convert' ], true )" ) );
+foreach ( [ 'snapshot.php' => 'ci-snapshots', 'convert-admin.php' => 'ci-convert' ] as $navF => $navS ) {
+	$navSrc = (string) file_get_contents( "$theme/$navF" );
+	check( "nav: $navF registers and links $navS through the Site Content tool helpers", false !== strpos( $navSrc, "ci_admin_tool_page( " ) && false === strpos( $navSrc, 'add_theme_page(' ) && false === strpos( $navSrc, "themes.php?page=$navS" ) );
+}
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

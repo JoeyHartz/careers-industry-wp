@@ -7,8 +7,8 @@ const { login, restNonce } = require('../helpers');
 test.describe.configure({ mode: 'serial' });
 
 const R = '/wp-json/ci-e2e/v1/';
-const SETTINGS = '/wp-admin/admin.php?page=cic-settings&tab=relationships';
-const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=perms';
+const SETTINGS = '/wp-admin/admin.php?page=cic-orgs&tab=settings';
+const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=team';
 const ACTIVITY = '/wp-admin/admin.php?page=cic-reports&tab=activity';
 
 test.beforeAll(async ({ request }) => {
@@ -113,7 +113,7 @@ test('the upgrade gives every Organization a Relationship once', async ({ reques
 });
 
 // The Relationship on the staff screens: the box on the Organization screen and the column in Accounts › Organizations.
-const ORGS = '/wp-admin/admin.php?page=cic-accounts&tab=orgs';
+const ORGS = '/wp-admin/admin.php?page=cic-orgs';
 const ADD = '/wp-admin/post-new.php?post_type=ci_org';
 
 /** Tick Manage relationships for the signed-in admin on Settings › Permissions. */

@@ -274,11 +274,8 @@ function cic_accounts_actions() {
 	} elseif ( $do === 'orgs_move' ) {
 		[ $ok, $text ] = cic_org_move_run( array_map( 'sanitize_key', (array) wp_unslash( $_POST['to'] ?? [] ) ), ! empty( $_POST['alumni_ok'] ) );
 		cic_flash( $ok, $text );
-		$back = [ 'tab' => 'orgs' ];
-		if ( ! $ok ) {
-			$back['move'] = 1; // back to the move screen to fix it
-		}
-		wp_safe_redirect( cic_acct_url( $back ) );
+		// back to the Organizations list, or to the move screen to fix it
+		wp_safe_redirect( cic_admin_url( 'cic-orgs', '', $ok ? [] : [ 'move' => 1 ] ) );
 		exit;
 	} elseif ( $do === 'list_approve' || $do === 'list_decline' ) {
 		$res = cic_org_list_decide( absint( $_POST['org'] ?? 0 ), 'list_approve' === $do, $note );
@@ -340,7 +337,7 @@ function cic_accounts_page() {
 	$tab = sanitize_key( $_GET['tab'] ?? 'pending' );
 	$uid = absint( $_GET['user'] ?? 0 );
 	$n   = cic_pending_count();
-	echo '<div class="wrap cic-admin cic-accts"><h1>Accounts</h1>';
+	echo '<div class="wrap cic-admin cic-accts"><h1>People</h1>';
 	if ( empty( cic_acct_opts()['live'] ) ) {
 		echo '<div class="notice notice-info inline"><p><strong>Preview mode.</strong> Visitors don’t see Sign in yet; people who are signed in see everything. Switch accounts on for everyone in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'accounts' ) ) . '">Settings › Accounts and sign-in</a>.</p></div>';
 	}
@@ -352,30 +349,21 @@ function cic_accounts_page() {
 	echo '<nav class="nav-tab-wrapper">';
 	foreach ( [
 		'pending'    => 'Review queue' . ( $n ? ' (' . $n . ')' : '' ),
-		'all'        => 'All accounts',
-		'orgs'       => 'Organizations',
-		'subs'       => 'Jobs and proposals',
+		'all'        => 'Accounts',
 		'invites'    => 'Invitations',
 		'graduating' => 'Graduating',
-		'admins'     => 'Administrators',
 	] as $k => $l ) {
-		echo '<a class="nav-tab' . ( ( $tab === $k && ! $uid ) ? ' nav-tab-active' : '' ) . '" href="' . esc_url( cic_acct_url( [ 'tab' => $k ] ) ) . '">' . esc_html( $l ) . '</a>';
+		echo '<a class="nav-tab' . ( ( $uid ? 'all' : $tab ) === $k ? ' nav-tab-active' : '' ) . '" href="' . esc_url( cic_acct_url( [ 'tab' => $k ] ) ) . '">' . esc_html( $l ) . '</a>';
 	}
 	echo '</nav>';
 	if ( $uid ) {
 		cic_accounts_one( $uid );
 	} elseif ( $tab === 'all' ) {
 		cic_accounts_all();
-	} elseif ( $tab === 'orgs' ) {
-		cic_accounts_orgs();
-	} elseif ( $tab === 'subs' ) {
-		cic_accounts_subs();
 	} elseif ( $tab === 'invites' ) {
 		cic_accounts_invites();
 	} elseif ( $tab === 'graduating' ) {
 		cic_accounts_graduating();
-	} elseif ( $tab === 'admins' ) {
-		cic_accounts_admins();
 	} else {
 		cic_accounts_queue();
 	}

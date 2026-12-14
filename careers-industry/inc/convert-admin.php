@@ -1,6 +1,6 @@
 <?php
 /**
- * Appearance › Convert pages (1.25.0): see each page made of sections as ordinary blocks before converting it, convert
+ * Site Content › Convert pages (1.25.0): see each page made of sections as ordinary blocks before converting it, convert
  * one page or all of them, and put a page back the way it was.
  *
  *  Preview  opens the page drawn from its converted blocks, without saving anything (?ci_conv_preview=).
@@ -182,7 +182,7 @@ add_action(
 	'wp_footer',
 	function () {
 		if ( ci_conv_preview_request() ) {
-			echo '<div class="ci-conv-note" role="status">Preview of this page converted to blocks. Nothing is saved. <a href="' . esc_url( admin_url( 'themes.php?page=ci-convert' ) ) . '">Back to Convert pages</a></div>';
+			echo '<div class="ci-conv-note" role="status">Preview of this page converted to blocks. Nothing is saved. <a href="' . esc_url( ci_admin_tool_url( 'ci-convert' ) ) . '">Back to Convert pages</a></div>';
 		}
 	},
 	2
@@ -288,7 +288,7 @@ add_action(
 			}
 		}
 		set_transient( 'ci_conv_msg_' . get_current_user_id(), [ $do, $ok, $err ], 60 );
-		wp_safe_redirect( admin_url( 'themes.php?page=ci-convert' ) );
+		wp_safe_redirect( ci_admin_tool_url( 'ci-convert' ) );
 		exit;
 	}
 );
@@ -297,7 +297,7 @@ add_action(
 add_action(
 	'admin_menu',
 	function () {
-		add_theme_page( 'Convert pages to blocks', 'Convert pages', 'edit_pages', 'ci-convert', 'ci_conv_screen' );
+		ci_admin_tool_page( 'Convert pages to blocks', 'Convert pages', 'edit_pages', 'ci-convert', 'ci_conv_screen' );
 	}
 );
 function ci_conv_screen() {

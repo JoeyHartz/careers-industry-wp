@@ -2,7 +2,7 @@
 /**
  * Portfolio reviews: the staff screens (Administrators only). Events › Portfolio reviews lists the Review Events and opens
  * one: its alert, settings, Reviewers, and the Reviewers × Slots grid where staff add, move, cancel and check in sessions.
- * Settings › Expertise Areas edits the areas Reviewers pick from. Every action is a POST with its own nonce
+ * Portfolio reviews › Expertise Areas edits the areas Reviewers pick from. Every action is a POST with its own nonce
  * (cic_rev_<action>), reports through cic_flash(), and goes back to the screen it came from.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -497,11 +497,11 @@ function cic_rev_admin_actions() {
 			break;
 		case 'survey':
 			$res = cic_rev_do_survey( (array) ( $in['q'] ?? [] ) );
-			$to  = cic_admin_url( 'cic-settings', 'review-survey' );
+			$to  = cic_admin_url( 'cic-events', 'review-survey' );
 			break;
 		case 'areas':
 			$res = cic_rev_do_areas( (string) ( $in['areas'] ?? '' ) );
-			$to  = cic_admin_url( 'cic-settings', 'review-areas' );
+			$to  = cic_admin_url( 'cic-events', 'review-areas' );
 			break;
 		default:
 			$res = [ false, 'Nothing was done.' ];
@@ -544,7 +544,7 @@ function cic_rev_admin_list() {
 	$past = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE status = 'cancelled' OR IF( end_ts > start_ts, end_ts, start_ts ) < %d ORDER BY start_ts DESC LIMIT 20", $now ), ARRAY_A );
 	// phpcs:enable
 	echo '<p><a class="button button-primary" href="' . esc_url( admin_url( 'post-new.php?post_type=ci_event&cic_new=review' ) ) . '">Add a Review Event</a></p>';
-	echo '<p class="description" style="max-width:820px">Each Review Event is listed here: each Portfolio Reviews Event with booking on (Add a Review Event starts one), and the Expo’s portfolio review, made on the Expo’s screen (Events › Illinois Design Expo). An Event’s date, time and place are changed, and it is cancelled, on the Event itself (Edit the Event). Open one to approve Reviewers, add or move sessions, check students in and print the run-of-show. Expertise Areas are in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'review-areas' ) ) . '">Settings › Expertise Areas</a>.</p>';
+	echo '<p class="description" style="max-width:820px">Each Review Event is listed here: each Portfolio Reviews Event with booking on (Add a Review Event starts one), and the Expo’s portfolio review, made on the Expo’s screen (Events › Illinois Design Expo). An Event’s date, time and place are changed, and it is cancelled, on the Event itself (Edit the Event). Open one to approve Reviewers, add or move sessions, check students in and print the run-of-show. Expertise Areas are in <a href="' . esc_url( cic_admin_url( 'cic-events', 'review-areas' ) ) . '">Portfolio reviews › Expertise Areas</a>.</p>';
 	echo '<h2>Upcoming</h2><table class="widefat striped" id="rev-events" style="max-width:1100px"><thead><tr><th>Date</th><th>Event</th><th>Held</th><th>Reviewers</th><th>Sessions</th><th>Alert</th><th></th></tr></thead><tbody>';
 	foreach ( $up as $r ) {
 		$r['settings'] = array_merge( cic_rev_settings_defaults(), (array) json_decode( (string) $r['settings'], true ) );
@@ -998,15 +998,15 @@ add_action(
 	}
 );
 
-/* ---------- Settings › Expertise Areas and Session Survey ---------- */
+/* ---------- Portfolio reviews › Expertise Areas and Session Survey ---------- */
 
-/** Settings › Expertise Areas: the list Reviewers pick from, one per line. */
+/** Portfolio reviews › Expertise Areas: the list Reviewers pick from, one per line. */
 function cic_rev_areas_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
 	echo '<div class="wrap cic-admin"><h1>Expertise Areas</h1><p class="description" style="max-width:720px">The areas a Reviewer picks from when they sign up, and a student filters by when they look for a Reviewer. One area on each line. Taking one away doesn’t change sign-ups already made.</p>';
-	echo '<form method="post" action="' . esc_url( cic_admin_url( 'cic-settings', 'review-areas' ) ) . '">';
+	echo '<form method="post" action="' . esc_url( cic_admin_url( 'cic-events', 'review-areas' ) ) . '">';
 	echo '<input type="hidden" name="_wpnonce" value="' . esc_attr( wp_create_nonce( 'cic_rev_areas' ) ) . '"><input type="hidden" name="cic_rev_do" value="areas">';
 	echo '<p><label for="rev-areas" class="screen-reader-text">Expertise Areas, one on each line</label><textarea id="rev-areas" name="areas" rows="16" cols="50" class="large-text" style="max-width:420px">' . esc_textarea( implode( "\n", cic_rev_areas() ) ) . '</textarea></p>';
 	echo '<p><button class="button button-primary">Save areas</button> <span class="description">Up to 40 areas, 40 characters each. Empty the box to go back to the starting list.</span></p></form></div>';
@@ -1054,7 +1054,7 @@ function cic_rev_survey_row( $k, array $q ): string {
 	return $h . '</div></li>';
 }
 
-/** Settings › Session Survey: add, reword, reorder and delete questions. */
+/** Portfolio reviews › Session Survey: add, reword, reorder and delete questions. */
 function cic_rev_survey_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
@@ -1066,7 +1066,7 @@ function cic_rev_survey_page() {
 	}
 	$list = is_array( $draft ) ? $draft : cic_rev_survey_questions();
 	echo '<div class="wrap cic-admin"><h1>Session Survey</h1><p class="description" style="max-width:720px">The short survey students and Reviewers answer after a review. Drag a question, or use Move up and Move down, to change the order. A question’s wording can change at any time; answers already given keep the wording they were given under.</p>';
-	echo '<form method="post" id="cic-sv" data-cic-survey action="' . esc_url( cic_admin_url( 'cic-settings', 'review-survey' ) ) . '">';
+	echo '<form method="post" id="cic-sv" data-cic-survey action="' . esc_url( cic_admin_url( 'cic-events', 'review-survey' ) ) . '">';
 	echo '<input type="hidden" name="_wpnonce" value="' . esc_attr( wp_create_nonce( 'cic_rev_survey' ) ) . '"><input type="hidden" name="cic_rev_do" value="survey">';
 	echo '<ol class="cic-sv" data-cic-sv-list>';
 	foreach ( array_values( $list ) as $i => $q ) {

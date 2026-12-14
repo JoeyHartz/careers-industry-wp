@@ -1,6 +1,6 @@
 <?php
 /**
- * Permissions: what each user group can do, set by Administrators in Settings › Permissions, with per-person
+ * Permissions: what each user group can do, set by Administrators in Settings › Team and access, with per-person
  * overrides on each account. Nothing here can switch off the safeguards that stay fixed in code:
  *  - only Administrators reach the WordPress dashboard;
  *  - students' information is shown only with their opt-in, after the viewer agrees to the student information
@@ -139,7 +139,7 @@ function cic_perm_diff( $before, $after ) {
 	return implode( '; ', $bits );
 }
 
-/* ---------- Admin: Settings › Permissions, and the per-account section ---------- */
+/* ---------- Admin: Settings › Team and access, and the per-account section ---------- */
 function cic_perms_actions() {
 	if ( empty( $_POST['cic_perms_do'] ) || ! current_user_can( 'manage_options' ) ) {
 		return '';
@@ -271,7 +271,7 @@ function cic_account_perms_section( $uid ) {
 	}
 	$o = cic_perm_overrides( $uid );
 	$p = cic_perms();
-	echo '<h2 class="title">Permissions</h2><p class="description">“Group default” follows Settings › Permissions for ' . esc_html( CIC_PERM_GROUPS[ $g ] ) . '. Changes are logged.</p>';
+	echo '<h2 class="title">Permissions</h2><p class="description">“Group default” follows Settings › Team and access for ' . esc_html( CIC_PERM_GROUPS[ $g ] ) . '. Changes are logged.</p>';
 	echo '<form method="post">';
 	wp_nonce_field( 'cic_perms_do' );
 	echo '<input type="hidden" name="user" value="' . (int) $uid . '"><table class="widefat striped" style="max-width:820px"><tbody>';

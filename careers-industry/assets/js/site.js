@@ -1142,7 +1142,7 @@ window.CI_SITE = function (CI_IN) {
     if (!first && document.startViewTransition && !RM) document.startViewTransition(doRender); else doRender();
   }
   /* Page snapshots (inc/snapshot.php): when the page was opened to take one, post the HTML just drawn and tell the
-     window that opened it (the editor, or Appearance › Page snapshots) how it went. */
+     window that opened it (the editor, or Site Content › Page snapshots) how it went. */
   var snapSent = false;
   function sendSnapshot(html, mounts) {
     snapSent = true;

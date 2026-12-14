@@ -43,7 +43,7 @@ function cic_contact_register(): void {
 			'rewrite'               => false,
 			'query_var'             => false,
 			'show_ui'               => true,
-			'show_in_menu'          => 'cic-collections',
+			'show_in_menu'          => 'cic-orgs',
 			'supports'              => [ 'title' ],
 			'delete_with_user'      => false,
 			'can_export'            => false,

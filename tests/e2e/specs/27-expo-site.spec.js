@@ -440,7 +440,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     const link = linkIn(m, /[?&]rep=\d+&t=\w{32}$/);
     expect(new URL(link).pathname).toBe('/events/illinois-design-expo/');
     const convert = async (label) => {
-      await admin.goto('/wp-admin/themes.php?page=ci-convert');
+      await admin.goto('/wp-admin/admin.php?page=ci-convert');
       const row = admin.locator('tr', { has: admin.locator('strong', { hasText: /^Illinois Design Expo$/ }) });
       if (label === 'Restore') admin.once('dialog', (d) => d.accept());
       await Promise.all([admin.waitForNavigation(), row.locator('button', { hasText: label }).click()]);
@@ -605,7 +605,7 @@ test.describe('the Expo pages', () => {
   });
 
   test('are not listed on Appearance › Convert pages', async () => {
-    await admin.goto('/wp-admin/themes.php?page=ci-convert');
+    await admin.goto('/wp-admin/admin.php?page=ci-convert');
     const names = await admin.locator('.ci-convert tbody tr td:first-child strong').allTextContents();
     expect(names).toContain('Illinois Design Expo');
     for (const [, , title] of PAGES) expect(names).not.toContain(title);

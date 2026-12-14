@@ -296,7 +296,7 @@ function cic_org_public_fields( int $oid, string $type ): void {
 		add_action(
 			'admin_footer',
 			function () use ( $oid ) {
-				echo '<form id="cic-org-list-form" method="post" action="' . esc_url( admin_url( 'admin.php?page=cic-accounts&tab=orgs' ) ) . '">';
+				echo '<form id="cic-org-list-form" method="post" action="' . esc_url( cic_admin_url( 'cic-orgs' ) ) . '">';
 				wp_nonce_field( 'cic_acct_do' );
 				echo '<input type="hidden" name="org" value="' . (int) $oid . '"></form>';
 			}
@@ -366,14 +366,14 @@ add_filter(
 	'parent_file',
 	function ( $f ) {
 		global $current_screen;
-		return ( $current_screen && $current_screen->post_type === 'ci_org' ) ? 'cic-collections' : $f;
+		return ( $current_screen && $current_screen->post_type === 'ci_org' ) ? 'cic-orgs' : $f;
 	}
 );
 add_filter(
 	'submenu_file',
 	function ( $f ) {
 		global $current_screen;
-		return ( $current_screen && $current_screen->post_type === 'ci_org' ) ? 'cic-accounts' : $f;
+		return ( $current_screen && $current_screen->post_type === 'ci_org' ) ? 'cic-orgs' : $f;
 	}
 );
 

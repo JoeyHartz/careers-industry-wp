@@ -1,6 +1,6 @@
 # Admin redesign: navigation and look (proposal)
 
-Status: proposal, waiting for the owner's approval. Nothing here is built yet.
+Status: approved by the owner on 2026-12-14, with the decisions below. Step 1 is being built.
 Mockup: `2026-12-14-admin-redesign-mockup.html` next to this file (a static picture, not working code).
 
 ## The problem
@@ -90,9 +90,9 @@ Four steps, each its own pull request with its tests and docs, so each can ship 
 
 Each step is a minor release under the project's size rules, because each is a substantial change to the user interface.
 
-## Decisions for the owner
+## Decisions (answered 2026-12-14)
 
-1. **Organizations without Manage relationships.** Today an Administrator without Manage relationships still sees Accounts › Organizations. Proposal: the merged Organizations list is open to every Administrator, and the relationship columns, Touchpoints and tasks show only to people with Manage relationships (what the current table already does for its Relationship column). Is that right?
-2. **WordPress's own menus.** Proposal: keep them, below a divider. Hide Posts and Comments if the site doesn't use them. Does the site publish posts or take comments?
-3. **Dark mode in the admin.** The site has one; the admin today doesn't. Proposal: light only for now.
-4. **Phones at events.** `docs/design.md` leaves open whether staff screens must work on a phone. Proposal: every redesigned screen works down to the 782px admin breakpoint, and the event-day screens (check-in, the Expo floor) work on a phone.
+1. **Organizations without Manage relationships:** yes. The merged Organizations list is open to every Administrator; the relationship columns, Touchpoints and tasks show only to people with Manage relationships.
+2. **WordPress's own menus:** the site publishes no posts and takes no comments, so the Posts and Comments menus are hidden. The rest stay below a divider.
+3. **Dark mode in the admin:** offer both light and dark (step 2).
+4. **Phones at events:** yes. Every redesigned screen works down to the 782px admin breakpoint, and the event-day screens (check-in, the Expo floor) work on a phone.

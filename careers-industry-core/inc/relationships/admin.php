@@ -1,12 +1,12 @@
 <?php
 /**
- * Relationships: Settings › Relationships (the switch) and the Manage relationships section of Settings › Permissions.
+ * Relationships: Organizations › Settings (the switch) and the Manage relationships section of Settings › Team and access.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Handler for the switch on Settings › Relationships. */
+/** Handler for the switch on Organizations › Settings. */
 function cic_rel_settings_save() {
 	if ( empty( $_POST['cic_rel_settings_do'] ) || ! current_user_can( 'manage_options' ) ) {
 		return;
@@ -22,7 +22,7 @@ function cic_rel_settings_save() {
 }
 add_action( 'admin_init', 'cic_rel_settings_save' );
 
-/** Handler for Manage relationships on Settings › Permissions. */
+/** Handler for Manage relationships on Settings › Team and access. */
 function cic_rel_perm_save() {
 	if ( empty( $_POST['cic_rel_perm_do'] ) || ! current_user_can( 'manage_options' ) ) {
 		return;
@@ -51,19 +51,19 @@ function cic_rel_admins() {
 	);
 }
 
-/** Settings › Relationships. */
+/** Organizations › Settings. */
 function cic_rel_settings_page() {
 	echo '<form method="post"><table class="form-table" role="presentation"><tr><th scope="row">Relationships</th><td>';
 	wp_nonce_field( 'cic_rel_settings' );
 	echo '<input type="hidden" name="cic_rel_settings_do" value="1">';
 	echo '<label><input type="checkbox" name="cic_rel_on" value="1"' . checked( cic_rel_on(), true, false ) . '> Turn on relationships</label>';
-	echo '<p class="description">Relationship on Organizations, and everything later phases add. Only people given Manage relationships in Permissions see it.</p>';
+	echo '<p class="description">Relationship on Organizations, and everything later phases add. Only people given Manage relationships in Settings › Team and access see it.</p>';
 	echo '</td></tr></table>';
 	submit_button( 'Save' );
 	echo '</form>';
 }
 
-/** The Manage relationships section at the end of Settings › Permissions. Nothing when the module is off. */
+/** The Manage relationships section at the end of Settings › Team and access. Nothing when the module is off. */
 function cic_rel_perm_section() {
 	if ( ! cic_rel_on() ) {
 		return;

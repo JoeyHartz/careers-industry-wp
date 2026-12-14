@@ -293,7 +293,7 @@ function cic_dash_links() {
 		[ 'Pages', 'Edit any page’s sections and wording', $a( 'edit.php?post_type=page' ) ],
 		[ 'Site Content', 'Pages, portfolios, pathways and menus', $a( 'admin.php?page=cic-content' ) ],
 		[ 'Menus and footer', 'Header and footer links and wording', $a( 'nav-menus.php' ) ],
-		[ 'Settings', 'Sign-in, permissions, advising hours, inquiries, email', cic_admin_url( 'cic-settings' ) ],
+		[ 'Settings', 'Sign-in, team and access, email, the job board feed', cic_admin_url( 'cic-settings' ) ],
 	];
 }
 

@@ -238,7 +238,7 @@ window.CI_GUIDES = function (X) {
   }
   /* ================= RESUME GUIDE (click-through, built from the resume workshop) ================= */
   // Example resumes per program. Names, numbers and companies are illustrative.
-  // {contactEmail}: the public email set in Careers & Industry › Settings › Inquiries, or the Contact page when there's none
+  // {contactEmail}: the public email set in Inquiries › Settings, or the Contact page when there's none
   function contactEmail() {
     var e = CI.site && CI.site.email;
     return e && /^[^\s@<>"]+@[^\s@<>"]+$/.test(e) ? '<a class="link" href="mailto:' + esc(e) + '">' + esc(e) + '</a>' : '<a class="link" href="#contact">' + T('Portfolio guide|Contact link when there’s no email', 'Industry Relations') + '</a>';

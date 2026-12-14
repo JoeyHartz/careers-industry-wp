@@ -9,8 +9,8 @@ test.describe.configure({ mode: 'serial' });
 
 const R = '/wp-json/ci-e2e/v1/';
 const LIST = '/wp-admin/edit.php?post_type=ci_contact';
-const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=perms';
-const SETTINGS = '/wp-admin/admin.php?page=cic-settings&tab=relationships';
+const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=team';
+const SETTINGS = '/wp-admin/admin.php?page=cic-orgs&tab=settings';
 const NAME = 'E2E Contact Zebedee';
 const TAG = 'e2e-advisory';
 

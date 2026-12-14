@@ -9,7 +9,7 @@ test.describe.configure({ mode: 'serial' });
 
 const R = '/wp-json/ci-e2e/v1/';
 const REL = '/wp-json/ci/v1/rel/';
-const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=perms';
+const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=team';
 
 const KESTREL = 'E2E SJ Kestrel';
 const BIRCH = 'E2E SJ Birch';

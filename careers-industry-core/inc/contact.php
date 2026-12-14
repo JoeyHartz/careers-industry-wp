@@ -90,11 +90,13 @@ add_action(
 					'name'          => 'Inquiries',
 					'singular_name' => 'Inquiry',
 					'menu_name'     => 'Inquiries',
-					'all_items'     => 'Inquiries',
+					'all_items'     => 'Inbox',
 				],
 				'public'          => false,
 				'show_ui'         => true,
-				'show_in_menu'    => 'cic-collections',
+				'show_in_menu'    => true, // its own menu: Inbox, and Settings (inc/admin-menu.php)
+				'menu_icon'       => 'dashicons-email-alt',
+				'menu_position'   => 3,
 				'supports'        => [ 'title', 'editor' ],
 				'capability_type' => [ 'cic_inquiry', 'cic_inquiries' ],
 				'capabilities'    => cic_admin_only_caps( 'do_not_allow' ), // they hold people's contact details: Administrators only
@@ -110,7 +112,7 @@ cic_email_def(
 	[
 		'group'   => 'Inquiries',
 		'label'   => 'New inquiry (to you)',
-		'to'      => 'Industry Relations (Settings › Inquiries › Send inquiries to)',
+		'to'      => 'Industry Relations (Inquiries › Settings › Send inquiries to)',
 		'subject' => 'Inquiry: {topic} from {name}',
 		'body'    => "# New inquiry\n\n{details}\n\n{message}\n\n~ Reply to this email to answer {name} directly.",
 		'vars'    => [
@@ -294,7 +296,7 @@ add_action(
 	}
 );
 
-/** Settings › Inquiries: where inquiries go, the topics, and the confirmation email. */
+/** Inquiries › Settings: where inquiries go, the topics, and the confirmation email. */
 function cic_inquiry_settings_form() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
@@ -329,7 +331,7 @@ add_action(
 		if ( ! $sc || $sc->id !== 'edit-ci_inquiry' || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		echo '<div class="notice notice-info inline" style="margin:16px 20px 0 2px"><p>Sent to <b>' . esc_html( implode( ', ', cic_inquiry_recipients() ) ) . '</b>. Change where inquiries go, the topics and the confirmation email in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'inquiries' ) ) . '">Settings › Inquiries</a>.</p></div>';
+		echo '<div class="notice notice-info inline" style="margin:16px 20px 0 2px"><p>Sent to <b>' . esc_html( implode( ', ', cic_inquiry_recipients() ) ) . '</b>. Change where inquiries go, the topics and the confirmation email in <a href="' . esc_url( cic_admin_url( 'cic-inquiries' ) ) . '">Inquiries › Settings</a>.</p></div>';
 	}
 );
 

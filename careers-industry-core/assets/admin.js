@@ -15,7 +15,7 @@ document.addEventListener('click', function (e) {
   f.open();
 });
 
-/* Settings › Session Survey: add, delete and reorder questions. Move up and Move down work from the keyboard; dragging the grip is a shortcut. */
+/* Portfolio reviews › Session Survey: add, delete and reorder questions. Move up and Move down work from the keyboard; dragging the grip is a shortcut. */
 (function () {
   var form = document.querySelector('[data-cic-survey]');
   if (!form) return;

@@ -12,7 +12,7 @@ function cic_help_tabs() {
 	$s = fn( $t ) => esc_url( cic_admin_url( 'cic-settings', $t ) );
 	return [
 		'cic-collections' => [
-			'This dashboard' => '<p><b>Needs attention</b> counts what’s waiting for you: accounts to review, advising requests, new inquiries and event sign-ups. Each card opens the list.</p><p><b>Health</b> shows whether the job feed, the advising calendar, email and updates are working. A red line says what to fix and where.</p>',
+			'Home' => '<p><b>Needs attention</b> counts what’s waiting for you: accounts to review, advising requests, new inquiries and event sign-ups. Each card opens the list.</p><p><b>Health</b> shows whether the job feed, the advising calendar, email and updates are working. A red line says what to fix and where.</p>',
 		],
 		'cic-accounts'    => [
 			'Reviewing accounts' => '<p>The <b>Review queue</b> lists people waiting for an account. For each one, choose their role (and, for partners, their organization) and press <b>Approve</b> or <b>Decline</b>. An optional note goes into the email they get.</p><p>NetID students can be approved together: tick them and use <b>Approve selected</b>.</p>',
@@ -20,8 +20,9 @@ function cic_help_tabs() {
 			'Emails'             => '<p>The approval and decline emails, invitations and the rest are edited in <a href="' . $s( 'email' ) . '">Settings › Email</a>.</p>',
 		],
 		'cic-advising'    => [
-			'Requests'   => '<p>A student’s request holds the time as <b>pending</b> until you confirm or decline it, from here or from the buttons in the email you get. Confirming sends the calendar invite; declining lets you add a reply.</p><p>Unanswered requests are released automatically after the time set in <a href="' . $s( 'advising' ) . '">Settings › Advising</a>.</p>',
-			'Open times' => '<p>Open times are your weekly hours minus anything busy on your published Outlook calendar, minus requests already held. Change the hours, the calendar link and the booking rules in <a href="' . $s( 'advising' ) . '">Settings › Advising</a>.</p>',
+			'Requests'          => '<p>A student’s request holds the time as <b>pending</b> until you confirm or decline it, from here or from the buttons in the email you get. Confirming sends the calendar invite; declining lets you add a reply.</p><p>Unanswered requests are released automatically after the time set in <a href="' . esc_url( cic_admin_url( 'cic-advising', 'settings' ) ) . '">Advising › Hours and booking</a>.</p>',
+			'Hours and booking' => '<p>Weekly hours are one row per day. Add a second range for a break (for example 9:00–12:00 and 13:00–16:00). Leave a day empty when you’re not available.</p><p>The <b>calendar feed</b> is your Outlook calendar’s published ICS link (Outlook on the web: Settings › Calendar › Shared calendars › Publish a calendar, “Can view when I’m busy”).</p>',
+			'Open times'        => '<p>Open times are your weekly hours minus anything busy on your published Outlook calendar, minus requests already held. Change the hours, the calendar link and the booking rules in <a href="' . esc_url( cic_admin_url( 'cic-advising', 'settings' ) ) . '">Advising › Hours and booking</a>.</p>',
 		],
 		'cic-events'      => [
 			'Sign-ups and check-in'         => '<p>Everyone signed up for each upcoming event, with a search box and one-click check-in. <b>Download CSV</b> exports the list.</p>',
@@ -36,9 +37,8 @@ function cic_help_tabs() {
 			'Reports' => '<p>Counts of accounts, sign-ups, advising and inquiries for a date range, with a CSV download. The <b>Activity log</b> records approvals, edits and sign-ins, newest first.</p>',
 		],
 		'cic-settings'    => [
-			'Settings'       => '<p>Everything that changes how the site works, one tab each: accounts and sign-in, what each group may do (Permissions), advising hours and booking rules, inquiries, email, the job feed, and the guides’ layouts.</p>',
-			'Email'          => '<p><b>Settings › Email</b> lists every email the site sends. Open one to change its wording; click a placeholder like <code>{first}</code> to add it. <b>Preview</b> and <b>Send me a test</b> use the wording in the form; nothing changes for anyone until you press <b>Save</b>. <b>Back to the original</b> undoes your changes.</p><p>A blank line starts a paragraph, <code># </code> makes the heading, <code>**words**</code> are bold, <code>[words](address)</code> is a link, and a line of only links shows them as buttons.</p>',
-			'Advising hours' => '<p>Weekly hours are one row per day. Add a second range for a break (for example 9:00–12:00 and 13:00–16:00). Leave a day empty when you’re not available.</p><p>The <b>calendar feed</b> is your Outlook calendar’s published ICS link (Outlook on the web: Settings › Calendar › Shared calendars › Publish a calendar, “Can view when I’m busy”).</p>',
+			'Settings' => '<p>Settings for the whole site, one tab each: accounts and sign-in, who the Administrators are and what each group may do (Team and access), email, the job feed, analytics, personal data and the guides’ layouts. A feature’s own settings are with the feature: Advising › Hours and booking, Inquiries › Settings, Organizations › Settings, and Portfolio reviews’ Expertise Areas and Session Survey.</p>',
+			'Email'    => '<p><b>Settings › Email</b> lists every email the site sends. Open one to change its wording; click a placeholder like <code>{first}</code> to add it. <b>Preview</b> and <b>Send me a test</b> use the wording in the form; nothing changes for anyone until you press <b>Save</b>. <b>Back to the original</b> undoes your changes.</p><p>A blank line starts a paragraph, <code># </code> makes the heading, <code>**words**</code> are bold, <code>[words](address)</code> is a link, and a line of only links shows them as buttons.</p>',
 		],
 	];
 }

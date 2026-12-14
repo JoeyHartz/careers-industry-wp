@@ -11,9 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Adds "Relationships" under Careers & Industry, for Manage relationships. admin-menu.php's $order puts it after Accounts. */
+/** Adds "Relationships" under Organizations, for Manage relationships. admin-menu.php's $order puts it after the Organizations list. */
 function cic_rel_page_menu(): void {
-	add_submenu_page( 'cic-collections', 'Relationships', 'Relationships', 'cic_manage_relationships', 'cic-relationships', 'cic_rel_page' );
+	add_submenu_page( 'cic-orgs', 'Relationships', 'Relationships', 'cic_manage_relationships', 'cic-relationships', 'cic_rel_page' );
 }
 add_action( 'admin_menu', 'cic_rel_page_menu' );
 
@@ -61,7 +61,7 @@ function cic_rel_page_config(): array {
 
 /** Loads the page's scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, the To link list, the Saved jobs tab, then the Knowledge tab), style and config, on the Relationships page only. */
 function cic_rel_page_assets( string $hook ): void {
-	if ( get_plugin_page_hook( 'cic-relationships', 'cic-collections' ) !== $hook ) {
+	if ( get_plugin_page_hook( 'cic-relationships', 'cic-orgs' ) !== $hook ) {
 		return;
 	}
 	wp_enqueue_style( 'cic-relationships', CIC_URL . 'assets/relationships.css', [], CIC_VERSION );

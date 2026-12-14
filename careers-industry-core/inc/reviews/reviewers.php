@@ -14,7 +14,7 @@ function cic_rev_areas() {
 	return $saved ?: cic_rev_areas_default();
 }
 
-/** The Expertise Areas a site starts with (Settings › Expertise Areas changes them). */
+/** The Expertise Areas a site starts with (Portfolio reviews › Expertise Areas changes them). */
 function cic_rev_areas_default() {
 	return [ 'Industrial Design', 'Graphic Design', 'UI/UX', 'Branding', 'Packaging', 'Illustration', 'Motion', 'Service Design', 'Marketing', 'Internship-ready', 'Job-ready', 'Grad school' ];
 }

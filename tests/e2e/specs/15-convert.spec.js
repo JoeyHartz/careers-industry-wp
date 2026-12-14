@@ -28,7 +28,7 @@ async function axe(page) {
     .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' (' + ((n.any[0] || n.all[0] || {}).message || '').slice(0, 110) + ')').join('; ')));
 }
 async function adminForm(page, label) {
-  await page.goto('/wp-admin/themes.php?page=ci-convert');
+  await page.goto('/wp-admin/admin.php?page=ci-convert');
   if (/Restore/.test(label)) page.once('dialog', (d) => d.accept());
   await Promise.all([page.waitForNavigation(), page.locator('button', { hasText: label }).first().click()]);
   await expect(page.locator('.notice-success, .notice-error').first()).toBeVisible();
@@ -84,7 +84,7 @@ test('a converted page looks like the original and its live parts work; Restore 
   const live = await layout(v);
 
   // the preview: converted, nothing saved
-  await page.goto('/wp-admin/themes.php?page=ci-convert');
+  await page.goto('/wp-admin/admin.php?page=ci-convert');
   const row = page.locator('tr', { hasText: 'Internships for Credit' });
   const preview = await row.locator('a', { hasText: 'Preview' }).getAttribute('href');
   const p2 = await page.context().newPage();
@@ -125,7 +125,7 @@ test('a converted page looks like the original and its live parts work; Restore 
 
     // its snapshot covers the section among the blocks: visitors without JavaScript see it
     // (taken as Appearance › Page snapshots does: the page opened with a capture link, as an Administrator)
-    await page.goto('/wp-admin/themes.php?page=ci-snapshots');
+    await page.goto('/wp-admin/admin.php?page=ci-snapshots');
     const nonce = (await page.content()).match(/ci_snapshot=([a-f0-9]+)/)[1];
     const cap = await page.context().newPage();
     await Promise.all([cap.waitForResponse((r) => r.url().includes('/ci/v1/snapshot') && r.request().method() === 'POST'), cap.goto('/internship-credit/?ci_snapshot=' + nonce)]);
@@ -152,7 +152,7 @@ test('a draft page made of sections can be previewed converted', async ({ page, 
   const r = await page.request.post('/wp-json/wp/v2/pages', { headers: { 'X-WP-Nonce': nonce }, data: { title: 'Draft sections ' + Date.now(), status: 'draft', content: credit } });
   const d = await r.json();
   try {
-    await page.goto('/wp-admin/themes.php?page=ci-convert');
+    await page.goto('/wp-admin/admin.php?page=ci-convert');
     const href = await page.locator('tr', { hasText: d.title.raw }).locator('a', { hasText: 'Preview' }).getAttribute('href');
     const p2 = await page.context().newPage();
     const res = await p2.goto(href);
@@ -216,6 +216,6 @@ test('converting every page: each looks like it did, without errors; Restore all
     await visitor.close();
     await adminForm(page, 'Restore all');
   }
-  await page.goto('/wp-admin/themes.php?page=ci-convert');
+  await page.goto('/wp-admin/admin.php?page=ci-convert');
   await expect(page.locator('h2', { hasText: 'Converted' })).toHaveCount(0);
 });

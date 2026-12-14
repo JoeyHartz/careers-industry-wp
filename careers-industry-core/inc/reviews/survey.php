@@ -4,7 +4,7 @@
  *
  * The saved list is the option cic_rev_survey; until staff save a change, the defaults below are used. Three questions are
  * built in (the attendance answers and the Review Notes): staff can reword and move them, never delete them or change
- * what they ask. Settings › Session Survey (admin.php) edits the list. This file also sends the survey, takes the answers
+ * what they ask. Portfolio reviews › Session Survey (admin.php) edits the list. This file also sends the survey, takes the answers
  * and counts No-shows.
  *
  * @package CareersIndustryCore

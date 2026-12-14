@@ -7,7 +7,7 @@ const { login, restNonce, day, mail, clearMail, runCron } = require('../helpers'
 test.describe.configure({ mode: 'serial' });
 
 const R = '/wp-json/ci-e2e/v1/';
-const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=perms';
+const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=team';
 
 test.beforeAll(async ({ request }) => {
   await request.post(R + 'task-reset');
