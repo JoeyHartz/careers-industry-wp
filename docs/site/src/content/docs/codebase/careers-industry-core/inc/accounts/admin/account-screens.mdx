@@ -65,7 +65,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls `cic_list_q`, `cic_list_pager`, [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), `cic_user_kind`, `cic_user_status`, `cic_is_external`, `cic_user_org`, `cic_user_major_label`, `cic_ptitle` and `cic_user_netid`.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_one" hash="15dec52fe3">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_one" hash="58db1d2de2">
 <Summary>Draws one account's page: who they are and what they chose, links to their other records, the decision or reactivation, Edit details, Access, their profile and files, their permissions, sign-ups and activity, and Delete account.</Summary>
 
 **When it runs.** From [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), when the address has `user=` and an account's ID.
@@ -119,7 +119,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time), [`cic_fmt_mysql`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_mysql), [`cic_role_choices`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_role_choices), [`cic_acct_row_meta`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_acct_row_meta), [`cic_org_select`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select), [`cic_log_table`](#fn-cic_log_table), [`cic_account_links`](#fn-cic_account_links), [`cic_org_admin_link`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_org_admin_link), [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url), and functions from `core.php`, `external.php`, `orgs.php`, `files.php`, `perms.php`, `actas.php`, `career-interests.php`, `alumni.php` and `reviews/survey.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_account_links" hash="0000000000">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_account_links" hash="bde2faeb2e">
 <Summary>Adds the rows of an account's page that link to its other records: its [Contact](/domain-words/#contact), its [Advising Requests](/domain-words/#advising-request) and the [Review Events](/domain-words/#review-event) it takes part in. Each row shows only when there is something to link.</Summary>
 
 **When it runs.** From [`cic_accounts_one`](#fn-cic_accounts_one), inside the table of facts, after "Chose at setup". It came with step 3 of the admin redesign, so the account's page links to these records instead of repeating them.
@@ -140,7 +140,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls [`cic_account_reviews`](#fn-cic_account_reviews), [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url), [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) and [`cic_contact_for_user`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_for_user). Called by [`cic_accounts_one`](#fn-cic_accounts_one).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_account_reviews" hash="0000000000">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_account_reviews" hash="e5926a249b">
 <Summary>Lists the [Review Events](/domain-words/#review-event) an account takes part in, newest first, at most 20: those where it has [Review Sessions](/domain-words/#review-session) as a student, and those it reviews at.</Summary>
 
 **When it runs.** From [`cic_account_links`](#fn-cic_account_links), on each account's page.
