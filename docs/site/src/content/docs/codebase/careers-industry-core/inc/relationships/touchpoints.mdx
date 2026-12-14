@@ -16,7 +16,7 @@ A [Touchpoint](/domain-words/#touchpoint) is one thing that happened with an [Or
 
 This <Term k="file">file</Term> sets up both records. Each is a <Term k="post">post</Term> of a private <Term k="post-type">post type</Term>: `ci_touchpoint` or `ci_rel_note`. One touchpoint or note can be about an Organization, a Contact or both, and shows on each. The file holds the rules that clean them, the functions that save, list and delete them, the Erasure that deletes a Contact's ones when the person asks, and the cleanup when staff delete a Contact for good: the ones about that Contact alone go with it.
 
-They have no screens of their own. The Relationships page makes, shows and deletes them, through the staff routes in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
+They have no screens of their own. The Organizations page makes, shows and deletes them, through the staff routes in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
 
 ## Where it fits
 
@@ -243,7 +243,7 @@ It adds two hooks:
 <Function file="careers-industry-core/inc/relationships/touchpoints.php" name="cic_tp_name" hash="9a6efcf6c5">
 <Summary>An Organization's or Contact's name for a row, or "a deleted Organization" or "a deleted Contact" when the post is gone.</Summary>
 
-**When it runs.** [`cic_tp_row`](#fn-cic_tp_row) calls it twice. The Relationships page's lists and panels call it for a Contact's Organization and past Organizations ([`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data), [`cic_rel_contact_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_panel)).
+**When it runs.** [`cic_tp_row`](#fn-cic_tp_row) calls it twice. The Organizations page's lists and panels call it for a Contact's Organization and past Organizations ([`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data), [`cic_rel_contact_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_panel)).
 
 **What goes in / what comes out.** `$id`, the record, and `$type`, `ci_org` or `ci_contact`. It hands back `''` for 0, the post's title, or the words for a deleted one.
 
@@ -272,7 +272,7 @@ It adds two hooks:
   <Step lines="15-17">Who logged it, from [`cic_tp_by`](#fn-cic_tp_by).</Step>
 </Walkthrough>
 
-**If you changed this.** The Relationships page reads these keys by name, so renaming one breaks its lists.
+**If you changed this.** The Organizations page reads these keys by name, so renaming one breaks its lists.
 
 **Related.** Calls [`cic_tp_name`](#fn-cic_tp_name) and [`cic_tp_by`](#fn-cic_tp_by).
 </Function>
@@ -291,7 +291,7 @@ It adds two hooks:
   <Step lines="7-11">The Organization and Contact IDs (0 for none), and the writer from [`cic_tp_by`](#fn-cic_tp_by).</Step>
 </Walkthrough>
 
-**If you changed this.** The Relationships page reads these keys by name. An edit made in the same second as the note was written isn't marked edited.
+**If you changed this.** The Organizations page reads these keys by name. An edit made in the same second as the note was written isn't marked edited.
 
 **Related.** Calls [`cic_tp_by`](#fn-cic_tp_by).
 </Function>

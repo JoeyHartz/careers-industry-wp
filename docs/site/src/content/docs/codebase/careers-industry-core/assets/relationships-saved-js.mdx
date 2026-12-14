@@ -1,6 +1,6 @@
 ---
 title: relationships-saved.js
-description: The Saved jobs tab of the Relationships page. Its Report shows, for each Organization, how many students saved its postings, opening to the postings and then the students; Not yet Organizations lists the job feed's employers that aren't Organizations, each with Add as prospect; Export CSV downloads the report.
+description: Organizations › Saved jobs, a tab of the Relationships app. Its Report shows, for each Organization, how many students saved its postings, opening to the postings and then the students; Not yet Organizations lists the job feed's employers that aren't Organizations, each with Add as prospect; Export CSV downloads the report.
 source: careers-industry-core/assets/relationships-saved.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-Students save jobs from the job board on their account. Staff want to know which employers those jobs belong to: an [Organization](/domain-words/#organization) whose postings many students saved is worth a call, and an employer students keep saving that isn't an Organization yet is worth adding. The site works this out on the <Term k="server">server</Term> ([`saved.php`](/codebase/careers-industry-core/inc/relationships/saved/)). This <Term k="file">file</Term> shows it in the <Term k="browser">browser</Term>, as the Relationships page's sixth tab, "Saved jobs", in two segments:
+Students save jobs from the job board on their account. Staff want to know which employers those jobs belong to: an [Organization](/domain-words/#organization) whose postings many students saved is worth a call, and an employer students keep saving that isn't an Organization yet is worth adding. The site works this out on the <Term k="server">server</Term> ([`saved.php`](/codebase/careers-industry-core/inc/relationships/saved/)). This <Term k="file">file</Term> shows it in the <Term k="browser">browser</Term>, as Organizations › Saved jobs, a tab only staff with Manage relationships see, in two segments:
 
 - **Report.** A count line, "3 students saved 7 postings.", then one row per Organization, the one with the most students first. Each row has the Organization's name (a button that opens its side panel), "\{n\} students · \{m\} postings", and a button, "Postings and students", that opens its postings. Each posting is a line, "\{title\} · \{n\} students", with " (no longer in the job feed)" after the title when it isn't in today's feed, and is itself a button that opens its students, one per line: the name as a link to their account, then their program and class year. The last row, when saved postings match no Organization, is "Not an Organization yet", the companies' names, and "Add them from Not yet Organizations.", whose button opens the other segment. "Export CSV" downloads the report as a spreadsheet file.
 - **Not yet Organizations.** The employers in today's job feed that aren't Organizations, each with "\{n\} open postings · \{n\} saves" and its web domain, and a button, "Add as prospect". After Add, the row says "Added \{name\} as a Prospect." with an "Open" button for the new Prospect's panel, and the <Term k="focus">focus</Term> moves to that line. A line over the list says when the job feed is old ("From the job feed as of Dec 11, 2026, 8:05 am.") or couldn't be read.
@@ -23,8 +23,8 @@ Every value from the report (titles, companies, places, names) is text students 
 
 ## Where it fits
 
-- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the tab and its empty panel, `#cic-rel-saved`, and loads this file, as `cic-relationships-saved`, after [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/).
-- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) owns the tabs. Its [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) shows the panel and calls this file's [`show`](#fn-show). It reads `&seg=employers` from the address and keeps it as `R.savedSeg`. Its click handler opens a record's panel for any button with `data-open`, which is how an Organization's name and "Open" work here.
+- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the tab's empty panel, `#cic-rel-saved`, and loads this file, as `cic-relationships-saved`, after [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/).
+- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) shows the tab. The tabs are links in the admin menu and in the row above the page, so each one loads a new page; as a page opened on `&tab=saved` starts, its [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab) shows the panel and calls this file's [`show`](#fn-show). It reads `&seg=employers` from the address and keeps it as `R.savedSeg`. Its click handler opens a record's panel for any button with `data-open`, which is how an Organization's name and "Open" work here.
 - The report comes from `GET ci/v1/rel/saved` ([`cic_rel_rest_saved`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved)), the file from `GET ci/v1/rel/saved/export` ([`cic_rel_rest_saved_export`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_export)), and Add as prospect posts to `POST ci/v1/rel/saved/prospect` ([`cic_rel_rest_saved_prospect`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_saved_prospect)).
 - [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/) draws an Organization's Saved jobs fold with [`relSjPostings`](#fn-relSjPostings), so the fold and the Report look the same; this file opens and closes the postings in both.
 - Its styles are the `cic-rel-sj__` rules in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
@@ -450,7 +450,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 <Function file="careers-industry-core/assets/relationships-saved.js" name="show" hash="85c2a03b4f">
 <Summary>Shows the tab: draws its frame the first time, then shows "Loading…" and loads the report again.</Summary>
 
-**When it runs.** From [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) in `relationships.js`, as `cicRel.saved.show`, each time staff open the tab, and when the file loads with the tab already open.
+**When it runs.** From [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab) in `relationships.js`, as `cicRel.saved.show`, as a page opened on this tab starts, and when the file loads with the tab already open.
 
 **What goes in / what comes out.** Nothing goes in, and nothing comes back.
 
@@ -461,9 +461,9 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="8-9">Loads the report ([`load`](#fn-load)). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The report is worked out on each request, with no cache, so opening the tab again shows saves made since. Spec 48 opens the tab by its button and from the address.
+**If you changed this.** The report is worked out on each request, with no cache, so opening the tab again shows saves made since. Spec 48 opens the tab from the tab row and from the address.
 
-**Related.** Uses [`frame`](#fn-frame), [`bars`](#fn-bars) and [`load`](#fn-load). Called by [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab).
+**Related.** Uses [`frame`](#fn-frame), [`bars`](#fn-bars) and [`load`](#fn-load). Called by [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-saved.js" name="toggle" hash="d8b750a6e9">

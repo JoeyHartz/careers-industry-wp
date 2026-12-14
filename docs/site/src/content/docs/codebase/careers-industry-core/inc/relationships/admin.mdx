@@ -207,7 +207,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
   <Step lines="14-18">With a plan: "Plan from \{template\}" in bold, the template's name as the first step's row has it ("a deleted template" when it's gone), then the steps.</Step>
   <Step lines="19-23">With other tasks: "Other tasks" and their lines. Without any, nothing.</Step>
   <Step lines="24-26">With a plan and no event day ([`cic_plan_event_day`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_event_day)): "Due dates are set when the Event has a date." (or "Expo").</Step>
-  <Step lines="27">The link to `admin.php?page=cic-relationships&tab=tasks&event={id}` (or `&expo={id}`): "Change the plan in My tasks" with a plan, else "Add and change tasks in My tasks". The address is escaped with `esc_url`.</Step>
+  <Step lines="27">The link to `admin.php?page=cic-orgs&tab=tasks&event={id}` (or `&expo={id}`), Organizations › My tasks: "Change the plan in My tasks" with a plan, else "Add and change tasks in My tasks". The address is escaped with `esc_url`.</Step>
   <Step lines="28">The end of the function.</Step>
 </Walkthrough>
 
@@ -225,7 +225,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 
 <Walkthrough file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_select">
   <Step lines="1-2">The name, and every template from [`cic_plan_templates`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_templates), by name.</Step>
-  <Step lines="3-6">With none: "No plan templates yet. Make one under Relationships › Plan templates.", the last words a link to `admin.php?page=cic-relationships&tab=plans` (the Plan templates tab, which a later part of this phase draws). Hands back `false`.</Step>
+  <Step lines="3-6">With none: "No plan templates yet. Make one under Events › Plan templates.", the last words a link to `admin.php?page=cic-events&tab=plans`, the Plan templates tab of Events. Hands back `false`.</Step>
   <Step lines="7">The label "Start a plan from a template" and the select `cic_plan_tpl`.</Step>
   <Step lines="8-10">"No plan" (value 0) first when `$none`: the Plan box needs a way to save the Event without a plan; the Expo's "Start plan" doesn't.</Step>
   <Step lines="11-13">One option per template, its name escaped, `$sel` selected.</Step>
@@ -389,7 +389,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
   <Step lines="5">The heading "People who took part" (`#people-h`) and the section `#people`.</Step>
   <Step lines="6-9">Before the event is over: "Once this event is over, the people who took part are linked to Contacts and logged as touchpoints." and nothing more, so no button.</Step>
   <Step lines="10-11">The number held for this event ([`cic_people_held_count`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_held_count), by [`cic_people_event_key`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_event_key)): "\{n\} people to link.", "1 person to link." or "Everyone who took part is linked."</Step>
-  <Step lines="12-14">When someone waits, the link "Link them on the Relationships page", to Contacts › To link.</Step>
+  <Step lines="12-14">When someone waits, the link "Link them in Organizations › Contacts", to `admin.php?page=cic-orgs&tab=contacts&seg=tolink`, the Contacts tab with its "To link" list open.</Step>
   <Step lines="15-18">A form to `admin-post.php` with the nonce `cic_people_run`, the action `cic_people_run`, the kind and the ID, and the button "Log who took part now". [`cic_people_run_post`](#fn-cic_people_run_post) takes it.</Step>
   <Step lines="19">The end of the function.</Step>
 </Walkthrough>

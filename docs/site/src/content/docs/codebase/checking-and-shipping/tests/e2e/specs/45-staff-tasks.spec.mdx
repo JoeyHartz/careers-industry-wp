@@ -1,6 +1,6 @@
 ---
 title: 45-staff-tasks.spec.js
-description: The end-to-end test of Staff tasks, on the routes and on the Relationships page. Finishing a repeating task, reopening it and finishing it again, or finishing it in two requests at once, makes the next task once, due after today; a monthly task on the 31st keeps its day when saved again; a task is on no public page, in no feed, search or /wp/v2 answer; an Erasure of a Contact deletes the tasks about it and keeps the Organization's other ones; and deleting a Contact for good deletes the tasks about it alone. The task routes refuse anyone without Manage relationships, add, change, finish and delete a task, answer a panel with its tasks and the index with their counts, and keep the tasks of a staff member who loses the permission. On the Relationships page, staff add, finish, reopen, change and delete a task in an Organization's panel, log a touchpoint with a follow-up task from a Contact's, find the Organization in the Open tasks segment, see markup in a title as text, and use the Tasks fold on a phone. On the My tasks tab, staff see tasks grouped by due date, with another person's under Everyone, add, change and delete a task in place, add a task for an Event from the link in the Plan box on its edit screen, find a task whose owner isn't staff any more under Needs a new owner, and use the tab on a phone.
+description: The end-to-end test of Staff tasks, on the routes and in the Relationships app. Finishing a repeating task, reopening it and finishing it again, or finishing it in two requests at once, makes the next task once, due after today; a monthly task on the 31st keeps its day when saved again; a task is on no public page, in no feed, search or /wp/v2 answer; an Erasure of a Contact deletes the tasks about it and keeps the Organization's other ones; and deleting a Contact for good deletes the tasks about it alone. The task routes refuse anyone without Manage relationships, add, change, finish and delete a task, answer a panel with its tasks and the index with their counts, and keep the tasks of a staff member who loses the permission. In Organizations, staff add, finish, reopen, change and delete a task in an Organization's panel, log a touchpoint with a follow-up task from a Contact's, find the Organization in the Open tasks segment, see markup in a title as text, and use the Tasks fold on a phone. On the My tasks tab, staff see tasks grouped by due date, with another person's under Everyone, add, change and delete a task in place, add a task for an Event from the link in the Plan box on its edit screen, find a task whose owner isn't staff any more under Needs a new owner, and use the tab on a phone.
 source: tests/e2e/specs/45-staff-tasks.spec.js
 ---
 
@@ -149,7 +149,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **My tasks groups what's due.**
 
 1. With the permission, `task-staff` makes a second staff member, and `make` makes six tasks for `admin` and that person: due yesterday, today, in 3 days, in 20 days, with no due date, and one due tomorrow assigned to the other person.
-2. [`openTasks`](#fn-openTasks) opens the tab. It is the first of seven tabs, in the order My tasks, Organizations, Contacts, Import and export, Plan templates, Saved jobs, Knowledge.
+2. [`openTasks`](#fn-openTasks) opens the tab, the current one in the tab row. The row has eight tabs, in the order Organizations, Contacts, My tasks, Jobs and proposals, Knowledge, Saved jobs, Import and export, Settings.
 3. Each of the five tasks is under its group. The group for the task due in 3 days is worked out from today's weekday by [`groupOf`](#fn-groupOf): "This week" when the third day is by the coming Sunday, "Later" when it is not, so the test passes on any day. The groups come in the order Overdue, Today, This week, Later, No due date, and each heading has its count.
 4. The other person's task isn't under Me. Choosing Everyone in "Assigned to" shows it as "Assigned to E2E Task Staff …", without "no longer staff".
 5. Back on Me, "Mark “E2E Task group today” done" says "Done." and takes the task out of Today. The fold "Done in the last 30 days" has it, and "Reopen" puts it back under Today.
@@ -170,7 +170,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **Add a task for an Event from its edit screen's link.**
 
 1. With the permission, `task-event` makes the Event "E2E Task Event Portfolio night". [`box`](#fn-box) opens its edit screen in the block editor and finds the Plan box, which lists no "Other tasks" yet.
-2. The link "Add and change tasks in My tasks" goes to `page=cic-relationships&tab=tasks&event={id}`. There the tab says "Showing tasks for E2E Task Event Portfolio night", and "Add task" opens a form whose Event select already has that Event.
+2. The link "Add and change tasks in My tasks" goes to `page=cic-orgs&tab=tasks&event={id}`. There the tab says "Showing tasks for E2E Task Event Portfolio night", and "Add task" opens a form whose Event select already has that Event.
 3. A task "E2E Task book the room" due in 4 days is added. Its row links the Event to its edit screen.
 4. Back on the edit screen the box lists "E2E Task book the room" and "Assigned to", under "Other tasks": it isn't a plan step.
 5. The address `&tab=tasks&event={id}#task-{task}` opens that task's edit form.
@@ -353,7 +353,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 </Function>
 
 <Function file="tests/e2e/specs/45-staff-tasks.spec.js" name="openPanel" hash="b3df827911">
-<Summary>Opens the Relationships page at a record's address and waits for the panel to show its name.</Summary>
+<Summary>Opens Organizations at a record's address and waits for the panel to show its name.</Summary>
 
 **When it runs.** Every panel test calls it.
 
@@ -410,7 +410,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **What goes in / what comes out.** `page`, and `query`, more of the address (`&event=12`). It hands back the tab's locator, `#cic-rel-tasks`.
 
 <Walkthrough file="tests/e2e/specs/45-staff-tasks.spec.js" name="openTasks">
-  <Step lines="1-2">The name, and the address: the Relationships page with `&tab=tasks`.</Step>
+  <Step lines="1-2">The name, and the address: Organizations with `&tab=tasks`.</Step>
   <Step lines="3-5">Waits for the heading "My tasks" and for "Loading…" to leave the list, so a test never looks for rows before the first answer.</Step>
   <Step lines="6-7">Hands back the tab. The end of the function.</Step>
 </Walkthrough>

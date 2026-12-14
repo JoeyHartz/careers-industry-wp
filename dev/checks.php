@@ -4361,7 +4361,7 @@ check( 'relationships: the upgrade takes Organizations of every status', false =
 if ( ! defined( 'CIC_LOG_REL_ACTIONS' ) && preg_match( '/^const CIC_LOG_REL_ACTIONS = (\[.*?\]);/m', $core1, $crm ) ) {
 	define( 'CIC_LOG_REL_ACTIONS', eval( 'return ' . $crm[1] . ';' ) );
 }
-check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions, the three deletes from the Relationships page, imports and exports, deleting and applying a plan template, who took part logged, saved jobs exported and a knowledge page deleted', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted', 'rel_import', 'rel_export', 'plan_template_deleted', 'plan_template_applied', 'people_logged', 'saved_export', 'knowledge_deleted' ] === CIC_LOG_REL_ACTIONS );
+check( 'relationships: CIC_LOG_REL_ACTIONS is the Relationship change, the four Contact actions, the three deletes from the Organizations page, imports and exports, deleting and applying a plan template, who took part logged, saved jobs exported and a knowledge page deleted', defined( 'CIC_LOG_REL_ACTIONS' ) && [ 'org_relationship', 'contact_connected', 'contact_invited', 'contact_deleted', 'contact_erased', 'touchpoint_deleted', 'note_deleted', 'task_deleted', 'rel_import', 'rel_export', 'plan_template_deleted', 'plan_template_applied', 'people_logged', 'saved_export', 'knowledge_deleted' ] === CIC_LOG_REL_ACTIONS );
 $conPriv = block( (string) file_get_contents( "$core/privacy.php" ), "cic-contacts'] =", '[' );
 check( 'relationships: cic_priv_groups has the cic-contacts group, labelled Contacts', false !== strpos( (string) file_get_contents( "$core/privacy.php" ), "\$g['cic-contacts'] = [\n\t\t'Contacts'," ) );
 check( 'relationships: the Contacts export names no staff-only field (tags, kept, maybe, not, invitation)', '' !== $conPriv && 0 === count( array_filter( [ 'cic_contact_kept', 'cic_contact_maybe', 'cic_contact_not', 'cic_contact_invite', 'ci_contact_tag', "'tags'", "'kept'", "'maybe'", "'not'", "'invite'", "'connected'" ], fn( $n ) => false !== strpos( $conPriv, $n ) ) ) );
@@ -5436,7 +5436,7 @@ foreach ( [ 'rel_import' => 'Relationships imported', 'rel_export' => 'Relations
 }
 if ( '' !== $impSrc ) {
 	$impIds = fn_body( $impFile, 'cic_imp_ids' );
-	check( 'import: cic_imp_ids takes Organizations from cic_orgs_all(), Contacts in every status the Relationships page lists (cic_rel_contact_stati()), published touchpoints only, every staff task (always published), in ascending order', false !== strpos( $impIds, 'cic_orgs_all()' ) && false !== strpos( $impIds, "'contacts'    => [ 'ci_contact', cic_rel_contact_stati() ]" ) && false !== strpos( $impIds, "'touchpoints' => [ 'ci_touchpoint', 'publish' ]" ) && false !== strpos( $impIds, "'tasks'       => [ 'ci_task', 'publish' ]" ) && false !== strpos( $impIds, "'post_status'   => \$types[ \$kind ][1]" ) && false !== strpos( $impIds, 'sort( $ids, SORT_NUMERIC )' ) );
+	check( 'import: cic_imp_ids takes Organizations from cic_orgs_all(), Contacts in every status the Organizations page lists (cic_rel_contact_stati()), published touchpoints only, every staff task (always published), in ascending order', false !== strpos( $impIds, 'cic_orgs_all()' ) && false !== strpos( $impIds, "'contacts'    => [ 'ci_contact', cic_rel_contact_stati() ]" ) && false !== strpos( $impIds, "'touchpoints' => [ 'ci_touchpoint', 'publish' ]" ) && false !== strpos( $impIds, "'tasks'       => [ 'ci_task', 'publish' ]" ) && false !== strpos( $impIds, "'post_status'   => \$types[ \$kind ][1]" ) && false !== strpos( $impIds, 'sort( $ids, SORT_NUMERIC )' ) );
 	$impVal = fn_body( $impFile, 'cic_imp_values' );
 	check( 'import: cic_imp_values keys every column of the kind, in order, as strings', false !== strpos( $impVal, 'cic_imp_columns()[ $kind ]' ) && false !== strpos( $impVal, '(string) ( $v[ $column ] ?? \'\' )' ) );
 	check( 'import: cic_imp_values reads the Relationship through cic_org_relationship() as its label, the website and location through cic_org_details()', false !== strpos( $impVal, 'CIC_REL_VALUES[ cic_org_relationship( $id ) ]' ) && false !== strpos( $impVal, "\$details['site']" ) && false !== strpos( $impVal, "\$details['loc']" ) );
@@ -5615,7 +5615,7 @@ foreach ( [ "$ROOT/careers-industry-core", "$ROOT/careers-industry" ] as $rrDir 
 }
 check( 'rel routes: the /rel/ routes are registered only in inc/relationships/rest.php (' . implode( ', ', $rrIn ) . ')', [ 'careers-industry-core/inc/relationships/rest.php' ] === $rrIn );
 
-// ---------- Relationships: the Relationships page (lists and search) ----------
+// ---------- Relationships: the Organizations page (lists and search) ----------
 $rpFile = "$core/relationships/page.php";
 $rpSrc  = (string) @file_get_contents( $rpFile );
 $rpJs   = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships.js" );
@@ -5994,7 +5994,7 @@ check( 'people: GET /rel/people answers only through cic_rel_private(), and GET 
 $plE2e = (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" );
 check( 'people: the ci-e2e helper routes people-reset, people-seed, people-run and people-state are there', ! array_filter( [ 'people-reset', 'people-seed', 'people-run', 'people-state' ], fn( $r ) => false === strpos( $plE2e, "'/$r'" ) ) );
 
-// the To link list on the Relationships page (phase 8, task 4)
+// the To link list on the Organizations page (phase 8, task 4)
 $plJsFile = "$ROOT/careers-industry-core/assets/relationships-people.js";
 $plJs     = (string) @file_get_contents( $plJsFile );
 check( 'people list: assets/relationships-people.js exists with relPeopleCount(), relPeopleLine(), relPeopleSame() and relPeopleDone() as top-level functions', '' !== $plJs && ! array_filter( [ 'relPeopleCount', 'relPeopleLine', 'relPeopleSame', 'relPeopleDone' ], fn( $f ) => '' === js_fn_src( $plJs, $f ) ) );

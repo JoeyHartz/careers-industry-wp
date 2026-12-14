@@ -291,7 +291,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_events" hash="e04c511041">
 <Summary>Lists the Events a task can be about: those not in the Trash that start no more than 90 days ago, or have no start yet, at most 200.</Summary>
 
-**When it runs.** When the Relationships page loads ([`page.php`](/codebase/careers-industry-core/inc/relationships/page/) puts it in `window.cicRel.events`, for the Event select of the task forms).
+**When it runs.** When the Organizations page loads ([`page.php`](/codebase/careers-industry-core/inc/relationships/page/) puts it in `window.cicRel.events`, for the Event select of the task forms).
 
 **What goes in / what comes out.** Nothing goes in. It hands back `[ [ 'id', 'title', 'date' ] ]`, `date` being the Event's start as `Y-m-d` in [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), or `''` with no start. They are in order of start, the ones with none last, then title.
 
@@ -311,7 +311,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_expos" hash="7ceb3cbd88">
 <Summary>Lists the Expos a task can be about: those not past or cancelled, and any that started in the last 90 days, at most 50.</Summary>
 
-**When it runs.** When the Relationships page loads ([`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config) puts it in `window.cicRel.expos`, for an Expo select in the task forms).
+**When it runs.** When the Organizations page loads ([`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config) puts it in `window.cicRel.expos`, for an Expo select in the task forms).
 
 **What goes in / what comes out.** Nothing goes in. It hands back `[ [ 'id', 'title', 'date' ] ]`, `date` being the Expo's start as `Y-m-d` in [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), in order of start, then ID.
 
@@ -495,7 +495,7 @@ The plugin loads it with the other relationships files, right after `touchpoints
 <Function file="careers-industry-core/inc/relationships/tasks.php" name="cic_task_open_counts" hash="b19465c37b">
 <Summary>Counts the open tasks about each Organization and each Contact, in one database query.</Summary>
 
-**When it runs.** When the Relationships page's index is built, for each row's open-task count and the Open tasks segment.
+**When it runs.** When the Organizations page's index is built, for each row's open-task count and the Open tasks segment.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `[ 'org' => [ id => n ], 'contact' => [ id => n ] ]`; a record with no open task isn't listed.
 

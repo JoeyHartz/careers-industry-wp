@@ -103,7 +103,7 @@ Then [`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/lin
 <Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_orgs_all" hash="5f4fbdb6ff">
 <Summary>Reads every Organization, A to Z by name.</Summary>
 
-**When it runs.** On the staff screens: the Organizations list ([`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs)), the organization choices on the review queue and on one account's page ([`cic_org_select`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)). Also from [`cic_org_for_email`](#fn-cic_org_for_email), the public lists in `org-public.php`, the move in `org-move.php`, a report in `reports.php`, and `cic_pp_view` in [`inc/pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/). The Relationships page's lists start from it ([`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data)).
+**When it runs.** On the staff screens: the Organizations list, through the Relationships app's index ([`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data)), the organization choices on the review queue and on one account's page ([`cic_org_select`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)). Also from [`cic_org_for_email`](#fn-cic_org_for_email), the public lists in `org-public.php`, the move in `org-move.php`, a report in `reports.php`, and `cic_pp_view` in [`inc/pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/).
 
 **What goes in / what comes out.** Nothing goes in. It hands back a list of organizations, each shaped as [`cic_org_get`](#fn-cic_org_get) shapes it.
 
@@ -117,13 +117,13 @@ Then [`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/lin
 
 **If you changed this.** Every list of organizations would change: the choices staff pick from, the public lists and the matching of emails. There is no limit, so every organization is read each time.
 
-**Related.** Uses [`cic_org_get`](#fn-cic_org_get). Called by [`cic_org_for_email`](#fn-cic_org_for_email), [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs), [`cic_org_select`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one), [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists), [`cic_org_move_orgs`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_orgs) and the others named under "When it runs".
+**Related.** Uses [`cic_org_get`](#fn-cic_org_get). Called by [`cic_org_for_email`](#fn-cic_org_for_email), [`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data), [`cic_org_select`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one), [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists), [`cic_org_move_orgs`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_orgs) and the others named under "When it runs".
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_clean_domains" hash="444c28ce07">
 <Summary>Tidies a list of email domains: takes off a leading `https://`, `www.` or `@` and anything after a `/`, keeps only real-looking domains, drops personal ones such as gmail.com, and removes repeats.</Summary>
 
-**When it runs.** When staff save the Organization box (the Email domains field, split at commas), and when [`cic_org_create`](#fn-cic_org_create) saves a new organization's one domain. The Relationships page's panel saves an Organization's domains through it too, split at line breaks, spaces and commas ([`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save)).
+**When it runs.** When staff save the Organization box (the Email domains field, split at commas), and when [`cic_org_create`](#fn-cic_org_create) saves a new organization's one domain. An Organization's panel (the Relationships app) saves its domains through it too, split at line breaks, spaces and commas ([`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save)).
 
 **What goes in / what comes out.** A list of <Term k="string">strings</Term>. It hands back the clean domains, in lowercase, numbered from 0.
 
@@ -203,7 +203,7 @@ If the trim and the lowercase came after the regular expression, a space or a ca
 <Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_members" hash="508b70b45c">
 <Summary>Lists the accounts that belong to an Organization, by name.</Summary>
 
-**When it runs.** For the Members table on the organization's edit screen, for [`cic_org_front`](#fn-cic_org_front), and in the Expo's files: the people at an Expo (`cic_expo_people` in `inc/expo/day.php`), returns (`inc/expo/returns.php`) and emails (`inc/expo/notify.php`). The Relationships page's Organization panel lists them, and its Relationship save counts them ([`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/)).
+**When it runs.** For the Members table on the organization's edit screen, for [`cic_org_front`](#fn-cic_org_front), and in the Expo's files: the people at an Expo (`cic_expo_people` in `inc/expo/day.php`), returns (`inc/expo/returns.php`) and emails (`inc/expo/notify.php`). An Organization's panel (the Relationships app) lists them, each linked to their account's page, and its Relationship save counts them ([`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/)).
 
 **What goes in / what comes out.** The organization's ID. It hands back up to 500 WordPress user objects.
 

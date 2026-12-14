@@ -12,7 +12,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of importing and exporting [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact), [touchpoints](/domain-words/#touchpoint), [Staff tasks](/domain-words/#staff-task) and the steps of [Plan templates](/domain-words/#plan-template) as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, a name WordPress stored with `&amp;`, a name two records share, a name or tag with `<` or a typed `&amp;`, and a student account's email. It also tests the Import and export tab on the Relationships page, through the screen: the column guide and the template download, a preview and an import (with focus on the counts line), a refusal beside the input, a stale preview, markup as text, a Windows-1252 file, the exports, and phone width. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of importing and exporting [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact), [touchpoints](/domain-words/#touchpoint), [Staff tasks](/domain-words/#staff-task) and the steps of [Plan templates](/domain-words/#plan-template) as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, a name WordPress stored with `&amp;`, a name two records share, a name or tag with `<` or a typed `&amp;`, and a student account's email. It also tests Organizations › Import and export, through the screen: the column guide and the template download, a preview and an import (with focus on the counts line), a refusal beside the input, a stale preview, markup as text, a Windows-1252 file, the exports, and phone width. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
@@ -185,8 +185,8 @@ Last comes a group of its own, "plan template steps", which runs spec 46's `plan
 
 1. A two-row file of Contacts is chosen with Overwrite off. The counts line, `#cic-io-count`, is there and empty. Preview says "2 to add, 0 to update, 0 to skip, 0 with problems" in it, the tab's only `role="status"`, and focus is on it; both names are in the table.
 2. "Import 2 changes" says "2 added, 0 updated, 0 skipped, 0 with problems. Logged in the activity log.", with focus on it again. The Contact count is two higher and the log line reads "Contacts, people.csv: 2 added, …".
-3. On the Contacts tab, a search finds one of them.
-4. Back on the import tab, the same file previews as "0 to add, 0 to update, 2 to skip, 0 with problems": "Import 0 changes" is disabled, "Nothing to import." shows, and the table appears only after "Show the 2 skipped rows".
+3. On the Contacts tab, opened from the tab row with [`openTab`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-openTab), a search finds one of them.
+4. Back on the import tab, opened the same way and drawn, the same file previews as "0 to add, 0 to update, 2 to skip, 0 with problems": "Import 0 changes" is disabled, "Nothing to import." shows, and the table appears only after "Show the 2 skipped rows".
 
 **The screen shows refusals beside the inputs, and problems.**
 
@@ -207,7 +207,7 @@ Last comes a group of its own, "plan template steps", which runs spec 46's `plan
 **A Windows-1252 file is read, and the preview says so once.**
 
 1. A semicolon file saved as Windows-1252 holds "E2E Imp Zoë". The preview shows exactly one note, "The file wasn't saved as UTF-8, so it was read as Windows-1252. Check accented letters in the preview.", and the name with its "ë".
-2. After the import, a search on the Contacts tab finds "E2E Imp Zoë".
+2. After the import, a search on the Contacts tab, opened with `openTab`, finds "E2E Imp Zoë".
 
 **Export from the screen downloads a CSV.**
 
@@ -348,7 +348,7 @@ Last comes a group of its own, "plan template steps", which runs spec 46's `plan
 </Function>
 
 <Function file="tests/e2e/specs/44-relationships-import.spec.js" name="rel" hash="cbfb13659d">
-<Summary>Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships page would send.</Summary>
+<Summary>Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships app would send.</Summary>
 
 **When it runs.** The refusals test calls it directly, and [`exportKind`](#fn-exportKind) for each export.
 
@@ -498,7 +498,7 @@ Last comes a group of its own, "plan template steps", which runs spec 46's `plan
   <Step lines="3-5">Expects 200 and hands back the answer.</Step>
 </Walkthrough>
 
-**If you changed this.** The tests read records through the same route the Relationships page uses, so they check what staff would see.
+**If you changed this.** The tests read records through the same route the Relationships app uses, so they check what staff would see.
 
 **Related.** The routes are [`cic_rel_rest_org`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_org) and [`cic_rel_rest_contact`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_contact).
 </Function>
@@ -571,20 +571,20 @@ Last comes a group of its own, "plan template steps", which runs spec 46's `plan
 </Function>
 
 <Function file="tests/e2e/specs/44-relationships-import.spec.js" name="openIo" hash="b4f103272d">
-<Summary>Opens the Import and export tab as the signed-in admin and waits for it to be drawn.</Summary>
+<Summary>Opens Organizations › Import and export as the signed-in admin and waits for it to be drawn.</Summary>
 
 **When it runs.** At the start of each screen test.
 
 **What goes in / what comes out.** `page`. Nothing comes back.
 
 <Walkthrough file="tests/e2e/specs/44-relationships-import.spec.js" name="openIo">
-  <Step lines="1-2">Goes to the Relationships page with `&tab=io`.</Step>
-  <Step lines="3">Waits for the tab to be the selected one.</Step>
+  <Step lines="1-2">Goes to `IO_PAGE`, Organizations with `&tab=io`.</Step>
+  <Step lines="3">Waits for "Import and export" to be the current tab in the tab row above the page.</Step>
   <Step lines="4-5">The import panel is visible and the lists' panel is hidden.</Step>
   <Step lines="6-7">Waits for the Preview button, which shows the tab has been drawn. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The address `&tab=io` and the ids `cic-rel-tab-io`, `cic-rel-io`, `cic-rel-body` and `cic-io-preview` come from [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/).
+**If you changed this.** The address `page=cic-orgs&tab=io` and the tab's name come from [`cic_orgs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs), the current tab's class `nav-tab-active` from [`cic_hub_nav`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub_nav), and the ids `cic-rel-io`, `cic-rel-body` and `cic-io-preview` from [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/).
 
 **Related.** Used by every screen test. [`chooseFile`](#fn-chooseFile) comes next.
 </Function>

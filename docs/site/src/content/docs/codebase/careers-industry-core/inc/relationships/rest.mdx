@@ -1,6 +1,6 @@
 ---
 title: rest.php
-description: The ci/v1/rel/ routes the Relationships page reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, the Staff task and Plan template routes, the CSV export, import preview and import, the saved jobs report, and the knowledge pages.
+description: The ci/v1/rel/ routes the Relationships app reads and writes. Who may use them, the lists and panels they answer with, the edits, touchpoints and notes they save through the same cleaners and writers as the edit screens, the Staff task and Plan template routes, the CSV export, import preview and import, the saved jobs report, and the knowledge pages.
 source: careers-industry-core/inc/relationships/rest.php
 ---
 
@@ -12,15 +12,16 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-The Relationships page is a staff screen built in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This <Term k="file">file</Term> holds the addresses it asks, called <Term k="route">routes</Term>, and the functions that answer them.
+The Relationships app (the Organizations list and its tabs) is drawn in JavaScript. It doesn't get its data from the page itself: it asks the site for it, a piece at a time, and sends each change back the same way. This <Term k="file">file</Term> holds the addresses it asks, called <Term k="route">routes</Term>, and the functions that answer them.
 
-There are twenty-five routes, all under `ci/v1/rel/`. One gives the page its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. One exports every record of a kind as a CSV file, one previews what importing a file would do, and one imports it. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note. Four more list, add, change and delete [Staff tasks](/domain-words/#staff-task), and the panels and lists carry each record's tasks. One more gives a staff member their private calendar link and, when asked with `POST`, replaces it. Two list, make, change and delete [Plan templates](/domain-words/#plan-template), the lists of steps an [Event plan](/domain-words/#event-plan) is copied from, one applies a changed template to the open steps of upcoming Events' and Expos' plans, one starts an Event's or an Expo's plan from one, and two serve the "To link" list: the [people who took part in an Expo or Review Event](/codebase/careers-industry-core/inc/relationships/people/) that the site couldn't link to a Contact on its own, and what staff do with each. Three serve the Saved jobs tab: the [saved jobs report](/codebase/careers-industry-core/inc/relationships/saved/) (which students saved which postings, by Organization, and the employers in the job feed that aren't Organizations yet), the same report as a CSV file, and Add as prospect, which makes one of those employers a Prospect. An Organization's panel also carries its own saved jobs. The last two list, add, change and delete [Knowledge pages](/domain-words/#knowledge-page), the School's How-tos, Policies and Event wrap-ups, for the Knowledge tab, and an Organization's panel carries the pages linked to it.
+There are twenty-five routes, all under `ci/v1/rel/`. One gives the app its two lists, every [Organization](/domain-words/#organization) and every [Contact](/domain-words/#contact). Two give the side panel for one Organization or one Contact. One exports every record of a kind as a CSV file, one previews what importing a file would do, and one imports it. The rest save an edit, a new Contact, a [Touchpoint](/domain-words/#touchpoint) or a note, or delete a touchpoint or a note. Four more list, add, change and delete [Staff tasks](/domain-words/#staff-task), and the panels and lists carry each record's tasks. One more gives a staff member their private calendar link and, when asked with `POST`, replaces it. Two list, make, change and delete [Plan templates](/domain-words/#plan-template), the lists of steps an [Event plan](/domain-words/#event-plan) is copied from, one applies a changed template to the open steps of upcoming Events' and Expos' plans, one starts an Event's or an Expo's plan from one, and two serve the "To link" list: the [people who took part in an Expo or Review Event](/codebase/careers-industry-core/inc/relationships/people/) that the site couldn't link to a Contact on its own, and what staff do with each. Three serve the Saved jobs tab: the [saved jobs report](/codebase/careers-industry-core/inc/relationships/saved/) (which students saved which postings, by Organization, and the employers in the job feed that aren't Organizations yet), the same report as a CSV file, and Add as prospect, which makes one of those employers a Prospect. An Organization's panel also carries its own saved jobs. The last two list, add, change and delete [Knowledge pages](/domain-words/#knowledge-page), the School's How-tos, Policies and Event wrap-ups, for the Knowledge tab, and an Organization's panel carries the pages linked to it.
 
-Everything here is staff-only. Only an Administrator given **Manage relationships**, with the module on, gets an answer. Everyone else gets a refusal with nothing in it.
+Everything here is staff-only. Two routes are read by every Administrator: the lists (`GET rel/index`) and an Organization's panel (`GET rel/org/{id}`), its page in the admin since the admin redesign's step 3. Without **Manage relationships** (or with the module off) they answer without anything about relationships: no Contacts, Relationship, touchpoints, notes, tasks, saved jobs or knowledge pages. Every other route answers only an Administrator given Manage relationships, with the module on. Everyone else gets a refusal with nothing in it.
 
 ## Where it fits
 
-- Every route asks [`cic_rel_rest_can`](#fn-cic_rel_rest_can), which asks [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
+- Every route asks [`cic_rel_rest_can`](#fn-cic_rel_rest_can), which asks [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/), except the two reads every Administrator may make, which ask [`cic_rel_rest_read`](#fn-cic_rel_rest_read) and then pass `cic_rel_can()` on, so what they answer depends on it.
+- An Organization's panel links to the other admin pages about it: each Member's account page (`cic_acct_url`), Jobs and proposals filtered to it (`cic_admin_url`), and its Expo Table Registrations' screens (`cic_expo_admin_url`).
 - The lists and panels read tasks through [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/): [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list) for a panel and [`cic_task_open_counts`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_open_counts) for the index, and the task routes write through its [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add), [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) and [`cic_task_delete`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_delete), which hold every rule about a task.
 - The template routes read and write through [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/): [`cic_plan_templates`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_templates), [`cic_plan_template`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_template), [`cic_plan_uses`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_uses), [`cic_plan_save`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_save) and [`cic_plan_delete`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_delete), which hold every rule about a template. Starting a plan is [`cic_plan_start`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_start)'s.
 - The lists and panels read touchpoints and notes through [`touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/), Contacts through [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/), and Organizations and their [Members](/domain-words/#member) through `accounts/orgs.php`.
@@ -30,7 +31,7 @@ Everything here is staff-only. Only an Administrator given **Manage relationship
 - The saved jobs routes and the panel's `saved` read through [`saved.php`](/codebase/careers-industry-core/inc/relationships/saved/): [`cic_sj_report`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_report), [`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org) and [`cic_sj_csv`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_csv), and Add as prospect writes through its [`cic_sj_add_prospect`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_add_prospect), which holds every rule about them.
 - The knowledge page routes and the panel's `knowledge` read and write through [`knowledge.php`](/codebase/careers-industry-core/inc/relationships/knowledge/): [`cic_kp_list`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_list), [`cic_kp_row`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_row), [`cic_kp_for`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_for), [`cic_kp_add`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_add), [`cic_kp_update`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_update) and [`cic_kp_delete`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_delete), which hold every rule about a page.
 - A refused save answers with `cic_bad` from [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/): status 400, with each refusal under the name of the field it is about.
-- The Relationships page's scripts call these routes. Spec `43-relationships-page` calls each one directly, as every kind of person, spec `44-relationships-import` calls the export, the preview and the import, spec `46-event-plans` calls the template routes, spec `48-saved-jobs` calls the saved jobs routes, and spec `49-knowledge-pages` calls the knowledge page routes.
+- The Relationships app's scripts call these routes. Spec `43-relationships-page` calls each one directly, as every kind of person (and checks the trimmed answers an Administrator without Manage relationships gets), spec `44-relationships-import` calls the export, the preview and the import, spec `46-event-plans` calls the template routes, spec `48-saved-jobs` calls the saved jobs routes, and spec `49-knowledge-pages` calls the knowledge page routes.
 
 ## Before reading this
 
@@ -48,8 +49,8 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 
 | Method and route | Function | Answers |
 |---|---|---|
-| `GET /ci/v1/rel/index` | [`cic_rel_rest_index`](#fn-cic_rel_rest_index) | The lists. |
-| `GET /ci/v1/rel/org/{id}` | [`cic_rel_rest_org`](#fn-cic_rel_rest_org) | An Organization's panel, with its saved jobs under `saved` and its knowledge pages under `knowledge`. |
+| `GET /ci/v1/rel/index` | [`cic_rel_rest_index`](#fn-cic_rel_rest_index) | The lists. Every Administrator; without Manage relationships, Organizations only, without relationship fields. |
+| `GET /ci/v1/rel/org/{id}` | [`cic_rel_rest_org`](#fn-cic_rel_rest_org) | An Organization's panel: its details, Members, jobs and proposals and Expo Table Registrations; with Manage relationships also its Relationship, Contacts, touchpoints, notes, tasks, its saved jobs under `saved` and its knowledge pages under `knowledge`. Every Administrator. |
 | `POST /ci/v1/rel/org/{id}` | [`cic_rel_rest_org_save`](#fn-cic_rel_rest_org_save) | Saves the edit, then the panel. |
 | `GET /ci/v1/rel/contact/{id}` | [`cic_rel_rest_contact`](#fn-cic_rel_rest_contact) | A Contact's panel. |
 | `POST /ci/v1/rel/contact/{id}` | [`cic_rel_rest_contact_save`](#fn-cic_rel_rest_contact_save) | Saves the edit, then the panel. |
@@ -91,7 +92,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_can" hash="730e888cdb">
 <Summary>Decides whether the person asking may use a Relationships route: signed out is a 401, signed in without Manage relationships a 403.</Summary>
 
-**When it runs.** WordPress runs it before every route in this file, as the route's permission check, set by [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes).
+**When it runs.** WordPress runs it before every route in this file but `GET rel/index` and `GET rel/org/{id}` (which use [`cic_rel_rest_read`](#fn-cic_rel_rest_read)), as the route's permission check, set by [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes).
 
 **What goes in / what comes out.** Nothing goes in. It hands back `true`, or a `WP_Error` that WordPress sends as the answer.
 
@@ -100,9 +101,43 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="5-6">[`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) says yes only to an Administrator given Manage relationships, with the module on. Anyone else gets `cic_rel_forbidden`, "You need Manage relationships for this.", status 403.</Step>
 </Walkthrough>
 
-**If you changed this.** Any looser rule would show Contacts, touchpoints and notes to people who must never see them. Spec `43-relationships-page` calls five routes signed out, as a student, as an Editor, as an Administrator without the permission and with the module off, and checks each refusal holds none of the records' words.
+**If you changed this.** Any looser rule would show Contacts, touchpoints and notes to people who must never see them. Spec `43-relationships-page` calls three writing routes as an Administrator without the permission and with the module off, and five routes signed out, as a student and as an Editor, and checks each refusal holds none of the records' words.
 
-**Related.** Calls [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can).
+**Related.** Calls [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can). [`cic_rel_rest_read`](#fn-cic_rel_rest_read) is the looser check for the two reads.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_read" hash="0000000000">
+<Summary>Decides whether the person asking may read the lists or an Organization's panel: signed out is a 401, signed in without being an Administrator a 403.</Summary>
+
+**When it runs.** WordPress runs it before `GET /ci/v1/rel/index` and `GET /ci/v1/rel/org/{id}`, as their permission check, set by [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes). It has been their check since the admin redesign's step 3 (December 2026), when the Organizations list became every Administrator's.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true`, or a `WP_Error` that WordPress sends as the answer.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_read">
+  <Step lines="1-4">The name. No one signed in: `rest_forbidden`, "Sign in first.", status 401, as in [`cic_rel_rest_can`](#fn-cic_rel_rest_can).</Step>
+  <Step lines="5-6">Any Administrator (`manage_options`) may read. Anyone else gets `cic_rel_forbidden`, "You need to be an Administrator for this.", status 403.</Step>
+</Walkthrough>
+
+**If you changed this.** It lets people in, but doesn't decide what they see: [`cic_rel_rest_index`](#fn-cic_rel_rest_index) and [`cic_rel_rest_org`](#fn-cic_rel_rest_org) ask `cic_rel_can()` for that, and leave out everything about relationships without it. Used on a route that doesn't trim its answer, it would show Contacts and notes to every Administrator. Spec `43-relationships-page` checks the two reads refuse signed out, a student and an Editor, and answer an Administrator without the permission with only the plain fields. `dev/checks.php` checks exactly two routes use it.
+
+**Related.** Calls nothing in this repository.
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_listed" hash="0000000000">
+<Summary>Says how an Organization shows on the site: `'listed'` when it is Listed, `'asked'` when it asked to be listed, otherwise `''`.</Summary>
+
+**When it runs.** [`cic_rel_index_data`](#fn-cic_rel_index_data) and [`cic_rel_org_panel`](#fn-cic_rel_org_panel) call it for each Organization.
+
+**What goes in / what comes out.** `$oid`, the Organization. It hands back `'listed'`, `'asked'` or `''`.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_listed">
+  <Step lines="1-4">The name. When the <Term k="post-meta">post meta</Term> `cic_org_listed` is set (staff ticked Listed), `'listed'`.</Step>
+  <Step lines="5-6">Otherwise `'asked'` when `cic_org_list_req` is set (a Member asked for it to be listed), else `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** The list's "Listed" and "Asked to be listed" chips and segments come from this. A Listed Organization that also has an old request counts as Listed. Spec `32-partner-orgs` checks a Listed Organization's chips in the list.
+
+**Related.** Called by [`cic_rel_index_data`](#fn-cic_rel_index_data) and [`cic_rel_org_panel`](#fn-cic_rel_org_panel).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_private" hash="45c1e72d07">
@@ -203,51 +238,78 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_index_data" hash="91f526575b">
-<Summary>Builds the page's two lists, every Organization and every Contact, each with the line search matches against and its count of open tasks, plus every tag and class year and how many people are held to link.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_index_data" hash="3e85503343">
+<Summary>Builds the app's two lists, every Organization and, with `$full`, every Contact, each with the line search matches against; with `$full` also each record's latest touchpoint and open tasks, every tag and class year, and how many people are held to link.</Summary>
 
-**When it runs.** [`cic_rel_rest_index`](#fn-cic_rel_rest_index) calls it for `GET /ci/v1/rel/index`, once each time the page loads.
+**When it runs.** [`cic_rel_rest_index`](#fn-cic_rel_rest_index) calls it for `GET /ci/v1/rel/index`, once each time a screen of the app loads, with `$full` set to whether the person has Manage relationships.
 
-**What goes in / what comes out.** Nothing goes in. It hands back `orgs` and `contacts` (each row with `tasks`, the count of open tasks about it), `tags` (sorted, ignoring case), `years` (newest first) and `toLink`, how many people are held to link ([`cic_people_held_count`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_held_count)).
+**What goes in / what comes out.** `$full`, whether to include what is about relationships (`true` when not given). It hands back `orgs`, `contacts` (empty without `$full`), `tags` (sorted, ignoring case), `years` (newest first), `toLink`, how many people are held to link ([`cic_people_held_count`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_held_count), `0` without `$full`), and `full`.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_index_data">
-  <Step lines="1-3">The name. Each record's latest touchpoint comes from [`cic_tp_last_dates`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates), one query for all of them, and how many open tasks each has from [`cic_task_open_counts`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_open_counts), one query too.</Step>
-  <Step lines="4-15">Every account with an Organization (<Term k="user-meta">user meta</Term> `cic_org`), from one `get_users`. Each one's name, email and job title are kept under its Organization's ID, for the count and the search line. The name is decoded first (`wp_specialchars_decode`): WordPress stores an `&` in a display name as `&amp;`, and the page escapes what it shows, so a name sent as stored would show as "Smith &amp; Co".</Step>
-  <Step lines="16-28">Every Contact outside the Trash, by name, and four empty lists to fill.</Step>
-  <Step lines="29-34">For each Contact, a short way to read its <Term k="post-meta">post meta</Term>, its Organization, its tags and its Organization's name. `get_the_terms` reads the tags WordPress loaded with the posts, so this doesn't ask the database once per Contact. Each tag's name is decoded the same way, since WordPress stores a tag's `&` as `&amp;` too: the tag list, the filter and the search line all get the `&` as typed.</Step>
-  <Step lines="35-48">The row: the fields the Contacts list shows, `connected` when an account is connected, `last`, its latest touchpoint's day or `''`, and `tasks`, its open tasks (0 when none).</Step>
-  <Step lines="49-50">Its search line, from [`cic_rel_find`](#fn-cic_rel_find): its name, email, job title, its Organization's name, its class year and its tags.</Step>
-  <Step lines="51-58">Keeps its name, email and job title under its Organization, for that Organization's count and search line, and collects its tags and class year.</Step>
-  <Step lines="59-64">Every Organization `cic_orgs_all` lists, Prospects and drafts included, with its website, location, and the people of its Contacts and Members together.</Step>
-  <Step lines="65-79">The row: its type, its Relationship as staff see it ([`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship)), its Partnership level, its latest touchpoint's day, how many Contacts and Members it has, its open tasks, and its search line: its name, domains, website and location, then each person's name, email and job title.</Step>
-  <Step lines="80-91">Each tag once, sorted ignoring case; each class year once, newest first. Hands back the four lists, and `toLink`, the count of people held to link.</Step>
+  <Step lines="1-3">The name. How many job board submissions (`ci_job_sub`) and proposals (`ci_proposal`) each Organization has, from [`cic_count_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_count_by_org), one query each.</Step>
+  <Step lines="4-5">With `$full` only: each record's latest touchpoint from [`cic_tp_last_dates`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates), one query for all of them, and how many open tasks each has from [`cic_task_open_counts`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_open_counts), one query too.</Step>
+  <Step lines="6-17">Every account with an Organization (<Term k="user-meta">user meta</Term> `cic_org`), from one `get_users`. Each one's name, email and job title are kept under its Organization's ID, for the count and the search line. The name is decoded first (`wp_specialchars_decode`): WordPress stores an `&` in a display name as `&amp;`, and the app escapes what it shows, so a name sent as stored would show as "Smith &amp; Co".</Step>
+  <Step lines="18-30">With `$full`, every Contact outside the Trash, by name; without it, none. Then four empty lists to fill.</Step>
+  <Step lines="31-36">For each Contact, a short way to read its <Term k="post-meta">post meta</Term>, its Organization, its tags and its Organization's name. `get_the_terms` reads the tags WordPress loaded with the posts, so this doesn't ask the database once per Contact. Each tag's name is decoded the same way, since WordPress stores a tag's `&` as `&amp;` too: the tag list, the filter and the search line all get the `&` as typed.</Step>
+  <Step lines="37-51">The row: the fields the Contacts list shows, `connected` when an account is connected, `confirm` when none is but the site found an account that may be theirs (`cic_contact_maybe`, so the list shows "Account to confirm"), `last`, its latest touchpoint's day or `''`, and `tasks`, its open tasks (0 when none).</Step>
+  <Step lines="52-53">Its search line, from [`cic_rel_find`](#fn-cic_rel_find): its name, email, job title, its Organization's name, its class year and its tags.</Step>
+  <Step lines="54-61">Keeps its name, email and job title under its Organization, for that Organization's count and search line, and collects its tags and class year.</Step>
+  <Step lines="62-67">Every Organization `cic_orgs_all` lists, Prospects and drafts included, with its website, location, and the people of its Contacts and Members together.</Step>
+  <Step lines="68-81">The row every Administrator gets: its name, type, location, website and domains, how many Members, jobs and proposals it has, how it shows on the site (`listed`, from [`cic_rel_listed`](#fn-cic_rel_listed), and `strip`, In the Strip), and its search line: its name, domains, website and location, then each person's name, email and job title. Without `$full` the people are its Members only.</Step>
+  <Step lines="82-92">With `$full`, the relationship fields too: its Relationship as staff see it ([`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship)), its Partnership level, its latest touchpoint's day, how many Contacts it has and its open tasks.</Step>
+  <Step lines="93-105">Each tag once, sorted ignoring case; each class year once, newest first. Hands back the lists, `toLink` (counted only with `$full`) and `full`.</Step>
 </Walkthrough>
 
-**If you changed this.** The page searches and filters only what this sends. A Contact's search line without its Organization's name couldn't be found by employer, and an Organization's without its people couldn't be found by a Contact's email. Sending tags or account names without decoding them would show `&amp;` on the page. Spec `43-relationships-page` reads a seeded Organization, Prospect and Contact from it; `dev/checks.php` ("relationships: tags and account names are sent decoded") looks for the decoding here and in the two panels.
+**If you changed this.** The app searches and filters only what this sends, and without `$full` it is all an Administrator without Manage relationships gets: a field added outside the `$full` part reaches every Administrator. A Contact's search line without its Organization's name couldn't be found by employer, and an Organization's without its people couldn't be found by a Contact's email. Sending tags or account names without decoding them would show `&amp;` on the page. Spec `43-relationships-page` reads a seeded Organization, Prospect and Contact from it and checks the plain answer's Organization rows hold only the plain fields; `dev/checks.php` ("relationships: tags and account names are sent decoded") looks for the decoding here and in the two panels.
 
-**Related.** Calls [`cic_tp_last_dates`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates), [`cic_task_open_counts`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_open_counts), [`cic_tp_name`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_name), [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship) and [`cic_rel_find`](#fn-cic_rel_find).
+**Related.** Calls [`cic_count_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_count_by_org), [`cic_tp_last_dates`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_last_dates), [`cic_task_open_counts`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_open_counts), [`cic_tp_name`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_name), [`cic_rel_listed`](#fn-cic_rel_listed), [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship), [`cic_rel_find`](#fn-cic_rel_find) and [`cic_people_held_count`](/codebase/careers-industry-core/inc/relationships/people/#fn-cic_people_held_count).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_panel" hash="16d33219f0">
-<Summary>Builds an Organization's panel: its details, Members, Contacts, touchpoints, notes, tasks, saved jobs and knowledge pages.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_panel" hash="63d8f457a7">
+<Summary>Builds an Organization's panel, its page in the admin: its details, how it shows on the site, its Members (each linking to their account page), its jobs and proposals and its Expo Table Registrations; with `$full`, also its Relationship, Contacts, touchpoints, notes, tasks, saved jobs and knowledge pages.</Summary>
 
-**When it runs.** The Organization routes, and the touchpoint and note routes when they answer with the panel they were sent from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)).
+**When it runs.** The Organization routes ([`cic_rel_rest_org`](#fn-cic_rel_rest_org) with `$full` set to whether the person has Manage relationships; the save routes with it on), and the touchpoint and note routes when they answer with the panel they were sent from ([`cic_rel_from_panel`](#fn-cic_rel_from_panel)).
 
-**What goes in / what comes out.** `$oid`, the Organization. It hands back the panel, or `[]` when it isn't an Organization or is in the Trash.
+**What goes in / what comes out.** `$oid`, the Organization, and `$full`, whether to include what is about relationships (`true` when not given). It hands back the panel, or `[]` when it isn't an Organization or is in the Trash.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_panel">
   <Step lines="1-5">The name. Anything that isn't a live Organization gets `[]`. Then the Organization's name, type and domains.</Step>
-  <Step lines="6-15">Its Members: each one's name, email, job title and account status, from `cic_org_members`. The name is decoded (`wp_specialchars_decode`), as in [`cic_rel_index_data`](#fn-cic_rel_index_data), so an `&` WordPress stored as `&amp;` shows as `&`.</Step>
-  <Step lines="16-28">Every Contact outside the Trash whose current Organization is this one, by name.</Step>
-  <Step lines="29-39">For each, the fields the panel's Contacts fold shows, and `locked`: the fields its account owns ([`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked)), which the panel shows as text.</Step>
-  <Step lines="40-58">Its touchpoints and its tasks ([`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list)), and the panel: its Relationship, Partnership level, location, website, domains, the address of its edit screen, its notes (newest first), `tasks` (the open ones, then those done in the last 30 days), and `last`, its latest touchpoint's day.</Step>
-  <Step lines="59">`saved`, its saved jobs from [`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org): `{ students, postings }`, the number of distinct students who saved any of its postings and those postings, each with its students (`0` and `[]` when none).</Step>
-  <Step lines="60-62">`knowledge`, the knowledge pages linked to it from [`cic_kp_for`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_for): short rows `{ id, title, kind, at, by }`, the most recently saved first (`[]` when none). The end of the function.</Step>
+  <Step lines="6-16">Its Members: each one's ID, name, email, job title, account status, and `url`, their account's page in the admin ([`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url)), from `cic_org_members`. The name is decoded (`wp_specialchars_decode`), as in [`cic_rel_index_data`](#fn-cic_rel_index_data), so an `&` WordPress stored as `&amp;` shows as `&`.</Step>
+  <Step lines="17-18">How many job board submissions and proposals each Organization has ([`cic_count_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_count_by_org)).</Step>
+  <Step lines="19-30">The panel every Administrator gets: `kind`, its ID, name, type, location, website, domains, `listed` ([`cic_rel_listed`](#fn-cic_rel_listed)), `strip`, the address of its edit screen, and its Members.</Step>
+  <Step lines="31-35">`subs`: its counts of jobs and proposals, and `url`, Organizations › Jobs and proposals filtered to it (`admin.php?page=cic-orgs&tab=subs&org={id}`, from [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url)).</Step>
+  <Step lines="36-38">`events`, its Expo Table Registrations ([`cic_rel_org_events`](#fn-cic_rel_org_events)), and `full`.</Step>
+  <Step lines="39-41">Without `$full`, that is the whole panel.</Step>
+  <Step lines="42-54">Every Contact outside the Trash whose current Organization is this one, by name.</Step>
+  <Step lines="55-65">For each, the fields the panel's Contacts fold shows, and `locked`: the fields its account owns ([`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked)), which the panel shows as text.</Step>
+  <Step lines="66-75">Its touchpoints and its tasks ([`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list)), and the relationship part added to the panel: its Relationship, Partnership level, Contacts, touchpoints, its notes (newest first), `tasks` (the open ones, then those done in the last 30 days), and `last`, its latest touchpoint's day.</Step>
+  <Step lines="76">`saved`, its saved jobs from [`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org): `{ students, postings }`, the number of distinct students who saved any of its postings and those postings, each with its students (`0` and `[]` when none).</Step>
+  <Step lines="77-79">`knowledge`, the knowledge pages linked to it from [`cic_kp_for`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_for): short rows `{ id, title, kind, at, by }`, the most recently saved first (`[]` when none). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The panel shows only what this sends. Spec `43-relationships-page` reads it after each change, spec `48-saved-jobs` checks its `saved` has the report's numbers, and spec `49-knowledge-pages` checks its `knowledge` lists the pages linked to it. `saved` names students and `knowledge` names staff-only pages, which is fine only because the panel is staff-only.
+**If you changed this.** The panel shows only what this sends, and without `$full` it is all an Administrator without Manage relationships gets: a field added before line 39 reaches every Administrator. Spec `43-relationships-page` reads it after each change, checks the plain panel holds none of the relationship fields, and follows a Member's link to their account page and Jobs and proposals' link; spec `48-saved-jobs` checks its `saved` has the report's numbers, and spec `49-knowledge-pages` checks its `knowledge` lists the pages linked to it. `saved` names students and `knowledge` names staff-only pages, which is fine only because they are sent with `$full`.
 
-**Related.** Calls [`cic_rel_is`](#fn-cic_rel_is), [`cic_tp_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_list), [`cic_note_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_list), [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), [`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org) and [`cic_kp_for`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_for).
+**Related.** Calls [`cic_rel_is`](#fn-cic_rel_is), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_count_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_count_by_org), [`cic_rel_listed`](#fn-cic_rel_listed), [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url), [`cic_rel_org_events`](#fn-cic_rel_org_events), [`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked), [`cic_tp_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_list), [`cic_note_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_list), [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship), [`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org) and [`cic_kp_for`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_for).
+</Function>
+
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_events" hash="0000000000">
+<Summary>Lists an Organization's Table Registrations at the Illinois Design Expo, newest Expo first, each with the Expo's title and date, the registration's status and the Expo's screen in the admin.</Summary>
+
+**When it runs.** [`cic_rel_org_panel`](#fn-cic_rel_org_panel) calls it for every panel, with or without Manage relationships.
+
+**What goes in / what comes out.** `$oid`, the Organization. It hands back a list of `{ title, date, status, url }`, or `[]` when it has none or the Expo's tables aren't there.
+
+<Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_events">
+  <Step lines="1-5">The name. Without the Expo's code (`cic_expo_tables`), `[]`.</Step>
+  <Step lines="6-8">One query on the Expo's registrations table: each registration of this Organization, its Expo and its status, the newest Expo first (the highest ID). Then an empty list.</Step>
+  <Step lines="9-13">For each, its Expo ([`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get)); a registration whose Expo is gone is left out.</Step>
+  <Step lines="14-19">The row: the Expo's title ("Illinois Design Expo" when it has none), its start day as `Y-m-d` in the Events' time zone (`''` without a start), the registration's status in words ([`cic_expo_reg_status_label`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_reg_status_label)), and the Expo's screen ([`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url)).</Step>
+  <Step lines="20-22">The end of the loop, the list, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The panel's Events fold shows this, as "Table Registration: \{status\}" and the date, each linking to the Expo. It reads one Expo per registration, which is fine for the few Expos a year. An Organization's other Events (Review Sessions, sign-ups) are not here.
+
+**Related.** Called by [`cic_rel_org_panel`](#fn-cic_rel_org_panel). Calls [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), [`cic_expo_reg_status_label`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_reg_status_label) and [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_contact_panel" hash="4702b7c0b5">
@@ -368,36 +430,36 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_index" hash="c4b8ada8bd">
-<Summary>Answers `GET /ci/v1/rel/index` with the page's two lists.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_index" hash="b26ac62bf5">
+<Summary>Answers `GET /ci/v1/rel/index` with the app's lists: the full ones with Manage relationships, the plain Organizations list without it.</Summary>
 
-**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+**When it runs.** On a request to that route, once [`cic_rel_rest_read`](#fn-cic_rel_rest_read) said yes: any Administrator.
 
 **What goes in / what comes out.** Nothing goes in. It hands back the response.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_index">
-  <Step lines="1-3">The whole function: [`cic_rel_index_data`](#fn-cic_rel_index_data), through [`cic_rel_private`](#fn-cic_rel_private).</Step>
+  <Step lines="1-3">The whole function: [`cic_rel_index_data`](#fn-cic_rel_index_data), full only when [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) says yes, through [`cic_rel_private`](#fn-cic_rel_private).</Step>
 </Walkthrough>
 
-**If you changed this.** The page would load without its lists.
+**If you changed this.** The app would load without its lists. Passing anything but `cic_rel_can()` would send Contacts to every Administrator.
 
-**Related.** None in this repository.
+**Related.** Calls [`cic_rel_index_data`](#fn-cic_rel_index_data), [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) and [`cic_rel_private`](#fn-cic_rel_private).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_org" hash="471a9fe340">
-<Summary>Answers `GET /ci/v1/rel/org/{id}` with an Organization's panel, or a 404.</Summary>
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_org" hash="a662182438">
+<Summary>Answers `GET /ci/v1/rel/org/{id}` with an Organization's panel, full with Manage relationships and plain without it, or a 404.</Summary>
 
-**When it runs.** On a request to that route, once [`cic_rel_rest_can`](#fn-cic_rel_rest_can) said yes.
+**When it runs.** On a request to that route, once [`cic_rel_rest_read`](#fn-cic_rel_rest_read) said yes: any Administrator.
 
 **What goes in / what comes out.** `$r`, the request, with the ID. It hands back the response.
 
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_org">
-  <Step lines="1-4">The whole function. An empty panel means there is no such Organization: the 404.</Step>
+  <Step lines="1-4">The whole function: [`cic_rel_org_panel`](#fn-cic_rel_org_panel), full only when [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) says yes. An empty panel means there is no such Organization: the 404.</Step>
 </Walkthrough>
 
-**If you changed this.** The panel couldn't open.
+**If you changed this.** The panel couldn't open. Passing anything but `cic_rel_can()` would send touchpoints and notes to every Administrator.
 
-**Related.** Calls [`cic_rel_org_panel`](#fn-cic_rel_org_panel).
+**Related.** Calls [`cic_rel_org_panel`](#fn-cic_rel_org_panel), [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can), [`cic_rel_private`](#fn-cic_rel_private) and [`cic_rel_missing`](#fn-cic_rel_missing).
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_org_save" hash="cac1a218f0">
@@ -1053,7 +1115,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="3fb785a3c8">
-<Summary>Registers the twenty-five `ci/v1/rel/` routes, each with the one permission check.</Summary>
+<Summary>Registers the twenty-five `ci/v1/rel/` routes, each with its permission check: [`cic_rel_rest_read`](#fn-cic_rel_rest_read) for the two reads every Administrator makes, [`cic_rel_rest_can`](#fn-cic_rel_rest_can) for the rest.</Summary>
 
 **When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.
 
@@ -1062,8 +1124,8 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 <Walkthrough file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes">
   <Step lines="1-4">The name, the namespace `ci/v1`, the ID field, and a Contact's fields: every name in `CIC_REL_CONTACT_KEYS` a string, and `org` a number.</Step>
   <Step lines="5-12">The import's `overwrite` field: a whole number from 0 to 1, so anything else is refused with a 400 before the route runs.</Step>
-  <Step lines="13-21">`GET /rel/index`. Every method of every route has `cic_rel_rest_can` as its permission check.</Step>
-  <Step lines="22-39">`/rel/org/{id}`: GET for the panel, POST for the edit, with its five fields.</Step>
+  <Step lines="13-21">`GET /rel/index`, with `cic_rel_rest_read` as its permission check: any Administrator. Every other method of every route has `cic_rel_rest_can`.</Step>
+  <Step lines="22-39">`/rel/org/{id}`: GET for the panel, with `cic_rel_rest_read`, and POST for the edit, with `cic_rel_rest_can` and its five fields.</Step>
   <Step lines="40-57">`/rel/contact/{id}`: GET for the panel, POST for the edit.</Step>
   <Step lines="58-67">`POST /rel/contacts`, a new Contact.</Step>
   <Step lines="68-87">`POST /rel/touchpoints` with its fields, including the follow-up task's `task_title` and `task_due`, and `DELETE /rel/touchpoints/{id}`.</Step>
@@ -1092,7 +1154,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
   <Step lines="393-417">`GET /rel/people` for the held people, with no fields, and `POST /rel/people/{key}`: the key limited to lowercase letters, digits and dashes (`^[a-z0-9-]+$`), `action` as text and `contact` as a whole number. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A route registered without `cic_rel_rest_can` would answer anyone. `dev/checks.php` checks every method of every route has it, and that no other file registers a `/rel/` route.
+**If you changed this.** A route registered with `cic_rel_rest_read` would answer every Administrator, and only the two reads trim their answers. `dev/checks.php` checks that 33 methods use `cic_rel_rest_can` and exactly two `cic_rel_rest_read`, and that no other file registers a `/rel/` route.
 
 **Related.** Each route's function is in [The routes](#the-routes). A forged array for a task's title or a `repeat_unit` that isn't one of the choices is refused with a 400, as spec `45-staff-tasks` checks; spec `46-event-plans` sends a forged array for a template's name.
 </Function>

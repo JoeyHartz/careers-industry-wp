@@ -76,6 +76,7 @@
  "drawBody": {
   "calls": [
    "head",
+   "foldsOf",
    "fold",
    "focusKey",
    "relTaskRepeat"
@@ -293,6 +294,7 @@
   "calls": [
    "bar",
    "careers-industry-core/assets/relationships.js#R.api",
+   "foldsOf",
    "saved",
    "relFoldOpen",
    "dflt",
@@ -679,6 +681,74 @@
     "kind": "output",
     "name": "the Knowledge pages fold's body",
     "note": "each title a link to &tab=knowledge#kn-{id}, then Add a page to &tab=knowledge&kp_org={id}; every value through relEsc"
+   }
+  ]
+ },
+ "plain": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the panel's full",
+    "note": "false only on the panel of an Administrator without Manage relationships, from cic_rel_org_panel()"
+   }
+  ]
+ },
+ "foldsOf": {
+  "calls": [
+   "plain"
+  ]
+ },
+ "subs": {
+  "calls": [
+   "relFoldSummary",
+   "careers-industry-core/assets/relationships.js#relEsc",
+   "attr"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Jobs and proposals fold's body",
+    "note": "the counts, then a link to admin.php?page=cic-orgs&tab=subs&org={id}"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js"
+   }
+  ]
+ },
+ "events": {
+  "calls": [
+   "items",
+   "attr",
+   "careers-industry-core/assets/relationships.js#relEsc",
+   "careers-industry-core/assets/relationships.js#relDate"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Events fold's body",
+    "note": "each Table Registration at the Illinois Design Expo, its title a link, with its status and date"
+   }
+  ]
+ },
+ "orgFacts": {
+  "calls": [
+   "locked",
+   "attr"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the plain panel's Details",
+    "note": "Website, Location and Email domains as text, then Edit details, a link to the Organization's edit screen"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js"
    }
   ]
  }

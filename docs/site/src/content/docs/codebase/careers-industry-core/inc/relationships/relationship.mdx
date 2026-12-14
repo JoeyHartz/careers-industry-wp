@@ -70,7 +70,7 @@ The meta hooks run for every piece of meta the site writes, so each function fir
 <Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_clean_choice" hash="c10535005e">
 <Summary>The rule for a staff choice: works out what to store when staff pick a Relationship, or refuses the choice.</Summary>
 
-**When it runs.** When staff save a Relationship they chose: the edit screen's box ([`cic_rel_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box_save)) and the Relationships page's panel ([`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save)) call it. It is a pure function.
+**When it runs.** When staff save a Relationship they chose: the edit screen's box ([`cic_rel_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box_save)) and the Organizations page's panel ([`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save)) call it. It is a pure function.
 
 **What goes in / what comes out.** `$choice`, the value posted; `$level`, the Organization's Partnership level (`''` for none); and `$members`, how many Members it has. It hands back the value to store, or `''` to refuse and keep what is stored.
 
@@ -126,7 +126,7 @@ The meta hooks run for every piece of meta the site writes, so each function fir
 <Function file="careers-industry-core/inc/relationships/relationship.php" name="cic_rel_set" hash="988fc45330">
 <Summary>Stores an Organization's Relationship, records the change in the activity log, and, when it enters or leaves Prospect, clears the copies of the site's pages that list Organizations.</Summary>
 
-**When it runs.** Every change of the stored value goes through it: from [`cic_rel_level_changed`](#fn-cic_rel_level_changed), [`cic_rel_level_deleted`](#fn-cic_rel_level_deleted), [`cic_rel_member_joined`](#fn-cic_rel_member_joined) and [`cic_rel_default`](#fn-cic_rel_default), and staff's choices from the Relationship box ([`cic_rel_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box_save)) and the Relationships page's panel ([`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save)). The one exception is the upgrade, [`cic_rel_upgrade`](#fn-cic_rel_upgrade), which writes directly.
+**When it runs.** Every change of the stored value goes through it: from [`cic_rel_level_changed`](#fn-cic_rel_level_changed), [`cic_rel_level_deleted`](#fn-cic_rel_level_deleted), [`cic_rel_member_joined`](#fn-cic_rel_member_joined) and [`cic_rel_default`](#fn-cic_rel_default), and staff's choices from the Relationship box ([`cic_rel_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box_save)) and the Organizations page's panel ([`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save)). The one exception is the upgrade, [`cic_rel_upgrade`](#fn-cic_rel_upgrade), which writes directly.
 
 **What goes in / what comes out.** `$oid`, the Organization's post ID, and `$value`, the Relationship to store. It hands back `true` when it stored something and `false` when it did nothing.
 

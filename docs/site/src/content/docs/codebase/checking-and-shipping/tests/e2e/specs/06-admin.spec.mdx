@@ -57,7 +57,7 @@ The second row of tabs (`.cic-subnav`) must read "Review Events", "Expertise Are
 
 It opens Home and reads the names of the menus down the left side, dropping any badge number at the end. The first nine must be Home, People, Organizations, Events, Advising, Inquiries, Site Content, Reports and Settings, and the tenth WordPress's own Dashboard. "WordPress settings" must be there; Posts, Comments and Pages must not. There must be a divider, and the toolbar along the top must have no New Post or Comments link.
 
-Then it reads the items of five menus with [`sub`](#fn-sub) and checks them in order: People (Review queue, Accounts, Invitations, Graduating), Events, Advising (Requests, Hours and booking), Inquiries (Inbox, Settings) and Settings (Accounts and sign-in, Team and access, Email, Job board feed, Analytics, Personal data, Guides). Site Content must end with Page snapshots and Convert pages, and Organizations must hold Organizations, Jobs and proposals and Settings. Relationships, Contacts and Contact tags aren't checked here, because they show only to people with Manage relationships.
+Then it reads the items of five menus with [`sub`](#fn-sub) and checks them in order: People (Review queue, Accounts, Invitations, Graduating), Events, Advising (Requests, Hours and booking), Inquiries (Inbox, Settings) and Settings (Accounts and sign-in, Team and access, Email, Job board feed, Analytics, Personal data, Guides). Site Content must end with Page snapshots and Convert pages, and Organizations must be exactly Organizations, Jobs and proposals and Settings, as an Administrator without Manage relationships sees it (its relationship items are checked in [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/)).
 
 ### A tab's own menu item is the current one
 
@@ -67,13 +67,14 @@ It opens screens and checks which menu item is highlighted, with [`current`](#fn
 - Advising › Hours and booking highlights Hours and booking.
 - Events, with no tab named, highlights All events.
 - One account's page (`page=cic-accounts&user=1`) highlights Accounts.
+- Add Organization (`post-new.php?post_type=ci_org`) opens Organizations and highlights its Organizations item.
 - The Pages list opens Site Content and highlights Pages.
 - Convert pages opens Site Content.
 - Inquiries › Settings draws no row of tabs, because it has one tab, and its title is "Inquiry settings".
 
 ### Every older admin address opens its new place
 
-It opens twelve old addresses and checks that each lands on its new place, answers `200` and shows no error, "not allowed to access" or "Cannot load". The addresses are the old Settings tabs (Permissions, Relationships, Advising, Inquiries, Expertise Areas, Session Survey), the old People tabs (Administrators, Organizations with `move=1`, Jobs and proposals), the old Sign-ups screen, and Convert pages and Page snapshots under Appearance (`themes.php`). The `move=1` case checks that the rest of the address is kept.
+It opens eighteen old addresses and checks that each lands on its new place, answers `200` and shows no error, "not allowed to access" or "Cannot load". The addresses are the old Settings tabs (Permissions, Relationships, Advising, Inquiries, Expertise Areas, Session Survey), the old People tabs (Administrators, Organizations with `move=1`, Jobs and proposals), the old Sign-ups screen, Convert pages and Page snapshots under Appearance (`themes.php`), the old Relationships page (`page=cic-relationships`) alone and with its Organizations, Contacts (with `seg=tolink`), Knowledge (with `kp_org`) and Plan templates tabs, and Organizations' old `tab=list`. The Relationships tabs land on the same tab of Organizations, except Plan templates, which is under Events now. The `move=1`, `seg` and `kp_org` cases check that the rest of the address is kept.
 
 ## Functions
 

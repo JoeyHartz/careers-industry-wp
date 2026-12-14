@@ -200,7 +200,7 @@ The file stops if `ABSPATH` isn't defined. It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_locked" hash="78b582087b">
 <Summary>The fields staff can't change on a Contact: the ones its account supplies.</Summary>
 
-**When it runs.** When the Contact box draws, and when it saves. The Relationships page asks it too, for each panel and before each Contact save from one ([`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/)).
+**When it runs.** When the Contact box draws, and when it saves. The Organizations page asks it too, for each panel and before each Contact save from one ([`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/)).
 
 **What goes in / what comes out.** `$cid`, the Contact. It hands back the list of field keys: none when it isn't connected.
 
@@ -310,7 +310,7 @@ The file stops if `ABSPATH` isn't defined. It adds these hooks:
 <Function file="careers-industry-core/inc/relationships/connect.php" name="cic_contact_match_contact" hash="579eb08b04">
 <Summary>After a staff save, looks for the Contact's account: the one with its email connects, near ones are suggested.</Summary>
 
-**When it runs.** On the action `cic_contact_saved`, which [`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save) runs after a save it accepted, and which [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save) runs after a save from the Relationships page.
+**When it runs.** On the action `cic_contact_saved`, which [`cic_contact_box_save`](/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_box_save) runs after a save it accepted, and which [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save) runs after a save from the Organizations page.
 
 **What goes in / what comes out.** `$cid`, the Contact. Nothing comes back.
 

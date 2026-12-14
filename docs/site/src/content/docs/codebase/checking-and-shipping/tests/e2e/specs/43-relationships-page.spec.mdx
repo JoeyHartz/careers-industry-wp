@@ -1,6 +1,6 @@
 ---
 title: 43-relationships-page.spec.js
-description: The end-to-end test of touchpoints, notes and the Relationships page. Touchpoints and notes are on no public page, an Erasure removes a Contact's ones, the ci/v1/rel/ routes refuse everyone without Manage relationships and save only what the rules allow, and the page's lists, search, segments and filters work, at phone width too.
+description: The end-to-end test of touchpoints, notes and the Organizations list with its pages (the Relationships app). Touchpoints and notes are on no public page, an Erasure removes a Contact's ones, the ci/v1/rel/ routes refuse everyone without Manage relationships except an Administrator reading the plain list, and save only what the rules allow, and the list's search, segments and filters work, at phone width too.
 source: tests/e2e/specs/43-relationships-page.spec.js
 ---
 
@@ -12,15 +12,15 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [touchpoints](/domain-words/#touchpoint) and notes, staff's private record of what happened with an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact), of the staff <Term k="route">routes</Term> the Relationships page reads and writes, and of the page itself. It seeds records and looks for them everywhere a visitor or a student could see them, erases a Contact and checks what goes with it, calls each route as every kind of person and checks what each one saves and refuses, then opens the page in a browser and uses its search, segments and filters. Its first comment says so. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of [touchpoints](/domain-words/#touchpoint) and notes, staff's private record of what happened with an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact), of the staff <Term k="route">routes</Term> the Organizations list and its pages (the Relationships app) read and write, and of the list itself, which every Administrator sees and Manage relationships fills out with Contacts and the relationship. It seeds records and looks for them everywhere a visitor or a student could see them, erases a Contact and checks what goes with it, calls each route as every kind of person and checks what each one saves and refuses, then opens the page in a browser and uses its search, segments and filters. Its first comment says so. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
 - The post types, and the functions that add, list and erase touchpoints and notes, are in [`relationships/touchpoints.php`](/codebase/careers-industry-core/inc/relationships/touchpoints/).
 - The routes are in [`relationships/rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
-- The page is [`relationships/page.php`](/codebase/careers-industry-core/inc/relationships/page/), drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and styled by [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
+- The list is Organizations' first tab, whose frame is [`relationships/page.php`](/codebase/careers-industry-core/inc/relationships/page/) inside [`cic_orgs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs), drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and styled by [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
 - The Erasure is the `cic-contacts` eraser in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
-- It uses the test site's helper routes `relp-reset`, `relp-seed`, `relp-list`, `relp-erase`, `relp-switch`, `relp-mark`, `relp-org`, `relp-log`, `relp-trash` and `relp-force-delete`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#touchpoints-and-notes)). It also borrows spec 42's `contact-make`, `contact-account`, `contact` and `contact-reset`, and spec 41's `rel-link` and `rel-reset`.
+- It uses the test site's helper routes `relp-reset`, `relp-seed`, `relp-list`, `relp-erase`, `relp-switch`, `relp-mark`, `relp-org`, `relp-log`, `relp-trash` and `relp-force-delete`, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#touchpoints-and-notes)). It also borrows spec 42's `contact-make`, `contact-account`, `contact` and `contact-reset`, and spec 41's `rel-link` (with `ext`, for a partner Member) and `rel-reset`.
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), `restNonce` and `day` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 
 ## Before reading this
@@ -29,7 +29,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Team and access). Before the second test it keeps the texts `AS_WRITTEN`, `NOTE_SENT` and `NOTE_KEPT`, and before the third the address `REL` (the staff routes) and `acme`, which the index test fills and the tests after it use. It defines three small functions, [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`rel`](#fn-rel). Before the page tests it keeps the page's address `PAGE` and the accessibility checker `AXE` (axe-core's script, read from its file), and defines [`takePermission`](#fn-takePermission), [`openPage`](#fn-openPage), [`search`](#fn-search), [`namesUnder`](#fn-namesUnder) and [`listed`](#fn-listed).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Team and access). Before the second test it keeps the texts `AS_WRITTEN`, `NOTE_SENT` and `NOTE_KEPT`, and before the third the address `REL` (the staff routes) and `acme`, which the index test fills and the tests after it use. It defines three small functions, [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`rel`](#fn-rel). Before the page tests it keeps the list's address `PAGE` (Organizations, `admin.php?page=cic-orgs`) and the accessibility checker `AXE` (axe-core's script, read from its file), and defines [`takePermission`](#fn-takePermission), [`openPage`](#fn-openPage), [`search`](#fn-search), [`namesUnder`](#fn-namesUnder) and [`listed`](#fn-listed).
 
 - **Before the tests**, `relp-reset` deletes every record the helper routes made and every touchpoint and note about them, turns the module back on and takes Manage relationships from `admin`.
 - **After them**, `relp-reset` again, then spec 42's `contact-reset` (the connected Contact and its account) and spec 41's `rel-reset` (the Member `rel-link` made).
@@ -59,13 +59,14 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 3. The Contact's lists now hold only the meeting and the note about both: the ones about the Contact alone are gone ([`cic_tp_contact_deleting`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_contact_deleting)). The Organization keeps the meeting, now naming "a deleted Contact", and its note.
 4. The activity log's newest line about the Contact is `contact_deleted` with its name, and there is no `touchpoint_deleted` or `note_deleted` line: the one line stands for them.
 
-**The relationship routes refuse anyone without Manage relationships.**
+**The relationship routes refuse anyone without Manage relationships; an Administrator reads the list and an Organization without them.**
 
 1. `seed` makes the Organization "E2E Relp Secret Org", a Contact there, a call and a note.
-2. [`refuse`](#fn-refuse) calls five routes (the lists, the Organization's panel, logging a touchpoint, deleting the call and adding a note) and expects each to refuse with a given status and code, and to hold none of the seeded names, summary, note or email. It runs signed out (401, `rest_forbidden`), as `student`, as `editor` and as `admin` before the permission (403, `cic_rel_forbidden`).
-3. [`givePermission`](#fn-givePermission) gives `admin` the permission, and the Organization's panel answers 200. `relp-switch` turns the module off, `refuse` runs again (403), and `relp-switch` turns it back on.
-4. `relp-list` shows the call and the note are still there and nothing new was saved.
-5. An answer and a 404 both carry `Cache-Control` with `no-store, private`. A missing Organization, and an Organization's ID asked for as a Contact, answer 404 `cic_rel_missing`, "That record isn’t there any more."
+2. [`refuse`](#fn-refuse) calls five routes, two that read (the lists and the Organization's panel) and three that write (logging a touchpoint, deleting the call and adding a note), and expects each to refuse with a given status and code, and to hold none of the seeded names, summary, note or email. It runs signed out (401, `rest_forbidden`), as `student` and as `editor` (403, `cic_rel_forbidden`).
+3. As `admin` before the permission, [`plain`](#fn-plain): the three writing routes refuse (403), and the two reading ones answer the plain list and page, with nothing about the relationship.
+4. [`givePermission`](#fn-givePermission) gives `admin` the permission, and the Organization's panel answers with `full` true and the note. `relp-switch` turns the module off, `plain` runs again, and `relp-switch` turns it back on.
+5. `relp-list` shows the call and the note are still there and nothing new was saved.
+6. An answer and a 404 both carry `Cache-Control` with `no-store, private`. A missing Organization, and an Organization's ID asked for as a Contact, answer 404 `cic_rel_missing`, "That record isn’t there any more."
 
 **The index finds Organizations and Contacts.**
 
@@ -108,11 +109,12 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 2. A student's email (`student@illinois.edu`), next year as the class year, the new Contact's email again and no name are each refused under their field with phase 3's words, and none of them is in the lists.
 3. Sending `org` 0, as Remove does, leaves it without an Organization and with Acme under its past Organizations. A missing Contact answers 404.
 
-**The page is in the menu only with Manage relationships.**
+**Every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs.**
 
-1. [`takePermission`](#fn-takePermission) takes the permission from `admin`. WordPress's Dashboard then has no Relationships item in its side menu, and the page's address shows "Sorry, you are not allowed to access this page." with no page frame.
-2. [`givePermission`](#fn-givePermission) gives it back. The item is there, named "Relationships", after the Organizations list and before Contacts in the Organizations menu (`#toplevel_page_cic-orgs`).
-3. The page ([`openPage`](#fn-openPage)) has the heading "Relationships", the search box's placeholder "Search Organizations and Contacts by name, email or employer", and the tabs "My tasks", "Organizations", "Contacts", "Import and export", "Plan templates", "Saved jobs" and "Knowledge". The count line is `role="status"` and is the list's live region (the panel has its own status line); the list is not one.
+1. [`takePermission`](#fn-takePermission) takes the permission from `admin`. The Organizations menu ([`menu`](#fn-menu)) then reads Organizations, Jobs and proposals and Settings.
+2. The list ([`openPage`](#fn-openPage)) has the heading "Organizations" with the action "Add Organization", the same three tabs in its tab row, and the search box's placeholder "Search Organizations by name, email domain or member". Its segments are All, Listed and Asked to be listed, in a group named "Listing", with All pressed. A search for `relpacme.test` lists Acme under "Organizations" and there is no "Contacts" heading.
+3. The Contacts tab's address shows the list instead: the Organizations tab is the current one, with the three segments.
+4. [`givePermission`](#fn-givePermission) gives it back. The menu and the tab row read Organizations, Contacts, My tasks, Jobs and proposals, Knowledge, Saved jobs, Import and export and Settings. The search box's placeholder is "Search Organizations and Contacts by name, email or employer", and the app draws no tab, tab list or heading of its own. The count line is `role="status"` and is the list's live region (the panel has its own status line); the list is not one.
 
 **One search finds Organizations and Contacts by name, email or employer.** It uses the records the index test made.
 
@@ -128,8 +130,15 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 2. The segments read Active, Partners, Prospects, Quiet 90+ days, Open tasks, Dormant and All, each with a number, and Active is pressed. The type buttons read All types, Employers and Community.
 3. For each segment, pressing it presses it, the count line reads "\{its number\} of … Organizations", and the rows number its count (up to 100). Acme is in Active and Quiet 90+ days; the Prospect is in Prospects and All, and in none of the others (Open tasks included) ([`listed`](#fn-listed)).
 4. Acme's row reads "Employer · Chicago, IL", with the chips "Engaged" and "90+ days quiet", "1 Contact" and "Last touchpoint 3 months ago". Community hides it.
-5. Contacts puts `tab=contacts` in the address, shows the segments All, Alumni, With an account and To link (with or without a count, as spec 47 may have left people held), and "… of … Contacts". Dana's row reads "GD ’19" and "Design director at E2E Relp Acme Studio", with her tag. Dana's tag lists her and not Sam; the class year 2008 lists Sam and not her. Sam is under Alumni and not under With an account.
-6. Opening the page with `&tab=contacts` shows Contacts.
+5. The Contacts tab in the tab row loads `page=cic-orgs&tab=contacts`, with the segments All, Alumni, With an account and To link (with or without a count, as spec 47 may have left people held), and "… of … Contacts". Dana's row reads "GD ’19" and "Design director at E2E Relp Acme Studio", with her tag. Dana's tag lists her and not Sam; the class year 2008 lists Sam and not her. Sam is under Alumni and not under With an account.
+6. The Contacts tab is the current one, and the title's first action is "Add Contact".
+
+**An Organization's page and its Members' account pages link to each other, for an Administrator without Manage relationships.**
+
+1. `seed` makes "E2E Relp Linked Co" and `rel-link` (with `ext`) a partner Member there. The permission is taken from `admin`.
+2. The Organization's page, opened from its address (`#org-{id}`), has the folds Members, Jobs and proposals, Events and Details, and nothing about the relationship. The test opens the folds that start closed. Jobs and proposals says "Nothing submitted for the job board or as a proposal yet." and links to `page=cic-orgs&tab=subs&org={id}`; Details links "Edit details" to the Organization's edit screen.
+3. The Member's name links to their account's page (`page=cic-accounts&user={id}`), which links the Organization's name back to `page=cic-orgs#org-{id}`; that link opens its page again.
+4. Jobs and proposals with `&org={id}` is the current tab, says "From E2E Relp Linked Co only." and links "Show every Organization’s" to the whole list.
 
 **Markup in names shows as text.**
 
@@ -225,7 +234,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 - **Keeping the text as written.** If [`cic_tp_text`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text) took anything out, or the save let WordPress's kses filters run, step 2 or 4 of the second test would get a different summary or note.
 - **Deleting a Contact.** If [`cic_tp_contact_deleting`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_contact_deleting) stopped running, step 3 of the Contact delete test would find the call and note about the Contact alone; if it deleted those also about an Organization, the Organization would lose its meeting.
 - **The Erasure.** If the `cic-contacts` eraser stopped calling [`cic_tp_erase_for_contact`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_erase_for_contact), or that function kept ones also about an Organization, step 4 of the second test would find the call.
-- **Who may use the routes.** If [`cic_rel_rest_can`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can) let anyone else through, the refusals test would get a 200 or a seeded word.
+- **Who may use the routes.** If [`cic_rel_rest_can`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can) let anyone else through, or [`cic_rel_rest_read`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_read) let in someone who isn't an Administrator, the refusals test would get a 200 or a seeded word. If [`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data) or [`cic_rel_org_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel) put relationship data in the plain answer, `plain` would find it.
 - **A connected Contact.** If [`cic_rel_contact_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_contact_save) stopped leaving out the locked fields, the connected Contact test would find the forged name, email, phone or class year.
 - **What the Organization edit touches.** If [`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save) wrote Listed, In the Strip, the level or the type, the last step of the Organization test would fail.
 - **The page's words and lists.** The page tests read the words [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) writes: the count lines, the empty text, the segments, the row lines. Changing one of those words means changing the test.
@@ -275,7 +284,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 </Function>
 
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="rel" hash="cbfb13659d">
-<Summary>Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships page would send.</Summary>
+<Summary>Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships app would send.</Summary>
 
 **When it runs.** Every route test calls it for each request a staff member's page would make.
 
@@ -292,11 +301,11 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 </Function>
 
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="refuse" hash="ba8822dd6e">
-<Summary>Calls five staff routes one way and expects every one to refuse with the same status and code, and to say nothing about the seeded records.</Summary>
+<Summary>Calls staff routes one way, all five unless told which, and expects every one to refuse with the same status and code, and to say nothing about the seeded records.</Summary>
 
-**When it runs.** The refusals test calls it signed out, for `student`, for `editor`, for `admin` without the permission, and for `admin` with the module off.
+**When it runs.** The refusals test calls it signed out, for `student` and for `editor`, with all five routes; [`plain`](#fn-plain) calls it with the three that write.
 
-**What goes in / what comes out.** `who`, a label for the failure message, `call`, a function that sends one request, and the `status` and `code` expected. It hands back nothing.
+**What goes in / what comes out.** `who`, a label for the failure message, `call`, a function that sends one request, the `status` and `code` expected, and `routes`, the routes to call (the two that read and the three that write unless given). It hands back nothing.
 
 <Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="refuse">
   <Step lines="1-4">The name. For each route, sends the request and reads the answer as text.</Step>
@@ -307,6 +316,29 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **If you changed this.** A refusal that held a record's name would no longer be caught.
 
 **Related.** The refusals come from [`cic_rel_rest_can`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can).
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="plain" hash="0000000000">
+<Summary>Checks what an Administrator without Manage relationships gets from the routes: the writing ones refuse, and the Organizations list and an Organization's page answer with nothing about the relationship.</Summary>
+
+**When it runs.** The refusals test calls it for `admin` before the permission, and for `admin` with the permission but the module off.
+
+**What goes in / what comes out.** `who`, a label for the failure messages. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="plain">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The three writing routes refuse with 403 `cic_rel_forbidden` ([`refuse`](#fn-refuse)).</Step>
+  <Step lines="3-6">`GET index` answers 200 with `full` false and no Contacts.</Step>
+  <Step lines="7-8">The seeded Organization's row holds only `domains`, `find`, `id`, `jobs`, `listed`, `loc`, `members`, `name`, `props`, `site`, `strip` and `type`.</Step>
+  <Step lines="9-13">`GET org/{id}` answers 200, the Organization with `full` false.</Step>
+  <Step lines="14">None of the relationship keys is in it: `rel`, `level`, `contacts`, `touchpoints`, `notes`, `tasks`, `last`, `saved`, `knowledge`.</Step>
+  <Step lines="15">Nor the call's summary, the note, the Contact's email or name.</Step>
+  <Step lines="16">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A new field in the plain answer fails the row's key check here: add it to the list only if it says nothing about the relationship.
+
+**Related.** The answers come from [`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data) and [`cic_rel_org_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel) with `$full` false; the door is [`cic_rel_rest_read`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_read).
 </Function>
 
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="count" hash="4b1b3013a2">
@@ -328,7 +360,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="takePermission" hash="b416043646">
 <Summary>Takes Manage relationships from the signed-in `admin` through Settings › Team and access.</Summary>
 
-**When it runs.** At the start of the menu test.
+**When it runs.** At the start of the Organizations list test and of the linking test.
 
 **What goes in / what comes out.** `page`, signed in as `admin`. It hands back nothing; it ends with "Saved." showing.
 
@@ -340,13 +372,13 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
   <Step lines="6">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The menu test couldn't check the page without the permission. [`givePermission`](#fn-givePermission) gives it back in the same test.
+**If you changed this.** The two tests couldn't check the plain list and page. The list test gives it back with [`givePermission`](#fn-givePermission); `relp-reset` takes it away after the file anyway.
 
 **Related.** The opposite of [`givePermission`](#fn-givePermission).
 </Function>
 
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="openPage" hash="b8a9a784d9">
-<Summary>Opens the Relationships page and waits until its lists are drawn.</Summary>
+<Summary>Opens the Organizations list (one of its tabs, or a record's page, as `query` says) and waits until its lists are drawn.</Summary>
 
 **When it runs.** In every page test, and through [`openPanel`](#fn-openPanel).
 
@@ -413,6 +445,22 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **If you changed this.** The segments test checks what each choice shows through it.
 
 **Related.** [`namesUnder`](#fn-namesUnder) reads one heading's part.
+</Function>
+
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="menu" hash="0000000000">
+<Summary>The words of the Organizations menu's items, in order.</Summary>
+
+**When it runs.** In the Organizations list test, once without the permission and once with it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a promise of the items' words, trimmed.
+
+<Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="menu">
+  <Step lines="1">Reads every link in `#toplevel_page_cic-orgs`'s submenu.</Step>
+</Walkthrough>
+
+**If you changed this.** A new item in the Organizations menu, or a new order, fails the test's two menu checks.
+
+**Related.** The menu is built from [`cic_orgs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs).
 </Function>
 
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="openPanel" hash="fb67ceb687">

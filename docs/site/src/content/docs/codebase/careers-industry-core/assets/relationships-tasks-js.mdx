@@ -1,6 +1,6 @@
 ---
 title: relationships-tasks.js
-description: The My tasks tab of the Relationships page. It lists staff tasks in groups by due date for one person or everyone, adds, changes, finishes, reopens and deletes them in place, and can be filtered to one Event, from the link on the Event's edit screen.
+description: Organizations › My tasks, a tab of the Relationships app. It lists staff tasks in groups by due date for one person or everyone, adds, changes, finishes, reopens and deletes them in place, and can be filtered to one Event, from the link on the Event's edit screen.
 source: careers-industry-core/assets/relationships-tasks.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-On the Relationships page, the first tab, "My tasks", is where staff with Manage relationships keep up with their [staff tasks](/domain-words/#staff-task): private to-dos about an [Event](/domain-words/#event), an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact). This <Term k="file">file</Term> draws that tab and talks to the task <Term k="route">routes</Term> behind it. The tab, top to bottom:
+Under Organizations, the "My tasks" tab, third after the Organizations list and Contacts, is where staff with Manage relationships keep up with their [staff tasks](/domain-words/#staff-task): private to-dos about an [Event](/domain-words/#event), an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact). This <Term k="file">file</Term> draws that tab and talks to the task <Term k="route">routes</Term> behind it. The tab, top to bottom:
 
 - **A heading** "My tasks", the select "Assigned to" ("Me", "Everyone", each other staff member by name, "Needs a new owner") and the button "Add task". "Needs a new owner" lists open tasks whose owner no longer has Manage relationships.
 - **The add form**, the same form the side panel uses, with an "Event" select ("No Event", then the Events from the page's settings, each "\{title\}, \{date\}"). Opened from an Event's edit screen, the tab shows everyone's tasks for that Event, says "Showing tasks for \{Event\}." with a button to show every Event, and chooses that Event in the form. The "Expo" select ("No Expo", then the Expos from the page's settings) works the same way for `&expo=`: "Showing tasks for \{Expo\}." with "Show tasks for every Expo". The form also has "Checklist" (one item per line) and "Links" (the web address, then a space and a label if you like).
@@ -25,7 +25,7 @@ On the Relationships page, the first tab, "My tasks", is where staff with Manage
 ## Where it fits
 
 - [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the empty panel `#cic-rel-tasks`, loads this file after [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), and puts `me`, `staff`, `events` and `feed` (true) in `window.cicRel`.
-- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) opens the tab: [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) hides the lists, shows the panel and calls `cicRel.tasks.show()`. This file uses its [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), [`relDays`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDays), [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate), [`relDueLine`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDueLine), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) and [`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh), and the form helpers [`relTaskForm`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm), [`relTaskBody`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskBody) and [`relTaskRepeat`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskRepeat) from the panel script.
+- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) opens the tab. The tabs are links in the admin menu and in the row above the page, so each one loads a new page; as a page opened on `&tab=tasks` starts, [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab) hides the lists, shows the panel and calls `cicRel.tasks.show()`. This file uses its [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), [`relDays`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDays), [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate), [`relDueLine`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDueLine), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) and [`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh), and the form helpers [`relTaskForm`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskForm), [`relTaskBody`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskBody) and [`relTaskRepeat`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relTaskRepeat) from the panel script.
 - The routes are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): `GET ci/v1/rel/tasks`, `POST ci/v1/rel/tasks`, `POST ci/v1/rel/tasks/{id}` and `DELETE ci/v1/rel/tasks/{id}`, and `GET` and `POST ci/v1/rel/tasks/feed` for the calendar link; the work is in [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/) and [`task-feed.php`](/codebase/careers-industry-core/inc/relationships/task-feed/).
 - [`cic_plan_lines`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_lines), in the Plan box on an Event's edit screen, links here with `&tab=tasks&event={id}` (and, from an Expo's Plan section, with `&expo={id}`, which this tab reads the same way).
 - Its styles are in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/), under "My tasks".
@@ -726,7 +726,7 @@ The rest is wrapped in a function that runs straight away:
 <Function file="careers-industry-core/assets/relationships-tasks.js" name="show" hash="3142e4bbb8">
 <Summary>Opens the tab: draws its frame the first time, reads the Event and Expo the address names, and loads the tasks.</Summary>
 
-**When it runs.** When [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) opens My tasks, and once when this script loads if the tab is already open.
+**When it runs.** When [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab) opens My tasks as the page starts, and once when this script loads if the tab is already open.
 
 **What goes in / what comes out.** Nothing goes in, and nothing comes back. It is `cicRel.tasks.show`.
 

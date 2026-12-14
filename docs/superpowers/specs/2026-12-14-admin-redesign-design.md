@@ -1,6 +1,6 @@
 # Admin redesign: navigation and look (proposal)
 
-Status: approved by the owner on 2026-12-14, with the decisions below. Step 1 (navigation) and step 2 (the admin design system) are built; see "Step 2 as built" for where it differs from this proposal. Steps 3 and 4 are next.
+Status: approved by the owner on 2026-12-14, with the decisions below. Steps 1 (navigation), 2 (the admin design system) and 3 (one Organizations list and the linked record pages) are built; see "Step 2 as built" and "Step 3 as built" for where they differ from this proposal. Step 4 (Home) is next.
 Mockup: `2026-12-14-admin-redesign-mockup.html` next to this file (a static picture, not working code).
 
 ## The problem
@@ -96,6 +96,26 @@ Built on 2026-12-14: `careers-industry-core/inc/admin-ui.php`, `assets/admin-ui.
 
 - **The main action has not moved to the right of the page header.** Screens keep their actions where they are. Revisit in steps 3 and 4, when Home and the record pages are redrawn.
 - **The colour scheme is compiled, not written by hand.** `tools/admin-scheme/build.sh` compiles `tools/admin-scheme/colors.scss` against WordPress 7.2's own scheme Sass (`wp-admin/css/colors/_admin.scss`), and the result is committed. It must be rebuilt after a WordPress update that changes the admin colours.
+
+## Step 3 as built
+
+Built on 2026-12-14: `careers-industry-core/inc/admin-menu.php` (`cic_orgs_tabs()`, the header actions in `cic_hub()`), `inc/relationships/page.php` (`CIC_REL_APP_TABS`, `cic_rel_app_here()`), `inc/relationships/rest.php` (the reading routes for every Administrator), `assets/relationships.js` and `assets/relationships-panel.js`, the account page and the Event screen, with spec `43-relationships-page.spec.js` and the specs that open these screens. What was decided while building:
+
+- **One list.** Organizations › Organizations is the Relationships app's list, for every Administrator. Without Manage relationships it is the plain list: name, listing, Members, jobs and proposals, and no Relationship, level, touchpoints, Contacts or tasks. GET `rel/index` and GET `rel/org/{id}` answer any Administrator and leave those fields out; every other route still needs Manage relationships.
+- **The panel is the record's page.** Choosing an Organization opens its page in the app. Every Administrator sees its Members, Jobs and proposals, Events and Details; Manage relationships adds logging a touchpoint, Tasks, Touchpoints, Saved jobs, Notes, Knowledge pages and Contacts. Each row links to its own page: a Member to their account page, a submission to Jobs and proposals filtered to that Organization (`org=`), an Event to its screen.
+- **Tabs are menu items.** Organizations, Contacts, My tasks, Jobs and proposals, Knowledge, Saved jobs, Import and export, Settings. Each is its own page load; the app reads which tab it is on once (`showTab`). The tabs other than Organizations, Jobs and proposals and Settings show only with Manage relationships.
+- **Plan templates moved to Events**, as Events › Plan templates.
+- **Contacts merged.** Organizations › Contacts is the app's Contacts list. The WordPress Contacts list redirects there for people with Manage relationships; anyone else gets WordPress's refusal. Its header holds Add Contact, Tags, and the Trash when it holds any.
+- **Linked record pages.** The account page links to its Organization's page, its Contact, its Advising Requests, its Event sign-ups and its Review Sessions. The Organization's page links back to each Member's account page. An Event's Details box links to its sign-ups, with the count.
+- **The main action.** `cic_hub()` takes each tab's actions and shows them as buttons next to the page title (WordPress's `page-title-action`), not on the far right: that is where WordPress screens put it, and where the post lists already have Add New. Organizations has Add Organization; Contacts has its three.
+- **Old addresses redirect** through `cic_admin_moved()`: the old Relationships page and its tabs (Plan templates to Events), Accounts › Organizations and Jobs and proposals, and Settings › Relationships.
+
+Gaps the tests found, fixed in the same step:
+
+- Typing in a Knowledge page and then leaving through a menu tab lost the text silently, since tabs are page loads now. A `beforeunload` guard asks first.
+- The Contacts list redirect sent people without Manage relationships to a page they can't use. It now redirects only with the permission.
+- The notice listing Contacts newly connected by matching email, with the button to say staff have seen them, showed only on the WordPress table, which now redirects. It shows on Organizations › Contacts too.
+- A Contact with near-match accounts waiting for staff to confirm had no sign on the merged Contacts list. It now has an "Account to confirm" chip.
 
 ## Decisions (answered 2026-12-14)
 

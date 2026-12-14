@@ -1,6 +1,6 @@
 ---
 title: helpers.js
-description: The shared helpers of the end-to-end tests. They sign the test people in, read the email and the analytics events and deletions the test site caught, wait for a page to stop moving, run background tasks, and make dates and names.
+description: The shared helpers of the end-to-end tests. They sign the test people in, read the email and the analytics events and deletions the test site caught, wait for a page to stop moving, open another tab of an admin page, run background tasks, and make dates and names.
 source: tests/e2e/helpers.js
 ---
 
@@ -505,4 +505,24 @@ The last line hands out the helpers, `USERS`, `NOTICE` and `ERROR_NOTICE` to who
 **If you changed this.** An open dashboard page sends WordPress's Heartbeat request every 60 seconds, and each one runs WordPress's `admin_init` <Term k="hook">hook</Term>. Without this, a test checking that an upgrade waits for a dashboard visit could see it start from a page left open by an earlier test, and fail now and then.
 
 **Related.** Called by specs 27 and 29.
+</Function>
+
+<Function file="tests/e2e/helpers.js" name="openTab" hash="2a7c6e7077">
+<Summary>Opens another tab of an admin page from the row of tabs above it, waits for the new page, and checks the row marks that tab as the current one.</Summary>
+
+**When it runs.** In specs 44 and 48: Organizations › Contacts and Import and export after an import, and Organizations › Saved jobs. Spec 49 has its own `openTab`, for the Knowledge tab only.
+
+**What goes in / what comes out.** A Playwright `page` on an admin page with a tab row, and `label`, the tab's name exactly, such as "Saved jobs". It hands back nothing.
+
+<Walkthrough file="tests/e2e/helpers.js" name="openTab">
+  <Step lines="1">The name and its arguments.</Step>
+  <Step lines="2">Finds the tab in the row (`.nav-tab-wrapper .nav-tab`) whose text is `label`, exactly.</Step>
+  <Step lines="3">Clicks it and waits for the page it loads: the tabs are links, so a new page comes back from the server.</Step>
+  <Step lines="4">Waits for the tab marked `nav-tab-active` to read `label`.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The row and its `nav-tab-active` class come from [`cic_hub_nav`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub_nav). Clicking without waiting for the page would let the next line act on the page being left; if the row drew the tabs as buttons in the page again, the wait for a new page would time out.
+
+**Related.** Called by specs 44 and 48.
 </Function>

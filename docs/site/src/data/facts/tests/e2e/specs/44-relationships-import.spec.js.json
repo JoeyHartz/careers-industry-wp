@@ -227,7 +227,8 @@
   "reads": [
    {
     "kind": "dom",
-    "name": "the Import and export tab"
+    "name": "the Import and export tab",
+    "note": "and the tab row's `.nav-tab-active`"
    }
   ]
  },

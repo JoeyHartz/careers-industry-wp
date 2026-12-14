@@ -14,9 +14,9 @@ import Step from '../../../../../../components/Step.astro';
 
 After a [Review Event](/domain-words/#review-event) or an [Expo](/domain-words/#expo) is over, the site already knows the people who took part in it: its approved [Reviewers](/domain-words/#reviewer), the [Representatives](/domain-words/#representative) of its confirmed [Table Registrations](/domain-words/#table-registration), and the [Panelists](/domain-words/#panelist) and moderators who accepted. This <Term k="file">file</Term> holds the rules and the readers for that: it lists who took part, one person per email per event, with all their roles together.
 
-The rest of the file is the run. For each person it finds their [Contact](/domain-words/#contact): the one connected to their account, else the one with their email. It fills that Contact's empty job title and Organization, and logs one [Touchpoint](/domain-words/#touchpoint) about it. When no Contact has their email but some are close (a near match), the person is held for staff to link on the Relationships page, with up to five suggestions. When none is close, the run makes a new Contact. Each [Organization](/domain-words/#organization) that took part (each [Exhibitor](/domain-words/#exhibitor), and each linked person's Organization) gets one touchpoint of its own for the event. Students, Administrators and people already linked get nothing.
+The rest of the file is the run. For each person it finds their [Contact](/domain-words/#contact): the one connected to their account, else the one with their email. It fills that Contact's empty job title and Organization, and logs one [Touchpoint](/domain-words/#touchpoint) about it. When no Contact has their email but some are close (a near match), the person is held for staff to link on the Organizations page, with up to five suggestions. When none is close, the run makes a new Contact. Each [Organization](/domain-words/#organization) that took part (each [Exhibitor](/domain-words/#exhibitor), and each linked person's Organization) gets one touchpoint of its own for the event. Students, Administrators and people already linked get nothing.
 
-The run happens once a day for events that ended in the last 30 days, and when staff press "Log who took part now" on an Expo or Review Event screen. People held for staff to link are listed under "To link" on the Relationships page. It writes Contacts, touchpoints and two <Term k="option">options</Term>, and prints nothing: everything it writes is staff-only.
+The run happens once a day for events that ended in the last 30 days, and when staff press "Log who took part now" on an Expo or Review Event screen. People held for staff to link are listed under "To link" on the Organizations page. It writes Contacts, touchpoints and two <Term k="option">options</Term>, and prints nothing: everything it writes is staff-only.
 
 Presenters on the Expo's Program Items are never included. That is a ruling of the plan for this part of the program (ruling 8), not something the data decides: a presenter can be a partner or an alum.
 
@@ -589,7 +589,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
   <Step lines="1-8">The name. The four values; `toLink` is [`cic_people_held_count`](#fn-cic_people_held_count) across every event.</Step>
 </Walkthrough>
 
-**If you changed this.** The "To link" list on the Relationships page reads these names: its row status and its count.
+**If you changed this.** The "To link" list on the Organizations page reads these names: its row status and its count.
 
 **Related.** Calls [`cic_people_held_count`](#fn-cic_people_held_count) and [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get).
 </Function>
@@ -632,7 +632,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 <Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_link" hash="aa96863823">
 <Summary>Links a held person to the Contact staff chose from the row's suggestions, and logs their touchpoint.</Summary>
 
-**When it runs.** The route `POST rel/people/{key}` with `action` `link` ([`cic_rel_rest_people_act`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_people_act)) calls it, for the "Link to" buttons on the Relationships page.
+**When it runs.** The route `POST rel/people/{key}` with `action` `link` ([`cic_rel_rest_people_act`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_people_act)) calls it, for the "Link to" buttons on the Organizations page.
 
 **What goes in / what comes out.** `$key`, the person key; `$contact_id`, the chosen Contact; `$by`, the staff member, kept for the route (the touchpoints are by the site, 0, like the run's). It hands back [`cic_people_answer`](#fn-cic_people_answer)'s `linked` answer, or a `WP_Error`: `cic_rel_missing` (404) for a key that isn't held, 400 under `fields.contact` for a Contact that isn't one of the row's suggestions, the busy refusal, or `cic_rel_people` (500) when the touchpoint couldn't be written.
 
@@ -741,7 +741,7 @@ Each reader hands back people keyed by their person key. Each person has the sam
 <Function file="careers-industry-core/inc/relationships/people.php" name="cic_people_held_count" hash="ed7f55a144">
 <Summary>Counts the people held to link: all of them, or one event's.</Summary>
 
-**When it runs.** [`cic_people_answer`](#fn-cic_people_answer) calls it, as does `cic_rel_index_data` for the "To link" count on the Relationships page, and the section on the Expo and Review Event screens ([`cic_people_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_section)) for one event's count.
+**When it runs.** [`cic_people_answer`](#fn-cic_people_answer) calls it, as does `cic_rel_index_data` for the "To link" count on the Organizations page, and the section on the Expo and Review Event screens ([`cic_people_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_section)) for one event's count.
 
 **What goes in / what comes out.** `$event_key`, an event key, or `''` for every event. It hands back the count.
 

@@ -305,13 +305,13 @@
  "show": {
   "triggers": [
    {
-    "kind": "js-event",
-    "name": "the Plan templates tab opening",
-    "note": "through setTab"
+    "kind": "call",
+    "name": "careers-industry-core/assets/relationships.js",
+    "note": "showTab, as cicRel.plans.show, as a page opened on this tab starts"
    },
    {
     "kind": "page-load",
-    "name": "the Relationships page with &tab=plans"
+    "name": "Events › Plan templates (admin.php?page=cic-events&tab=plans)"
    }
   ],
   "calls": [

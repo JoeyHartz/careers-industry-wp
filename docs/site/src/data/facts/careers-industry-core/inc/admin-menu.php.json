@@ -222,9 +222,7 @@
   ],
   "calls": [
    "cic_hub",
-   "careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs",
-   "careers-industry-core/inc/accounts/admin.php#cic_accounts_subs",
-   "careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page"
+   "cic_orgs_tabs"
   ],
   "sends": [
    {

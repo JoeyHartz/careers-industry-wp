@@ -26,7 +26,7 @@ Here is the move from the reminder to the last deleted entry. Choose Next to fol
 
 <Flow title="Staff move the old partner lists">
   <Stage label="Reminder" who="wordpress">On the <Term k="dashboard">Dashboard</Term> and every screen of the plugin whose `page` starts `cic-`, an Administrator sees "Move the old partner lists." while [`cic_org_move_pending`](#fn-cic_org_move_pending) says entries are left.</Stage>
-  <Stage label="Screen" who="plugin">The link opens Organizations › Move. [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) hands the screen to [`cic_org_move_page`](#fn-cic_org_move_page), which lists each entry with the organization it would go to.</Stage>
+  <Stage label="Screen" who="plugin">The link opens Organizations › Move. The Organizations tab of [`cic_orgs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs) hands the screen to [`cic_org_move_page`](#fn-cic_org_move_page), which lists each entry with the organization it would go to.</Stage>
   <Stage label="Keep a copy" who="browser">Staff download the CSV files. Two handlers in this file send them.</Stage>
   <Stage label="Move" who="plugin">Staff press Move. [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) checks the <Term k="nonce">nonce</Term> and calls [`cic_org_move_run`](#fn-cic_org_move_run).</Stage>
   <Stage label="Each entry" who="plugin">For each entry, [`cic_org_move_apply`](#fn-cic_org_move_apply) fills the organization by the rules of [`cic_org_move_plan`](#fn-cic_org_move_plan), and [`cic_org_legacy_delete`](#fn-cic_org_legacy_delete) deletes the entry.</Stage>
@@ -326,7 +326,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_page" hash="11e783bf8b">
 <Summary>Draws Organizations › Move: each old entry with the organization it goes to, what it loses, the alumni list, and the Move button. After the move, it says when it happened.</Summary>
 
-**When it runs.** When an Administrator opens Organizations with `move=1` in the address: [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) hands the screen to it.
+**When it runs.** When an Administrator opens Organizations with `move=1` in the address: the Organizations tab of [`cic_orgs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs) hands the screen to it, in place of the list.
 
 **What goes in / what comes out.** Nothing goes in. It prints <Term k="html">HTML</Term> and hands back nothing.
 
@@ -346,5 +346,5 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 
 **If you changed this.** Staff would see a different move screen. The choices' names (`to[…]`, `alumni_ok`) are what [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) reads, so a rename there must match. The move checks the alumni tick again on the <Term k="server">server</Term>, so removing `required` here wouldn't let the move skip it.
 
-**Related.** Uses [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time), [`cic_org_legacy_entries`](#fn-cic_org_legacy_entries), [`cic_org_legacy_posts`](#fn-cic_org_legacy_posts), [`cic_org_move_orgs`](#fn-cic_org_move_orgs), [`cic_org_match`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_match), [`cic_org_move_cuts`](#fn-cic_org_move_cuts), [`cic_org_entries_csv_url`](#fn-cic_org_entries_csv_url) and [`cic_org_alumni_csv_url`](#fn-cic_org_alumni_csv_url). Called by [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs).
+**Related.** Uses [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time), [`cic_org_legacy_entries`](#fn-cic_org_legacy_entries), [`cic_org_legacy_posts`](#fn-cic_org_legacy_posts), [`cic_org_move_orgs`](#fn-cic_org_move_orgs), [`cic_org_match`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_match), [`cic_org_move_cuts`](#fn-cic_org_move_cuts), [`cic_org_entries_csv_url`](#fn-cic_org_entries_csv_url) and [`cic_org_alumni_csv_url`](#fn-cic_org_alumni_csv_url). Called by the Organizations tab of [`cic_orgs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs).
 </Function>

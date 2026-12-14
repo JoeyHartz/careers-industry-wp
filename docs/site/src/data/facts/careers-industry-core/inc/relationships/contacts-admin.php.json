@@ -207,12 +207,18 @@
   ],
   "reads": [
    {
+    "kind": "request",
+    "name": "tab",
+    "note": "from the address, to know Organizations › Contacts from the other tabs"
+   },
+   {
     "kind": "option",
     "name": "cic_contact_told"
    }
   ],
   "assumes": [
-   "The Got it form posts to admin-post action cic_contact_told_seen with nonce cic_contact_told; its handler comes in a later part of the module."
+   "The Got it form posts to admin-post action cic_contact_told_seen with nonce cic_contact_told, which cic_contact_told_seen_post in connect.php handles.",
+   "Organizations' tabs all have the screen id toplevel_page_cic-orgs, so only the tab tells Contacts apart."
   ]
  },
  "cic_contact_invite_form": {

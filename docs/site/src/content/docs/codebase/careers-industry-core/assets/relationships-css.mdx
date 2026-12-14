@@ -1,6 +1,6 @@
 ---
 title: relationships.css
-description: The styles of the Relationships page. The admin design system styles its tabs, buttons and fields; this file adds the rows, chips, link-like name buttons and the side panel, every color a --cic-* name so the page follows light and dark mode, and a layout for a phone where the search fills the width, the segments scroll sideways and the panel fills the screen.
+description: The styles of the Relationships app (Organizations, its tabs and Events › Plan templates). The admin design system styles its tab row, buttons and fields; this file adds the rows, chips, link-like name buttons and the side panel, every color a --cic-* name so the page follows light and dark mode, and a layout for a phone where the search fills the width, the segments scroll sideways and the panel fills the screen.
 source: careers-industry-core/assets/relationships.css
 ---
 
@@ -9,13 +9,13 @@ import Code from '../../../../../components/Code.astro';
 
 ## What this file is for
 
-The Relationships page is drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/), its side panel by [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), its My tasks tab by [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/), its Import and export tab by [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/), its Plan templates tab by [`relationships-plans.js`](/codebase/careers-industry-core/assets/relationships-plans-js/), the Contacts tab's "To link" list by [`relationships-people.js`](/codebase/careers-industry-core/assets/relationships-people-js/), its Saved jobs tab by [`relationships-saved.js`](/codebase/careers-industry-core/assets/relationships-saved-js/) and its Knowledge tab by [`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/), inside the frame [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints. This <Term k="file">file</Term> styles it. The tabs are WordPress's `nav-tab`s and the segments and filters its `.button`s, with the chosen one `.button-primary`; [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/), the admin design system, styles them (an orange line under the open tab, pill buttons, the chosen one filled navy) and the fields. Every color in this file is one of `admin-ui.css`'s `--cic-*` names, so the page follows each person's light or dark choice. What this file adds is the list of rows, the small colored chips, the names that are buttons but read as links, the side panel, and a layout for a phone.
+The Relationships app's screens, the Organizations list with its tabs and Events › Plan templates, are drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/), its side panel by [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), its My tasks tab by [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/), its Import and export tab by [`relationships-import.js`](/codebase/careers-industry-core/assets/relationships-import-js/), its Plan templates tab by [`relationships-plans.js`](/codebase/careers-industry-core/assets/relationships-plans-js/), the Contacts tab's "To link" list by [`relationships-people.js`](/codebase/careers-industry-core/assets/relationships-people-js/), its Saved jobs tab by [`relationships-saved.js`](/codebase/careers-industry-core/assets/relationships-saved-js/) and its Knowledge tab by [`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/), inside the frame [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints. This <Term k="file">file</Term> styles it. The tabs are WordPress's `nav-tab`s and the segments and filters its `.button`s, with the chosen one `.button-primary`; [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/), the admin design system, styles them (an orange line under the open tab, pill buttons, the chosen one filled navy) and the fields. Every color in this file is one of `admin-ui.css`'s `--cic-*` names, so the page follows each person's light or dark choice. What this file adds is the list of rows, the small colored chips, the names that are buttons but read as links, the side panel, and a layout for a phone.
 
 It is <Term k="css">CSS</Term> only, with no <Term k="function">functions</Term>. Every class in it starts with `cic-rel`: most rules sit under `.cic-rel`, the class of the page's frame, and the panel's own pieces are named `cic-rel-p__…`. The one rule on something outside the frame, `html.cic-rel-locked`, applies only while the panel's script has put that class on the page. So nothing here can change another screen, and the plugin's [`admin.css`](/codebase/careers-industry-core/assets/admin-css/), which loads on this page too, has no rule for these classes.
 
 ## Where it fits
 
-[`cic_rel_page_assets`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets) loads it as `cic-relationships`, on the Relationships page only, with the plugin's version number. [`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) loads `admin-ui.css` before it, so the `--cic-*` names are there.
+[`cic_rel_page_assets`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets) loads it as `cic-relationships`, on the Relationships app's screens only ([`cic_rel_app_here`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_app_here)), with the plugin's version number. [`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) loads `admin-ui.css` before it, so the `--cic-*` names are there.
 
 ## Before reading this
 
@@ -25,9 +25,9 @@ It is <Term k="css">CSS</Term> only, with no <Term k="function">functions</Term>
 
 <Code file="careers-industry-core/assets/relationships.css" />
 
-### Tabs and search
+### Search
 
-The tabs are `<button>`s, not WordPress's usual links, so they get a pointer and the page's font, and a focus ring in the focus color (`--cic-focus`), drawn as a shadow, shown only when the tab is reached from the keyboard (`:focus-visible`), not on a mouse click. The search box is as wide as the frame, up to 640 pixels.
+The app has no tabs of its own: the tabs are links in the admin menu and in the row above the page, which `admin-ui.css` styles. The search box is as wide as the frame, up to 640 pixels.
 
 ### Segments and filters
 
@@ -47,7 +47,7 @@ While there is a search, the script adds `is-idle` and the segments and filters 
 
 ### Chips
 
-Small labels with rounded corners, in the status pairs of `admin-ui.css`. The Relationship's chip has a color for each: Partner in the information pair (navy on light blue in light mode), Engaged green, Prospect quiet, Dormant quiet with a border. "90+ days quiet" is red, and "Account" the information pair. Tags are quiet with a border. Each pair meets the 4.5 to 1 contrast WCAG AA asks for in both modes, which the accessibility checks in spec 43 and spec 07-admin-look look at.
+Small labels with rounded corners, in the status pairs of `admin-ui.css`. The Relationship's chip has a color for each: Partner in the information pair (navy on light blue in light mode), Engaged green, Prospect quiet, Dormant quiet with a border. "90+ days quiet" is red, "Account" the information pair, and "Account to confirm" (`is-confirm`) the warning pair. "Listed", "Asked to be listed" and "In the Strip" (`is-site`) have no pair of their own, so they are quiet. Tags are quiet with a border. Each pair meets the 4.5 to 1 contrast WCAG AA asks for in both modes, which the accessibility checks in spec 43 and spec 07-admin-look look at.
 
 ### The side panel
 

@@ -54,11 +54,37 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/43-relationships-page.spec.js",
-    "note": "the refusals test, five times"
+    "note": "the refusals test, signed out, as `student` and as `editor`; and through `plain`, with the writing routes only"
    }
   ],
   "assumes": [
    "The seeded names, summary, note and email are in no refusal."
+  ]
+ },
+ "plain": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "the refusals test, for `admin` without the permission and with the module off"
+   }
+  ],
+  "calls": [
+   "refuse",
+   "rel"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/rel/index"
+   },
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/rel/org/{id}"
+   }
+  ],
+  "assumes": [
+   "`page` is signed in as an Administrator who can't manage relationships."
   ]
  },
  "count": {
@@ -81,7 +107,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/43-relationships-page.spec.js",
-    "note": "the menu test"
+    "note": "the Organizations list test and the linking test"
    }
   ],
   "sends": [
@@ -103,7 +129,7 @@
   "sends": [
    {
     "kind": "http",
-    "name": "GET /wp-admin/admin.php?page=cic-relationships"
+    "name": "GET /wp-admin/admin.php?page=cic-orgs"
    }
   ],
   "reads": [
@@ -161,6 +187,21 @@
    {
     "kind": "dom",
     "name": "#cic-rel-list .cic-rel__name"
+   }
+  ]
+ },
+ "menu": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "the Organizations list test, without and with the permission"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#toplevel_page_cic-orgs .wp-submenu a"
    }
   ]
  }

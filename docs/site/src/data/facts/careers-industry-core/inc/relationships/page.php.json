@@ -1,17 +1,22 @@
 {
- "cic_rel_page_menu": {
-  "triggers": [
+ "cic_rel_app_here": {
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can"
+  ],
+  "reads": [
    {
-    "kind": "hook",
-    "name": "admin_menu"
+    "kind": "request",
+    "name": "tab",
+    "note": "which tab of Organizations or Events is showing"
    }
   ],
   "assumes": [
-   "WordPress adds no item, and refuses the address, for anyone without cic_manage_relationships, which only cic_contact_grant_cap() grants."
+   "`CIC_REL_APP_TABS` lists every tab of Organizations the app draws; Plan templates is the only one under Events."
   ]
  },
  "cic_rel_page_config": {
   "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
    "careers-industry-core/inc/relationships/tasks.php#cic_task_staff",
    "careers-industry-core/inc/relationships/tasks.php#cic_task_events",
    "careers-industry-core/inc/relationships/tasks.php#cic_task_expos",
@@ -37,13 +42,14 @@
    }
   ],
   "calls": [
+   "cic_rel_app_here",
    "cic_rel_page_config"
   ],
   "sends": [
    {
     "kind": "output",
     "name": "assets/relationships.css and assets/relationships.js (handles cic-relationships)",
-    "note": "on the Relationships page only"
+    "note": "on the screens the app draws only (cic_rel_app_here)"
    },
    {
     "kind": "output",
@@ -52,31 +58,43 @@
    },
    {
     "kind": "output",
-    "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, expos, feed, plans, io, kp }",
+    "name": "window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, expos, feed, full, plans, io, kp }",
     "note": "an inline script before relationships.js, with JSON_HEX_TAG"
    }
   ],
   "assumes": [
-   "The page's hook name is asked of get_plugin_page_hook( 'cic-relationships', 'cic-orgs' ) rather than written out, because it is built from the Organizations menu's title."
+   "`full` only chooses what the scripts draw; the routes check Manage relationships themselves."
   ]
  },
- "cic_rel_page": {
+ "cic_rel_shell": {
   "triggers": [
    {
     "kind": "admin",
-    "name": "Organizations › Relationships (admin.php?page=cic-relationships)"
+    "name": "Organizations › Organizations, Contacts, My tasks, Knowledge, Saved jobs, Import and export (admin.php?page=cic-orgs&tab=…)"
+   },
+   {
+    "kind": "admin",
+    "name": "Events › Plan templates (admin.php?page=cic-events&tab=plans)",
+    "note": "Manage relationships only"
    },
    {
     "kind": "test",
     "name": "tests/e2e/specs/43-relationships-page.spec.js",
-    "note": "the page and list tests"
+    "note": "the list tests, with and without Manage relationships"
    }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can"
   ],
   "sends": [
    {
     "kind": "output",
-    "name": "the page's frame: heading, tabs, search box, #cic-rel-bars, #cic-rel-count (role=status, the list's live region; the panel has its own, #cic-rel-p-status), #cic-rel-list, #cic-rel-scrim, #cic-rel-panel"
+    "name": "the app's frame: search box, #cic-rel-bars, #cic-rel-count (role=status, the list's live region; the panel has its own, #cic-rel-p-status), #cic-rel-list, the hidden tasks, io, plans, saved and knowledge regions, #cic-rel-scrim, #cic-rel-panel",
+    "note": "no heading or tab row: cic_hub() prints those"
    }
+  ],
+  "assumes": [
+   "The caller is cic_hub(), which prints the page's title, actions and tab row around it."
   ]
  }
 }

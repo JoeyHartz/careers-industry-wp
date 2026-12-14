@@ -97,7 +97,7 @@
   "sends": [
    {
     "kind": "http",
-    "name": "GET /wp-admin/admin.php?page=cic-relationships&tab=contacts&seg=tolink"
+    "name": "GET /wp-admin/admin.php?page=cic-orgs&tab=contacts&seg=tolink"
    }
   ]
  },

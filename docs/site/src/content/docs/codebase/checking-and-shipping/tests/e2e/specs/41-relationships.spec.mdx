@@ -1,6 +1,6 @@
 ---
 title: 41-relationships.spec.js
-description: The end-to-end tests of Relationships. The switch and the Manage relationships permission; Partner following the Partnership level; a Member joining a Prospect making it Engaged; the one-time upgrade giving every Organization a Relationship; and the Relationship box and column on the staff screens, with forged saves.
+description: The end-to-end tests of Relationships. The switch and the Manage relationships permission; Partner following the Partnership level; a Member joining a Prospect making it Engaged; the one-time upgrade giving every Organization a Relationship; and the Relationship box and the Relationship in the Organizations list, with forged saves.
 source: tests/e2e/specs/41-relationships.spec.js
 ---
 
@@ -12,11 +12,11 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of Relationships. The first checks the switch on Organizations › Settings and the Manage relationships section of Settings › Team and access; its first comment says so in three lines. The next three check the rules for each Organization's Relationship. The last three check the staff screens: the Relationship box on the Organization edit screen, the Relationship column in Organizations, and forged saves; and a Prospect being on no public page. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of Relationships. The first checks the switch on Organizations › Settings and the Manage relationships section of Settings › Team and access; its first comment says so in three lines. The next three check the rules for each Organization's Relationship. The last three check the staff screens: the Relationship box on the Organization edit screen, the Relationship in the Organizations list, and forged saves; and a Prospect being on no public page. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
-- The screens and their forms are in [`relationships/admin.php`](/codebase/careers-industry-core/inc/relationships/admin/): [`cic_rel_settings_page`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page), [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section), the box [`cic_rel_box`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box) with [`cic_rel_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box_save), and the two settings save functions. The list column is in [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs). The permission itself is in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
+- The screens and their forms are in [`relationships/admin.php`](/codebase/careers-industry-core/inc/relationships/admin/): [`cic_rel_settings_page`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page), [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section), the box [`cic_rel_box`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box) with [`cic_rel_box_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_box_save), and the two settings save functions. The Organizations list, with each Organization's Relationship chip and the Relationship segments, is drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) from [`cic_rel_index_data`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_index_data). The permission itself is in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
 - The Relationship rules, hooks and upgrade are in [`relationship.php`](/codebase/careers-industry-core/inc/relationships/relationship/).
 - It uses the test site's helper routes `rel-reset`, `rel-state`, `rel-org`, `rel-set`, `rel-reg`, `rel-level`, `rel-link`, `rel-mark` and `rel-upgrade`, `rel-role`, and `expo-seed`, `expo-page`, `pp-state`, `pp-set` and `pp-reset` from the Expo and Industry specs, defined in `ci-e2e.php` (see [Routes: Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#relationships)).
 - It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
@@ -27,7 +27,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login`, sets the file to run in order, and keeps four addresses: `R` (the helper routes), `SETTINGS` (Organizations › Settings), `PERMS` (Settings › Team and access) and `ACTIVITY` (Reports › Activity log). It also defines four small functions, [`relOrg`](#fn-relOrg), [`relOf`](#fn-relOf), [`givePermission`](#fn-givePermission) and [`postOrgForm`](#fn-postOrgForm), and the addresses `ORGS` (Organizations) and `ADD` (Add organization).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login`, sets the file to run in order, and keeps four addresses: `R` (the helper routes), `SETTINGS` (Organizations › Settings), `PERMS` (Settings › Team and access) and `ACTIVITY` (Reports › Activity log). It also defines five small functions, [`relOrg`](#fn-relOrg), [`relOf`](#fn-relOf), [`listRow`](#fn-listRow), [`givePermission`](#fn-givePermission) and [`postOrgForm`](#fn-postOrgForm), and the addresses `ORGS` (Organizations) and `ADD` (Add organization).
 
 - **Before and after the tests**, `rel-reset` deletes the option `cic_rel_on` (so the switch is back to its default, on) and the user meta `cic_rel_manage` from everyone, and deletes every Organization and account the helper routes made.
 
@@ -46,11 +46,11 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login
 4. **The upgrade gives every Organization a Relationship once.** Three Organizations, one with the level Studio Partner, one without, and one in the trash, have their Relationship taken away and the upgrade run: they become `partner`, `engaged` and `engaged`, and the option `cic_rel_v` is 1. Run again with `cic_rel_v` left at 1, an Organization whose Relationship was taken away stays empty and the activity log has no more `rel_upgrade` rows.
 5. **Staff with the permission set Relationship.** The admin is given Manage relationships on Settings › Team and access.
    - On Add organization the Relationship box is there, the select starts at Engaged and offers Prospect, Engaged and Dormant, with the help "Prospects are never shown on the site, even when Listed or In the Strip." Choosing Prospect and publishing stores `prospect` (the default at priority 20 leaves it). Moving it to Dormant on the edit screen stores `dormant`.
-   - Organizations has a "Relationship" column, and the row says Dormant.
-   - An Organization with a Partnership level shows "Partner, because it has a Partnership level." and no select, and its row says Partner.
+   - The Organizations list ([`listRow`](#fn-listRow)) has the Relationship segments, and the Organization's first chip says Dormant.
+   - An Organization with a Partnership level shows "Partner, because it has a Partnership level." and no select, and its first chip in the list says Partner.
    - One with a Member has only Engaged and Dormant, and the box says "It has Members, so it can't be a Prospect."
    - The Activity log, filtered to `org_relationship`, shows the detail `E2E Rel Added Prospect: prospect → dormant`, the Organization's name first.
-6. **Without the permission there is no Relationship.** An Administrator nobody ticked, and then a ticked one with the module off, open an Organization: no box and no select. Organizations has the row but no Relationship column, and the Activity log's "Relationship changed" row has no detail.
+6. **Without the permission there is no Relationship.** An Administrator nobody ticked, and then a ticked one with the module off, open an Organization: no box and no select. The Organizations list has the row, with no chip but the site ones (Listed, In the Strip) and no Relationship segments, and the Activity log's "Relationship changed" row has no detail.
 7. **Forged saves change nothing.** With the permission, the Organization edit form is posted with a valid form nonce (made by the `nonce` helper route) and: `partner`, an unknown value, no Relationship nonce, and a wrong one; none changes the stored value. `prospect` for an Organization with a Member changes nothing. A valid post of `dormant` does save, so the refusals above are the ones that count. After `rel-reset`, with a valid Relationship nonce but no permission, `prospect` changes nothing.
 8. **The Relationship and the Partnership level posted together.** With the permission, the Organization edit form is posted with the Organization box's nonce, its type and level as well as the Relationship (`postOrgForm` with its last argument).
    - An employer given the level Supporter with `prospect` posted is stored and read as `partner`: the level wins.
@@ -71,7 +71,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login
 - **The words.** The test finds the checkbox by "Turn on relationships", the heading by "Manage relationships", and the log lines by their labels, so renaming any of them in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/) or [`cic_log_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label) fails here.
 - **The permission.** If an Administrator had the permission without being ticked, the first `rel-state` check would see a manager.
 - **The switch.** If the Permissions section still showed with the module off, the last heading check would fail. The Relationship rules must not ask the switch; a check in `dev/checks.php`, not this file, makes sure of it.
-- **The screens.** The tests find the box by its id `cic-rel`, the select by its name `cic_relationship`, and the column by its heading "Relationship", so renaming them in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/) or [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) fails here.
+- **The screens.** The tests find the box by its id `cic-rel`, the select by its name `cic_relationship`, and, in the Organizations list, the row by `.cic-rel__row`, its chips by `.cic-rel__chip` and the segments by their group's label "Relationship", so renaming them in [`admin.php`](/codebase/careers-industry-core/inc/relationships/admin/) or [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) fails here.
 - **The public pages.** If a Prospect showed on the Employers or Community page, the strip, an Industry's page, the Expo's Exhibitors or the site data, the last test (the tenth) would fail; the skips are in [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists), [`cic_pp_view`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_view) and [`cic_expo_exhibitors`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_exhibitors).
 - **The rules.** The tests read what is stored and what [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship) reads, so a change to a hook or to the read rule shows in both.
 
@@ -107,6 +107,26 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and `login
 **If you changed this.** The tests compare its answer whole with `toEqual`, so a new field in the route's answer needs adding to them.
 
 **Related.** [`relOrg`](#fn-relOrg) makes the Organizations it reads.
+</Function>
+
+<Function file="tests/e2e/specs/41-relationships.spec.js" name="listRow" hash="0000000000">
+<Summary>Opens the Organizations list, searches for an Organization's name and hands back its row.</Summary>
+
+**When it runs.** In the fifth test, for two Organizations, and in the sixth, once with the permission missing and once with the module off.
+
+**What goes in / what comes out.** `page`, signed in as the admin, and `name`, an Organization's whole name. It hands back a Playwright locator for the row whose name is exactly `name`.
+
+<Walkthrough file="tests/e2e/specs/41-relationships.spec.js" name="listRow">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">Opens Organizations and waits for the count line to hold a number, which the app writes once its data has arrived.</Step>
+  <Step lines="4-5">Types the name in the search box and waits for the count line to say it counts matches "for" that name. A search ignores the segments, so a Dormant Organization is found even though the list starts on Active.</Step>
+  <Step lines="6">The `.cic-rel__row` holding a `.cic-rel__name` that is the whole name, not one that contains it.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A change to the search box's id, the count line's words or the row's classes in [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) fails the fifth and sixth tests here.
+
+**Related.** The list is drawn by [`orgRow`](/codebase/careers-industry-core/assets/relationships-js/#fn-orgRow).
 </Function>
 
 <Function file="tests/e2e/specs/41-relationships.spec.js" name="givePermission" hash="87ad7da1e3">

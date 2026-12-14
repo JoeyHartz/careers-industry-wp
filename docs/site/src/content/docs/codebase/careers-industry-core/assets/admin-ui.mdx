@@ -15,7 +15,7 @@ It is <Term k="css">CSS</Term> only, with no <Term k="function">functions</Term>
 
 ## Where it fits
 
-[`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) loads it as `cic-admin-ui` on Careers & Industry screens, at <Term k="priority">priority</Term> 5, after the theme's `fonts.css` and the site's <Term k="design-token">design tokens</Term>, and before each screen's own stylesheet: [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) on the plugin's menu pages and [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/) on the Relationships page. Those two take every color from this file's `--cic-*` names. The end-to-end test [`07-admin-look`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) runs axe-core on 32 screens and the Relationships page in both modes.
+[`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) loads it as `cic-admin-ui` on Careers & Industry screens, at <Term k="priority">priority</Term> 5, after the theme's `fonts.css` and the site's <Term k="design-token">design tokens</Term>, and before each screen's own stylesheet: [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) on the plugin's menu pages and [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/) on the Relationships app's screens (the Organizations list and its tabs, and Events › Plan templates). Those two take every color from this file's `--cic-*` names. The end-to-end test [`07-admin-look`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) runs axe-core on 31 screens, the Organizations list among them, and on each of the Relationships app's screens with Manage relationships, in both modes.
 
 ## Before reading this
 

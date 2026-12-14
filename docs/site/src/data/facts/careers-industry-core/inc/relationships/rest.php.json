@@ -1,7 +1,7 @@
 {
  "cic_rel_rest_can": {
   "triggers": [
-   { "kind": "rest", "name": "GET /ci/v1/rel/index", "note": "and every other ci/v1/rel/ route, as its permission_callback" }
+   { "kind": "rest", "name": "POST /ci/v1/rel/contacts", "note": "and every other ci/v1/rel/ route but GET rel/index and GET rel/org/{id}, as its permission_callback" }
   ],
   "calls": [
    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
@@ -37,6 +37,22 @@
    "The day is in the site's time zone (wp_date)."
   ]
  },
+ "cic_rel_rest_read": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/rel/index", "note": "as its permission_callback" },
+   { "kind": "rest", "name": "GET /ci/v1/rel/org/(?P<id>\\d+)", "note": "as its permission_callback" }
+  ],
+  "sends": [
+   { "kind": "response", "name": "401 rest_forbidden \"Sign in first.\"", "note": "signed out, or no X-WP-Nonce" },
+   { "kind": "response", "name": "403 cic_rel_forbidden \"You need to be an Administrator for this.\"", "note": "signed in without manage_options" }
+  ]
+ },
+ "cic_rel_listed": {
+  "reads": [
+   { "kind": "post-meta", "name": "cic_org_listed" },
+   { "kind": "post-meta", "name": "cic_org_list_req" }
+  ]
+ },
  "cic_rel_index_data": {
   "calls": [
    "careers-industry-core/inc/relationships/touchpoints.php#cic_tp_last_dates",
@@ -46,6 +62,8 @@
    "careers-industry-core/inc/relationships/relationship.php#cic_org_relationship",
    "cic_rel_contact_stati",
    "cic_rel_find",
+   "careers-industry-core/inc/accounts/admin.php#cic_count_by_org",
+   "cic_rel_listed",
    "careers-industry-core/inc/relationships/people.php#cic_people_held_count"
   ],
   "reads": [
@@ -53,6 +71,7 @@
    { "kind": "user-meta", "name": "cic_title" },
    { "kind": "post", "name": "ci_contact", "note": "every one outside the Trash" },
    { "kind": "post-meta", "name": "cic_contact_*" },
+   { "kind": "post-meta", "name": "cic_contact_maybe", "note": "for confirm, on a Contact with no account" },
    { "kind": "post", "name": "ci_org", "note": "through cic_orgs_all, Prospects and drafts included" },
    { "kind": "post-meta", "name": "cic_org_site" },
    { "kind": "post-meta", "name": "cic_org_loc" },
@@ -77,7 +96,12 @@
    "careers-industry-core/inc/relationships/touchpoints.php#cic_note_list",
    "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
    "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org",
-   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_for"
+   "careers-industry-core/inc/relationships/knowledge.php#cic_kp_for",
+   "cic_rel_listed",
+   "cic_rel_org_events",
+   "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
+   "careers-industry-core/inc/accounts/admin.php#cic_count_by_org",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url"
   ],
   "reads": [
    { "kind": "post-meta", "name": "cic_contact_org", "note": "to find its Contacts" },
@@ -88,6 +112,21 @@
   ],
   "assumes": [
    "WordPress stores an `&` in a display name as `&amp;`, and the panel escapes what it shows, so each Member's name goes out decoded (`wp_specialchars_decode`)."
+  ]
+ },
+ "cic_rel_org_events": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/expo/admin.php#cic_expo_reg_status_label",
+   "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_regs", "note": "expo_id and status of every row for the Organization, newest Expo first" }
+  ],
+  "assumes": [
+   "The Expo module may not be loaded: with no cic_expo_tables the list is empty."
   ]
  },
  "cic_rel_contact_panel": {
@@ -191,6 +230,7 @@
    { "kind": "rest", "name": "GET /ci/v1/rel/index" }
   ],
   "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
    "cic_rel_index_data",
    "cic_rel_private"
   ],
@@ -203,6 +243,7 @@
    { "kind": "rest", "name": "GET /ci/v1/rel/org/(?P<id>\\d+)" }
   ],
   "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
    "cic_rel_org_panel",
    "cic_rel_missing",
    "cic_rel_private"
@@ -525,7 +566,7 @@
    "cic_rel_valid_who"
   ],
   "assumes": [
-   "Every method of every route has permission_callback cic_rel_rest_can, and every callback answers through cic_rel_private.",
+   "Every method of every route has permission_callback cic_rel_rest_can, but for GET rel/index and GET rel/org/{id}, which take cic_rel_rest_read and trim their answers for an Administrator without Manage relationships; every callback answers through cic_rel_private.",
    "A task's `checklist` items may be text or objects and its `links` only objects; the cleaners in tasks.php judge what they hold.",
    "A template step's `checklist` and `links` list text before array, so WordPress keeps a string a string; the cleaners in plans.php judge what they hold."
   ]

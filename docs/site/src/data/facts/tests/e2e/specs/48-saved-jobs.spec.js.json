@@ -72,7 +72,7 @@
    { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the screen tests" }
   ],
   "sends": [
-   { "kind": "http", "name": "GET /wp-admin/admin.php?page=cic-relationships&tab=saved" }
+   { "kind": "http", "name": "GET /wp-admin/admin.php?page=cic-orgs&tab=saved" }
   ]
  },
  "sjRow": {

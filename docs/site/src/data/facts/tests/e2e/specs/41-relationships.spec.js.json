@@ -29,6 +29,30 @@
    }
   ]
  },
+ "listRow": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/41-relationships.spec.js",
+    "note": "in the fifth and sixth tests"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-count",
+    "note": "a number, then \"for “{name}”\" once the search has run"
+   },
+   {
+    "kind": "dom",
+    "name": ".cic-rel__row",
+    "note": "the row whose `.cic-rel__name` is the whole name"
+   }
+  ],
+  "assumes": [
+   "The admin is signed in, and the name holds no character a regular expression treats specially."
+  ]
+ },
  "givePermission": {
   "triggers": [
    {

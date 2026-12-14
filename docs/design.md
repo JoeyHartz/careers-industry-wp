@@ -52,7 +52,7 @@ The target is the config's Accessibility target, and the check is its Accessibil
 ## Principles
 
 - Staff-only stays staff-only. Why: the relationships brief's first global constraint.
-- One place per job: staff screens for relationships go on the Relationships page, not new WordPress screens. Why: settled from the relationships program's phase 4 on.
+- One place per job: staff screens for relationships go in the Relationships app (the tabs of Organizations, Events › Plan templates and each Organization's page), not new WordPress screens. Why: settled from the relationships program's phase 4 on; since 2026-12-14 the app is also the one Organizations list every Administrator uses.
 - Show what the site already knows; don't make staff retype it. Why: phase 8 of the relationships program, and the reason the site holds the records.
 
 ## Standing design decisions

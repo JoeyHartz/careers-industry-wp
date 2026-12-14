@@ -252,7 +252,7 @@
    {
     "kind": "call",
     "name": "careers-industry-core/assets/relationships.js",
-    "note": "setTab, as cicRel.saved.show, each time the tab opens"
+    "note": "showTab, as cicRel.saved.show, as a page opened on this tab starts"
    },
    {
     "kind": "file-load",

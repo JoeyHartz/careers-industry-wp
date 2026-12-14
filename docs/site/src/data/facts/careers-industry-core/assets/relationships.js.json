@@ -71,6 +71,19 @@
    }
   ]
  },
+ "relOrgCounts": {
+  "calls": [
+   "relOrgCounts.one"
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `relOrgCounts` check, run in node"
+   }
+  ]
+ },
+ "relOrgCounts.one": {},
  "relClassLine": {
   "triggers": [
    {
@@ -111,6 +124,7 @@
   "calls": [
    "relEsc",
    "relQuiet",
+   "relOrgCounts",
    "relSince"
   ]
  },
@@ -132,12 +146,8 @@
   "triggers": [
    {
     "kind": "page-load",
-    "name": "the Relationships page",
-    "note": "through setTab, then again when the index loads"
-   },
-   {
-    "kind": "js-event",
-    "name": "click on a tab"
+    "name": "the Relationships app's screens (Organizations' tabs, Events › Plan templates)",
+    "note": "through showTab, then again when the index loads"
    }
   ],
   "calls": [
@@ -197,35 +207,35 @@
    }
   ]
  },
- "setTab": {
+ "showTab": {
   "triggers": [
    {
     "kind": "page-load",
-    "name": "the Relationships page",
-    "note": "with the address's tab"
-   },
-   {
-    "kind": "js-event",
-    "name": "click on a tab; ArrowLeft, ArrowRight, Home or End in the tab list"
+    "name": "the Relationships app's screens (Organizations' tabs, Events › Plan templates)",
+    "note": "once, with the address's tab"
    }
   ],
   "calls": [
    "own",
    "drawBars",
    "render",
-   "$$",
-   "careers-industry-core/assets/relationships-knowledge.js#leave",
+   "careers-industry-core/assets/relationships-import.js#show",
+   "careers-industry-core/assets/relationships-tasks.js#show",
+   "careers-industry-core/assets/relationships-plans.js#show",
+   "careers-industry-core/assets/relationships-saved.js#show",
    "careers-industry-core/assets/relationships-knowledge.js#show"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.cicRel.full",
+    "note": "through `TABS`: without Manage relationships only `orgs`"
+   }
   ],
   "writes": [
    {
     "kind": "dom",
-    "name": "[role=\"tab\"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans, #cic-rel-saved and #cic-rel-knowledge"
-   },
-   {
-    "kind": "other",
-    "name": "the address's tab parameter, through history.replaceState",
-    "note": "leaving Knowledge also takes off its #kn-{id}"
+    "name": "the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans, #cic-rel-saved and #cic-rel-knowledge"
    }
   ]
  },
@@ -252,7 +262,7 @@
   "triggers": [
    {
     "kind": "page-load",
-    "name": "the Relationships page"
+    "name": "the Relationships app's screens (Organizations' tabs, Events › Plan templates)"
    }
   ],
   "calls": [
