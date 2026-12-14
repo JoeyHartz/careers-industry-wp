@@ -1,6 +1,6 @@
 # Admin redesign: navigation and look (proposal)
 
-Status: approved by the owner on 2026-12-14, with the decisions below. Step 1 is being built.
+Status: approved by the owner on 2026-12-14, with the decisions below. Step 1 (navigation) and step 2 (the admin design system) are built; see "Step 2 as built" for where it differs from this proposal. Steps 3 and 4 are next.
 Mockup: `2026-12-14-admin-redesign-mockup.html` next to this file (a static picture, not working code).
 
 ## The problem
@@ -84,11 +84,18 @@ This changes a standing rule in `docs/design.md` ("Staff screens use WordPress a
 Four steps, each its own pull request with its tests and docs, so each can ship on its own:
 
 1. **Navigation:** the new menus and submenus, feature settings moved next to their features, Team and access, and the redirects from every old address. The end-to-end specs that open admin addresses (about 32) are updated to the new addresses, and a test checks every old address still redirects.
-2. **Admin design system:** the colour scheme, the tokens, and one shared stylesheet of page headers, cards, tables, pills, buttons and forms, applied to every Careers & Industry screen. The accessibility spec covers it.
+2. **Admin design system:** the colour scheme, the tokens, and one shared stylesheet of page headers, cards, tables, pills, buttons and forms, applied to every Careers & Industry screen. The accessibility spec covers it (built as `07-admin-look.spec.js`).
 3. **One Organizations list, and the linked record pages:** Organizations (merged), Contacts (merged), the account page and the links between records.
 4. **Home:** the new Home page, and "Edit the site" moved to Site Content.
 
 Each step is a minor release under the project's size rules, because each is a substantial change to the user interface.
+
+## Step 2 as built
+
+Built on 2026-12-14: `careers-industry-core/inc/admin-ui.php`, `assets/admin-ui.css` (the `--cic-*` names, with light and dark values), `assets/admin-scheme.css`, and `tests/e2e/specs/07-admin-look.spec.js`, which checks the scheme, the screens that get the design system, each person's mode and WCAG 2 AA on every Careers & Industry screen in both modes. `docs/design.md` records the decisions. Two deviations from the proposal above:
+
+- **The main action has not moved to the right of the page header.** Screens keep their actions where they are. Revisit in steps 3 and 4, when Home and the record pages are redrawn.
+- **The colour scheme is compiled, not written by hand.** `tools/admin-scheme/build.sh` compiles `tools/admin-scheme/colors.scss` against WordPress 7.2's own scheme Sass (`wp-admin/css/colors/_admin.scss`), and the result is committed. It must be rebuilt after a WordPress update that changes the admin colours.
 
 ## Decisions (answered 2026-12-14)
 

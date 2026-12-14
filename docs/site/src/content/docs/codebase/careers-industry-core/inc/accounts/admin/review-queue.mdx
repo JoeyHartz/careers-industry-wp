@@ -167,7 +167,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls [`cic_emp_req`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_emp_req), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_org_select`](#fn-cic_org_select), [`cic_org_for_email`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_for_email) and `cic_email_domain`. Its form goes to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), which passes it to `cic_emp_decide`.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_listing" hash="b16318a21d">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_listing" hash="632ee2f528">
 <Summary>Draws the Review queue's "Asking to be listed" section: each Organization a Member asked to have Listed, who asked and when, and Approve and Decline.</Summary>
 
 **When it runs.** From [`cic_accounts_queue`](#fn-cic_accounts_queue), when a request to be Listed is waiting.
@@ -177,7 +177,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 <Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_listing">
   <Step lines="1-2">The heading, a line saying an organization that isn't published can't be approved until it is, and the table's headings.</Step>
   <Step lines="3-5">For each request, the [Member](/domain-words/#member) who asked, and from `cic_org_list_blocked`, in [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked), whether the organization is unpublished.</Step>
-  <Step lines="6">The cells: the organization's name linked to its edit screen, a red "Not published" warning when it is, the Member's name or "A former Member", and the date asked.</Step>
+  <Step lines="6">The cells: the organization's name linked to its edit screen, a red "Not published" warning when it is (a `cic-unpublished cic-is-bad` span, colored by [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/)), the Member's name or "A former Member", and the date asked.</Step>
   <Step lines="7-10">The form: its nonce, the organization's ID, a note and the two buttons. A small piece of JavaScript stops Enter in the note from sending the form: Enter presses the first button, Approve, even while staff type a note to decline.</Step>
   <Step lines="11-13">The row and the table are closed.</Step>
 </Walkthrough>
@@ -211,7 +211,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls [`cic_job_data`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data) and [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time). Its forms go to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_props" hash="af804c5e73">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_props" hash="dfecaa4a51">
 <Summary>Draws the Review queue's "Events and proposals" section: a card for each waiting proposal with its details, and Accept or Decline.</Summary>
 
 **When it runs.** From [`cic_accounts_queue`](#fn-cic_accounts_queue), when a proposal is waiting.
@@ -223,7 +223,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="3-6">For each proposal, its details from `cic_prop_data`, in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_prop_data), and a form with its nonce.</Step>
   <Step lines="7">The proposal's ID, then its kind, title, who sent it from which organization, and when.</Step>
   <Step lines="8-11">When, where, format and program, each only when given, joined on one line.</Step>
-  <Step lines="12">The details as they typed them. `white-space:pre-wrap` keeps their line breaks.</Step>
+  <Step lines="12">The details as they typed them, escaped, in a `cic-quote` box. [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/) gives it a sunk background and a rule down its left side, and its `white-space: pre-wrap` keeps their line breaks.</Step>
   <Step lines="13">A note, Accept (`sub_approve`) and Decline (`sub_decline`).</Step>
   <Step lines="14-15">The loop and the function end.</Step>
 </Walkthrough>

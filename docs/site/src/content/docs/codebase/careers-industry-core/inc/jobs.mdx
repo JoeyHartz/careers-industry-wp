@@ -194,7 +194,7 @@ It then adds four <Term k="anonymous-function">anonymous functions</Term> to hoo
 **Related.** Uses [`cic_jobs_opts`](#fn-cic_jobs_opts), [`cic_jobs_feed_url`](#fn-cic_jobs_feed_url), [`cic_jobs_key`](#fn-cic_jobs_key), [`cic_jobs_clean`](#fn-cic_jobs_clean), and `cic_feed_copy` and `cic_http_get` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/). Called by [`cic_jobs_settings_page`](#fn-cic_jobs_settings_page), [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health), [`cic_activate`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate), and the anonymous functions described above.
 </Function>
 
-<Function file="careers-industry-core/inc/jobs.php" name="cic_jobs_settings_page" hash="d1945d11bc">
+<Function file="careers-industry-core/inc/jobs.php" name="cic_jobs_settings_page" hash="62dc5b1ac1">
 <Summary>Draws Settings › Job board feed: the four settings, which address is being read, whether it works, and a button to fetch now.</Summary>
 
 **When it runs.** When staff open the Job board feed tab, which [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) lists.
@@ -211,7 +211,7 @@ It then adds four <Term k="anonymous-function">anonymous functions</Term> to hoo
   <Step lines="29-30">"Feed being read": the address from [`cic_jobs_feed_url`](#fn-cic_jobs_feed_url).</Step>
   <Step lines="31-36">A green or red line from `cic_status_line` in `helpers.php`: the error message, or how many postings, with "(showing the last good copy)" while an error is recorded.</Step>
   <Step lines="37-39">The time of the last successful load, if any.</Step>
-  <Step lines="40-43">The time and message of the last error, in red, if any.</Step>
+  <Step lines="40-43">The time and message of the last error, if any, with the class `cic-is-bad`, which [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/) colors red in light and dark mode.</Step>
   <Step lines="44-46">The end of the table, the Save settings button and the end of the form.</Step>
   <Step lines="47">A second, separate form with its own nonce and the hidden field `cic_jobs_refresh`. It posts back to this screen, where the `admin_init` code above fetches at once.</Step>
   <Step lines="48-50">The end of the screen and of the function.</Step>

@@ -238,7 +238,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Called by [`cic_hub`](#fn-cic_hub).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_hub_nav" hash="934d4a44a3">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_hub_nav" hash="5d62c88c45">
 <Summary>Writes the row of tabs of a tabbed screen, and a second, smaller row for tabs that sit under another tab. A screen with only one tab gets no row: the menu already names it.</Summary>
 
 **When it runs.** Each time a tabbed screen opens: [`cic_hub`](#fn-cic_hub) calls it.
@@ -248,14 +248,14 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_hub_nav">
   <Step lines="1">The name and the three things it is given.</Step>
   <Step lines="2-4">`$top` keeps the tabs with no `under`: the main row. `$open` is the main tab that is open: the open tab's `under` when it has one, or else the open tab. `$h` will hold the HTML.</Step>
-  <Step lines="5-11">With more than one main tab, the row: a `nav` with WordPress's class `nav-tab-wrapper` and the label "Pages in this section", for people using a <Term k="screen-reader">screen reader</Term>. Each tab is a link made with [`cic_admin_url`](#fn-cic_admin_url). The open one gets the class `nav-tab-active`, which WordPress's styles draw as the front tab, and `aria-current="page"`, which tells a screen reader it is the one showing.</Step>
+  <Step lines="5-11">With more than one main tab, the row: a `nav` with WordPress's class `nav-tab-wrapper` and the label "Pages in this section", for people using a <Term k="screen-reader">screen reader</Term>. Each tab is a link made with [`cic_admin_url`](#fn-cic_admin_url). The open one gets the class `nav-tab-active`, which [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/) draws with an orange line under it, and `aria-current="page"`, which tells a screen reader it is the one showing.</Step>
   <Step lines="12">`$kids` keeps the tabs that sit under the open main tab.</Step>
-  <Step lines="13-15">When there are some, the second row. `$row` starts with the main tab, under its `sub` label when it has one, then each tab under it. The `+` joins the two lists, keeping their names. The row is a `nav` labeled with the main tab's name, holding a list with WordPress's class `subsubsub`, the style of the small links above a WordPress list.</Step>
-  <Step lines="16-20">One link per entry, with ` | ` between them. The open one gets the class `current` and `aria-current="page"`. Then the list ends, and a `br` with the class `clear` starts the screen below it on a line of its own.</Step>
-  <Step lines="21-23">It hands back the HTML. The end of the function.</Step>
+  <Step lines="13-15">When there are some, the second row. `$row` starts with the main tab, under its `sub` label when it has one, then each tab under it. The `+` joins the two lists, keeping their names. The row is a `nav` labeled with the main tab's name, holding a list with the class `cic-subnav__list`, which `admin-ui.css` draws as a row of small rounded buttons.</Step>
+  <Step lines="16-20">One link per entry, each in its own list item, with nothing between them: the gaps come from the styles. The open one gets the class `current` and `aria-current="page"`, and `admin-ui.css` fills it in. Then the list and the `nav` end.</Step>
+  <Step lines="21-22">It hands back the HTML. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every tabbed screen's tabs would change together. Today only Events uses the second row: Portfolio reviews shows "Review Events | Expertise Areas | Session Survey" under the main row, and while Expertise Areas is open the main row still shows Portfolio reviews as the front tab. Only Inquiries › Settings has a single tab, so it shows no row. The end-to-end test [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) checks both rows and opens every link in them.
+**If you changed this.** Every tabbed screen's tabs would change together. Today only Events uses the second row: Portfolio reviews shows Review Events, Expertise Areas and Session Survey under the main row, and while Expertise Areas is open the main row still shows Portfolio reviews as the front tab. Only Inquiries › Settings has a single tab, so it shows no row. The end-to-end test [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) checks both rows and opens every link in them, and `dev/checks.php` checks that the second row is a `cic-subnav__list` with no ` | ` between its links. Before the admin design system (step 2 of the admin redesign), the second row used WordPress's own `subsubsub` list, with ` | ` between the links and a `br` after it.
 
 **Related.** Uses [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_hub`](#fn-cic_hub).
 </Function>

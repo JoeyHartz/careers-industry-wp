@@ -1037,6 +1037,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `body`
 
+- Read by: `tests/e2e/specs/07-admin-look.spec.js#bg`
 - Written by: `careers-industry/assets/js/account.js#closeModal`, `careers-industry/assets/js/account.js#openDelete`, `careers-industry/assets/js/account.js#openModal`, `careers-industry/assets/js/site.js#window.CI_SITE.burst`, `careers-industry/assets/js/site.js#window.CI_SITE.closeDrawer`, `careers-industry/assets/js/site.js#window.CI_SITE.closePal`, `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`, `careers-industry/assets/js/site.js#window.CI_SITE.openPal`
 
 ### `box.ciHtml`
@@ -2219,6 +2220,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/inc/shared-text.php#ci_shared_text`
 - Written by: `careers-industry/inc/shared-text.php#ci_shared_text`
+
+### `$plugin_page`
+
+- Read by: `careers-industry-core/inc/admin-ui.php#cic_ui_here`
 
 ### `$s`
 
@@ -5482,6 +5487,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/specs/32-partner-orgs.spec.js#post`
 
+### `get_current_screen()`
+
+- Read by: `careers-industry-core/inc/admin-ui.php#cic_ui_here`
+
 ### `git diff --no-renames --name-only HEAD^1 HEAD`
 
 - Read by: `.github/workflows/e2e.yml#jobs.changes`
@@ -8395,6 +8404,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `cic_2fa, cic_2fa_secret, cic_2fa_step`
 
 - Written by: `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
+
+### `cic_admin_mode`
+
+- Read by: `careers-industry-core/inc/admin-ui.php#cic_admin_mode`
 
 ### `cic_agreed`
 

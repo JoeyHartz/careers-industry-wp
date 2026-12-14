@@ -106,7 +106,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Building the list from `cic_log_label`'s keys would keep it complete.
 
-  Evidence: careers-industry-core/inc/accounts/admin.php:883 (the list); :237, :243, :309 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:823 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.
+  Evidence: careers-industry-core/inc/accounts/admin.php:871 (the list); :237, :243, :309 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:823 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.
 - `cic_accounts_one`, **text-mismatch, open** (`account-activity-capped-at-50`, found batch 3 (Accounts)): The heading 'Activity (last 90 days)' sits over a query that stops at the newest 50 lines. A busy account's older lines within the 90 days are not shown, and the page doesn't say so.
 
   The same pattern was fixed for All accounts (the comment there says it "stopped at 500 before, without saying so").
@@ -844,9 +844,9 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `cic_jobs_key`, **comment-mismatch, open** (`jobs-key-carries-fetch-docblock`, found batch 4 (rest of the plugin)): The docblock above `cic_jobs_key` describes `cic_jobs_fetch` (fetch, cache, last good copy, returns postings or WP_Error), not this function.
 
   Evidence: careers-industry-core/inc/jobs.php:45-48: the comment 'Fetch + cache. On failure, returns the last good copy…' sits directly above `function cic_jobs_key()` at :49. `cic_jobs_fetch` at :55 has no comment of its own.
-- `cic_jobs_settings_page`, **comment-mismatch, open** (`jobs-header-names-old-settings-path`, found batch 4 (rest of the plugin)): The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Job board feed tab of Careers & Industry › Settings, and its heading says Job Board.
+- `cic_jobs_settings_page`, **comment-mismatch, open** (`jobs-header-names-old-settings-path`, found batch 4 (rest of the plugin)): The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Job board feed tab of the Settings menu (Settings › Job board feed), and its heading says Job Board.
 
-  Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php:296 (`'jobs' => [ 'Job board feed', 'cic_jobs_settings_page' ]` in `cic_settings_hub`); jobs.php:205 (`<h1>Job Board</h1>`).
+  Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php (`'jobs' => [ 'Job board feed', 'cic_jobs_settings_page' ]` in `cic_settings_tabs`); jobs.php:227 (`<h1>Job Board</h1>`).
 
 ### careers-industry-core/inc/pathways.php
 

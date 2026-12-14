@@ -201,6 +201,7 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 
 ## Working in wp-admin
 
+- **Look:** the Careers & Industry screens use the website's look (`inc/admin-ui.php`, `assets/admin-ui.css`); WordPress's own screens and the block editor keep WordPress's. Each Administrator gets the navy **Careers & Industry** color scheme once, and can pick another under Users › Profile › Admin Color Scheme. **Light or dark** on the same profile screen sets Match my device (the default), Light or Dark for the Careers & Industry screens; WordPress's own screens stay light.
 - **Help:** Home, People, Advising, Events, Reports and Settings each have a **Help** tab (top right) that explains what the screen is for and how to do the common things.
 - **Home:** what needs attention (accounts to review, advising requests, new inquiries, event sign-ups), whether everything's working, a link to every page's editor (and the header, footer and messages, menus and emails), and what was changed recently.
 - **Buttons that do something** (approve, confirm, refresh a feed, send a test) come back to the same screen with a one-time notice; refreshing the page doesn't do it again.

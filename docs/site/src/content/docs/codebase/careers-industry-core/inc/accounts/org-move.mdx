@@ -323,7 +323,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **Related.** Called by [`cic_org_move_page`](#fn-cic_org_move_page).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_page" hash="20ce1780e0">
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_page" hash="11e783bf8b">
 <Summary>Draws Organizations › Move: each old entry with the organization it goes to, what it loses, the alumni list, and the Move button. After the move, it says when it happened.</Summary>
 
 **When it runs.** When an Administrator opens Organizations with `move=1` in the address: [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) hands the screen to it.
@@ -338,7 +338,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="16-18">The <Term k="form">form</Term> begins, with the nonce `cic_acct_do` and the hidden action `orgs_move`. It has no `action`, so it posts back to this address.</Step>
   <Step lines="19-20">With entries, a table with Entry, List, Status, Website and Moves to.</Step>
   <Step lines="21-29">For each entry, a choice named `to[` and its ID `]`: Create new, then every organization of the same kind. [`cic_org_match`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_match)'s match is chosen already.</Step>
-  <Step lines="30-34">What it loses, from [`cic_org_move_cuts`](#fn-cic_org_move_cuts), in red under its name. Then the row: name, `Employers` or `Community Partners`, `Published` or `Draft`, website, and the choice. Every part is escaped before it is joined, so the row is printed whole.</Step>
+  <Step lines="30-34">What it loses, from [`cic_org_move_cuts`](#fn-cic_org_move_cuts), in red under its name: a `cic-move-cut cic-is-bad` span, which [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/) colors in light and dark mode. Then the row: name, `Employers` or `Community Partners`, `Published` or `Draft`, website, and the choice. Every part is escaped before it is joined, so the row is printed whole.</Step>
   <Step lines="35-37">The end of the table, and the link to download every entry ([`cic_org_entries_csv_url`](#fn-cic_org_entries_csv_url)).</Step>
   <Step lines="38-42">With Alumni entries: how many, why the move deletes them, the link to their CSV ([`cic_org_alumni_csv_url`](#fn-cic_org_alumni_csv_url)), and a checkbox, `alumni_ok`, that the browser requires before the form can be sent.</Step>
   <Step lines="43-44">The Move button and the end of the form.</Step>

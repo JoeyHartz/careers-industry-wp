@@ -62,7 +62,7 @@ Each one ends with `cic_flash_back`, which sends the browser back to the screen 
 
 ## Functions
 
-<Function file="careers-industry-core/inc/advising.php" name="cic_adv_admin_page" hash="f7d26f249f">
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_admin_page" hash="f66d93e831">
 <Summary>Draws the Advising screen: the next days as a grid of times, the list of requests with their buttons, the settings form, or all of them.</Summary>
 
 **When it runs.** When an Administrator opens Advising › Requests (`cic_advising_hub` asks for `requests`) or Advising › Hours and booking (the same function asks for `settings`), in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_advising_hub).
@@ -109,7 +109,7 @@ Each one ends with `cic_flash_back`, which sends the browser back to the screen 
   <Step lines="200">Blocked dates, one per line.</Step>
   <Step lines="201-207">Appointment length, gap between starts, buffer, lead time, days shown and the daily limit.</Step>
   <Step lines="208">When to release unanswered requests: after so many hours, or so many hours before the time, whichever comes first.</Step>
-  <Step lines="209-212">The formats: In person, with the room, and Virtual, with a fixed video link.</Step>
+  <Step lines="209-212">The formats: In person, with the room, and Virtual, with a fixed video link. The In person tick box labels only itself, so the room box beside it carries its own name for a <Term k="screen-reader">screen reader</Term>, `aria-label="In person at"`.</Step>
   <Step lines="213-214">The career advising topics and the meeting topics, one per line.</Step>
   <Step lines="215">Only @illinois.edu email addresses, for career advising.</Step>
   <Step lines="216-221">The adviser's name, where requests go, and the name and address invites come from.</Step>

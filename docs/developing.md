@@ -14,6 +14,7 @@ This page covers what every change needs: the layout, the design system, persona
 | [pathways.md](developing/pathways.md) | Pathways, Pathway and Industry pages, Career Interests |
 | [jobs.md](developing/jobs.md) | Pay on submitted jobs |
 | [analytics.md](developing/analytics.md) | PostHog analytics |
+| [admin-look.md](developing/admin-look.md) | The look of the staff screens: the admin design system, light and dark mode, the admin color scheme |
 | [copy-migration.md](developing/copy-migration.md) | The copy migration |
 | [audit-fixes.md](developing/audit-fixes.md) | Behaviour the November 2026 audit fixes changed |
 
@@ -23,7 +24,7 @@ This page covers what every change needs: the layout, the design system, persona
 |---|---|
 | `careers-industry/` | Block theme. `templates/` and `parts/` (header, footer), `patterns/`, `inc/` (PHP), `assets/js/site.js` (draws the section blocks), `assets/css/` (`tokens.css`, `site.css`, `blocks.css`). |
 | `careers-industry-core/` | Plugin: the job feed, Events (`inc/events/`), advising, inquiries, accounts, emails, personal data (`inc/privacy.php`), uninstall (`uninstall.php`, `inc/uninstall-wipe.php`). |
-| `tools/` | `build-assets.sh` (minified files), `site-text.js` (wording list), `patterns.py` (block patterns), fonts. |
+| `tools/` | `build-assets.sh` (minified files), `site-text.js` (wording list), `patterns.py` (block patterns), fonts, `admin-scheme/` (the admin color scheme). |
 | `dev/checks.php` | Pass/fail checks without WordPress, run by CI. A PHP warning or notice, or a run that stops before its summary line, fails it too. |
 | `tests/e2e/` | Playwright tests in a real WordPress (Docker). |
 

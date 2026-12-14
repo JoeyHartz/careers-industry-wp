@@ -137,7 +137,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls [`cic_log_subject`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_subject), [`cic_log_detail`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_detail), [`cic_fmt_mysql`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_mysql), [`cic_log_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label) and [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url). The rows are written by `cic_log`, in `core.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_activity" hash="14efa8e105">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_activity" hash="123ec57c6e">
 <Summary>Draws Reports › Activity log: a filter by kind of action and the log, newest first, 100 lines to a page.</Summary>
 
 **When it runs.** When staff open the Activity log tab of Reports. `cic_reports_hub`, in `careers-industry-core/inc/admin-menu.php`, names it as that tab's function.
@@ -149,7 +149,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="4">The kind of action to show, or `''` for all.</Step>
   <Step lines="5-8">100 lines a page. `$off` is how many lines to skip to reach this page.</Step>
   <Step lines="9-10">Two <Term k="query">queries</Term>: how many lines there are, and this page of them, newest first, with or without `WHERE action = %s`.</Step>
-  <Step lines="11-15">A line saying entries older than 90 days are deleted, and a filter form. It sends the <Term k="browser">browser</Term> to Reports › Activity log with `act` set. Its list offers 58 kinds of action, each named by `cic_log_label`, the last eighteen being the Relationships ones (`rel_switch`, `rel_permission`, `rel_upgrade`, `org_relationship`), the Contact ones (`contact_connected`, `contact_invited`, `contact_deleted`, `contact_erased`), the staff deletes (`touchpoint_deleted`, `note_deleted`, `task_deleted`), the imports and exports (`rel_import`, `rel_export`), the Plan template ones (`plan_template_deleted`, `plan_template_applied`), `people_logged`, "Who took part logged", `saved_export`, "Saved jobs exported", and `knowledge_deleted`, "Knowledge page deleted".</Step>
+  <Step lines="11-15">A line saying entries older than 90 days are deleted, and a filter form. Its list carries `aria-label="Which activity"`, so a <Term k="screen-reader">screen reader</Term> names it. It sends the <Term k="browser">browser</Term> to Reports › Activity log with `act` set. Its list offers 58 kinds of action, each named by `cic_log_label`, the last eighteen being the Relationships ones (`rel_switch`, `rel_permission`, `rel_upgrade`, `org_relationship`), the Contact ones (`contact_connected`, `contact_invited`, `contact_deleted`, `contact_erased`), the staff deletes (`touchpoint_deleted`, `note_deleted`, `task_deleted`), the imports and exports (`rel_import`, `rel_export`), the Plan template ones (`plan_template_deleted`, `plan_template_applied`), `people_logged`, "Who took part logged", `saved_export`, "Saved jobs exported", and `knowledge_deleted`, "Knowledge page deleted".</Step>
   <Step lines="16-19">The page buttons, the table from [`cic_log_table`](#fn-cic_log_table), and the page buttons again.</Step>
 </Walkthrough>
 
@@ -158,7 +158,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), `cic_list_q`, `cic_list_pager`, [`cic_log_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label) and [`cic_log_table`](#fn-cic_log_table).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_settings" hash="deca266052">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_settings" hash="f81ff4f9f9">
 <Summary>Draws Settings › Accounts and sign-in: a setup check with a green tick or red cross for each thing the accounts need, the switches for accounts, and a button to ask everyone to agree to the privacy notice and terms again.</Summary>
 
 **When it runs.** When staff open the Accounts and sign-in tab of Settings. `cic_settings_hub`, in `careers-industry-core/inc/admin-menu.php`, names it as that tab's function.
@@ -178,7 +178,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="17">Whether code editing in the <Term k="dashboard">dashboard</Term> is turned off with `DISALLOW_FILE_EDIT`.</Step>
   <Step lines="18-20">Links to the privacy notice and terms of use, and the table is closed.</Step>
   <Step lines="21-23">The settings form. It sends to WordPress's own `options.php`, and `settings_fields( 'cic_acct' )` adds what WordPress needs to save the option `cic_acct`, including a nonce.</Step>
-  <Step lines="24-29">The switches, each a box named like `cic_acct[live]`: Accounts on for everyone, partner and alumni sign-up open to anyone, the June alumni conversion with its day, Event reminders, emails to graduating students, and emails per batch.</Step>
+  <Step lines="24-29">The switches, each a box named like `cic_acct[live]`: Accounts on for everyone, partner and alumni sign-up open to anyone, the June alumni conversion with its day (a number box with `aria-label="Day in June"`, since it has no label of its own), Event reminders, emails to graduating students, and emails per batch.</Step>
   <Step lines="30-33">The test Event: on or off, its limit, and sign-up off, with a line on who sees it.</Step>
   <Step lines="34-36">Save Changes, and the form is closed.</Step>
   <Step lines="37-40">A separate form, with `cic_acct_do` set to `reagree`: Ask everyone to agree again, which asks staff to confirm first.</Step>

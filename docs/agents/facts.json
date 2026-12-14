@@ -7692,7 +7692,7 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_activity",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity",
-   "pageHash": "14efa8e105",
+   "pageHash": "123ec57c6e",
    "summary": "Draws Reports › Activity log: a filter by kind of action and the log, newest first, 100 lines to a page.",
    "hasFacts": true,
    "triggers": [
@@ -8054,7 +8054,7 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_settings",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings",
-   "pageHash": "deca266052",
+   "pageHash": "f81ff4f9f9",
    "summary": "Draws Settings › Accounts and sign-in: a setup check with a green tick or red cross for each thing the accounts need, the switches for accounts, and a button to ask everyone to agree to the privacy notice and terms again.",
    "hasFacts": true,
    "triggers": [
@@ -8604,7 +8604,7 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_queue_listing",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_listing",
-   "pageHash": "b16318a21d",
+   "pageHash": "632ee2f528",
    "summary": "Draws the Review queue's \"Asking to be listed\" section: each Organization a Member asked to have Listed, who asked and when, and Approve and Decline.",
    "hasFacts": true,
    "calls": [
@@ -8663,7 +8663,7 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_queue_props",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_props",
-   "pageHash": "af804c5e73",
+   "pageHash": "dfecaa4a51",
    "summary": "Draws the Review queue's \"Events and proposals\" section: a card for each waiting proposal with its details, and Accept or Decline.",
    "hasFacts": true,
    "calls": [
@@ -14703,7 +14703,7 @@
    "file": "careers-industry-core/inc/accounts/org-move.php",
    "name": "cic_org_move_page",
    "page": "/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_page",
-   "pageHash": "20ce1780e0",
+   "pageHash": "11e783bf8b",
    "summary": "Draws Organizations › Move: each old entry with the organization it goes to, what it loses, the alumni list, and the Move button. After the move, it says when it happened.",
    "hasFacts": true,
    "calls": [
@@ -20903,7 +20903,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_hub_nav",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub_nav",
-   "pageHash": "934d4a44a3",
+   "pageHash": "5d62c88c45",
    "summary": "Writes the row of tabs of a tabbed screen, and a second, smaller row for tabs that sit under another tab. A screen with only one tab gets no row: the menu already names it.",
    "hasFacts": true,
    "calls": [
@@ -21193,6 +21193,106 @@
     "careers-industry-core/inc/admin-menu.php#cic_settings_tabs"
    ]
   },
+  "careers-industry-core/inc/admin-ui.php#cic_admin_mode": {
+   "file": "careers-industry-core/inc/admin-ui.php",
+   "name": "cic_admin_mode",
+   "page": "/codebase/careers-industry-core/inc/admin-ui/#fn-cic_admin_mode",
+   "pageHash": "7223ef1790",
+   "summary": "Gives a person's choice for the Careers & Industry screens: `light`, `dark`, or `''` to match their device.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "filter",
+     "name": "language_attributes",
+     "note": "the person signed in, for data-theme"
+    },
+    {
+     "kind": "hook",
+     "name": "personal_options",
+     "note": "the profile being shown, to tick its radio button"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "only light and dark are kept"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_admin_mode"
+    }
+   ],
+   "assumes": [
+    "Only light and dark are kept; anything else means match the device."
+   ]
+  },
+  "careers-industry-core/inc/admin-ui.php#cic_ui_here": {
+   "file": "careers-industry-core/inc/admin-ui.php",
+   "name": "cic_ui_here",
+   "page": "/codebase/careers-industry-core/inc/admin-ui/#fn-cic_ui_here",
+   "pageHash": "1440e6466c",
+   "summary": "Says whether the staff screen being drawn now is a Careers & Industry screen.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "filter",
+     "name": "admin_body_class",
+     "note": "adds cic-ui"
+    },
+    {
+     "kind": "filter",
+     "name": "language_attributes",
+     "note": "adds data-cic-ui and data-theme"
+    },
+    {
+     "kind": "hook",
+     "name": "admin_enqueue_scripts",
+     "note": "priority 5: the fonts, tokens and admin-ui.css"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/admin-ui.php#cic_ui_screen"
+   ],
+   "reads": [
+    {
+     "kind": "global",
+     "name": "$plugin_page",
+     "note": "the menu page's name, empty when there is none"
+    },
+    {
+     "kind": "other",
+     "name": "get_current_screen()",
+     "note": "the screen's base, post type and whether it is the block editor"
+    }
+   ],
+   "assumes": [
+    "With no screen yet, the answer is false."
+   ]
+  },
+  "careers-industry-core/inc/admin-ui.php#cic_ui_screen": {
+   "file": "careers-industry-core/inc/admin-ui.php",
+   "name": "cic_ui_screen",
+   "page": "/codebase/careers-industry-core/inc/admin-ui/#fn-cic_ui_screen",
+   "pageHash": "58b13e0d7f",
+   "summary": "Says whether a screen is a Careers & Industry screen, the kind that gets the site's design system, from the screen's details.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "lifted out of the file and given a list of screens"
+    }
+   ],
+   "assumes": [
+    "A menu page's name decides alone: cic- (the plugin) or ci- (the theme's tools) gets the design system.",
+    "The block editor never gets it; neither does a screen other than a list, an edit screen or a category screen.",
+    "Pure: it reads nothing but its arguments."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-ui.php#cic_ui_here"
+   ]
+  },
   "careers-industry-core/inc/admin.php#cic_smtp_ready": {
    "file": "careers-industry-core/inc/admin.php",
    "name": "cic_smtp_ready",
@@ -21224,7 +21324,7 @@
    "file": "careers-industry-core/inc/advising.php",
    "name": "cic_adv_admin_page",
    "page": "/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page",
-   "pageHash": "f7d26f249f",
+   "pageHash": "f66d93e831",
    "summary": "Draws the Advising screen: the next days as a grid of times, the list of requests with their buttons, the settings form, or all of them.",
    "hasFacts": true,
    "triggers": [
@@ -46573,11 +46673,26 @@
    "file": "careers-industry-core/inc/helpers.php",
    "name": "cic_status_line",
    "page": "/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line",
-   "pageHash": "5c0dabebd6",
-   "summary": "Writes a short status line for a staff screen: a green tick and the text, or a red cross and the text.",
+   "pageHash": "b35be17ce3",
+   "summary": "Writes a short status line for a staff screen: a tick and the text in green, or a cross and the text in red.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `admin look` check that it carries a class, not a `style`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "<span class=\"cic-is-ok\"> or <span class=\"cic-is-bad\">",
+     "note": "returned, not printed; colored by `admin-ui.css`"
+    }
+   ],
    "assumes": [
-    "PURE apart from escaping. The text is escaped here, so callers print the result as it is."
+    "PURE apart from escaping. The text is escaped here, so callers print the result as it is.",
+    "The screen loads `admin-ui.css` (every Careers & Industry screen does), or the line has no color."
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_settings",
@@ -47385,7 +47500,7 @@
    "file": "careers-industry-core/inc/jobs.php",
    "name": "cic_jobs_settings_page",
    "page": "/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_settings_page",
-   "pageHash": "d1945d11bc",
+   "pageHash": "62dc5b1ac1",
    "summary": "Draws Settings › Job board feed: the four settings, which address is being read, whether it works, and a button to fetch now.",
    "hasFacts": true,
    "calls": [
@@ -108429,6 +108544,53 @@
     }
    ]
   },
+  "tests/e2e/specs/07-admin-look.spec.js#bg": {
+   "file": "tests/e2e/specs/07-admin-look.spec.js",
+   "name": "bg",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/#fn-bg",
+   "pageHash": "7fdf6930f4",
+   "summary": "Reads the page's background color, as the browser draws it.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/07-admin-look.spec.js",
+     "note": "the light or dark test, after each change of mode"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "body",
+     "note": "its computed backgroundColor"
+    }
+   ]
+  },
+  "tests/e2e/specs/07-admin-look.spec.js#setMode": {
+   "file": "tests/e2e/specs/07-admin-look.spec.js",
+   "name": "setMode",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/#fn-setMode",
+   "pageHash": "100badbd72",
+   "summary": "Chooses Match my device, Light or Dark on the profile screen and saves it, the way a person would.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/07-admin-look.spec.js",
+     "note": "the light or dark test, and its finally block"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-admin/profile.php",
+     "note": "the profile form, with cic_admin_mode ticked"
+    }
+   ],
+   "assumes": [
+    "The Light or dark row (.cic-admin-mode) is on the profile: the person can manage_options."
+   ]
+  },
   "tests/e2e/specs/08-security.spec.js#attrs": {
    "file": "tests/e2e/specs/08-security.spec.js",
    "name": "attrs",
@@ -124091,11 +124253,11 @@
   {
    "id": "activity-filter-misses-actions",
    "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
-   "hash": "14efa8e105",
+   "hash": "123ec57c6e",
    "kind": "question",
    "status": "open",
    "summary": "The Activity log's filter lists 58 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, rel_import and rel_export, plan_template_deleted and plan_template_applied, people_logged, saved_export and knowledge_deleted were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
-   "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:883 (the list); :237, :243, :309 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:823 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
+   "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:871 (the list); :237, :243, :309 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:823 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
    "found": "batch 3 (Accounts)"
   },
   {
@@ -124131,7 +124293,7 @@
   {
    "id": "adv-confirm-note-never-sent",
    "unit": "careers-industry-core/inc/advising.php#cic_adv_admin_page",
-   "hash": "f7d26f249f",
+   "hash": "f66d93e831",
    "kind": "bug",
    "status": "fixed",
    "summary": "The requests list shows an \"Optional note to them\" box beside Confirm + send invite. A note given when confirming is saved to `ci_reply` but never sent: the confirmed emails have no {reply} placeholder, and cic_adv_mail_confirmed passes none.",
@@ -124211,7 +124373,7 @@
   {
    "id": "adv-screen-names-wrong-sender",
    "unit": "careers-industry-core/inc/advising.php#cic_adv_admin_page",
-   "hash": "f7d26f249f",
+   "hash": "f66d93e831",
    "kind": "text-mismatch",
    "status": "open",
    "summary": "The Advising screen says emails and invites come from the cic_adv_org() address, and Advising › Hours and booking says the mail relay must be allowed to send as \"Invites come from\". But the From header of advising emails comes only from Settings › Email (`cic_mail_from`). cic_adv_org() is used only for the ORGANIZER line inside the calendar file.",
@@ -126411,11 +126573,11 @@
   {
    "id": "jobs-header-names-old-settings-path",
    "unit": "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
-   "hash": "d1945d11bc",
+   "hash": "62dc5b1ac1",
    "kind": "comment-mismatch",
    "status": "open",
-   "summary": "The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Job board feed tab of Careers & Industry › Settings, and its heading says Job Board.",
-   "detail": "Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php:296 (`'jobs' => [ 'Job board feed', 'cic_jobs_settings_page' ]` in `cic_settings_hub`); jobs.php:205 (`<h1>Job Board</h1>`).",
+   "summary": "The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Job board feed tab of the Settings menu (Settings › Job board feed), and its heading says Job Board.",
+   "detail": "Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php (`'jobs' => [ 'Job board feed', 'cic_jobs_settings_page' ]` in `cic_settings_tabs`); jobs.php:227 (`<h1>Job Board</h1>`).",
    "found": "batch 4 (rest of the plugin)"
   },
   {

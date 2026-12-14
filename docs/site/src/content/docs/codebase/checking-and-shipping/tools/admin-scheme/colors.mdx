@@ -1,0 +1,53 @@
+---
+title: colors.scss
+description: The Careers & Industry admin color scheme's colors, in Sass. They are the site's navy, orange and paper, handed to WordPress's own scheme template, with an orange bar on the open menu item.
+source: tools/admin-scheme/colors.scss
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> says which colors the Careers & Industry admin color scheme uses. [`build.sh`](/codebase/checking-and-shipping/tools/admin-scheme/build/) compiles it, with <Term k="wordpress">WordPress</Term>'s own scheme template, into the <Term k="plugin">plugin</Term>'s [`admin-scheme.css`](/codebase/careers-industry-core/assets/admin-scheme/). Edit this file and rebuild, never the compiled one.
+
+It is written in Sass, a language that compiles into <Term k="css">CSS</Term>. A name starting with `$` is a Sass <Term k="variable">variable</Term>: it exists only while the file is compiled, and its value is written into the CSS in its place.
+
+<Code file="tools/admin-scheme/colors.scss" />
+
+## The file, part by part
+
+### The colors
+
+Six variables, each with the site's <Term k="design-token">design token</Term> it copies in a comment, from the theme's `tokens.css`:
+
+- `$navy` (`#13294b`) and `$navy-2` (`#1a3359`), the site's navy and its lighter step.
+- `$deep` (`#0d1d38`), between `--navy` and `--deep`: the background of the open menu's submenu, a little darker than the menu.
+- `$orange` (`#ff5f05`), the site's orange.
+- `$orange-soft` (`#ff8a4c`), the orange the site uses for text in dark mode, which reads on navy.
+- `$paper` (`#f8f6f2`), the site's page color.
+
+The sidebar and the bar along the top stay navy in light and dark mode alike. Only the page beside them changes with the mode, through [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/).
+
+The first line also loads Sass's `color` module, which nothing in the file uses.
+
+### WordPress's template
+
+`@use "admin" with (…)` loads WordPress's `_admin.scss` and sets its settings:
+
+- the scheme's name, `careers-industry`, which becomes the class `admin-color-careers-industry` on the page's `<body>`;
+- navy for the menu (`$base-color`) and the lighter navy for the item under the pointer and the open item (`$highlight-color`);
+- orange for the count bubbles (`$notification-color`), with navy numbers in them (`$menu-bubble-text`);
+- paper for the page (`$body-background`);
+- the lighter navy for links, and the soft orange when a link is focused;
+- navy for primary buttons and for ticked boxes;
+- the darker navy for the submenu, and the soft orange for the submenu item under the pointer;
+- no custom welcome panel on the WordPress Dashboard (`"false"` is a word here, which is how the template expects it).
+
+### The open menu item
+
+Two rules add a 4-pixel orange bar on the left of the open menu item and of the open submenu item, the way the site marks where you are. `box-shadow: inset` draws it inside the item, so nothing moves.
+
+## If you changed this
+
+Run `build.sh` and commit `admin-scheme.css` with it, or the change never reaches the site. The colors here are copies: a change to `tokens.css` doesn't reach the scheme until this file is changed and rebuilt. Check the sidebar's text still reads against its background: the menu's own text colors are worked out by WordPress's template from `$base-color`.

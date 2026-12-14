@@ -1,0 +1,23 @@
+---
+title: admin-scheme.css
+description: The Careers & Industry admin color scheme, compiled. It colors WordPress's sidebar and the bar along the top navy, with orange markers, on every staff screen of anyone who uses the scheme.
+source: careers-industry-core/assets/admin-scheme.css
+---
+
+import Term from '../../../../../components/Term.astro';
+
+## What this file is for
+
+<Term k="wordpress">WordPress</Term> lets each person choose a color scheme for the staff screens on their profile. A scheme colors the sidebar, the bar along the top, buttons, links and ticked boxes. This <Term k="file">file</Term> is the Careers & Industry scheme: navy menus, an orange bar beside the open menu item, orange count bubbles, and the site's paper behind the page.
+
+It is <Term k="css">CSS</Term>, but no person writes it. [`tools/admin-scheme/build.sh`](/codebase/checking-and-shipping/tools/admin-scheme/build/) compiles it from [`colors.scss`](/codebase/checking-and-shipping/tools/admin-scheme/colors/) and WordPress's own scheme template, and its first comment says so and names the WordPress version it was built from (7.2). Edit `colors.scss` and rebuild; a change made here is lost at the next build. Most of the file is WordPress's template filled in with those colors: about 870 lines, starting with the template's own comments.
+
+## Where it fits
+
+[`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) registers the scheme with WordPress, at `admin_init`, under the name `careers-industry`, with this file's address and the plugin's version. WordPress then loads it as `colors-css` on every staff screen of a person who uses the scheme, WordPress's own screens included, and puts `admin-color-careers-industry` on the page's `<body>`. Each Administrator gets the scheme once, as their default; a person who chooses another keeps it.
+
+The sidebar and the bar stay navy in light and dark mode alike. The page beside them follows the mode through [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/), on Careers & Industry screens only.
+
+## If you changed this
+
+Change `colors.scss`, run `build.sh`, and commit both. Rebuild after a WordPress update that changes `wp-admin/css/colors/_admin.scss`, or the scheme can miss new parts of WordPress's screens. The end-to-end test [`07-admin-look`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) checks that an Administrator has the scheme and that this file is the one loaded.

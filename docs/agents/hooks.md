@@ -492,6 +492,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 ## filter
 
+- `admin_body_class`: `careers-industry-core/inc/admin-ui.php#cic_ui_here` (adds cic-ui)
 - `authenticate`: `careers-industry-core/inc/accounts/external.php#cic_is_external` (priority 100, in this file)
 - `authenticate`: `careers-industry-core/inc/accounts/signin.php#cic_signin_url` (through a closure in external.php: a partner or alum on WordPress's sign-in form is pointed to the Sign in page)
 - `authenticate`: `careers-industry-core/inc/security.php#cic_login_limit` (priority 99, after WordPress's own password check (priority 20))
@@ -526,6 +527,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `get_canonical_url`: `careers-industry-core/inc/pathway-pages.php#cic_pp_requested` (this file's anonymous function)
 - `get_canonical_url`: `careers-industry-core/inc/pathway-pages.php#cic_pp_url` (this file's anonymous function)
 - `handle_bulk_actions-edit-ci_inquiry`: `careers-industry-core/inc/inquiries-admin.php#cic_inq_set_status` (the "Mark …" bulk actions, for each chosen inquiry the person may edit)
+- `language_attributes`: `careers-industry-core/inc/admin-ui.php#cic_admin_mode` (the person signed in, for data-theme)
+- `language_attributes`: `careers-industry-core/inc/admin-ui.php#cic_ui_here` (adds data-cic-ui and data-theme)
 - `login_message`: `careers-industry-core/inc/accounts/signin.php#cic_netid_login_url` (through a closure in this file (added with `add_action`), for the NetID link above WordPress's sign-in form when the address has no `action`)
 - `login_redirect`: `careers-industry-core/inc/accounts/signin.php#cic_account_url` (through a closure in this file (priority 20): where everyone but Administrators lands after signing in)
 - `lostpassword_errors`: `careers-industry-core/inc/accounts/external.php#cic_is_external`
@@ -612,6 +615,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `admin_action_delete`: `careers-industry-core/inc/events/lifecycle.php#cic_event_delete_count` (from a hook in `lifecycle.php`)
 - `admin_action_delete`: `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal` (from a hook in `lifecycle.php`)
 - `admin_action_trash`: `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal` (from a hook in `lifecycle.php`)
+- `admin_enqueue_scripts`: `careers-industry-core/inc/admin-ui.php#cic_ui_here` (priority 5: the fonts, tokens and admin-ui.css)
 - `admin_enqueue_scripts`: `careers-industry-core/inc/relationships/page.php#cic_rel_page_assets`
 - `admin_footer`: `careers-industry-core/inc/accounts/career-interests.php#cic_ci_counts` (this file's hook, on the Pathways and Industries list and edit screens)
 - `admin_footer`: `careers-industry-core/inc/events/admin.php#cic_event_restore_fields` (the Details box's Restore form (from a hook in `admin.php`))
@@ -770,6 +774,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `parse_request`: `careers-industry-core/inc/events/calendar.php#cic_event_cal_send` (the `parse_request` hook that answers the Site calendar (in `calendar.php`))
 - `parse_request`: `careers-industry-core/inc/events/calendar.php#cic_event_cal_text` (the `parse_request` hook that answers the Site calendar (in `calendar.php`))
 - `parse_request`: `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve` (priority 1, for any address with ?cic_tasks=)
+- `personal_options`: `careers-industry-core/inc/admin-ui.php#cic_admin_mode` (the profile being shown, to tick its radio button)
 - `plugins_loaded`: `careers-industry-core/inc/accounts/core.php#cic_acct_install_roles` (priority 5, through a closure in this file, only while the option `cic_acct_roles` is below `CIC_ACCT_ROLES` (3))
 - `plugins_loaded`: `careers-industry-core/inc/accounts/core.php#cic_acct_install_tables` (priority 5, through a closure in this file, only while the option `cic_acct_db` is below `CIC_ACCT_DB` (8))
 - `plugins_loaded`: `careers-industry-core/inc/events/store.php#cic_events_v2_clear` (priority 6; does nothing once the option `cic_events_v` is 2 or more)
@@ -1873,6 +1878,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/accounts/submissions.php#cic_sub_owner_ok` (its source is read by the S7 checks)
 - `dev/checks.php`: `careers-industry-core/inc/accounts/submissions.php#cic_subs_for` (reads the filter on each record's `cic_org`)
 - `dev/checks.php`: `careers-industry-core/inc/admin-menu.php#cic_admin_moved` (the `nav:` checks, one per moved address and for addresses that stay)
+- `dev/checks.php`: `careers-industry-core/inc/admin-ui.php#cic_admin_mode` (only light and dark are kept)
+- `dev/checks.php`: `careers-industry-core/inc/admin-ui.php#cic_ui_screen` (lifted out of the file and given a list of screens)
 - `dev/checks.php`: `careers-industry-core/inc/advising.php#cic_adv_blocked_dates` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/advising.php#cic_adv_create` (reads its source: the emails go after the lock is released)
 - `dev/checks.php`: `careers-industry-core/inc/advising.php#cic_adv_create_locked` (reads its source: one-open check before `wp_insert_post`, no `cic_adv_mail_` call, `ci_user` saved when signed in)
@@ -2091,6 +2098,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/helpers.php#cic_lock_name` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/helpers.php#cic_mail_unsub_headers` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/helpers.php#cic_rate_key` (lifted and run by the checks)
+- `dev/checks.php`: `careers-industry-core/inc/helpers.php#cic_status_line` (the `admin look` check that it carries a class, not a `style`)
 - `dev/checks.php`: `careers-industry-core/inc/helpers.php#cic_unlock` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/ics.php#cic_ics_dt` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/ics.php#cic_ics_expand` (a weekly entry with `COUNT=4` gives 4 times)
@@ -2392,6 +2400,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/06-admin.spec.js`: `tests/e2e/specs/06-admin.spec.js#sub` (the menus test, once per menu checked)
 - `tests/e2e/specs/07-accessibility.spec.js`: `tests/e2e/helpers.js#watchQuiet` (once per test, before the pages load)
 - `tests/e2e/specs/07-accessibility.spec.js`: `tests/e2e/helpers.js#watchQuiet.quiet` (after each `goto` and after scrolling, as `quiet(1200)` and `quiet(900)`)
+- `tests/e2e/specs/07-admin-look.spec.js`: `tests/e2e/specs/07-admin-look.spec.js#bg` (the light or dark test, after each change of mode)
+- `tests/e2e/specs/07-admin-look.spec.js`: `tests/e2e/specs/07-admin-look.spec.js#setMode` (the light or dark test, and its finally block)
 - `tests/e2e/specs/08-security.spec.js`: `careers-industry-core/inc/accounts/actas.php#cic_actas_start` ("acting on someone’s behalf")
 - `tests/e2e/specs/08-security.spec.js`: `careers-industry-core/inc/accounts/actas.php#cic_acting_admin` ("acting on someone’s behalf": the banner, the refused routes, and that a `cic_actas` cookie changes nothing)
 - `tests/e2e/specs/08-security.spec.js`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_one` (starts acting on a student’s behalf from the account page)

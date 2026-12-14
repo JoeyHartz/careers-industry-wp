@@ -1,0 +1,81 @@
+{
+ "cic_ui_screen": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted out of the file and given a list of screens"
+   }
+  ],
+  "assumes": [
+   "A menu page's name decides alone: cic- (the plugin) or ci- (the theme's tools) gets the design system.",
+   "The block editor never gets it; neither does a screen other than a list, an edit screen or a category screen.",
+   "Pure: it reads nothing but its arguments."
+  ]
+ },
+ "cic_ui_here": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "admin_body_class",
+    "note": "adds cic-ui"
+   },
+   {
+    "kind": "filter",
+    "name": "language_attributes",
+    "note": "adds data-cic-ui and data-theme"
+   },
+   {
+    "kind": "hook",
+    "name": "admin_enqueue_scripts",
+    "note": "priority 5: the fonts, tokens and admin-ui.css"
+   }
+  ],
+  "calls": [
+   "cic_ui_screen"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$plugin_page",
+    "note": "the menu page's name, empty when there is none"
+   },
+   {
+    "kind": "other",
+    "name": "get_current_screen()",
+    "note": "the screen's base, post type and whether it is the block editor"
+   }
+  ],
+  "assumes": [
+   "With no screen yet, the answer is false."
+  ]
+ },
+ "cic_admin_mode": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "language_attributes",
+    "note": "the person signed in, for data-theme"
+   },
+   {
+    "kind": "hook",
+    "name": "personal_options",
+    "note": "the profile being shown, to tick its radio button"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "only light and dark are kept"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_admin_mode"
+   }
+  ],
+  "assumes": [
+   "Only light and dark are kept; anything else means match the device."
+  ]
+ }
+}

@@ -2847,6 +2847,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 
+## `careers-industry-core/inc/admin-ui.php#cic_ui_screen`
+
+- `careers-industry-core/inc/admin-ui.php#cic_ui_here`
+
 ## `careers-industry-core/inc/admin.php#cic_smtp_ready`
 
 - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
