@@ -575,7 +575,6 @@
    "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
    "careers-industry-core/inc/accounts/external.php#cic_2fa_method",
    "cic_fmt_time",
-   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
    "careers-industry-core/inc/accounts/orgs.php#cic_emp_req",
    "careers-industry-core/inc/accounts/core.php#cic_user_netid",
    "cic_acct_row_meta",
@@ -596,7 +595,10 @@
    "careers-industry-core/inc/accounts/alumni.php#cic_public_prefs",
    "careers-industry-core/inc/accounts/alumni.php#cic_alum_missing",
    "careers-industry-core/inc/accounts/core.php#cic_log_acct_sql",
-   "cic_log_table"
+   "cic_log_table",
+   "cic_account_links",
+   "careers-industry-core/inc/admin-menu.php#cic_org_admin_link",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url"
   ],
   "reads": [
    {
@@ -657,6 +659,62 @@
     "name": "tests/e2e/specs/08-security.spec.js",
     "note": "starts acting on a student’s behalf from the account page"
    }
+  ]
+ },
+ "cic_account_links": {
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "careers-industry-core/inc/relationships/contacts.php#cic_contact_for_user",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+   "cic_account_reviews"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_adv_request",
+    "note": "private ones whose `ci_email` is the account's email, counted"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_email"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "rows of the account's details",
+    "note": "Contact (only for Manage relationships), Advising and Portfolio reviews, each only when there is something to link to"
+   }
+  ],
+  "assumes": [
+   "Advising Requests are matched by email, so one sent from another address isn't counted."
+  ]
+ },
+ "cic_account_reviews": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "the account's Review Sessions as a student, counted per Review Event"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "the Review Events where the account is a Reviewer"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "each Review Event's title and start"
+   }
+  ],
+  "assumes": [
+   "Newest first, at most 20.",
+   "Returns `[]` when the reviews code isn't loaded."
   ]
  },
  "cic_log_table": {
@@ -772,46 +830,20 @@
    }
   ]
  },
- "cic_accounts_orgs": {
-  "calls": [
-   "careers-industry-core/inc/accounts/org-move.php#cic_org_move_page",
-   "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
-   "cic_count_by_org",
-   "cic_members_by_org",
-   "cic_acct_url"
-  ],
-  "reads": [
-   {
-    "kind": "request",
-    "name": "move",
-    "note": "shows the move screen instead"
-   },
-   {
-    "kind": "post-meta",
-    "name": "cic_org_listed, cic_org_list_req, cic_org_strip"
-   }
-  ],
-  "sends": [
-   {
-    "kind": "output",
-    "name": "the Organizations tab"
-   }
-  ],
-  "triggers": [
-   {
-    "kind": "test",
-    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
-    "note": "an organization's row says Listed and ✓"
-   }
-  ]
- },
  "cic_accounts_subs": {
   "calls": [
    "careers-industry-core/inc/accounts/submissions.php#cic_job_data",
    "careers-industry-core/inc/accounts/submissions.php#cic_prop_data",
-   "cic_fmt_time"
+   "cic_fmt_time",
+   "careers-industry-core/inc/admin-menu.php#cic_org_admin_link",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url"
   ],
   "reads": [
+   {
+    "kind": "request",
+    "name": "org",
+    "note": "an Organization's ID: only what it sent"
+   },
    {
     "kind": "post",
     "name": "ci_job_sub",
@@ -821,6 +853,11 @@
     "kind": "post",
     "name": "ci_proposal",
     "note": "up to 200, any status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org",
+    "note": "which Organization sent each job or proposal"
    }
   ],
   "sends": [
@@ -828,6 +865,13 @@
     "kind": "output",
     "name": "the Jobs and proposals tab",
     "note": "a `sub_close` form for each live job"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "the tab for one Organization"
    }
   ]
  },

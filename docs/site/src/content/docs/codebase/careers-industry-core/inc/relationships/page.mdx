@@ -39,7 +39,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 
 ## Functions
 
-<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_app_here" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_app_here" hash="8a26dccf06">
 <Summary>Says whether the screen being built is one the app draws: a tab of Organizations in `CIC_REL_APP_TABS` (or Organizations with no tab), or Events › Plan templates for someone with Manage relationships.</Summary>
 
 **When it runs.** [`cic_rel_page_assets`](#fn-cic_rel_page_assets) asks it on every staff screen.
@@ -59,7 +59,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** Called by [`cic_rel_page_assets`](#fn-cic_rel_page_assets). The tabs it reads are listed with the others in `cic_orgs_tabs` in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_config" hash="0e929de5e0">
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_config" hash="f95d44f867">
 <Summary>Gathers the settings the app's scripts need: where the routes are, a security code, today's date, the fixed lists of words, whether the person has Manage relationships, and for tasks who is signed in, who can be assigned, which Events and Expos a task can be about, that the calendar link exists, and the Plan templates and self-ticking checks; for the Knowledge tab, the kinds of page and the Events and Expos a page can link to.</Summary>
 
 **When it runs.** [`cic_rel_page_assets`](#fn-cic_rel_page_assets) calls it once, as the page loads.
@@ -91,7 +91,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** Called by [`cic_rel_page_assets`](#fn-cic_rel_page_assets).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_assets" hash="486f9d2155">
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_page_assets" hash="52b8f7ceaa">
 <Summary>Loads the app's styles and its eight scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, the "To link" list, the Saved jobs tab, then the Knowledge tab), and the settings before them, on the screens the app draws and nowhere else.</Summary>
 
 **When it runs.** On `admin_enqueue_scripts`, on every staff screen. It stops at once on any screen the app doesn't draw.
@@ -119,7 +119,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 **Related.** Uses [`cic_rel_app_here`](#fn-cic_rel_app_here) and [`cic_rel_page_config`](#fn-cic_rel_page_config).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_shell" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_shell" hash="0200c762c3">
 <Summary>Prints the app's frame inside a tab of Organizations (or Events › Plan templates): the search box, empty places for the segments, the count line and the list, the My tasks, Import and export, Plan templates, Saved jobs and Knowledge regions, and the empty side panel.</Summary>
 
 **When it runs.** When an Administrator opens Organizations › Organizations, Contacts, My tasks, Knowledge, Saved jobs or Import and export, or Events › Plan templates: the open tab's screen, called through `cic_hub` from `cic_orgs_tabs` or `cic_events_hub` in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/). The page's title, its main actions and its tab row come from `cic_hub`, so the frame has none.

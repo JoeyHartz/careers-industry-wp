@@ -172,7 +172,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 **Related.** The screen is drawn by [`cic_rel_perm_section`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section) and saved by [`cic_rel_perm_save`](/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save).
 </Function>
 
-<Function file="tests/e2e/specs/42-contacts.spec.js" name="openContacts" hash="0000000000">
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="openContacts" hash="126c5fcd02">
 <Summary>Opens Organizations › Contacts, from its own address or from the WordPress table's old one, and waits for the list to be drawn.</Summary>
 
 **When it runs.** In the first test (from the table's address) and in the two connecting tests that read the list.
@@ -192,7 +192,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 **Related.** The redirect is [`cic_contacts_table_moved`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_contacts_table_moved); the list is drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/).
 </Function>
 
-<Function file="tests/e2e/specs/42-contacts.spec.js" name="contactRow" hash="0000000000">
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="contactRow" hash="e5704cf00f">
 <Summary>Finds the row of Organizations › Contacts that has a Contact's name.</Summary>
 
 **When it runs.** In the first test, for the Contact's Tag, and in the near-match test, for its "Account to confirm" chip.
@@ -210,7 +210,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 **Related.** [`openContacts`](#fn-openContacts) opens the list first.
 </Function>
 
-<Function file="tests/e2e/specs/42-contacts.spec.js" name="refused" hash="2b5ee26b39">
+<Function file="tests/e2e/specs/42-contacts.spec.js" name="refused" hash="fb24e6007a">
 <Summary>Checks that the signed-in person can't see Contacts: no menu link to the WordPress table or to Organizations › Contacts, and the table and the Contact's edit screen both refuse them.</Summary>
 
 **When it runs.** Three times in the test: for `admin` without Manage relationships, for `admin` with it but the module off, and for `editor`.

@@ -77,7 +77,7 @@ The file stops if `ABSPATH` isn't defined. Then it defines two emails with `cic_
 **Related.** Called by [`cic_task_tick`](#fn-cic_task_tick).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/task-mail.php" name="cic_task_tick" hash="689f7bb327">
+<Function file="careers-industry-core/inc/relationships/task-mail.php" name="cic_task_tick" hash="95b41cea91">
 <Summary>The daily run's task emails: on a Monday, each staff member's week; every morning, the tasks that just became overdue.</Summary>
 
 **When it runs.** Every morning from the daily task on the cron event `cic_acct_daily` (7:00, Chicago time), with `time()`. The test route `task-tick` calls it with a time the test picks.
@@ -87,7 +87,7 @@ The file stops if `ABSPATH` isn't defined. Then it defines two emails with `cic_
 <Walkthrough file="careers-industry-core/inc/relationships/task-mail.php" name="cic_task_tick">
   <Step lines="1-5">The name, and the counts, both 0.</Step>
   <Step lines="6-8">Does nothing unless Relationships is switched on ([`cic_rel_on`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_on)): it hands back the zeros before anything is read or sent.</Step>
-  <Step lines="9-14">Works out today (in the site's time zone), the Sunday six days on, and the earliest due date that still gets an overdue email, 7 days ago. Then lists every open task that has a due date, once, from [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list).</Step>
+  <Step lines="9-14">Works out today (in the site's time zone), the Sunday six days on, the earliest due date that still gets an overdue email, 7 days ago, and the link to Organizations › My tasks (`admin.php?page=cic-orgs&tab=tasks`) the emails' buttons open. Then lists every open task that has a due date, once, from [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list).</Step>
   <Step lines="15-21">Only on a Monday (`wp_date( 'N' )` is 1): takes this week's label (the ISO year and week, like `2026-W50`) and goes through the staff. It skips someone with no email address, and someone whose `cic_task_week_mailed` already has this week.</Step>
   <Step lines="22-25">Their tasks are the open ones assigned to them due by Sunday, which includes every overdue one, however old. With none, they get nothing.</Step>
   <Step lines="26-35">Queues "Your tasks this week" to their address with their first name (or the first word of their display name), the Sunday as an AP date, the list from [`cic_task_mail_list`](#fn-cic_task_mail_list) as a block, and the link to My tasks.</Step>

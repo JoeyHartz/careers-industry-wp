@@ -68,7 +68,7 @@ Ten <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="wor
 </Function>
 
 <Function file="careers-industry-core/inc/events/admin.php" name="cic_event_details_box" hash="29dc6c33cc">
-<Summary>Draws the Details box: the messages about this Event, its Cancel or Restore, its Series, and the form fields for its facts.</Summary>
+<Summary>Draws the Details box: the messages about this Event, its Cancel or Restore, its Series, the form fields for its facts, and links to its sign-ups or its Review Event.</Summary>
 
 **When it runs.** WordPress calls it to draw the box, because the `add_meta_boxes_ci_event` action above named it in `add_meta_box`. That happens each time an Event's editing screen opens.
 
@@ -85,13 +85,15 @@ Ten <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="wor
   <Step lines="39">[`cic_event_series_box`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_box) adds the Duplicate button.</Step>
   <Step lines="40-49">A table of fields, each named `cic_ev[…]` so the save finds them together: date and end date, from and to with All day, place, description, and the Event Type from [`cic_ev_pages`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_pages). `selected` and `checked` are WordPress's way to mark the choice already made.</Step>
   <Step lines="50-58">The audience: students and partners, students, or partners.</Step>
-  <Step lines="59-67">Sign-up and its limit, and booking. With booking on, a Published Event links to its Review Event's Reviewers, Slots and settings. A Draft says to publish first, because it has no Review Event yet.</Step>
-  <Step lines="68-71">The outside link and its label, the Series row from `cic_event_series_box`, and the end of the table.</Step>
+  <Step lines="59-60">Sign-up and its limit, and booking.</Step>
+  <Step lines="61-73">With sign-up on, booking off, a start time and a state other than Draft, a link to the Event's own list on Events › Sign-ups and check-in, made by [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url) with the Event's key (from [`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key)) and its start time as `key` and `ts`. Its words say how many signed up: the `confirmed` count from [`cic_signup_counts`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_counts).</Step>
+  <Step lines="74-80">With booking on, a Published Event links to its Review Event's Reviewers, Slots and settings. A Draft says to publish first, because it has no Review Event yet.</Step>
+  <Step lines="81-84">The outside link and its label, the Series row from `cic_event_series_box`, and the end of the table.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see a different box. A field renamed here would need the same name in [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean), or its value would be lost on save. `dev/checks.php` checks that the box fills from a refused save and shows the Series row, and the end-to-end tests `33-site-events` to `36-series-and-site-calendar` fill it in.
+**If you changed this.** Staff would see a different box. A field renamed here would need the same name in [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean), or its value would be lost on save. `dev/checks.php` checks that the box fills from a refused save and shows the Series row, and the end-to-end tests `33-site-events` to `36-series-and-site-calendar` fill it in. `34-event-sign-ups` checks that the box links to the Event's own sign-ups with how many signed up, and that a Draft has no link. Step 3 of the admin redesign (2026-12-14) added the link, so the box points to the sign-ups rather than repeating them.
 
-**Related.** Uses [`cic_event_preset`](#fn-cic_event_preset), [`cic_event_form_typed`](#fn-cic_event_form_typed) and [`cic_event_flash_show`](#fn-cic_event_flash_show). Its fields are saved by [`cic_event_apply`](#fn-cic_event_apply).
+**Related.** Uses [`cic_event_preset`](#fn-cic_event_preset), [`cic_event_form_typed`](#fn-cic_event_form_typed), [`cic_event_flash_show`](#fn-cic_event_flash_show), [`cic_signup_counts`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_counts) and [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url). Its fields are saved by [`cic_event_apply`](#fn-cic_event_apply).
 </Function>
 
 <Function file="careers-industry-core/inc/events/admin.php" name="cic_event_form_typed" hash="804e0a2f02">

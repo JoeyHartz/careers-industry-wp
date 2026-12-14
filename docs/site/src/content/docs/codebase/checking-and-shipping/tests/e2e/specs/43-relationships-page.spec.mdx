@@ -300,7 +300,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **Related.** The routes are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/).
 </Function>
 
-<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="refuse" hash="ba8822dd6e">
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="refuse" hash="bf12a60b9c">
 <Summary>Calls staff routes one way, all five unless told which, and expects every one to refuse with the same status and code, and to say nothing about the seeded records.</Summary>
 
 **When it runs.** The refusals test calls it signed out, for `student` and for `editor`, with all five routes; [`plain`](#fn-plain) calls it with the three that write.
@@ -318,7 +318,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **Related.** The refusals come from [`cic_rel_rest_can`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_can).
 </Function>
 
-<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="plain" hash="0000000000">
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="plain" hash="c15fcf3f30">
 <Summary>Checks what an Administrator without Manage relationships gets from the routes: the writing ones refuse, and the Organizations list and an Organization's page answer with nothing about the relationship.</Summary>
 
 **When it runs.** The refusals test calls it for `admin` before the permission, and for `admin` with the permission but the module off.
@@ -447,7 +447,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **Related.** [`namesUnder`](#fn-namesUnder) reads one heading's part.
 </Function>
 
-<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="menu" hash="0000000000">
+<Function file="tests/e2e/specs/43-relationships-page.spec.js" name="menu" hash="20fea50c83">
 <Summary>The words of the Organizations menu's items, in order.</Summary>
 
 **When it runs.** In the Organizations list test, once without the permission and once with it.

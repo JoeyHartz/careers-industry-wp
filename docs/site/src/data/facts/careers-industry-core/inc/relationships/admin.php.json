@@ -365,7 +365,7 @@
       {
         "kind": "output",
         "name": "the link \"Change the plan in My tasks\"",
-        "note": "or \"Add and change tasks in My tasks\" with no plan; to admin.php?page=cic-relationships&tab=tasks&event={id} or &expo={id}"
+        "note": "or \"Add and change tasks in My tasks\" with no plan; to admin.php?page=cic-orgs&tab=tasks&event={id} or &expo={id}"
       }
     ],
     "assumes": [
@@ -384,8 +384,8 @@
       },
       {
         "kind": "output",
-        "name": "\"No plan templates yet. Make one under Relationships › Plan templates.\"",
-        "note": "with no templates; links to &tab=plans"
+        "name": "\"No plan templates yet. Make one under Events › Plan templates.\"",
+        "note": "with no templates; links to admin.php?page=cic-events&tab=plans"
       }
     ]
   },

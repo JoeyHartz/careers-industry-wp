@@ -106,7 +106,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** Calls [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can). [`cic_rel_rest_read`](#fn-cic_rel_rest_read) is the looser check for the two reads.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_read" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_read" hash="22455671fb">
 <Summary>Decides whether the person asking may read the lists or an Organization's panel: signed out is a 401, signed in without being an Administrator a 403.</Summary>
 
 **When it runs.** WordPress runs it before `GET /ci/v1/rel/index` and `GET /ci/v1/rel/org/{id}`, as their permission check, set by [`cic_rel_rest_routes`](#fn-cic_rel_rest_routes). It has been their check since the admin redesign's step 3 (December 2026), when the Organizations list became every Administrator's.
@@ -123,7 +123,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** Calls nothing in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_listed" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_listed" hash="b498676c53">
 <Summary>Says how an Organization shows on the site: `'listed'` when it is Listed, `'asked'` when it asked to be listed, otherwise `''`.</Summary>
 
 **When it runs.** [`cic_rel_index_data`](#fn-cic_rel_index_data) and [`cic_rel_org_panel`](#fn-cic_rel_org_panel) call it for each Organization.
@@ -292,7 +292,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** Calls [`cic_rel_is`](#fn-cic_rel_is), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_count_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_count_by_org), [`cic_rel_listed`](#fn-cic_rel_listed), [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url), [`cic_rel_org_events`](#fn-cic_rel_org_events), [`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked), [`cic_tp_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_list), [`cic_note_list`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_note_list), [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), [`cic_org_relationship`](/codebase/careers-industry-core/inc/relationships/relationship/#fn-cic_org_relationship), [`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org) and [`cic_kp_for`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_for).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_events" hash="0000000000">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_org_events" hash="b9fae162b7">
 <Summary>Lists an Organization's Table Registrations at the Illinois Design Expo, newest Expo first, each with the Expo's title and date, the registration's status and the Expo's screen in the admin.</Summary>
 
 **When it runs.** [`cic_rel_org_panel`](#fn-cic_rel_org_panel) calls it for every panel, with or without Manage relationships.
@@ -1114,7 +1114,7 @@ A record that isn't there, or is in the Trash, gets a 404 with the message "That
 **Related.** None in this repository.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="3fb785a3c8">
+<Function file="careers-industry-core/inc/relationships/rest.php" name="cic_rel_rest_routes" hash="2887acd03b">
 <Summary>Registers the twenty-five `ci/v1/rel/` routes, each with its permission check: [`cic_rel_rest_read`](#fn-cic_rel_rest_read) for the two reads every Administrator makes, [`cic_rel_rest_can`](#fn-cic_rel_rest_can) for the rest.</Summary>
 
 **When it runs.** On WordPress's `rest_api_init` hook, when a request reaches the REST API.

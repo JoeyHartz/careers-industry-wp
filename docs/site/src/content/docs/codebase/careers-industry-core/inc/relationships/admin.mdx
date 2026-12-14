@@ -192,7 +192,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **Related.** [`cic_plan_of`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_of) runs the same query for one task.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_lines" hash="329c8077ed">
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_lines" hash="3f40da9475">
 <Summary>Prints an Event's or an Expo's plan and tasks: "Plan from \{template\}" and its steps, the other open tasks under "Other tasks", the line about due dates while it has no date, and a link to My tasks.</Summary>
 
 **When it runs.** At the end of [`cic_plan_box`](#fn-cic_plan_box) and [`cic_plan_expo_section`](#fn-cic_plan_expo_section).
@@ -216,7 +216,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **Related.** Uses [`cic_plan_of`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_of), [`cic_plan_step_rows`](#fn-cic_plan_step_rows), [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line) and [`cic_plan_event_day`](/codebase/careers-industry-core/inc/relationships/plans/#fn-cic_plan_event_day). The tab it links to is drawn by [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_select" hash="974d03e1e5">
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_plan_select" hash="27275bcbfa">
 <Summary>Prints the template select of a plan not yet started, "Start a plan from a template", or, with no templates, "No plan templates yet." with a link to make one. Says whether it drew the select.</Summary>
 
 **When it runs.** [`cic_plan_box`](#fn-cic_plan_box) and [`cic_plan_expo_section`](#fn-cic_plan_expo_section) call it when there is no plan yet.
@@ -377,7 +377,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds two <Term k="hook">hooks
 **Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can). Draws with [`cic_rel_box`](#fn-cic_rel_box); the form it adds is saved by [`cic_rel_box_save`](#fn-cic_rel_box_save).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_section" hash="7e13a71f76">
+<Function file="careers-industry-core/inc/relationships/admin.php" name="cic_people_section" hash="40dd99bb6c">
 <Summary>Draws the People who took part section of an Expo's or a Review Event's screen: what will happen before the event is over, and after it how many people wait under To link, with the button that logs who took part now.</Summary>
 
 **When it runs.** When [`cic_people_expo_section`](#fn-cic_people_expo_section) or [`cic_people_rev_section`](#fn-cic_people_rev_section) draws the screen.

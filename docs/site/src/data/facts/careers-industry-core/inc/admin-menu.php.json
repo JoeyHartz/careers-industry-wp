@@ -4,6 +4,34 @@
    "PURE apart from WordPress's `admin_url`. Gives `admin.php?page=<page>`, with `tab` only when one is given, then any other arguments."
   ]
  },
+ "cic_org_admin_url": {
+  "calls": [
+   "cic_admin_url"
+  ],
+  "assumes": [
+   "PURE. The part after `#` opens the Organization's panel in the Relationships app; the address is not escaped."
+  ]
+ },
+ "cic_org_admin_link": {
+  "calls": [
+   "cic_org_admin_url",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a link to the Organization's page",
+    "note": "returned, not printed; the name alone when the ID is 0"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "an Organization's page and its Members' account pages link to each other"
+   }
+  ]
+ },
  "cic_menu_tab": {
   "assumes": [
    "PURE. Gives `admin.php?page=<page>&tab=<tab>` without the site's address, the form WordPress compares menu slugs in."
@@ -81,7 +109,7 @@
    {
     "kind": "other",
     "name": "the current screen",
-    "note": "`get_current_screen()`: the Contact Tags screen highlights its own item"
+    "note": "`get_current_screen()`: the Contact Tags and Contact screens highlight Contacts, an Organization's screen Organizations"
    }
   ],
   "assumes": [
@@ -99,8 +127,43 @@
   ],
   "assumes": [
    "PURE. `*` stands for any tab of a page that moved whole.",
+   "A `*` entry whose tab is `null` keeps the address's own tab (the old Relationships tabs).",
    "An empty tab in the answer means the screen's first tab.",
    "The caller keeps the address's other arguments and redirects only on a GET."
+  ]
+ },
+ "cic_contacts_table_moved": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "load-edit.php"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `contacts screens:` check of the plain Contacts table"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "cic_admin_url"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "$_GET[post_type]",
+    "note": "redirects only when `post_type=ci_contact` is all the address holds"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "redirect",
+    "name": "Organizations › Contacts",
+    "note": "only for Manage relationships"
+   }
+  ],
+  "assumes": [
+   "The Trash, a search or a message keeps WordPress's own table, so its Undo still works."
   ]
  },
  "cic_embed": {
@@ -159,7 +222,7 @@
    {
     "kind": "output",
     "name": "HTML",
-    "note": "the heading, intro, notices (a handler's `WP_Error` as an error notice, any other message as a success one, and \"Saved.\" after a settings save that left no error), the tab rows from `cic_hub_nav` and the chosen tab's screen"
+    "note": "the heading with the open tab's `actions` as buttons, the open tab's `intro` or the page's, notices (a handler's `WP_Error` as an error notice, any other message as a success one, and \"Saved.\" after a settings save that left no error), the tab rows from `cic_hub_nav` and the chosen tab's screen"
    }
   ],
   "assumes": [
@@ -204,13 +267,55 @@
    "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page",
    "careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page",
    "careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page",
-   "careers-industry-core/inc/expo/admin.php#cic_expo_admin_page"
+   "careers-industry-core/inc/expo/admin.php#cic_expo_admin_page",
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "careers-industry-core/inc/relationships/page.php#cic_rel_shell"
   ],
   "sends": [
    {
     "kind": "output",
     "name": "HTML"
    }
+  ]
+ },
+ "cic_orgs_tabs": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `rel page:`, `relationships:` and `contacts screens:` checks of the tabs, their order and the Contacts buttons"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/43-relationships-page.spec.js",
+    "note": "every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "careers-industry-core/inc/relationships/page.php#cic_rel_shell",
+   "careers-industry-core/inc/accounts/org-move.php#cic_org_move_page"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "$_GET[move]",
+    "note": "read when the Organizations tab is drawn: the move screen instead of the list"
+   },
+   {
+    "kind": "post",
+    "name": "ci_contact",
+    "note": "how many are in the Trash, through `wp_count_posts`"
+   },
+   {
+    "kind": "other",
+    "name": "CIC_REL_APP_TABS",
+    "note": "the Relationships app's tabs and whether each needs Manage relationships"
+   }
+  ],
+  "assumes": [
+   "The tab names are the old Relationships screen's, so its old addresses keep their tab.",
+   "Jobs and proposals and Settings name their screens as strings (`cic_accounts_subs`, `cic_rel_settings_page`), run later by `cic_embed`."
   ]
  },
  "cic_orgs_hub": {
