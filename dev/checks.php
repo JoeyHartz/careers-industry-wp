@@ -7098,6 +7098,8 @@ check( 'nav: Expertise Areas and the Session Survey are tabs under Portfolio rev
 check( 'nav: the People page no longer draws Organizations, Jobs and proposals or Administrators', ! preg_match( "/'(orgs|subs|admins)'\s*=>\s*'/", fn_body( "$core/accounts/admin.php", 'cic_accounts_page' ) ) );
 check( 'nav: Inquiries is a menu of its own, its list called Inbox', false !== strpos( $ctc = (string) file_get_contents( "$core/contact.php" ), "'all_items'     => 'Inbox'," ) && false !== strpos( $ctc, "'show_in_menu'    => true," ) );
 check( 'nav: a tab under another highlights that tab\'s menu item', false !== strpos( fn_body( "$core/admin-menu.php", 'cic_menu_current' ), '$tab  = CIC_TAB_UNDER[ $page ][ $tab ] ?? $tab;' ) );
+$navInq = (string) file_get_contents( "$core/inquiries-admin.php" );
+check( 'nav: the new-inquiries badge is added to the Inquiries menu and to its Inbox item itself, not to a copy', false !== strpos( $navInq, "foreach ( \$menu as &\$top ) {" ) && false !== strpos( $navInq, "foreach ( \$submenu['edit.php?post_type=ci_inquiry'] as &\$item ) {" ) && ! preg_match( '/\?\? \[\] as &/', $navInq ) );
 $navTool = (string) file_get_contents( "$theme/site-text.php" );
 check( 'nav: the theme\'s tools sit in Site Content with the plugin, Appearance without it, and their old Appearance addresses redirect', false !== strpos( $navTool, "add_submenu_page( 'cic-content', \$title, \$menu, \$cap, \$slug, \$fn );" ) && false !== strpos( $navTool, "add_theme_page( \$title, \$menu, \$cap, \$slug, \$fn );" ) && false !== strpos( $navTool, "in_array( \$page, [ 'ci-footer', 'ci-snapshots', 'ci-convert' ], true )" ) );
 foreach ( [ 'snapshot.php' => 'ci-snapshots', 'convert-admin.php' => 'ci-convert' ] as $navF => $navS ) {

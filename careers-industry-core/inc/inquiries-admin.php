@@ -99,11 +99,16 @@ add_action(
 			}
 		}
 		unset( $top );
-		foreach ( $submenu['edit.php?post_type=ci_inquiry'] ?? [] as &$item ) {
+		if ( empty( $submenu['edit.php?post_type=ci_inquiry'] ) ) {
+			return;
+		}
+		// by reference on the menu itself: looping over a copy (`?? []`) would change nothing
+		foreach ( $submenu['edit.php?post_type=ci_inquiry'] as &$item ) {
 			if ( ( $item[2] ?? '' ) === 'edit.php?post_type=ci_inquiry' ) {
 				$item[0] .= cic_menu_badge( $n );
 			}
 		}
+		unset( $item );
 	},
 	99
 );
