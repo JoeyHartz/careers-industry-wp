@@ -424,7 +424,7 @@ function cic_accounts_queue() {
 }
 
 function cic_org_select( $name, $selected = 0, $typed = '', $domain = '' ) {
-	$h = '<select name="' . esc_attr( $name ) . '"><option value="">Organization…</option>';
+	$h = '<select name="' . esc_attr( $name ) . '" aria-label="Organization"><option value="">Organization…</option>'; // no visible label beside it in the queue rows
 	if ( $typed !== '' ) {
 		$h .= '<option value="new"' . ( ! $selected ? ' selected' : '' ) . '>Create “' . esc_html( $typed ) . '”' . ( $domain ? ' (' . esc_html( $domain ) . ')' : '' ) . '</option>';
 	}

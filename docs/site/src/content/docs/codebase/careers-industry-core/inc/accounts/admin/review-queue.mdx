@@ -102,7 +102,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls [`cic_pending_users`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_users), [`cic_emp_requests`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_emp_requests), [`cic_pending_subs`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_subs), `cic_org_list_requests`, and each `cic_queue_` function on this page.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_org_select" hash="5b158ed7a9">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_org_select" hash="02d73590d5">
 <Summary>Builds a drop-down list of every Organization, with an extra first choice to create a new one from the name the person typed.</Summary>
 
 **When it runs.** In the partner rows of the Review queue ([`cic_queue_external`](#fn-cic_queue_external)), in the Employer Partner requests ([`cic_queue_emp`](#fn-cic_queue_emp)), and in the Decision row of a waiting partner's page ([`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)).
@@ -110,7 +110,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **What goes in / what comes out.** `$name` is the list's field name. `$selected` is the organization to choose at the start, or 0. `$typed` is the name the person typed at sign-up, and `$domain` the part of their email after `@`. It hands back the list as HTML.
 
 <Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_org_select">
-  <Step lines="1-2">The list opens with an empty "Organization…" choice. `esc_attr` makes the name safe inside the <Term k="attribute">attribute</Term>.</Step>
+  <Step lines="1-2">The list opens with an empty "Organization…" choice. `esc_attr` makes the name safe inside the <Term k="attribute">attribute</Term>. Its `aria-label` "Organization" names it for screen readers, since no visible label stands beside it in any of the three places; spec `07-admin-look` checks the Review queue with partner accounts waiting, and `dev/checks.php` checks the label is there.</Step>
   <Step lines="3-5">When they typed a name, a choice with the value `new` offers to create it, with the domain beside it. It starts chosen when no organization was suggested.</Step>
   <Step lines="6-8">One choice per organization from `cic_orgs_all`, in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all), with its domains. WordPress's `selected` marks the suggested one.</Step>
   <Step lines="9-10">The list is closed and handed back.</Step>
