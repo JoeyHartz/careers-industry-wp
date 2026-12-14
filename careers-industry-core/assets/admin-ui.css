@@ -456,10 +456,10 @@ body.cic-ui { background: var(--cic-bg); color: var(--cic-ink); }
 .cic-ui #wpbody-content div.updated p,
 .cic-ui #wpbody-content div.error p { color: var(--cic-ink); }
 .cic-ui #wpbody-content .notice-success,
-.cic-ui #wpbody-content div.updated { border-left-color: #2e8b57; }
+.cic-ui #wpbody-content div.updated { border-left-color: var(--cic-ok); }
 .cic-ui #wpbody-content .notice-warning { border-left-color: var(--cic-mark); }
 .cic-ui #wpbody-content .notice-error,
-.cic-ui #wpbody-content div.error { border-left-color: #d63638; }
+.cic-ui #wpbody-content div.error { border-left-color: var(--cic-bad); }
 .cic-ui #wpbody-content .notice-info { border-left-color: var(--cic-primary); }
 .cic-ui #wpbody-content .notice-dismiss::before { color: var(--cic-muted); }
 

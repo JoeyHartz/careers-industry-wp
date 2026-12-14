@@ -19,16 +19,14 @@ WordPress doesn't ship its Sass in a form a plugin can use when the site runs, s
 
 ## How to run it
 
-It needs the `wp-admin/css/colors` <Term k="folder">folder</Term> of a WordPress install, the version the site runs. With the end-to-end site running on your computer, its comment shows how to copy the folder out of the WordPress <Term k="docker">Docker</Term> container:
+It needs the `wp-admin/css/colors` <Term k="folder">folder</Term> of a WordPress install, the version the site runs. With the end-to-end site running on your computer, its comment shows how to copy that WordPress out of its <Term k="docker">Docker</Term> container whole, and then build, from the top of the <Term k="repository">repository</Term>:
 
 ```bash
-docker cp ci-e2e-wordpress-1:/var/www/html/wp-admin/css/colors /tmp/wpcolors
+docker cp ci-e2e-wordpress-1:/var/www/html /tmp/wp
 ```
 
-Then, from the top of the <Term k="repository">repository</Term>:
-
 ```bash
-tools/admin-scheme/build.sh /tmp/wpcolors
+tools/admin-scheme/build.sh /tmp/wp/wp-admin/css/colors
 ```
 
 Commit the new `admin-scheme.css`. Rebuild it after a WordPress update that changes `_admin.scss`; WordPress's release notes say when the admin colors change. The file's first comment names the WordPress version it was built from (7.2 today).
@@ -38,7 +36,7 @@ Commit the new `admin-scheme.css`. Rebuild it after a WordPress update that chan
 1. `set -euo pipefail` stops the script at the first error, and on a variable that was never set.
 2. It moves to the top of the repository, two folders up from the script, so the paths below work from anywhere.
 3. `src` is the folder given. With none, it stops with "give the path to wp-admin/css/colors". Without `_admin.scss` in it, it stops with "no _admin.scss in" and the folder, and <Term k="exit-code">exit code</Term> 1.
-4. `ver` is WordPress's version, read with `sed` from `wp-includes/version.php`, three folders up from the one given. A folder copied out on its own, as above, has no such file next to it, so the version is then "(version unknown)" and the header says so: copy the whole `wp-admin` and `wp-includes` folders, or point it at a full install, to have the version named.
+4. `ver` is WordPress's version, read with `sed` from `wp-includes/version.php`, three folders up from the one given. That is why the comment copies the whole install out: a `colors` folder copied out on its own has no such file near it, and the header then says "(version unknown)".
 5. It writes a two-line header comment starting `/*!`, which keeps it when the file is minified, then runs the Sass compiler, version 1.109.0, through `npx`. `--load-path` lets `colors.scss` find WordPress's `admin` template in the folder given. `--style=expanded` writes readable CSS, and `--no-source-map` leaves out the map file.
 6. It writes to `admin-scheme.css.tmp` first and moves it into place only when the compiler finished, so a failed build never leaves half a file.
 

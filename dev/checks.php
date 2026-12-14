@@ -7128,7 +7128,7 @@ check( 'admin look: dark mode is set the same two ways as the site (the attribut
 foreach ( [ 'admin.css', 'relationships.css' ] as $uiF ) {
 	$uiSrc = preg_replace( '#/\*.*?\*/#s', '', (string) file_get_contents( "$core/../assets/$uiF" ) );
 	preg_match_all( '/#[0-9a-fA-F]{3,6}\b/', preg_replace( '/\.cic-ph[^{]*\{[^}]*\}/', '', $uiSrc ), $uiHex );
-	check( "admin look: $uiF takes its colours from the admin tokens, so dark mode reaches it (" . implode( ' ', array_unique( $uiHex[0] ) ) . ')', array_diff( array_unique( array_map( 'strtolower', $uiHex[0] ) ), [ '#2e8b57' ] ) === [] );
+	check( "admin look: $uiF takes its colours from the admin tokens, so dark mode reaches it (" . implode( ' ', array_unique( $uiHex[0] ) ) . ')', [] === $uiHex[0] );
 }
 check( 'admin look: status lines carry a class, not a fixed colour', false !== strpos( fn_body( "$core/helpers.php", 'cic_status_line' ), "'cic-is-ok' : 'cic-is-bad'" ) && false === strpos( fn_body( "$core/helpers.php", 'cic_status_line' ), 'style=' ) );
 $uiScheme = (string) file_get_contents( "$core/../assets/admin-scheme.css" );

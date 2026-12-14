@@ -2,8 +2,6 @@
 // with the site's colours from careers-industry/assets/css/tokens.css. tools/admin-scheme/build.sh compiles it into
 // careers-industry-core/assets/admin-scheme.css; edit this file, never the compiled one.
 // The sidebar and toolbar are navy in light and dark alike: only the page beside them changes with the mode.
-@use "sass:color";
-
 $navy: #13294b;      // --navy
 $navy-2: #1a3359;    // --navy-2
 $deep: #0d1d38;      // between --navy and --deep: the open menu's submenu, darker than the menu

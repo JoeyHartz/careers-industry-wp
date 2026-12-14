@@ -2,7 +2,8 @@
 # Compile the "Careers & Industry" admin colour scheme (tools/admin-scheme/colors.scss) into
 # careers-industry-core/assets/admin-scheme.css, against WordPress's own colour scheme Sass.
 # Usage: tools/admin-scheme/build.sh <path to a WordPress install's wp-admin/css/colors>
-# With the end-to-end site running: docker cp ci-e2e-wordpress-1:/var/www/html/wp-admin/css/colors /tmp/wpcolors
+# With the end-to-end site running, copy its WordPress out whole (the header reads wp-includes/version.php from it):
+#   docker cp ci-e2e-wordpress-1:/var/www/html /tmp/wp && tools/admin-scheme/build.sh /tmp/wp/wp-admin/css/colors
 # shortcut: the compiled file is committed and built from the WordPress version named in its header by hand; rebuild it
 # when a WordPress update changes wp-admin/css/colors/_admin.scss (its release notes say when the admin colours change).
 set -euo pipefail
