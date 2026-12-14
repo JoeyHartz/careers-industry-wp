@@ -135,3 +135,33 @@ for (const mode of ['light', 'dark']) {
     expect(problems, problems.join('\n')).toEqual([]);
   });
 }
+
+// The Relationships page is drawn by its own script, behind Manage relationships: each of its tabs, in both modes.
+test('the Relationships page meets WCAG 2 AA in light and dark mode', async ({ page, request }) => {
+  test.setTimeout(120000);
+  const R = '/wp-json/ci-e2e/v1/';
+  await request.post(R + 'relp-reset');
+  try {
+    await request.post(R + 'relp-seed', { data: { orgs: [{ name: 'E2E Look Partner', rel: 'partner' }, { name: 'E2E Look Quiet', rel: 'dormant' }] } });
+    await login(page, 'admin');
+    await page.goto('/wp-admin/admin.php?page=cic-settings&tab=team');
+    await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
+    await Promise.all([page.waitForNavigation(), page.locator('form:has(input[name="cic_rel_perm_do"]) button').click()]);
+    const problems = [];
+    for (const mode of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: mode });
+      for (const tab of ['tasks', 'orgs', 'contacts', 'io', 'plans', 'saved', 'knowledge']) {
+        await page.goto('/wp-admin/admin.php?page=cic-relationships&tab=' + tab);
+        await expect(page.locator('[role="tab"][aria-selected="true"]')).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        await page.addScriptTag({ content: AXE });
+        const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations
+          .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join('; ')));
+        for (const x of v) problems.push(mode + ' ' + tab + ' ' + x);
+      }
+    }
+    expect(problems, problems.join('\n')).toEqual([]);
+  } finally {
+    await request.post(R + 'relp-reset');
+  }
+});
