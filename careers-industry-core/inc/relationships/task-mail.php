@@ -18,12 +18,12 @@ cic_email_def(
 		'label'    => 'Tasks this week',
 		'to'       => 'A staff member with open tasks due this week',
 		'subject'  => 'Your tasks this week',
-		'body'     => "# Your tasks this week\n\nHi {name}, here’s what’s due by Sunday, {sunday}, and anything overdue.\n\n{tasks}\n\n[Open My tasks]({link})\n\n~ You get this on Mondays when you have tasks due. Your calendar link on My tasks puts them in Outlook too.",
+		'body'     => "# Your tasks this week\n\nHi {name}, here’s what’s due by Sunday, {sunday}, and anything overdue.\n\n{tasks}\n\n[Open your tasks]({link})\n\n~ You get this on Mondays when you have tasks due. Your calendar link on My tasks puts them in Outlook too.",
 		'vars'     => [
 			'name'   => 'Their first name',
 			'sunday' => 'That week’s Sunday, such as Dec. 13',
 			'tasks'  => 'The list of tasks, overdue first, each with its due date and what it is about',
-			'link'   => 'My tasks',
+			'link'   => 'Partners › Tasks',
 		],
 		'required' => [ 'tasks', 'link' ],
 		'sample'   => [
@@ -48,7 +48,7 @@ cic_email_def(
 			'task'  => 'The task’s title',
 			'due'   => 'The due date, such as Dec. 4',
 			'about' => 'What it is about, as a sentence starting with a space (empty when it is about nothing)',
-			'link'  => 'The task in My tasks',
+			'link'  => 'The task in Partners › Tasks',
 		],
 		'required' => [ 'task', 'link' ],
 		'sample'   => [

@@ -1,6 +1,6 @@
 <?php
 /**
- * Admin screens: Careers & Industry › Accounts (review queue, all accounts, one account, activity, settings)
+ * Admin screens: Careers & Industry › Accounts (all accounts, Needs review, one account, invitations, graduating)
  * and Careers & Industry › Event Sign-ups (counts, check-in, CSV).
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -334,12 +334,12 @@ function cic_accounts_page() {
 	if ( sanitize_key( wp_unslash( $_GET['msg'] ?? '' ) ) === 'deleted' ) {
 		$msg = 'Account deleted.';
 	}
-	$tab = sanitize_key( $_GET['tab'] ?? 'pending' );
+	$tab = sanitize_key( $_GET['tab'] ?? 'all' ); // All accounts first; Needs review is &tab=pending (2026-12-15)
 	$uid = absint( $_GET['user'] ?? 0 );
 	$n   = cic_pending_count();
-	echo '<div class="wrap cic-admin cic-accts"><h1>People</h1>';
+	echo '<div class="wrap cic-admin cic-accts"><h1>Accounts</h1>';
 	if ( empty( cic_acct_opts()['live'] ) ) {
-		echo '<div class="notice notice-info inline"><p><strong>Preview mode.</strong> Visitors don’t see Sign in yet; people who are signed in see everything. Switch accounts on for everyone in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'accounts' ) ) . '">Settings › Accounts and sign-in</a>.</p></div>';
+		echo '<div class="notice notice-info inline"><p><strong>Preview mode.</strong> Visitors don’t see Sign in yet; people who are signed in see everything. Switch accounts on for everyone in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'accounts' ) ) . '">Settings › Accounts</a>.</p></div>';
 	}
 	if ( is_wp_error( $msg ) ) { // only when the forms ran here, not before the page (admin-menu.php)
 		echo '<div class="notice notice-error is-dismissible"><p>' . esc_html( $msg->get_error_message() ) . '</p></div>';
@@ -348,8 +348,8 @@ function cic_accounts_page() {
 	}
 	echo '<nav class="nav-tab-wrapper">';
 	foreach ( [
-		'pending'    => 'Review queue' . ( $n ? ' (' . $n . ')' : '' ),
-		'all'        => 'Accounts',
+		'all'        => 'All accounts',
+		'pending'    => 'Needs review' . ( $n ? ' (' . $n . ')' : '' ),
 		'invites'    => 'Invitations',
 		'graduating' => 'Graduating',
 	] as $k => $l ) {
@@ -358,14 +358,14 @@ function cic_accounts_page() {
 	echo '</nav>';
 	if ( $uid ) {
 		cic_accounts_one( $uid );
-	} elseif ( $tab === 'all' ) {
-		cic_accounts_all();
+	} elseif ( $tab === 'pending' ) {
+		cic_accounts_queue();
 	} elseif ( $tab === 'invites' ) {
 		cic_accounts_invites();
 	} elseif ( $tab === 'graduating' ) {
 		cic_accounts_graduating();
 	} else {
-		cic_accounts_queue();
+		cic_accounts_all();
 	}
 	echo '</div>';
 }
@@ -1005,9 +1005,9 @@ function cic_accounts_settings() {
 	echo '<button class="button" name="cic_acct_do" value="reagree" onclick="return confirm(\'Ask everyone to agree to the privacy notice and terms again?\')">Ask everyone to agree again</button></form>';
 }
 
-/* ---------- Jobs and proposals, invitations (the Organizations list is the Relationships app's, inc/relationships/page.php) ---------- */
+/* ---------- Proposals, invitations (the Organizations list is the Relationships app's, inc/relationships/page.php) ---------- */
 /**
- * Organizations › Jobs and proposals: every job and proposal submitted, each From its person and Organization (a link to
+ * Partners › Proposals: every job and proposal submitted, each From its person and Organization (a link to
  * the Organization's page). With &org= in the address, only that Organization's, with a link back to all of them.
  */
 function cic_accounts_subs() {
@@ -1032,7 +1032,7 @@ function cic_accounts_subs() {
 			'fields'      => 'ids',
 		] + $where
 	);
-	echo '<h2>Jobs</h2><p class="description">Everything submitted for the job board. Pending jobs are reviewed on the Review queue tab.</p>';
+	echo '<h2>Jobs</h2><p class="description">Everything submitted for the job board. Pending jobs are reviewed in Accounts › Needs review.</p>';
 	if ( ! $jobs ) {
 		echo '<p>None yet.</p>';
 	} else {

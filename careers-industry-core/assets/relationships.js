@@ -273,7 +273,7 @@ function relClassLine(c) {
   }
 
   /**
-   * Shows the region the address's tab names, once, as the page starts: My tasks (cicRel.tasks.show()), the Organizations
+   * Shows the region the address's tab names, once, as the page starts: Tasks (cicRel.tasks.show()), the Organizations
    * list, the Contacts list, Import and export (cicRel.io.show()), Plan templates (cicRel.plans.show()), Saved jobs
    * (cicRel.saved.show()) or Knowledge (cicRel.kp.show()). The admin menu and the tab row above the page (cic_hub_nav())
    * are the tabs, so moving to another one loads a new page. A tab the app doesn't have (any but the Organizations list
@@ -381,9 +381,10 @@ function relClassLine(c) {
   window.addEventListener('hashchange', fromHash);
 
   // the address can name the tab (&tab=contacts) and, on the Contacts tab, a segment (&seg=tolink), so a link can open the
-  // To link list; on the Saved jobs tab, &seg=employers opens Not yet Organizations (relationships-saved.js reads R.savedSeg)
+  // To link list; on the Saved jobs tab, &seg=employers opens Not yet Organizations (relationships-saved.js reads R.savedSeg).
+  // The Knowledge menu (page=cic-knowledge) is the knowledge tab, whatever else the address says
   var start = null, startSeg = null;
-  try { var sp = new URLSearchParams(location.search); start = sp.get('tab'); startSeg = sp.get('seg'); } catch (e) { start = null; }
+  try { var sp = new URLSearchParams(location.search); start = sp.get('page') === 'cic-knowledge' ? 'knowledge' : sp.get('tab'); startSeg = sp.get('seg'); } catch (e) { start = null; }
   if (start === 'contacts' && SEGS.contacts.some(function (s) { return s[0] === startSeg; })) S.seg.contacts = startSeg;
   if (start === 'saved' && startSeg === 'employers') R.savedSeg = 'employers';
   showTab(start);

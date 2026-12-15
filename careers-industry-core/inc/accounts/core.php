@@ -711,13 +711,13 @@ cic_email_def(
 			'name'       => 'Their name',
 			'netid'      => 'Their NetID',
 			'role'       => 'What they asked for (Student, major, class of…; or Faculty)',
-			'review_url' => 'The Accounts review queue',
+			'review_url' => 'Accounts › Needs review',
 		],
 		'sample'  => [
 			'name'       => 'Ada Student',
 			'netid'      => 'astudent2',
 			'role'       => 'Student, Industrial Design, class of 2027',
-			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+			'review_url' => admin_url( 'admin.php?page=cic-accounts&tab=pending' ),
 		],
 	]
 );
@@ -841,7 +841,7 @@ function cic_acct_suspend( $uid, $on, $note = '' ) {
 	} else {
 		$prev = (string) get_user_meta( $uid, 'cic_prev_role', true );
 		if ( ! $prev || ! get_role( $prev ) ) {
-			return new WP_Error( 'cic_acct', 'Approve this account from the review queue instead.' );
+			return new WP_Error( 'cic_acct', 'Approve this account from Accounts › Needs review instead.' );
 		}
 		$u->set_role( $prev );
 		update_user_meta( $uid, 'cic_status', 'approved' );
@@ -865,7 +865,7 @@ function cic_acct_mail_new_request( $uid ) {
 			'name'       => $u->display_name,
 			'netid'      => cic_user_netid( $u ),
 			'role'       => get_user_meta( $uid, 'cic_req_role', true ) === 'student' ? 'Student, ' . cic_user_major_label( $uid ) . ', class of ' . (int) get_user_meta( $uid, 'cic_grad_year', true ) : 'Faculty',
-			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+			'review_url' => admin_url( 'admin.php?page=cic-accounts&tab=pending' ),
 		]
 	);
 }

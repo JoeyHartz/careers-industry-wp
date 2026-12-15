@@ -384,7 +384,7 @@ cic_email_def(
 	[
 		'group'   => 'Jobs & proposals',
 		'label'   => 'New job to review (to you)',
-		'to'      => 'Industry Relations (Notifications › Jobs and proposals)',
+		'to'      => 'Industry Relations (Settings › Emails › Who gets notified › Proposals to review)',
 		'subject' => 'Job to review: {title}, {company}',
 		'body'    => "# New job to review\n\n{name} submitted **{title}** at {company} ({location}).\n\n[Review it]({review_url})",
 		'vars'    => [
@@ -392,14 +392,14 @@ cic_email_def(
 			'title'      => 'The job title',
 			'company'    => 'The company',
 			'location'   => 'Where the job is',
-			'review_url' => 'The review queue',
+			'review_url' => 'Accounts › Needs review',
 		],
 		'sample'  => [
 			'name'       => 'Jordan Lee',
 			'title'      => 'Industrial Design Intern',
 			'company'    => 'Acme Design',
 			'location'   => 'Chicago, IL',
-			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+			'review_url' => admin_url( 'admin.php?page=cic-accounts&tab=pending' ),
 		],
 	]
 );
@@ -408,7 +408,7 @@ cic_email_def(
 	[
 		'group'   => 'Jobs & proposals',
 		'label'   => 'New proposal to review (to you)',
-		'to'      => 'Industry Relations (Notifications › Jobs and proposals)',
+		'to'      => 'Industry Relations (Settings › Emails › Who gets notified › Proposals to review)',
 		'subject' => '{kind} to review: {title}',
 		'body'    => "# New {kind_lower}\n\n{name} submitted **{title}**.\n\n{details}\n\n[Review it]({review_url})",
 		'vars'    => [
@@ -417,7 +417,7 @@ cic_email_def(
 			'name'       => 'Who submitted it',
 			'title'      => 'Its title',
 			'details'    => 'The start of what they wrote (up to 80 words)',
-			'review_url' => 'The review queue',
+			'review_url' => 'Accounts › Needs review',
 		],
 		'sample'  => [
 			'kind'       => 'Sponsored project idea',
@@ -425,13 +425,13 @@ cic_email_def(
 			'name'       => 'Jordan Lee',
 			'title'      => 'Packaging for a compostable coffee pod',
 			'details'    => 'A semester project for junior ID students: research, concepts and a final model.',
-			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+			'review_url' => admin_url( 'admin.php?page=cic-accounts&tab=pending' ),
 		],
 	]
 );
 /** Tell Industry Relations about a new submission: one of the emails above, with the review link. */
 function cic_notify_ir( $id, $vars ) {
-	cic_email( $id, cic_notify_to( 'submissions' ), $vars + [ 'review_url' => admin_url( 'admin.php?page=cic-accounts' ) ] );
+	cic_email( $id, cic_notify_to( 'submissions' ), $vars + [ 'review_url' => admin_url( 'admin.php?page=cic-accounts&tab=pending' ) ] );
 }
 
 add_action(
@@ -717,7 +717,7 @@ function cic_sub_decide( $pid, $approve, $note = '', $edits = [] ) {
 	if ( $sent ) {
 		[ $pay, $e ] = cic_pay_fields( $sent, '' !== cic_job_data( $pid )['payMin'] );
 		if ( $e ) {
-			// every problem in one round, each named by its box in the review queue
+			// every problem in one round, each named by its box in Accounts › Needs review
 			$boxes = [
 				'payMin'    => 'Pay from',
 				'payMax'    => 'Pay to',

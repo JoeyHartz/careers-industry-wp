@@ -63,7 +63,7 @@ function cic_dash_queue() {
 				'name'   => cic_ptitle( $id ),
 				'detail' => $a ? 'From ' . $a->display_name : '',
 				'since'  => (int) get_post_time( 'U', true, $id ),
-				'url'    => cic_acct_url(),
+				'url'    => cic_acct_url( [ 'tab' => 'pending' ] ),
 			];
 		}
 	}
@@ -170,7 +170,7 @@ function cic_dash_inquiries() {
 function cic_dash_events() {
 	global $wpdb;
 	$t = cic_acct_tables()['signups'];
-	// The test event only counts while it's switched on with sign-ups open (Settings › Accounts and sign-in › Test event):
+	// The test event only counts while it's switched on with sign-ups open (Settings › Accounts › Test event):
 	// left out in the query, so it doesn't take one of the 12.
 	$o    = cic_acct_opts();
 	$test = ! empty( $o['test'] ) && empty( $o['test_off'] ) ? 1 : 0;
@@ -307,7 +307,7 @@ add_action(
 				'methods'             => 'GET',
 				'permission_callback' => fn() => current_user_can( 'manage_options' ),
 				'callback'            => function () {
-					$queue = cic_dash_queue(); // the same five lists the Review queue tab counts, so they're read once
+					$queue = cic_dash_queue(); // the same five lists the Needs review tab counts, so they're read once
 					return [
 						'queue'        => $queue,
 						'advising'     => cic_dash_advising(),

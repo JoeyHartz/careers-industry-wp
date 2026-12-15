@@ -2,7 +2,7 @@
 /**
  * Portfolio reviews: the emails and calendar invites. Each email is defined here and sent with cic_email() (the two
  * booking confirmations, at once, like sign-ups) or cic_email_queue() (everything else), so staff can edit the wording in
- * Settings › Email (see inc/emails.php). Also: the day-before reminders and the Reviewer's schedule (cic_rev_remind),
+ * Settings › Emails (see inc/emails.php). Also: the day-before reminders and the Reviewer's schedule (cic_rev_remind),
  * staff alerts, and the notice when the Event Zoom Link changes.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -357,7 +357,7 @@ cic_email_def(
 	[
 		'group'    => 'Portfolio reviews',
 		'label'    => 'Review Event alert (to staff)',
-		'to'       => 'Industry Relations (Settings › Email › Who gets notified), when a Reviewer cancels a review or withdraws',
+		'to'       => 'Industry Relations (Settings › Emails › Who gets notified), when a Reviewer cancels a review or withdraws',
 		'subject'  => 'Portfolio reviews: staff alert, {event_title}',
 		'body'     => "# A Review Event needs a look.\n\n{what}\n\n{event}\n\n[Open it in Portfolio reviews]({admin_link})",
 		'vars'     => [
@@ -671,7 +671,7 @@ function cic_rev_mail_portfolio( array $s, array $rv, array $row ): string {
 
 /* ---------- Staff alerts ---------- */
 
-/** Queue the staff alert for a Review Event (to Settings › Email › Who gets notified › Portfolio reviews). */
+/** Queue the staff alert for a Review Event (to Settings › Emails › Who gets notified › Portfolio reviews). */
 function cic_rev_staff_alert( array $row, string $what ): void {
 	if ( ! function_exists( 'cic_email_queue' ) ) {
 		return;

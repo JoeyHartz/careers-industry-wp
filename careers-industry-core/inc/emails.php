@@ -1,6 +1,6 @@
 <?php
 /**
- * Every automatic email, editable in Careers & Industry › Settings › Email (1.20.0).
+ * Every automatic email, editable in Careers & Industry › Settings › Emails (1.20.0).
  *
  * Each email is defined next to the code that sends it, with cic_email_def( id, [...] ):
  *   group, label      where it's listed and what it's called
@@ -176,7 +176,7 @@ function cic_notify_to( $what ) {
 	return function_exists( 'cic_adv_opts' ) ? cic_adv_opts()['notify'] : get_option( 'admin_email' ); // as before 1.20.0
 }
 
-/* ---------- Saving (Settings › Email) ---------- */
+/* ---------- Saving (Settings › Emails) ---------- */
 /**
  * Edited wording, cleaned: sanitize_textarea_field() ($lines) or sanitize_text_field(), which strip anything like a tag,
  * but with each % kept, so a link with an encoded character (%20, %40) stays as typed (WordPress removes "%" and two hex
@@ -219,7 +219,7 @@ function cic_email_save( $id, $subject, $body ) {
 	}
 }
 
-/* ---------- Settings › Email ---------- */
+/* ---------- Settings › Emails ---------- */
 add_action(
 	'admin_init',
 	function () {
@@ -324,16 +324,16 @@ function cic_email_settings_page() {
 	settings_fields( 'cic_site' );
 	echo '<h2 class="title">Sending</h2><table class="form-table" role="presentation">';
 	echo '<tr><th scope="row">Emails come from</th><td><input type="text" name="cic_mail_from[name]" value="' . esc_attr( $f['name'] ?? '' ) . '" placeholder="Name, Industry Relations" class="regular-text" aria-label="From name"> <input type="email" name="cic_mail_from[email]" value="' . esc_attr( $f['email'] ?? '' ) . '" placeholder="netid@illinois.edu" class="regular-text" aria-label="From address"><p class="description">For the emails below about advising, accounts, invitations and inquiries. Sign-in emails (codes, verification, resets) and WordPress’s own emails use your SMTP plugin’s address. It must be an address your mail relay may send as; leave it empty to use the SMTP plugin’s address for everything.</p></td></tr>';
-	echo '</table><h2 class="title">Who gets notified</h2><p class="description" style="max-width:760px">Alerts to Industry Relations. Empty: the advising address (' . esc_html( $adv ) . ', set in <a href="' . esc_url( cic_admin_url( 'cic-advising', 'settings' ) ) . '">Advising › Hours and booking</a>), as before.</p><table class="form-table" role="presentation">';
+	echo '</table><h2 class="title">Who gets notified</h2><p class="description" style="max-width:760px">Alerts to Industry Relations. Empty: the advising address (' . esc_html( $adv ) . ', set in <a href="' . esc_url( cic_admin_url( 'cic-advising', 'settings' ) ) . '">Advising › Settings</a>), as before.</p><table class="form-table" role="presentation">';
 	foreach ( [
 		'accounts'    => [ 'New accounts to review', 'A NetID student or faculty member asks for an account, a partner or alumnus finishes signing up, or someone asks to join an employer as a partner.' ],
-		'submissions' => [ 'Jobs and proposals to review', 'A partner, alumnus or faculty member submits a job, an event or a project.' ],
+		'submissions' => [ 'Proposals to review', 'A partner, alumnus or faculty member submits a job, an event or a project.' ],
 		'reviews'     => [ 'Portfolio reviews', 'A Reviewer cancels a review or withdraws.' ],
 		'expo'        => [ 'Illinois Design Expo', 'A partner registers for a table or asks to withdraw.' ],
 	] as $k => [ $label, $help ] ) {
 		echo '<tr><th scope="row"><label for="cic-notify-' . esc_attr( $k ) . '">' . esc_html( $label ) . '</label></th><td><input type="email" id="cic-notify-' . esc_attr( $k ) . '" name="cic_notify[' . esc_attr( $k ) . ']" value="' . esc_attr( $n[ $k ] ?? '' ) . '" placeholder="' . esc_attr( $adv ) . '" class="regular-text"><p class="description">' . esc_html( $help ) . '</p></td></tr>';
 	}
-	echo '<tr><th scope="row">Advising requests</th><td><p class="description" style="margin-top:6px">Set in <a href="' . esc_url( cic_admin_url( 'cic-advising', 'settings' ) ) . '">Advising › Hours and booking</a> (Notify).</p></td></tr>';
+	echo '<tr><th scope="row">Advising requests</th><td><p class="description" style="margin-top:6px">Set in <a href="' . esc_url( cic_admin_url( 'cic-advising', 'settings' ) ) . '">Advising › Settings</a> (Notify).</p></td></tr>';
 	echo '<tr><th scope="row">Inquiries</th><td><p class="description" style="margin-top:6px">Set in <a href="' . esc_url( cic_admin_url( 'cic-inquiries' ) ) . '">Inquiries › Settings</a> (Recipients).</p></td></tr>';
 	echo '</table>';
 	submit_button( 'Save' );

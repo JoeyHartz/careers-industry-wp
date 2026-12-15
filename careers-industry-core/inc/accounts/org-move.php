@@ -1,7 +1,7 @@
 <?php
 /**
  * The one-time move from the old Employers, Community Partners and Alumni lists (post types no longer registered) to
- * Organizations: Organizations › Move, its handler, and the alumni CSV staff keep first. Once every
+ * Organizations: Partners › Organizations › Move, its handler, and the alumni CSV staff keep first. Once every
  * site has moved, this file can be deleted (with its require in careers-industry-core.php and its checks).
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -315,7 +315,7 @@ function cic_org_entries_csv_url(): string {
 	);
 }
 
-/** Organizations › Move the old lists: each entry with the organization it goes to, the alumni list, and Move. */
+/** Partners › Organizations › Move the old lists: each entry with the organization it goes to, the alumni list, and Move. */
 function cic_org_move_page(): void {
 	echo '<p><a href="' . esc_url( cic_admin_url( 'cic-orgs' ) ) . '">← Organizations</a></p><h2>Move the old partner lists</h2>';
 	$moved = (int) get_option( 'cic_orgs_moved' );

@@ -510,7 +510,7 @@ function cic_kp_for( string $kind, int $id ): array {
  * The pages about an Event or Expo ($kind event or expo, $id its ID), as the Event box and the Expo section show them: a
  * list of the titles, newest Updated first, each a link to the page on the Knowledge tab (#kn-{id}); or "No knowledge
  * pages about this Event yet." (or Expo); then, unless $add is false, "Add a page" (&kp_event= or &kp_expo=, the tab's
- * own names, as My tasks keeps &event and &expo for its filter), which opens the tab's form with this record linked.
+ * own names, as Tasks keeps &event and &expo for its filter), which opens the tab's form with this record linked.
  * Every title and address is escaped. A title is kept as written, so it is escaped with htmlspecialchars() encoding
  * every &: esc_html() leaves an entity typed into a title (&amp;) as it is, and the box would show "&" instead of "&amp;".
  */
@@ -520,7 +520,7 @@ function cic_kp_box_list( string $kind, int $id, bool $add = true ): string {
 	if ( $pages ) {
 		$out .= '<ul>';
 		foreach ( $pages as $p ) {
-			$out .= '<li><a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&tab=knowledge#kn-' . $p['id'] ) ) . '">' . htmlspecialchars( $p['title'], ENT_QUOTES, 'UTF-8', true ) . '</a></li>';
+			$out .= '<li><a href="' . esc_url( admin_url( 'admin.php?page=cic-knowledge#kn-' . $p['id'] ) ) . '">' . htmlspecialchars( $p['title'], ENT_QUOTES, 'UTF-8', true ) . '</a></li>';
 		}
 		$out .= '</ul>';
 	} else {
@@ -529,7 +529,7 @@ function cic_kp_box_list( string $kind, int $id, bool $add = true ): string {
 	if ( ! $add ) {
 		return $out;
 	}
-	return $out . '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&tab=knowledge&kp_' . $kind . '=' . $id ) ) . '">Add a page</a></p>';
+	return $out . '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-knowledge&kp_' . $kind . '=' . $id ) ) . '">Add a page</a></p>';
 }
 
 /**

@@ -14,7 +14,7 @@ exit;
 }
 
 const CIC_ADV_DEFAULTS = [
-	'feed'       => '', // the adviser's published Outlook calendar (Advising › Hours and booking)
+	'feed'       => '', // the adviser's published Outlook calendar (Advising › Settings)
 	'cache'      => 10,
 	'block'      => [ 'BUSY', 'OOF', 'TENTATIVE' ],
 	'hours'      => [
@@ -508,7 +508,7 @@ function cic_adv_when( $r ) {
 	$tz = cic_adv_tz();
 	return wp_date( 'l, F j', $r['start'], $tz ) . ', ' . str_replace( ':00', '', wp_date( 'g:i a', $r['start'], $tz ) ) . '–' . str_replace( ':00', '', wp_date( 'g:i a', $r['end'], $tz ) ) . ' (' . cic_adv_tz_label( $tz->getName() ) . ')';
 }
-/** The time zone's name for a person: "Central" for the default America/Chicago, else "Tokyo time" (from Advising › Hours and booking). */
+/** The time zone's name for a person: "Central" for the default America/Chicago, else "Tokyo time" (from Advising › Settings). */
 function cic_adv_tz_label( $name ) {
 	$us = [
 		'America/Chicago'     => 'Central',
@@ -778,7 +778,7 @@ $line       = substr( $line, $cut ); }
 	return $out . $line;
 }
 
-/** Who invites come from: Advising "Invites come from", else Settings › Email "Emails come from", else the adviser. */
+/** Who invites come from: Advising "Invites come from", else Settings › Emails "Emails come from", else the adviser. */
 function cic_adv_org() {
 	$o = cic_adv_opts();
 $f     = (array) get_option( 'cic_mail_from', [] );
@@ -876,7 +876,7 @@ $h .= '<tr><td style="padding:8px 12px 8px 0;font-size:12px;letter-spacing:.1em;
 }
 
 /** Placeholders every advising email can use. */
-/** The details table as it looks in a real email, for the preview on Settings › Email. */
+/** The details table as it looks in a real email, for the preview on Settings › Emails. */
 function cic_adv_sample_details() {
 	$start = ( new DateTime( 'next tuesday 9:00', cic_adv_tz() ) )->getTimestamp(); // 9 am in the advising zone, as {when} says
 	return cic_email_block(
@@ -913,7 +913,7 @@ cic_email_def(
 	[
 		'group'    => 'Advising',
 		'label'    => 'New request (to the adviser)',
-		'to'       => 'The adviser (Advising › Hours and booking › Notify)',
+		'to'       => 'The adviser (Advising › Settings › Notify)',
 		'subject'  => 'Advising request: {name}, {start}',
 		'body'     => "# New advising request\n\nThe time is held as pending until you answer. It’s released automatically after {expiry} hours.\n\n{details}\n\n[Confirm and send invite]({confirm_url}) [Decline]({decline_url})\n\n~ Or manage it in [Advising requests]({requests_url}).",
 		'vars'     => [
@@ -950,7 +950,7 @@ cic_email_def(
 		'vars'     => [
 			'first'      => 'The student’s first name',
 			'name'       => 'The student’s name',
-			'adviser'    => 'The adviser’s name (Advising › Hours and booking)',
+			'adviser'    => 'The adviser’s name (Advising › Settings)',
 			'when'       => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
 			'details'    => 'The request’s details (when, student, major, topic, format, notes)',
 			'cancel_url' => 'Cancels the request',
@@ -995,11 +995,11 @@ cic_email_def(
 		'vars'     => [
 			'first'      => 'The student’s first name',
 			'name'       => 'The student’s name',
-			'adviser'    => 'The adviser’s name (Advising › Hours and booking)',
+			'adviser'    => 'The adviser’s name (Advising › Settings)',
 			'start'      => 'The start, short (Tue Dec 1, 9:00 am)',
 			'when'       => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
 			'details'    => 'The appointment’s details (when, student, major, topic, format, notes)',
-			'join'       => 'The video call link, for virtual appointments (Advising › Hours and booking)',
+			'join'       => 'The video call link, for virtual appointments (Advising › Settings)',
 			'reply'      => 'The adviser’s note, if they wrote one when confirming',
 			'cancel_url' => 'Cancels the appointment',
 		],
@@ -1044,7 +1044,7 @@ cic_email_def(
 	[
 		'group'   => 'Advising',
 		'label'   => 'Booked: invite (to the adviser)',
-		'to'      => 'The adviser, when invites come from another address (Advising › Hours and booking › Invites come from)',
+		'to'      => 'The adviser, when invites come from another address (Advising › Settings › Invites come from)',
 		'subject' => 'Invite: {name}, {start}',
 		'body'    => "# Confirmed\n\nAccept the attached invite so the time shows as busy on your calendar.\n\n{details}",
 		'vars'    => [
@@ -1116,7 +1116,7 @@ cic_email_def(
 		'vars'    => [
 			'first'        => 'The student’s first name',
 			'name'         => 'The student’s name',
-			'adviser'      => 'The adviser’s name (Advising › Hours and booking)',
+			'adviser'      => 'The adviser’s name (Advising › Settings)',
 			'when'         => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
 			'reply'        => 'The adviser’s note, if they wrote one when declining',
 			'advising_url' => 'The Advising page, to pick another time',
@@ -1155,7 +1155,7 @@ cic_email_def(
 		'vars'    => [
 			'first'        => 'The student’s first name',
 			'name'         => 'The student’s name',
-			'adviser'      => 'The adviser’s name (Advising › Hours and booking)',
+			'adviser'      => 'The adviser’s name (Advising › Settings)',
 			'when'         => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
 			'advising_url' => 'The Advising page, to pick another time',
 		],
@@ -1173,7 +1173,7 @@ cic_email_def(
 	[
 		'group'   => 'Advising',
 		'label'   => 'Request expired (to the adviser)',
-		'to'      => 'The adviser (Advising › Hours and booking › Notify)',
+		'to'      => 'The adviser (Advising › Settings › Notify)',
 		'subject' => 'Expired: {name}, {start}',
 		'body'    => "This request wasn’t answered in time and was released. The student was told to pick another time.\n\n{details}",
 		'vars'    => [
@@ -1215,7 +1215,7 @@ cic_email_def(
 		'vars'    => [
 			'first'   => 'The student’s first name',
 			'name'    => 'The student’s name',
-			'adviser' => 'The adviser’s name (Advising › Hours and booking)',
+			'adviser' => 'The adviser’s name (Advising › Settings)',
 			'day'     => 'The day, short (Tue Dec 1)',
 			'when'    => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
 			'reply'   => 'The adviser’s note, if they wrote one when cancelling',
@@ -1235,7 +1235,7 @@ cic_email_def(
 	[
 		'group'   => 'Advising',
 		'label'   => 'Cancelled (to the adviser)',
-		'to'      => 'The adviser (Advising › Hours and booking › Notify)',
+		'to'      => 'The adviser (Advising › Settings › Notify)',
 		'subject' => 'Cancelled: {name}, {start}',
 		'body'    => "This appointment was cancelled.\n\n{details}",
 		'vars'    => [
@@ -1286,7 +1286,7 @@ function cic_adv_mail_cancelled( $r, $was ) {
 }
 
 /*
- * Meetings' emails: one for each advising email, in their own group on Settings › Email so their wording can say
+ * Meetings' emails: one for each advising email, in their own group on Settings › Emails so their wording can say
  * "meeting" and speak to a partner or alum. The placeholders are the advising email's, plus {organization}.
  */
 function cic_mtg_sample_details() {
@@ -1692,7 +1692,7 @@ $tz       = cic_adv_tz();
 	<?php $og = cic_adv_org();
 echo '<p class="description">Emails and invites come from <b>' . esc_html( $og['name'] . ' <' . $og['email'] . '>' ) . '</b>' . ( cic_adv_self() ? '. Because that\'s you, students get a normal invite from you, and you get an "add to calendar" copy.' : '.' ) . '</p>'; ?>
 	<p>Students see open times for the next <?php echo (int) $o['window']; ?> days, built from your published Outlook calendar (busy times only) and the hours below. A request holds the time as pending until you confirm or decline it.</p>
-	<p>Signed-in employer partners, community partners and alumni book <b>meetings</b> from the same open times on the Start an Inquiry page; they can’t book career advising. Students can’t book meetings, and signed-in faculty can book neither. Meetings are marked <span class="cic-slot s-confirmed" style="font-size:11px">Meeting</span> below, and their emails are under Settings › Email › Meetings.</p>
+	<p>Signed-in employer partners, community partners and alumni book <b>meetings</b> from the same open times on the Start an Inquiry page; they can’t book career advising. Students can’t book meetings, and signed-in faculty can book neither. Meetings are marked <span class="cic-slot s-confirmed" style="font-size:11px">Meeting</span> below, and their emails are under Settings › Emails › Meetings.</p>
 
 	<?php if ( $part !== 'settings' ) : ?>
 	<h2 class="title">Next <?php echo (int) $o['window']; ?> days</h2>
@@ -1707,7 +1707,7 @@ echo '<span class="cic-slot s-' . esc_attr( $s['status'] ) . '" title="' . esc_a
 			</div>
 		<?php endforeach;
 if ( ! $sl['days'] ) {
-echo '<p>No bookable hours in the window. Set the weekly hours in <a href="' . esc_url( cic_admin_url( 'cic-advising', 'settings' ) ) . '">Advising › Hours and booking</a>.</p>';} ?>
+echo '<p>No bookable hours in the window. Set the weekly hours in <a href="' . esc_url( cic_admin_url( 'cic-advising', 'settings' ) ) . '">Advising › Settings</a>.</p>';} ?>
 	</div>
 
 	<h2 class="title" id="requests" style="margin-top:28px">Requests</h2>
@@ -1889,7 +1889,7 @@ echo '<tr><td style="padding:3px 12px 3px 0;vertical-align:top">' . esc_html( $l
 			<label>Send requests to <input type="email" name="cic_adv[notify]" value="<?php echo esc_attr( $o['notify'] ); ?>" style="width:300px"></label><br><br>
 			<label>Invites come from <input type="text" name="cic_adv[from_name]" value="<?php echo esc_attr( $o['from_name'] ); ?>" style="width:220px"></label>
 			<input type="email" name="cic_adv[from_email]" value="<?php echo esc_attr( $o['from_email'] ); ?>" placeholder="shared or site mailbox, e.g. careers@illinois.edu" style="width:320px">
-			<p class="description">Leave empty to use Settings › Email › Emails come from. It can be your own address: students then get the invite from you, and you get an "add to calendar" copy. Your mail relay must be allowed to send as this address.</p></td></tr>
+			<p class="description">Leave empty to use Settings › Emails › Emails come from. It can be your own address: students then get the invite from you, and you get an "add to calendar" copy. Your mail relay must be allowed to send as this address.</p></td></tr>
 		<tr><th scope="row"><label for="cic-backup">Backup link</label></th><td><input id="cic-backup" type="url" class="code" style="width:100%;max-width:720px" name="cic_adv[backup]" value="<?php echo esc_attr( $o['backup'] ); ?>"><p class="description">Shown to students if the calendar can't be read: your Bookings page.</p></td></tr>
 		<tr><th scope="row">Privacy</th><td><label>Delete requests <input type="number" name="cic_adv[retention]" value="<?php echo (int) $o['retention']; ?>" min="0" max="3650" style="width:80px"> days after the appointment</label> <span class="description">(0 = keep)</span></td></tr>
 	</table>

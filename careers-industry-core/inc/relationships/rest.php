@@ -191,7 +191,7 @@ function cic_rel_index_data( bool $full = true ): array {
 
 /**
  * The Organization panel, its page in the admin: its details, how it shows on the site (listed, strip), Members (each
- * with its account page's address), its jobs and proposals (counted, with the address of Jobs and proposals filtered to
+ * with its account page's address), its jobs and proposals (counted, with the address of Partners › Proposals filtered to
  * it), its Expo Table Registrations (cic_rel_org_events()); and with $full (Manage relationships), its Relationship,
  * Contacts, touchpoints, notes, tasks (open, then done in the last 30 days), saved jobs (cic_sj_for_org()) and knowledge
  * pages (cic_kp_for(), short rows). [] when it isn't an Organization or is in the Trash.

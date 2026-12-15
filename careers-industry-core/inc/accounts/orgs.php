@@ -491,13 +491,13 @@ cic_email_def(
 			'name'       => 'The alum’s name',
 			'email'      => 'The work email they confirmed',
 			'company'    => 'Their company',
-			'review_url' => 'The Accounts review queue',
+			'review_url' => 'Accounts › Needs review',
 		],
 		'sample'  => [
 			'name'       => 'Sam Rivera',
 			'email'      => 'sam@acme.example',
 			'company'    => 'Acme Design',
-			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+			'review_url' => admin_url( 'admin.php?page=cic-accounts&tab=pending' ),
 		],
 	]
 );
@@ -532,7 +532,7 @@ add_action(
 				'name'       => $u->display_name,
 				'email'      => $r['email'],
 				'company'    => $r['company'],
-				'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+				'review_url' => admin_url( 'admin.php?page=cic-accounts&tab=pending' ),
 			]
 		);
 		cic_log( 'emp_request', $uid, $r['company'] . ' · email confirmed', $uid );

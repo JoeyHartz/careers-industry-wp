@@ -1,6 +1,6 @@
 <?php
 /**
- * Content collections: Student Portfolios, Pathways, Role Titles, Industries (Organizations are in accounts/orgs.php)
+ * Content collections: Featured portfolios, Pathways, Role Titles, Industries (Organizations are in accounts/orgs.php)
  * (+ private Advising Requests, see advising.php). Each has a simple edit form (no block editor).
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -20,6 +20,7 @@ function cic_fields() {
 			'grad_year' => [
 				'label' => 'Graduation year',
 				'type'  => 'number',
+				'help'  => 'For a past student. Leave empty for anyone else.',
 			],
 			'url'       => [
 				'label' => 'Portfolio link',
@@ -44,7 +45,7 @@ function cic_fields() {
 			'_note'     => [
 				'label' => 'Cover image',
 				'type'  => 'note',
-				'help'  => 'Use Featured image for the cover. ' . $majors_note . ' Publish only once the student has agreed by email.',
+				'help'  => 'Use Featured image for the cover. ' . $majors_note . ' Without a major it shows only under All majors. Publish only once whoever made it has agreed by email.',
 			],
 		],
 		'ci_pathway'   => [
@@ -150,7 +151,7 @@ function cic_register_collections() {
 		'map_meta_cap'       => true,
 	];
 	$types  = [
-		'ci_portfolio' => [ 'Student Portfolios', 'Student Portfolio', 'Student name' ],
+		'ci_portfolio' => [ 'Featured portfolios', 'Featured portfolio', 'Name' ], // any portfolio staff want students to see (2026-12-15), not only past students'
 		'ci_pathway'   => [ 'Pathways', 'Pathway', 'Pathway name' ],
 		'ci_role'      => [ 'Role Titles', 'Role Title', 'Role title' ],
 		'ci_industry'  => [ 'Industries', 'Industry', 'Industry name' ],
