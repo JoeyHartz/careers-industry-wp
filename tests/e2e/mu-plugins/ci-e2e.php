@@ -308,9 +308,6 @@ add_filter(
 	3
 );
 
-/**
- * The captured messages, oldest first: all of them, or with $after only those whose index (i) is greater.
- */
 /** Every stored job deleted (the ci_job records, inc/jobs-store.php), with cic_jobs_import and the board's cached list. */
 function ci_e2e_jobs_clear() {
 	foreach ( get_posts(
@@ -327,6 +324,9 @@ function ci_e2e_jobs_clear() {
 	delete_transient( 'cic_jobs_active' );
 }
 
+/**
+ * The captured messages, oldest first: all of them, or with $after only those whose index (i) is greater.
+ */
 function ci_e2e_mail_list( $after = null ) {
 	global $wpdb;
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the test mailbox's own options, read in one query
