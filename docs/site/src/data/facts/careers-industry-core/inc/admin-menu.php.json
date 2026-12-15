@@ -375,6 +375,59 @@
    "The `admin_menu` code adds the Knowledge menu only for people with Manage relationships; this check covers a typed address."
   ]
  },
+ "cic_jobs_tabs": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `nav:` check that Jobs is Saved and New prospects only with Manage relationships, then Settings"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+    "note": "the Jobs menu with the permission, and Settings alone without it"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/06-admin.spec.js",
+    "note": "the plain Administrator's Jobs menu: one item, Settings"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+   "careers-industry-core/inc/relationships/page.php#cic_rel_shell",
+   "careers-industry-core/inc/jobs.php#cic_jobs_settings_page"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_rel_manage",
+    "note": "Manage relationships, through `cic_rel_can`"
+   }
+  ],
+  "assumes": [
+   "It names the screen functions without calling them; the tab that opens is run by `cic_hub`.",
+   "Saved and New prospects are both the Relationships app's `saved` tab: `relationships.js` tells them apart by the address's `tab`."
+  ]
+ },
+ "cic_jobs_hub": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Jobs"
+   }
+  ],
+  "calls": [
+   "cic_hub",
+   "cic_jobs_tabs"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML"
+   }
+  ]
+ },
  "cic_inquiries_hub": {
   "triggers": [
    {
@@ -420,7 +473,6 @@
    "careers-industry-core/inc/accounts/admin.php#cic_accounts_settings",
    "cic_settings_team",
    "careers-industry-core/inc/emails.php#cic_email_settings_page",
-   "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
    "careers-industry-core/inc/analytics.php#cic_analytics_settings_form",
    "careers-industry-core/inc/privacy.php#cic_privacy_settings",
    "careers-industry/inc/guide-layout.php#ci_guide_settings_form"
