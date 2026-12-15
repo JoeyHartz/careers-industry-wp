@@ -1237,7 +1237,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
 - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_page`
 - `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 
 ## `careers-industry-core/inc/accounts/admin.php#cic_count_by_org`
@@ -1849,19 +1849,12 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising`
 
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
-
-## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_events`
-
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
-
-## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`
-
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+- `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 
 ## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
 
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
 
 ## `careers-industry-core/inc/accounts/dashboard.php#cic_dash_role_label`
 
@@ -2829,10 +2822,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports`
 - `careers-industry-core/inc/admin-help.php#cic_help_tabs`
 - `careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved`
+- `careers-industry-core/inc/admin-menu.php#cic_content_edit`
 - `careers-industry-core/inc/admin-menu.php#cic_content_page`
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
+- `careers-industry-core/inc/admin-menu.php#cic_content_recent`
 - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+- `careers-industry-core/inc/admin-menu.php#cic_home_coming`
+- `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
+- `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
 - `careers-industry-core/inc/admin-menu.php#cic_hub_nav`
 - `careers-industry-core/inc/admin-menu.php#cic_org_admin_url`
 - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
@@ -2851,13 +2848,17 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_staff_alert`
 
+## `careers-industry-core/inc/admin-menu.php#cic_content_edit`
+
+- `careers-industry-core/inc/admin-menu.php#cic_content_page`
+
+## `careers-industry-core/inc/admin-menu.php#cic_content_recent`
+
+- `careers-industry-core/inc/admin-menu.php#cic_content_page`
+
 ## `careers-industry-core/inc/admin-menu.php#cic_dash_card`
 
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
-
-## `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
-
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
 
 ## `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
 
@@ -2866,6 +2867,22 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/admin-menu.php#cic_embed`
 
 - `careers-industry-core/inc/admin-menu.php#cic_hub`
+
+## `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+
+## `careers-industry-core/inc/admin-menu.php#cic_home_coming`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+
+## `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
+
+- `careers-industry-core/inc/admin-menu.php#cic_home_coming`
+
+## `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
+
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 
 ## `careers-industry-core/inc/admin-menu.php#cic_hub`
 
@@ -3260,7 +3277,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/collections.php#cic_fields`
 
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
+- `careers-industry-core/inc/admin-menu.php#cic_content_recent`
 - `careers-industry-core/inc/collections.php#cic_is_collection_post`
 - `careers-industry-core/inc/collections.php#cic_register_collections`
 
@@ -3368,7 +3385,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/emails.php#cic_email_defs`
 
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
+- `careers-industry-core/inc/admin-menu.php#cic_content_recent`
 - `careers-industry-core/inc/emails.php#cic_email`
 - `careers-industry-core/inc/emails.php#cic_email_check`
 - `careers-industry-core/inc/emails.php#cic_email_edit_page`
@@ -3450,7 +3467,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/emails.php#cic_email_saved`
 
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
+- `careers-industry-core/inc/admin-menu.php#cic_content_recent`
 - `careers-industry-core/inc/emails.php#cic_email_edit_page`
 - `careers-industry-core/inc/emails.php#cic_email_save`
 - `careers-industry-core/inc/emails.php#cic_email_settings_page`
@@ -3524,6 +3541,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_when`
 - `careers-industry-core/inc/accounts/signups.php#cic_test_event_ts`
+- `careers-industry-core/inc/admin-menu.php#cic_home_coming`
 - `careers-industry-core/inc/events.php#cic_events_for_lists`
 - `careers-industry-core/inc/events.php#cic_events_for_site_build`
 - `careers-industry-core/inc/events/admin.php#cic_event_apply`
@@ -3694,6 +3712,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/events/booking.php#cic_event_rev`
 
+- `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 - `careers-industry-core/inc/events.php#cic_events_for_site_build`
 - `careers-industry-core/inc/events/admin.php#cic_event_apply`
 - `careers-industry-core/inc/events/admin.php#cic_event_cancel_screen`
@@ -4089,6 +4108,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_enabled`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders`
+- `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 - `careers-industry-core/inc/events.php#cic_events_for_site_build`
 - `careers-industry-core/inc/events/admin.php#cic_event_apply`
 - `careers-industry-core/inc/events/admin.php#cic_event_cancel_screen`
@@ -4133,6 +4153,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/events/store.php#cic_event_people`
 
+- `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 - `careers-industry-core/inc/events/admin.php#cic_event_cancel_screen`
 - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal`
@@ -4156,6 +4177,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/events/store.php#cic_events_query`
 
+- `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 - `careers-industry-core/inc/events.php#cic_events_for_site_build`
 - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
 
@@ -4241,6 +4263,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
 
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+- `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
@@ -4304,7 +4328,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/expo/admin.php#cic_expo_dash`
 
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
 
 ## `careers-industry-core/inc/expo/admin.php#cic_expo_date_passed`
 
@@ -4713,6 +4737,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/expo/expos.php#cic_expo_current`
 
+- `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
 - `careers-industry-core/inc/events.php#cic_events_for_lists`
 - `careers-industry-core/inc/events/calendar.php#cic_event_cal_expo`
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`
@@ -6789,7 +6814,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count`
 
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
 
 ## `careers-industry-core/inc/jobs.php#cic_jobs_clean`
 
@@ -7154,6 +7179,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/admin.php#cic_account_links`
 - `careers-industry-core/inc/accounts/core.php#cic_log_detail`
 - `careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved`
+- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 - `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
 - `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
@@ -8262,6 +8288,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/tasks.php#cic_task_due_line`
 
+- `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
 - `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
 - `careers-industry-core/inc/relationships/task-mail.php#cic_task_mail_list`
 
@@ -8284,6 +8311,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/relationships/tasks.php#cic_task_list`
 
+- `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
 - `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
@@ -8559,7 +8587,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_dash`
 
-- `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+- `careers-industry-core/inc/admin-menu.php#cic_home_attention`
 
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_delta_text`
 

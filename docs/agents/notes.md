@@ -201,7 +201,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/accounts/dashboard.php
 
-- `cic_dash_events`, **comment-mismatch, open** (`dash-events-lists-all-cancelled`, found batch 3 (Accounts)): The docblock says "Upcoming events that have sign-ups", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, and it counts toward the WordPress Dashboard's "N upcoming events".
+- `cic_dash_events`, **comment-mismatch, open** (`dash-events-lists-all-cancelled`, found batch 3 (Accounts)): The docblock says "Upcoming events that have sign-ups", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, in the upcoming sign-ups on an Administrator's account page (GET ci/v1/me/admin).
 
   Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 177 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:400-406 (cancelling updates the row to `cancelled` instead of deleting it).
 - `cic_dash_role_label`, **text-mismatch, open** (`dash-role-labels-lowercase-partner`, found batch 3 (Accounts)): The queue labels say "Employer partner" and "Community partner" with a lowercase p. `CIC_EXT_ROLES`, the reports' `CIC_KIND_LABELS` and the queue's own "Employer Partner request" capitalize it: "Employer Partner" and "Community Partner".
@@ -437,29 +437,13 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/accounts/submissions.php:80-87, 280-281, 630, 649; careers-industry-core/inc/accounts/admin.php:511.
 
-### careers-industry-core/inc/admin-help.php
-
-- `cic_help_tabs`, **text-mismatch, open** (`help-dashboard-tab-names-health`, found batch 4 (rest of the plugin)): Home's Help tab calls the health table "Health", but Home heads it "Is everything working?", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.
-
-  Staff looking for a "Health" section won't find one by that name.
-
-  Evidence: careers-industry-core/inc/admin-help.php:15 (the Home part) against careers-industry-core/inc/admin-menu.php:666 (the heading) and admin-menu.php:518-540 (the cards, two of them conditional).
-
 ### careers-industry-core/inc/admin-menu.php
 
-- `cic_content_page`, **text-mismatch, open** (`site-content-card-says-header-footer`, found batch 5 (theme PHP)): Site Content's card that links to the theme's `ci-footer` screen is titled "Header & footer" and says "Header buttons, the footer, the page-not-found page and the site’s messages", but that screen is "Site messages" and edits only the page-not-found page and the messages; the header and footer are edited in the Site Editor.
-
-  Evidence: careers-industry-core/inc/admin-menu.php:638 (the card); careers-industry/inc/site-text.php:245 (menu title "Site messages"), :300 (`<h1>Site messages</h1>`), :306 ("The header and footer are edited in the Site Editor"). Home's Edit the site row (admin-menu.php:585) already calls the same link "Site messages".
 - `cic_dashboard_health`, **performance, open** (`dashboard-health-waits-on-feeds`, found batch 4 (rest of the plugin)): Opening Home can wait on up to three outside requests, one after another, each with a 12-second timeout.
 
   Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Home can take over 30 seconds while slow feeds time out.
 
-  Evidence: careers-industry-core/inc/admin-menu.php:667-668 call cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); admin-menu.php:682 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).
-- `cic_dashboard_page`, **text-mismatch, open** (`dashboard-cards-miscount`, found batch 4 (rest of the plugin)): Two cards on Home miscount: the Expo card says "table registrations to confirm" but also counts requests to withdraw, and the Event sign-ups card says "N upcoming events" where N is at most 12 Events that have sign-up records.
-
-  Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.
-
-  Evidence: careers-industry-core/inc/admin-menu.php:608 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:595 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.
+  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_health (lines 3-4) calls cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); its line 17 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).
 - `cic_hub`, **dead-code, open** (`hub-account-handler-loop-unreachable`, found batch 4 (rest of the plugin)): The account-handler loop in `cic_hub` can never produce a message, so its notices (an error for a WP_Error, a success notice otherwise) never show; on a POST to a tabbed screen it only calls each handler a second time.
 
   On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notices that follow the loop are therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)
@@ -1840,11 +1824,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `clearMailFor`, **question, open** (`spec11-clearmailfor-duplicates-clearmail`, found batch 8b (Checking & shipping: the end-to-end test specs)): clearMailFor duplicates the clearMail helper the file already imports.
 
   Evidence: tests/e2e/specs/11-admin-workflow.spec.js:3 imports clearMail from ../helpers; line 51 defines clearMailFor sending the same DELETE /wp-json/ci-e2e/v1/mail; it is used once, at line 46.
-- `readyPartner`, **question, open** (`spec11-dashboard-reviews-card-test-loose`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test titled "the dashboard shows Review Events that need a look" only checks that the Portfolio reviews card is visible and links to the reviews tab; cic_dashboard_page draws that card whenever there is any Review Event, needing a look or not.
+- `readyPartner`, **question, open** (`spec11-dashboard-reviews-card-test-loose`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test titled "the dashboard shows Review Events that need a look" only checks that the Portfolio reviews card is visible and links to the reviews tab; cic_home_attention draws that card whenever there is any Review Event, needing a look or not.
 
   Anchored on readyPartner because the test itself has no named unit; the file's three units are all helpers for other tests.
 
-  Evidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php:353-360 draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count.
+  Evidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php#cic_home_attention (lines 9-18) draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count. (Before step 4 of the admin redesign the card was drawn by cic_dashboard_page.)
 
 ### tests/e2e/specs/12-blocks.spec.js
 
@@ -2382,6 +2366,13 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/admin-help.php
 
+- `cic_help_tabs`, **text-mismatch, fixed** (`help-dashboard-tab-names-health`, found batch 4 (rest of the plugin)): Home's Help tab calls the health table "Health", but Home heads it "Is everything working?", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.
+
+  Staff looking for a "Health" section won't find one by that name.
+
+  Evidence: careers-industry-core/inc/admin-help.php:15 (the Home part) against careers-industry-core/inc/admin-menu.php:666 (the heading) and admin-menu.php:518-540 (the cards, two of them conditional).
+
+  Fixed: in the admin redesign's step 4 (2026-12-15) Home's help names each part by its heading (Needs attention, Coming up, My tasks, Is everything working?) and lists every card, the two that show only while there are any among them (admin-help.php:15).
 - `cic_help_tabs`, **text-mismatch, fixed** (`help-one-person-says-all-accounts`, found admin redesign step 1 (2026-12-14)): The People help's "One person" tab says to open someone from "All accounts", but that tab is now called Accounts.
 
   In the admin redesign's step 1 the People tab and its menu item were renamed Accounts; the help kept the old name.
@@ -2397,13 +2388,25 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/admin-menu.php
 
+- `cic_content_page`, **text-mismatch, fixed** (`site-content-card-says-header-footer`, found batch 5 (theme PHP)): Site Content's card that links to the theme's `ci-footer` screen is titled "Header & footer" and says "Header buttons, the footer, the page-not-found page and the site’s messages", but that screen is "Site messages" and edits only the page-not-found page and the messages; the header and footer are edited in the Site Editor.
+
+  Evidence: careers-industry-core/inc/admin-menu.php:638 (the card); careers-industry/inc/site-text.php:245 (menu title "Site messages"), :300 (`<h1>Site messages</h1>`), :306 ("The header and footer are edited in the Site Editor"). Home's Edit the site row (admin-menu.php:585) already calls the same link "Site messages".
+
+  Fixed: in the admin redesign's step 4 (2026-12-15) Edit the site moved onto Site Content, where its "Header & footer" link opens the Site Editor, so the two links of that name would have gone to different places on one page. The card is now "Site messages": "The page-not-found page and the short messages the site shows. The header and footer are edited in the Site Editor." (admin-menu.php#cic_content_page, line 11).
 - `cic_dashboard_page`, **text-mismatch, fixed** (`dashboard-settings-line-misses-tabs`, found batch 4 (rest of the plugin)): The Dashboard's "Where things are" Settings line lists only six Settings tabs, leaving out Relationships, Analytics, Expertise Areas, Session Survey, Personal data and Guides.
 
   The line predates the Relationships, Analytics, Portfolio review and privacy tabs.
 
   Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page ("Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).
 
-  Fixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:631, "Accounts and sign-in, team and access, email, job board feed, analytics, personal data."). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus.
+  Fixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:631, "Accounts and sign-in, team and access, email, job board feed, analytics, personal data."). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus. In step 4 (2026-12-15) the map itself went: the menu shows where things are.
+- `cic_home_attention`, **text-mismatch, fixed** (`dashboard-cards-miscount`, found batch 4 (rest of the plugin)): Two cards on Home miscount: the Expo card says "table registrations to confirm" but also counts requests to withdraw, and the Event sign-ups card says "N upcoming events" where N is at most 12 Events that have sign-up records.
+
+  Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.
+
+  Evidence: careers-industry-core/inc/admin-menu.php:608 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:595 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.
+
+  Fixed: in the admin redesign's step 4 (2026-12-15) the cards moved to cic_home_attention. The Event sign-ups card is gone (Home's Coming up shows each Event's people), and the Table Registrations card's line says what its number holds: "To confirm, or asking to withdraw" (admin-menu.php#cic_home_attention).
 - `cic_settings_hub`, **comment-mismatch, fixed** (`admin-menu-header-misses-tabs`, found batch 4 (rest of the plugin)): The file's header comment lists the Settings tabs without Analytics, Expertise Areas, Session Survey and Guides.
 
   The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.

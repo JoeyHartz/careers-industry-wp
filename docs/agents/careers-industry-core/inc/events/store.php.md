@@ -125,6 +125,7 @@ Reads every fact of an Event from its post meta, each as the right kind of value
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_enabled`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
   - `careers-industry-core/inc/events.php#cic_events_for_site_build`
   - `careers-industry-core/inc/events/admin.php#cic_event_apply`
   - `careers-industry-core/inc/events/admin.php#cic_event_cancel_screen`
@@ -163,6 +164,7 @@ Counts the people an Event has now: its live sign-ups, plus the people of its Re
   - `careers-industry-core/inc/events/booking.php#cic_event_rev`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_counts`
 - Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
   - `careers-industry-core/inc/events/admin.php#cic_event_cancel_screen`
   - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal`
@@ -234,6 +236,7 @@ Keeps a Published Event's address in step with its title and start date, and rem
 Finds Events: upcoming, past, cancelled, drafts or all, optionally of one Event Type or one Series, a page at a time, soonest first.
 
 - Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
   - `careers-industry-core/inc/events.php#cic_events_for_site_build`
   - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
 - Reads:

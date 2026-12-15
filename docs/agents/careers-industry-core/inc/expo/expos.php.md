@@ -245,6 +245,7 @@ The Expo the pages show now, remembered for the rest of the request.
   - `careers-industry-core/inc/expo/expos.php#cic_expo_all`
   - `careers-industry-core/inc/expo/rules.php#cic_expo_pick_current`
 - Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
   - `careers-industry-core/inc/events.php#cic_events_for_lists`
   - `careers-industry-core/inc/events/calendar.php#cic_event_cal_expo`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`

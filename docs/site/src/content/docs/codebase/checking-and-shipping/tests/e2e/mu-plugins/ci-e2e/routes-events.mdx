@@ -37,6 +37,7 @@ The address of each is `/wp-json/ci-e2e/v1` and the path shown. "The body" means
 | Path | Methods | What it does |
 |---|---|---|
 | `/rev-event` | GET | The ID of the first `active` Review Event, not the [Expo](/domain-words/#expo)'s, that starts more than two days from now. When there is none, it makes the test ones with [`ci_e2e_seed_rev_events`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_seed_rev_events) and looks again. |
+| `/health-ok` | POST | With `on` true, saves the option `ci_e2e_health_ok`, so every check on Home's "Is everything working?" works (see [the hooks it turns on](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#every-check-working-ci_e2e_health_ok)); with `on` false, deletes it. Answers `{ on }`. Spec 51 uses it, and turns it off again after. |
 | `/event` | POST | Makes an Event, or with `id` changes one, through `cic_event_apply`, the Details box's own save. See below. |
 | `/event-duplicate` | POST | Duplicates the Event `id` as its Duplicate button does (`cic_event_duplicate`), signed in as the account `admin` for the call. Answers the copy's `id` and `key`, or `error`. |
 | `/post-exists` | GET | Whether the <Term k="post">post</Term> `?id=` still exists, and its type. The tests use it to see whether an Event photo was deleted with its Event. |

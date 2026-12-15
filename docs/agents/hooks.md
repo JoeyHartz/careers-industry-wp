@@ -3127,6 +3127,10 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/50-analytics.spec.js`: `tests/e2e/specs/50-analytics.spec.js#student` (`Erasure and Account Deletion`, at the start of each test)
 - `tests/e2e/specs/50-analytics.spec.js`: `tests/e2e/specs/50-analytics.spec.js#visitor` (every `Server events` test)
 - `tests/e2e/specs/50-analytics.spec.js`: `tests/e2e/specs/50-analytics.spec.js#who` (every `Private screens` test)
+- `tests/e2e/specs/51-home.spec.js`: `tests/e2e/specs/51-home.spec.js#card` (the first test, for each card it checks)
+- `tests/e2e/specs/51-home.spec.js`: `tests/e2e/specs/51-home.spec.js#event` (the Coming up test, for its two Events)
+- `tests/e2e/specs/51-home.spec.js`: `tests/e2e/specs/51-home.spec.js#givePermission` (the My tasks and accessibility tests, after admin signs in)
+- `tests/e2e/specs/51-home.spec.js`: `tests/e2e/specs/51-home.spec.js#make` (the My tasks test, for its four tasks)
 - `the calendar link tests`: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
 ## timer

@@ -1,6 +1,6 @@
 ---
 title: CSV downloads and the dashboard
-description: The last part of the Expo's admin.php. The two CSV downloads, of an Expo's Table Registrations and of its Expo Attendees, the two hooks that answer them, and what the dashboard shows of the Expo.
+description: The last part of the Expo's admin.php. The two CSV downloads, of an Expo's Table Registrations and of its Expo Attendees, the two hooks that answer them, and what Home shows of the Expo.
 source: careers-industry-core/inc/expo/admin.php
 sidebar:
   label: CSV downloads and the dashboard
@@ -17,7 +17,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 Staff can download two spreadsheets of an [Expo](/domain-words/#expo): one row per [Table Registration](/domain-words/#table-registration) (the Download CSV button at the top of the Expo's screen) and one row per [Expo Attendee](/domain-words/#expo-attendee) (the button in the Expo Attendees section). Each is a <Term k="csv">CSV</Term> file. A third, the report CSV, comes from `day.php`.
 
-The last <Term k="function">function</Term> gives the plugin's dashboard its Illinois Design Expo card.
+The last <Term k="function">function</Term> gives Home its Table Registrations card.
 
 ## Where it fits
 
@@ -30,7 +30,7 @@ Each button links to `admin-post.php` with an `action` and a <Term k="nonce">non
 
 These two hooks have no name of their own, so they have no entry below.
 
-The dashboard's cards are drawn by [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), which calls [`cic_expo_dash`](#fn-cic_expo_dash) for this one.
+Home's cards are drawn by [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), which calls [`cic_expo_dash`](#fn-cic_expo_dash) for this one.
 
 ## Before reading this
 
@@ -82,9 +82,9 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) and [Sma
 </Function>
 
 <Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_dash" hash="7e8b79e097">
-<Summary>Says what the dashboard shows of the Expo: which Expo is current, and how many Table Registrations wait for staff, those waiting to be confirmed and those asking to withdraw.</Summary>
+<Summary>Says what Home shows of the Expo: which Expo is current, and how many Table Registrations wait for staff, those waiting to be confirmed and those asking to withdraw.</Summary>
 
-**When it runs.** When staff open the plugin's dashboard. `admin-menu.php` calls it, and draws the Illinois Design Expo card only when there is a current Expo.
+**When it runs.** When an Administrator opens Home. [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) in `admin-menu.php` calls it, and draws the Table Registrations card only when there is a current Expo.
 
 **What goes in / what comes out.** Nothing. It hands back `[ 'expo' => ID, 'need' => count ]`, both 0 with no current Expo.
 
@@ -97,7 +97,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) and [Sma
   <Step lines="14">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The card's number, like "1 table registration to confirm", would follow. The end-to-end test `24-expo-registrations`, "the dashboard counts the Table Registrations waiting for staff", checks it.
+**If you changed this.** The Table Registrations card's number would follow, and its line, "To confirm, or asking to withdraw". The end-to-end test `24-expo-registrations`, "the dashboard counts the Table Registrations waiting for staff", checks it.
 
-**Related.** Uses `cic_expo_current` and [`cic_expo_reg_counts`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_reg_counts). Called by `cic_dashboard_page` in `admin-menu.php`.
+**Related.** Uses `cic_expo_current` and [`cic_expo_reg_counts`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_reg_counts). Called by [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) in `admin-menu.php`.
 </Function>

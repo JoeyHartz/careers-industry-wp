@@ -16,7 +16,7 @@ import Stage from '../../../../../components/Stage.astro';
 
 When staff sign in to <Term k="wordpress">WordPress</Term>, the menu down the left side of the <Term k="dashboard">dashboard</Term> leads to every screen. This <Term k="file">file</Term> builds the <Term k="plugin">plugin</Term>'s menus, one for each job, in the order of the work:
 
-- **Home**: what needs attention, and whether the feeds and email work.
+- **Home**: what needs you today: the lists that wait for staff, what is coming up, your tasks that are overdue or due this week, and whether the feeds, email and updates work.
 - **People**: the Review queue, every account (Accounts), Invitations and Graduating.
 - **Organizations**: one list of every [Organization](/domain-words/#organization), each opening its own page; [Contacts](/domain-words/#contact); My tasks; the jobs and proposals Organizations send; Knowledge; Saved jobs; Import and export; and Settings, the switch that turns Relationships on or off. Contacts, My tasks, Knowledge, Saved jobs and Import and export show only to people with Manage relationships.
 - **Events**: All events, Sign-ups and check-in, Portfolio reviews (with its [Expertise Areas](/domain-words/#expertise-area) and [Session Survey](/domain-words/#session-survey)), the Illinois Design Expo, and Plan templates for people with Manage relationships.
@@ -113,7 +113,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 
 **If you changed this.** Every link to a plugin screen goes through here, so a mistake would break links across the staff screens and the emails that link to them, like the staff alert for Portfolio reviews. Nothing stores the addresses it makes, except emails already sent.
 
-**Related.** Called by [`cic_hub_nav`](#fn-cic_hub_nav), [`cic_dashboard_page`](#fn-cic_dashboard_page), [`cic_dashboard_edit`](#fn-cic_dashboard_edit), [`cic_dashboard_health`](#fn-cic_dashboard_health), [`cic_help_tabs`](/codebase/careers-industry-core/inc/admin-help/#fn-cic_help_tabs), [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page), [`cic_rev_admin_url`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_url), [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url), [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page), [`cic_dash_links`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_links) and others.
+**Related.** Called by [`cic_hub_nav`](#fn-cic_hub_nav), [`cic_home_attention`](#fn-cic_home_attention), [`cic_home_coming_rows`](#fn-cic_home_coming_rows), [`cic_home_coming`](#fn-cic_home_coming), [`cic_home_tasks`](#fn-cic_home_tasks), [`cic_dashboard_health`](#fn-cic_dashboard_health), [`cic_content_page`](#fn-cic_content_page), [`cic_content_edit`](#fn-cic_content_edit), [`cic_content_recent`](#fn-cic_content_recent), [`cic_help_tabs`](/codebase/careers-industry-core/inc/admin-help/#fn-cic_help_tabs), [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page), [`cic_rev_admin_url`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_url), [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url), [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page), [`cic_dash_links`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_links) and others.
 </Function>
 
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_org_admin_url" hash="957d06bff2">
@@ -372,7 +372,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_events_hub" hash="6a3ec36bbc">
 <Summary>Draws Events, with four tabs (All events, Sign-ups and check-in, Portfolio reviews and Illinois Design Expo), two more under Portfolio reviews (Expertise Areas and Session Survey), and Plan templates for people with Manage relationships.</Summary>
 
-**When it runs.** When an Administrator opens Events or one of its items. The `admin_menu` code names it as the Events menu's screen. Many links lead here, like Home's Event sign-ups and Portfolio reviews cards.
+**When it runs.** When an Administrator opens Events or one of its items. The `admin_menu` code names it as the Events menu's screen. Many links lead here, like Home's Portfolio reviews card and its "All events" links.
 
 **What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen through [`cic_hub`](#fn-cic_hub).
 
@@ -529,7 +529,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 <Function file="careers-industry-core/inc/admin-menu.php" name="cic_dash_card" hash="b44dfdb7c8">
 <Summary>Writes one card of Home's "Needs attention" row: a big number, a label, a short line under it, and a link.</Summary>
 
-**When it runs.** Up to six times each time an Administrator opens Home: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it for each card.
+**When it runs.** Up to five times each time an Administrator opens Home: [`cic_home_attention`](#fn-cic_home_attention) calls it for each card.
 
 **What goes in / what comes out.** `$n`, the number. `$label`, the card's name. `$sub`, the line under it. `$url`, where the card leads. `$due`, whether a number above zero means something is waiting; it is `true` unless the caller says otherwise. It hands back the card's HTML as a string.
 
@@ -539,67 +539,125 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every card on Home would change together. The end-to-end tests find cards by the class `cic-card` and their label: [`11-admin-workflow.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/11-admin-workflowspec/) checks the Portfolio reviews card, and [`24-expo-registrations.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/) the Illinois Design Expo card, so keep both if you change the markup.
+**If you changed this.** Every card on Home would change together. The end-to-end tests find cards by the class `cic-card` and their label: [`11-admin-workflow.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/11-admin-workflowspec/) checks the Portfolio reviews card, [`24-expo-registrations.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/) the Table Registrations card, and [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) the first three, so keep the class and the labels if you change the markup.
 
-**Related.** Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
+**Related.** Called by [`cic_home_attention`](#fn-cic_home_attention).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_page" hash="f5d26a4421">
-<Summary>Draws Home: what needs attention, whether the feeds and email work, links to edit the site, and a map of where things are.</Summary>
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_page" hash="853f40d27f">
+<Summary>Draws Home: what needs you today. For Administrators, Needs attention, Coming up beside My tasks, and Is everything working?; for anyone else, a link to Site Content.</Summary>
 
 **When it runs.** When anyone with `edit_posts` opens the Home menu. The `admin_menu` code names it as that menu's screen.
 
-**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen. What it shows depends on who is looking. Administrators see everything. Others who may edit pages see the "Edit the site" links and the map.
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen. What it shows depends on who is looking. Administrators see the whole page, and My tasks only when they have Manage relationships. Anyone else, an Editor say, sees one line sending them to Site Content, where the site's pages are edited.
 
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_page">
   <Step lines="1">The name. It takes nothing.</Step>
-  <Step lines="2-3">`$admin` is whether the person is an Administrator. Then the outer box and the title, "Home".</Step>
-  <Step lines="4-9">For an Administrator, when the accounts code is loaded, it gathers four lists from [`accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/): everything waiting for a decision ([`cic_dash_queue`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_queue), oldest first), advising ([`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising)), inquiries ([`cic_dash_inquiries`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_inquiries)) and upcoming Event sign-ups ([`cic_dash_events`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_events)). `$su` adds up the confirmed sign-ups across those Events.</Step>
-  <Step lines="10-12">The heading "Needs attention" and the first two cards, made with [`cic_dash_card`](#fn-cic_dash_card). "To review" counts what waits, and says since when the oldest has waited, or "All caught up". "Advising requests" counts those pending, or says how many are booked in the next 3 weeks.</Step>
-  <Step lines="13-15">"New inquiries" counts the inquiries not yet answered, from `cic_inq_new_count` in `inquiries-admin.php`, and links to the Inquiries list showing only those. "Event sign-ups" shows `$su` and how many Events are in the list. Its `false` means it is never marked as waiting: sign-ups are good news, not work.</Step>
-  <Step lines="16-25">The Portfolio reviews card, only when there are upcoming Review Events. [`cic_rev_dash`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_dash) counts those that changed (moved) and those with [Reviewers](/domain-words/#reviewer) waiting for a decision. The line under the card names whichever are above zero, joined by `·`, or else how many upcoming Review Events there are.</Step>
-  <Step lines="26-29">The Illinois Design Expo card, only while there is a current Expo ([`cic_expo_dash`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash)). Its number is the [Table Registrations](/domain-words/#table-registration) waiting, and its link opens that Expo.</Step>
-  <Step lines="30-37">The end of the cards. Then, when anything waits, a table of the first 6 of them: what kind of thing it is, who, a detail line, since when, and a Review button that opens it.</Step>
-  <Step lines="38-41">For an Administrator only, the "Is everything working?" table, from [`cic_dashboard_health`](#fn-cic_dashboard_health).</Step>
-  <Step lines="42">The "Edit the site" links and "Recently changed", from [`cic_dashboard_edit`](#fn-cic_dashboard_edit). That function checks its own permission.</Step>
-  <Step lines="43-53">"Where things are": a fixed list of eight menus (People, Organizations, Events, Advising, Inquiries, Reports, Settings and Site Content), each a name, what is there and its address. Organizations says every Organization has its own page, and names Contacts and My tasks; Events names plan templates.</Step>
-  <Step lines="54-58">Each part is printed as a link with its name in bold and its description under it, escaped. Then the boxes are closed.</Step>
+  <Step lines="2">The outer box, with the class `cic-home` that [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) lays out, and the title, "Home".</Step>
+  <Step lines="3-6">Anyone who isn't an Administrator gets one sentence: pages and their wording are in Site Content, as a link. Then the box is closed, and the function stops.</Step>
+  <Step lines="7-8">For an Administrator: the line under the title, "What needs you today. Each card opens the list it counts.", then the cards, from [`cic_home_attention`](#fn-cic_home_attention).</Step>
+  <Step lines="9-11">Two columns (`cic-home-cols`). The first is a `section` named by its heading, "Coming up", holding [`cic_home_coming`](#fn-cic_home_coming)'s table. Then the second column starts.</Step>
+  <Step lines="12-16">"My tasks", only when `cic_rel_can()` says this person has Manage relationships, since Staff tasks are theirs: a `section` with its heading and [`cic_home_tasks`](#fn-cic_home_tasks)'s list.</Step>
+  <Step lines="17-19">A `section` holding [`cic_dashboard_health`](#fn-cic_dashboard_health), which prints its own heading with the id the section names. Then the boxes are closed.</Step>
+  <Step lines="20">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see it the next time they open Home. Each count is read afresh on each visit, so nothing needs clearing. The map is the same for everyone, so it names Contacts, My tasks and plan templates to people without Manage relationships too, who don't have those items. Some lines under the cards say a little less than the numbers hold. "Event sign-ups" says "12 upcoming events" at most, because [`cic_dash_events`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_events) lists only the next 12 Events that have sign-ups. The Expo card says "table registrations to confirm", but its number also counts requests to withdraw. The end-to-end tests check the Portfolio reviews card (`11-admin-workflow.spec.js`) and the Expo card's "1 table registration to confirm" (`24-expo-registrations.spec.js`).
+**If you changed this.** Staff would see it the next time they open Home. Each count and list is read afresh on each visit, so nothing needs clearing. Home used to have a map of the menus and the "Edit the site" links: the menu shows where things are now, and the links are on Site Content ([`cic_content_edit`](#fn-cic_content_edit)). Below 960 pixels the two columns become one. [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) checks what each person sees, and [`07-admin-look.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) its contrast.
 
-**Related.** Uses [`cic_dash_card`](#fn-cic_dash_card), [`cic_dashboard_health`](#fn-cic_dashboard_health), [`cic_dashboard_edit`](#fn-cic_dashboard_edit), [`cic_admin_url`](#fn-cic_admin_url), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), the four lists in [`accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), `cic_inq_new_count`, [`cic_rev_dash`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_dash) and [`cic_expo_dash`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash).
+**Related.** Uses [`cic_home_attention`](#fn-cic_home_attention), [`cic_home_coming`](#fn-cic_home_coming), [`cic_home_tasks`](#fn-cic_home_tasks), [`cic_dashboard_health`](#fn-cic_dashboard_health) and [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_edit" hash="85a61dda14">
-<Summary>Home's "Edit the site" part: a link to each public page's editor and to the site-wide wording, then a table of what was changed most recently.</Summary>
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_attention" hash="292e820094">
+<Summary>Home's "Needs attention": one card for each list that waits for staff, with how many wait, each card opening that list.</Summary>
 
-**When it runs.** Each time Home opens: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it for everyone. It shows only to people who may edit pages.
+**When it runs.** Each time an Administrator opens Home: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it.
 
-**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints its part of the screen.
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the heading and the cards.
 
-<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_edit">
-  <Step lines="1-4">The name. Anyone without `edit_pages` sees nothing.</Step>
-  <Step lines="5">The heading "Edit the site", a line saying that each page's wording is edited on the page itself, and the start of the box of links.</Step>
-  <Step lines="6-9">The <Term k="option">option</Term> `ci_pages` holds the theme's pages, as a list of the page each part of the site uses (like `events` or `account`) and that page's ID. It keeps the IDs above zero. `_prime_post_caches` then loads all those pages in one query, so the loop below doesn't ask the <Term k="database">database</Term> once per page.</Step>
-  <Step lines="10-15">One link per page, to its editor, labeled with its title. It skips the account, sign-in and join pages, and any page that isn't published.</Step>
-  <Step lines="16-18">For people who may change the theme's options: three more links, drawn a little differently (`is-other`). They lead to Site messages (the theme's `ci-footer` screen), the header and footer in the Site Editor, and Menus.</Step>
-  <Step lines="19-22">For Administrators: a link to Settings › Email. Then the box is closed.</Step>
-  <Step lines="23-24">The start of "Recently changed". `$items` will hold one entry per change.</Step>
-  <Step lines="25-39">The 8 most recently changed posts: pages, Role Titles, Industries, and the collections `cic_fields` in `collections.php` describes, published, Draft or waiting for review. For each, it reads when it was changed. A Draft WordPress hasn't dated gives 0 and is skipped. Each entry holds that time, the title (or "(no title)"), its editor's address, its kind (the post type's name, like "Page"), and who changed it last, from the <Term k="post-meta">post meta</Term> `_edit_last`.</Step>
-  <Step lines="40-47">For Administrators, when the email code is loaded: each email whose wording staff changed, from `cic_email_saved` in `emails.php`, with when and by whom. Its label comes from `cic_email_defs`, and its link opens it in Settings › Email.</Step>
-  <Step lines="48">Sorts everything newest first. `<=>` compares two numbers and says which is bigger.</Step>
-  <Step lines="49-56">When there is anything, a table of the first 8: how long ago (WordPress's `human_time_diff`, like "3 hours"), the linked title with its kind, and the name of who changed it.</Step>
-  <Step lines="57">The end of the function.</Step>
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_home_attention">
+  <Step lines="1-2">The name, the heading "Needs attention", and the box of cards.</Step>
+  <Step lines="3-4">It reads two lists from [`accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/): everything waiting for a decision, oldest first ([`cic_dash_queue`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_queue)), and Advising Requests ([`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising)).</Step>
+  <Step lines="5">"To review", made with [`cic_dash_card`](#fn-cic_dash_card): how many wait in the review queue (new accounts, Employer Partner requests, listings, jobs and proposals), and since when the oldest has waited, or "All caught up". It opens People › Review queue.</Step>
+  <Step lines="6">"Advising Requests": how many still to come wait for staff to confirm, or "All caught up". It opens Advising.</Step>
+  <Step lines="7-8">"New Inquiries": how many inquiries no one has answered, from `cic_inq_new_count` in `inquiries-admin.php` (0 when that code isn't loaded). It opens the Inquiries list showing only those.</Step>
+  <Step lines="9-18">"Portfolio reviews", only while a Review Event, not Cancelled, is still to come or ended in the last 2 hours. [`cic_rev_dash`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_dash) counts the Review Events that changed (moved) and those with [Reviewers](/domain-words/#reviewer) waiting for a decision. The number is the Review Events that need a look; the line under it names whichever count is above zero, joined by `·`, or says "All caught up". It opens Events › Portfolio reviews.</Step>
+  <Step lines="19-22">"Table Registrations", only while there is a current Expo ([`cic_expo_dash`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash)). Its number is the [Table Registrations](/domain-words/#table-registration) waiting to be confirmed plus the requests to withdraw, and its line says both: "To confirm, or asking to withdraw". It opens that Expo's screen ([`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url)).</Step>
+  <Step lines="23-24">The end of the box and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see it on Home the next time it opens. Nothing is stored. The list of pages follows the `ci_pages` option, which the theme keeps, so a new page of the theme's shows here by itself.
+**If you changed this.** Administrators would see it on Home. The counts come from the lists' own functions, so a card and the list it opens agree. The To review number counts the same lists as the People menu's badge ([`cic_menu_counts`](#fn-cic_menu_counts)), which is recounted at most once a minute. The Advising Requests card counts only requests still to come, while the Advising badge counts every pending one. Event sign-ups have no card: they are good news, not work, and Home's Coming up shows each Event's people.
 
-**Related.** Uses [`cic_admin_url`](#fn-cic_admin_url), `cic_fields` in [`collections.php`](/codebase/careers-industry-core/inc/collections/), and `cic_email_saved` and `cic_email_defs` in [`emails.php`](/codebase/careers-industry-core/inc/emails/). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
+**Related.** Uses [`cic_dash_card`](#fn-cic_dash_card), [`cic_dash_queue`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_queue), [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising), `cic_inq_new_count`, [`cic_rev_dash`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_dash), [`cic_expo_dash`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url) and [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_content_page" hash="06e5b71401">
-<Summary>Draws Site Content › Overview: links to the Pages, Menus and header and footer screens, and a table of the collections with how many of each are published and how many are Drafts.</Summary>
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_coming_rows" hash="1cc2f6ca5a">
+<Summary>What Home's "Coming up" lists: the next Events, the current Expo and the Advising appointments of the next three weeks, earliest first.</Summary>
+
+**When it runs.** Each time an Administrator opens Home: [`cic_home_coming`](#fn-cic_home_coming) asks it for the rows.
+
+**What goes in / what comes out.** `$max`, how many rows at most, 8 unless the caller says otherwise. It hands back a list of rows, earliest first, each with `ts` (when it starts), `allday`, `title`, `kind` (the words under the title), `people` (a number, or `null` when there is nothing to count) and `url` (the screen it opens).
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_home_coming_rows">
+  <Step lines="1-2">The name and `$max`. `$rows` starts empty.</Step>
+  <Step lines="3-8">The next `$max` [Events](/domain-words/#event) still to come: Published, not over and not Cancelled, earliest first ([`cic_events_query`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_query)).</Step>
+  <Step lines="9-17">One row each, from the Event's facts ([`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts)): its start, whether it is all day, its title, and "Event", or "Event · Review Event" when it has a [Review Event](/domain-words/#review-event) ([`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev)). People is [`cic_event_people`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people) (those signed up or on the waitlist, and its Review Event's Reviewers and booked Review Sessions) when it takes sign-ups or booking, else `null`. It opens the Event's edit screen.</Step>
+  <Step lines="19-29">The current Expo ([`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current)), when it is published and not over: its start, its title and "Expo", with no count, opening its screen on Events › Illinois Design Expo.</Step>
+  <Step lines="30-39">Each Advising appointment confirmed for the next three weeks ([`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising)'s `upcoming`): "Advising with" the person's name, "Advising appointment", no count, opening Advising.</Step>
+  <Step lines="40-42">Everything sorted by start, earliest first, and the first `$max` handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Home's Coming up would change. Each source is cut to `$max` before they are merged, so the list is the earliest `$max` of all of them. An Event with a password shows here, as it does on Events › All events. A Draft or a scheduled Event doesn't: the query asks for Published Events only. [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) checks an Event with one person and a Draft left out.
+
+**Related.** Uses [`cic_events_query`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_query), [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts), [`cic_event_people`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people), [`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev), [`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current), [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url), [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising) and [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_home_coming`](#fn-cic_home_coming).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_coming" hash="4e5b5695c5">
+<Summary>Home's "Coming up" table: when, what and how many people, for each row of cic_home_coming_rows, each opening its own screen.</Summary>
+
+**When it runs.** Each time an Administrator opens Home: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it under the heading "Coming up".
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the table.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_home_coming">
+  <Step lines="1-2">The name, and the rows from [`cic_home_coming_rows`](#fn-cic_home_coming_rows).</Step>
+  <Step lines="3-6">With none, one line: no Events, Expo or Advising appointments coming up, and a link to All events. Then it stops.</Step>
+  <Step lines="7-8">The Events' time zone, Chicago ([`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz)), and the table's head: When, What, People.</Step>
+  <Step lines="9-10">When: the day, like "Tue, Dec 15", and, unless it is all day, the time under it, like "2:00 pm".</Step>
+  <Step lines="11">What: the title in bold, as a link to its screen, and its kind under it.</Step>
+  <Step lines="12">People: the number, or, for a row with nothing to count, a dash that screen readers skip, with the words "Not counted" for them instead.</Step>
+  <Step lines="13-15">The end of the table, a link to All events under it, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Administrators would see it on Home. Every text is escaped as it is printed. The small lines use `<small>`, which [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) puts on a line of their own.
+
+**Related.** Uses [`cic_home_coming_rows`](#fn-cic_home_coming_rows), [`cic_admin_url`](#fn-cic_admin_url) and [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_home_tasks" hash="eb575ef615">
+<Summary>Home's "My tasks": your open Staff tasks that are overdue or due in the next 7 days, soonest first, each with a colored pill saying when.</Summary>
+
+**When it runs.** Each time an Administrator with Manage relationships opens Home: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it under the heading "My tasks".
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the list.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_home_tasks">
+  <Step lines="1-3">The name, today's date and the date 7 days from now, both as `YYYY-MM-DD` in the site's time zone.</Step>
+  <Step lines="4-9">The signed-in person's open [Staff tasks](/domain-words/#staff-task), already sorted by due date ([`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list)), keeping those with a due date no later than 7 days from now: overdue ones too. A task with no due date is left out.</Step>
+  <Step lines="10-14">`$all` is Organizations › My tasks. With nothing due, one line, "Nothing due this week.", and a link there. Then it stops.</Step>
+  <Step lines="15-16">A table of the first 6.</Step>
+  <Step lines="17">What the task is about, under its title: its Organization, else its Event, else its Expo, else its Contact, by name.</Step>
+  <Step lines="18-19">The pill's words, from [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line): "Overdue since Dec. 13", "Due today", "Due tomorrow" or "Due Dec. 17". Its color: red (`is-bad`) when overdue, orange (`is-warn`) when due today, blue (`is-info`) otherwise. The pill styles are in [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/).</Step>
+  <Step lines="20-21">One row per task: the title in bold, what it is about, and the pill on the right.</Step>
+  <Step lines="22-23">The end of the table, and a link to All my tasks, saying how many are due when there are more than 6.</Step>
+</Walkthrough>
+
+**If you changed this.** People with Manage relationships would see it on Home. The tasks themselves are changed on Organizations › My tasks; this list only shows them. [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) checks which tasks show, the pills and the link.
+
+**Related.** Uses [`cic_task_list`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_list), [`cic_task_due_line`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_due_line) and [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_content_page" hash="ef000d3a79">
+<Summary>Draws Site Content › Overview: links to the Pages, Menus and Site messages screens, Edit the site, a table of the collections with how many of each are published and how many are Drafts, and Recently changed.</Summary>
 
 **When it runs.** When anyone with `edit_posts` opens the Site Content menu or its Overview item. The `admin_menu` code names it as the screen of both.
 
@@ -608,40 +666,88 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_content_page">
   <Step lines="1-5">`$cnt` is a small function kept in a <Term k="variable">variable</Term>. Given a post type, it asks WordPress's `wp_count_posts` for the counts, and hands back two numbers: published, and Draft.</Step>
   <Step lines="6">The outer box, the title "Site Content", and a sentence on what is edited where. It says that [Organizations](/domain-words/#organization)' logos and details are managed in Organizations.</Step>
-  <Step lines="7-12">Cards like Home's map, in a `cic-map` box: Pages, Menus (opened with `?ci=1`, so the `parent_file` filter keeps Site Content open), and "Header & footer", only when the theme's `ci_footer_page` exists.</Step>
-  <Step lines="13">The heading "Collections" and the start of the table: Collection, Published, Drafts, Shows on.</Step>
-  <Step lines="14-25">One row for each of four collections: Student portfolios, Pathways, Role Titles and Industries, with the public page each shows on. A collection that isn't registered is skipped. Each row links to its list, and prints its two counts.</Step>
-  <Step lines="26-27">A row for Organizations. Administrators get a link to the Organizations screen. When old Employers, Community Partners or Alumni entries still wait to be moved into Organizations ([`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending)), it adds a warning in bold, with a "move them" link for Administrators.</Step>
-  <Step lines="28-33">A row for Majors: a link to their list and how many there are, empty ones included.</Step>
-  <Step lines="34">The end of the table, a note that sample Drafts never show on the site, and the end of the box.</Step>
-  <Step lines="35">The end of the function.</Step>
+  <Step lines="7-13">Cards in a `cic-map` box: Pages, Menus (opened with `?ci=1`, so the `parent_file` filter keeps Site Content open), and Site messages (the theme's `ci-footer` screen: the page-not-found page and the site's short messages; it says the header and footer are edited in the Site Editor), only when the theme's `ci_footer_page` exists.</Step>
+  <Step lines="14">"Edit the site", from [`cic_content_edit`](#fn-cic_content_edit), which checks its own permission.</Step>
+  <Step lines="15">The heading "Collections" and the start of the table, with the class `cic-collections`: Collection, Published, Drafts, Shows on.</Step>
+  <Step lines="16-27">One row for each of four collections: Student portfolios, Pathways, Role Titles and Industries, with the public page each shows on. A collection that isn't registered is skipped. Each row links to its list, and prints its two counts.</Step>
+  <Step lines="28-29">A row for Organizations. Administrators get a link to the Organizations screen. When old Employers, Community Partners or Alumni entries still wait to be moved into Organizations ([`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending)), it adds a warning in bold, with a "move them" link for Administrators.</Step>
+  <Step lines="30-35">A row for Majors: a link to their list and how many there are, empty ones included.</Step>
+  <Step lines="36">The end of the table, and a note that sample Drafts never show on the site.</Step>
+  <Step lines="37-39">"Recently changed", from [`cic_content_recent`](#fn-cic_content_recent), the end of the box and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see it on Site Content › Overview. The end-to-end tests open this screen: [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/) and [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) check what it shows about Pathways and Organizations, so run them after a change.
+**If you changed this.** Staff would see it on Site Content › Overview. The end-to-end tests open this screen: [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/) and [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) check what it shows about Pathways and Organizations (32 finds the Collections table by its class, since Recently changed is a table too), and [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) Edit the site and Recently changed, so run them after a change.
 
-**Related.** Uses [`cic_admin_url`](#fn-cic_admin_url) and [`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending).
+**Related.** Uses [`cic_content_edit`](#fn-cic_content_edit), [`cic_content_recent`](#fn-cic_content_recent), [`cic_admin_url`](#fn-cic_admin_url) and [`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_health" hash="57fbf5cac6">
-<Summary>Home's "Is everything working?" table: one line each for the job board feed, the advising calendar, email, and updates, each green or red with what it found.</Summary>
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_content_edit" hash="75c5bc7ddd">
+<Summary>Site Content's "Edit the site": a link to each public page's editor, and to the site-wide wording and the emails.</Summary>
+
+**When it runs.** Each time Site Content › Overview opens: [`cic_content_page`](#fn-cic_content_page) calls it for everyone. It shows only to people who may edit pages. Until the admin redesign's step 4 it was on Home, as `cic_dashboard_edit`.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints its part of the screen.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_content_edit">
+  <Step lines="1-4">The name. Anyone without `edit_pages` sees nothing.</Step>
+  <Step lines="5">The heading "Edit the site", a line saying that each page's wording is edited on the page itself, and the start of the box of links.</Step>
+  <Step lines="6-9">The <Term k="option">option</Term> `ci_pages` holds the theme's pages, as a list of the page each part of the site uses (like `events` or `account`) and that page's ID. It keeps the IDs above zero. `_prime_post_caches` then loads all those pages in one query, so the loop below doesn't ask the <Term k="database">database</Term> once per page.</Step>
+  <Step lines="10-15">One link per page, to its editor, labeled with its title. It skips the account, sign-in and join pages, and any page that isn't published.</Step>
+  <Step lines="16-18">For people who may change the theme's options: three more links, drawn a little differently (`is-other`). They lead to Site messages (the theme's `ci-footer` screen), the header and footer in the Site Editor, and Menus.</Step>
+  <Step lines="19-21">For Administrators: a link to Settings › Email.</Step>
+  <Step lines="22-23">The end of the box and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see it on Site Content the next time it opens. Nothing is stored. The list of pages follows the `ci_pages` option, which the theme keeps, so a new page of the theme's shows here by itself.
+
+**Related.** Uses [`cic_admin_url`](#fn-cic_admin_url). Called by [`cic_content_page`](#fn-cic_content_page).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_content_recent" hash="9ac68cc18c">
+<Summary>Site Content's "Recently changed": the 8 latest changes to pages, the collections and the emails, newest first, with who made each.</Summary>
+
+**When it runs.** Each time Site Content › Overview opens: [`cic_content_page`](#fn-cic_content_page) calls it last, for everyone. It shows only to people who may edit pages.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints its part of the screen, or nothing when nothing was changed.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_content_recent">
+  <Step lines="1-4">The name. Anyone without `edit_pages` sees nothing.</Step>
+  <Step lines="5">`$items` will hold one entry per change.</Step>
+  <Step lines="6-20">The 8 most recently changed posts: pages, Role Titles, Industries, and the collections `cic_fields` in `collections.php` describes, published, Draft or waiting for review. For each, it reads when it was changed. A Draft WordPress hasn't dated gives 0 and is skipped. Each entry holds that time, the title (or "(no title)"), its editor's address, its kind (the post type's name, like "Page"), and who changed it last, from the <Term k="post-meta">post meta</Term> `_edit_last`.</Step>
+  <Step lines="21-28">For Administrators, when the email code is loaded: each email whose wording staff changed, from `cic_email_saved` in `emails.php`, with when and by whom. Its label comes from `cic_email_defs`, and its link opens it in Settings › Email.</Step>
+  <Step lines="29">Sorts everything newest first. `<=>` compares two numbers and says which is bigger.</Step>
+  <Step lines="30-37">When there is anything, the heading "Recently changed" and a table (class `cic-recent`) of the first 8: how long ago (WordPress's `human_time_diff`, like "3 hours"), the linked title with its kind, and the name of who changed it.</Step>
+  <Step lines="38">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see it on Site Content the next time it opens. Nothing is stored. Until the admin redesign's step 4 this was the second half of Home's Edit the site.
+
+**Related.** Uses [`cic_admin_url`](#fn-cic_admin_url), `cic_fields` in [`collections.php`](/codebase/careers-industry-core/inc/collections/), and `cic_email_saved` and `cic_email_defs` in [`emails.php`](/codebase/careers-industry-core/inc/emails/). Called by [`cic_content_page`](#fn-cic_content_page).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_health" hash="fc44e0a0c2">
+<Summary>Home's "Is everything working?": the job board feed, the advising calendar, email and updates. One line while all of them work, which opens to the table; the table itself, each line green or red with what it found, when any doesn't.</Summary>
 
 **When it runs.** Each time an Administrator opens Home: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it for Administrators only.
 
 **What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints its part of the screen.
 
 <Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_health">
-  <Step lines="1-2">The name, and the heading "Is everything working?".</Step>
+  <Step lines="1-2">The name, and the heading "Is everything working?", with the id Home's section is named by.</Step>
   <Step lines="3-4">It asks for the two feeds: the job postings (`cic_jobs_fetch` in `jobs.php`) and the advising calendar's busy times ([`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch)). Each hands back its saved copy when it has a fresh one. When it doesn't, it serves its last good copy, if that is young enough, and reads the feed again in the background. Only when there is no such copy, and the feed hasn't failed in the last 5 minutes, does it read the feed over the internet now, so Home waits for it.</Step>
   <Step lines="5-9">A feed that failed is served from its last good copy for a while. To say so, it reads each feed's record of its last failure: the options `cic_jobs_last_error` and `cic_adv_log`. When there is one, `$jnow` or `$anow` holds a few words with the time and the reason, like "(the last good copy: the feed failed Dec 3, 9:15 am: …)".</Step>
-  <Step lines="10-13">The table starts. `$row` is a small function that writes one row: the line's name as a link, and its status. The comments explain why the next lines print without escaping: `$row` escapes its name and link, and every status comes from [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line), which escapes its text.</Step>
-  <Step lines="14">Job board feed: red with the error, or green with how many postings, plus `$jnow` if it is a saved copy. It links to Settings › Job board feed.</Step>
-  <Step lines="15">Advising calendar: red with the error, or green with "Busy times are being read", plus `$anow`. It links to Advising › Hours and booking.</Step>
-  <Step lines="16">Email: green "An SMTP mailer is active" when [`cic_smtp_ready`](/codebase/careers-industry-core/inc/admin/#fn-cic_smtp_ready) finds a mail plugin, otherwise a red warning that email may not arrive. It links to Settings › Email.</Step>
-  <Step lines="17-19">Updates, when the updater is loaded: `CI_GitHub_Updater::status` in `updater.php` says whether it can reach the latest release on GitHub. It links to WordPress's Updates screen.</Step>
-  <Step lines="20-22">The end of the table and of the function.</Step>
+  <Step lines="10-12">`$checks` holds one entry per check: its name, its link, whether it works, and what to say. Job board feed: the error, or how many postings, plus `$jnow` if it is a saved copy. It links to Settings › Job board feed.</Step>
+  <Step lines="13">Advising calendar: the error, or "Busy times are being read", plus `$anow`. It links to Advising › Hours and booking.</Step>
+  <Step lines="14-15">Email: works when [`cic_smtp_ready`](/codebase/careers-industry-core/inc/admin/#fn-cic_smtp_ready) finds a mail plugin ("An SMTP mailer is active"), otherwise a warning that email may not arrive. It links to Settings › Email.</Step>
+  <Step lines="16-19">Updates, when the updater is loaded: `CI_GitHub_Updater::status` in `updater.php` says whether it can reach the latest release on GitHub. It links to WordPress's Updates screen.</Step>
+  <Step lines="20">`$bad` keeps the checks that don't work.</Step>
+  <Step lines="21-25">The table, one row per check: its name as a link, and its line from [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line), green with ✓ or red with ✕. `cic_status_line` escapes its text, and the name and link are escaped here.</Step>
+  <Step lines="26">`$names` lists the checks' names in a sentence, in lowercase: "job board feed, advising calendar, email and updates".</Step>
+  <Step lines="27-29">When any check fails, the table, open, so the red line shows at once. The comments say why it prints without escaping again: the table is built from escaped parts.</Step>
+  <Step lines="30-34">When all work, a `details` box (class `cic-health`) whose one line, green, says "Job board feed, advising calendar, email and updates are all working."; opening it shows the table. Then the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Administrators would see it on Home. Each of the three outside checks (jobs, calendar, updates) keeps its own saved copy, so a visit usually waits on none of them. When even the last good copy is too old, Home can wait, up to 12 seconds for each, while it is read again. `dev/checks.php` checks that the jobs and calendar lines add the "last good copy" words.
+**If you changed this.** Administrators would see it on Home. Each of the three outside checks (jobs, calendar, updates) keeps its own saved copy, so a visit usually waits on none of them. When even the last good copy is too old, Home can wait, up to 12 seconds for each, while it is read again. `dev/checks.php` checks that the jobs and calendar lines add the "last good copy" words. [`51-home.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/) checks both forms: the test site has no mail plugin or updater token, and its `health-ok` helper makes every check work.
 
 **Related.** Uses `cic_jobs_fetch` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/), [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch), [`cic_smtp_ready`](/codebase/careers-industry-core/inc/admin/#fn-cic_smtp_ready), [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line), [`cic_admin_url`](#fn-cic_admin_url) and `CI_GitHub_Updater::status` in [`updater.php`](/codebase/careers-industry-core/inc/updater/). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
 </Function>

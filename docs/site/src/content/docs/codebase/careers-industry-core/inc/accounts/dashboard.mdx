@@ -14,12 +14,12 @@ import Step from '../../../../../../components/Step.astro';
 
 When an Administrator, someone from Industry Relations, opens their account page on the site, they see a dashboard instead of a student's or partner's tabs. This <Term k="file">file</Term> gathers what that dashboard shows: everything waiting for a decision, advising requests, the latest inquiries from the contact form, upcoming [Events](/domain-words/#event) that have sign-ups, how many accounts of each kind there are, the latest lines of the activity log, the measures of success for this academic year, and a list of shortcuts into the <Term k="wordpress">WordPress</Term> screens.
 
-Each part has its own small <Term k="function">function</Term>. One address hands them all to the page at once. Four of the parts are also used on the WordPress side, in the Home screen.
+Each part has its own small <Term k="function">function</Term>. One address hands them all to the page at once. Two of the parts are also used on the WordPress side, in the Home screen.
 
 ## Where it fits
 
 - The account page's script, [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/), asks the address `GET /wp-json/ci/v1/me/admin` for the whole dashboard when the person signed in is an Administrator.
-- `cic_dashboard_page` in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) draws the Home screen in WordPress. For an Administrator it calls [`cic_dash_queue`](#fn-cic_dash_queue), [`cic_dash_advising`](#fn-cic_dash_advising), [`cic_dash_inquiries`](#fn-cic_dash_inquiries) and [`cic_dash_events`](#fn-cic_dash_events) to fill its "Needs attention" cards.
+- [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) draws Home's "Needs attention" cards in WordPress. It calls [`cic_dash_queue`](#fn-cic_dash_queue) for the To review card and [`cic_dash_advising`](#fn-cic_dash_advising) for the Advising Requests card, and [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) takes the confirmed Advising appointments for Coming up from `cic_dash_advising` too. The inquiries and sign-ups parts are only on the account page.
 - The parts read what other files keep. The waiting accounts come from [`cic_pending_users`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_users) and the jobs and proposals from [`cic_pending_subs`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_subs) in `admin.php`. Requests to be [Listed](/domain-words/#listed) come from [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests) in `org-public.php`. Advising comes from [`careers-industry-core/inc/advising.php`](/codebase/careers-industry-core/inc/advising/), sign-ups from [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), and the measures from [`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report) in `reports.php`.
 
 ## Before reading this
@@ -49,7 +49,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="9">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Only the queue's detail line would change, on the account page's dashboard and in the table of the six oldest entries on the staff Home screen. The labels here say "Employer partner" and "Community partner", with a small "p", while `CIC_EXT_ROLES` in `external.php`, the names the rest of the accounts code gives these kinds, says "Employer Partner" and "Community Partner".
+**If you changed this.** Only the queue's detail line would change, on the account page's dashboard (Home's To review card shows only how many wait and since when). The labels here say "Employer partner" and "Community partner", with a small "p", while `CIC_EXT_ROLES` in `external.php`, the names the rest of the accounts code gives these kinds, says "Employer Partner" and "Community Partner".
 
 **Related.** Called by [`cic_dash_queue`](#fn-cic_dash_queue).
 </Function>
@@ -57,7 +57,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_queue" hash="dcbd66c496">
 <Summary>Lists everything waiting for staff to decide, oldest first: new accounts, alumni asking to become Employer Partners, requests to be Listed, and jobs and proposals to review.</Summary>
 
-**When it runs.** When the address `me/admin` answers, and when an Administrator opens Home in WordPress (`cic_dashboard_page` in `admin-menu.php` shows how many there are, since when the oldest has waited, and a table of the six oldest).
+**When it runs.** When the address `me/admin` answers, and when an Administrator opens Home in WordPress ([`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) shows how many there are and since when the oldest has waited).
 
 **What goes in / what comes out.** Nothing goes in. It hands back a list of entries. Each has a `type` (like "New NetID account" or "Listing"), a `name`, a `detail` line, `since` (when it started waiting, as a <Term k="timestamp">timestamp</Term>) and a `url` to the screen where staff decide.
 
@@ -74,13 +74,13 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 
 **If you changed this.** The dashboard's "To review" list and count would change, and so would the "To review" card on the staff Home screen. Nothing stores the list, so a change shows at the next load. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the queue reads `cic_org_name`, the field the join form writes. The end-to-end test in [`tests/e2e/specs/32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) checks that a request to be Listed appears as a "Listing" with the organization's name and who asked.
 
-**Related.** Uses [`cic_pending_users`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_users), [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external), [`cic_dash_role_label`](#fn-cic_dash_role_label), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_emp_requests`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_emp_requests), [`cic_emp_req`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_emp_req), [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests), [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle) and [`cic_pending_subs`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_subs). Called by `cic_dashboard_page` in `admin-menu.php` and by the `me/admin` address.
+**Related.** Uses [`cic_pending_users`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_users), [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external), [`cic_dash_role_label`](#fn-cic_dash_role_label), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_emp_requests`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_emp_requests), [`cic_emp_req`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_emp_req), [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests), [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle) and [`cic_pending_subs`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_subs). Called by [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) in `admin-menu.php` and by the `me/admin` address.
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_advising" hash="243cd793c3">
 <Summary>Lists advising requests still waiting for staff to confirm them, and confirmed appointments in the next three weeks.</Summary>
 
-**When it runs.** When the address `me/admin` answers, and when `cic_dashboard_page` in `admin-menu.php` fills its "Advising requests" card.
+**When it runs.** When the address `me/admin` answers, when [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) in `admin-menu.php` fills Home's "Advising Requests" card, and when [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) lists the confirmed appointments in Home's Coming up.
 
 **What goes in / what comes out.** Nothing goes in. It hands back two lists, `pending` and `upcoming`. Each entry has the person's name, the kind of request, their organization, the topic, the time in words (`when`) and as a timestamp (`start`), the format and their email. A pending one also has a `confirm` and a `decline` address.
 
@@ -95,15 +95,15 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="52-57">A confirmed one goes in `upcoming` only if it starts in the next 21 days. `DAY_IN_SECONDS` is WordPress's name for 86400. Then both lists are handed back.</Step>
 </Walkthrough>
 
-**If you changed this.** The dashboard's advising part and Home's "Advising requests" card would change together. The confirm and decline links do the real work, in `advising.php`: this only shows them. Only the 60 soonest requests are read, so on a very busy calendar a pending request far in the future could be left off.
+**If you changed this.** The dashboard's advising part Home's "Advising Requests" card and Home's Coming up would change together. The confirm and decline links do the real work, in `advising.php`: this only shows them. Only the 60 soonest requests are read, so on a very busy calendar a pending request far in the future could be left off.
 
-**Related.** Uses `cic_adv_req`, `cic_adv_when` and `cic_adv_link` in `careers-industry-core/inc/advising.php`. Called by `cic_dashboard_page` in `admin-menu.php` and by the `me/admin` address.
+**Related.** Uses `cic_adv_req`, `cic_adv_when` and `cic_adv_link` in `careers-industry-core/inc/advising.php`. Called by [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) and [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) in `admin-menu.php` and by the `me/admin` address.
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_inquiries" hash="39c24bab30">
 <Summary>Lists the eight newest inquiries sent through the contact form, and counts how many came in over the last 30 days.</Summary>
 
-**When it runs.** When the address `me/admin` answers, and when `cic_dashboard_page` in `admin-menu.php` fills its "New inquiries" card (it uses the 30-day count when nothing is new).
+**When it runs.** When the address `me/admin` answers. Home's "New Inquiries" card does not use it.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `recent`, a list of up to eight entries with the inquiry's title, when it came (`at`) and an address to open it in WordPress, and `month`, the 30-day count.
 
@@ -113,15 +113,15 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="23-34">`array_map` turns each of the eight IDs into an entry: the title from [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle), the time it was made, and its edit address in WordPress. The count goes in `month`.</Step>
 </Walkthrough>
 
-**If you changed this.** The dashboard's inquiries part would change. Nothing here marks an inquiry as read. The "New inquiries" number on Home comes from `cic_inq_new_count` in [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/), not from here.
+**If you changed this.** The dashboard's inquiries part would change. Nothing here marks an inquiry as read. The "New Inquiries" number on Home comes from `cic_inq_new_count` in [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/), not from here.
 
-**Related.** Uses [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle). Called by `cic_dashboard_page` in `admin-menu.php` and by the `me/admin` address.
+**Related.** Uses [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle). Called by the `me/admin` address.
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_events" hash="a49a88bfe3">
 <Summary>Lists up to 12 upcoming Events that people signed up for on the site, with how many are confirmed and how many wait.</Summary>
 
-**When it runs.** When the address `me/admin` answers, and when `cic_dashboard_page` in `admin-menu.php` adds up the confirmed sign-ups for its "Event sign-ups" card.
+**When it runs.** When the address `me/admin` answers. Home no longer uses it: its Coming up counts each Event's people with `cic_event_people`.
 
 **What goes in / what comes out.** Nothing goes in. It hands back a list. Each entry has the Event's title and place, the time in words (`when`) and as a timestamp (`ts`), the `confirmed` and `waitlist` counts, the Event's limit (`cap`) and an address to its sign-ups in Events › Sign-ups and check-in.
 
@@ -133,9 +133,9 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="20-33">The address of that Event's sign-ups in Events › Sign-ups and check-in, from `cic_admin_url` in `admin-menu.php`. `(array)` gives an empty list when the query found nothing, and `array_values` numbers the list from 0.</Step>
 </Walkthrough>
 
-**If you changed this.** The dashboard's sign-ups part and Home's total of confirmed sign-ups would change. The test Event is left out before the 12 are counted, so a switched-off test Event with sign-ups doesn't push a real Event off the list. An Event whose sign-ups were all cancelled still has rows in the table, so it is listed with 0 confirmed and 0 waiting.
+**If you changed this.** The dashboard's sign-ups part would change. The test Event is left out before the 12 are counted, so a switched-off test Event with sign-ups doesn't push a real Event off the list. An Event whose sign-ups were all cancelled still has rows in the table, so it is listed with 0 confirmed and 0 waiting.
 
-**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_test_event_key`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_test_event_key), [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), [`cic_signup_cap`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_cap) and `cic_admin_url`. Called by `cic_dashboard_page` in `admin-menu.php` and by the `me/admin` address.
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_test_event_key`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_test_event_key), [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), [`cic_signup_cap`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_cap) and `cic_admin_url`. Called by the `me/admin` address.
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_accounts" hash="7ee8364e6a">

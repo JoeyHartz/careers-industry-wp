@@ -60,15 +60,13 @@ Spacing for the rows of hours, and a fixed width for each time box. `advising.ph
 
 The filters, the search box and the pager of the long staff lists, made by [`cic_list_search`](/codebase/careers-industry-core/inc/helpers/#fn-cic_list_search) and [`cic_list_pager`](/codebase/careers-industry-core/inc/helpers/#fn-cic_list_pager) in `helpers.php`. `.cic-filters` stops WordPress's filter links from floating to the side, and the search box is 280 pixels wide, or narrower on a small screen (`max-width: 100%`).
 
-### Home's cards and map
+### Home's cards and Site Content's map
 
-The comment, which still calls the screen the Dashboard, says these moved out of a `<style>` tag in the page in version 1.21.0.
-
-- `.cic-cards` is the grid of Needs attention cards that [`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page) prints, at least 200 pixels each.
+- `.cic-cards` is the grid of Needs attention cards that [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) prints, at least 200 pixels each.
 - Each `.cic-card` is a box in the card color, and its number (`.n`) is large. Its title takes the link color under the pointer.
 - `.is-due` gives a card a 4-pixel orange bar on its left (`--cic-accent`), when it counts something waiting for staff.
 - `.cic-card span:last-child` makes the card's last line small and muted.
-- `.cic-map` is the "where things are" grid on the same screen, at least 280 pixels a box.
+- `.cic-map` is the grid of boxes at the top of Site Content, one for each of its screens, printed by [`cic_content_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_page), at least 280 pixels a box.
 - `.cic-hub-body` puts space under the tabs of each hub screen made by [`cic_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub).
 - `.cic-tabbody > .nav-tab-wrapper` takes away the space above a screen's own tabs when it is shown inside a hub tab. [`cic_embed`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_embed) adds `.cic-tabbody` for this.
 
@@ -81,9 +79,18 @@ Try the card's own rule here. The second box has the `is-due` bar written in by 
   html={`<a class="cic-card" href="#"><span class="n">0</span><b>Accounts to review</b><span>None waiting</span></a>\n<a class="cic-card is-due" href="#"><span class="n">3</span><b>Accounts to review</b><span>Waiting for you</span></a>`}
 />
 
-### Home's Edit the site links
+### Home's columns and Is everything working?
 
-`.cic-edit-links` is a wrapping row of pill links, printed by [`cic_dashboard_edit`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_edit). A link marked `is-other` is in the sunk color instead of the card color. `.cic-recent` is the table of recent changes under it, with a fixed-width column (`td.w`) for when each change was made.
+[`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page) wraps Home in `.cic-home`, which lets its cards row grow to 1200 pixels.
+
+- `.cic-home-cols` puts Coming up beside My tasks and Is everything working?, in a 3-to-2 split, and stacks them in one column on a screen 960 pixels wide or less.
+- `.cic-home-table` is the table each of those sections uses. Its cells line up at the top, a `<small>` line under a title is shown on its own line and muted, `td.w` is a first column that never wraps (Coming up's When, and the name of each check), and `td.r` is My tasks' due-date column, set to the right.
+- `.cic-home-more` and `.cic-home-none` space the "All events" and "All my tasks" links and the empty messages.
+- `.cic-health` is the box that [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) folds its checks into while every one works. Its summary line is the click target, a rule under the summary shows while it is open, and the table inside loses its own border.
+
+### Site Content's Edit the site links
+
+`.cic-edit-links` is a wrapping row of pill links, printed by [`cic_content_edit`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_edit). A link marked `is-other` is in the sunk color instead of the card color. `.cic-recent` is the Recently changed table printed by [`cic_content_recent`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_recent), with a fixed-width column (`td.w`) for when each change was made.
 
 ### Events › Portfolio reviews
 

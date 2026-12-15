@@ -8410,7 +8410,7 @@
     "careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue",
     "careers-industry-core/inc/accounts/org-move.php#cic_org_move_page",
     "careers-industry-core/inc/accounts/perms.php#cic_accounts_perms",
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel"
    ]
   },
@@ -11578,7 +11578,8 @@
     "Returns empty lists when `advising.php` is not loaded (`cic_adv_req` missing). A confirmed appointment more than 21 days away is left out."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page"
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention",
+    "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows"
    ]
   },
   "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events": {
@@ -11627,9 +11628,6 @@
    ],
    "assumes": [
     "An Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting."
-   ],
-   "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page"
    ]
   },
   "careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries": {
@@ -11655,9 +11653,6 @@
      "name": "ci_inquiry",
      "note": "the 8 newest of any status but the Trash, and a count of those made in the last 30 days"
     }
-   ],
-   "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page"
    ]
   },
   "careers-industry-core/inc/accounts/dashboard.php#cic_dash_links": {
@@ -11802,7 +11797,7 @@
     "Each list is read in full every time; nothing is cached. Entries are sorted by `since` only, so ties keep the order the five lists were read in."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page"
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention"
    ]
   },
   "careers-industry-core/inc/accounts/dashboard.php#cic_dash_role_label": {
@@ -20694,7 +20689,7 @@
    "file": "careers-industry-core/inc/admin-help.php",
    "name": "cic_help_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-help/#fn-cic_help_tabs",
-   "pageHash": "aa1671d397",
+   "pageHash": "cc596eaec4",
    "summary": "Holds the help text for the plugin's screens: for each screen, a list of tab titles, each with its text written as HTML.",
    "hasFacts": true,
    "triggers": [
@@ -20759,10 +20754,14 @@
     "careers-industry-core/inc/accounts/reports.php#cic_accounts_reports",
     "careers-industry-core/inc/admin-help.php#cic_help_tabs",
     "careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved",
+    "careers-industry-core/inc/admin-menu.php#cic_content_edit",
     "careers-industry-core/inc/admin-menu.php#cic_content_page",
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_edit",
+    "careers-industry-core/inc/admin-menu.php#cic_content_recent",
     "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention",
+    "careers-industry-core/inc/admin-menu.php#cic_home_coming",
+    "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
+    "careers-industry-core/inc/admin-menu.php#cic_home_tasks",
     "careers-industry-core/inc/admin-menu.php#cic_hub_nav",
     "careers-industry-core/inc/admin-menu.php#cic_org_admin_url",
     "careers-industry-core/inc/advising.php#cic_adv_admin_page",
@@ -20850,12 +20849,49 @@
     "The Trash, a search or a message keeps WordPress's own table, so its Undo still works."
    ]
   },
+  "careers-industry-core/inc/admin-menu.php#cic_content_edit": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_content_edit",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_edit",
+   "pageHash": "75c5bc7ddd",
+   "summary": "Site Content's \"Edit the site\": a link to each public page's editor, and to the site-wide wording and the emails.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "ci_pages",
+     "note": "the site's page IDs by view"
+    },
+    {
+     "kind": "user-meta",
+     "name": "wp_capabilities",
+     "note": "`edit_pages`, `edit_theme_options`, `manage_options`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "the Edit the site heading and links"
+    }
+   ],
+   "assumes": [
+    "Prints nothing for anyone without `edit_pages`.",
+    "Skips the account, sign-in and join pages, and pages that are not published."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_content_page"
+   ]
+  },
   "careers-industry-core/inc/admin-menu.php#cic_content_page": {
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_content_page",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_page",
-   "pageHash": "06e5b71401",
-   "summary": "Draws Site Content › Overview: links to the Pages, Menus and header and footer screens, and a table of the collections with how many of each are published and how many are Drafts.",
+   "pageHash": "ef000d3a79",
+   "summary": "Draws Site Content › Overview: links to the Pages, Menus and Site messages screens, Edit the site, a table of the collections with how many of each are published and how many are Drafts, and Recently changed.",
    "hasFacts": true,
    "triggers": [
     {
@@ -20865,7 +20901,9 @@
    ],
    "calls": [
     "careers-industry-core/inc/accounts/org-move.php#cic_org_move_pending",
-    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+    "careers-industry-core/inc/admin-menu.php#cic_content_edit",
+    "careers-industry-core/inc/admin-menu.php#cic_content_recent"
    ],
    "reads": [
     {
@@ -20894,26 +20932,12 @@
     "The Header & footer box shows only when the theme defines `ci_footer_page`."
    ]
   },
-  "careers-industry-core/inc/admin-menu.php#cic_dash_card": {
+  "careers-industry-core/inc/admin-menu.php#cic_content_recent": {
    "file": "careers-industry-core/inc/admin-menu.php",
-   "name": "cic_dash_card",
-   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dash_card",
-   "pageHash": "b44dfdb7c8",
-   "summary": "Writes one card of Home's \"Needs attention\" row: a big number, a label, a short line under it, and a link.",
-   "hasFacts": true,
-   "assumes": [
-    "PURE apart from escaping. A card gets `is-due` only when `$n` is not 0 and `$due` is true."
-   ],
-   "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page"
-   ]
-  },
-  "careers-industry-core/inc/admin-menu.php#cic_dashboard_edit": {
-   "file": "careers-industry-core/inc/admin-menu.php",
-   "name": "cic_dashboard_edit",
-   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_edit",
-   "pageHash": "85a61dda14",
-   "summary": "Home's \"Edit the site\" part: a link to each public page's editor and to the site-wide wording, then a table of what was changed most recently.",
+   "name": "cic_content_recent",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_recent",
+   "pageHash": "9ac68cc18c",
+   "summary": "Site Content's \"Recently changed\": the 8 latest changes to pages, the collections and the emails, newest first, with who made each.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/collections.php#cic_fields",
@@ -20922,11 +20946,6 @@
     "careers-industry-core/inc/admin-menu.php#cic_admin_url"
    ],
    "reads": [
-    {
-     "kind": "option",
-     "name": "ci_pages",
-     "note": "the site's page IDs by view"
-    },
     {
      "kind": "post",
      "name": "page, ci_role, ci_industry and the collections' post types",
@@ -20945,7 +20964,7 @@
     {
      "kind": "user-meta",
      "name": "wp_capabilities",
-     "note": "`edit_pages`, `edit_theme_options`, `manage_options`"
+     "note": "`edit_pages`, `manage_options`"
     },
     {
      "kind": "other",
@@ -20957,23 +20976,36 @@
     {
      "kind": "output",
      "name": "HTML",
-     "note": "Edit the site links and the Recently changed table"
+     "note": "the Recently changed table, when anything was changed"
     }
    ],
    "assumes": [
-    "Prints nothing for anyone without `edit_pages`.",
-    "Skips the account, sign-in and join pages, and pages that are not published."
+    "Prints nothing for anyone without `edit_pages`."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page"
+    "careers-industry-core/inc/admin-menu.php#cic_content_page"
+   ]
+  },
+  "careers-industry-core/inc/admin-menu.php#cic_dash_card": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_dash_card",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dash_card",
+   "pageHash": "b44dfdb7c8",
+   "summary": "Writes one card of Home's \"Needs attention\" row: a big number, a label, a short line under it, and a link.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE apart from escaping. A card gets `is-due` only when `$n` is not 0 and `$due` is true."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention"
    ]
   },
   "careers-industry-core/inc/admin-menu.php#cic_dashboard_health": {
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_dashboard_health",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health",
-   "pageHash": "57fbf5cac6",
-   "summary": "Home's \"Is everything working?\" table: one line each for the job board feed, the advising calendar, email, and updates, each green or red with what it found.",
+   "pageHash": "fc44e0a0c2",
+   "summary": "Home's \"Is everything working?\": the job board feed, the advising calendar, email and updates. One line while all of them work, which opens to the table; the table itself, each line green or red with what it found, when any doesn't.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
@@ -20997,7 +21029,7 @@
     {
      "kind": "output",
      "name": "HTML",
-     "note": "the Is everything working? table"
+     "note": "the Is everything working? heading, then the table of the checks, or, when every check works, one line that opens to it"
     },
     {
      "kind": "http",
@@ -21016,8 +21048,8 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_dashboard_page",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page",
-   "pageHash": "f5d26a4421",
-   "summary": "Draws Home: what needs attention, whether the feeds and email work, links to edit the site, and a map of where things are.",
+   "pageHash": "853f40d27f",
+   "summary": "Draws Home: what needs you today. For Administrators, Needs attention, Coming up beside My tasks, and Is everything working?; for anyone else, a link to Site Content.",
    "hasFacts": true,
    "triggers": [
     {
@@ -21026,18 +21058,11 @@
     }
    ],
    "calls": [
-    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue",
-    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising",
-    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries",
-    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events",
-    "careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count",
-    "careers-industry-core/inc/reviews/admin.php#cic_rev_dash",
-    "careers-industry-core/inc/expo/admin.php#cic_expo_dash",
-    "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
-    "careers-industry-core/inc/admin-menu.php#cic_dash_card",
-    "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention",
+    "careers-industry-core/inc/admin-menu.php#cic_home_coming",
+    "careers-industry-core/inc/admin-menu.php#cic_home_tasks",
     "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_edit"
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can"
    ],
    "reads": [
     {
@@ -21050,13 +21075,11 @@
     {
      "kind": "output",
      "name": "HTML",
-     "note": "Needs attention cards and the oldest 6 waiting items (Administrators), health, Edit the site, and the Where things are map"
+     "note": "for Administrators: Needs attention, Coming up, My tasks (with Manage relationships) and Is everything working?; for anyone else, a link to Site Content"
     }
    ],
    "assumes": [
-    "The Needs attention part shows only to Administrators and only when `cic_dash_queue` exists.",
-    "The Event sign-ups card counts the Events `cic_dash_events` hands back, at most 12, and calls them \"upcoming events\".",
-    "The Expo card's count is `cic_expo_dash()[need]`, which also counts requests to withdraw, but the card says \"table registrations to confirm\"."
+    "Anyone who opens it has `edit_posts`: the menu item asks for it."
    ]
   },
   "careers-industry-core/inc/admin-menu.php#cic_embed": {
@@ -21103,6 +21126,126 @@
      "kind": "output",
      "name": "HTML"
     }
+   ]
+  },
+  "careers-industry-core/inc/admin-menu.php#cic_home_attention": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_home_attention",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention",
+   "pageHash": "292e820094",
+   "summary": "Home's \"Needs attention\": one card for each list that waits for staff, with how many wait, each card opening that list.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue",
+    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising",
+    "careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count",
+    "careers-industry-core/inc/reviews/admin.php#cic_rev_dash",
+    "careers-industry-core/inc/expo/admin.php#cic_expo_dash",
+    "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
+    "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
+    "careers-industry-core/inc/admin-menu.php#cic_dash_card",
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "the Needs attention heading and its cards"
+    }
+   ],
+   "assumes": [
+    "Called only for Administrators, by `cic_dashboard_page`.",
+    "The Table Registrations card's count is `cic_expo_dash()[need]`: those to confirm and the requests to withdraw, as its line says."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page"
+   ]
+  },
+  "careers-industry-core/inc/admin-menu.php#cic_home_coming": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_home_coming",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming",
+   "pageHash": "4e5b5695c5",
+   "summary": "Home's \"Coming up\" table: when, what and how many people, for each row of cic_home_coming_rows, each opening its own screen.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+    "careers-industry-core/inc/events.php#cic_ev_tz"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "the Coming up table, or a line saying nothing is coming up"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page"
+   ]
+  },
+  "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_home_coming_rows",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows",
+   "pageHash": "1cc2f6ca5a",
+   "summary": "What Home's \"Coming up\" lists: the next Events, the current Expo and the Advising appointments of the next three weeks, earliest first.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/events/store.php#cic_events_query",
+    "careers-industry-core/inc/events/store.php#cic_event_facts",
+    "careers-industry-core/inc/events/store.php#cic_event_people",
+    "careers-industry-core/inc/events/booking.php#cic_event_rev",
+    "careers-industry-core/inc/expo/expos.php#cic_expo_current",
+    "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
+    "careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising",
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_event",
+     "note": "the next `$max` Published Events not yet over and not Cancelled"
+    }
+   ],
+   "assumes": [
+    "Each source is cut to `$max` before they are merged, so the merged list is the earliest `$max` of them."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_home_coming"
+   ]
+  },
+  "careers-industry-core/inc/admin-menu.php#cic_home_tasks": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_home_tasks",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_tasks",
+   "pageHash": "eb575ef615",
+   "summary": "Home's \"My tasks\": your open Staff tasks that are overdue or due in the next 7 days, soonest first, each with a colored pill saying when.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_list",
+    "careers-industry-core/inc/relationships/tasks.php#cic_task_due_line",
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_task",
+     "note": "the signed-in person's open Staff tasks, through `cic_task_list`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "at most 6 tasks with a due pill, and a link to Organizations › My tasks"
+    }
+   ],
+   "assumes": [
+    "Called only for people with Manage relationships, by `cic_dashboard_page`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page"
    ]
   },
   "careers-industry-core/inc/admin-menu.php#cic_hub": {
@@ -24328,7 +24471,7 @@
     "A field of type `note` is help text only: nothing registers, stores or cleans it."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_edit",
+    "careers-industry-core/inc/admin-menu.php#cic_content_recent",
     "careers-industry-core/inc/collections.php#cic_is_collection_post",
     "careers-industry-core/inc/collections.php#cic_register_collections"
    ]
@@ -25142,7 +25285,7 @@
     "Only emails whose files have loaded are listed."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_edit",
+    "careers-industry-core/inc/admin-menu.php#cic_content_recent",
     "careers-industry-core/inc/emails.php#cic_email",
     "careers-industry-core/inc/emails.php#cic_email_check",
     "careers-industry-core/inc/emails.php#cic_email_edit_page",
@@ -25500,7 +25643,7 @@
     }
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_edit",
+    "careers-industry-core/inc/admin-menu.php#cic_content_recent",
     "careers-industry-core/inc/emails.php#cic_email_edit_page",
     "careers-industry-core/inc/emails.php#cic_email_save",
     "careers-industry-core/inc/emails.php#cic_email_settings_page",
@@ -25848,6 +25991,7 @@
     "careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_when",
     "careers-industry-core/inc/accounts/signups.php#cic_test_event_ts",
+    "careers-industry-core/inc/admin-menu.php#cic_home_coming",
     "careers-industry-core/inc/events.php#cic_events_for_lists",
     "careers-industry-core/inc/events.php#cic_events_for_site_build",
     "careers-industry-core/inc/events/admin.php#cic_event_apply",
@@ -26686,6 +26830,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
     "careers-industry-core/inc/events.php#cic_events_for_site_build",
     "careers-industry-core/inc/events/admin.php#cic_event_apply",
     "careers-industry-core/inc/events/admin.php#cic_event_cancel_screen",
@@ -29553,6 +29698,7 @@
     "careers-industry-core/inc/accounts/signups.php#cic_signup_enabled",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders",
+    "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
     "careers-industry-core/inc/events.php#cic_events_for_site_build",
     "careers-industry-core/inc/events/admin.php#cic_event_apply",
     "careers-industry-core/inc/events/admin.php#cic_event_cancel_screen",
@@ -29688,6 +29834,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
     "careers-industry-core/inc/events/admin.php#cic_event_cancel_screen",
     "careers-industry-core/inc/events/admin.php#cic_event_details_box",
     "careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal"
@@ -29918,6 +30065,7 @@
     "Every saved Event has `cic_ev_start` (0 for a Draft with no date): ordering on it as `meta_key` leaves out any Event without it."
    ],
    "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
     "careers-industry-core/inc/events.php#cic_events_for_site_build",
     "careers-industry-core/inc/events/admin.php#cic_events_admin_page"
    ]
@@ -30841,6 +30989,8 @@
     "`admin.php?page=cic-events&tab=expo`, with `expo=<ID>` when `$expo_id` is not 0, then `$args`."
    ],
    "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention",
+    "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo",
@@ -31088,7 +31238,7 @@
    "name": "cic_expo_dash",
    "page": "/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash",
    "pageHash": "7e8b79e097",
-   "summary": "Says what the dashboard shows of the Expo: which Expo is current, and how many Table Registrations wait for staff, those waiting to be confirmed and those asking to withdraw.",
+   "summary": "Says what Home shows of the Expo: which Expo is current, and how many Table Registrations wait for staff, those waiting to be confirmed and those asking to withdraw.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/expo/expos.php#cic_expo_current",
@@ -31110,7 +31260,7 @@
     "`need` counts Table Registrations waiting to confirm and asking to withdraw; `expo` is 0 when there is no current Expo."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page"
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention"
    ]
   },
   "careers-industry-core/inc/expo/admin.php#cic_expo_date_passed": {
@@ -34057,6 +34207,7 @@
     "The time now is `time()`, read once when the Expo is picked."
    ],
    "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_home_coming_rows",
     "careers-industry-core/inc/events.php#cic_events_for_lists",
     "careers-industry-core/inc/events/calendar.php#cic_event_cal_expo",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_list",
@@ -47507,7 +47658,7 @@
     "The saved count is cleared on every save of an inquiry and every status change, but not when an inquiry is deleted for good, so it can lag up to 5 minutes then."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page"
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention"
    ]
   },
   "careers-industry-core/inc/inquiries-admin.php#cic_inq_set_status": {
@@ -52210,6 +52361,7 @@
     "careers-industry-core/inc/accounts/admin.php#cic_account_links",
     "careers-industry-core/inc/accounts/core.php#cic_log_detail",
     "careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved",
+    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
     "careers-industry-core/inc/admin-menu.php#cic_events_hub",
     "careers-industry-core/inc/admin-menu.php#cic_orgs_tabs",
     "careers-industry-core/inc/relationships/admin.php#cic_people_run_post",
@@ -59962,6 +60114,7 @@
     "careers-industry-core/inc/relationships/tasks.php#cic_task_ap_date"
    ],
    "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_home_tasks",
     "careers-industry-core/inc/relationships/admin.php#cic_plan_lines",
     "careers-industry-core/inc/relationships/task-mail.php#cic_task_mail_list"
    ]
@@ -60080,6 +60233,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_home_tasks",
     "careers-industry-core/inc/relationships/admin.php#cic_plan_lines",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_contact_panel",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
@@ -61848,7 +62002,7 @@
     "`people` counts upcoming Review Events with a Reviewer waiting, not Reviewers; `need` counts events that are moved or have one waiting."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_page"
+    "careers-industry-core/inc/admin-menu.php#cic_home_attention"
    ]
   },
   "careers-industry-core/inc/reviews/admin.php#cic_rev_delta_text": {
@@ -123153,6 +123307,89 @@
     "The fake library is routed before the sign-in, whose landing page would load the real one."
    ]
   },
+  "tests/e2e/specs/51-home.spec.js#card": {
+   "file": "tests/e2e/specs/51-home.spec.js",
+   "name": "card",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/#fn-card",
+   "pageHash": "added2e6e4",
+   "summary": "Finds one of Home's cards by its label, exactly, so \"To review\" never matches another card that holds the words.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/51-home.spec.js",
+     "note": "the first test, for each card it checks"
+    }
+   ]
+  },
+  "tests/e2e/specs/51-home.spec.js#event": {
+   "file": "tests/e2e/specs/51-home.spec.js",
+   "name": "event",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/#fn-event",
+   "pageHash": "039ca28bf8",
+   "summary": "Makes an Event through the helper route `event`, remembers it to delete at the end, and marks it as a test record.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/51-home.spec.js",
+     "note": "the Coming up test, for its two Events"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/event"
+    },
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/relp-mark"
+    }
+   ]
+  },
+  "tests/e2e/specs/51-home.spec.js#givePermission": {
+   "file": "tests/e2e/specs/51-home.spec.js",
+   "name": "givePermission",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/#fn-givePermission",
+   "pageHash": "1a504267bd",
+   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Team and access, as specs 43 and 45 do.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/51-home.spec.js",
+     "note": "the My tasks and accessibility tests, after admin signs in"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team",
+     "note": "the Manage relationships form on Settings › Team and access"
+    }
+   ]
+  },
+  "tests/e2e/specs/51-home.spec.js#make": {
+   "file": "tests/e2e/specs/51-home.spec.js",
+   "name": "make",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/#fn-make",
+   "pageHash": "ec496ba555",
+   "summary": "Makes a Staff task through the helper route `task-make`, which saves it the way the site does, owned by `admin`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/51-home.spec.js",
+     "note": "the My tasks test, for its four tasks"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/task-make"
+    }
+   ]
+  },
   "tools/copy-migration.js#build": {
    "file": "tools/copy-migration.js",
    "name": "build",
@@ -125470,7 +125707,7 @@
    "hash": "a49a88bfe3",
    "kind": "comment-mismatch",
    "status": "open",
-   "summary": "The docblock says \"Upcoming events that have sign-ups\", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, and it counts toward the WordPress Dashboard's \"N upcoming events\".",
+   "summary": "The docblock says \"Upcoming events that have sign-ups\", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, in the upcoming sign-ups on an Administrator's account page (GET ci/v1/me/admin).",
    "detail": "Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 177 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:400-406 (cancelling updates the row to `cancelled` instead of deleting it).",
    "found": "batch 3 (Accounts)"
   },
@@ -125496,32 +125733,32 @@
   },
   {
    "id": "dashboard-cards-miscount",
-   "unit": "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
-   "hash": "f5d26a4421",
+   "unit": "careers-industry-core/inc/admin-menu.php#cic_home_attention",
+   "hash": "292e820094",
    "kind": "text-mismatch",
-   "status": "open",
+   "status": "fixed",
    "summary": "Two cards on Home miscount: the Expo card says \"table registrations to confirm\" but also counts requests to withdraw, and the Event sign-ups card says \"N upcoming events\" where N is at most 12 Events that have sign-up records.",
-   "detail": "Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.\n\nEvidence: careers-industry-core/inc/admin-menu.php:608 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:595 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.",
+   "detail": "Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.\n\nEvidence: careers-industry-core/inc/admin-menu.php:608 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:595 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.\n\nFixed: in the admin redesign's step 4 (2026-12-15) the cards moved to cic_home_attention. The Event sign-ups card is gone (Home's Coming up shows each Event's people), and the Table Registrations card's line says what its number holds: \"To confirm, or asking to withdraw\" (admin-menu.php#cic_home_attention).",
    "found": "batch 4 (rest of the plugin)"
   },
   {
    "id": "dashboard-health-waits-on-feeds",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
-   "hash": "57fbf5cac6",
+   "hash": "fc44e0a0c2",
    "kind": "performance",
    "status": "open",
    "summary": "Opening Home can wait on up to three outside requests, one after another, each with a 12-second timeout.",
-   "detail": "Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Home can take over 30 seconds while slow feeds time out.\n\nEvidence: careers-industry-core/inc/admin-menu.php:667-668 call cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); admin-menu.php:682 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).",
+   "detail": "Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Home can take over 30 seconds while slow feeds time out.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_health (lines 3-4) calls cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); its line 17 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).",
    "found": "batch 4 (rest of the plugin)"
   },
   {
    "id": "dashboard-settings-line-misses-tabs",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
-   "hash": "f5d26a4421",
+   "hash": "853f40d27f",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The Dashboard's \"Where things are\" Settings line lists only six Settings tabs, leaving out Relationships, Analytics, Expertise Areas, Session Survey, Personal data and Guides.",
-   "detail": "The line predates the Relationships, Analytics, Portfolio review and privacy tabs.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page (\"Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).\n\nFixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:631, \"Accounts and sign-in, team and access, email, job board feed, analytics, personal data.\"). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus.",
+   "detail": "The line predates the Relationships, Analytics, Portfolio review and privacy tabs.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page (\"Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).\n\nFixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:631, \"Accounts and sign-in, team and access, email, job board feed, analytics, personal data.\"). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus. In step 4 (2026-12-15) the map itself went: the menu shows where things are.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -126987,17 +127224,17 @@
   {
    "id": "help-dashboard-tab-names-health",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "aa1671d397",
+   "hash": "cc596eaec4",
    "kind": "text-mismatch",
-   "status": "open",
+   "status": "fixed",
    "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
-   "detail": "Staff looking for a \"Health\" section won't find one by that name.\n\nEvidence: careers-industry-core/inc/admin-help.php:15 (the Home part) against careers-industry-core/inc/admin-menu.php:666 (the heading) and admin-menu.php:518-540 (the cards, two of them conditional).",
+   "detail": "Staff looking for a \"Health\" section won't find one by that name.\n\nEvidence: careers-industry-core/inc/admin-help.php:15 (the Home part) against careers-industry-core/inc/admin-menu.php:666 (the heading) and admin-menu.php:518-540 (the cards, two of them conditional).\n\nFixed: in the admin redesign's step 4 (2026-12-15) Home's help names each part by its heading (Needs attention, Coming up, My tasks, Is everything working?) and lists every card, the two that show only while there are any among them (admin-help.php:15).",
    "found": "batch 4 (rest of the plugin)"
   },
   {
    "id": "help-one-person-says-all-accounts",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "aa1671d397",
+   "hash": "cc596eaec4",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",
@@ -127007,7 +127244,7 @@
   {
    "id": "help-settings-tab-misses-tabs",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "aa1671d397",
+   "hash": "cc596eaec4",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
@@ -129047,11 +129284,11 @@
   {
    "id": "site-content-card-says-header-footer",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_content_page",
-   "hash": "06e5b71401",
+   "hash": "ef000d3a79",
    "kind": "text-mismatch",
-   "status": "open",
+   "status": "fixed",
    "summary": "Site Content's card that links to the theme's `ci-footer` screen is titled \"Header & footer\" and says \"Header buttons, the footer, the page-not-found page and the site’s messages\", but that screen is \"Site messages\" and edits only the page-not-found page and the messages; the header and footer are edited in the Site Editor.",
-   "detail": "Evidence: careers-industry-core/inc/admin-menu.php:638 (the card); careers-industry/inc/site-text.php:245 (menu title \"Site messages\"), :300 (`<h1>Site messages</h1>`), :306 (\"The header and footer are edited in the Site Editor\"). Home's Edit the site row (admin-menu.php:585) already calls the same link \"Site messages\".",
+   "detail": "Evidence: careers-industry-core/inc/admin-menu.php:638 (the card); careers-industry/inc/site-text.php:245 (menu title \"Site messages\"), :300 (`<h1>Site messages</h1>`), :306 (\"The header and footer are edited in the Site Editor\"). Home's Edit the site row (admin-menu.php:585) already calls the same link \"Site messages\".\n\nFixed: in the admin redesign's step 4 (2026-12-15) Edit the site moved onto Site Content, where its \"Header & footer\" link opens the Site Editor, so the two links of that name would have gone to different places on one page. The card is now \"Site messages\": \"The page-not-found page and the short messages the site shows. The header and footer are edited in the Site Editor.\" (admin-menu.php#cic_content_page, line 11).",
    "found": "batch 5 (theme PHP)"
   },
   {
@@ -129390,8 +129627,8 @@
    "hash": "da00454d81",
    "kind": "question",
    "status": "open",
-   "summary": "The test titled \"the dashboard shows Review Events that need a look\" only checks that the Portfolio reviews card is visible and links to the reviews tab; cic_dashboard_page draws that card whenever there is any Review Event, needing a look or not.",
-   "detail": "Anchored on readyPartner because the test itself has no named unit; the file's three units are all helpers for other tests.\n\nEvidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php:353-360 draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count.",
+   "summary": "The test titled \"the dashboard shows Review Events that need a look\" only checks that the Portfolio reviews card is visible and links to the reviews tab; cic_home_attention draws that card whenever there is any Review Event, needing a look or not.",
+   "detail": "Anchored on readyPartner because the test itself has no named unit; the file's three units are all helpers for other tests.\n\nEvidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php#cic_home_attention (lines 9-18) draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count. (Before step 4 of the admin redesign the card was drawn by cic_dashboard_page.)",
    "found": "batch 8b (Checking & shipping: the end-to-end test specs)"
   },
   {

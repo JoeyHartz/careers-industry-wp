@@ -409,7 +409,7 @@ test.describe('staff screens', () => {
     await admin.goto('/wp-admin/admin.php?page=cic-collections');
     const card = admin.locator('.cic-card', { hasText: 'Table Registrations' });
     await expect(card.locator('.n')).toHaveText('1');
-    await expect(card).toContainText('To confirm for the Illinois Design Expo');
+    await expect(card).toContainText('To confirm, or asking to withdraw'); // the count is both (cic_expo_dash())
     await expect(card).toHaveAttribute('href', /page=cic-events&tab=expo&expo=\d+/);
   });
 

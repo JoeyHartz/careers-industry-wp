@@ -67,8 +67,8 @@ Makes a new employer partner who has signed up, confirmed their email and set up
 
 Known quirks:
 
-- **question, open** (`spec11-dashboard-reviews-card-test-loose`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test titled "the dashboard shows Review Events that need a look" only checks that the Portfolio reviews card is visible and links to the reviews tab; cic_dashboard_page draws that card whenever there is any Review Event, needing a look or not.
+- **question, open** (`spec11-dashboard-reviews-card-test-loose`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test titled "the dashboard shows Review Events that need a look" only checks that the Portfolio reviews card is visible and links to the reviews tab; cic_home_attention draws that card whenever there is any Review Event, needing a look or not.
 
   Anchored on readyPartner because the test itself has no named unit; the file's three units are all helpers for other tests.
 
-  Evidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php:353-360 draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count.
+  Evidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php#cic_home_attention (lines 9-18) draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count. (Before step 4 of the admin redesign the card was drawn by cic_dashboard_page.)

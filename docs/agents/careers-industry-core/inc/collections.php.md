@@ -21,7 +21,7 @@ The list of every collection's Details fields: for each post type, each field's 
   - hook `save_post`: this file's anonymous function (priority 10), to know which fields to clean and store
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the test-only `pp-set` route, to clean each field it is sent
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
+  - `careers-industry-core/inc/admin-menu.php#cic_content_recent`
   - `careers-industry-core/inc/collections.php#cic_is_collection_post`
   - `careers-industry-core/inc/collections.php#cic_register_collections`
 - Assumes:

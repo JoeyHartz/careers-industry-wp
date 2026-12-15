@@ -493,7 +493,7 @@ The Illinois Design Expo is the yearly show where Organizations take a table and
 - **Registrations.** A registration starts Pending. **Confirm** it, or **Decline** it with a note the partner receives. A partner who withdraws a Confirmed registration asks first: you choose **Approve withdrawal** or **Refuse withdrawal**. **Reopen** brings a declined or withdrawn one back to Pending. Partners and staff are emailed at each step (a free package's emails don't mention an invoice) (Settings › Email, group *Illinois Design Expo*); the staff alert for a new registration goes to the address set on the *Illinois Design Expo* line of Settings › Email.
 - **Payment and tables.** Payment (**Not invoiced**, **Invoiced**, **Paid**) can be set once a registration is Confirmed; the partner's members are emailed, and the site takes no money. Give each Confirmed registration a **table label** (up to 20 characters, for example *B-12*).
 - **Logos.** A partner uploads PNG, JPEG or WebP (up to 2 MB) with the registration. There is no step to link a logo: the Expo shows the organization's own logo. A confirmed registration adds *Illinois Design Expo* to the organization's Ways engaged once the Expo has started.
-- **Download CSV** gives every registration, its Representatives, package, payment and table, safe to open in a spreadsheet. A card on Home counts the current Expo's registrations.
+- **Download CSV** gives every registration, its Representatives, package, payment and table, safe to open in a spreadsheet. Home's Table Registrations card counts the current Expo's registrations waiting to be confirmed or asking to withdraw.
 - **The Expo page lists no Events.** The Expo is run from this screen, not as an Event.
 
 ### Expo Attendees (1.43.0)

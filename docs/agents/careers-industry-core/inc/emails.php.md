@@ -51,7 +51,7 @@ Hands back every registered email, by id.
   - hook `admin_init`: the Settings › Email edit form's handler checks that the posted `cic_email_id` is registered
   - test `dev/checks.php`: lifted and run by the checks
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
+  - `careers-industry-core/inc/admin-menu.php#cic_content_recent`
   - `careers-industry-core/inc/emails.php#cic_email`
   - `careers-industry-core/inc/emails.php#cic_email_check`
   - `careers-industry-core/inc/emails.php#cic_email_edit_page`
@@ -73,7 +73,7 @@ Hands back every registered email, by id.
 Hands back staff's edits to the emails, by id.
 
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
+  - `careers-industry-core/inc/admin-menu.php#cic_content_recent`
   - `careers-industry-core/inc/emails.php#cic_email_edit_page`
   - `careers-industry-core/inc/emails.php#cic_email_save`
   - `careers-industry-core/inc/emails.php#cic_email_settings_page`

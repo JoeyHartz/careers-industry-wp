@@ -625,7 +625,7 @@ function cic_home_attention() {
 	}
 	$xp = function_exists( 'cic_expo_dash' ) ? cic_expo_dash() : [ 'expo' => 0 ];
 	if ( $xp['expo'] ) { // only while there's a current Expo
-		echo cic_dash_card( $xp['need'], 'Table Registrations', $xp['need'] ? 'To confirm for the Illinois Design Expo' : 'All caught up', cic_expo_admin_url( (int) $xp['expo'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo cic_dash_card( $xp['need'], 'Table Registrations', $xp['need'] ? 'To confirm, or asking to withdraw' : 'All caught up', cic_expo_admin_url( (int) $xp['expo'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 	echo '</div>';
 }
@@ -691,7 +691,7 @@ function cic_home_coming() {
 	foreach ( $rows as $r ) {
 		echo '<tr><td class="w">' . esc_html( wp_date( 'D, M j', $r['ts'], $tz ) ) . ( $r['allday'] ? '' : '<small>' . esc_html( wp_date( 'g:i a', $r['ts'], $tz ) ) . '</small>' ) . '</td>';
 		echo '<td><a href="' . esc_url( $r['url'] ) . '"><b>' . esc_html( $r['title'] ) . '</b></a><small>' . esc_html( $r['kind'] ) . '</small></td>';
-		echo '<td>' . ( null === $r['people'] ? '<span aria-label="Not counted">—</span>' : (int) $r['people'] ) . '</td></tr>';
+		echo '<td>' . ( null === $r['people'] ? '<span aria-hidden="true">—</span><span class="screen-reader-text">Not counted</span>' : (int) $r['people'] ) . '</td></tr>';
 	}
 	echo '</tbody></table><p class="cic-home-more"><a href="' . esc_url( cic_admin_url( 'cic-events' ) ) . '">All events</a></p>';
 }
@@ -732,7 +732,7 @@ function cic_content_page() {
 	echo '<a href="' . esc_url( admin_url( 'edit.php?post_type=page' ) ) . '"><b>Pages</b><span>Each page’s sections and wording, in the block editor.</span></a>';
 	echo '<a href="' . esc_url( admin_url( 'nav-menus.php?ci=1' ) ) . '"><b>Menus</b><span>Header navigation and footer links.</span></a>';
 	if ( function_exists( 'ci_footer_page' ) ) {
-		echo '<a href="' . esc_url( admin_url( 'admin.php?page=ci-footer' ) ) . '"><b>Header &amp; footer</b><span>Header buttons, the footer, the page-not-found page and the site’s messages.</span></a>';
+		echo '<a href="' . esc_url( admin_url( 'admin.php?page=ci-footer' ) ) . '"><b>Site messages</b><span>The page-not-found page and the short messages the site shows. The header and footer are edited in the Site Editor.</span></a>';
 	}
 	echo '</div>';
 	cic_content_edit();

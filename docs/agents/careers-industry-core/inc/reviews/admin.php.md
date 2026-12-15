@@ -854,7 +854,7 @@ Counts what Home's Portfolio reviews card shows: upcoming Review Events, how man
 - Calls:
   - `careers-industry-core/inc/reviews/schema.php#cic_rev_tables`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
 - Reads:
   - table `wp_cic_rev_events`: upcoming, not cancelled
   - table `wp_cic_rev_reviewers`: events with a pending sign-up

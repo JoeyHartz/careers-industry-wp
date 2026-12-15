@@ -439,7 +439,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_requests" hash="3759b0cb50">
 <Summary>Lists the organizations with a request to be Listed waiting, oldest request first, with who asked and when.</Summary>
 
-**When it runs.** Wherever staff see what waits: People › Review queue ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), the count of things waiting ([`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count)), and Home's queue (`cic_dash_queue` in `accounts/dashboard.php`). `cic_org_save_public_fields` in `accounts/orgs.php` asks it whether ticking Listed answers a waiting request.
+**When it runs.** Wherever staff see what waits: People › Review queue ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), the count of things waiting ([`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count)), and Home's To review card and the account page's staff dashboard (`cic_dash_queue` in `accounts/dashboard.php`). `cic_org_save_public_fields` in `accounts/orgs.php` asks it whether ticking Listed answers a waiting request.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an array keyed by organization ID, each with `by`, the account that asked, and `at`, when.
 

@@ -448,7 +448,7 @@ Makes the address of the Accounts screen, with any extra settings added to it.
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_page`
   - `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
-  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - Assumes:
   - PURE apart from `admin_url`: `admin.php?page=cic-accounts` plus `$args`, not escaped.

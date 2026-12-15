@@ -1,0 +1,124 @@
+---
+title: 51-home.spec.js
+description: The end-to-end tests of Home and of Site Content's Edit the site. Home has a card for each list that waits for staff, each opening its list, Coming up, My tasks only with Manage relationships, and no map of the menus. Is everything working? lists each check while one fails, and is one line while every check works. Coming up lists a Published Event with its people and not a Draft; My tasks lists your tasks overdue or due today, not later ones. Home meets WCAG 2 AA in light and dark mode with all of it showing. Site Content has Edit the site and Recently changed, and an editor's Home links there.
+source: tests/e2e/specs/51-home.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of Home, the first screen staff see in the admin, as step 4 of the admin redesign drew it, and of the two parts that moved from Home to Site Content. It has six tests.
+
+## Where it fits
+
+- Home is [`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page), with its parts [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention), [`cic_home_coming`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming) (and [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows)), [`cic_home_tasks`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_tasks) and [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health).
+- Site Content's parts are [`cic_content_edit`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_edit) and [`cic_content_recent`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_recent), on [`cic_content_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_page).
+- The test site's helper routes make what the tests need: `event`, `event-signups` and `health-ok` ([routes for Events](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/)), and `relp-mark`, `relp-force-delete`, `task-make` and `task-reset` ([routes for partners](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/)).
+- `admin`, `student` and `editor` are accounts that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes. `editor` has WordPress's Editor role: it may edit pages, but isn't an Administrator.
+- [`07-admin-look.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) checks Home's contrast as the test site has it; this file checks it with everything showing.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and `login`, `restNonce`, `day`, `uniq` and `ourPhpErrors` from the helpers, and reads `AXE`, the accessibility checker's code, from the `axe-core` package. It keeps `R` (the helper routes' address), `HOME` and `PERMS` (Settings › Team and access), and defines [`givePermission`](#fn-givePermission).
+
+- **The tests run in order** (`mode: 'serial'`): the later ones give `admin` Manage relationships, which the first must not have.
+- **After them**, `health-ok` is turned off, and `task-reset` deletes every task titled "E2E Task …" and takes Manage relationships away from `admin`.
+
+## The tests
+
+**Home: a card per waiting list, Coming up, and every check that isn't working, with no map of the menu.** It runs `task-reset` first, so `admin` has no Manage relationships. As `admin` on Home: the title is "Home". The To review, Advising Requests and New Inquiries cards, found by their label with [`card`](#fn-card), open People, Advising and the new Inquiries. There is no Event sign-ups card. "Coming up" shows; "My tasks" doesn't. "Is everything working?" shows, as the table and not folded, because the test site has no mail plugin: the Email line is red, says "No SMTP plugin found", and links to Settings › Email. None of "Where things are", "Edit the site" or "Recently changed" is on Home, and there are no PHP errors.
+
+**Is everything working? is one line while every check works, and opens to each.** With `health-ok` on: the fold's one line reads "✓ Job board feed, advising calendar, email and updates are all working.", it is closed and its table hidden. Clicking it shows four rows, none red, and the Updates row says "latest release 9.9.9". `health-ok` is turned off in a `finally`.
+
+**Coming up lists the next Published Events with how many people each has, each opening its own screen.** With [`event`](#fn-event) it makes a Published Event tomorrow at 7:00 am and a Draft at 7:30 am, both titled with a new word. `student`, in a browser of its own, signs up for the first. As `admin` on Home: one row has the Published Event, with "Event" under its title, 1 in People, "7:00 am", and a link to its edit screen. The Draft isn't listed, and the All events link opens Events. In a `finally`, both Events are deleted with `relp-force-delete`, which must answer `ok`: left behind, they would crowd the Events lists that `07-accessibility` and `15-convert` check.
+
+**My tasks: with Manage relationships, your open Staff tasks overdue or due this week.** `admin` gets the permission ([`givePermission`](#fn-givePermission)), and [`make`](#fn-make) gives `admin` four tasks: one 2 days overdue, one due today, one due in 30 days and one with no date. On Home, "My tasks" shows. The overdue one has a red pill starting "Overdue since" and comes first, and the one due today an orange "Due today". The other two aren't listed, and All my tasks opens Organizations › My tasks. There are no PHP errors.
+
+**Home with Coming up, My tasks and every check working meets WCAG 2 AA in light and dark mode.** With the permission, a Published Event in 2 days, a task overdue and one due in 3 days, and `health-ok` on, it opens Home in each mode, checks that a red and a blue pill show, opens the fold, and runs the accessibility checker for WCAG 2 A and AA. It expects no problems. In a `finally`, `health-ok` is turned off and the Event deleted.
+
+**Site Content holds Edit the site and Recently changed; an editor's Home points there.** As `admin` on Site Content: the heading "Edit the site", a Fairs & Events link to its page's editor, an Emails link to Settings › Email, the heading "Recently changed", and a first row saying how long ago. As `editor` on Home: a link to Site Content, and no cards and no "Is everything working?". There are no PHP errors.
+
+## Functions
+
+<Function file="tests/e2e/specs/51-home.spec.js" name="givePermission" hash="1a504267bd">
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Team and access, as specs 43 and 45 do.</Summary>
+
+**When it runs.** The My tasks test and the accessibility test call it after `admin` signs in.
+
+**What goes in / what comes out.** `page`, signed in as `admin`. It hands back nothing; it ends with "Saved." showing.
+
+<Walkthrough file="tests/e2e/specs/51-home.spec.js" name="givePermission">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Opens Settings › Team and access.</Step>
+  <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
+  <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
+  <Step lines="5">Expects the green "Saved." notice.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the permission, Home shows no My tasks, and `task-make` refuses every task, since `admin` isn't staff.
+
+**Related.** The same function is in [`45-staff-tasks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-givePermission).
+</Function>
+
+<Function file="tests/e2e/specs/51-home.spec.js" name="card" hash="added2e6e4">
+<Summary>Finds one of Home's cards by its label, exactly, so "To review" never matches another card that holds the words.</Summary>
+
+**When it runs.** The first test calls it for each of the three cards it checks.
+
+**What goes in / what comes out.** `label`, the card's name. It hands back a Playwright locator (a way to find it on the page) for the `.cic-card` whose bold label is exactly that.
+
+<Walkthrough file="tests/e2e/specs/51-home.spec.js" name="card">
+  <Step lines="1">A `.cic-card` that has a `b` whose text, from start to end, is the label.</Step>
+</Walkthrough>
+
+**If you changed this.** A looser match could pick a card whose line under the label holds the same words.
+
+**Related.** Cards are drawn by [`cic_dash_card`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dash_card).
+</Function>
+
+<Function file="tests/e2e/specs/51-home.spec.js" name="event" hash="039ca28bf8">
+<Summary>Makes an Event through the helper route `event`, remembers it to delete at the end, and marks it as a test record.</Summary>
+
+**When it runs.** The Coming up test calls it for its two Events.
+
+**What goes in / what comes out.** `data`, the Event as the `event` route takes it (title, date, from, to, type, status…). It hands back the route's answer, with the Event's `id` and `key`.
+
+<Walkthrough file="tests/e2e/specs/51-home.spec.js" name="event">
+  <Step lines="1-3">The name, the request to `event`, and the expectation that it succeeds (a refusal is the message).</Step>
+  <Step lines="4-5">Reads the answer, and adds the Event's ID to `made`, which the test's `finally` deletes.</Step>
+  <Step lines="6">Marks it with `relp-mark`, since `relp-force-delete` deletes only marked records.</Step>
+  <Step lines="7-8">Hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** An Event left behind stays on the test site's lists until the site is reset.
+
+**Related.** The `event` route saves through `cic_event_apply`, the Details box's own save.
+</Function>
+
+<Function file="tests/e2e/specs/51-home.spec.js" name="make" hash="ec496ba555">
+<Summary>Makes a Staff task through the helper route `task-make`, which saves it the way the site does, owned by `admin`.</Summary>
+
+**When it runs.** The My tasks test calls it for its four tasks.
+
+**What goes in / what comes out.** `data`, the task: `title`, and `due` when it has one. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/51-home.spec.js" name="make">
+  <Step lines="1-2">The name, and the request to `task-make`.</Step>
+  <Step lines="3">Expects it to succeed. A refusal, such as an owner who isn't staff, is the message.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The test would fail at its start. Every title starts "E2E Task", so `task-reset` deletes them.
+
+**Related.** `task-make` calls [`cic_task_add`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_add).
+</Function>

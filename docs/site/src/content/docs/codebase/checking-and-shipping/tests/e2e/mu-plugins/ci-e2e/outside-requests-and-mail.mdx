@@ -40,7 +40,11 @@ Read [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-
 
 ## What runs at the hooks
 
-Two <Term k="anonymous-function">anonymous functions</Term> in this part wait at WordPress filters. They have no names, so they have no entries of their own. Here is what each does.
+Two <Term k="anonymous-function">anonymous functions</Term> in this part wait at WordPress filters, and two more hooks wait only while a test asks for them. None has a name, so none has an entry of its own. Here is what each does.
+
+### Every check working: `ci_e2e_health_ok`
+
+Just before the request filter, when the <Term k="option">option</Term> `ci_e2e_health_ok` is set (the `/health-ok` route sets it), two more hooks are added, so every line of Home's "Is everything working?" ([`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health)) works. A `phpmailer_init` action that changes nothing, so [`cic_smtp_ready`](/codebase/careers-industry-core/inc/admin/#fn-cic_smtp_ready) finds a mailer. And a filter on the saved GitHub release, `pre_site_transient_ci_gh_release`, that answers a release `9.9.9`, so the updater reports it is connected without asking GitHub. Without the option, neither is added, and the test site has no mail plugin and no updater token, so those two lines are red.
 
 ### Outside requests: `pre_http_request`
 

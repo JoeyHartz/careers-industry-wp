@@ -47,6 +47,7 @@ Says whether a person has Manage relationships: the module is on, they are an Ad
   - `careers-industry-core/inc/accounts/admin.php#cic_account_links`
   - `careers-industry-core/inc/accounts/core.php#cic_log_detail`
   - `careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved`
+  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
   - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
   - `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
