@@ -1,6 +1,6 @@
 # active-memory handoff: Careers & Industry admin redesign
 
-**Handoff #3** · 2026-12-15 · Lineage: #1 (2026-12-14): proposal written and approved; step 1 (navigation) and step 2 (admin design system, light and dark) built and pushed; #2 (2026-12-14/15): step 3 (one Organizations list, Contacts merged, linked record pages) built, tested (843/843 on a fresh site), documented and pushed; #3 (2026-12-15): step 4 (Home) built, PR #101 merged, v1.63.0 released; new information-architecture (IA) plan approved (5 phases); IA phase 1 (renames and moves) built, tested, documented and pushed
+**Handoff #4** · 2026-12-15 · Lineage: #1 (2026-12-14): proposal written and approved; step 1 (navigation) and step 2 (admin design system, light and dark) built and pushed; #2 (2026-12-14/15): step 3 (one Organizations list, Contacts merged, linked record pages) built, tested (843/843 on a fresh site), documented and pushed; #3 (2026-12-15): step 4 (Home) built, PR #101 merged, v1.63.0 released; new information-architecture (IA) plan approved (5 phases); IA phase 1 (renames and moves) built, tested, documented and pushed; #4 (2026-12-15): IA phase 2 (Jobs menu fed by GitHub) and IA phase 3 (one Pathways screen, mockup approved) built, tested, documented and pushed; phase 4 spec drafted; the user set the hand-off rule (rule 11)
 
 ## 0. Instructions for Claude (read first)
 
@@ -12,6 +12,7 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 4. Do not suggest anything listed in section 7 (Changed / rejected) again unless the user brings it up.
 5. Code word: None active. If the user types /amcodeword, start every reply with the phrase they choose (default "Yes Boss!").
 6. Your first reply: at most 5 lines covering the goal, the current state, and the next step (section 11). Mention any files from section 13 that were not attached. Ask the questions in section 12 if there are any. End with "Ready to continue with <next step>?" Then wait for the user's go.
+7. This session builds ONE phase, then hands off to a fresh session (rule 11). Do not start the phase after yours.
 
 ## 1. Mission
 - **Goal:** Reorganize the WordPress dashboard (wp-admin) of the Careers & Industry website into the user's target information architecture (section 8, "Target menu"), in 5 approved phases, after the 4-step admin redesign (done).
@@ -37,12 +38,14 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 2. AGENTS.md: "When the code disagrees with a page, a comment or the site's own wording, the code is the truth: add a code note (WRITING.md, section 10)".
 3. House rules: "no force push, no deleting a branch with unmerged work, no merge around the required checks, no probe or exploit against a live site"; "lose no work"; "never weaken a test to pass"; "The owner's decisions stand"; "claim only what this session's output shows"; "Formats a script parses stay exact". Read `.claude/project.md` before running any dev-skills skill.
 4. Push only to branch `claude/admiring-curie-sb61qr`. Do NOT create a pull request unless the user explicitly asks. Never approve or merge.
-5. No model identifiers in commits, PRs or code. Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and `Claude-Session: <the session URL the new chat's system reminder gives>` (this chat: `https://claude.ai/code/session_01585vKPUisgsAj4gxSRpFbU`). PR bodies end with "🤖 Generated with [Claude Code](https://claude.com/claude-code)" and the session link.
+5. No model identifiers in commits, PRs or code. Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and `Claude-Session: <the session URL the new chat's system reminder gives>` (the last chat: `https://claude.ai/code/session_01585vKNYNNUEamwa78SNziL`). PR bodies end with "🤖 Generated with [Claude Code](https://claude.com/claude-code)" and the session link.
 6. A Stop hook requires everything committed and pushed at the end of each turn.
 7. Keep the user's email private. Test site admin password is a secret: write "[secret removed]".
 8. Never run any end-to-end test while the full suite is running. Run playwright only with `--config tests/e2e/playwright.config.js` and `--trace off`. Before a full run: `npm run e2e:stop && npm run e2e:start`.
 9. Don't bump VERSION unless the user asks. Each IA phase is its own minor release.
 10. "Confirm the plan with me before making any changes." (applies to new phases: mock up / spec first where the plan says so)
+11. User (2026-12-15): "As is procedure with chaining, you will be handing off Phase 4 to a fresh session." and "Make sure that in the phase 4 spec, that session, and all that follow, hand off to new sessions until all work is completed." So: each session finishes its one phase (code → specs → full suite on a fresh site → docs → commit/push → report), then rewrites this file as the next handoff (same format, this rule kept word for word), commits and pushes it, and stops. Repeat until all work in section 10 is done.
+12. User (phase 2 approval): "I won't open a PR until all of the phases are done." No PR before then; open one only when the user asks.
 
 ## 5. Corrections log
 | # | Claude did | The user wanted |
@@ -58,6 +61,9 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | 9 | Bulk "My tasks"→"Tasks" also hit Home's own "My tasks" and "1 in People" | Home's "My tasks" stays; reverted (self-caught) |
 | 10 | Long background run piped through `tail` lost all output when killed at 30 min | Log to a file in the scratchpad, `timeout` up to 7200000 (self-caught) |
 | 11 | Redirected old Knowledge links to `cic-knowledge` for everyone; admins without Manage relationships got 404 | Send them to Partners (`cic-orgs`) instead (fixed in 178014d) |
+| 12 | Phase 3: the "not in a Pathway" line left out the Draft pill | Fixed in the code, not the test (self-caught by spec 52) |
+| 13 | A failed spec run left a test Role Title behind, breaking the next run | Spec 52 cleans up in `finally` (self-caught) |
+| 14 | Planned to start phase 4 in the same session | Hand off each phase to a fresh session (rule 11) |
 
 ## 6. Decisions
 | Decision | Why |
@@ -76,6 +82,11 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | Old email links `page=cic-accounts` open All accounts (shows Needs review tab with count); new emails link `&tab=pending` | built in phase 1 |
 | Home's "My tasks" section, the calendar name "My tasks · Careers & Industry", and the public "Student portfolios" heading stay | personal / stored staff-editable wording |
 | `CIC_HTACCESS_REV` raised 1 → 2 (the rules' comment now names Settings › Accounts) | the file's own rule: raise it with any change |
+| Phase 2: Jobs menu `cic-jobs` (the job board settings' old address): Saved, New prospects (Manage relationships; drawn by the Relationships app), Settings (every Administrator) | user approved the plan ("Approve") |
+| Phase 2: old Saved jobs addresses redirect to Jobs › Saved; `&seg=employers` to Jobs › New prospects; Settings › Job board feed → Jobs › Settings | built |
+| Phase 2: no count badge on New prospects | left out on purpose |
+| Phase 3: one screen Site Content › Pathways (`cic-pathways`, `edit_posts`), by major (Industrial Design first, as the public page; the mockup showed Graphic Design first), tabs Pathways and Role Titles / Industries; Move up/down; Show Role Titles; + Add a Role Title here | user: "Approved" (the mockup) |
+| Phase 3: plain `edit.php?post_type=ci_pathway|ci_role|ci_industry` redirect to the screen; with more in the address (Trash, search) the list stays | so the Trash and its Undo still work |
 
 ## 7. Changed / rejected
 - People → Accounts; Review queue → Needs review; Accounts tab → All accounts (first).
@@ -84,6 +95,8 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 - Student Portfolios (admin collection) → Featured portfolios.
 - Email notify group label → "Proposals to review".
 - Old Knowledge redirect to `cic-knowledge` for everyone → Partners for anyone without Manage relationships.
+- Partners › Saved jobs → Jobs › Saved and Jobs › New prospects; Settings › Job board feed → Jobs › Settings (phase 2).
+- Site Content's Pathways, Role Titles and Industries menu items → one Pathways screen (phase 3).
 - Earlier (redesign): WordPress-default admin look → design system; Relationships page tabs → Organizations (now Partners) menu tabs; `cic_accounts_orgs` removed.
 
 ## 8. Data & facts (exact)
@@ -104,6 +117,8 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 - PR [JoeyHartz/careers-industry-wp#101](https://github.com/JoeyHartz/careers-industry-wp/pull/101) (redesign steps 1-4) merged 04:06 UTC 2026-12-15, merge commit `713bfa8`; VERSION 1.62.0 → 1.63.0 in `6fa58ec`; Release workflow for v1.63.0 started.
 - Branch fast-forwarded to `713bfa8` before IA phase 1. Phase 1 commits (pushed, not in any PR): `454b412` (code), `8754f3d` (docs, tests), `178014d` (old Knowledge links → Partners without permission). Plus this handoff file's commit.
 - Phase 1 would be version 1.64.0 (not bumped).
+- Phase 2 commits (pushed): `cd0e603` (code, tests), `1d9d7b9` and `1dad4b5` (docs), `0440ad4` (fix: New prospects link 24px). Would be 1.65.0.
+- Phase 3 commits (pushed): `453f683` (code, tests), `edd4369` (docs and the phase 4 spec draft). Would be 1.66.0.
 
 **Phase 1 results**
 | Check | Result |
@@ -117,14 +132,36 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | Docs | coverage 100% of 4423 files and functions; `npm run check` 40 passed, 1 skipped; agents 323 files |
 - Step 4 (before IA): full suite 849 passed (31.8m).
 
+**Phase 2 results**
+| Check | Result |
+|---|---|
+| `php dev/checks.php` | All 3880 checks passed |
+| PHPCS (changed files) | exit 0 |
+| Affected specs 06, 07, 43, 45, 48, 49, 51 | 107 passed (5.7m) |
+| Full e2e on a fresh site | 850 passed, 0 failed (36.1m) |
+| Spec 48 after the fix | 18 passed |
+| Docs | coverage 100% of 4424; `npm run check` exit 0 (180 unit tests; 40 passed, 1 skipped) |
+
+**Phase 3 results**
+| Check | Result |
+|---|---|
+| `php dev/checks.php` | All 3895 checks passed |
+| PHPCS (changed files) | exit 0 |
+| New spec 52 | 7 passed |
+| Affected specs 06, 07, 37, 38, 39, 52 | 95 passed (4.2m) |
+| Full e2e on a fresh site | 857 passed, 0 failed (34.6m) |
+| Docs | coverage 100% of 4443; agents 325 files; `npm run check` exit 0 (180 unit tests; 40 passed, 1 skipped) |
+
 **Test site**
 - Docker at `localhost:8888` (`ci-e2e-wordpress-1`, `ci-e2e-db-1`; DB `wp`/`wp`, database `wordpress`). Admin password: [secret removed: re-enter it].
 - If `docker info` fails: `(dockerd > <scratchpad>/dockerd.log 2>&1 &)`, then `npm run e2e:start`.
-- One spec: `npx playwright test --config tests/e2e/playwright.config.js <spec> --trace off --reporter=line > <scratchpad>/x.log 2>&1`. Full suite ~36 min, 849 tests.
+- One spec: `npx playwright test --config tests/e2e/playwright.config.js <spec> --trace off --reporter=line > <scratchpad>/x.log 2>&1`. Full suite ~36 min, 857 tests.
 
 ## 9. People, terms & names
 - **People:** the owner (the user); Administrators; people with the Manage relationships permission (`cic_rel_can()`, user meta `cic_rel_manage`).
 - **Terms:** "phase 1…5" = IA phases; "step 1…4" = finished redesign steps; "plain" = what an Administrator without Manage relationships sees; "the app" = the Relationships app.
+- **Names in use (phase 2):** `cic_jobs_tabs()` / `cic_jobs_hub()` in `inc/admin-menu.php`; `CIC_REL_APP_TABS` = orgs, contacts, tasks, io; `cic_rel_app_here` loads on `toplevel_page_cic-jobs` for '', saved, prospects; `relationships.js` sets `R.savedSeg` from `tab`; `relationships-saved.js` `PROSPECTS` link.
+- **Names in use (phase 3):** `inc/pathways-admin.php`: `cic_pathways_page`, `cic_pw_admin_url`, `cic_pw_entries`, `cic_pw_pathways`, `cic_pw_move_order` (pure), action `cic_pathway_move`, `cic_pathways_lists_moved`; `cic_render_field` prefills a pick from `$_GET['cic_<key>']`; spec `52-pathways-admin.spec.js`.
 - **Names in use (phase 1):**
   - `inc/admin-menu.php`: menus Accounts (`cic-accounts`), Partners (`cic-orgs`, `cic_orgs_hub` titled "Partners"), Knowledge (`cic-knowledge`, `cic_knowledge_hub`, only with `cic_rel_can()`); `cic_orgs_tabs()` order Organizations, Contacts, Tasks, Proposals, Saved jobs, Import and export, Settings; `cic_admin_moved()` maps `cic-relationships`/`cic-orgs` `knowledge` → `cic-knowledge`; `admin_init` sends `cic-knowledge` → `cic-orgs` without the permission; `$ours` menu order `cic-collections, cic-accounts, cic-orgs, cic-knowledge, cic-events, …`.
   - `inc/accounts/admin.php`: `cic_accounts_page()` default tab `all`; Needs review is `&tab=pending`. All `review_url` = `admin.php?page=cic-accounts&tab=pending`.
@@ -139,21 +176,22 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 |---|---|---|---|
 | Redesign steps 1-4 | done, merged | PR #101, v1.63.0 | — |
 | IA phase 1: renames and moves | done, pushed | `454b412`, `8754f3d`, `178014d` | no PR yet; 1.64.0 when bumped |
-| IA phase 2: Jobs menu fed by GitHub (Settings, Saved, New prospects) | not started | — | — |
-| IA phase 3: one Pathways screen | not started | — | mock it up for approval first |
-| IA phase 4: jobs stored in WordPress (Active/Closed; board reads them) | not started | — | short spec first |
+| IA phase 2: Jobs menu fed by GitHub (Settings, Saved, New prospects) | done, pushed | `cd0e603`…`0440ad4` | 1.65.0 when bumped |
+| IA phase 3: one Pathways screen | done, pushed | `453f683`, `edd4369` | 1.66.0 when bumped |
+| IA phase 4: jobs stored in WordPress (Active/Closed; board reads them) | spec drafted, not approved | `docs/superpowers/specs/2026-12-15-jobs-in-wordpress-design.md` | the user must approve it (and its 3 decisions) before any code |
 | IA phase 5: Application tracking, Trends | not started | — | needs read access to `design-job-board-feed` (use add_repo then) |
 | Convert pages removal | waiting | — | only after user confirms live screen lists nothing |
 | Known flaky | open | `15-convert.spec.js:168` | failed in full run, passed alone |
 
 ## 11. Next steps
-1. **Next action:** get the user's answer to "Do you want me to open a pull request for phase 1?"; if yes, open it from `claude/admiring-curie-sb61qr` into `main` (PR body: phase 1 summary, exact test numbers, footer per rule 5) and ask whether to watch it.
-2. Then, on the user's go, plan phase 2 (Jobs menu still fed by GitHub: Jobs › Settings from Settings › Job board feed, Saved from Partners › Saved jobs, New prospects) and confirm it before building.
-3. Each phase: code → specs → full suite on a fresh site → docs routine (rule 1) → commit/push → report with exact numbers.
+1. **Next action (this session's one phase is phase 4):** show the user the phase 4 spec (`docs/superpowers/specs/2026-12-15-jobs-in-wordpress-design.md`): its plan and its three "Decisions for the owner" (staff editing imported jobs / Hide from the board; partner jobs on Jobs › Active; how long Closed jobs are kept). Get approval, then build: code → specs → full suite on a fresh site → docs routine (rule 1) → commit/push → report with exact numbers.
+2. Then hand off (rule 11): rewrite this file as handoff #5 for phase 5 (Application tracking, Trends; needs read access to `design-job-board-feed` via add_repo), commit, push, stop.
+3. After phase 5, a session for the Convert pages removal (once the user confirms the live screen lists nothing), then the pull request when the user asks, each handing off to a fresh session until all work is done.
 
 ## 12. Open questions ⚠️
-- Pending: "Do you want me to open a pull request for phase 1?" (buttons offered: "Open pull request" / "Start phase 2").
+- Phase 4 spec: approval, and the three decisions in it.
 - Convert pages removal: waiting for the user to confirm the live Convert pages screen lists nothing.
+- PRs: none until all phases are done (rule 12).
 
 ## 13. Re-attach checklist
 - Nothing to attach. Everything is in the repository on branch `claude/admiring-curie-sb61qr`, including this file (`handoff-careers-industry-admin.md`).
