@@ -144,8 +144,8 @@ test('every older admin address opens its new place', async ({ page }) => {
     ['admin.php?page=cic-relationships', /page=cic-orgs$/],
     ['admin.php?page=cic-relationships&tab=orgs', /page=cic-orgs&tab=orgs$/],
     ['admin.php?page=cic-relationships&tab=contacts&seg=tolink', /page=cic-orgs&tab=contacts&seg=tolink$/],
-    ['admin.php?page=cic-relationships&tab=knowledge&kp_org=5', /page=cic-knowledge&kp_org=5$/],
-    ['admin.php?page=cic-orgs&tab=knowledge&kp_event=7', /page=cic-knowledge&kp_event=7$/],
+    ['admin.php?page=cic-relationships&tab=knowledge&kp_org=5', /page=cic-orgs&kp_org=5$/], // no Manage relationships: Partners
+    ['admin.php?page=cic-orgs&tab=knowledge&kp_event=7', /page=cic-orgs&kp_event=7$/],
     ['admin.php?page=cic-relationships&tab=plans', /page=cic-events&tab=plans$/],
     ['admin.php?page=cic-orgs&tab=list', /page=cic-orgs$/],
     ['admin.php?page=cic-settings&tab=advising', /page=cic-advising&tab=settings$/],

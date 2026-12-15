@@ -332,6 +332,9 @@ add_action(
 			return;
 		}
 		$to = cic_admin_moved( sanitize_key( $_GET['page'] ), sanitize_key( $_GET['tab'] ?? '' ) );
+		if ( $to && 'cic-knowledge' === $to[0] && ! cic_rel_can() ) {
+			$to = [ 'cic-orgs', '' ]; // no Knowledge menu without Manage relationships: Partners, as the old tab showed them
+		}
 		if ( $to ) {
 			$keep = array_diff_key(
 				$_GET,

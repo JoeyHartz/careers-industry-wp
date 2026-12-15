@@ -65,10 +65,10 @@ Then it keeps the job feed it sets: `F1`, Kestrel's own posting; `F2`, a posting
 
 **POST rel/saved/prospect refuses an employer whose name cleans to nothing, and makes no Organization.** The job feed gets a posting from "&lt;E2E SJ&gt;", only a tag, and the report still lists it as an employer. Posting that name twice answers 400 both times with "That employer’s name has nothing an Organization can keep. Add it from Add organization with a name you choose.", also under `fields.name`; the number of Organizations in `GET rel/index` is unchanged, and the employer is still listed. Then the feed is set back.
 
-**The Saved jobs tab follows Plan templates, opens from the address, and its Report lists each Organization by students, opening to postings and students.**
+**The Saved jobs tab follows Proposals, opens from the address, and its Report lists each Organization by students, opening to postings and students.**
 
 1. [`seedScreen`](#fn-seedScreen) puts the seed back (without the faculty member), and the permission is given again.
-2. On Organizations the sixth item of the tab row is "Saved jobs". [`openTab`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-openTab) chooses it: the address ends `page=cic-orgs&tab=saved`, its panel shows and the Organizations list is hidden.
+2. On Partners the fifth item of the tab row is "Saved jobs", after Organizations, Contacts, Tasks and Proposals. [`openTab`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-openTab) chooses it: the address ends `page=cic-orgs&tab=saved`, its panel shows and the Organizations list is hidden.
 3. Opened at `&tab=saved`: the tab is the current one, the count line (`role="status"`) is "\{n\} students saved \{m\} postings." from the report's totals, Report is pressed and the other segment reads "Not yet Organizations" and the number of employers.
 4. The first row is Kestrel, "3 students · 2 postings", before Birch, "2 students · 2 postings".
 5. Kestrel's "Postings and students" is a button, `aria-expanded="false"`, its postings hidden. Pressed, it is `true` and shows "E2E SJ Designer · 2 students" and "E2E SJ Intern · 2 students". The first posting opens to "E2E SJ Student A Graphic Design, \{year\}" and "E2E SJ Student B Industrial Design", A's name a link to `user-edit.php?user_id=` and A's ID; pressed again it closes.

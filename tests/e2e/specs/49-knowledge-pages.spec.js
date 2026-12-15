@@ -111,6 +111,14 @@ test('no door shows a page signed out, to a student or to an Administrator witho
   await tryDoors(page.request, 'as a student', await restNonce(page), 403);
   await login(page, 'admin'); // kp-reset took Manage relationships away
   await tryDoors(page.request, 'as an Administrator without Manage relationships', await restNonce(page), 403);
+  // no Knowledge menu for them; its address is refused, and an old Knowledge link opens Partners instead
+  await page.goto('/wp-admin/');
+  await expect(page.locator(KNOW_MENU)).toHaveCount(0);
+  expect((await page.goto(KNOW)).status()).toBe(404); // WordPress refuses a menu page it didn't register for this person
+  await expect(page.locator('body')).toContainText('The requested page does not exist.');
+  await expect(page.locator('body')).not.toContainText(TITLE);
+  const old = await page.goto(`/wp-admin/admin.php?page=cic-orgs&tab=knowledge&kp_org=5`);
+  expect(old.url()).toMatch(/page=cic-orgs&kp_org=5$/);
   // the staff routes' other methods are refused too
   for (const [method, path, data] of [['POST', 'knowledge', { title: 'E2E KP x', kind: 'howto' }], ['POST', `knowledge/${id}`, { title: 'E2E KP x' }], ['DELETE', `knowledge/${id}`]]) {
     expect((await request.fetch(REL + path, { method, data, failOnStatusCode: false })).status(), `${method} ${path} signed out`).toBe(401);
@@ -319,6 +327,9 @@ test('the Knowledge menu lists the pages by kind, searches as staff type, and op
     { title: 'E2E KP Older how-to', kind: 'howto', text: 'Nothing here.', at: '2025-01-01' },
   ]);
 
+  // an old Knowledge address (the tab of Organizations, then of Partners) opens the Knowledge menu, keeping the rest
+  const moved = await page.goto(`/wp-admin/admin.php?page=cic-orgs&tab=knowledge&kp_org=${acme}`);
+  expect(moved.url()).toMatch(new RegExp(`page=cic-knowledge&kp_org=${acme}$`)); // the server's answer, before the tab drops kp_org
   const tab = await openTab(page);
   const count = tab.locator('#cic-rel-kp-count');
   const titles = tab.locator('#cic-rel-kp-list .cic-rel__name');
