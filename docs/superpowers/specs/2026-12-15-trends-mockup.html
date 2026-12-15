@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trends mockup: Jobs › Trends (IA phase 5b)</title>
+<!-- A static picture for IA phase 5b (2026-12-15-application-tracking-and-trends-design.md, Part B). Not working code.
+     Figures are the feed's own for 2026-12-15 (Skills from reports/skills.json; Timing and Pay from the feed site's
+     build that day); the employers table is cut short. -->
+<style>
+@font-face { font-family: "Inter Tight"; src: url("../../../careers-industry/assets/fonts/InterTight-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Fraunces; src: url("../../../careers-industry/assets/fonts/Fraunces-Variable.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --paper: #f8f6f2; --paper-2: #ece8df; --card: #fff; --ink: #13294b; --slate: #34476a; --rule: #cdd2da;
+  --navy: #13294b; --navy-2: #1a3359; --deep: #131f36; --orange: #ff5f05; --orange-ink: #c84500; --tint: #ffe3d2; --mist: #d5dbe5;
+  --focus: #c84500; --radius: 4px;
+  --bar: #1a3359; --bar-2: #c84500; --bar-3: #1f6f63;           /* bars and the three job types: 3:1 on the card */
+  --heat-1: #e3e8f1; --heat-2: #b9c7de; --heat-3: #8ea6cc; --heat-ink: #13294b;
+  --info-bg: #e3e8f1; --info: #13294b; --warn-bg: #ffe3d2; --warn: #8a2f00;
+  --font-display: Fraunces, Georgia, serif; --font-sans: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+}
+:root[data-theme="dark"] {
+  --paper: #0e1728; --paper-2: #16233a; --card: #172640; --ink: #f1eee7; --slate: #b4bfd1; --rule: #2e4166;
+  --navy: #1e3a68; --navy-2: #2a4a7f; --deep: #070d19; --orange-ink: #ff8a4c; --focus: #ff8a4c;
+  --bar: #9db8e8; --bar-2: #ff8a4c; --bar-3: #6fd3c2;
+  --heat-1: #22385e; --heat-2: #34548a; --heat-3: #4f74b3; --heat-ink: #f1eee7;
+  --info-bg: #22385e; --info: #d5dbe5; --warn-bg: #4a2610; --warn: #ffc7a3;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.5 var(--font-sans); color: var(--ink); background: var(--paper); }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.frame { display: grid; grid-template-columns: 200px 1fr; min-height: 100vh; }
+.bar { grid-column: 1 / -1; height: 32px; background: var(--deep); color: var(--mist); display: flex; align-items: center; padding: 0 16px; font-size: 13px; gap: 24px; }
+.bar button { margin-left: auto; font: inherit; color: var(--mist); background: none; border: 1px solid #4a5f85; border-radius: 4px; padding: 2px 10px; cursor: pointer; }
+nav.side { background: #13294b; color: #fff; padding: 12px 0; font-size: 14px; }
+nav.side ul { list-style: none; margin: 0; padding: 0; }
+nav.side > ul > li > a { display: block; padding: 8px 16px; text-decoration: none; color: var(--mist); border-left: 3px solid transparent; }
+nav.side li.on > a { color: #fff; background: #1a3359; border-left-color: var(--orange); font-weight: 600; }
+nav.side li.on ul { background: #131f36; padding: 4px 0 8px; }
+nav.side li.on ul a { display: block; padding: 5px 16px 5px 30px; color: var(--mist); text-decoration: none; font-size: 13px; }
+nav.side li.on ul a.on { color: #fff; font-weight: 600; }
+main { padding: 24px 40px 64px; max-width: 1180px; }
+h1 { margin: 0; font: 500 30px/1.15 var(--font-display); }
+.lede { margin: 6px 0 16px; color: var(--slate); max-width: 75ch; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--rule); margin: 16px 0 0; flex-wrap: wrap; }
+.tabs a { padding: 8px 12px; text-decoration: none; color: var(--slate); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs a.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--orange); }
+.views { display: flex; gap: 4px; margin: 20px 0 4px; }
+.views a { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border-radius: 6px; text-decoration: none; color: var(--slate); }
+.views a[aria-current="page"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 currentColor; }
+.views a.off { opacity: .75; }
+.source { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13px; color: var(--slate); margin: 0 0 12px; }
+.note { border-left: 4px solid var(--bar); background: var(--info-bg); color: var(--info); padding: 10px 14px; border-radius: var(--radius); margin: 12px 0; }
+.note.warn { border-left-color: var(--orange-ink); background: var(--warn-bg); color: var(--warn); }
+.caveat { color: var(--slate); font-size: 13px; max-width: 110ch; margin: 0 0 14px; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 14px; margin: 0 0 16px; position: sticky; top: 0; z-index: 2; }
+.filters label, .filters .lab { font-size: 13px; font-weight: 600; }
+.seg { display: inline-flex; border: 1px solid #77819a; border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; padding: 5px 12px; min-height: 32px; border: 0; border-left: 1px solid #77819a; background: var(--card); color: var(--ink); cursor: pointer; }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--navy); color: #fff; font-weight: 600; }
+select { font: inherit; font-size: 13px; min-height: 32px; padding: 0 28px 0 10px; border: 1px solid #77819a; border-radius: 6px; background: var(--card); color: var(--ink); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0 0 16px; padding: 0; list-style: none; }
+.tiles li { background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 16px; }
+.tiles .k { font-size: 13px; color: var(--slate); }
+.tiles b { display: block; font: 500 28px/1.2 var(--font-display); }
+.tiles small { color: var(--slate); font-size: 12px; }
+.meter { height: 6px; background: var(--paper-2); border-radius: 3px; margin-top: 8px; }
+.meter i { display: block; height: 100%; background: var(--bar); border-radius: 3px; }
+.panel { background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 16px 18px; margin: 0 0 16px; }
+.panel h2 { margin: 0 0 2px; font: 600 16px/1.3 var(--font-sans); }
+.panel h3 { margin: 16px 0 8px; font: 600 13px/1.3 var(--font-sans); color: var(--slate); }
+.panel > p { margin: 0 0 12px; color: var(--slate); font-size: 13px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 32px; }
+.cols.wide { grid-template-columns: 3fr 2fr; gap: 16px; }
+.cols.wide > .panel { margin: 0; }
+.bars { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 6px 10px; align-items: center; margin: 0; }
+.bars dt { text-align: right; font-size: 13px; }
+.bars dd { margin: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 12px; color: var(--slate); }
+.bars dd i { display: block; height: 14px; background: var(--bar); border-radius: 2px; flex: none; }
+.bars dd b { color: var(--ink); font-weight: 600; }
+.bars dd .few { font-style: italic; }
+.stack { display: flex; gap: 2px; flex: none; }
+.stack i { height: 14px; display: block; border-radius: 2px; }
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--slate); margin: 0 0 10px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { text-align: left; font-weight: 600; font-size: 12px; color: var(--slate); padding: 6px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+td { padding: 5px 8px; border-bottom: 1px solid var(--paper-2); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+td.h1 { background: var(--heat-1); color: var(--heat-ink); } td.h2 { background: var(--heat-2); color: var(--heat-ink); } td.h3 { background: var(--heat-3); color: var(--heat-ink); font-weight: 600; }
+.mm td.n { width: 22%; }
+.mm .cell { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.mm .cell i { display: block; height: 10px; background: var(--bar); border-radius: 2px; }
+details summary { cursor: pointer; font-weight: 600; min-height: 24px; }
+.caption { margin: 48px 0 12px; padding-top: 12px; border-top: 2px dashed var(--rule); color: var(--slate); font-size: 13px; }
+.form-row { display: grid; grid-template-columns: 200px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--paper-2); }
+.form-row:last-child { border-bottom: 0; }
+.form-row > b { font-weight: 600; }
+.ok { color: #14532d; } :root[data-theme="dark"] .ok { color: #a6e3bb; }
+.tab-body[hidden] { display: none; }
+@media (max-width: 900px) { .cols, .cols.wide { grid-template-columns: 1fr; } main { padding: 20px; } }
+@media (max-width: 782px) { .frame { grid-template-columns: 1fr; } nav.side { display: none; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="bar"><span>Careers &amp; Industry</span><span>View site</span><button type="button" id="mode">Dark mode</button></div>
+
+  <nav class="side" aria-label="Main menu">
+    <ul>
+      <li><a href="#">Home</a></li>
+      <li><a href="#">Accounts</a></li>
+      <li><a href="#">Partners</a></li>
+      <li><a href="#">Knowledge</a></li>
+      <li class="on"><a href="#">Jobs</a>
+        <ul>
+          <li><a href="#">Active</a></li>
+          <li><a href="#">Closed</a></li>
+          <li><a href="#">Saved</a></li>
+          <li><a href="#">New prospects</a></li>
+          <li><a href="#">Application tracking</a></li>
+          <li><a class="on" href="#">Trends</a></li>
+          <li><a href="#">Settings</a></li>
+        </ul>
+      </li>
+      <li><a href="#">Events</a></li>
+      <li><a href="#">Advising</a></li>
+      <li><a href="#">Inquiries</a></li>
+      <li><a href="#">Site Content</a></li>
+      <li><a href="#">Reports</a></li>
+      <li><a href="#">Settings</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <h1>Jobs</h1>
+    <nav class="tabs" aria-label="Jobs">
+      <a href="#">Active</a><a href="#">Closed</a><a href="#">Saved</a><a href="#">New prospects</a><a href="#">Application tracking</a><a class="on" href="#" aria-current="page">Trends</a><a href="#">Settings</a>
+    </nav>
+
+    <nav class="views" aria-label="Trends">
+      <a href="#skills" data-view="skills" aria-current="page">Skills</a>
+      <a href="#timing" data-view="timing">Timing</a>
+      <a href="#pay" data-view="pay">Pay</a>
+    </nav>
+    <p class="source">
+      <span>Figures as of Dec 15, 2026, from the Design Job Board's daily report</span>
+      <span>Read from GitHub at 6:05 am with the job import</span>
+      <a href="#">Jobs › Settings</a>
+    </p>
+
+    <div class="filters" role="group" aria-label="Show figures for">
+      <span class="lab" id="lp">Program</span>
+      <span class="seg" role="group" aria-labelledby="lp">
+        <button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Industrial Design</button><button type="button" aria-pressed="false">Graphic Design</button><button type="button" aria-pressed="false">UI/UX &amp; Digital Product</button>
+      </span>
+      <label>Industry <select><option>All industries</option><option>Consumer products</option><option>Transportation</option><option>…</option></select></label>
+      <label class="only-skills">Kind of skill <select><option>All kinds</option><option>Software</option><option>Making and craft</option><option>…</option></select></label>
+    </div>
+
+    <!-- ============ SKILLS ============ -->
+    <section class="tab-body" id="v-skills" aria-label="Skills">
+      <p class="lede"><b>Skills employers ask for.</b> Entry-level, internship and co-op design postings on the board, open and closed, since October 2026.</p>
+      <p class="caveat">These counts come from what was written up or tagged for each posting, not the full posting text, so read them as “at least this many”. A posting open to more than one program counts toward each. A group under 20 postings shows counts without percentages.</p>
+      <ul class="tiles">
+        <li><span class="k">Postings counted</span><b>580</b><small>open and closed, since Oct 2026</small></li>
+        <li><span class="k">With written-up requirements</span><b>62%</b><small>358 of 580</small><div class="meter"><i style="width:62%"></i></div></li>
+        <li><span class="k">With skill tags</span><b>57%</b><small>330 of 580, read and tagged by the routine</small><div class="meter"><i style="width:57%"></i></div></li>
+        <li><span class="k">With at least one skill</span><b>74%</b><small>429 of 580</small><div class="meter"><i style="width:74%"></i></div></li>
+      </ul>
+      <div class="cols wide">
+        <div class="panel"><h2>Most asked-for skills</h2><p>Postings that ask for each skill, out of 580. A posting counts once per skill.</p><dl class="bars" id="skills-top"></dl></div>
+        <div class="panel"><h2>Kinds of skill</h2><p>Postings that ask for at least one skill of each kind.</p><dl class="bars" id="skills-kinds"></dl></div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <h2>Month by month</h2>
+        <p>Share of postings first found each month that ask for the skill. Requirements were first written up in November 2026, so earlier months undercount: don't read a rise from then as a trend.</p>
+        <table class="mm"><thead><tr><th>Skill</th><th class="n">Oct 2026 <small>(288)</small></th><th class="n">Nov 2026 <small>(221)</small></th><th class="n">Dec 2026 <small>(71)</small></th></tr></thead><tbody id="skills-mm"></tbody></table>
+        <p style="margin:10px 0 0;font-size:13px;color:var(--slate)">Shows the top 5 skills for the filters above. <a href="#">Show all skills</a></p>
+      </div>
+      <div class="panel"><details><summary>All the numbers</summary><p class="caveat" style="margin-top:8px">Every skill in the list, with its count and share for each program, industry and month (154 skills).</p></details></div>
+      <div class="panel"><h2>Proposed skills</h2><p>Skills and tools postings asked for that aren't in the skills list yet. Someone adds or rejects each one in the feed repository's “Skills to review” issue.</p><p style="margin:0">None right now.</p></div>
+    </section>
+
+    <!-- ============ TIMING ============ -->
+    <section class="tab-body" id="v-timing" aria-label="Timing" hidden>
+      <p class="lede"><b>When employers hire.</b> When internships, co-ops and entry-level design jobs are posted, and how long they stay up.</p>
+      <p class="caveat">A job's date is the employer's own posted date when the board has it, and otherwise the day the board found it, which can be days later. Jobs brought in when the board was first set up have no usable date and are left out of the timing figures, as are jobs removed for housekeeping reasons. This is a few weeks of data: treat it as a first look, not a pattern.</p>
+      <ul class="tiles">
+        <li><span class="k">Jobs with a usable date</span><b>355</b><small>96 dated by the employer, 259 by the day the board found them</small></li>
+        <li><span class="k">Typical time up</span><b>18 days</b><small>93 closed jobs measured</small></li>
+        <li><span class="k">Open now</span><b>295</b><small>of 579 jobs counted</small></li>
+      </ul>
+      <div class="panel">
+        <h2>When each hiring cycle's jobs appear</h2>
+        <p>Jobs by the month they were posted and the cycle they hire for. Read across a row to see when that cycle's jobs come out.</p>
+        <div style="overflow-x:auto"><table id="cycles"></table></div>
+      </div>
+      <div class="panel">
+        <h2>How long jobs stay up</h2>
+        <p>For closed jobs, the days between the job appearing and it coming down. A typical figure is the median, shown only when at least 5 closed jobs can be measured. Closing dates before December 2026 are the day the board noticed, which can be up to two weeks after the job came down, so earlier figures run long.</p>
+        <div class="cols">
+          <div><h3>Days from posting to closing</h3><dl class="bars" id="t-days"></dl><h3>Typical days up, by program</h3><dl class="bars" id="t-prog"></dl></div>
+          <div><h3>Typical days up, by type</h3><dl class="bars" id="t-type"></dl><h3>Typical days up, by industry</h3><dl class="bars" id="t-ind"></dl></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>What's open now</h2>
+        <p>295 open jobs, by industry and type.</p>
+        <div class="legend"><span style="--c:var(--bar)">Internship</span><span style="--c:var(--bar-2)">Co-op</span><span style="--c:var(--bar-3)">Entry-level</span></div>
+        <dl class="bars" id="t-open"></dl>
+      </div>
+      <div class="panel">
+        <h2>Employers by month</h2>
+        <p>Employers with at least 3 dated jobs, by the month each job was posted. Counts only: these are small numbers.</p>
+        <div style="overflow-x:auto"><table id="emps"></table></div>
+        <p style="margin:10px 0 0;font-size:13px;color:var(--slate)">The first 8 of 34 employers shown in this picture.</p>
+      </div>
+    </section>
+
+    <!-- ============ PAY ============ -->
+    <section class="tab-body" id="v-pay" aria-label="Pay" hidden>
+      <p class="lede"><b>What the jobs pay.</b> What internships, co-ops and entry-level design jobs say they pay.</p>
+      <p class="caveat">These are the figures employers put in their postings, for the jobs this board has listed since October 2026, open and closed. Only jobs that give a figure in US dollars are compared. Many postings say nothing about pay, and the ones that do may not be typical of the rest. A typical figure is the median, shown only when at least 5 jobs can be compared. Figures are by program, industry and type, never by employer.</p>
+      <ul class="tiles">
+        <li><span class="k">Typical internship or co-op</span><b>$25.13/hr</b><small>168 jobs with comparable pay</small></li>
+        <li><span class="k">Typical entry-level job</span><b>$70,000</b><small>78 jobs with comparable pay</small></li>
+        <li><span class="k">Jobs that say what they pay</span><b>58%</b><small>337 of 579 jobs; 246 give a figure that can be compared</small></li>
+      </ul>
+      <div class="panel">
+        <h2>Internships and co-ops: pay per hour</h2>
+        <p>168 internships and co-ops state pay that can be compared. A job that gives a range counts at its midpoint. Monthly stipends are turned into an hourly rate at 40 hours a week; one-off stipends are left out.</p>
+        <div class="cols">
+          <div><h3>How many jobs pay what</h3><dl class="bars" id="p-hist"></dl><h3>Typical hourly pay, by program</h3><dl class="bars" id="p-prog"></dl></div>
+          <div><h3>Typical hourly pay, by type</h3><dl class="bars" id="p-type"></dl><h3>Typical hourly pay, by industry</h3><dl class="bars" id="p-ind"></dl></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Entry-level jobs: pay per year</h2>
+        <p>78 entry-level jobs state pay that can be compared. A job that gives a range counts at its midpoint. Hourly full-time wages are turned into a yearly figure at 2,080 hours.</p>
+        <div class="cols">
+          <div><h3>How many jobs pay what</h3><dl class="bars" id="y-hist"></dl><h3>Typical annual pay, by industry</h3><dl class="bars" id="y-ind"></dl></div>
+          <div><h3>Typical annual pay, by program</h3><dl class="bars" id="y-prog"></dl></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>How often pay is stated</h2>
+        <p>The share of jobs that say anything about pay, including “paid” with no figure.</p>
+        <dl class="bars" id="p-stated"></dl>
+      </div>
+    </section>
+
+    <!-- ============ STATES ============ -->
+    <p class="caption">Other states, as they would appear above the filters</p>
+    <div class="note"><b>Timing and Pay aren't available yet.</b> The job board's feed doesn't publish them. Skills is up to date.</div>
+    <p class="caveat">Shown until the feed repository's change (the two new report files) is merged. Timing and Pay stay in the menu of views, and open to this note.</p>
+    <div class="note warn"><b>Trends couldn't be read from GitHub at 6:05 am.</b> These are the figures read Dec 14, 2026 at 6:04 am. <a href="#">Jobs › Settings</a></div>
+    <div class="note warn"><b>Trends needs a GitHub repository.</b> Jobs › Settings points at a direct link to a JSON file, which has no reports. Set a repository and branch there to see Trends.</div>
+    <div class="note"><b>No figures yet.</b> Trends is read with the next job import.</div>
+
+    <p class="caption">Jobs › Settings: the new line under the feed (the rest of the screen is as it is today)</p>
+    <div class="panel">
+      <div class="form-row"><b>Last import</b><span>Today at 6:05 am: 5 added, 2 closed, 295 active</span></div>
+      <div class="form-row"><b>Trends</b><span><span class="ok">Read today at 6:05 am</span> · Skills, Timing and Pay, figures as of Dec 15, 2026</span></div>
+    </div>
+  </main>
+</div>
+
+<script>
+// Static picture only: draws the bar lists from the numbers below, and switches views and light/dark.
+const $ = (id) => document.getElementById(id);
+function bars(id, rows, max, fmt) {
+  $(id).innerHTML = rows.map(([label, v, extra]) => v == null
+    ? `<dt>${label}</dt><dd><span class="few">too few to say</span> ${extra}</dd>`
+    : `<dt>${label}</dt><dd><i style="width:${Math.max(2, v / max * 60)}%"></i><b>${fmt ? fmt(v) : v}</b> ${extra || ''}</dd>`).join('');
+}
+const pct = (n, of) => Math.round(n / of * 100) + '%';
+const topSkills = [['Photoshop',146],['Prototyping',145],['Adobe Creative Cloud (general)',142],['Illustrator',137],['Hand sketching',135],['Presentation skills',128],['Collaboration/cross-functional',127],['CAD (general)',110],['Concept development',106],['Rendering',98],['Figma',83],['KeyShot',68],['SolidWorks',68],['Rhino',63],['Color/CMF',62]];
+bars('skills-top', topSkills.map(([l, n]) => [l, n, pct(n, 580)]), 146);
+bars('skills-kinds', [['Making and craft',376],['Software',309],['Business and communication',251],['Research and strategy',198],['Engineering and production',133]].map(([l, n]) => [l, n, pct(n, 580)]), 376);
+$('skills-mm').innerHTML = [['Photoshop',[11,39,41]],['Prototyping',[11,39,37]],['Adobe Creative Cloud (general)',[15,37,27]],['Illustrator',[10,38,35]],['Hand sketching',[11,37,30]]]
+  .map(([l, v]) => `<tr><td>${l}</td>${v.map((p) => `<td class="n"><span class="cell"><i style="width:${p * 1.6}px"></i>${p}%</span></td>`).join('')}</tr>`).join('');
+
+const months = ['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const heat = (n) => !n ? '' : n >= 30 ? 'h3' : n >= 10 ? 'h2' : 'h1';
+function grid(id, first, rows, withTotal) {
+  $(id).innerHTML = `<thead><tr><th>${first}</th>${months.map((m) => `<th class="n">${m} 2026</th>`).join('')}${withTotal ? '<th class="n">Total</th>' : ''}</tr></thead><tbody>` +
+    rows.map(([l, v]) => `<tr><td>${l}</td>${v.map((n) => `<td class="n ${heat(n)}">${n || ''}</td>`).join('')}${withTotal ? `<td class="n"><b>${v.reduce((a, b) => a + b, 0)}</b></td>` : ''}</tr>`).join('') + '</tbody>';
+}
+grid('cycles', 'Hiring cycle', [['Winter 2027',[0,0,0,0,0,1,0,0]],['Spring 2027',[0,0,0,2,0,10,37,4]],['Summer 2027',[0,0,0,1,11,20,73,19]],['Fall 2027',[0,0,0,0,0,0,2,0]],['Full-time',[2,1,1,2,2,17,78,13]],['Rolling',[0,0,0,0,0,1,0,0]],['Not stated',[0,0,0,1,2,18,29,8]]], true);
+grid('emps', 'Employer', [['SharkNinja',[0,0,0,0,0,0,6,1]],['Crown Equipment',[0,0,0,0,0,0,6,0]],['Disney',[0,0,0,0,0,3,3,0]],['Menasha',[0,0,0,0,1,1,3,1]],['Stellantis',[0,0,0,0,4,1,1,0]],['TEAMS Design',[0,0,0,0,0,0,6,0]],['Under Armour',[0,0,0,0,0,0,6,0]],['Bosch',[0,0,0,0,0,0,3,2]]], true);
+bars('t-days', [['Up to a week',17],['8 to 14 days',17],['15 to 21 days',32],['22 to 28 days',12],['More than 4 weeks',15]].map(([l, n]) => [l, n, pct(n, 93)]), 32);
+const days = (v) => v + ' days';
+bars('t-type', [['Internship',17,'51 closed jobs'],['Co-op',null,'4 closed jobs'],['Entry-level',16.5,'38 closed jobs']], 31, days);
+bars('t-prog', [['Industrial Design',20,'51 closed jobs'],['Graphic Design',15,'30 closed jobs'],['UI/UX & Digital Product',19,'16 closed jobs']], 31, days);
+bars('t-ind', [['Transportation',14,'12'],['Media, entertainment and hospitality',16.5,'12'],['Fashion, footwear and accessories',20,'10'],['Design studios and agencies',15,'10'],['Software and digital',31,'9'],['Consumer products',13,'7'],['Medical, industrial and building products',18,'6'],['Packaging, print and signage',18,'6'],['Toys, sports and outdoor',15,'5'],['Retail and consumer brands',13,'5'],['Corporate and institutions',11,'5'],['Consumer electronics',null,'3'],['Furniture, lighting and interiors',null,'3']].map(([l, v, n]) => [l, v, n + ' closed jobs']), 31, days);
+const open = [['Design studios and agencies',[38,1,8]],['Fashion, footwear and accessories',[17,0,26]],['Transportation',[34,0,8]],['Medical, industrial and building products',[21,6,5]],['Software and digital',[22,0,7]],['Consumer products',[15,4,3]],['Consumer electronics',[10,0,6]],['Packaging, print and signage',[4,6,5]],['Toys, sports and outdoor',[7,1,6]],['Furniture, lighting and interiors',[4,0,9]],['Media, entertainment and hospitality',[10,0,0]],['Retail and consumer brands',[4,2,2]],['Corporate and institutions',[4,0,0]]];
+$('t-open').innerHTML = open.map(([l, v]) => `<dt>${l}</dt><dd><span class="stack" style="width:${v[0] + v[1] + v[2]}%">${v.map((n, i) => n ? `<i style="flex:${n};background:var(${['--bar','--bar-2','--bar-3'][i]})" title="${['Internship','Co-op','Entry-level'][i]}: ${n}"></i>` : '').join('')}</span><b>${v[0] + v[1] + v[2]}</b> ${v[0]} internship, ${v[1]} co-op, ${v[2]} entry-level</dd>`).join('');
+
+const hr = (v) => '$' + (Number.isInteger(v) ? v : v.toFixed(2)) + '/hr';
+const yr = (v) => '$' + v.toLocaleString('en-US');
+bars('p-hist', [['Under $18',4],['$18 to $22',20],['$22 to $26',68],['$26 to $30',10],['$30 to $40',53],['$40 or more',13]].map(([l, n]) => [l, n, pct(n, 168)]), 68);
+bars('p-type', [['Internship',25,'160 jobs'],['Co-op',31,'8 jobs']], 35.5, hr);
+bars('p-prog', [['Industrial Design',25,'74 jobs'],['Graphic Design',23,'57 jobs'],['UI/UX & Digital Product',32.5,'45 jobs']], 35.5, hr);
+bars('p-ind', [['Software and digital',35.5,'32'],['Transportation',35,'29'],['Media, entertainment and hospitality',23,'25'],['Medical, industrial and building products',25.5,'17'],['Fashion, footwear and accessories',23,'11'],['Consumer products',30.75,'10'],['Corporate and institutions',22.5,'10'],['Design studios and agencies',22.5,'9'],['Toys, sports and outdoor',23.25,'8'],['Retail and consumer brands',34,'5'],['Packaging, print and signage',21,'5'],['Consumer electronics',null,'4'],['Furniture, lighting and interiors',null,'2'],['Other',null,'1']].map(([l, v, n]) => [l, v, n + (n === '1' ? ' job' : ' jobs')]), 35.5, hr);
+bars('y-hist', [['Under $50,000',3],['$50,000 to $60,000',11],['$60,000 to $70,000',22],['$70,000 to $85,000',19],['$85,000 to $100,000',10],['$100,000 or more',13]].map(([l, n]) => [l, n, pct(n, 78)]), 22);
+bars('y-prog', [['Industrial Design',70000,'39 jobs'],['Graphic Design',63000,'28 jobs'],['UI/UX & Digital Product',100000,'11 jobs']], 120300, yr);
+bars('y-ind', [['Fashion, footwear and accessories',67500,'24'],['Media, entertainment and hospitality',63100,'8'],['Design studios and agencies',70000,'7'],['Transportation',120300,'5'],['Furniture, lighting and interiors',70000,'5'],['Toys, sports and outdoor',73100,'5'],['Medical, industrial and building products',94000,'5'],['Software and digital',100000,'5'],['Retail and consumer brands',64500,'5'],['Packaging, print and signage',null,'4'],['Consumer products',null,'3'],['Consumer electronics',null,'1'],['Corporate and institutions',null,'1']].map(([l, v, n]) => [l, v, n + (n === '1' ? ' job' : ' jobs')]), 120300, yr);
+$('p-stated').innerHTML = [['Internship',238,380],['Co-op',14,33],['Entry-level',85,166]].map(([l, n, of]) => `<dt>${l}</dt><dd><i style="width:${n / of * 60}%"></i><b>${n}</b> of ${of} · ${pct(n, of)}</dd>`).join('');
+
+function show(view) {
+  document.querySelectorAll('.views a').forEach((a) => { if (a.dataset.view !== view) a.removeAttribute('aria-current'); else a.setAttribute('aria-current', 'page'); });
+  ['skills', 'timing', 'pay'].forEach((v) => { $('v-' + v).hidden = v !== view; });
+  document.querySelector('.only-skills').hidden = view !== 'skills';
+}
+document.querySelectorAll('.views a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); show(a.dataset.view); history.replaceState(null, '', '#' + a.dataset.view); }));
+show((location.hash || '#skills').slice(1).replace(/[^a-z]/g, '') || 'skills');
+$('mode').addEventListener('click', () => {
+  const dark = document.documentElement.dataset.theme !== 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('mode').textContent = dark ? 'Light mode' : 'Dark mode';
+});
+</script>
+</body>
+</html>
