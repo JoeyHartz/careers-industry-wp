@@ -506,7 +506,7 @@ Opens another tab of an admin page from the row of tabs above it, waits for the 
 
 - Runs when:
   - test `tests/e2e/specs/44-relationships-import.spec.js`: Partners › Contacts and Import and export, in two screen tests
-  - test `tests/e2e/specs/48-saved-jobs.spec.js`: Partners › Saved jobs
+  - test `tests/e2e/specs/48-saved-jobs.spec.js`: Jobs › New prospects, then Jobs › Saved
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - dom `.nav-tab-wrapper .nav-tab`: the tab named `label`, and the one marked `nav-tab-active`

@@ -1,6 +1,6 @@
 # careers-industry-core/inc/relationships/page.php
 
-The Relationships app's server side. Which of Partners' tabs it draws (and the Knowledge menu), the empty shell its scripts fill, and the scripts, styles and settings it loads there.
+The Relationships app's server side. Which of Partners' tabs it draws (and the Knowledge menu and Jobs › Saved and New prospects), the empty shell its scripts fill, and the scripts, styles and settings it loads there.
 
 The Relationships app is where staff find and keep up with Organizations and Contacts: one search, segments such as "Quiet 90+ days" or "Listed", filters, and a side panel that is each Organization's page in the admin. It is drawn in JavaScript: the screen itself is an empty frame, and scripts fill it with data they ask the site for.
 
@@ -13,16 +13,17 @@ Documented: 4. With facts: 4.
 - Id: `careers-industry-core/inc/relationships/page.php#cic_rel_app_here`
 - Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_app_here` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Says whether the screen being built is one the app draws: a tab of Partners in `CIC_REL_APP_TABS` (or Partners with no tab), or, for someone with Manage relationships, Knowledge or Events › Plan templates.
+Says whether the screen being built is one the app draws: a tab of Partners in `CIC_REL_APP_TABS` (or Partners with no tab), or, for someone with Manage relationships, Knowledge, Jobs › Saved and New prospects, or Events › Plan templates.
 
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
 - Called by:
   - `careers-industry-core/inc/relationships/page.php#cic_rel_page_assets`
 - Reads:
-  - request `tab`: which tab of Partners or Events is showing
+  - request `tab`: which tab of Partners, Jobs or Events is showing
 - Assumes:
-  - `CIC_REL_APP_TABS` lists every tab of Partners the app draws; Plan templates is the only one under Events, and Knowledge (`toplevel_page_cic-knowledge`) is a menu of its own.
+  - `CIC_REL_APP_TABS` lists every tab of Partners the app draws; Plan templates is the only one under Events, and Knowledge (`toplevel_page_cic-knowledge`) and Jobs (`toplevel_page_cic-jobs`) are menus of their own.
+  - On Jobs the app draws Saved and New prospects (the address's tab `saved`, `prospects` or none), never Settings.
 
 ## `cic_rel_page_config`
 
@@ -51,7 +52,7 @@ Gathers the settings the app's scripts need: where the routes are, a security co
 - Id: `careers-industry-core/inc/relationships/page.php#cic_rel_page_assets`
 - Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Loads the app's styles and its eight scripts (the lists, the side panel, Tasks, the Import and export tab, Plan templates, the "To link" list, the Saved jobs tab, then Knowledge), and the settings before them, on the screens the app draws and nowhere else.
+Loads the app's styles and its eight scripts (the lists, the side panel, Tasks, the Import and export tab, Plan templates, the "To link" list, Jobs › Saved and New prospects, then Knowledge), and the settings before them, on the screens the app draws and nowhere else.
 
 - Runs when:
   - hook `admin_enqueue_scripts`
@@ -71,7 +72,7 @@ Loads the app's styles and its eight scripts (the lists, the side panel, Tasks, 
 - Id: `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
 - Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Prints the app's frame inside a tab of Partners (or Knowledge, or Events › Plan templates): the search box, empty places for the segments, the count line and the list, the Tasks, Import and export, Plan templates, Saved jobs and Knowledge regions, and the empty side panel.
+Prints the app's frame inside a tab of Partners (or Knowledge, Jobs › Saved and New prospects, or Events › Plan templates): the search box, empty places for the segments, the count line and the list, the Tasks, Import and export, Plan templates, saved jobs and Knowledge regions, and the empty side panel.
 
 - Runs when:
   - admin `Partners › Organizations, Contacts, Tasks, Saved jobs, Import and export (admin.php?page=cic-orgs&tab=…)`
@@ -82,6 +83,7 @@ Prints the app's frame inside a tab of Partners (or Knowledge, or Events › Pla
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
   - `careers-industry-core/inc/admin-menu.php#cic_knowledge_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
 - Sends:

@@ -239,7 +239,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_menu_tab`](#fn-cic_menu_tab) and the constant `CIC_TAB_UNDER`.
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_admin_moved" hash="432d6ec840">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_admin_moved" hash="71be5d53ed">
 <Summary>Says where an old staff address lives now: the page and tab it moved to, or nothing when it hasn't moved.</Summary>
 
 **When it runs.** On a plain visit to any plugin screen: the file's `admin_init` code calls it with the address's `page` and `tab`, and redirects when it gets an answer. `dev/checks.php` calls it with every old address.
@@ -456,7 +456,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can), [`cic_hub`](#fn-cic_hub) and [`cic_rel_shell`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell). Named by the file's `admin_menu` code.
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_jobs_tabs" hash="0000000000">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_jobs_tabs" hash="7380dd241f">
 <Summary>Lists Jobs' tabs for whoever is signed in: Saved and New prospects for people with Manage relationships, then Settings, where the job board reads its postings, for every Administrator.</Summary>
 
 **When it runs.** Twice on a Jobs screen: the `admin_menu` code calls it to add one menu item per tab, and [`cic_jobs_hub`](#fn-cic_jobs_hub) to draw the tabs. On any other staff screen, only the menu code calls it.
@@ -478,7 +478,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can), [`cic_rel_shell`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell) and `cic_jobs_settings_page` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/). Called by [`cic_jobs_hub`](#fn-cic_jobs_hub) and the file's `admin_menu` code.
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_jobs_hub" hash="0000000000">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_jobs_hub" hash="7ad99cd6d6">
 <Summary>Draws Jobs, with the tabs [`cic_jobs_tabs`](#fn-cic_jobs_tabs) lists: what students saved, the employers who could become partners, and the job board's settings.</Summary>
 
 **When it runs.** When an Administrator opens Jobs or one of its items. The `admin_menu` code names it as the screen of the Jobs menu and of each of its items. The old addresses `page=cic-settings&tab=jobs`, `page=cic-orgs&tab=saved` and `page=cic-relationships&tab=saved` are sent here too, by [`cic_admin_moved`](#fn-cic_admin_moved).
@@ -532,7 +532,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_hub`](#fn-cic_hub), [`cic_accounts_reports`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_accounts_reports) and [`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_settings_tabs" hash="3d79b3ec5d">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_settings_tabs" hash="8e7953db1f">
 <Summary>Lists the tabs of Settings: only what changes how the whole site works. It adds Guides at the end when the theme offers it.</Summary>
 
 **When it runs.** Twice on a visit to Settings: the `admin_menu` code calls it to add one menu item per tab, and [`cic_settings_hub`](#fn-cic_settings_hub) to draw the screen. The menu code calls it on every other staff screen too.
@@ -571,7 +571,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_accounts_admins`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_accounts_admins) and [`cic_accounts_perms`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms). Listed by [`cic_settings_tabs`](#fn-cic_settings_tabs).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_settings_hub" hash="cb0f1d5190">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_settings_hub" hash="4b531fb566">
 <Summary>Draws Settings, with the tabs [`cic_settings_tabs`](#fn-cic_settings_tabs) lists, and a sentence saying where each feature's own settings are.</Summary>
 
 **When it runs.** When an Administrator opens Settings or one of its items. The `admin_menu` code names it as the Settings menu's screen. The old addresses `page=cic-site`, `page=cic-settings&tab=perms`, and `page=cic-accounts` with `tab=settings`, `tab=perms` or `tab=admins` are sent here too.
@@ -789,7 +789,7 @@ Last, it hides the Posts, Comments and Pages menus with WordPress's `remove_menu
 **Related.** Uses [`cic_admin_url`](#fn-cic_admin_url), `cic_fields` in [`collections.php`](/codebase/careers-industry-core/inc/collections/), and `cic_email_saved` and `cic_email_defs` in [`emails.php`](/codebase/careers-industry-core/inc/emails/). Called by [`cic_content_page`](#fn-cic_content_page).
 </Function>
 
-<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_health" hash="fc44e0a0c2">
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_health" hash="572255dbb7">
 <Summary>Home's "Is everything working?": the job board feed, the advising calendar, email and updates. One line while all of them work, which opens to the table; the table itself, each line green or red with what it found, when any doesn't.</Summary>
 
 **When it runs.** Each time an Administrator opens Home: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it for Administrators only.

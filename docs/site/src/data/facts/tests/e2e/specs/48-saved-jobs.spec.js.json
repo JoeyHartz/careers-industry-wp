@@ -93,7 +93,7 @@
  },
  "small": {
   "triggers": [
-   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the phone test, once on each segment" }
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the phone test, once on Saved and once on New prospects" }
   ],
   "reads": [
    { "kind": "dom", "name": "#cic-rel-saved button" }
@@ -101,7 +101,7 @@
  },
  "rowOf": {
   "triggers": [
-   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the test of an Add answered after a segment switch" }
+   { "kind": "test", "name": "tests/e2e/specs/48-saved-jobs.spec.js", "note": "the test of an Add answered after another row's Add" }
   ]
  }
 }

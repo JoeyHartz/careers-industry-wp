@@ -700,6 +700,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry-core/assets/relationships-panel.js#showErrors`
 
+### `.cic-rel-sj__feed`
+
+- Written by: `careers-industry-core/assets/relationships-saved.js#bars`
+
 ### `.cic-rel__row`
 
 - Read by: `tests/e2e/specs/41-relationships.spec.js#listRow`, `tests/e2e/specs/42-contacts.spec.js#contactRow`
@@ -950,10 +954,6 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `[data-seg] and [data-type] aria-pressed, button-primary and counts; #cic-rel-bars.is-idle`
 
 - Written by: `careers-industry-core/assets/relationships.js#syncBars`
-
-### `[data-sj-seg] aria-pressed and button-primary; the employers' count; [data-sj-csv] and .cic-rel-sj__feed hidden`
-
-- Written by: `careers-industry-core/assets/relationships-saved.js#bars`
 
 ### `[data-sv="label"] value`
 
@@ -5262,6 +5262,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/assets/relationships-saved.js#empRow`
 
+### `S.seg`
+
+- Read by: `careers-industry-core/assets/relationships-saved.js#frame`
+
 ### `S.view`
 
 - Written by: `careers-industry-core/assets/relationships-knowledge.js#view`
@@ -5789,10 +5793,6 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the address bar and history entry`
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#dropAfterFromUrl`, `careers-industry/assets/js/sections/expo-live.js#dropPanelFromUrl`, `careers-industry/assets/js/sections/expo-live.js#dropRepFromUrl`
-
-### `the address's seg parameter, through history.replaceState`
-
-- Written by: `careers-industry-core/assets/relationships-saved.js#remember`
 
 ### `the alum's account`
 
@@ -8676,7 +8676,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_rel_manage`
 
-- Read by: `careers-industry-core/inc/admin-menu.php#cic_knowledge_hub`, `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`, `careers-industry-core/inc/relationships/core.php#cic_rel_can`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name`
+- Read by: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`, `careers-industry-core/inc/admin-menu.php#cic_knowledge_hub`, `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`, `careers-industry-core/inc/relationships/core.php#cic_rel_can`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name`
 - Written by: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
 
 ### `cic_req_role`

@@ -197,7 +197,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **Related.** Uses [`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report). Called by the `me/admin` address.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_links" hash="71f2fb0cae">
+<Function file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_links" hash="dfa56ab867">
 <Summary>Lists twelve shortcuts into the WordPress screens staff use most, each with a name, a line saying what it is for, and its address.</Summary>
 
 **When it runs.** Only when the address `me/admin` answers.
@@ -207,11 +207,11 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Walkthrough file="careers-industry-core/inc/accounts/dashboard.php" name="cic_dash_links">
   <Step lines="1-2">`$a` is a short anonymous function that turns a path like `nav-menus.php` into a full WordPress address with `admin_url`.</Step>
   <Step lines="3-7">Accounts, Reports, Invitations (Accounts' `invites` tab) and Event sign-ups. Plugin screens get their address from [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url) or `cic_admin_url`.</Step>
-  <Step lines="8-11">Advising, Inquiries, the job board's feed (Settings, `jobs` tab) and All events.</Step>
-  <Step lines="12-17">Pages, Site Content, Menus and footer, and Settings, whose line names its Accounts, Administration, Emails and Job board feed tabs.</Step>
+  <Step lines="8-11">Advising, Inquiries, the job board's feed (Jobs, `settings` tab) and All events.</Step>
+  <Step lines="12-17">Pages, Site Content, Menus and footer, and Settings, whose line, "Accounts, administration, emails, analytics", names some of its tabs.</Step>
 </Walkthrough>
 
-**If you changed this.** The shortcuts on the dashboard would change. Nothing checks that an address leads to a real screen, so when a screen is renamed, its shortcut here needs changing by hand.
+**If you changed this.** The shortcuts on the dashboard would change. Nothing checks that an address leads to a real screen, so when a screen is renamed, its shortcut here needs changing by hand: the job board's feed moved from Settings to Jobs › Settings on 15 December 2026. `dev/checks.php` checks that this shortcut names Jobs › Settings.
 
 **Related.** Uses [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url) and `cic_admin_url` in `admin-menu.php`. Called by the `me/admin` address.
 </Function>

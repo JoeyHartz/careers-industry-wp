@@ -1,6 +1,6 @@
 # careers-industry-core/inc/jobs.php
 
-The Jobs & Internships feed. It reads the list of postings from a GitHub repository, keeps a copy so the board survives an outage, serves it at /wp-json/ci/v1/jobs, and draws the Job board feed settings screen.
+The Jobs & Internships feed. It reads the list of postings from a GitHub repository, keeps a copy so the board survives an outage, serves it at /wp-json/ci/v1/jobs, and draws the Jobs › Settings screen.
 
 The Jobs & Internships board on the site doesn't keep its postings in WordPress. They come from a file called `postings.json`, kept in a public repository on GitHub that is updated every weekday. The file is written in JSON, a plain-text way to write a list.
 
@@ -164,7 +164,7 @@ Known quirks:
 - Id: `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 - Page: `/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_settings_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/jobs.mdx`)
 
-Draws Settings › Job board feed: the four settings, which address is being read, whether it works, and a button to fetch now.
+Draws Jobs › Settings: the four settings, which address is being read, whether it works, and a button to fetch now.
 
 - Calls:
   - `careers-industry-core/inc/jobs.php#cic_jobs_opts`
@@ -172,7 +172,7 @@ Draws Settings › Job board feed: the four settings, which address is being rea
   - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
   - `careers-industry-core/inc/helpers.php#cic_status_line`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
+  - `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
 - Reads:
   - option `cic_jobs`
   - option `cic_jobs_last_error`
@@ -186,6 +186,6 @@ Draws Settings › Job board feed: the four settings, which address is being rea
 
 Known quirks:
 
-- **comment-mismatch, open** (`jobs-header-names-old-settings-path`, found batch 4 (rest of the plugin)): The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Job board feed tab of the Settings menu (Settings › Job board feed), and its heading says Job Board.
+- **comment-mismatch, open** (`jobs-header-names-old-settings-path`, found batch 4 (rest of the plugin)): The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Settings tab of the Jobs menu (Jobs › Settings), and its heading says Job Board.
 
-  Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php (`'jobs' => [ 'Job board feed', 'cic_jobs_settings_page' ]` in `cic_settings_tabs`); jobs.php:227 (`<h1>Job Board</h1>`).
+  Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php (`'settings' => [ 'Settings', 'cic_jobs_settings_page' ]` in `cic_jobs_tabs`); jobs.php:227 (`<h1>Job Board</h1>`). Until IA phase 2 the screen was the Job board feed tab of the Settings menu.

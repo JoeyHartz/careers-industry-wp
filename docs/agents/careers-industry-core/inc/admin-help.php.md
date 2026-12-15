@@ -22,8 +22,8 @@ Holds the help text for the plugin's screens: for each screen, a list of tab tit
   - `careers-industry-core/inc/events/calendar.php#cic_event_cal_url`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Assumes:
-  - Its parts are named by the screens' `page` values: `cic-collections` (Home), `cic-accounts` (Accounts), `cic-advising`, `cic-events`, `cic-reports`, `cic-settings`. A screen without a part, like `cic-orgs`, `cic-knowledge` or `cic-inquiries`, gets no Help tabs.
-  - The Settings tab's sentence names the Settings tabs and where each feature's own settings are; it doesn't read `cic_settings_tabs`, so a new tab needs it changed by hand.
+  - Its parts are named by the screens' `page` values: `cic-collections` (Home), `cic-accounts` (Accounts), `cic-advising`, `cic-events`, `cic-reports`, `cic-jobs`, `cic-settings`. A screen without a part, like `cic-orgs`, `cic-knowledge` or `cic-inquiries`, gets no Help tabs.
+  - The Settings tab's sentence names the Settings tabs and where each feature's own settings are; it doesn't read `cic_settings_tabs`, so a new tab needs it changed by hand. The Jobs tab names Jobs' tabs the same way, without reading `cic_jobs_tabs`.
   - Home's tab names the Needs attention cards and Home's sections in its own words; it doesn't read them, so a card or section added or renamed needs it changed by hand.
   - The "One person" tab says to open someone from All accounts, the Accounts tab that lists every account.
   - Falls back to `/site-calendar.ics` on the site when `cic_event_cal_url` is not defined.

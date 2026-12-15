@@ -524,7 +524,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
-    "note": "Partners › Saved jobs"
+    "note": "Jobs › New prospects, then Jobs › Saved"
    }
   ],
   "reads": [

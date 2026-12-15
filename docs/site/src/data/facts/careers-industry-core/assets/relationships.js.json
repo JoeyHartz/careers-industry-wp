@@ -146,7 +146,7 @@
   "triggers": [
    {
     "kind": "page-load",
-    "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)",
+    "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Jobs › Saved and New prospects, Events › Plan templates)",
     "note": "through showTab, then again when the index loads"
    }
   ],
@@ -211,7 +211,7 @@
   "triggers": [
    {
     "kind": "page-load",
-    "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)",
+    "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Jobs › Saved and New prospects, Events › Plan templates)",
     "note": "once, with the address's tab"
    }
   ],
@@ -262,7 +262,7 @@
   "triggers": [
    {
     "kind": "page-load",
-    "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)"
+    "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Jobs › Saved and New prospects, Events › Plan templates)"
    }
   ],
   "calls": [

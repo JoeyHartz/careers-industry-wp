@@ -2,7 +2,7 @@
 
 The Relationships app's main script, drawn in Organizations' tabs. It loads every Organization and Contact once, then draws the lists, the segments with their counts, the filters and one search across both as staff type, and opens a record's panel through the page's address.
 
-The Organizations list, and the other tabs of Partners and the Knowledge menu that the Relationships app draws, arrive from the server as an empty frame (see `page.php`). This file fills it in the browser. It asks the site once for every Organization and, with Manage relationships, every Contact, then does the rest itself, without asking again.
+The Organizations list, and the other tabs of Partners, the Knowledge menu and Jobs › Saved and New prospects that the Relationships app draws, arrive from the server as an empty frame (see `page.php`). This file fills it in the browser. It asks the site once for every Organization and, with Manage relationships, every Contact, then does the rest itself, without asking again.
 
 Page: `/codebase/careers-industry-core/assets/relationships-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
@@ -351,7 +351,7 @@ Builds a list of rows, the first ones up to the number showing, and a "Show \{n\
 Draws the open tab's segment buttons and filters: the type buttons for Organizations, or the tag and class year selects for Contacts.
 
 - Runs when:
-  - page-load `the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)`: through showTab, then again when the index loads
+  - page-load `the Relationships app's screens (Partners' tabs, the Knowledge menu, Jobs › Saved and New prospects, Events › Plan templates)`: through showTab, then again when the index loads
 - Calls:
   - `careers-industry-core/assets/relationships.js#own`
   - `careers-industry-core/assets/relationships.js#relEsc`
@@ -421,7 +421,7 @@ Draws the count line and the list from the state: the matches of a search across
 Shows the part of the app the address's tab names, once, as the page starts: Tasks, the Organizations list, the Contacts list, Import and export, Plan templates, Saved jobs or Knowledge.
 
 - Runs when:
-  - page-load `the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)`: once, with the address's tab
+  - page-load `the Relationships app's screens (Partners' tabs, the Knowledge menu, Jobs › Saved and New prospects, Events › Plan templates)`: once, with the address's tab
 - Calls:
   - `careers-industry-core/assets/relationships.js#own`
   - `careers-industry-core/assets/relationships.js#drawBars`
@@ -460,7 +460,7 @@ Opens the panel the page's address names, such as `#org-12` or `#contact-34`, on
 Asks the site for every Organization and Contact, keeps them (also as `cicRel.data`, for the panel), draws the page, and has an open panel drawn again when the Organizations changed.
 
 - Runs when:
-  - page-load `the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)`
+  - page-load `the Relationships app's screens (Partners' tabs, the Knowledge menu, Jobs › Saved and New prospects, Events › Plan templates)`
 - Calls:
   - `careers-industry-core/assets/relationships.js#R.api`
   - `careers-industry-core/assets/relationships.js#drawBars`

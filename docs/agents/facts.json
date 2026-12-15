@@ -5441,7 +5441,6 @@
    "summary": "Finds every element matching a selector, as a list.",
    "hasFacts": true,
    "calledBy": [
-    "careers-industry-core/assets/relationships-saved.js#bars",
     "careers-industry-core/assets/relationships-saved.js#rowOf"
    ]
   },
@@ -5495,13 +5494,12 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "bars",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-bars",
-   "pageHash": "7c5daddf4f",
-   "summary": "Sets the tab's bar: which segment is pressed, the employers' count on \"Not yet Organizations\", Export CSV (on the Report only) and the feed line (on Not yet Organizations only).",
+   "pageHash": "7401905ff2",
+   "summary": "Sets the feed line over the list: its words on New prospects once the report has loaded, none on Saved, and hidden while it is empty.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/assets/relationships-saved.js#relSjFeedLine",
-    "careers-industry-core/assets/relationships-saved.js#$",
-    "careers-industry-core/assets/relationships-saved.js#$$"
+    "careers-industry-core/assets/relationships-saved.js#$"
    ],
    "reads": [
     {
@@ -5512,7 +5510,8 @@
    "writes": [
     {
      "kind": "dom",
-     "name": "[data-sj-seg] aria-pressed and button-primary; the employers' count; [data-sj-csv] and .cic-rel-sj__feed hidden"
+     "name": ".cic-rel-sj__feed",
+     "note": "its text on New prospects, hidden while empty"
     }
    ],
    "calledBy": [
@@ -5556,12 +5555,12 @@
    "name": "draw",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-draw",
    "pageHash": "5b7b7726fc",
-   "summary": "Draws the open segment from the report: its count line, its first rows, and \"Show \\{n\\} more\" when there are more.",
+   "summary": "Draws the page's part from the report: its count line, its first rows, and \"Show \\{n\\} more\" when there are more.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "js-event",
-     "name": "click on a segment, the last row's button or Show … more"
+     "name": "click on Show … more ([data-sj-more])"
     }
    ],
    "calls": [
@@ -5595,7 +5594,7 @@
    "name": "empRow",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-empRow",
    "pageHash": "4b3161733c",
-   "summary": "Builds one employer's row in Not yet Organizations from the tab's state alone: its name, \"\\{n\\} open postings · \\{n\\} saves\" and its domain, its status line with the result of an Add, and \"Add as prospect\" unless the Add worked, off while its request is out.",
+   "summary": "Builds one employer's row on New prospects from the tab's state alone: its name, \"\\{n\\} open postings · \\{n\\} saves\" and its domain, its status line with the result of an Add, and \"Add as prospect\" unless the Add worked, off while its request is out.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/assets/relationships-saved.js#relSjKey",
@@ -5626,7 +5625,7 @@
    "name": "employers",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-employers",
    "pageHash": "c99ffa170e",
-   "summary": "The employers Not yet Organizations draws: the report's, with each employer added as a Prospect in this visit put back where it was, since it has left the report.",
+   "summary": "The employers New prospects draws: the report's, with each employer added as a Prospect in this visit put back where it was, since it has left the report.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/assets/relationships-saved.js#relSjKey"
@@ -5672,14 +5671,21 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "frame",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-frame",
-   "pageHash": "a8fc36905b",
-   "summary": "Draws the tab's frame once: the two segments, Export CSV, the feed line, the count line and an empty list.",
+   "pageHash": "6a69e43e86",
+   "summary": "Draws the page's frame once: Export CSV (on Saved only), the feed line, the count line and an empty list.",
    "hasFacts": true,
+   "reads": [
+    {
+     "kind": "other",
+     "name": "S.seg",
+     "note": "Export CSV only on Saved (`report`)"
+    }
+   ],
    "writes": [
     {
      "kind": "dom",
      "name": "#cic-rel-saved",
-     "note": "the segments, Export CSV, the feed line, the count line (`role=\"status\"`) and the list"
+     "note": "Export CSV (on Saved only), the feed line, the count line (`role=\"status\"`) and the list"
     }
    ],
    "calledBy": [
@@ -5691,7 +5697,7 @@
    "name": "load",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-load",
    "pageHash": "66d8b4207d",
-   "summary": "Fetches the report and draws the open segment, or, after an Add, sets only the counts and keeps the rows on screen.",
+   "summary": "Fetches the report and draws the page's part, or, after an Add, sets only the counts and keeps the rows on screen.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/assets/relationships.js#R.api",
@@ -5737,11 +5743,18 @@
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "noneRow",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-noneRow",
-   "pageHash": "6a7bfb1265",
-   "summary": "Builds the Report's last row, for saved postings that match no Organization: \"Not an Organization yet\", the companies' names, and \"Add them from Not yet Organizations.\"",
+   "pageHash": "cca56d9d87",
+   "summary": "Builds Saved's last row, for saved postings that match no Organization: \"Not an Organization yet\", the companies' names, and \"Add them from New prospects.\", a link to Jobs › New prospects.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/assets/relationships.js#relEsc"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "the report's last row",
+     "note": "a link to `admin.php?page=cic-jobs&tab=prospects` (New prospects)"
+    }
    ],
    "calledBy": [
     "careers-industry-core/assets/relationships-saved.js#draw"
@@ -5752,7 +5765,7 @@
    "name": "orgRow",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-orgRow",
    "pageHash": "bb2da6443d",
-   "summary": "Builds one Organization's row in the Report: its name, which opens its panel, \"\\{n\\} students · \\{m\\} postings\", and \"Postings and students\", which opens its postings.",
+   "summary": "Builds one Organization's row on Saved: its name, which opens its panel, \"\\{n\\} students · \\{m\\} postings\", and \"Postings and students\", which opens its postings.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/assets/relationships-saved.js#count",
@@ -5798,7 +5811,7 @@
    "name": "relSjCount",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjCount",
    "pageHash": "d45c59102b",
-   "summary": "Writes the Report's count line: \"1 student saved 2 postings.\", \"3 students saved 7 postings.\", or \"No saved jobs yet.\"",
+   "summary": "Writes Saved's count line: \"1 student saved 2 postings.\", \"3 students saved 7 postings.\", or \"No saved jobs yet.\"",
    "hasFacts": true,
    "triggers": [
     {
@@ -5817,7 +5830,7 @@
    "name": "relSjEmpCount",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjEmpCount",
    "pageHash": "b107d13537",
-   "summary": "Writes Not yet Organizations' count line: \"2 employers in the job feed aren’t Organizations yet.\", \"1 employer in the job feed isn’t an Organization yet.\" or \"Every employer in the job feed is an Organization.\", and nothing when the job feed couldn't be read.",
+   "summary": "Writes New prospects' count line: \"2 employers in the job feed aren’t Organizations yet.\", \"1 employer in the job feed isn’t an Organization yet.\" or \"Every employer in the job feed is an Organization.\", and nothing when the job feed couldn't be read.",
    "hasFacts": true,
    "triggers": [
     {
@@ -5836,7 +5849,7 @@
    "name": "relSjFeedLine",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjFeedLine",
    "pageHash": "a24720bd65",
-   "summary": "Writes the line about the job feed over Not yet Organizations: \"From the job feed as of \\{date\\}.\" when the feed is an old copy, a line saying it couldn't be read, or nothing when it is fine.",
+   "summary": "Writes the line about the job feed over New prospects: \"From the job feed as of \\{date\\}.\" when the feed is an old copy, a line saying it couldn't be read, or nothing when it is fine.",
    "hasFacts": true,
    "triggers": [
     {
@@ -5854,7 +5867,7 @@
    "name": "relSjKey",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjKey",
    "pageHash": "700be67770",
-   "summary": "An employer's key in the tab: its name lowercased, spaces at either end dropped and each run of spaces made one.",
+   "summary": "An employer's key on New prospects: its name lowercased, spaces at either end dropped and each run of spaces made one.",
    "hasFacts": true,
    "triggers": [
     {
@@ -5927,26 +5940,6 @@
     "careers-industry-core/assets/relationships-saved.js#relSjPostings"
    ]
   },
-  "careers-industry-core/assets/relationships-saved.js#remember": {
-   "file": "careers-industry-core/assets/relationships-saved.js",
-   "name": "remember",
-   "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-remember",
-   "pageHash": "c0019ac876",
-   "summary": "Keeps the open segment in the page's address, `&seg=employers` for Not yet Organizations, so a reload stays there.",
-   "hasFacts": true,
-   "triggers": [
-    {
-     "kind": "js-event",
-     "name": "click on a segment or the last row's button"
-    }
-   ],
-   "writes": [
-    {
-     "kind": "other",
-     "name": "the address's seg parameter, through history.replaceState"
-    }
-   ]
-  },
   "careers-industry-core/assets/relationships-saved.js#rowOf": {
    "file": "careers-industry-core/assets/relationships-saved.js",
    "name": "rowOf",
@@ -5966,7 +5959,7 @@
    "name": "show",
    "page": "/codebase/careers-industry-core/assets/relationships-saved-js/#fn-show",
    "pageHash": "85c2a03b4f",
-   "summary": "Shows the tab: draws its frame the first time, then shows \"Loading…\" and loads the report again.",
+   "summary": "Shows the page's part: draws its frame the first time, then shows \"Loading…\" and loads the report again.",
    "hasFacts": true,
    "triggers": [
     {
@@ -6804,7 +6797,7 @@
    "triggers": [
     {
      "kind": "page-load",
-     "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)"
+     "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Jobs › Saved and New prospects, Events › Plan templates)"
     }
    ],
    "calls": [
@@ -6915,7 +6908,7 @@
    "triggers": [
     {
      "kind": "page-load",
-     "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)",
+     "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Jobs › Saved and New prospects, Events › Plan templates)",
      "note": "through showTab, then again when the index loads"
     }
    ],
@@ -7373,7 +7366,7 @@
    "triggers": [
     {
      "kind": "page-load",
-     "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)",
+     "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Jobs › Saved and New prospects, Events › Plan templates)",
      "note": "once, with the address's tab"
     }
    ],
@@ -11659,7 +11652,7 @@
    "file": "careers-industry-core/inc/accounts/dashboard.php",
    "name": "cic_dash_links",
    "page": "/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_links",
-   "pageHash": "71f2fb0cae",
+   "pageHash": "dfa56ab867",
    "summary": "Lists twelve shortcuts into the WordPress screens staff use most, each with a name, a line saying what it is for, and its address.",
    "hasFacts": true,
    "triggers": [
@@ -20689,7 +20682,7 @@
    "file": "careers-industry-core/inc/admin-help.php",
    "name": "cic_help_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-help/#fn-cic_help_tabs",
-   "pageHash": "6e7bb9886a",
+   "pageHash": "118849aa80",
    "summary": "Holds the help text for the plugin's screens: for each screen, a list of tab titles, each with its text written as HTML.",
    "hasFacts": true,
    "triggers": [
@@ -20704,8 +20697,8 @@
     "careers-industry-core/inc/events/calendar.php#cic_event_cal_url"
    ],
    "assumes": [
-    "Its parts are named by the screens' `page` values: `cic-collections` (Home), `cic-accounts` (Accounts), `cic-advising`, `cic-events`, `cic-reports`, `cic-settings`. A screen without a part, like `cic-orgs`, `cic-knowledge` or `cic-inquiries`, gets no Help tabs.",
-    "The Settings tab's sentence names the Settings tabs and where each feature's own settings are; it doesn't read `cic_settings_tabs`, so a new tab needs it changed by hand.",
+    "Its parts are named by the screens' `page` values: `cic-collections` (Home), `cic-accounts` (Accounts), `cic-advising`, `cic-events`, `cic-reports`, `cic-jobs`, `cic-settings`. A screen without a part, like `cic-orgs`, `cic-knowledge` or `cic-inquiries`, gets no Help tabs.",
+    "The Settings tab's sentence names the Settings tabs and where each feature's own settings are; it doesn't read `cic_settings_tabs`, so a new tab needs it changed by hand. The Jobs tab names Jobs' tabs the same way, without reading `cic_jobs_tabs`.",
     "Home's tab names the Needs attention cards and Home's sections in its own words; it doesn't read them, so a card or section added or renamed needs it changed by hand.",
     "The \"One person\" tab says to open someone from All accounts, the Accounts tab that lists every account.",
     "Falls back to `/site-calendar.ics` on the site when `cic_event_cal_url` is not defined.",
@@ -20716,7 +20709,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_admin_moved",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_moved",
-   "pageHash": "432d6ec840",
+   "pageHash": "71be5d53ed",
    "summary": "Says where an old staff address lives now: the page and tab it moved to, or nothing when it hasn't moved.",
    "hasFacts": true,
    "triggers": [
@@ -21004,7 +20997,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_dashboard_health",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health",
-   "pageHash": "fc44e0a0c2",
+   "pageHash": "572255dbb7",
    "summary": "Home's \"Is everything working?\": the job board feed, the advising calendar, email and updates. One line while all of them work, which opens to the table; the table itself, each line green or red with what it found, when any doesn't.",
    "hasFacts": true,
    "calls": [
@@ -21300,6 +21293,7 @@
     "careers-industry-core/inc/admin-menu.php#cic_advising_hub",
     "careers-industry-core/inc/admin-menu.php#cic_events_hub",
     "careers-industry-core/inc/admin-menu.php#cic_inquiries_hub",
+    "careers-industry-core/inc/admin-menu.php#cic_jobs_hub",
     "careers-industry-core/inc/admin-menu.php#cic_knowledge_hub",
     "careers-industry-core/inc/admin-menu.php#cic_orgs_hub",
     "careers-industry-core/inc/admin-menu.php#cic_reports_hub",
@@ -21356,6 +21350,74 @@
    ],
    "assumes": [
     "One tab, so no row of tabs is drawn."
+   ]
+  },
+  "careers-industry-core/inc/admin-menu.php#cic_jobs_hub": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_jobs_hub",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_hub",
+   "pageHash": "7ad99cd6d6",
+   "summary": "Draws Jobs, with the tabs `cic_jobs_tabs` lists: what students saved, the employers who could become partners, and the job board's settings.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "Jobs"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/admin-menu.php#cic_hub",
+    "careers-industry-core/inc/admin-menu.php#cic_jobs_tabs"
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML"
+    }
+   ]
+  },
+  "careers-industry-core/inc/admin-menu.php#cic_jobs_tabs": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_jobs_tabs",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs",
+   "pageHash": "7380dd241f",
+   "summary": "Lists Jobs' tabs for whoever is signed in: Saved and New prospects for people with Manage relationships, then Settings, where the job board reads its postings, for every Administrator.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `nav:` check that Jobs is Saved and New prospects only with Manage relationships, then Settings"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+     "note": "the Jobs menu with the permission, and Settings alone without it"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/06-admin.spec.js",
+     "note": "the plain Administrator's Jobs menu: one item, Settings"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+    "careers-industry-core/inc/relationships/page.php#cic_rel_shell",
+    "careers-industry-core/inc/jobs.php#cic_jobs_settings_page"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_rel_manage",
+     "note": "Manage relationships, through `cic_rel_can`"
+    }
+   ],
+   "assumes": [
+    "It names the screen functions without calling them; the tab that opens is run by `cic_hub`.",
+    "Saved and New prospects are both the Relationships app's `saved` tab: `relationships.js` tells them apart by the address's `tab`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_jobs_hub"
    ]
   },
   "careers-industry-core/inc/admin-menu.php#cic_knowledge_hub": {
@@ -21593,7 +21655,7 @@
    "name": "cic_orgs_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs",
    "pageHash": "4e5f89bd55",
-   "summary": "Lists Partners' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, Tasks, Proposals, Saved jobs, Import and export, Settings. The relationship tabs are only for people with Manage relationships.",
+   "summary": "Lists Partners' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, Tasks, Proposals, Import and export, Settings. The relationship tabs are only for people with Manage relationships.",
    "hasFacts": true,
    "triggers": [
     {
@@ -21667,7 +21729,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_settings_hub",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub",
-   "pageHash": "cb0f1d5190",
+   "pageHash": "4b531fb566",
    "summary": "Draws Settings, with the tabs `cic_settings_tabs` lists, and a sentence saying where each feature's own settings are.",
    "hasFacts": true,
    "triggers": [
@@ -21691,14 +21753,13 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_settings_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_tabs",
-   "pageHash": "3d79b3ec5d",
+   "pageHash": "8e7953db1f",
    "summary": "Lists the tabs of Settings: only what changes how the whole site works. It adds Guides at the end when the theme offers it.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_settings",
     "careers-industry-core/inc/admin-menu.php#cic_settings_team",
     "careers-industry-core/inc/emails.php#cic_email_settings_page",
-    "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
     "careers-industry-core/inc/analytics.php#cic_analytics_settings_form",
     "careers-industry-core/inc/privacy.php#cic_privacy_settings",
     "careers-industry/inc/guide-layout.php#ci_guide_settings_form"
@@ -48068,7 +48129,7 @@
    "name": "cic_jobs_settings_page",
    "page": "/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_settings_page",
    "pageHash": "62dc5b1ac1",
-   "summary": "Draws Settings › Job board feed: the four settings, which address is being read, whether it works, and a button to fetch now.",
+   "summary": "Draws Jobs › Settings: the four settings, which address is being read, whether it works, and a button to fetch now.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/jobs.php#cic_jobs_opts",
@@ -48107,7 +48168,7 @@
     "Calls `cic_jobs_fetch()` unforced, so it can wait up to 12 seconds on the feed when no copy is saved."
    ],
    "calledBy": [
-    "careers-industry-core/inc/admin-menu.php#cic_settings_tabs"
+    "careers-industry-core/inc/admin-menu.php#cic_jobs_tabs"
    ]
   },
   "careers-industry-core/inc/pathway-pages.php#cic_pp_address": {
@@ -52406,6 +52467,7 @@
     "careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved",
     "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
     "careers-industry-core/inc/admin-menu.php#cic_events_hub",
+    "careers-industry-core/inc/admin-menu.php#cic_jobs_tabs",
     "careers-industry-core/inc/admin-menu.php#cic_knowledge_hub",
     "careers-industry-core/inc/admin-menu.php#cic_orgs_tabs",
     "careers-industry-core/inc/relationships/admin.php#cic_people_run_post",
@@ -54543,8 +54605,8 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_app_here",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_app_here",
-   "pageHash": "97a05f8796",
-   "summary": "Says whether the screen being built is one the app draws: a tab of Partners in `CIC_REL_APP_TABS` (or Partners with no tab), or, for someone with Manage relationships, Knowledge or Events › Plan templates.",
+   "pageHash": "5f7a9f71a6",
+   "summary": "Says whether the screen being built is one the app draws: a tab of Partners in `CIC_REL_APP_TABS` (or Partners with no tab), or, for someone with Manage relationships, Knowledge, Jobs › Saved and New prospects, or Events › Plan templates.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/core.php#cic_rel_can"
@@ -54553,11 +54615,12 @@
     {
      "kind": "request",
      "name": "tab",
-     "note": "which tab of Partners or Events is showing"
+     "note": "which tab of Partners, Jobs or Events is showing"
     }
    ],
    "assumes": [
-    "`CIC_REL_APP_TABS` lists every tab of Partners the app draws; Plan templates is the only one under Events, and Knowledge (`toplevel_page_cic-knowledge`) is a menu of its own."
+    "`CIC_REL_APP_TABS` lists every tab of Partners the app draws; Plan templates is the only one under Events, and Knowledge (`toplevel_page_cic-knowledge`) and Jobs (`toplevel_page_cic-jobs`) are menus of their own.",
+    "On Jobs the app draws Saved and New prospects (the address's tab `saved`, `prospects` or none), never Settings."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/page.php#cic_rel_page_assets"
@@ -54568,7 +54631,7 @@
    "name": "cic_rel_page_assets",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets",
    "pageHash": "52b8f7ceaa",
-   "summary": "Loads the app's styles and its eight scripts (the lists, the side panel, Tasks, the Import and export tab, Plan templates, the \"To link\" list, the Saved jobs tab, then Knowledge), and the settings before them, on the screens the app draws and nowhere else.",
+   "summary": "Loads the app's styles and its eight scripts (the lists, the side panel, Tasks, the Import and export tab, Plan templates, the \"To link\" list, Jobs › Saved and New prospects, then Knowledge), and the settings before them, on the screens the app draws and nowhere else.",
    "hasFacts": true,
    "triggers": [
     {
@@ -54635,7 +54698,7 @@
    "name": "cic_rel_shell",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell",
    "pageHash": "0200c762c3",
-   "summary": "Prints the app's frame inside a tab of Partners (or Knowledge, or Events › Plan templates): the search box, empty places for the segments, the count line and the list, the Tasks, Import and export, Plan templates, Saved jobs and Knowledge regions, and the empty side panel.",
+   "summary": "Prints the app's frame inside a tab of Partners (or Knowledge, Jobs › Saved and New prospects, or Events › Plan templates): the search box, empty places for the segments, the count line and the list, the Tasks, Import and export, Plan templates, saved jobs and Knowledge regions, and the empty side panel.",
    "hasFacts": true,
    "triggers": [
     {
@@ -54673,6 +54736,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/admin-menu.php#cic_events_hub",
+    "careers-industry-core/inc/admin-menu.php#cic_jobs_tabs",
     "careers-industry-core/inc/admin-menu.php#cic_knowledge_hub",
     "careers-industry-core/inc/admin-menu.php#cic_orgs_tabs"
    ]
@@ -108165,7 +108229,7 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/48-saved-jobs.spec.js",
-     "note": "Partners › Saved jobs"
+     "note": "Jobs › New prospects, then Jobs › Saved"
     }
    ],
    "reads": [
@@ -122302,12 +122366,12 @@
     }
    ]
   },
-  "tests/e2e/specs/48-saved-jobs.spec.js#openSaved": {
+  "tests/e2e/specs/48-saved-jobs.spec.js#openJobs": {
    "file": "tests/e2e/specs/48-saved-jobs.spec.js",
-   "name": "openSaved",
-   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-openSaved",
-   "pageHash": "a39de5d82d",
-   "summary": "Opens Partners › Saved jobs, with a segment when asked, and waits until the report has loaded.",
+   "name": "openJobs",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-openJobs",
+   "pageHash": "dec70b925e",
+   "summary": "Opens Jobs › Saved or Jobs › New prospects and waits until the report has loaded.",
    "hasFacts": true,
    "triggers": [
     {
@@ -122319,7 +122383,8 @@
    "sends": [
     {
      "kind": "http",
-     "name": "GET /wp-admin/admin.php?page=cic-orgs&tab=saved"
+     "name": "GET /wp-admin/admin.php?page=cic-jobs&tab={tab}",
+     "note": "`saved` or `prospects`"
     }
    ]
   },
@@ -122422,13 +122487,13 @@
    "name": "rowOf",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-rowOf",
    "pageHash": "7574d43ac3",
-   "summary": "A row of Not yet Organizations, by the employer's name.",
+   "summary": "A row of New prospects, by the employer's name.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "test",
      "name": "tests/e2e/specs/48-saved-jobs.spec.js",
-     "note": "the test of an Add answered after a segment switch"
+     "note": "the test of an Add answered after another row's Add"
     }
    ]
   },
@@ -122458,13 +122523,13 @@
    "name": "sjRow",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-sjRow",
    "pageHash": "01ded86f3b",
-   "summary": "A row of the Saved jobs tab whose first line has a name: an Organization's, or \"Not an Organization yet\".",
+   "summary": "A row of Saved whose first line has a name: an Organization's, or \"Not an Organization yet\".",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "test",
      "name": "tests/e2e/specs/48-saved-jobs.spec.js",
-     "note": "the Report, feed line and markup tests"
+     "note": "the Saved, feed line, markup and & tests"
     }
    ]
   },
@@ -122473,13 +122538,13 @@
    "name": "small",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-small",
    "pageHash": "af0e850f83",
-   "summary": "Lists every visible button in the Saved jobs tab smaller than 24 by 24 pixels, as its text and size.",
+   "summary": "Lists every visible button in the app's saved panel smaller than 24 by 24 pixels, as its text and size.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "test",
      "name": "tests/e2e/specs/48-saved-jobs.spec.js",
-     "note": "the phone test, once on each segment"
+     "note": "the phone test, once on Saved and once on New prospects"
     }
    ],
    "reads": [
@@ -125229,11 +125294,11 @@
   {
    "id": "admin-menu-header-misses-tabs",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_settings_hub",
-   "hash": "cb0f1d5190",
+   "hash": "4b531fb566",
    "kind": "comment-mismatch",
    "status": "fixed",
    "summary": "The file's header comment lists the Settings tabs without Analytics, Expertise Areas, Session Survey and Guides.",
-   "detail": "The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.\n\nEvidence: the header comment of careers-industry-core/inc/admin-menu.php (\"Settings         accounts & sign-in · permissions · relationships\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub (\"'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ]\", \"'review-areas'  => [ 'Expertise Areas'\", \"+ $guides\").\n\nFixed: in the admin redesign's step 1 (2026-12-14) the header comment was rewritten with one line per menu. Its Settings line names every tab of `cic_settings_tabs`: Accounts, Administration, Email, Job board feed, Analytics, Personal data and Guides. Expertise Areas and Session Survey moved to Events, under Portfolio reviews, and Relationships, advising and inquiries settings moved to their own menus, which the header lists too.",
+   "detail": "The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.\n\nEvidence: the header comment of careers-industry-core/inc/admin-menu.php (\"Settings         accounts & sign-in · permissions · relationships\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub (\"'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ]\", \"'review-areas'  => [ 'Expertise Areas'\", \"+ $guides\").\n\nFixed: in the admin redesign's step 1 (2026-12-14) the header comment was rewritten with one line per menu. Its Settings line names every tab of `cic_settings_tabs`: Accounts, Administration, Email, Job board feed, Analytics, Personal data and Guides. Expertise Areas and Session Survey moved to Events, under Portfolio reviews, and Relationships, advising and inquiries settings moved to their own menus, which the header lists too. On 15 December 2026 (IA phase 2) the job board feed left Settings for Jobs › Settings, and the header's Settings line dropped it: it names Accounts, Administration, Emails, Analytics, Personal data and Guides, as `cic_settings_tabs` has them.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -125799,7 +125864,7 @@
   {
    "id": "dashboard-health-waits-on-feeds",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
-   "hash": "fc44e0a0c2",
+   "hash": "572255dbb7",
    "kind": "performance",
    "status": "open",
    "summary": "Opening Home can wait on up to three outside requests, one after another, each with a 12-second timeout.",
@@ -127279,7 +127344,7 @@
   {
    "id": "help-dashboard-tab-names-health",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "6e7bb9886a",
+   "hash": "118849aa80",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
@@ -127289,7 +127354,7 @@
   {
    "id": "help-one-person-says-all-accounts",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "6e7bb9886a",
+   "hash": "118849aa80",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",
@@ -127299,11 +127364,11 @@
   {
    "id": "help-settings-tab-misses-tabs",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "6e7bb9886a",
+   "hash": "118849aa80",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
-   "detail": "The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.\n\nEvidence: careers-industry-core/inc/admin-help.php#cic_help_tabs (\"Everything that changes how the site works, one tab each\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.\n\nFixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:40) names each tab that Settings now has, with Administration for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events.",
+   "detail": "The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.\n\nEvidence: careers-industry-core/inc/admin-help.php#cic_help_tabs (\"Everything that changes how the site works, one tab each\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.\n\nFixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:43) names each tab that Settings now has, with Administration for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events. On 15 December 2026 (IA phase 2) the job board feed moved to Jobs › Settings: the help no longer lists \"the job feed\" among Settings' tabs, and names Jobs › Settings among the features' own settings.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -127542,8 +127607,8 @@
    "hash": "62dc5b1ac1",
    "kind": "comment-mismatch",
    "status": "open",
-   "summary": "The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Job board feed tab of the Settings menu (Settings › Job board feed), and its heading says Job Board.",
-   "detail": "Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php (`'jobs' => [ 'Job board feed', 'cic_jobs_settings_page' ]` in `cic_settings_tabs`); jobs.php:227 (`<h1>Job Board</h1>`).",
+   "summary": "The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Settings tab of the Jobs menu (Jobs › Settings), and its heading says Job Board.",
+   "detail": "Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php (`'settings' => [ 'Settings', 'cic_jobs_settings_page' ]` in `cic_jobs_tabs`); jobs.php:227 (`<h1>Job Board</h1>`). Until IA phase 2 the screen was the Job board feed tab of the Settings menu.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -128975,6 +129040,26 @@
    "summary": "An employer whose feed name has a tag or a `%xx` sequence (\"Wren <Labs> %41 Co\") can now be added, but `cic_org_create` stores the cleaned name (\"Wren Co\"), whose name key differs from the feed name's, so the employer stays under Not yet Organizations after a reload and a second Add as prospect makes a second Prospect.",
    "detail": "`cic_sj_add_prospect` keys the name as sent, as the list keys the feed's raw names (final review finding 3). `cic_org_create` runs `sanitize_text_field` on the title, which strips tags and `%xx` octets. The already-an-Organization check and `cic_sj_look` key the stored, cleaned title, so neither sees the new Organization as the feed's employer. Seen on the test site in spec 48's Wren test: after the Add, `GET rel/saved` still lists the employer. Keying both sides with the cleaned name, or refusing when the cleaned name's key is an Organization's, would close it.\n\nEvidence: careers-industry-core/inc/relationships/saved.php, `cic_sj_add_prospect`; careers-industry-core/inc/accounts/orgs.php, `cic_org_create` (`'post_title' => sanitize_text_field( $name )`).\n\nFixed in the phase 9 final review fix wave, round 2 (controller's ruling): `cic_sj_postings` gives each posting `alt`, the cleaned name's key when it differs; `cic_sj_match` tries the raw key, then `alt`; `cic_sj_add_prospect` finds the employer by either key and refuses when an Organization's decoded title key is either. Spec 48 checks that Wren is not listed again, its save counts on \"E2E SJ Wren Co\", and a second Add answers \"That employer is already an Organization.\"",
    "found": "relationships phase 9, final review fix wave"
+  },
+  {
+   "id": "saved-jobs-csv-hidden-rule-unused",
+   "unit": "careers-industry-core/assets/relationships-saved.js#frame",
+   "hash": "6a69e43e86",
+   "kind": "dead-code",
+   "status": "open",
+   "summary": "`relationships.css` still has `.cic-rel .cic-rel-sj__csv[hidden] { display: none; }`, but nothing hides Export CSV any more: since 15 December 2026 `frame` leaves the button out on New prospects instead.",
+   "detail": "The rule made `hidden` win over WordPress's `.button` display while Export CSV was hidden on the old Not yet Organizations segment. The phone rule `.cic-rel-sj__csv { margin-top: 8px; }` still spaced the button under the segments, which are gone too.\n\nEvidence: careers-industry-core/assets/relationships.css (`.cic-rel-sj__feed[hidden], .cic-rel .cic-rel-sj__csv[hidden]` and, under `max-width: 782px`, `.cic-rel-sj__csv { margin-top: 8px; }`) against careers-industry-core/assets/relationships-saved.js#frame (Export CSV drawn only when `S.seg === 'report'`) and `bars`, which no longer touches `[data-sj-csv]`.",
+   "found": "IA phase 2 docs (2026-12-15)"
+  },
+  {
+   "id": "saved-jobs-prospects-link-no-size-rule",
+   "unit": "careers-industry-core/assets/relationships-saved.js#noneRow",
+   "hash": "cca56d9d87",
+   "kind": "question",
+   "status": "open",
+   "summary": "The last row's \"New prospects\" link has no size rule, though the comment over the saved jobs styles says every control in a row is at least 24 px; the old button it replaced matched `.cic-rel-sj__list .cic-rel__link`.",
+   "detail": "The link is inside the sentence \"Add them from New prospects.\", which WCAG 2.2's target-size rule (2.5.8) excepts, so this may be fine as it is; the comment then overstates. Spec 48's phone test measures buttons only (`#cic-rel-saved button`), so it doesn't check the link.\n\nEvidence: careers-industry-core/assets/relationships-saved.js#noneRow (`<a href=\"' + relEsc(PROSPECTS) + '\">New prospects</a>`, no class) against careers-industry-core/assets/relationships.css (`.cic-rel-sj__list .cic-rel__name, .cic-rel-sj__list .cic-rel__link, … { min-height: 24px; min-width: 24px; }` and the comment \"every control in it is at least 24 px\").",
+   "found": "IA phase 2 docs (2026-12-15)"
   },
   {
    "id": "saved-jobs-stale-state-rare",

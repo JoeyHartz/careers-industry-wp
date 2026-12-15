@@ -61,6 +61,19 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/assets/relationships.css (`.cic-rel__n`); careers-industry-core/assets/relationships-knowledge.js, `segs`.
 
+### careers-industry-core/assets/relationships-saved.js
+
+- `frame`, **dead-code, open** (`saved-jobs-csv-hidden-rule-unused`, found IA phase 2 docs (2026-12-15)): `relationships.css` still has `.cic-rel .cic-rel-sj__csv[hidden] { display: none; }`, but nothing hides Export CSV any more: since 15 December 2026 `frame` leaves the button out on New prospects instead.
+
+  The rule made `hidden` win over WordPress's `.button` display while Export CSV was hidden on the old Not yet Organizations segment. The phone rule `.cic-rel-sj__csv { margin-top: 8px; }` still spaced the button under the segments, which are gone too.
+
+  Evidence: careers-industry-core/assets/relationships.css (`.cic-rel-sj__feed[hidden], .cic-rel .cic-rel-sj__csv[hidden]` and, under `max-width: 782px`, `.cic-rel-sj__csv { margin-top: 8px; }`) against careers-industry-core/assets/relationships-saved.js#frame (Export CSV drawn only when `S.seg === 'report'`) and `bars`, which no longer touches `[data-sj-csv]`.
+- `noneRow`, **question, open** (`saved-jobs-prospects-link-no-size-rule`, found IA phase 2 docs (2026-12-15)): The last row's "New prospects" link has no size rule, though the comment over the saved jobs styles says every control in a row is at least 24 px; the old button it replaced matched `.cic-rel-sj__list .cic-rel__link`.
+
+  The link is inside the sentence "Add them from New prospects.", which WCAG 2.2's target-size rule (2.5.8) excepts, so this may be fine as it is; the comment then overstates. Spec 48's phone test measures buttons only (`#cic-rel-saved button`), so it doesn't check the link.
+
+  Evidence: careers-industry-core/assets/relationships-saved.js#noneRow (`<a href="' + relEsc(PROSPECTS) + '">New prospects</a>`, no class) against careers-industry-core/assets/relationships.css (`.cic-rel-sj__list .cic-rel__name, .cic-rel-sj__list .cic-rel__link, … { min-height: 24px; min-width: 24px; }` and the comment "every control in it is at least 24 px").
+
 ### careers-industry-core/careers-industry-core.php
 
 - `cic_activate`, **question, open** (`activate-flush-drops-plugin-rewrites`, found batch 4 (rest of the plugin)): `flush_rewrite_rules()` in `cic_activate` saves WordPress's address rules without the plugin's own (Event pages, Pathway and Industry pages, Review Event pages, `/site-calendar.ics`), and on a re-activation nothing in the plugin saves them again, so those addresses appear to stop working until a permalink save or a base change.
@@ -828,9 +841,9 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `cic_jobs_key`, **comment-mismatch, open** (`jobs-key-carries-fetch-docblock`, found batch 4 (rest of the plugin)): The docblock above `cic_jobs_key` describes `cic_jobs_fetch` (fetch, cache, last good copy, returns postings or WP_Error), not this function.
 
   Evidence: careers-industry-core/inc/jobs.php:45-48: the comment 'Fetch + cache. On failure, returns the last good copy…' sits directly above `function cic_jobs_key()` at :49. `cic_jobs_fetch` at :55 has no comment of its own.
-- `cic_jobs_settings_page`, **comment-mismatch, open** (`jobs-header-names-old-settings-path`, found batch 4 (rest of the plugin)): The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Job board feed tab of the Settings menu (Settings › Job board feed), and its heading says Job Board.
+- `cic_jobs_settings_page`, **comment-mismatch, open** (`jobs-header-names-old-settings-path`, found batch 4 (rest of the plugin)): The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Settings tab of the Jobs menu (Jobs › Settings), and its heading says Job Board.
 
-  Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php (`'jobs' => [ 'Job board feed', 'cic_jobs_settings_page' ]` in `cic_settings_tabs`); jobs.php:227 (`<h1>Job Board</h1>`).
+  Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php (`'settings' => [ 'Settings', 'cic_jobs_settings_page' ]` in `cic_jobs_tabs`); jobs.php:227 (`<h1>Job Board</h1>`). Until IA phase 2 the screen was the Job board feed tab of the Settings menu.
 
 ### careers-industry-core/inc/pathways.php
 
@@ -2386,7 +2399,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/admin-help.php#cic_help_tabs ("Everything that changes how the site works, one tab each") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.
 
-  Fixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:40) names each tab that Settings now has, with Administration for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events.
+  Fixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:43) names each tab that Settings now has, with Administration for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events. On 15 December 2026 (IA phase 2) the job board feed moved to Jobs › Settings: the help no longer lists "the job feed" among Settings' tabs, and names Jobs › Settings among the features' own settings.
 
 ### careers-industry-core/inc/admin-menu.php
 
@@ -2415,7 +2428,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: the header comment of careers-industry-core/inc/admin-menu.php ("Settings         accounts & sign-in · permissions · relationships") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ("'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ]", "'review-areas'  => [ 'Expertise Areas'", "+ $guides").
 
-  Fixed: in the admin redesign's step 1 (2026-12-14) the header comment was rewritten with one line per menu. Its Settings line names every tab of `cic_settings_tabs`: Accounts, Administration, Email, Job board feed, Analytics, Personal data and Guides. Expertise Areas and Session Survey moved to Events, under Portfolio reviews, and Relationships, advising and inquiries settings moved to their own menus, which the header lists too.
+  Fixed: in the admin redesign's step 1 (2026-12-14) the header comment was rewritten with one line per menu. Its Settings line names every tab of `cic_settings_tabs`: Accounts, Administration, Email, Job board feed, Analytics, Personal data and Guides. Expertise Areas and Session Survey moved to Events, under Portfolio reviews, and Relationships, advising and inquiries settings moved to their own menus, which the header lists too. On 15 December 2026 (IA phase 2) the job board feed left Settings for Jobs › Settings, and the header's Settings line dropped it: it names Accounts, Administration, Emails, Analytics, Personal data and Guides, as `cic_settings_tabs` has them.
 
 ### careers-industry-core/inc/advising.php
 

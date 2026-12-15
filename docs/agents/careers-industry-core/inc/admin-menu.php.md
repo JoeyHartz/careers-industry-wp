@@ -1,12 +1,12 @@
 # careers-industry-core/inc/admin-menu.php
 
-The staff menus. It adds one menu for each job (Home, Accounts, Partners, Knowledge, Events, Advising, Inquiries, Site Content, Reports and Settings), puts them in order, marks where you are, sends old addresses to their new place, shows tabbed screens, and draws Home and the Site Content overview.
+The staff menus. It adds one menu for each job (Home, Accounts, Partners, Knowledge, Jobs, Events, Advising, Inquiries, Site Content, Reports and Settings), puts them in order, marks where you are, sends old addresses to their new place, shows tabbed screens, and draws Home and the Site Content overview.
 
 When staff sign in to WordPress, the menu down the left side of the dashboard leads to every screen. This file builds the plugin's menus, one for each job, in the order of the work:
 
 Page: `/codebase/careers-industry-core/inc/admin-menu/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Documented: 32. With facts: 32.
+Documented: 34. With facts: 34.
 
 ## `cic_admin_url`
 
@@ -238,6 +238,7 @@ Draws a screen with tabs: its title, the open tab's buttons beside it, a sentenc
   - `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_inquiries_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_jobs_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_knowledge_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
@@ -309,7 +310,7 @@ Draws Events, with four tabs (All events, Sign-ups and check-in, Portfolio revie
 - Id: `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Lists Partners' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, Tasks, Proposals, Saved jobs, Import and export, Settings. The relationship tabs are only for people with Manage relationships.
+Lists Partners' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, Tasks, Proposals, Import and export, Settings. The relationship tabs are only for people with Manage relationships.
 
 - Runs when:
   - test `dev/checks.php`: the `rel page:`, `relationships:` and `contacts screens:` checks of the tabs, their order and the Contacts buttons
@@ -368,6 +369,45 @@ Draws Knowledge, the staff's Knowledge pages, for people with Manage relationshi
 - Assumes:
   - The `admin_menu` code adds the Knowledge menu only for people with Manage relationships; this check covers a typed address.
 
+## `cic_jobs_tabs`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Lists Jobs' tabs for whoever is signed in: Saved and New prospects for people with Manage relationships, then Settings, where the job board reads its postings, for every Administrator.
+
+- Runs when:
+  - test `dev/checks.php`: the `nav:` check that Jobs is Saved and New prospects only with Manage relationships, then Settings
+  - test `tests/e2e/specs/48-saved-jobs.spec.js`: the Jobs menu with the permission, and Settings alone without it
+  - test `tests/e2e/specs/06-admin.spec.js`: the plain Administrator's Jobs menu: one item, Settings
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
+  - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_jobs_hub`
+- Reads:
+  - user-meta `cic_rel_manage`: Manage relationships, through `cic_rel_can`
+- Assumes:
+  - It names the screen functions without calling them; the tab that opens is run by `cic_hub`.
+  - Saved and New prospects are both the Relationships app's `saved` tab: `relationships.js` tells them apart by the address's `tab`.
+
+## `cic_jobs_hub`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_jobs_hub`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Draws Jobs, with the tabs `cic_jobs_tabs` lists: what students saved, the employers who could become partners, and the job board's settings.
+
+- Runs when:
+  - admin `Jobs`
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - output `HTML`
+
 ## `cic_inquiries_hub`
 
 - Id: `careers-industry-core/inc/admin-menu.php#cic_inquiries_hub`
@@ -414,7 +454,6 @@ Lists the tabs of Settings: only what changes how the whole site works. It adds 
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
   - `careers-industry-core/inc/admin-menu.php#cic_settings_team`
   - `careers-industry-core/inc/emails.php#cic_email_settings_page`
-  - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
   - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
   - `careers-industry-core/inc/privacy.php#cic_privacy_settings`
   - `careers-industry/inc/guide-layout.php#ci_guide_settings_form`

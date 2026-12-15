@@ -977,7 +977,7 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="1-2">The name. The panel's `saved`, its student count and its number of postings.</Step>
   <Step lines="3">With no student: "No student has saved this Organization’s postings yet."</Step>
   <Step lines="4">The line "\{n\} students saved \{m\} of its postings.", "1 student" for one.</Step>
-  <Step lines="5">The line, through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), then the postings as the Saved jobs tab draws them ([`relSjPostings`](/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjPostings)): each a button that opens its students. That function is in `relationships-saved.js`, which loads after this file but before any panel is drawn; without it, only the line shows. `relationships-saved.js` also opens and closes the postings, as it listens for clicks on the whole page.</Step>
+  <Step lines="5">The line, through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), then the postings as Jobs › Saved draws them ([`relSjPostings`](/codebase/careers-industry-core/assets/relationships-saved-js/#fn-relSjPostings)): each a button that opens its students. That function is in `relationships-saved.js`, which loads after this file but before any panel is drawn; without it, only the line shows. `relationships-saved.js` also opens and closes the postings, as it listens for clicks on the whole page.</Step>
   <Step lines="6">The end of the function.</Step>
 </Walkthrough>
 

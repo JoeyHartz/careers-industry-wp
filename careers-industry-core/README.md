@@ -11,16 +11,17 @@ The program's menus come first, in the order of the work, then a divider and Wor
 
 - **Home**: what needs you today. **Needs attention**: a card for each list that waits for staff (Needs review, Advising Requests, new Inquiries, and while there are any, Review Events that need a look and Table Registrations), each opening the list. **Coming up**: the next Events with how many people each has, the Expo and Advising appointments; beside it **My tasks** (for people with Manage relationships: their Staff tasks overdue or due this week). **Is everything working?**: the job feed, the advising calendar, email and updates, one line while all of them work. Editors without the Administrator role see a link to Site Content.
 - **Accounts**: All accounts (where the menu opens) · Needs review · Invitations · Graduating.
-- **Partners**: Organizations (one list for every Administrator; each Organization opens its own page) · Proposals (jobs and proposals Organizations send) · Settings (the switch for the Relationships module). Contacts, Tasks, Saved jobs and Import and export join it for people with Manage relationships, and the list and each Organization's page then show the relationship too.
+- **Partners**: Organizations (one list for every Administrator; each Organization opens its own page) · Proposals (jobs and proposals Organizations send) · Settings (the switch for the Relationships module). Contacts, Tasks and Import and export join it for people with Manage relationships, and the list and each Organization's page then show the relationship too.
 - **Knowledge** (for people with Manage relationships): the Knowledge pages.
+- **Jobs**: Saved (the jobs students saved from the job board, by Organization, with CSV) · New prospects (employers in today's job feed that aren't Organizations yet, each with Add as prospect), both for people with Manage relationships · Settings (where the job board reads its postings). Without Manage relationships, Jobs is its Settings alone.
 - **Events**: All events (make and change Events: see Events below) · Sign-ups and check-in · Portfolio reviews (with Expertise Areas and Session Survey under it) · Illinois Design Expo (each year's Expo, its Sponsorship Packages and Table Registrations: confirm or decline, payment, table, CSV; the logo shows from the organization) · Plan templates (for people with Manage relationships).
 - **Advising**: Requests (waiting to confirm, upcoming appointments and open times) · Settings (hours, calendar link, booking rules).
 - **Inquiries**: Inbox (messages from the contact form) · Settings (recipients, topics, confirmation email).
 - **Site Content** (what the pages show): Overview (its screens, Edit the site: a link to each page's editor and the site-wide wording, the Collections, and Recently changed) · Pages · Featured portfolios · Pathways · Role Titles · Industries · Majors · Menus, and the theme's Site messages, Page snapshots and Convert pages.
 - **Reports**: Reports (with CSV) · Activity log.
-- **Settings** (for the whole site): Accounts (accounts and sign-in) · Administration (Administrators and Permissions) · Emails · Job board feed · Analytics · Personal data · Guides (when the theme is on).
+- **Settings** (for the whole site): Accounts (accounts and sign-in) · Administration (Administrators and Permissions) · Emails · Analytics · Personal data · Guides (when the theme is on).
 
-Menus are registered in `inc/admin-menu.php`. Old addresses (`page=cic-jobs`, `cic-signups`, `cic-site`, the Accounts and Settings tabs that moved, and the theme's old Appearance pages) redirect to the new ones. The header's account menu on the site lists the same tabs as the person's account page (`cic_account_tabs()` in `inc/accounts/rest.php`).
+Menus are registered in `inc/admin-menu.php`. Old addresses (`cic-signups`, `cic-site`, the Accounts, Partners and Settings tabs that moved, and the theme's old Appearance pages) redirect to the new ones. The header's account menu on the site lists the same tabs as the person's account page (`cic_account_tabs()` in `inc/accounts/rest.php`).
 
 ## Feeds
 

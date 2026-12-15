@@ -19,6 +19,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `Home`: `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - `Inquiries › Settings`: `careers-industry-core/inc/admin-menu.php#cic_inquiries_hub`
 - `Inquiries › Settings`: `careers-industry-core/inc/contact.php#cic_inquiry_settings_form` (the `settings` tab of `cic_inquiries_hub` in admin-menu.php)
+- `Jobs`: `careers-industry-core/inc/admin-menu.php#cic_jobs_hub`
 - `Knowledge`: `careers-industry-core/inc/admin-menu.php#cic_knowledge_hub`
 - `Knowledge (admin.php?page=cic-knowledge)`: `careers-industry-core/inc/relationships/page.php#cic_rel_shell` (Manage relationships only; through cic_knowledge_hub)
 - `Organization meta box (add_meta_boxes_ci_org)`: `careers-industry-core/inc/accounts/orgs.php#cic_org_get` (the box on a `ci_org` edit screen reads the type and domains to show)
@@ -999,6 +1000,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on Move up, Move down, Remove or + Add in a card's list`: `careers-industry/assets/js/editor.js#FieldsCards.redraw` (the button's listener in `field-editor.js` calls it after `set`)
 - `click on Preview`: `careers-industry-core/assets/relationships-import.js#preview` (and again after a 409 from the import)
 - `click on Show … more ([data-kp="more"])`: `careers-industry-core/assets/relationships-knowledge.js#more~2`
+- `click on Show … more ([data-sj-more])`: `careers-industry-core/assets/relationships-saved.js#draw`
 - `click on [data-ac]`: `careers-industry/assets/js/account.js#$`
 - `click on [data-ac]`: `careers-industry/assets/js/account.js#api`
 - `click on [data-ac]`: `careers-industry/assets/js/account.js#ciList`
@@ -1088,9 +1090,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on a fold's button`: `careers-industry-core/assets/relationships-panel.js#remember`
 - `click on a picker's Add ([data-kp="pick"])`: `careers-industry-core/assets/relationships-knowledge.js#pick`
 - `click on a row's title ([data-kp="open"])`: `careers-industry-core/assets/relationships-knowledge.js#open`
-- `click on a segment or the last row's button`: `careers-industry-core/assets/relationships-saved.js#remember`
 - `click on a segment, a type or Show … more; change of the tag or class year select`: `careers-industry-core/assets/relationships.js#render`
-- `click on a segment, the last row's button or Show … more`: `careers-industry-core/assets/relationships-saved.js#draw`
 - `click on an Export button`: `careers-industry-core/assets/relationships-import.js#exportKind`
 - `click on an item of the **Add** menu`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.onClick`
 - `click on the Redo button`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.redo`
@@ -1308,9 +1308,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `every theme page`: `careers-industry-core/inc/accounts/signin.php#cic_acct_front` (through the theme's `ci_front_data` (careers-industry/inc/setup.php), printed as `window.CI.acct`)
 - `every theme page`: `careers-industry-core/inc/accounts/signin.php#cic_me_front` (through the theme's `ci_front_data` (careers-industry/inc/setup.php), printed as `window.CI.me` before `site.js`)
 - `the Create an account page`: `careers-industry/assets/js/account.js#renderJoin` (the file's last line, by the `#view` element's `data-view`)
-- `the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)`: `careers-industry-core/assets/relationships.js#R.load`
-- `the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)`: `careers-industry-core/assets/relationships.js#drawBars` (through showTab, then again when the index loads)
-- `the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)`: `careers-industry-core/assets/relationships.js#showTab` (once, with the address's tab)
+- `the Relationships app's screens (Partners' tabs, the Knowledge menu, Jobs › Saved and New prospects, Events › Plan templates)`: `careers-industry-core/assets/relationships.js#R.load`
+- `the Relationships app's screens (Partners' tabs, the Knowledge menu, Jobs › Saved and New prospects, Events › Plan templates)`: `careers-industry-core/assets/relationships.js#drawBars` (through showTab, then again when the index loads)
+- `the Relationships app's screens (Partners' tabs, the Knowledge menu, Jobs › Saved and New prospects, Events › Plan templates)`: `careers-industry-core/assets/relationships.js#showTab` (once, with the address's tab)
 - `the Sign In page`: `careers-industry/assets/js/account.js#renderSignin` (the file's last line, by the `#view` element's `data-view`)
 - `the alumni.now section`: `careers-industry/assets/js/sections/alumni.js#alumniCards` (only when `A.ALUMNI` is not empty)
 - `the block editor`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi` (`window.CI_SITE` returns it when `CI.editor` is set)
@@ -1884,6 +1884,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/accounts/submissions.php#cic_subs_for` (reads the filter on each record's `cic_org`)
 - `dev/checks.php`: `careers-industry-core/inc/admin-menu.php#cic_admin_moved` (the `nav:` checks, one per moved address and for addresses that stay)
 - `dev/checks.php`: `careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved` (the `contacts screens:` check of the plain Contacts table)
+- `dev/checks.php`: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs` (the `nav:` check that Jobs is Saved and New prospects only with Manage relationships, then Settings)
 - `dev/checks.php`: `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs` (the `rel page:`, `relationships:` and `contacts screens:` checks of the tabs, their order and the Contacts buttons)
 - `dev/checks.php`: `careers-industry-core/inc/admin-ui.php#cic_admin_mode` (only light and dark are kept)
 - `dev/checks.php`: `careers-industry-core/inc/admin-ui.php#cic_ui_screen` (lifted out of the file and given a list of screens)
@@ -2402,6 +2403,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms` (opens every Settings tab)
 - `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/accounts/reports.php#cic_accounts_admins` (opens Settings › Administration and checks the Administrators heading)
 - `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports` (opens the Reports page and its tabs)
+- `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs` (the plain Administrator's Jobs menu: one item, Settings)
 - `tests/e2e/specs/06-admin.spec.js`: `careers-industry/inc/snapshot.php#ci_snapshots_page` (opens the screen among the admin screens it checks)
 - `tests/e2e/specs/06-admin.spec.js`: `tests/e2e/specs/06-admin.spec.js#current` (the current-item test, after each screen opens)
 - `tests/e2e/specs/06-admin.spec.js`: `tests/e2e/specs/06-admin.spec.js#sub` (the menus test, once per menu checked)
@@ -3058,21 +3060,22 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#state` (each test)
 - `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#stateOf` (the Review Focus tests)
 - `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#targetsOk` (the tests of the page)
-- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/helpers.js#openTab` (Partners › Saved jobs)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs` (the Jobs menu with the permission, and Settings alone without it)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/helpers.js#openTab` (Jobs › New prospects, then Jobs › Saved)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#givePermission` (the test of the report's counts, after admin signs in)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#key` (when the file loads)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#named` (the markup test, through swap)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#names` (the test of the report's counts)
-- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#openSaved` (the screen tests)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#openJobs` (the screen tests)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#parseCsv` (the export test)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#posting` (the test of the report's counts)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#rel` (every staff route the tests call)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#report` (the tests of the counts, the feed's states and Add as prospect)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#row` (the test of the report's counts)
-- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#rowOf` (the test of an Add answered after a segment switch)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#rowOf` (the test of an Add answered after another row's Add)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#seedScreen` (the first screen test)
-- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#sjRow` (the Report, feed line and markup tests)
-- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#small` (the phone test, once on each segment)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#sjRow` (the Saved, feed line, markup and & tests)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#small` (the phone test, once on Saved and once on New prospects)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#swap` (the markup test, on the answers of GET rel/saved and GET rel/org/{id})
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#today` (the Export CSV test)
 - `tests/e2e/specs/49-knowledge-pages.spec.js`: `careers-industry-core/assets/relationships-knowledge.js#hash` (closing a panel opened from Linked to)
