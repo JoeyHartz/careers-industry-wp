@@ -1,6 +1,7 @@
 # Application tracking and Trends (IA phase 5): short spec
 
-Status: draft for the owner's approval. Written 2026-12-15. No code is written until the owner approves.
+Status: approved by the owner on 2026-12-15: decisions 1, 3, 4 and 5 as recommended; decision 2 as the owner chose
+(students are not told). Written 2026-12-15.
 
 ## Goal
 
@@ -99,9 +100,8 @@ site. They show the same figures, sections and caveats as the feed site's tabs, 
 
 1. **What staff see of each student's tracker.** Recommended: names, stage and date, so staff can follow up and
    advise; **never the notes**, which students write for themselves. (Alternative: counts only, no names.)
-2. **Tell students staff can see it.** Recommended: one line under "Application tracker" on the account page: "Industry
-   Relations staff can see the roles and stages in your tracker, not your notes." The privacy notice already covers
-   it.
+2. **Tell students staff can see it.** Owner's decision: **no**. The account page and the privacy notice don't change.
+   (The recommendation was one line under "Application tracker" on the account page.)
 3. **Where Trends gets its numbers.** Recommended: from the feed repository's report files (above), so Skills and
    industry figures exist at all and the history goes back to October 2026. (Alternative: WordPress computes from its
    own `ci_job` records: no Skills tab, no industry split, pay parsed from text, and Timing only from the day phase 4
@@ -136,7 +136,7 @@ and so on until all the work is done.
 
 ## Not in this phase
 
-- Changing the student's tracker itself (no stage history, no new fields).
+- Changing the student's tracker itself (no stage history, no new fields, no new wording).
 - Staff editing or adding entries in a student's tracker.
 - Showing Trends to students or on public pages (the feed site already does that).
 - Trends by employer for pay (the feed site never shows pay by employer; neither will this).
