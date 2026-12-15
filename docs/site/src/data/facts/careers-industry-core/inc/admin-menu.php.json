@@ -380,22 +380,24 @@
    {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "the `nav:` check that Jobs is Saved and New prospects only with Manage relationships, then Settings"
+    "note": "the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings, and the `jobs screens` check of the tab order"
    },
    {
     "kind": "test",
     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
-    "note": "the Jobs menu with the permission, and Settings alone without it"
+    "note": "the Jobs menu with the permission (Active, Closed, Saved, New prospects, Settings), and Active, Closed and Settings without it"
    },
    {
     "kind": "test",
     "name": "tests/e2e/specs/06-admin.spec.js",
-    "note": "the plain Administrator's Jobs menu: one item, Settings"
+    "note": "the plain Administrator's Jobs menu: Active, Closed and Settings, opening on Active"
    }
   ],
   "calls": [
    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
    "careers-industry-core/inc/relationships/page.php#cic_rel_shell",
+   "careers-industry-core/inc/jobs-admin.php#cic_jobs_active_page",
+   "careers-industry-core/inc/jobs-admin.php#cic_jobs_closed_page",
    "careers-industry-core/inc/jobs.php#cic_jobs_settings_page"
   ],
   "reads": [
@@ -407,7 +409,8 @@
   ],
   "assumes": [
    "It names the screen functions without calling them; the tab that opens is run by `cic_hub`.",
-   "Saved and New prospects are both the Relationships app's `saved` tab: `relationships.js` tells them apart by the address's `tab`."
+   "Saved and New prospects are both the Relationships app's `saved` tab: `relationships.js` tells them apart by the address's `tab`.",
+   "Active is first, so the Jobs menu opens on it."
   ]
  },
  "cic_jobs_hub": {
@@ -756,7 +759,8 @@
  },
  "cic_dashboard_health": {
   "calls": [
-   "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
+   "careers-industry-core/inc/jobs-store.php#cic_jobs_state",
+   "careers-industry-core/inc/jobs-store.php#cic_jobs_active",
    "careers-industry-core/inc/advising.php#cic_adv_fetch",
    "careers-industry-core/inc/helpers.php#cic_status_line",
    "careers-industry-core/inc/admin.php#cic_smtp_ready",
@@ -766,7 +770,18 @@
   "reads": [
    {
     "kind": "option",
-    "name": "cic_jobs_last_error"
+    "name": "cic_jobs_last_error",
+    "note": "through `cic_jobs_state`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs_import",
+    "note": "through `cic_jobs_state`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_job",
+    "note": "the Active records not hidden, through `cic_jobs_active`"
    },
    {
     "kind": "option",
@@ -782,7 +797,7 @@
    {
     "kind": "http",
     "name": "job board feed, advising calendar, GitHub releases",
-    "note": "through the functions it calls: the job feed and the calendar only when there is no young-enough last good copy and no failure in the last 5 minutes; GitHub when its saved release has run out; each waits up to 12 seconds"
+    "note": "through the functions it calls: the job feed only on a site with no import yet (the first import), the calendar only when there is no young-enough last good copy and no failure in the last 5 minutes; GitHub when its saved release has run out; each waits up to 12 seconds"
    }
   ],
   "assumes": [

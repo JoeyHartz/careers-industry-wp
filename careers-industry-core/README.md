@@ -13,7 +13,7 @@ The program's menus come first, in the order of the work, then a divider and Wor
 - **Accounts**: All accounts (where the menu opens) · Needs review · Invitations · Graduating.
 - **Partners**: Organizations (one list for every Administrator; each Organization opens its own page) · Proposals (jobs and proposals Organizations send) · Settings (the switch for the Relationships module). Contacts, Tasks and Import and export join it for people with Manage relationships, and the list and each Organization's page then show the relationship too.
 - **Knowledge** (for people with Manage relationships): the Knowledge pages.
-- **Jobs**: Saved (the jobs students saved from the job board, by Organization, with CSV) · New prospects (employers in today's job feed that aren't Organizations yet, each with Add as prospect), both for people with Manage relationships · Settings (where the job board reads its postings). Without Manage relationships, Jobs is its Settings alone.
+- **Jobs**: Active (the jobs on the job board now: the job feed's, with Hide from the board for each, and the approved partner jobs) · Closed (the feed's jobs that left it, with the day each closed) · Saved (the jobs students saved from the job board, by Organization, with CSV) · New prospects (employers in today's job feed that aren't Organizations yet, each with Add as prospect), both for people with Manage relationships · Settings (where the job board reads its postings). Without Manage relationships, Jobs is Active, Closed and Settings.
 - **Events**: All events (make and change Events: see Events below) · Sign-ups and check-in · Portfolio reviews (with Expertise Areas and Session Survey under it) · Illinois Design Expo (each year's Expo, its Sponsorship Packages and Table Registrations: confirm or decline, payment, table, CSV; the logo shows from the organization) · Plan templates (for people with Manage relationships).
 - **Advising**: Requests (waiting to confirm, upcoming appointments and open times) · Settings (hours, calendar link, booking rules).
 - **Inquiries**: Inbox (messages from the contact form) · Settings (recipients, topics, confirmation email).
@@ -27,7 +27,7 @@ Menus are registered in `inc/admin-menu.php`. Old addresses (`cic-signups`, `cic
 
 | Settings page | What it reads | Notes |
 |---|---|---|
-| **Job Board** | `postings.json` from `github.com/JoeyHartz/design-job-board-feed` | Accepts a repo link, a GitHub file link, or a direct JSON link. Refreshed every 10 min in the background and cached. Keeps a last good copy of the same feed address for up to a day if GitHub is down; after that the feed shows as failed. Served at `/wp-json/ci/v1/jobs`. |
+| **Job Board** | `postings.json` from `github.com/JoeyHartz/design-job-board-feed` | Accepts a repo link, a GitHub file link, or a direct JSON link. Refreshed every 10 min in the background and cached. Keeps a last good copy of the same feed address for up to a day if GitHub is down. Each good read is imported: every posting is stored as a private `ci_job` record, Active while it is in the feed and Closed (kept, with the date) once it leaves; a failed or empty read changes nothing, so the board keeps its jobs while GitHub is down. The stored Active jobs are served at `/wp-json/ci/v1/jobs`. |
 | **Advising** | Your published Outlook calendar (ICS, busy times only) | See below. |
 
 ## Events

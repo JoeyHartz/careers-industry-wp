@@ -696,6 +696,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry-core/inc/advising.php#cic_adv_admin_page`
 
+### `.cic-jobs-table tbody td:first-child b`
+
+- Read by: `tests/e2e/specs/53-jobs-admin.spec.js#titles`
+
 ### `.cic-rel-p__err under the field, aria-invalid and aria-describedby`
 
 - Written by: `careers-industry-core/assets/relationships-panel.js#showErrors`
@@ -4836,9 +4840,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/jobs.php#cic_jobs_feed_url`, `careers-industry-core/inc/jobs.php#cic_jobs_fetch`, `careers-industry-core/inc/jobs.php#cic_jobs_key`, `careers-industry-core/inc/jobs.php#cic_jobs_opts`, `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 
+### `cic_jobs_import`
+
+- Read by: `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`, `careers-industry-core/inc/jobs-store.php#cic_jobs_first_import`, `careers-industry-core/inc/jobs-store.php#cic_jobs_state`, `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`, `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
+- Written by: `careers-industry-core/inc/jobs-store.php#cic_jobs_import`, `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_jobs_clear`
+
 ### `cic_jobs_last_error`
 
-- Read by: `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`, `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`, `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
+- Read by: `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`, `careers-industry-core/inc/jobs-store.php#cic_jobs_state`, `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`, `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 - Written by: `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
 
 ### `cic_jobs_last_ok`
@@ -4848,7 +4857,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_jobs_stale`
 
-- Read by: `careers-industry-core/inc/jobs.php#cic_jobs_fetch`, `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
+- Read by: `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
 - Written by: `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
 
 ### `cic_lock_<md5 of name>`
@@ -6156,6 +6165,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`, `careers-industry-core/inc/accounts/manage.php#cic_me_owns`, `careers-industry-core/inc/accounts/rest.php#cic_me_inquiries`, `careers-industry-core/inc/contact.php#cic_inquiry_settings_form`, `careers-industry-core/inc/inquiries-admin.php#cic_inq_fields`, `careers-industry-core/inc/inquiries-admin.php#cic_inq_set_status`
 
+### `ci_job`
+
+- Read by: `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`, `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`, `careers-industry-core/inc/jobs-store.php#cic_jobs_active`, `careers-industry-core/inc/jobs-store.php#cic_jobs_import`, `careers-industry-core/inc/jobs-store.php#cic_jobs_records`, `careers-industry-core/inc/jobs-store.php#cic_jobs_stored`, `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
+- Written by: `careers-industry-core/inc/jobs-store.php#cic_jobs_import`, `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_jobs_clear`
+
 ### `ci_job_sub`
 
 - Read by: `careers-industry-core/inc/accounts/admin.php#cic_accounts_subs`, `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`, `careers-industry-core/inc/accounts/org-public.php#cic_org_ways_hits`, `careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields`, `careers-industry-core/inc/accounts/reports.php#cic_report`, `careers-industry-core/inc/accounts/submissions.php#cic_job_data`, `careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public`, `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`, `careers-industry-core/inc/accounts/submissions.php#cic_sub_owner_ok`, `careers-industry-core/inc/accounts/submissions.php#cic_subs_for`
@@ -6786,6 +6800,35 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry-core/inc/accounts/org-public.php#cic_org_logo_remove`, `careers-industry-core/inc/accounts/org-public.php#cic_org_logo_store`
 - Written by: `careers-industry-core/inc/accounts/org-public.php#cic_org_logo_store`
 
+### `cic_job`
+
+- Read by: `careers-industry-core/inc/jobs-store.php#cic_jobs_records`
+- Written by: `careers-industry-core/inc/jobs-store.php#cic_jobs_import`
+
+### `cic_job_closed`
+
+- Read by: `careers-industry-core/inc/jobs-store.php#cic_jobs_records`
+- Written by: `careers-industry-core/inc/jobs-store.php#cic_jobs_import`
+
+### `cic_job_first`
+
+- Read by: `careers-industry-core/inc/jobs-store.php#cic_jobs_records`
+- Written by: `careers-industry-core/inc/jobs-store.php#cic_jobs_import`
+
+### `cic_job_hidden`
+
+- Read by: `careers-industry-core/inc/jobs-store.php#cic_jobs_records`
+
+### `cic_job_key`
+
+- Read by: `careers-industry-core/inc/jobs-store.php#cic_jobs_records`
+- Written by: `careers-industry-core/inc/jobs-store.php#cic_jobs_import`
+
+### `cic_job_state`
+
+- Read by: `careers-industry-core/inc/jobs-store.php#cic_jobs_records`
+- Written by: `careers-industry-core/inc/jobs-store.php#cic_jobs_import`
+
 ### `cic_kind`
 
 - Read by: `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`, `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
@@ -7110,6 +7153,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `$_GET`
 
 - Read by: `careers-industry-core/inc/helpers.php#cic_list_search`
+
+### `$_GET['program']`
+
+- Read by: `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+
+### `$_GET['s'], $_GET['paged']`
+
+- Read by: `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
 
 ### `$_GET[cic_<field key>]`
 
@@ -8334,6 +8385,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry-core/inc/jobs.php#cic_jobs_fetch`, `careers-industry-core/inc/jobs.php#cic_jobs_fresh`
 - Written by: `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
 
+### `cic_jobs_active`
+
+- Read by: `careers-industry-core/inc/jobs-store.php#cic_jobs_active`
+- Written by: `careers-industry-core/inc/jobs-store.php#cic_jobs_active`, `careers-industry-core/inc/jobs-store.php#cic_jobs_import`, `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_jobs_clear`
+
 ### `cic_jobs_fail`
 
 - Read by: `careers-industry-core/inc/jobs.php#cic_jobs_fetch`, `careers-industry-core/inc/jobs.php#cic_jobs_fresh`
@@ -8789,5 +8845,5 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `wp_capabilities`
 
-- Read by: `careers-industry-core/inc/accounts/core.php#cic_is_admin_user`, `careers-industry-core/inc/accounts/core.php#cic_user_kind`, `careers-industry-core/inc/accounts/perms.php#cic_can`, `careers-industry-core/inc/accounts/reports.php#cic_accounts_admins`, `careers-industry-core/inc/accounts/reports.php#cic_admins_actions`, `careers-industry-core/inc/accounts/reports.php#cic_report`, `careers-industry-core/inc/admin-menu.php#cic_content_edit`, `careers-industry-core/inc/admin-menu.php#cic_content_page`, `careers-industry-core/inc/admin-menu.php#cic_content_recent`, `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`, `careers-industry-core/inc/admin-menu.php#cic_hub`, `careers-industry-core/inc/admin-menu.php#cic_menu_counts`, `careers-industry-core/inc/advising.php#cic_adv_can_book`, `careers-industry-core/inc/contact.php#cic_inquiry_allowed`, `careers-industry-core/inc/contact.php#cic_inquiry_settings_form`, `careers-industry-core/inc/emails.php#cic_email_settings_page`, `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`, `careers-industry-core/inc/pathways-admin.php#cic_pathways_page`, `careers-industry-core/inc/pathways-admin.php#cic_pw_edit_link`, `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`, `careers-industry-core/inc/relationships/admin.php#cic_rel_admins`, `careers-industry/inc/snapshot.php#ci_snapshot_can`, `careers-industry/inc/snapshot.php#ci_snapshots_page`
+- Read by: `careers-industry-core/inc/accounts/core.php#cic_is_admin_user`, `careers-industry-core/inc/accounts/core.php#cic_user_kind`, `careers-industry-core/inc/accounts/perms.php#cic_can`, `careers-industry-core/inc/accounts/reports.php#cic_accounts_admins`, `careers-industry-core/inc/accounts/reports.php#cic_admins_actions`, `careers-industry-core/inc/accounts/reports.php#cic_report`, `careers-industry-core/inc/admin-menu.php#cic_content_edit`, `careers-industry-core/inc/admin-menu.php#cic_content_page`, `careers-industry-core/inc/admin-menu.php#cic_content_recent`, `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`, `careers-industry-core/inc/admin-menu.php#cic_hub`, `careers-industry-core/inc/admin-menu.php#cic_menu_counts`, `careers-industry-core/inc/advising.php#cic_adv_can_book`, `careers-industry-core/inc/contact.php#cic_inquiry_allowed`, `careers-industry-core/inc/contact.php#cic_inquiry_settings_form`, `careers-industry-core/inc/emails.php#cic_email_settings_page`, `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`, `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`, `careers-industry-core/inc/pathways-admin.php#cic_pathways_page`, `careers-industry-core/inc/pathways-admin.php#cic_pw_edit_link`, `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`, `careers-industry-core/inc/relationships/admin.php#cic_rel_admins`, `careers-industry/inc/snapshot.php#ci_snapshot_can`, `careers-industry/inc/snapshot.php#ci_snapshots_page`
 - Written by: `careers-industry-core/inc/accounts/core.php#cic_acct_decide`, `careers-industry-core/inc/accounts/core.php#cic_acct_suspend`, `careers-industry-core/inc/accounts/reports.php#cic_admins_actions`, `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe`

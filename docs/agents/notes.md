@@ -439,11 +439,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/admin-menu.php
 
-- `cic_dashboard_health`, **performance, open** (`dashboard-health-waits-on-feeds`, found batch 4 (rest of the plugin)): Opening Home can wait on up to three outside requests, one after another, each with a 12-second timeout.
+- `cic_dashboard_health`, **performance, open** (`dashboard-health-waits-on-feeds`, found batch 4 (rest of the plugin)): Opening Home can wait on outside requests, one after another, each with a 12-second timeout: the advising calendar and GitHub's releases, and the job feed only on a site that has never imported it.
 
-  Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Home can take over 30 seconds while slow feeds time out.
+  Each is cached. Since IA phase 4 (2026-12-15) the job feed row reads the stored jobs (cic_jobs_active, cic_jobs_state), which fetch the feed only for the first import, on a site that has none yet. The calendar reads synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise it serves the copy and refreshes in the background. GitHub is asked when its saved release has run out. So an Administrator's Home normally waits on two outside requests at most, and on a site that has never imported the feed, three, which can take over 30 seconds while slow feeds time out.
 
-  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_health (lines 3-4) calls cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); its line 17 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).
+  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_health (lines 3-6) calls cic_jobs_state(), cic_jobs_active() (whose cic_jobs_first_import() calls cic_jobs_fetch() only while the option cic_jobs_import is unset, jobs-store.php) and cic_adv_fetch(), which reads its feed with cic_http_get( …, 12 ) (advising.php); its line 18 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).
 - `cic_hub`, **dead-code, open** (`hub-account-handler-loop-unreachable`, found batch 4 (rest of the plugin)): The account-handler loop in `cic_hub` can never produce a message, so its notices (an error for a WP_Error, a success notice otherwise) never show; on a POST to a tabbed screen it only calls each handler a second time.
 
   On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notices that follow the loop are therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)
@@ -820,11 +820,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/jobs.php
 
-- `cic_jobs_fetch`, **question, open** (`jobs-fetch-accepts-any-json-array`, found batch 4 (rest of the plugin)): An empty JSON list `[]` (or a list with no postings in it) counts as a good feed and replaces the last good copy.
-
-  Since `cic_jobs_clean` (audit finding 12), a JSON object or an answer that isn't JSON is a `cic_jobs_json` failure that keeps the last good copy, and items that aren't postings are dropped. But `[]`, or a list of non-objects, which cleans to `[]`, passes: it is saved as the current copy and as `cic_jobs_stale`, and `cic_jobs_last_error` is deleted, so the board shows only partners' jobs until the feed returns postings. Should an empty list count as a failure that keeps the last good copy?
-
-  Evidence: careers-industry-core/inc/jobs.php:56-73 (`cic_jobs_clean` returns `[]` for `[]`); :106-107 (only `null` fails); :129-141 (the success path).
 - `cic_jobs_key`, **comment-mismatch, open** (`jobs-key-carries-fetch-docblock`, found batch 4 (rest of the plugin)): The docblock above `cic_jobs_key` describes `cic_jobs_fetch` (fetch, cache, last good copy, returns postings or WP_Error), not this function.
 
   Evidence: careers-industry-core/inc/jobs.php:45-48: the comment 'Fetch + cache. On failure, returns the last good copy…' sits directly above `function cic_jobs_key()` at :49. `cic_jobs_fetch` at :55 has no comment of its own.
@@ -2625,6 +2620,15 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/jobs.php
 
+- `cic_jobs_fetch`, **question, fixed** (`jobs-fetch-accepts-any-json-array`, found batch 4 (rest of the plugin)): An empty JSON list `[]` (or a list with no postings in it) counts as a good feed and replaces the last good copy.
+
+  Since `cic_jobs_clean` (audit finding 12), a JSON object or an answer that isn't JSON is a `cic_jobs_json` failure that keeps the last good copy, and items that aren't postings are dropped. But `[]`, or a list of non-objects, which cleans to `[]`, passes: it is saved as the current copy and as `cic_jobs_stale`, and `cic_jobs_last_error` is deleted, so the board shows only partners' jobs until the feed returns postings. Should an empty list count as a failure that keeps the last good copy?
+
+  Evidence: careers-industry-core/inc/jobs.php:56-73 (`cic_jobs_clean` returns `[]` for `[]`); :106-107 (only `null` fails); :129-141 (the success path).
+
+  Fixed for the board in IA phase 4 (2026-12-15): the board reads the stored jobs, and cic_jobs_import does nothing with an empty list, so an empty feed closes no job and the board keeps showing the jobs it had. The empty list still replaces the cached copy and the last good copy (cic_jobs_stale), which only Jobs › Settings' count reads now.
+
+  Evidence: careers-industry-core/inc/jobs-store.php#cic_jobs_import (lines 2-5: an empty keyed feed returns null); careers-industry-core/inc/jobs.php#cic_jobs_fetch (line 65).
 - `cic_jobs_settings_page`, **comment-mismatch, fixed** (`jobs-header-names-old-settings-path`, found batch 4 (rest of the plugin)): The file's header said the screen is at Settings › Careers & Industry › Job Board. It is the Settings tab of the Jobs menu (Jobs › Settings), and the header now says so.
 
   Evidence: careers-industry-core/inc/jobs.php:5 ('Its settings are Jobs › Settings (cic_jobs_settings_page())'); careers-industry-core/inc/admin-menu.php (`'settings' => [ 'Settings', 'cic_jobs_settings_page' ]` in `cic_jobs_tabs`).
@@ -2661,6 +2665,8 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   Evidence: careers-industry-core/inc/jobs.php, `cic_jobs_fetch` (`set_transient( 'cic_jobs_fail', … )` only after `$stale` is empty); careers-industry-core/inc/relationships/saved.php, `cic_sj_postings` (`! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' )`).
 
   Fixed in phase 9, task 1, fix round 1 (controller's ruling): `cic_sj_postings` now calls the feed `stale` when `cic_jobs_fetch` answers with postings while the option `cic_jobs_last_error` is set (set on every failure, deleted on every good fetch), as of the `cic_jobs_stale` option's time.
+
+  Since IA phase 4 (2026-12-15) the report reads the stored jobs: `cic_sj_postings` asks `cic_jobs_state`, which is `stale` while `cic_jobs_last_error` is set after an import, as of that import's time (the option `cic_jobs_import`).
 - `cic_sj_students`, **bug, fixed** (`saved-jobs-student-name-entities`, found relationships phase 9, task 3): A student row's `name` is the display name as WordPress stores it, with `&`, `<` and `>` already written as entities, so a name such as "Tom & Jerry" shows as "Tom &amp; Jerry" in the Saved jobs tab, the panel's fold and the CSV export.
 
   WordPress runs `pre_user_display_name` through `_wp_specialchars` when an account is saved (checked on the test site: "Tom & Jerry <b>x</b>" is stored as `Tom &amp; Jerry x`). `cic_sj_students` sends `$u->display_name` as it is, and the screen escapes it again with `relEsc`, as it must, since the report's fields are untrusted. The report already decodes Organization names (`wp_specialchars_decode( …, ENT_QUOTES )`); doing the same for the display name in `cic_sj_students` would fix the tab, the fold and the export together. Found while writing the screen (task 3), whose file list doesn't include `saved.php`.

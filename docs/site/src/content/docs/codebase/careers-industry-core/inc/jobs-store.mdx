@@ -1,0 +1,242 @@
+---
+title: jobs-store.php
+description: Jobs stored in WordPress. Each posting in the job feed is kept as a private record. Each good read of the feed is imported, a job that leaves the feed is Closed, and the job board reads the Active ones.
+source: careers-industry-core/inc/jobs-store.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+The job board's postings come from a list on GitHub that [`jobs.php`](/codebase/careers-industry-core/inc/jobs/) reads. Until 15 December 2026 the board showed that list as it was read. Since step 4 of the admin's new menus, every posting is also kept in <Term k="wordpress">WordPress</Term>, as a private record this <Term k="file">file</Term> looks after. Staff can list those records on Jobs › Active and Jobs › Closed (drawn by [`jobs-admin.php`](/codebase/careers-industry-core/inc/jobs-admin/)) and keep a job off the board.
+
+Each record is a <Term k="post">post</Term> of the private <Term k="post-type">post type</Term> `ci_job`. It holds:
+
+- its title as first seen, in the post's title. This is a label only: everything reads the posting itself.
+- its place in the feed, in the post's `menu_order`.
+- in <Term k="post-meta">post meta</Term>: `cic_job` (the posting as the feed gave it), `cic_job_key` (its saved key, from [`cic_sj_key`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_key)), `cic_job_state` (`active` or `closed`), `cic_job_first` (when it was first seen), `cic_job_closed` (when it closed) and `cic_job_hidden` (staff chose Hide from the board).
+
+A job is **Active** while it is in the feed and **Closed** once it has left it. Closed jobs are kept, so a later step's Trends screen can count them. They hold no personal data. Staff can't edit a record's text, since the next import would write over it.
+
+## Where it fits
+
+<Flow title="One read of the feed">
+  <Stage label="Fetch" who="plugin">[`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) reads `postings.json` from GitHub, on a schedule, from Refresh feed now, or when no copy is saved. A failed read stops here and changes nothing.</Stage>
+  <Stage label="Plan" who="plugin">[`cic_jobs_import`](#fn-cic_jobs_import) keys the postings and asks [`cic_jobs_import_plan`](#fn-cic_jobs_import_plan) what to change: add, update, reopen, close, move.</Stage>
+  <Stage label="Store" who="database">The records change in the <Term k="database">database</Term>, the board's saved copy (the <Term k="transient">transient</Term> `cic_jobs_active`) is deleted, and a note of the counts is kept in the <Term k="option">option</Term> `cic_jobs_import`.</Stage>
+  <Stage label="Read" who="plugin">The board's address `/wp-json/ci/v1/jobs`, Jobs › Saved, New prospects and Home read [`cic_jobs_active`](#fn-cic_jobs_active) and [`cic_jobs_state`](#fn-cic_jobs_state). Jobs › Active and Closed read [`cic_jobs_records`](#fn-cic_jobs_records).</Stage>
+</Flow>
+
+The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads this file right after `jobs.php`. [`uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/) lists `ci_job` among the post types it deletes when the plugin is deleted with "delete data" on.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. A <Term k="pure-function">pure function</Term> works only from what it is given, which makes [`cic_jobs_import_plan`](#fn-cic_jobs_import_plan) easy to test without a site.
+
+## What runs when the file loads
+
+After the usual first lines, the file adds two <Term k="anonymous-function">anonymous functions</Term>.
+
+**The post type** (the hook `init`). It registers `ci_job` as a post type no visitor can reach: it isn't public, can't be opened by address, has no <Term k="rest-api">REST API</Term> route and no <Term k="rewrite-rule">rewrite rules</Term>, isn't in search or menus, and isn't exported. WordPress's own edit screens are off (`show_ui` is false), since Jobs › Active and Closed list the records.
+
+**Hide from the board** (the hook `admin_post_cic_job_hide`). The Hide and Show buttons on Jobs › Active send here.
+
+1. It checks the <Term k="nonce">nonce</Term> `cic_job_hide`, and that the person may change settings (`manage_options`). Anyone else gets "You can’t change the job board." with <Term k="status-code">status code</Term> 403.
+2. It reads the record's id and whether to hide or show. If the id isn't a stored job, it goes back with "That job isn’t stored any more."
+3. It sets or deletes `cic_job_hidden`, deletes the board's saved copy, and goes back with "\{title\} is hidden from the job board." or "\{title\} is on the job board again." (through `cic_flash` and `cic_flash_back` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/)).
+
+A hidden job stays Active and stays in the feed: it only leaves the board, Jobs › Saved and New prospects.
+
+## Functions
+
+<Function file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_import_plan" hash="4031febe95">
+<Summary>Works out what an import changes: which postings are new, which changed, which came back, which left, and which moved.</Summary>
+
+**When it runs.** Once in each import, from [`cic_jobs_import`](#fn-cic_jobs_import). The `jobs import` checks in [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) run it with made-up lists.
+
+**What goes in / what comes out.** `$feed`, the feed's postings by saved key, in the feed's order. `$stored`, every record by saved key, each with its `id`, `state`, `data` (the posting it holds) and `order`. It hands back an <Term k="array">array</Term> of five lists:
+
+| Key | Holds | Means |
+|---|---|---|
+| `add` | key → place | a posting with no record yet |
+| `update` | id → key | a record whose posting changed |
+| `reopen` | ids | a Closed record back in the feed |
+| `close` | ids | an Active record no longer in the feed |
+| `order` | id → place | a record whose place in the feed moved |
+
+<Walkthrough file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_import_plan">
+  <Step lines="1">The function's name, its two arguments, and `: array`.</Step>
+  <Step lines="2-8">Starts with five empty lists.</Step>
+  <Step lines="9-11">An empty feed hands back the empty plan, so a feed that comes back empty closes nothing.</Step>
+  <Step lines="12">`$i` counts each posting's place in the feed.</Step>
+  <Step lines="13-15">For each posting, its key as text and its record, or `null` when there is none.</Step>
+  <Step lines="16-19">No record: it goes in `add` with its place, and the <Term k="loop">loop</Term> moves on.</Step>
+  <Step lines="20-23">A record whose posting isn't exactly the same (`!==` compares every field and its order) goes in `update`.</Step>
+  <Step lines="24-26">A record that isn't Active goes in `reopen`.</Step>
+  <Step lines="27-29">A record whose place moved goes in `order`.</Step>
+  <Step lines="30-31">The next place, and the end of the loop.</Step>
+  <Step lines="32-36">Every Active record whose key isn't in the feed goes in `close`. A Closed record not in the feed stays as it is.</Step>
+  <Step lines="37-38">Hands back the plan. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every import follows the plan, so a mistake here closes or duplicates real jobs on the next read. The `jobs import` checks cover a new posting, a changed one, a moved one, one that left, one that came back and an empty feed.
+
+**Related.** Called by [`cic_jobs_import`](#fn-cic_jobs_import), with lists from [`cic_jobs_by_key`](#fn-cic_jobs_by_key) and [`cic_jobs_stored`](#fn-cic_jobs_stored).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_by_key" hash="74028ca8fd">
+<Summary>Keys the feed's postings by their saved key, keeping the first when the feed repeats one.</Summary>
+
+**When it runs.** At the start of each import, in [`cic_jobs_import`](#fn-cic_jobs_import).
+
+**What goes in / what comes out.** The feed's list of postings. It hands back the same postings in the same order, keyed by [`cic_sj_key`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_key) (the link, or the title, company and location). Anything in the list that isn't a posting is left out.
+
+<Walkthrough file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_by_key">
+  <Step lines="1">The function's name and its one argument.</Step>
+  <Step lines="2">An empty list to fill.</Step>
+  <Step lines="3-10">For each posting that is an array, its saved key. Only the first posting with a key is kept.</Step>
+  <Step lines="11-12">Hands back the list. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The key is what ties a record to its posting from one read to the next, and what a saved job and a New prospect point at. A different key would make every stored job look new, and close the old records.
+
+**Related.** Called by [`cic_jobs_import`](#fn-cic_jobs_import). Uses [`cic_sj_key`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_key).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_stored" hash="8c7cc8f1f7">
+<Summary>Lists every record by its saved key, in the shape the import plan needs.</Summary>
+
+**When it runs.** In each import, from [`cic_jobs_import`](#fn-cic_jobs_import).
+
+**What goes in / what comes out.** Nothing goes in. It hands back each record's `id`, `state`, `data` and `order`, keyed by its saved key.
+
+<Walkthrough file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_stored">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">An empty list to fill.</Step>
+  <Step lines="3-10">Every record, Active and Closed, from [`cic_jobs_records`](#fn-cic_jobs_records), with four of its fields kept under its key.</Step>
+  <Step lines="11-12">Hands back the list. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Records are read in the feed's order, so if two records ever had the same key, the later one would win here.
+
+**Related.** Called by [`cic_jobs_import`](#fn-cic_jobs_import). Uses [`cic_jobs_records`](#fn-cic_jobs_records).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_import" hash="3caa4ab8cb">
+<Summary>Brings the stored jobs in line with one good read of the feed, and notes what changed.</Summary>
+
+**When it runs.** Each time [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) reads the feed from GitHub without an error, and once from [`cic_jobs_first_import`](#fn-cic_jobs_first_import) on a site with no import yet. The test plugin's `jobs-import` and `sj-feed` routes call it too.
+
+**What goes in / what comes out.** The feed's list of postings. It hands back the note it saved, `{time, added, updated, closed, reopened, active}`, or `null` when the list was empty and nothing was done.
+
+<Walkthrough file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_import">
+  <Step lines="1">The function's name, its one argument, and `: ?array` (an array or `null`).</Step>
+  <Step lines="2-5">Keys the postings with [`cic_jobs_by_key`](#fn-cic_jobs_by_key). An empty list hands back `null` at once.</Step>
+  <Step lines="6-7">The time, and the plan from [`cic_jobs_import_plan`](#fn-cic_jobs_import_plan) with every record from [`cic_jobs_stored`](#fn-cic_jobs_stored).</Step>
+  <Step lines="8-25">Each new posting becomes a record with WordPress's `wp_insert_post`: its title (cleaned of markup) as the label, its place, the posting itself, its key, the state `active` and the time it was first seen. WordPress takes one level of backslashes off what it saves, so the title, the posting and the key go in through `wp_slash` and are stored as the feed gave them.</Step>
+  <Step lines="26-28">Each changed posting replaces the one its record holds, through `wp_slash` too. The label in the title isn't changed.</Step>
+  <Step lines="29-36">Each record that moved gets its new place.</Step>
+  <Step lines="37-40">Each Closed record back in the feed is Active again, and its closing date is deleted.</Step>
+  <Step lines="41-44">Each Active record that left the feed is Closed, with the time.</Step>
+  <Step lines="45">Deletes the board's saved copy, so [`cic_jobs_active`](#fn-cic_jobs_active) reads the records again.</Step>
+  <Step lines="46-54">Saves the note in the option `cic_jobs_import`, not loaded on every page. `active` is how many postings the feed had.</Step>
+  <Step lines="55-56">Hands back the note. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every reader of the board follows the records, so a change shows on the next read of the feed. The end-to-end test [`53-jobs-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/53-jobs-adminspec/) imports the same list twice and checks that nothing is updated the second time, including a posting with backslashes, quotes, `&` and markup.
+
+**Related.** Called by [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) and [`cic_jobs_first_import`](#fn-cic_jobs_first_import). Its note is read by [`cic_jobs_state`](#fn-cic_jobs_state) and shown by [`cic_jobs_import_line`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_import_line).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_records" hash="527bf8ad1f">
+<Summary>Reads the stored jobs, Active, Closed or both, in the feed's order.</Summary>
+
+**When it runs.** In [`cic_jobs_stored`](#fn-cic_jobs_stored) during an import, in [`cic_jobs_active`](#fn-cic_jobs_active) when the board's saved copy is gone, and on Jobs › Active and Closed ([`cic_jobs_list_page`](/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_list_page)).
+
+**What goes in / what comes out.** `$state`: `active`, `closed`, or nothing for both. It hands back one array per record: `id`, `key`, `state`, `data` (the posting), `order`, `first`, `closed` (0 while Active) and `hidden`.
+
+<Walkthrough file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_records">
+  <Step lines="1">The function's name and its optional argument.</Step>
+  <Step lines="2-10">The <Term k="query">query</Term>: every published `ci_job`, by place in the feed and then by id, without counting the total.</Step>
+  <Step lines="11-14">With a state, only records whose `cic_job_state` matches. A query on post meta is slow on a big site, which the coding standard warns about; this is the only way to tell Active from Closed.</Step>
+  <Step lines="15">An empty list to fill.</Step>
+  <Step lines="16-30">For each post, its meta read into one array. A state that isn't `closed` reads as `active`, and a posting that isn't an array reads as empty.</Step>
+  <Step lines="31-32">Hands back the list. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every record of a state is read at once. With a few hundred postings a year that is quick; the code marks it as a shortcut to page if it grows to thousands.
+
+**Related.** Called by [`cic_jobs_stored`](#fn-cic_jobs_stored), [`cic_jobs_active`](#fn-cic_jobs_active), [`cic_jobs_list_page`](/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_list_page) and the test plugin's `jobs-list` route.
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_first_import" hash="c172fa5d1c">
+<Summary>Runs the first import on a site that has none yet.</Summary>
+
+**When it runs.** At the start of [`cic_jobs_active`](#fn-cic_jobs_active) and of Jobs › Active and Closed. It matters on a site just updated to this version, which may still hold a saved copy of the feed and so wouldn't fetch it for a while, and on a site whose feed has failed until now.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_first_import">
+  <Step lines="1">The function's name and `: void` (it hands back nothing).</Step>
+  <Step lines="2">Only when no import has been noted.</Step>
+  <Step lines="3-6">The feed from [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch), its saved copy included. A list is imported; an error changes nothing.</Step>
+  <Step lines="7-8">The end of the `if` and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, a site updated while it held a saved copy would show an empty board until the copy ran out. While the feed fails and no import has run, every call fetches again, though `cic_jobs_fetch` keeps a failure for 5 minutes.
+
+**Related.** Called by [`cic_jobs_active`](#fn-cic_jobs_active) and [`cic_jobs_list_page`](/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_list_page). Uses [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) and [`cic_jobs_import`](#fn-cic_jobs_import).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_active" hash="1880189862">
+<Summary>Hands back the postings the board shows from the feed: the Active jobs, in the feed's order, without the hidden ones.</Summary>
+
+**When it runs.** For the board's address `/wp-json/ci/v1/jobs`, for Jobs › Saved and New prospects ([`cic_sj_postings`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_postings)), and on Home's "Is everything working?" table ([`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health)).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of postings, each as the feed gave it.
+
+<Walkthrough file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_active">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Runs the first import if none has run ([`cic_jobs_first_import`](#fn-cic_jobs_first_import)).</Step>
+  <Step lines="3-6">The saved copy in the transient `cic_jobs_active`, when there is one.</Step>
+  <Step lines="7-12">Otherwise the Active records from [`cic_jobs_records`](#fn-cic_jobs_records), leaving out hidden ones and any with no posting.</Step>
+  <Step lines="13">Saves that list for a day. Each import and each Hide or Show deletes it sooner.</Step>
+  <Step lines="14-15">Hands back the list. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The board, Saved and New prospects all change together. Anything that changes a record without deleting the transient would not show for up to a day.
+
+**Related.** Called by the route in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/), [`cic_sj_postings`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_postings) and [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health).
+</Function>
+
+<Function file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_state" hash="84ce9f51bb">
+<Summary>Says how the stored jobs stand: ok, stale (the feed failed after the last import) or failed (it never imported).</Summary>
+
+**When it runs.** Wherever the board's jobs are shown with a warning: the board's address, Jobs › Saved and New prospects, Jobs › Active and Closed, and Home.
+
+**What goes in / what comes out.** Nothing goes in. It hands back three things: the state, the time of the last import (0 for none), and the last error (`{time, msg}`) or `null`.
+
+| State | When |
+|---|---|
+| `failed` | the last read failed and no import has ever run: there is nothing to show |
+| `stale` | the last read failed, but an import ran before: the jobs are as of that import |
+| `ok` | the last read worked |
+
+<Walkthrough file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_state">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">The time from the import's note, or 0.</Step>
+  <Step lines="4-5">The last error, which [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) keeps in the option `cic_jobs_last_error` until a read works.</Step>
+  <Step lines="6-8">An error with an import is `stale`; an error without one is `failed`.</Step>
+  <Step lines="9-10">No error: `ok`. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The board answers 502 only when the state is `failed` and there are no jobs to show; Jobs › Saved and Home use it for their warnings.
+
+**Related.** Called by the route in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/), [`cic_sj_postings`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_postings), [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) and [`cic_jobs_list_page`](/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_list_page).
+</Function>

@@ -23,7 +23,7 @@ Says whether the screen being built is one the app draws: a tab of Partners in `
   - request `tab`: which tab of Partners, Jobs or Events is showing
 - Assumes:
   - `CIC_REL_APP_TABS` lists every tab of Partners the app draws; Plan templates is the only one under Events, and Knowledge (`toplevel_page_cic-knowledge`) and Jobs (`toplevel_page_cic-jobs`) are menus of their own.
-  - On Jobs the app draws Saved and New prospects (the address's tab `saved`, `prospects` or none), never Settings.
+  - On Jobs the app draws Saved and New prospects (the address's tab `saved` or `prospects`), never Active, Closed or Settings; with no tab, Jobs opens on Active.
 
 ## `cic_rel_page_config`
 

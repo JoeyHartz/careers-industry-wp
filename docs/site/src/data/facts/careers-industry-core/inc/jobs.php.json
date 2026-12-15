@@ -95,7 +95,7 @@
    {
     "kind": "rest",
     "name": "GET /ci/v1/jobs",
-    "note": "public; the closure merges approved submitted jobs (`cic_jobsub_public`) before the feed's postings, answers 502 with `{error}` only when the feed failed and there are none, and sends `Cache-Control: public, max-age=300`"
+    "note": "public; the closure answers the stored Active jobs (`cic_jobs_active`), after the approved submitted jobs (`cic_jobsub_public`), and answers 502 with `{error}` only when `cic_jobs_state` is `failed` and there are none; it calls this function only through the first import"
    },
    {
     "kind": "cron",
@@ -129,7 +129,8 @@
    "cic_jobs_key",
    "cic_jobs_clean",
    "careers-industry-core/inc/helpers.php#cic_feed_copy",
-   "careers-industry-core/inc/helpers.php#cic_http_get"
+   "careers-industry-core/inc/helpers.php#cic_http_get",
+   "careers-industry-core/inc/jobs-store.php#cic_jobs_import"
   ],
   "reads": [
    {
@@ -199,7 +200,21 @@
   ],
   "assumes": [
    "Hands back an array of postings or a `WP_Error` (`cic_jobs_http` or `cic_jobs_json`).",
-   "The answer must be a JSON list (`cic_jobs_clean`): an object or text that isn't JSON is a `cic_jobs_json` failure that falls back to the last good copy. An empty list `[]` is accepted and replaces the last good copy."
+   "The answer must be a JSON list (`cic_jobs_clean`): an object or text that isn't JSON is a `cic_jobs_json` failure that falls back to the last good copy. An empty list `[]` is accepted and replaces the last good copy, but changes no stored job.",
+   "Each read from the network that succeeds is handed to `cic_jobs_import`; a failure, the saved copy and the last good copy are not imported. An empty list is imported as nothing, so the stored jobs stay as they were."
+  ]
+ },
+ "cic_jobs_import_line": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)",
+    "note": "the flashed message after \"Feed refreshed: N postings loaded.\""
+   }
+  ],
+  "assumes": [
+   "PURE.",
+   "Anything that isn't an array gives empty text; a missing count reads as 0; `reopened` is written as \"back\"."
   ]
  },
  "cic_jobs_settings_page": {
@@ -207,7 +222,8 @@
    "cic_jobs_opts",
    "cic_jobs_feed_url",
    "cic_jobs_fetch",
-   "careers-industry-core/inc/helpers.php#cic_status_line"
+   "careers-industry-core/inc/helpers.php#cic_status_line",
+   "cic_jobs_import_line"
   ],
   "reads": [
    {
@@ -221,6 +237,11 @@
    {
     "kind": "option",
     "name": "cic_jobs_last_ok"
+   },
+   {
+    "kind": "option",
+    "name": "cic_jobs_import",
+    "note": "the last import's note, for the Last import row (`#cic-jobs-import`)"
    },
    {
     "kind": "user-meta",
@@ -238,6 +259,13 @@
   "assumes": [
    "Prints nothing for anyone without `manage_options`.",
    "Calls `cic_jobs_fetch()` unforced, so it can wait up to 12 seconds on the feed when no copy is saved."
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/53-jobs-admin.spec.js",
+    "note": "the Last import row and the Refresh message"
+   }
   ]
  }
 }

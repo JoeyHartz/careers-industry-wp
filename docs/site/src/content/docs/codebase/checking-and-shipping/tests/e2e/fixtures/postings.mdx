@@ -18,7 +18,7 @@ It is data, not code, written on one long line. This page describes its shape in
 
 - [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) mounts the `fixtures/` <Term k="folder">folder</Term> into the test site as `wp-content/ci-e2e-fixtures/`.
 - The test site's <Term k="must-use-plugin">must-use plugin</Term>, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), catches every outgoing <Term k="request">request</Term>. One to `raw.githubusercontent.com` whose address mentions `postings.json` is answered with this file. The plugin's default feed is on that host, so its request is caught.
-- [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) calls `cic_jobs_fetch( true )` once, so the site holds the postings from the start.
+- [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) calls `cic_jobs_fetch( true )` once, so the site holds the postings from the start, imported as stored jobs. The helper routes `sj-reset` and `sj-feed` start the stored jobs again from it.
 - Spec 01 checks that the site's jobs route (`/wp-json/ci/v1/jobs`) hands back more than five postings, and other specs check that the Job Board lists and filters them.
 
 ## Before reading this

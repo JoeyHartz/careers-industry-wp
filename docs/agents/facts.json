@@ -20294,6 +20294,7 @@
     "A job whose apply-by day ends can stay in the kept list for up to an hour."
    ],
    "calledBy": [
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_postings"
    ]
   },
@@ -20682,7 +20683,7 @@
    "file": "careers-industry-core/inc/admin-help.php",
    "name": "cic_help_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-help/#fn-cic_help_tabs",
-   "pageHash": "a74d104476",
+   "pageHash": "5c0ee1dbe8",
    "summary": "Holds the help text for the plugin's screens: for each screen, a list of tab titles, each with its text written as HTML.",
    "hasFacts": true,
    "triggers": [
@@ -20765,6 +20766,7 @@
     "careers-industry-core/inc/events/admin.php#cic_event_details_box",
     "careers-industry-core/inc/events/admin.php#cic_events_admin_page",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
     "careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions",
@@ -20999,11 +21001,12 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_dashboard_health",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health",
-   "pageHash": "572255dbb7",
-   "summary": "Home's \"Is everything working?\": the job board feed, the advising calendar, email and updates. One line while all of them work, which opens to the table; the table itself, each line green or red with what it found, when any doesn't.",
+   "pageHash": "b9e89062fa",
+   "summary": "Home's \"Is everything working?\": the job board's jobs, the advising calendar, email and updates. One line while all of them work, which opens to the table; the table itself, each line green or red with what it found, when any doesn't.",
    "hasFacts": true,
    "calls": [
-    "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_state",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_active",
     "careers-industry-core/inc/advising.php#cic_adv_fetch",
     "careers-industry-core/inc/helpers.php#cic_status_line",
     "careers-industry-core/inc/admin.php#cic_smtp_ready",
@@ -21013,7 +21016,18 @@
    "reads": [
     {
      "kind": "option",
-     "name": "cic_jobs_last_error"
+     "name": "cic_jobs_last_error",
+     "note": "through `cic_jobs_state`"
+    },
+    {
+     "kind": "option",
+     "name": "cic_jobs_import",
+     "note": "through `cic_jobs_state`"
+    },
+    {
+     "kind": "post",
+     "name": "ci_job",
+     "note": "the Active records not hidden, through `cic_jobs_active`"
     },
     {
      "kind": "option",
@@ -21029,7 +21043,7 @@
     {
      "kind": "http",
      "name": "job board feed, advising calendar, GitHub releases",
-     "note": "through the functions it calls: the job feed and the calendar only when there is no young-enough last good copy and no failure in the last 5 minutes; GitHub when its saved release has run out; each waits up to 12 seconds"
+     "note": "through the functions it calls: the job feed only on a site with no import yet (the first import), the calendar only when there is no young-enough last good copy and no failure in the last 5 minutes; GitHub when its saved release has run out; each waits up to 12 seconds"
     }
    ],
    "assumes": [
@@ -21359,7 +21373,7 @@
    "name": "cic_jobs_hub",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_hub",
    "pageHash": "7ad99cd6d6",
-   "summary": "Draws Jobs, with the tabs `cic_jobs_tabs` lists: what students saved, the employers who could become partners, and the job board's settings.",
+   "summary": "Draws Jobs, with the tabs `cic_jobs_tabs` lists: the jobs on the board and the ones that closed, what students saved, the employers who could become partners, and the job board's settings.",
    "hasFacts": true,
    "triggers": [
     {
@@ -21382,29 +21396,31 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_jobs_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs",
-   "pageHash": "7380dd241f",
-   "summary": "Lists Jobs' tabs for whoever is signed in: Saved and New prospects for people with Manage relationships, then Settings, where the job board reads its postings, for every Administrator.",
+   "pageHash": "632c5e2ee1",
+   "summary": "Lists Jobs' tabs for whoever is signed in: Active and Closed for every Administrator, Saved and New prospects for people with Manage relationships, then Settings, where the job board reads its postings, for every Administrator.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "test",
      "name": "dev/checks.php",
-     "note": "the `nav:` check that Jobs is Saved and New prospects only with Manage relationships, then Settings"
+     "note": "the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings, and the `jobs screens` check of the tab order"
     },
     {
      "kind": "test",
      "name": "tests/e2e/specs/48-saved-jobs.spec.js",
-     "note": "the Jobs menu with the permission, and Settings alone without it"
+     "note": "the Jobs menu with the permission (Active, Closed, Saved, New prospects, Settings), and Active, Closed and Settings without it"
     },
     {
      "kind": "test",
      "name": "tests/e2e/specs/06-admin.spec.js",
-     "note": "the plain Administrator's Jobs menu: one item, Settings"
+     "note": "the plain Administrator's Jobs menu: Active, Closed and Settings, opening on Active"
     }
    ],
    "calls": [
     "careers-industry-core/inc/relationships/core.php#cic_rel_can",
     "careers-industry-core/inc/relationships/page.php#cic_rel_shell",
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_active_page",
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_closed_page",
     "careers-industry-core/inc/jobs.php#cic_jobs_settings_page"
    ],
    "reads": [
@@ -21416,7 +21432,8 @@
    ],
    "assumes": [
     "It names the screen functions without calling them; the tab that opens is run by `cic_hub`.",
-    "Saved and New prospects are both the Relationships app's `saved` tab: `relationships.js` tells them apart by the address's `tab`."
+    "Saved and New prospects are both the Relationships app's `saved` tab: `relationships.js` tells them apart by the address's `tab`.",
+    "Active is first, so the Jobs menu opens on it."
    ],
    "calledBy": [
     "careers-industry-core/inc/admin-menu.php#cic_jobs_hub"
@@ -21608,7 +21625,8 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-    "careers-industry-core/inc/accounts/admin.php#cic_accounts_subs"
+    "careers-industry-core/inc/accounts/admin.php#cic_accounts_subs",
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page"
    ]
   },
   "careers-industry-core/inc/admin-menu.php#cic_org_admin_url": {
@@ -46891,7 +46909,8 @@
    "calledBy": [
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_all",
-    "careers-industry-core/inc/advising.php#cic_adv_admin_page"
+    "careers-industry-core/inc/advising.php#cic_adv_admin_page",
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page"
    ]
   },
   "careers-industry-core/inc/helpers.php#cic_list_q": {
@@ -46918,7 +46937,8 @@
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_all",
     "careers-industry-core/inc/advising.php#cic_adv_admin_page",
     "careers-industry-core/inc/helpers.php#cic_list_pager",
-    "careers-industry-core/inc/helpers.php#cic_list_search"
+    "careers-industry-core/inc/helpers.php#cic_list_search",
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page"
    ]
   },
   "careers-industry-core/inc/helpers.php#cic_list_search": {
@@ -46943,7 +46963,8 @@
     "Hands back HTML; the caller prints it."
    ],
    "calledBy": [
-    "careers-industry-core/inc/advising.php#cic_adv_admin_page"
+    "careers-industry-core/inc/advising.php#cic_adv_admin_page",
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page"
    ]
   },
   "careers-industry-core/inc/helpers.php#cic_lock": {
@@ -47867,6 +47888,461 @@
     "No status, or one that isn't a key of `CIC_INQ_STATUS`, is `new`."
    ]
   },
+  "careers-industry-core/inc/jobs-admin.php#cic_jobs_active_page": {
+   "file": "careers-industry-core/inc/jobs-admin.php",
+   "name": "cic_jobs_active_page",
+   "page": "/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_active_page",
+   "pageHash": "9a8ccaa6f7",
+   "summary": "Draws Jobs › Active.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "Jobs › Active",
+     "note": "`admin.php?page=cic-jobs`, the Jobs menu's first tab, through `cic_jobs_tabs` and `cic_jobs_hub`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page"
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_jobs_tabs"
+   ]
+  },
+  "careers-industry-core/inc/jobs-admin.php#cic_jobs_closed_page": {
+   "file": "careers-industry-core/inc/jobs-admin.php",
+   "name": "cic_jobs_closed_page",
+   "page": "/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_closed_page",
+   "pageHash": "c6d59beef2",
+   "summary": "Draws Jobs › Closed.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "Jobs › Closed",
+     "note": "`admin.php?page=cic-jobs&tab=closed`, through `cic_jobs_tabs` and `cic_jobs_hub`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page"
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_jobs_tabs"
+   ]
+  },
+  "careers-industry-core/inc/jobs-admin.php#cic_jobs_filter": {
+   "file": "careers-industry-core/inc/jobs-admin.php",
+   "name": "cic_jobs_filter",
+   "page": "/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_filter",
+   "pageHash": "a9d3f3ae10",
+   "summary": "Keeps the rows that match a search and a program, in their order.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `jobs screens` checks, which lift it and run it with made-up rows"
+    }
+   ],
+   "assumes": [
+    "PURE.",
+    "The search matches anywhere in the title, company and location, in any letter case; the program must match exactly; an empty one matches all."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page": {
+   "file": "careers-industry-core/inc/jobs-admin.php",
+   "name": "cic_jobs_list_page",
+   "page": "/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_list_page",
+   "pageHash": "7d6219b8be",
+   "summary": "Draws one of the two tables: Active, with the partner jobs and the Hide buttons, or Closed, with the day each closed.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/53-jobs-admin.spec.js"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/07-admin-look.spec.js",
+     "note": "both tabs, light and dark"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_filter",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_first_import",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_records",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_state",
+    "careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_key",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_saves",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_look",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_match",
+    "careers-industry-core/inc/admin-menu.php#cic_org_admin_link",
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+    "careers-industry-core/inc/helpers.php#cic_list_q",
+    "careers-industry-core/inc/helpers.php#cic_list_search",
+    "careers-industry-core/inc/helpers.php#cic_list_pager"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "wp_capabilities",
+     "note": "`manage_options`, through `current_user_can`"
+    },
+    {
+     "kind": "request",
+     "name": "$_GET['program']",
+     "note": "ignored unless one of the rows has that program"
+    },
+    {
+     "kind": "request",
+     "name": "$_GET['s'], $_GET['paged']",
+     "note": "through `cic_list_q`"
+    },
+    {
+     "kind": "post",
+     "name": "ci_job",
+     "note": "the records of the state"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "a warning when the feed is stale or failed, the search and program filter, the pager, and the `.cic-jobs-table` table; on Active, a form per stored job posting `cic_job_hide` to `admin-post.php` with the `cic_job_hide` nonce"
+    }
+   ],
+   "assumes": [
+    "Prints nothing for anyone without `manage_options`.",
+    "On Closed, the most recently closed first; on Active, partner jobs first, then the feed's order.",
+    "Partner rows have no Hide button; their Partner label links to Partners › Proposals.",
+    "The nonce field is written by hand, with no id, so rows don't repeat one."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_active_page",
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_closed_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-store.php#cic_jobs_active": {
+   "file": "careers-industry-core/inc/jobs-store.php",
+   "name": "cic_jobs_active",
+   "page": "/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_active",
+   "pageHash": "1880189862",
+   "summary": "Hands back the postings the board shows from the feed: the Active jobs, in the feed's order, without the hidden ones.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/jobs",
+     "note": "the closure in `jobs.php`"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/53-jobs-admin.spec.js",
+     "note": "through `GET /wp-json/ci/v1/jobs`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_first_import",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_records"
+   ],
+   "reads": [
+    {
+     "kind": "transient",
+     "name": "cic_jobs_active"
+    },
+    {
+     "kind": "post",
+     "name": "ci_job",
+     "note": "the Active records, when the transient is gone"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "transient",
+     "name": "cic_jobs_active",
+     "note": "the list for a day; deleted by each import and each Hide or Show"
+    }
+   ],
+   "assumes": [
+    "Leaves out hidden jobs and records with no posting.",
+    "Hands back the postings as the feed gave them, in the feed's order."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_postings"
+   ]
+  },
+  "careers-industry-core/inc/jobs-store.php#cic_jobs_by_key": {
+   "file": "careers-industry-core/inc/jobs-store.php",
+   "name": "cic_jobs_by_key",
+   "page": "/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_by_key",
+   "pageHash": "74028ca8fd",
+   "summary": "Keys the feed's postings by their saved key, keeping the first when the feed repeats one.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_key"
+   ],
+   "assumes": [
+    "PURE apart from `cic_sj_key`.",
+    "Items that aren't arrays are dropped; a repeated key keeps the first posting."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_import"
+   ]
+  },
+  "careers-industry-core/inc/jobs-store.php#cic_jobs_first_import": {
+   "file": "careers-industry-core/inc/jobs-store.php",
+   "name": "cic_jobs_first_import",
+   "page": "/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_first_import",
+   "pageHash": "c172fa5d1c",
+   "summary": "Runs the first import on a site that has none yet.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_import"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_jobs_import"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET <feed address>",
+     "note": "through `cic_jobs_fetch`, only when no copy is saved"
+    }
+   ],
+   "assumes": [
+    "Does nothing once an import has been noted.",
+    "Imports the saved copy or the last good copy too, not only a fresh read."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_active"
+   ]
+  },
+  "careers-industry-core/inc/jobs-store.php#cic_jobs_import": {
+   "file": "careers-industry-core/inc/jobs-store.php",
+   "name": "cic_jobs_import",
+   "page": "/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_import",
+   "pageHash": "3caa4ab8cb",
+   "summary": "Brings the stored jobs in line with one good read of the feed, and notes what changed.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci-e2e/v1/jobs-import",
+     "note": "test site only"
+    },
+    {
+     "kind": "rest",
+     "name": "POST /ci-e2e/v1/sj-feed",
+     "note": "test site only, for `ok` and `stale`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_by_key",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_import_plan",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_stored"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_job",
+     "note": "every record, through `cic_jobs_stored`"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_job",
+     "note": "one published post per new posting (`wp_insert_post`), titled with its title as a label; `menu_order` set to its place, and changed with `wp_update_post` when it moves"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_job",
+     "note": "the posting, through `wp_slash`; set when new, replaced when the feed changed it"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_job_key",
+     "note": "its saved key, when new"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_job_state",
+     "note": "`active` when new or back in the feed; `closed` when it left"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_job_first",
+     "note": "the time, when new"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_job_closed",
+     "note": "the time when it closes; deleted when it comes back"
+    },
+    {
+     "kind": "transient",
+     "name": "cic_jobs_active",
+     "note": "deleted"
+    },
+    {
+     "kind": "option",
+     "name": "cic_jobs_import",
+     "note": "`{time, added, updated, closed, reopened, active}`, not autoloaded"
+    }
+   ],
+   "assumes": [
+    "An empty list (or one with no arrays) does nothing, writes no note and hands back `null`.",
+    "A record's title is never updated after it is made; everything reads `cic_job`.",
+    "`active` in the note is how many distinct postings the feed had."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_first_import",
+    "careers-industry-core/inc/jobs.php#cic_jobs_fetch"
+   ]
+  },
+  "careers-industry-core/inc/jobs-store.php#cic_jobs_import_plan": {
+   "file": "careers-industry-core/inc/jobs-store.php",
+   "name": "cic_jobs_import_plan",
+   "page": "/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_import_plan",
+   "pageHash": "4031febe95",
+   "summary": "Works out what an import changes: which postings are new, which changed, which came back, which left, and which moved.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `jobs import` checks, which lift it and run it with made-up feeds and records"
+    }
+   ],
+   "assumes": [
+    "PURE.",
+    "An empty feed gives an empty plan, so nothing closes.",
+    "A posting counts as changed when it isn't identical (`!==`), field order included.",
+    "A Closed record not in the feed is left alone; only Active ones close."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_import"
+   ]
+  },
+  "careers-industry-core/inc/jobs-store.php#cic_jobs_records": {
+   "file": "careers-industry-core/inc/jobs-store.php",
+   "name": "cic_jobs_records",
+   "page": "/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_records",
+   "pageHash": "527bf8ad1f",
+   "summary": "Reads the stored jobs, Active, Closed or both, in the feed's order.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci-e2e/v1/jobs-list",
+     "note": "test site only"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_job",
+     "note": "every published record, ordered by `menu_order` then ID, filtered by `cic_job_state` when a state is given"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_job"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_job_key"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_job_state"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_job_first"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_job_closed"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_job_hidden"
+    }
+   ],
+   "assumes": [
+    "A state that isn't `closed` reads as `active`; a posting that isn't an array reads as `[]`.",
+    "Reads every record of the state at once (marked as a shortcut in the code)."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_active",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_stored"
+   ]
+  },
+  "careers-industry-core/inc/jobs-store.php#cic_jobs_state": {
+   "file": "careers-industry-core/inc/jobs-store.php",
+   "name": "cic_jobs_state",
+   "page": "/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_state",
+   "pageHash": "84ce9f51bb",
+   "summary": "Says how the stored jobs stand: ok, stale (the feed failed after the last import) or failed (it never imported).",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "GET /ci/v1/jobs"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_jobs_import"
+    },
+    {
+     "kind": "option",
+     "name": "cic_jobs_last_error"
+    }
+   ],
+   "assumes": [
+    "`failed`: an error and no import; `stale`: an error after an import; else `ok`.",
+    "Hands back `[state, time of the last import or 0, {time, msg} or null]`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_postings"
+   ]
+  },
+  "careers-industry-core/inc/jobs-store.php#cic_jobs_stored": {
+   "file": "careers-industry-core/inc/jobs-store.php",
+   "name": "cic_jobs_stored",
+   "page": "/codebase/careers-industry-core/inc/jobs-store/#fn-cic_jobs_stored",
+   "pageHash": "8c7cc8f1f7",
+   "summary": "Lists every record by its saved key, in the shape the import plan needs.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_records"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_job",
+     "note": "every published record, through `cic_jobs_records`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_import"
+   ]
+  },
   "careers-industry-core/inc/jobs.php#cic_jobs_clean": {
    "file": "careers-industry-core/inc/jobs.php",
    "name": "cic_jobs_clean",
@@ -47930,14 +48406,14 @@
    "file": "careers-industry-core/inc/jobs.php",
    "name": "cic_jobs_fetch",
    "page": "/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch",
-   "pageHash": "7232e7622a",
-   "summary": "Hands back the list of postings: the saved copy when there is one, otherwise a fresh fetch from GitHub, falling back to the last good copy when the fetch fails.",
+   "pageHash": "3d9793fc54",
+   "summary": "Hands back the list of postings: the saved copy when there is one, otherwise a fresh fetch from GitHub, falling back to the last good copy when the fetch fails. A good fetch is imported as stored jobs.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "rest",
      "name": "GET /ci/v1/jobs",
-     "note": "public; the closure merges approved submitted jobs (`cic_jobsub_public`) before the feed's postings, answers 502 with `{error}` only when the feed failed and there are none, and sends `Cache-Control: public, max-age=300`"
+     "note": "public; the closure answers the stored Active jobs (`cic_jobs_active`), after the approved submitted jobs (`cic_jobsub_public`), and answers 502 with `{error}` only when `cic_jobs_state` is `failed` and there are none; it calls this function only through the first import"
     },
     {
      "kind": "cron",
@@ -47971,7 +48447,8 @@
     "careers-industry-core/inc/jobs.php#cic_jobs_key",
     "careers-industry-core/inc/jobs.php#cic_jobs_clean",
     "careers-industry-core/inc/helpers.php#cic_feed_copy",
-    "careers-industry-core/inc/helpers.php#cic_http_get"
+    "careers-industry-core/inc/helpers.php#cic_http_get",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_import"
    ],
    "reads": [
     {
@@ -48041,13 +48518,13 @@
    ],
    "assumes": [
     "Hands back an array of postings or a `WP_Error` (`cic_jobs_http` or `cic_jobs_json`).",
-    "The answer must be a JSON list (`cic_jobs_clean`): an object or text that isn't JSON is a `cic_jobs_json` failure that falls back to the last good copy. An empty list `[]` is accepted and replaces the last good copy."
+    "The answer must be a JSON list (`cic_jobs_clean`): an object or text that isn't JSON is a `cic_jobs_json` failure that falls back to the last good copy. An empty list `[]` is accepted and replaces the last good copy, but changes no stored job.",
+    "Each read from the network that succeeds is handed to `cic_jobs_import`; a failure, the saved copy and the last good copy are not imported. An empty list is imported as nothing, so the stored jobs stay as they were."
    ],
    "calledBy": [
     "careers-industry-core/careers-industry-core.php#cic_activate",
-    "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
-    "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
-    "careers-industry-core/inc/relationships/saved.php#cic_sj_postings"
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_first_import",
+    "careers-industry-core/inc/jobs.php#cic_jobs_settings_page"
    ]
   },
   "careers-industry-core/inc/jobs.php#cic_jobs_fresh": {
@@ -48079,6 +48556,28 @@
    ],
    "assumes": [
     "True only while the copy's transient exists and no failure is recorded; after a failed fetch that fell back to the last good copy, the 5-minute copy also counts as fresh."
+   ]
+  },
+  "careers-industry-core/inc/jobs.php#cic_jobs_import_line": {
+   "file": "careers-industry-core/inc/jobs.php",
+   "name": "cic_jobs_import_line",
+   "page": "/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_import_line",
+   "pageHash": "2752f0d489",
+   "summary": "Writes what an import changed as one sentence, like \"42 active: 3 added, 1 updated, 2 closed, 0 back.\"",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)",
+     "note": "the flashed message after \"Feed refreshed: N postings loaded.\""
+    }
+   ],
+   "assumes": [
+    "PURE.",
+    "Anything that isn't an array gives empty text; a missing count reads as 0; `reopened` is written as \"back\"."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs.php#cic_jobs_settings_page"
    ]
   },
   "careers-industry-core/inc/jobs.php#cic_jobs_key": {
@@ -48135,14 +48634,22 @@
    "file": "careers-industry-core/inc/jobs.php",
    "name": "cic_jobs_settings_page",
    "page": "/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_settings_page",
-   "pageHash": "62dc5b1ac1",
-   "summary": "Draws Jobs › Settings: the four settings, which address is being read, whether it works, and a button to fetch now.",
+   "pageHash": "27b143d54c",
+   "summary": "Draws Jobs › Settings: the four settings, which address is being read, whether it works, the last import, and a button to fetch now.",
    "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/53-jobs-admin.spec.js",
+     "note": "the Last import row and the Refresh message"
+    }
+   ],
    "calls": [
     "careers-industry-core/inc/jobs.php#cic_jobs_opts",
     "careers-industry-core/inc/jobs.php#cic_jobs_feed_url",
     "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
-    "careers-industry-core/inc/helpers.php#cic_status_line"
+    "careers-industry-core/inc/helpers.php#cic_status_line",
+    "careers-industry-core/inc/jobs.php#cic_jobs_import_line"
    ],
    "reads": [
     {
@@ -48156,6 +48663,11 @@
     {
      "kind": "option",
      "name": "cic_jobs_last_ok"
+    },
+    {
+     "kind": "option",
+     "name": "cic_jobs_import",
+     "note": "the last import's note, for the Last import row (`#cic-jobs-import`)"
     },
     {
      "kind": "user-meta",
@@ -54951,7 +55463,7 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_app_here",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_app_here",
-   "pageHash": "5f7a9f71a6",
+   "pageHash": "c530ba6abf",
    "summary": "Says whether the screen being built is one the app draws: a tab of Partners in `CIC_REL_APP_TABS` (or Partners with no tab), or, for someone with Manage relationships, Knowledge, Jobs › Saved and New prospects, or Events › Plan templates.",
    "hasFacts": true,
    "calls": [
@@ -54966,7 +55478,7 @@
    ],
    "assumes": [
     "`CIC_REL_APP_TABS` lists every tab of Partners the app draws; Plan templates is the only one under Events, and Knowledge (`toplevel_page_cic-knowledge`) and Jobs (`toplevel_page_cic-jobs`) are menus of their own.",
-    "On Jobs the app draws Saved and New prospects (the address's tab `saved`, `prospects` or none), never Settings."
+    "On Jobs the app draws Saved and New prospects (the address's tab `saved` or `prospects`), never Active, Closed or Settings; with no tab, Jobs opens on Active."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/page.php#cic_rel_page_assets"
@@ -59746,6 +60258,8 @@
     "The job board in `site.js` builds the key the same way, from the same raw feed values."
    ],
    "calledBy": [
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_by_key",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_postings"
    ]
   },
@@ -59779,6 +60293,7 @@
     "WordPress may store `&` in a title as `&amp;`, so titles are decoded before their name key, as the import does."
    ],
    "calledBy": [
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
@@ -59807,6 +60322,7 @@
     "`$look` holds only published Organizations, so an `org` in the Trash or a draft is passed over."
    ],
    "calledBy": [
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_employers",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_group"
    ]
@@ -59836,14 +60352,15 @@
    "file": "careers-industry-core/inc/relationships/saved.php",
    "name": "cic_sj_postings",
    "page": "/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_postings",
-   "pageHash": "978c46763d",
-   "summary": "Reads today's postings, the approved partner jobs and the job feed, and says whether the feed could be read.",
+   "pageHash": "6b564aa401",
+   "summary": "Reads today's postings, the approved partner jobs and the job feed's stored Active jobs, and says how the feed stands.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/saved.php#cic_sj_key",
     "careers-industry-core/inc/relationships/csv.php#cic_imp_name_key",
     "careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public",
-    "careers-industry-core/inc/jobs.php#cic_jobs_fetch"
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_state",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_active"
    ],
    "reads": [
     {
@@ -59854,13 +60371,21 @@
     {
      "kind": "option",
      "name": "cic_jobs_last_error",
-     "note": "set: a fetch failed since the last good one, so the state is `stale`"
+     "note": "through `cic_jobs_state`: set after an import, the state is `stale`; set with no import, `failed`"
     },
     {
      "kind": "option",
-     "name": "cic_jobs_stale",
-     "note": "its `time`, for `asOf`"
+     "name": "cic_jobs_import",
+     "note": "through `cic_jobs_state`: its `time`, for `asOf` when stale"
+    },
+    {
+     "kind": "post",
+     "name": "ci_job",
+     "note": "the Active records not hidden, through `cic_jobs_active` (or its transient `cic_jobs_active`)"
     }
+   ],
+   "assumes": [
+    "A feed job hidden from the board is left out, as one that left the feed is."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
@@ -59910,6 +60435,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
    ]
@@ -109123,6 +109649,41 @@
     "tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_outlook_ics"
    ]
   },
+  "tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_jobs_clear": {
+   "file": "tests/e2e/mu-plugins/ci-e2e.php",
+   "name": "ci_e2e_jobs_clear",
+   "page": "/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_jobs_clear",
+   "pageHash": "199e7171ad",
+   "summary": "Deletes every stored job, with the note of the last import and the board's saved list, as if the feed had never been imported.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "rest",
+     "name": "POST /ci-e2e/v1/sj-reset"
+    },
+    {
+     "kind": "rest",
+     "name": "POST /ci-e2e/v1/sj-feed"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "post",
+     "name": "ci_job",
+     "note": "every record, in any status, deleted for good with its meta"
+    },
+    {
+     "kind": "option",
+     "name": "cic_jobs_import",
+     "note": "deleted"
+    },
+    {
+     "kind": "transient",
+     "name": "cic_jobs_active",
+     "note": "deleted"
+    }
+   ]
+  },
   "tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_mail_clear": {
    "file": "tests/e2e/mu-plugins/ci-e2e.php",
    "name": "ci_e2e_mail_clear",
@@ -123952,6 +124513,107 @@
     }
    ]
   },
+  "tests/e2e/specs/53-jobs-admin.spec.js#board": {
+   "file": "tests/e2e/specs/53-jobs-admin.spec.js",
+   "name": "board",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/53-jobs-adminspec/#fn-board",
+   "pageHash": "3af8a02480",
+   "summary": "Reads the job board's list and keeps the feed's jobs, leaving out partner jobs that other specs approved.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/53-jobs-admin.spec.js"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci/v1/jobs"
+    }
+   ]
+  },
+  "tests/e2e/specs/53-jobs-admin.spec.js#imported": {
+   "file": "tests/e2e/specs/53-jobs-admin.spec.js",
+   "name": "imported",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/53-jobs-adminspec/#fn-imported",
+   "pageHash": "e0821d53a2",
+   "summary": "Imports a list of postings through the helper route `jobs-import`, and hands back the import's note.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/53-jobs-admin.spec.js"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/jobs-import"
+    }
+   ],
+   "assumes": [
+    "Fails the test when the route doesn't answer with a success."
+   ]
+  },
+  "tests/e2e/specs/53-jobs-admin.spec.js#list": {
+   "file": "tests/e2e/specs/53-jobs-admin.spec.js",
+   "name": "list",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/53-jobs-adminspec/#fn-list",
+   "pageHash": "024b3bc7f9",
+   "summary": "Asks the helper route `jobs-list` for every stored job.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/53-jobs-admin.spec.js"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci-e2e/v1/jobs-list"
+    }
+   ]
+  },
+  "tests/e2e/specs/53-jobs-admin.spec.js#titles": {
+   "file": "tests/e2e/specs/53-jobs-admin.spec.js",
+   "name": "titles",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/53-jobs-adminspec/#fn-titles",
+   "pageHash": "da6438ee41",
+   "summary": "Reads the job titles in the table, in order, without the words only screen readers hear.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/53-jobs-admin.spec.js"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": ".cic-jobs-table tbody td:first-child b"
+    }
+   ]
+  },
+  "tests/e2e/specs/53-jobs-admin.spec.js#today": {
+   "file": "tests/e2e/specs/53-jobs-admin.spec.js",
+   "name": "today",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/53-jobs-adminspec/#fn-today",
+   "pageHash": "23694402e6",
+   "summary": "Today's date as the site writes it, `YYYY-MM-DD`, in the site's time zone.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/53-jobs-admin.spec.js",
+     "note": "the Closed test"
+    }
+   ],
+   "assumes": [
+    "The test site's time zone is `America/Chicago` (set by `setup.sh`)."
+   ]
+  },
   "tools/copy-migration.js#build": {
    "file": "tools/copy-migration.js",
    "name": "build",
@@ -126306,11 +126968,11 @@
   {
    "id": "dashboard-health-waits-on-feeds",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
-   "hash": "572255dbb7",
+   "hash": "b9e89062fa",
    "kind": "performance",
    "status": "open",
-   "summary": "Opening Home can wait on up to three outside requests, one after another, each with a 12-second timeout.",
-   "detail": "Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Home can take over 30 seconds while slow feeds time out.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_health (lines 3-4) calls cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); its line 17 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).",
+   "summary": "Opening Home can wait on outside requests, one after another, each with a 12-second timeout: the advising calendar and GitHub's releases, and the job feed only on a site that has never imported it.",
+   "detail": "Each is cached. Since IA phase 4 (2026-12-15) the job feed row reads the stored jobs (cic_jobs_active, cic_jobs_state), which fetch the feed only for the first import, on a site that has none yet. The calendar reads synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise it serves the copy and refreshes in the background. GitHub is asked when its saved release has run out. So an Administrator's Home normally waits on two outside requests at most, and on a site that has never imported the feed, three, which can take over 30 seconds while slow feeds time out.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_health (lines 3-6) calls cic_jobs_state(), cic_jobs_active() (whose cic_jobs_first_import() calls cic_jobs_fetch() only while the option cic_jobs_import is unset, jobs-store.php) and cic_adv_fetch(), which reads its feed with cic_http_get( …, 12 ) (advising.php); its line 18 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -127786,7 +128448,7 @@
   {
    "id": "help-dashboard-tab-names-health",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "a74d104476",
+   "hash": "5c0ee1dbe8",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
@@ -127796,7 +128458,7 @@
   {
    "id": "help-one-person-says-all-accounts",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "a74d104476",
+   "hash": "5c0ee1dbe8",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",
@@ -127806,7 +128468,7 @@
   {
    "id": "help-settings-tab-misses-tabs",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "a74d104476",
+   "hash": "5c0ee1dbe8",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
@@ -128036,17 +128698,17 @@
   {
    "id": "jobs-fetch-accepts-any-json-array",
    "unit": "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
-   "hash": "7232e7622a",
+   "hash": "3d9793fc54",
    "kind": "question",
-   "status": "open",
+   "status": "fixed",
    "summary": "An empty JSON list `[]` (or a list with no postings in it) counts as a good feed and replaces the last good copy.",
-   "detail": "Since `cic_jobs_clean` (audit finding 12), a JSON object or an answer that isn't JSON is a `cic_jobs_json` failure that keeps the last good copy, and items that aren't postings are dropped. But `[]`, or a list of non-objects, which cleans to `[]`, passes: it is saved as the current copy and as `cic_jobs_stale`, and `cic_jobs_last_error` is deleted, so the board shows only partners' jobs until the feed returns postings. Should an empty list count as a failure that keeps the last good copy?\n\nEvidence: careers-industry-core/inc/jobs.php:56-73 (`cic_jobs_clean` returns `[]` for `[]`); :106-107 (only `null` fails); :129-141 (the success path).",
+   "detail": "Since `cic_jobs_clean` (audit finding 12), a JSON object or an answer that isn't JSON is a `cic_jobs_json` failure that keeps the last good copy, and items that aren't postings are dropped. But `[]`, or a list of non-objects, which cleans to `[]`, passes: it is saved as the current copy and as `cic_jobs_stale`, and `cic_jobs_last_error` is deleted, so the board shows only partners' jobs until the feed returns postings. Should an empty list count as a failure that keeps the last good copy?\n\nEvidence: careers-industry-core/inc/jobs.php:56-73 (`cic_jobs_clean` returns `[]` for `[]`); :106-107 (only `null` fails); :129-141 (the success path).\n\nFixed for the board in IA phase 4 (2026-12-15): the board reads the stored jobs, and cic_jobs_import does nothing with an empty list, so an empty feed closes no job and the board keeps showing the jobs it had. The empty list still replaces the cached copy and the last good copy (cic_jobs_stale), which only Jobs › Settings' count reads now.\n\nEvidence: careers-industry-core/inc/jobs-store.php#cic_jobs_import (lines 2-5: an empty keyed feed returns null); careers-industry-core/inc/jobs.php#cic_jobs_fetch (line 65).",
    "found": "batch 4 (rest of the plugin)"
   },
   {
    "id": "jobs-header-names-old-settings-path",
    "unit": "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
-   "hash": "62dc5b1ac1",
+   "hash": "27b143d54c",
    "kind": "comment-mismatch",
    "status": "fixed",
    "summary": "The file's header said the screen is at Settings › Careers & Industry › Job Board. It is the Settings tab of the Jobs menu (Jobs › Settings), and the header now says so.",
@@ -129506,11 +130168,11 @@
   {
    "id": "saved-jobs-stale-state-rare",
    "unit": "careers-industry-core/inc/relationships/saved.php#cic_sj_postings",
-   "hash": "978c46763d",
+   "hash": "6b564aa401",
    "kind": "question",
    "status": "fixed",
    "summary": "The saved jobs report calls the job feed `stale` only while the transient `cic_jobs_fail` is set, but `cic_jobs_fetch` sets it only when it has no last good copy to answer with, so a copy served after a failure reads as `ok` and the \"From the job feed as of …\" line almost never shows.",
-   "detail": "The phase 9 plan's rule is \"a copy older than its Refresh every time while `cic_jobs_fail` is set is `stale`\", and the code follows it. In `cic_jobs_fetch`, a failed fetch with a last good copy keeps the copy for 5 minutes and answers with it without setting `cic_jobs_fail`; the transient is set only on the path that answers with a `WP_Error` (state `failed`) and deletes the feed's cached copy. So in production the state is `ok` or `failed`. Reading `cic_jobs_last_error` (set on every failure, deleted on success) together with the copy's age would make `stale` reachable.\n\nEvidence: careers-industry-core/inc/jobs.php, `cic_jobs_fetch` (`set_transient( 'cic_jobs_fail', … )` only after `$stale` is empty); careers-industry-core/inc/relationships/saved.php, `cic_sj_postings` (`! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' )`).\n\nFixed in phase 9, task 1, fix round 1 (controller's ruling): `cic_sj_postings` now calls the feed `stale` when `cic_jobs_fetch` answers with postings while the option `cic_jobs_last_error` is set (set on every failure, deleted on every good fetch), as of the `cic_jobs_stale` option's time.",
+   "detail": "The phase 9 plan's rule is \"a copy older than its Refresh every time while `cic_jobs_fail` is set is `stale`\", and the code follows it. In `cic_jobs_fetch`, a failed fetch with a last good copy keeps the copy for 5 minutes and answers with it without setting `cic_jobs_fail`; the transient is set only on the path that answers with a `WP_Error` (state `failed`) and deletes the feed's cached copy. So in production the state is `ok` or `failed`. Reading `cic_jobs_last_error` (set on every failure, deleted on success) together with the copy's age would make `stale` reachable.\n\nEvidence: careers-industry-core/inc/jobs.php, `cic_jobs_fetch` (`set_transient( 'cic_jobs_fail', … )` only after `$stale` is empty); careers-industry-core/inc/relationships/saved.php, `cic_sj_postings` (`! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' )`).\n\nFixed in phase 9, task 1, fix round 1 (controller's ruling): `cic_sj_postings` now calls the feed `stale` when `cic_jobs_fetch` answers with postings while the option `cic_jobs_last_error` is set (set on every failure, deleted on every good fetch), as of the `cic_jobs_stale` option's time.\n\nSince IA phase 4 (2026-12-15) the report reads the stored jobs: `cic_sj_postings` asks `cic_jobs_state`, which is `stale` while `cic_jobs_last_error` is set after an import, as of that import's time (the option `cic_jobs_import`).",
    "found": "relationships phase 9, task 1"
   },
   {

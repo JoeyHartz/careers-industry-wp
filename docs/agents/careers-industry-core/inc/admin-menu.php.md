@@ -44,6 +44,7 @@ Makes the address of a plugin screen, with an optional tab and other settings: `
   - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
   - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
+  - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
   - `careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
@@ -84,6 +85,7 @@ Writes a link to an Organization's page, with its name as the words. With no Org
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_subs`
+  - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
 - Sends:
   - output `a link to the Organization's page`: returned, not printed; the name alone when the ID is 0
 
@@ -375,15 +377,17 @@ Draws Knowledge, the staff's Knowledge pages, for people with Manage relationshi
 - Id: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Lists Jobs' tabs for whoever is signed in: Saved and New prospects for people with Manage relationships, then Settings, where the job board reads its postings, for every Administrator.
+Lists Jobs' tabs for whoever is signed in: Active and Closed for every Administrator, Saved and New prospects for people with Manage relationships, then Settings, where the job board reads its postings, for every Administrator.
 
 - Runs when:
-  - test `dev/checks.php`: the `nav:` check that Jobs is Saved and New prospects only with Manage relationships, then Settings
-  - test `tests/e2e/specs/48-saved-jobs.spec.js`: the Jobs menu with the permission, and Settings alone without it
-  - test `tests/e2e/specs/06-admin.spec.js`: the plain Administrator's Jobs menu: one item, Settings
+  - test `dev/checks.php`: the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings, and the `jobs screens` check of the tab order
+  - test `tests/e2e/specs/48-saved-jobs.spec.js`: the Jobs menu with the permission (Active, Closed, Saved, New prospects, Settings), and Active, Closed and Settings without it
+  - test `tests/e2e/specs/06-admin.spec.js`: the plain Administrator's Jobs menu: Active, Closed and Settings, opening on Active
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
   - `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
+  - `careers-industry-core/inc/jobs-admin.php#cic_jobs_active_page`
+  - `careers-industry-core/inc/jobs-admin.php#cic_jobs_closed_page`
   - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_jobs_hub`
@@ -392,13 +396,14 @@ Lists Jobs' tabs for whoever is signed in: Saved and New prospects for people wi
 - Assumes:
   - It names the screen functions without calling them; the tab that opens is run by `cic_hub`.
   - Saved and New prospects are both the Relationships app's `saved` tab: `relationships.js` tells them apart by the address's `tab`.
+  - Active is first, so the Jobs menu opens on it.
 
 ## `cic_jobs_hub`
 
 - Id: `careers-industry-core/inc/admin-menu.php#cic_jobs_hub`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws Jobs, with the tabs `cic_jobs_tabs` lists: what students saved, the employers who could become partners, and the job board's settings.
+Draws Jobs, with the tabs `cic_jobs_tabs` lists: the jobs on the board and the ones that closed, what students saved, the employers who could become partners, and the job board's settings.
 
 - Runs when:
   - admin `Jobs`
@@ -691,10 +696,11 @@ Site Content's "Recently changed": the 8 latest changes to pages, the collection
 - Id: `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Home's "Is everything working?": the job board feed, the advising calendar, email and updates. One line while all of them work, which opens to the table; the table itself, each line green or red with what it found, when any doesn't.
+Home's "Is everything working?": the job board's jobs, the advising calendar, email and updates. One line while all of them work, which opens to the table; the table itself, each line green or red with what it found, when any doesn't.
 
 - Calls:
-  - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
+  - `careers-industry-core/inc/jobs-store.php#cic_jobs_state`
+  - `careers-industry-core/inc/jobs-store.php#cic_jobs_active`
   - `careers-industry-core/inc/advising.php#cic_adv_fetch`
   - `careers-industry-core/inc/helpers.php#cic_status_line`
   - `careers-industry-core/inc/admin.php#cic_smtp_ready`
@@ -703,18 +709,20 @@ Home's "Is everything working?": the job board feed, the advising calendar, emai
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Reads:
-  - option `cic_jobs_last_error`
+  - option `cic_jobs_last_error`: through `cic_jobs_state`
+  - option `cic_jobs_import`: through `cic_jobs_state`
+  - post `ci_job`: the Active records not hidden, through `cic_jobs_active`
   - option `cic_adv_log`
 - Sends:
   - output `HTML`: the Is everything working? heading, then the table of the checks, or, when every check works, one line that opens to it
-  - http `job board feed, advising calendar, GitHub releases`: through the functions it calls: the job feed and the calendar only when there is no young-enough last good copy and no failure in the last 5 minutes; GitHub when its saved release has run out; each waits up to 12 seconds
+  - http `job board feed, advising calendar, GitHub releases`: through the functions it calls: the job feed only on a site with no import yet (the first import), the calendar only when there is no young-enough last good copy and no failure in the last 5 minutes; GitHub when its saved release has run out; each waits up to 12 seconds
 - Assumes:
   - Called only for Administrators, by `cic_dashboard_page`.
 
 Known quirks:
 
-- **performance, open** (`dashboard-health-waits-on-feeds`, found batch 4 (rest of the plugin)): Opening Home can wait on up to three outside requests, one after another, each with a 12-second timeout.
+- **performance, open** (`dashboard-health-waits-on-feeds`, found batch 4 (rest of the plugin)): Opening Home can wait on outside requests, one after another, each with a 12-second timeout: the advising calendar and GitHub's releases, and the job feed only on a site that has never imported it.
 
-  Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Home can take over 30 seconds while slow feeds time out.
+  Each is cached. Since IA phase 4 (2026-12-15) the job feed row reads the stored jobs (cic_jobs_active, cic_jobs_state), which fetch the feed only for the first import, on a site that has none yet. The calendar reads synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise it serves the copy and refreshes in the background. GitHub is asked when its saved release has run out. So an Administrator's Home normally waits on two outside requests at most, and on a site that has never imported the feed, three, which can take over 30 seconds while slow feeds time out.
 
-  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_health (lines 3-4) calls cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); its line 17 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).
+  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_health (lines 3-6) calls cic_jobs_state(), cic_jobs_active() (whose cic_jobs_first_import() calls cic_jobs_fetch() only while the option cic_jobs_import is unset, jobs-store.php) and cic_adv_fetch(), which reads its feed with cic_http_get( …, 12 ) (advising.php); its line 18 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).

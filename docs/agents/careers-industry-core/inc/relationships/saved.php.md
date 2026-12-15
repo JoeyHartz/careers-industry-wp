@@ -18,6 +18,8 @@ Makes a posting's saved key, the same way the job board does: its link, title, c
 - Runs when:
   - test `dev/checks.php`: lifted and run by the "Relationships: saved jobs" checks
 - Called by:
+  - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+  - `careers-industry-core/inc/jobs-store.php#cic_jobs_by_key`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 - Assumes:
   - The job board in `site.js` builds the key the same way, from the same raw feed values.
@@ -79,6 +81,7 @@ Finds the Organization a posting belongs to: a partner job's own, else the one w
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_host`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_job_site`
 - Called by:
+  - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_employers`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_group`
 - Assumes:
@@ -128,21 +131,25 @@ Lists the employers in today's job feed that aren't Organizations yet, with how 
 - Id: `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 - Page: `/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_postings` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/saved.mdx`)
 
-Reads today's postings, the approved partner jobs and the job feed, and says whether the feed could be read.
+Reads today's postings, the approved partner jobs and the job feed's stored Active jobs, and says how the feed stands.
 
 - Calls:
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_key`
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
   - `careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public`
-  - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
+  - `careers-industry-core/inc/jobs-store.php#cic_jobs_state`
+  - `careers-industry-core/inc/jobs-store.php#cic_jobs_active`
 - Called by:
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
 - Reads:
   - post-meta `cic_org`: on each approved `ci_job_sub`, primed for all of them at once with `update_meta_cache()`
-  - option `cic_jobs_last_error`: set: a fetch failed since the last good one, so the state is `stale`
-  - option `cic_jobs_stale`: its `time`, for `asOf`
+  - option `cic_jobs_last_error`: through `cic_jobs_state`: set after an import, the state is `stale`; set with no import, `failed`
+  - option `cic_jobs_import`: through `cic_jobs_state`: its `time`, for `asOf` when stale
+  - post `ci_job`: the Active records not hidden, through `cic_jobs_active` (or its transient `cic_jobs_active`)
+- Assumes:
+  - A feed job hidden from the board is left out, as one that left the feed is.
 
 ## `cic_sj_look`
 
@@ -155,6 +162,7 @@ Reads every published Organization's ID, name key and hosts, for matching postin
   - `careers-industry-core/inc/relationships/csv.php#cic_imp_name_key`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_host`
 - Called by:
+  - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
@@ -176,6 +184,7 @@ Reads which students saved which postings: each saved key with the IDs of the st
   - `careers-industry-core/inc/accounts/core.php#cic_user_kind`
   - `careers-industry-core/inc/accounts/core.php#cic_umeta_arr`
 - Called by:
+  - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`
 - Reads:

@@ -39,7 +39,7 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
 
 ## Functions
 
-<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_app_here" hash="5f7a9f71a6">
+<Function file="careers-industry-core/inc/relationships/page.php" name="cic_rel_app_here" hash="c530ba6abf">
 <Summary>Says whether the screen being built is one the app draws: a tab of Partners in `CIC_REL_APP_TABS` (or Partners with no tab), or, for someone with Manage relationships, Knowledge, Jobs › Saved and New prospects, or Events › Plan templates.</Summary>
 
 **When it runs.** [`cic_rel_page_assets`](#fn-cic_rel_page_assets) asks it on every staff screen.
@@ -51,12 +51,12 @@ The file stops if `ABSPATH` isn't defined, which means it was opened on its own 
   <Step lines="2-3">Reads the address's `tab`, cleaned to lowercase letters, digits, dashes and underscores (`sanitize_key`). It only reads which screen is showing, so it needs no <Term k="nonce">nonce</Term>.</Step>
   <Step lines="4-6">On Partners (`toplevel_page_cic-orgs`): yes with no tab, or with a tab the app draws. Proposals (`subs`) and Settings (`settings`) are drawn in PHP, so they get no scripts. A relationship tab's address opened without Manage relationships still says yes: the shell is drawn, and the script shows the list.</Step>
   <Step lines="7-9">On Knowledge (`toplevel_page_cic-knowledge`): yes for someone with Manage relationships ([`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can)), whatever the address's `tab`.</Step>
-  <Step lines="10-12">On Jobs (`toplevel_page_cic-jobs`): yes for someone with Manage relationships when the tab is `saved`, `prospects` or none, since Jobs opens on Saved. Jobs › Settings is drawn in PHP, so it gets no scripts, and without the permission Jobs is Settings alone.</Step>
+  <Step lines="10-12">On Jobs (`toplevel_page_cic-jobs`): yes for someone with Manage relationships when the tab is `saved` or `prospects`. With no tab Jobs opens on Active (since 15 December 2026), and Active, Closed and Settings are drawn in PHP, so they get no scripts.</Step>
   <Step lines="13">Otherwise yes only on Events (`toplevel_page_cic-events`) with `tab=plans`, for someone with Manage relationships.</Step>
   <Step lines="14">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A screen left out here would show an empty frame that says "Loading…" for good; one added would download the scripts for nothing. `dev/checks.php` checks the Events test, the Knowledge test, the Jobs test (Saved and New prospects for Manage relationships only, not Settings), and that the assets stop unless this says yes. Spec 48 checks that the app isn't on Jobs for an Administrator without the permission.
+**If you changed this.** A screen left out here would show an empty frame that says "Loading…" for good; one added would download the scripts for nothing. `dev/checks.php` checks the Events test, the Knowledge test, the Jobs test (Saved and New prospects for Manage relationships only, not Active, Closed or Settings), and that the assets stop unless this says yes. Spec 48 checks that the app isn't on Jobs for an Administrator without the permission.
 
 **Related.** Called by [`cic_rel_page_assets`](#fn-cic_rel_page_assets). The tabs it reads are listed with the others in `cic_orgs_tabs` in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), which also draws Knowledge ([`cic_knowledge_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_knowledge_hub)) and Jobs ([`cic_jobs_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_hub)).
 </Function>

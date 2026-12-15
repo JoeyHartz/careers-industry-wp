@@ -20,6 +20,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `Inquiries › Settings`: `careers-industry-core/inc/admin-menu.php#cic_inquiries_hub`
 - `Inquiries › Settings`: `careers-industry-core/inc/contact.php#cic_inquiry_settings_form` (the `settings` tab of `cic_inquiries_hub` in admin-menu.php)
 - `Jobs`: `careers-industry-core/inc/admin-menu.php#cic_jobs_hub`
+- `Jobs › Active`: `careers-industry-core/inc/jobs-admin.php#cic_jobs_active_page` (`admin.php?page=cic-jobs`, the Jobs menu's first tab, through `cic_jobs_tabs` and `cic_jobs_hub`)
+- `Jobs › Closed`: `careers-industry-core/inc/jobs-admin.php#cic_jobs_closed_page` (`admin.php?page=cic-jobs&tab=closed`, through `cic_jobs_tabs` and `cic_jobs_hub`)
 - `Knowledge`: `careers-industry-core/inc/admin-menu.php#cic_knowledge_hub`
 - `Knowledge (admin.php?page=cic-knowledge)`: `careers-industry-core/inc/relationships/page.php#cic_rel_shell` (Manage relationships only; through cic_knowledge_hub)
 - `Organization meta box (add_meta_boxes_ci_org)`: `careers-industry-core/inc/accounts/orgs.php#cic_org_get` (the box on a `ci_org` edit screen reads the type and domains to show)
@@ -31,6 +33,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `Portfolio reviews › Expertise Areas`: `careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page` (the `review-areas` tab of the `cic-events` screen, under Portfolio reviews)
 - `Portfolio reviews › Session Survey`: `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page` (the `review-survey` tab of the `cic-events` screen, under Portfolio reviews)
 - `Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)`: `careers-industry-core/inc/jobs.php#cic_jobs_fetch` (`manage_options` and the `cic_jobs_refresh` nonce; forced; the result is flashed with `cic_flash` and `cic_flash_back`)
+- `Refresh feed now (POST `cic_jobs_refresh` at `admin_init`)`: `careers-industry-core/inc/jobs.php#cic_jobs_import_line` (the flashed message after "Feed refreshed: N postings loaded.")
 - `Reports`: `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
 - `Reports › Activity log`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_activity` (the `activity` tab of the `cic-reports` screen)
 - `Reports, Reports tab`: `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports` (the `reports` tab of `cic_reports_hub` in admin-menu.php)
@@ -1381,6 +1384,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `DELETE /ci/v1/reviews/session/(?P<sid>\d+)`: `careers-industry-core/inc/reviews/sessions.php#cic_rev_cancel` (in `reviews/rest.php`)
 - `DELETE /ci/v1/reviews/session/(?P<sid>\d+)`: `careers-industry-core/inc/reviews/sessions.php#cic_rev_session` (in `reviews/rest.php`)
 - `DELETE /ci/v1/reviews/session/(?P<sid>\d+)`: `careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions` (in `reviews/rest.php`)
+- `GET /ci-e2e/v1/jobs-list`: `careers-industry-core/inc/jobs-store.php#cic_jobs_records` (test site only)
 - `GET /ci-e2e/v1/mail`: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_mail_list` (`?after=<i>` passes `i`; without it, every message)
 - `GET /ci-e2e/v1/posthog`: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ph_list` (answered as `{ requests: [...] }`)
 - `GET /ci-e2e/v1/rev-event`: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events` (only when no active, non-Expo Review Event starts more than two days from now)
@@ -1448,7 +1452,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `GET /ci/v1/expo/survey/ratings`: `careers-industry-core/inc/expo/survey.php#cic_expo_presenter_ratings` (for the signed-in person and the current Expo)
 - `GET /ci/v1/guide-history/(?P<id>\d+)`: `careers-industry/inc/guide-layout.php#ci_gl_history` (the layout editor's History; permission: `manage_options` and `edit_post` on that page)
 - `GET /ci/v1/jobs`: `careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public` (from the route callback in `inc/jobs.php`, which puts this list before the automated feed)
-- `GET /ci/v1/jobs`: `careers-industry-core/inc/jobs.php#cic_jobs_fetch` (public; the closure merges approved submitted jobs (`cic_jobsub_public`) before the feed's postings, answers 502 with `{error}` only when the feed failed and there are none, and sends `Cache-Control: public, max-age=300`)
+- `GET /ci/v1/jobs`: `careers-industry-core/inc/jobs-store.php#cic_jobs_active` (the closure in `jobs.php`)
+- `GET /ci/v1/jobs`: `careers-industry-core/inc/jobs-store.php#cic_jobs_state`
+- `GET /ci/v1/jobs`: `careers-industry-core/inc/jobs.php#cic_jobs_fetch` (public; the closure answers the stored Active jobs (`cic_jobs_active`), after the approved submitted jobs (`cic_jobsub_public`), and answers 502 with `{error}` only when `cic_jobs_state` is `failed` and there are none; it calls this function only through the first import)
 - `GET /ci/v1/me`: `careers-industry-core/inc/accounts/rest.php#cic_ok` (from the route callback, which adds `Cache-Control: no-store`)
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_accounts` (from the route callback, for Administrators only (`manage_options`))
 - `GET /ci/v1/me/admin`: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_activity` (from the route callback, for Administrators only (`manage_options`))
@@ -1519,8 +1525,12 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `POST /ci-e2e/v1/copy-migrate`: `careers-industry/inc/copy-migration.php#ci_copy_migrate_run` (the test site's route, with a test's map, whatever its `final`)
 - `POST /ci-e2e/v1/copy-migrate/proof`: `careers-industry/inc/copy-migration.php#ci_copy_map` (the test site's proof route: the old defaults it saves on the proof pages, and the map it runs)
 - `POST /ci-e2e/v1/copy-migrate/proof`: `careers-industry/inc/copy-migration.php#ci_copy_migrate_run` (the test site's proof route, with the real map, over every page (the proof pages among them))
+- `POST /ci-e2e/v1/jobs-import`: `careers-industry-core/inc/jobs-store.php#cic_jobs_import` (test site only)
 - `POST /ci-e2e/v1/rev-seed`: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events` (after it deletes the `cic_rev_survey` option)
 - `POST /ci-e2e/v1/signup-reminders`: `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders` (test-only route in tests/e2e/mu-plugins/ci-e2e.php)
+- `POST /ci-e2e/v1/sj-feed`: `careers-industry-core/inc/jobs-store.php#cic_jobs_import` (test site only, for `ok` and `stale`)
+- `POST /ci-e2e/v1/sj-feed`: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_jobs_clear`
+- `POST /ci-e2e/v1/sj-reset`: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_jobs_clear`
 - `POST /ci/v1/advising/request`: `careers-industry-core/inc/accounts/external.php#cic_turnstile_check` (in `careers-industry-core/inc/advising.php`, only for visitors not signed in)
 - `POST /ci/v1/advising/request`: `careers-industry-core/inc/advising.php#cic_adv_can_book` (from the route callback, before any other check after the hidden field)
 - `POST /ci/v1/advising/request`: `careers-industry-core/inc/advising.php#cic_adv_create` (from the route callback)
@@ -1891,7 +1901,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/accounts/submissions.php#cic_subs_for` (reads the filter on each record's `cic_org`)
 - `dev/checks.php`: `careers-industry-core/inc/admin-menu.php#cic_admin_moved` (the `nav:` checks, one per moved address and for addresses that stay)
 - `dev/checks.php`: `careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved` (the `contacts screens:` check of the plain Contacts table)
-- `dev/checks.php`: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs` (the `nav:` check that Jobs is Saved and New prospects only with Manage relationships, then Settings)
+- `dev/checks.php`: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs` (the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings, and the `jobs screens` check of the tab order)
 - `dev/checks.php`: `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs` (the `rel page:`, `relationships:` and `contacts screens:` checks of the tabs, their order and the Contacts buttons)
 - `dev/checks.php`: `careers-industry-core/inc/admin-ui.php#cic_admin_mode` (only light and dark are kept)
 - `dev/checks.php`: `careers-industry-core/inc/admin-ui.php#cic_ui_screen` (lifted out of the file and given a list of screens)
@@ -2124,6 +2134,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/ics.php#cic_ics_tzmap` (the file is loaded whole, then lifted again for the review checks)
 - `dev/checks.php`: `careers-industry-core/inc/ics.php#cic_ics_unsupported` (lifted; a free entry and an ended series are never reported)
 - `dev/checks.php`: `careers-industry-core/inc/ics.php#cic_ics_wd` (lifted and run by the checks)
+- `dev/checks.php`: `careers-industry-core/inc/jobs-admin.php#cic_jobs_filter` (the `jobs screens` checks, which lift it and run it with made-up rows)
+- `dev/checks.php`: `careers-industry-core/inc/jobs-store.php#cic_jobs_import_plan` (the `jobs import` checks, which lift it and run it with made-up feeds and records)
 - `dev/checks.php`: `careers-industry-core/inc/jobs.php#cic_jobs_clean` (the `jobs feed` checks, which lift it and run it with made-up feeds)
 - `dev/checks.php`: `careers-industry-core/inc/pathway-pages.php#cic_pp_lines` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/pathway-pages.php#cic_pp_links` (lifted and run by the checks)
@@ -2411,12 +2423,13 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms` (opens every Settings tab)
 - `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/accounts/reports.php#cic_accounts_admins` (opens Settings › Administration and checks the Administrators heading)
 - `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports` (opens the Reports page and its tabs)
-- `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs` (the plain Administrator's Jobs menu: one item, Settings)
+- `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs` (the plain Administrator's Jobs menu: Active, Closed and Settings, opening on Active)
 - `tests/e2e/specs/06-admin.spec.js`: `careers-industry/inc/snapshot.php#ci_snapshots_page` (opens the screen among the admin screens it checks)
 - `tests/e2e/specs/06-admin.spec.js`: `tests/e2e/specs/06-admin.spec.js#current` (the current-item test, after each screen opens)
 - `tests/e2e/specs/06-admin.spec.js`: `tests/e2e/specs/06-admin.spec.js#sub` (the menus test, once per menu checked)
 - `tests/e2e/specs/07-accessibility.spec.js`: `tests/e2e/helpers.js#watchQuiet` (once per test, before the pages load)
 - `tests/e2e/specs/07-accessibility.spec.js`: `tests/e2e/helpers.js#watchQuiet.quiet` (after each `goto` and after scrolling, as `quiet(1200)` and `quiet(900)`)
+- `tests/e2e/specs/07-admin-look.spec.js`: `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page` (both tabs, light and dark)
 - `tests/e2e/specs/07-admin-look.spec.js`: `tests/e2e/specs/07-admin-look.spec.js#bg` (the light or dark test, after each change of mode)
 - `tests/e2e/specs/07-admin-look.spec.js`: `tests/e2e/specs/07-admin-look.spec.js#setMode` (the light or dark test, and its finally block)
 - `tests/e2e/specs/08-security.spec.js`: `careers-industry-core/inc/accounts/actas.php#cic_actas_start` ("acting on someone’s behalf")
@@ -3068,7 +3081,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#state` (each test)
 - `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#stateOf` (the Review Focus tests)
 - `tests/e2e/specs/47-people-known.spec.js`: `tests/e2e/specs/47-people-known.spec.js#targetsOk` (the tests of the page)
-- `tests/e2e/specs/48-saved-jobs.spec.js`: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs` (the Jobs menu with the permission, and Settings alone without it)
+- `tests/e2e/specs/48-saved-jobs.spec.js`: `careers-industry-core/inc/admin-menu.php#cic_jobs_tabs` (the Jobs menu with the permission (Active, Closed, Saved, New prospects, Settings), and Active, Closed and Settings without it)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/helpers.js#openTab` (Jobs › New prospects, then Jobs › Saved)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#givePermission` (the test of the report's counts, after admin signs in)
 - `tests/e2e/specs/48-saved-jobs.spec.js`: `tests/e2e/specs/48-saved-jobs.spec.js#key` (when the file loads)
@@ -3150,6 +3163,14 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/52-pathways-admin.spec.js`: `tests/e2e/specs/52-pathways-admin.spec.js#rows`
 - `tests/e2e/specs/52-pathways-admin.spec.js`: `tests/e2e/specs/52-pathways-admin.spec.js#state` (the order, Show Role Titles, draft and contributor tests)
 - `tests/e2e/specs/52-pathways-admin.spec.js`: `tests/e2e/specs/52-pathways-admin.spec.js#sub` (the first test, for the Site Content menu)
+- `tests/e2e/specs/53-jobs-admin.spec.js`: `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+- `tests/e2e/specs/53-jobs-admin.spec.js`: `careers-industry-core/inc/jobs-store.php#cic_jobs_active` (through `GET /wp-json/ci/v1/jobs`)
+- `tests/e2e/specs/53-jobs-admin.spec.js`: `careers-industry-core/inc/jobs.php#cic_jobs_settings_page` (the Last import row and the Refresh message)
+- `tests/e2e/specs/53-jobs-admin.spec.js`: `tests/e2e/specs/53-jobs-admin.spec.js#board`
+- `tests/e2e/specs/53-jobs-admin.spec.js`: `tests/e2e/specs/53-jobs-admin.spec.js#imported`
+- `tests/e2e/specs/53-jobs-admin.spec.js`: `tests/e2e/specs/53-jobs-admin.spec.js#list`
+- `tests/e2e/specs/53-jobs-admin.spec.js`: `tests/e2e/specs/53-jobs-admin.spec.js#titles`
+- `tests/e2e/specs/53-jobs-admin.spec.js`: `tests/e2e/specs/53-jobs-admin.spec.js#today` (the Closed test)
 - `the calendar link tests`: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
 ## timer

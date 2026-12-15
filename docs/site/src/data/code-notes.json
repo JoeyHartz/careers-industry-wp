@@ -2472,7 +2472,7 @@
  {
   "id": "help-settings-tab-misses-tabs",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "a74d104476",
+  "hash": "5c0ee1dbe8",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
@@ -2482,7 +2482,7 @@
  {
   "id": "help-dashboard-tab-names-health",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "a74d104476",
+  "hash": "5c0ee1dbe8",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
@@ -2492,11 +2492,11 @@
  {
   "id": "dashboard-health-waits-on-feeds",
   "unit": "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
-  "hash": "572255dbb7",
+  "hash": "b9e89062fa",
   "kind": "performance",
   "status": "open",
-  "summary": "Opening Home can wait on up to three outside requests, one after another, each with a 12-second timeout.",
-  "detail": "Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Home can take over 30 seconds while slow feeds time out.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_health (lines 3-4) calls cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); its line 17 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).",
+  "summary": "Opening Home can wait on outside requests, one after another, each with a 12-second timeout: the advising calendar and GitHub's releases, and the job feed only on a site that has never imported it.",
+  "detail": "Each is cached. Since IA phase 4 (2026-12-15) the job feed row reads the stored jobs (cic_jobs_active, cic_jobs_state), which fetch the feed only for the first import, on a site that has none yet. The calendar reads synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise it serves the copy and refreshes in the background. GitHub is asked when its saved release has run out. So an Administrator's Home normally waits on two outside requests at most, and on a site that has never imported the feed, three, which can take over 30 seconds while slow feeds time out.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_health (lines 3-6) calls cic_jobs_state(), cic_jobs_active() (whose cic_jobs_first_import() calls cic_jobs_fetch() only while the option cic_jobs_import is unset, jobs-store.php) and cic_adv_fetch(), which reads its feed with cic_http_get( …, 12 ) (advising.php); its line 18 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).",
   "found": "batch 4 (rest of the plugin)"
  },
  {
@@ -2532,11 +2532,11 @@
  {
   "id": "jobs-fetch-accepts-any-json-array",
   "unit": "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
-  "hash": "7232e7622a",
+  "hash": "3d9793fc54",
   "kind": "question",
-  "status": "open",
+  "status": "fixed",
   "summary": "An empty JSON list `[]` (or a list with no postings in it) counts as a good feed and replaces the last good copy.",
-  "detail": "Since `cic_jobs_clean` (audit finding 12), a JSON object or an answer that isn't JSON is a `cic_jobs_json` failure that keeps the last good copy, and items that aren't postings are dropped. But `[]`, or a list of non-objects, which cleans to `[]`, passes: it is saved as the current copy and as `cic_jobs_stale`, and `cic_jobs_last_error` is deleted, so the board shows only partners' jobs until the feed returns postings. Should an empty list count as a failure that keeps the last good copy?\n\nEvidence: careers-industry-core/inc/jobs.php:56-73 (`cic_jobs_clean` returns `[]` for `[]`); :106-107 (only `null` fails); :129-141 (the success path).",
+  "detail": "Since `cic_jobs_clean` (audit finding 12), a JSON object or an answer that isn't JSON is a `cic_jobs_json` failure that keeps the last good copy, and items that aren't postings are dropped. But `[]`, or a list of non-objects, which cleans to `[]`, passes: it is saved as the current copy and as `cic_jobs_stale`, and `cic_jobs_last_error` is deleted, so the board shows only partners' jobs until the feed returns postings. Should an empty list count as a failure that keeps the last good copy?\n\nEvidence: careers-industry-core/inc/jobs.php:56-73 (`cic_jobs_clean` returns `[]` for `[]`); :106-107 (only `null` fails); :129-141 (the success path).\n\nFixed for the board in IA phase 4 (2026-12-15): the board reads the stored jobs, and cic_jobs_import does nothing with an empty list, so an empty feed closes no job and the board keeps showing the jobs it had. The empty list still replaces the cached copy and the last good copy (cic_jobs_stale), which only Jobs › Settings' count reads now.\n\nEvidence: careers-industry-core/inc/jobs-store.php#cic_jobs_import (lines 2-5: an empty keyed feed returns null); careers-industry-core/inc/jobs.php#cic_jobs_fetch (line 65).",
   "found": "batch 4 (rest of the plugin)"
  },
  {
@@ -2552,7 +2552,7 @@
  {
   "id": "jobs-header-names-old-settings-path",
   "unit": "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
-  "hash": "62dc5b1ac1",
+  "hash": "27b143d54c",
   "kind": "comment-mismatch",
   "status": "fixed",
   "summary": "The file's header said the screen is at Settings › Careers & Industry › Job Board. It is the Settings tab of the Jobs menu (Jobs › Settings), and the header now says so.",
@@ -5272,11 +5272,11 @@
  {
   "id": "saved-jobs-stale-state-rare",
   "unit": "careers-industry-core/inc/relationships/saved.php#cic_sj_postings",
-  "hash": "978c46763d",
+  "hash": "6b564aa401",
   "kind": "question",
   "status": "fixed",
   "summary": "The saved jobs report calls the job feed `stale` only while the transient `cic_jobs_fail` is set, but `cic_jobs_fetch` sets it only when it has no last good copy to answer with, so a copy served after a failure reads as `ok` and the \"From the job feed as of …\" line almost never shows.",
-  "detail": "The phase 9 plan's rule is \"a copy older than its Refresh every time while `cic_jobs_fail` is set is `stale`\", and the code follows it. In `cic_jobs_fetch`, a failed fetch with a last good copy keeps the copy for 5 minutes and answers with it without setting `cic_jobs_fail`; the transient is set only on the path that answers with a `WP_Error` (state `failed`) and deletes the feed's cached copy. So in production the state is `ok` or `failed`. Reading `cic_jobs_last_error` (set on every failure, deleted on success) together with the copy's age would make `stale` reachable.\n\nEvidence: careers-industry-core/inc/jobs.php, `cic_jobs_fetch` (`set_transient( 'cic_jobs_fail', … )` only after `$stale` is empty); careers-industry-core/inc/relationships/saved.php, `cic_sj_postings` (`! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' )`).\n\nFixed in phase 9, task 1, fix round 1 (controller's ruling): `cic_sj_postings` now calls the feed `stale` when `cic_jobs_fetch` answers with postings while the option `cic_jobs_last_error` is set (set on every failure, deleted on every good fetch), as of the `cic_jobs_stale` option's time.",
+  "detail": "The phase 9 plan's rule is \"a copy older than its Refresh every time while `cic_jobs_fail` is set is `stale`\", and the code follows it. In `cic_jobs_fetch`, a failed fetch with a last good copy keeps the copy for 5 minutes and answers with it without setting `cic_jobs_fail`; the transient is set only on the path that answers with a `WP_Error` (state `failed`) and deletes the feed's cached copy. So in production the state is `ok` or `failed`. Reading `cic_jobs_last_error` (set on every failure, deleted on success) together with the copy's age would make `stale` reachable.\n\nEvidence: careers-industry-core/inc/jobs.php, `cic_jobs_fetch` (`set_transient( 'cic_jobs_fail', … )` only after `$stale` is empty); careers-industry-core/inc/relationships/saved.php, `cic_sj_postings` (`! cic_jobs_fresh() && get_transient( 'cic_jobs_fail' )`).\n\nFixed in phase 9, task 1, fix round 1 (controller's ruling): `cic_sj_postings` now calls the feed `stale` when `cic_jobs_fetch` answers with postings while the option `cic_jobs_last_error` is set (set on every failure, deleted on every good fetch), as of the `cic_jobs_stale` option's time.\n\nSince IA phase 4 (2026-12-15) the report reads the stored jobs: `cic_sj_postings` asks `cic_jobs_state`, which is `stale` while `cic_jobs_last_error` is set after an import, as of that import's time (the option `cic_jobs_import`).",
   "found": "relationships phase 9, task 1"
  },
  {
@@ -5402,7 +5402,7 @@
  {
   "id": "help-one-person-says-all-accounts",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "a74d104476",
+  "hash": "5c0ee1dbe8",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",
