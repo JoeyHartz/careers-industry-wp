@@ -139,11 +139,11 @@ test('the saved jobs routes are for staff with Manage relationships only, and a 
     expect(out.status(), method + ' ' + path + ' without the permission').toBe(403);
     expect((await out.json()).code).toBe('cic_rel_forbidden');
   }
-  // without the permission the Jobs menu is Active, Closed and Settings: no Saved or New prospects (their addresses open
+  // without the permission the Jobs menu is Active, Closed, Application tracking and Settings: no Saved or New prospects (their addresses open
   // Active), and the app doesn't load there
   await page.goto(JOBS);
-  await expect(page.locator('#toplevel_page_cic-jobs .wp-submenu a')).toHaveText(['Active', 'Closed', 'Settings']);
-  await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Active', 'Closed', 'Settings']);
+  await expect(page.locator('#toplevel_page_cic-jobs .wp-submenu a')).toHaveText(['Active', 'Closed', 'Application tracking', 'Settings']);
+  await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Active', 'Closed', 'Application tracking', 'Settings']);
   await expect(page.locator('#cic-rel')).toHaveCount(0);
   for (const tab of ['saved', 'prospects']) {
     await page.goto(JOBS + '&tab=' + tab);
@@ -401,7 +401,7 @@ async function openJobs(page, tab) {
 /** A Report row, by the Organization's name (or "Not an Organization yet"). */
 const sjRow = (page, name) => page.locator('#cic-rel-sj-list .cic-rel-sj__row').filter({ has: page.locator('.cic-rel__line', { hasText: name }) });
 
-test('the Jobs menu is Active, Closed, Saved, New prospects and Settings, opens on Active, and Saved lists each Organization by students, opening to postings and students', async ({ page, request }) => {
+test('the Jobs menu is Active, Closed, Saved, New prospects, Application tracking and Settings, opens on Active, and Saved lists each Organization by students, opening to postings and students', async ({ page, request }) => {
   seed = await seedScreen(request);
   await login(page, 'admin');
   await givePermission(page);
@@ -412,8 +412,8 @@ test('the Jobs menu is Active, Closed, Saved, New prospects and Settings, opens 
   await page.goto(PAGE);
   await expect(page.locator('.nav-tab-wrapper .nav-tab')).not.toContainText(['Saved jobs']); // Partners no longer has it
   await page.goto(JOBS);
-  await expect(page.locator('#toplevel_page_cic-jobs .wp-submenu a')).toHaveText(['Active', 'Closed', 'Saved', 'New prospects', 'Settings']);
-  await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Active', 'Closed', 'Saved', 'New prospects', 'Settings']);
+  await expect(page.locator('#toplevel_page_cic-jobs .wp-submenu a')).toHaveText(['Active', 'Closed', 'Saved', 'New prospects', 'Application tracking', 'Settings']);
+  await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Active', 'Closed', 'Saved', 'New prospects', 'Application tracking', 'Settings']);
   await expect(page.locator('.nav-tab-active')).toHaveText('Active'); // the page opens on Active, which the app doesn't draw
   await expect(page.locator('#toplevel_page_cic-jobs .wp-submenu li.current a')).toHaveText('Active');
   await expect(page.locator('#cic-rel')).toHaveCount(0);

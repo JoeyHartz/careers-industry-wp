@@ -6131,7 +6131,8 @@ add_action(
 		// accounts so marked or named, and puts the job feed back as setup.sh left it (the feed's cached copy, cic_jobs_fail,
 		// cic_jobs_stale, cic_jobs_last_error, the stored jobs and cic_jobs_import deleted, then fetched again from the
 		// fixture, which imports it: the HTTP stub above answers, so nothing reaches GitHub); { deleted }. sj-seed POST { orgs: [ { name, domains, site } ], students: [ { name, major,
-		// year, saved: [ keys ] } ], others: [ { kind (alumni or faculty), saved } ], partner: [ { title, company, org (index
+		// year, saved: [ keys ], apps: [ tracker entries ] } ], others: [ { kind (alumni or faculty), name, saved, apps,
+		// program and year (an alum's) } ] (spec 54 seeds trackers through apps), partner: [ { title, company, org (index
 		// into orgs), link, location } ] }: employer Organizations, student accounts, other accounts and live partner jobs;
 		// { orgs, students, others, partner } of their IDs. sj-feed POST { postings, state (ok, stale or failed), time }: the
 		// job feed as the readers will read it, with no network call. Every stored job is deleted first, then: ok, the
@@ -6256,13 +6257,25 @@ add_action(
 						if ( ! empty( $s['year'] ) ) {
 							update_user_meta( $uid, 'cic_grad_year', (int) $s['year'] );
 						}
+						if ( ! empty( $s['apps'] ) ) { // spec 54: the application tracker, as the account page saves it
+							update_user_meta( $uid, 'cic_apps', array_values( (array) $s['apps'] ) );
+						}
 						$out['students'][] = $uid;
 					}
 					foreach ( (array) $r['others'] as $o ) {
 						$kind = 'faculty' === ( $o['kind'] ?? '' ) ? 'faculty' : 'alumni';
-						$uid  = $user( 'ci_' . $kind, 'E2E SJ ' . ucfirst( $kind ), (array) ( $o['saved'] ?? [] ) );
+						$uid  = $user( 'ci_' . $kind, (string) ( $o['name'] ?? '' ) ?: 'E2E SJ ' . ucfirst( $kind ), (array) ( $o['saved'] ?? [] ) );
 						if ( is_wp_error( $uid ) ) {
 							return $uid;
+						}
+						if ( ! empty( $o['apps'] ) ) {
+							update_user_meta( $uid, 'cic_apps', array_values( (array) $o['apps'] ) );
+						}
+						if ( ! empty( $o['program'] ) ) {
+							update_user_meta( $uid, 'cic_alum_program', (string) $o['program'] );
+						}
+						if ( ! empty( $o['year'] ) ) {
+							update_user_meta( $uid, 'cic_alum_year', (int) $o['year'] );
 						}
 						$out['others'][] = $uid;
 					}

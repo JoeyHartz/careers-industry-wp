@@ -47,6 +47,7 @@ require_once CIC_DIR . 'inc/admin.php';
 require_once CIC_DIR . 'inc/admin-menu.php';
 require_once CIC_DIR . 'inc/pathways-admin.php';
 require_once CIC_DIR . 'inc/jobs-admin.php';
+require_once CIC_DIR . 'inc/jobs-tracking.php';
 require_once CIC_DIR . 'inc/admin-ui.php';
 require_once CIC_DIR . 'inc/admin-help.php';
 require_once CIC_DIR . 'inc/updater.php';

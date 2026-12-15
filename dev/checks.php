@@ -7243,6 +7243,39 @@ check( 'jobs: Jobs opens on Active, then Closed, for every Administrator', false
 check( 'jobs: deleting the plugin\'s data deletes the stored jobs', false !== strpos( (string) file_get_contents( "$core/uninstall-wipe.php" ), "'ci_knowledge', 'ci_job' ];" ) );
 check( 'jobs: the screens need the Administrator role', false !== strpos( fn_body( "$core/jobs-admin.php", 'cic_jobs_list_page' ), "if ( ! current_user_can( 'manage_options' ) ) {\n\t\treturn;" ) );
 
+/* ---------- Jobs › Application tracking (IA phase 5a, 2026-12-15) ---------- */
+foreach ( [ 'cic_track_stages', 'cic_track_entries', 'cic_track_filter', 'cic_track_counts', 'cic_track_furthest', 'cic_track_by_job', 'cic_track_by_student' ] as $tf ) {
+	lift( "$core/jobs-tracking.php", $tf );
+}
+$tPeople = [
+	7 => [ 'program' => 'Industrial Design', 'apps' => [
+		[ 'id' => 'a1', 'key' => 'K1', 'title' => 'ID Intern', 'company' => 'Shure', 'link' => 'https://x.co/1', 'stage' => 'interview', 'date' => '2026-12-01', 'notes' => 'my secret note' ],
+		[ 'id' => 'a2', 'key' => '', 'title' => 'UX  Intern', 'company' => 'Acme Studio', 'stage' => 'applied', 'date' => '2026-12-02', 'notes' => '' ],
+		[ 'id' => 'a3', 'key' => '', 'title' => '', 'company' => 'No role', 'stage' => 'applied' ],
+	] ],
+	9 => [ 'program' => 'Graphic Design', 'apps' => [
+		[ 'id' => 'b1', 'key' => 'K1', 'title' => 'ID Intern', 'company' => 'Shure', 'stage' => 'nonsense', 'date' => '2026-12-03' ],
+		[ 'id' => 'b2', 'key' => '', 'title' => 'ux intern', 'company' => ' acme studio ', 'stage' => 'offer', 'date' => '2026-12-04' ],
+		[ 'id' => 'b3', 'key' => 'K2', 'title' => 'GD Co-op', 'company' => 'Kohler', 'stage' => 'closed', 'date' => '2026-11-04' ],
+	] ],
+];
+$tAll = cic_track_entries( $tPeople );
+check( 'application tracking: every entry with a role is read, an unknown stage reads as Applied, and the notes are left behind', 5 === count( $tAll ) && 'applied' === $tAll[2]['stage'] && ! array_key_exists( 'notes', $tAll[0] ) && 'Graphic Design' === $tAll[2]['program'] );
+check( 'application tracking: the counts list every stage', [ 'saved' => 0, 'applied' => 2, 'interview' => 1, 'offer' => 1, 'closed' => 1 ] === cic_track_counts( $tAll ) );
+$tJobs = cic_track_by_job( $tAll, [ 'K1' => 'active', 'K2' => 'closed' ] );
+check( 'application tracking: entries with a saved key join their job, labeled from the stored jobs', 'k:K1' === $tJobs[0]['group'] && 'active' === $tJobs[0]['board'] && 2 === $tJobs[0]['students'] && [ 'saved' => 0, 'applied' => 1, 'interview' => 1, 'offer' => 0, 'closed' => 0 ] === $tJobs[0]['counts'] );
+check( 'application tracking: roles typed in by hand group by company and role in any letter case and spacing', 'typed' === $tJobs[1]['board'] && 2 === $tJobs[1]['students'] && 'UX  Intern' === $tJobs[1]['title'] && 3 === count( $tJobs ) );
+check( 'application tracking: the most students first, then by role; a key no longer stored is off the board', [ 'ID Intern', 'UX  Intern', 'GD Co-op' ] === array_column( $tJobs, 'title' ) && 'off' === cic_track_by_job( $tAll, [] )[0]['board'] && 'closed' === $tJobs[2]['board'] );
+check( 'application tracking: the search finds the role or company in any letter case; program and stage are exact', 2 === count( cic_track_filter( $tAll, 'ACME', '', '' ) ) && 1 === count( cic_track_filter( $tAll, 'acme', 'Graphic Design', '' ) ) && 1 === count( cic_track_filter( $tAll, '', '', 'offer' ) ) && 5 === count( cic_track_filter( $tAll, '', '', '' ) ) && [] === cic_track_filter( $tAll, 'kohler', 'Industrial Design', '' ) );
+check( 'application tracking: the furthest stage is Offer, then Interviewing, Applied, Saved and Closed', 'offer' === cic_track_furthest( [ 'closed', 'offer', 'applied' ] ) && 'interview' === cic_track_furthest( [ 'saved', 'interview' ] ) && 'closed' === cic_track_furthest( [ 'closed' ] ) && '' === cic_track_furthest( [] ) );
+$tBy = cic_track_by_student( $tAll );
+check( 'application tracking: by student, each person\'s count and furthest stage', 2 === $tBy[7]['total'] && 'interview' === $tBy[7]['furthest'] && 3 === $tBy[9]['total'] && 'offer' === $tBy[9]['furthest'] );
+$tSrc = (string) file_get_contents( "$core/jobs-tracking.php" );
+check( 'application tracking: the screen never reads the students\' notes', false === strpos( $tSrc, "['notes']" ) && false === strpos( $tSrc, "'notes'" ) );
+check( 'application tracking: the screen needs the Administrator role', false !== strpos( fn_body( "$core/jobs-tracking.php", 'cic_jobs_tracking_page' ), "if ( ! current_user_can( 'manage_options' ) ) {\n\t\treturn;" ) );
+check( 'application tracking: it is a Jobs tab for every Administrator, before Settings', before( fn_body( "$core/admin-menu.php", 'cic_jobs_tabs' ), "if ( cic_rel_can() ) {", "\$tabs['tracking'] = [\n\t\t'Application tracking',\n\t\t'cic_jobs_tracking_page'," ) && false !== strpos( fn_body( "$core/admin-menu.php", 'cic_jobs_tabs' ), "\$tabs['tracking'] = [" ) );
+check( 'application tracking: it has a help tab, and the plugin loads it', false !== strpos( (string) file_get_contents( "$core/admin-help.php" ), "'Application tracking' => '<p>" ) && false !== strpos( (string) file_get_contents( "$core/../careers-industry-core.php" ), "require_once CIC_DIR . 'inc/jobs-tracking.php';" ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

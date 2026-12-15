@@ -40,6 +40,7 @@ const SCREENS = [
   'admin.php?page=cic-settings&tab=email',
   'admin.php?page=cic-jobs',
   'admin.php?page=cic-jobs&tab=closed',
+  'admin.php?page=cic-jobs&tab=tracking',
   'admin.php?page=cic-jobs&tab=settings',
   'admin.php?page=cic-settings&tab=analytics',
   'admin.php?page=cic-settings&tab=data',

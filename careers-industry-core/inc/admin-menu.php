@@ -9,7 +9,8 @@
  *                  Tasks and Import and export need Manage relationships; inc/relationships/page.php)
  *  Knowledge       the Knowledge pages (Manage relationships only; drawn by the same app)
  *  Jobs            Active · Closed (the stored jobs, inc/jobs-admin.php) · Saved · New prospects (both Manage
- *                  relationships; drawn by the same app) · Settings (the job board feed)
+ *                  relationships; drawn by the same app) · Application tracking (inc/jobs-tracking.php) · Settings
+ *                  (the job board feed)
  *  Events          All events · Sign-ups and check-in · Portfolio reviews (with Expertise Areas and Session Survey) · Illinois Design Expo
  *                  · Plan templates (Manage relationships)
  *  Advising        Requests · Settings
@@ -27,7 +28,8 @@
  * the same day (IA phase 2): Partners' Saved jobs tab became Jobs › Saved and Jobs › New prospects, and Settings › Job
  * board feed became Jobs › Settings. Its address, cic-jobs, is the one the job board's settings had before 2026-12-14.
  * Then (IA phase 3) Site Content's Pathways, Role Titles and Industries became one Pathways screen (cic-pathways), and
- * (IA phase 4) Jobs › Active and Closed came first in Jobs, so the menu opens on Active.
+ * (IA phase 4) Jobs › Active and Closed came first in Jobs, so the menu opens on Active. Jobs › Application tracking
+ * came next (IA phase 5a).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -588,9 +590,14 @@ function cic_jobs_tabs() {
 			'intro' => 'Employers in today’s job feed that aren’t Organizations yet. Add one as a Prospect to start a relationship.',
 		];
 	}
+	$tabs['tracking'] = [
+		'Application tracking',
+		'cic_jobs_tracking_page',
+		'intro' => 'What students are applying to, from their application trackers: each job, how many students are at each stage, and who. Students’ notes stay private.',
+	];
 	return $tabs + [ 'settings' => [ 'Settings', 'cic_jobs_settings_page' ] ];
 }
-/** Jobs: the jobs on the board and the ones that closed, what students saved, the employers who could become partners, and the job board's settings (cic_jobs_tabs()). */
+/** Jobs: the jobs on the board and the ones that closed, what students saved, the employers who could become partners, what students are applying to, and the job board's settings (cic_jobs_tabs()). */
 function cic_jobs_hub() {
 	cic_hub( 'cic-jobs', 'Jobs', cic_jobs_tabs() );
 }

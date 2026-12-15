@@ -136,3 +136,14 @@
 .cic-jobs-table td .cic-pill { margin-left: 4px; }
 .cic-jobs-table a.cic-pill { text-decoration: none; }
 .cic-jobs-table .button-link { min-height: 24px; }
+
+/* ---------- Jobs › Application tracking (inc/jobs-tracking.php, IA phase 5a) ---------- */
+.cic-track-sum { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
+.cic-track-sum li { margin: 0; padding: 8px 14px; border: 1px solid var(--cic-rule); border-radius: 8px; background: var(--cic-card); }
+.cic-track-sum b { display: block; font-size: 20px; line-height: 1.2; }
+.cic-track-views { display: flex; gap: 4px; }
+.cic-track-views a { display: inline-flex; align-items: center; min-height: 24px; padding: 4px 10px; border-radius: 6px; text-decoration: none; }
+.cic-track-views a[aria-current="page"] { font-weight: 600; box-shadow: inset 0 -2px 0 currentColor; }
+.cic-track-who summary { cursor: pointer; min-height: 24px; }
+.cic-track-who ul { margin: 6px 0 0; color: inherit; } /* WordPress gives lists in .widefat a fixed grey, wrong in dark mode */
+.cic-track-who li { margin: 0 0 4px; }
