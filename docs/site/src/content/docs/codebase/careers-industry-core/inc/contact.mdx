@@ -52,7 +52,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 
 **The post type** (the hook `init`). It registers `ci_inquiry`. Inquiries are not public and have no web address of their own. They show under the Careers & Industry collections menu, with a title and text. Their <Term k="capability">capabilities</Term> come from `cic_admin_only_caps( 'do_not_allow' )` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/#fn-cic_admin_only_caps): every one of them needs `manage_options`, so only Administrators can read or change inquiries, because they hold people's contact details. Nobody can add one from the <Term k="dashboard">dashboard</Term>: `do_not_allow` refuses that outright, so new inquiries come only from the form.
 
-**The "New inquiry" email.** It calls [`cic_email_def`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_def) in `emails.php` to register the email `inq_new`, "New inquiry (to you)", in the group Inquiries. Its subject is `Inquiry: {topic} from {name}`, with the topic and name filled in. Its body is a heading, the table of details, the message, and a line saying that replying answers the person directly. Staff can change the wording under Settings › Email. Its preview and test email fill the placeholders with the sample values listed here.
+**The "New inquiry" email.** It calls [`cic_email_def`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_def) in `emails.php` to register the email `inq_new`, "New inquiry (to you)", in the group Inquiries. Its subject is `Inquiry: {topic} from {name}`, with the topic and name filled in. Its body is a heading, the table of details, the message, and a line saying that replying answers the person directly. Staff can change the wording under Settings › Emails. Its preview and test email fill the placeholders with the sample values listed here.
 
 **The address** (the hook `rest_api_init`). It adds the route `POST /ci/v1/inquiry` to the site's <Term k="rest-api">REST API</Term>, open to everyone. Its answer, in order:
 
@@ -219,7 +219,7 @@ The confirmation goes to whatever email address was typed into the form, and it 
 **Related.** Uses [`cic_site_opts`](#fn-cic_site_opts). Called by [`cic_inquiry_settings_form`](#fn-cic_inquiry_settings_form), the route, the note on the Inquiries list, and the follow-up address in `accounts/manage.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/contact.php" name="cic_inquiry_settings_form" hash="ce8d55a8f1">
+<Function file="careers-industry-core/inc/contact.php" name="cic_inquiry_settings_form" hash="cdc100f398">
 <Summary>Draws Inquiries › Settings: where inquiries go, the topics, the confirmation email, and how long inquiries are kept.</Summary>
 
 **When it runs.** When an Administrator opens Inquiries › Settings. [`cic_inquiries_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_inquiries_hub) in `admin-menu.php` lists it as that screen's only tab.
@@ -234,7 +234,7 @@ The confirmation goes to whatever email address was typed into the form, and it 
   <Step lines="9-10">The form sends its fields to WordPress's `options.php`. WordPress's `settings_fields` adds the hidden fields that say which settings group this is (`cic_inquiries`) and its <Term k="nonce">nonce</Term>.</Step>
   <Step lines="11-12">"Send inquiries to" and "Public contact email". Each box is named `cic_site[…]`, so its value lands in that part of the option. The public email is shown on the Start an inquiry page with a Copy button.</Step>
   <Step lines="13-14">The topics, one per line, and the follow-up time. The help text names the six starting topics, because buttons across the site link to them by name.</Step>
-  <Step lines="15-20">The confirmation email: whether to send it, its subject and message, the placeholders staff can use, and whether to add a copy of the person's message. Its help says that a name or organization that looks like a link or an email address is left out, with the comma before it (what [`cic_inquiry_confirm_fill`](#fn-cic_inquiry_confirm_fill) does), and that the confirmation comes from the address set in Settings › Email.</Step>
+  <Step lines="15-20">The confirmation email: whether to send it, its subject and message, the placeholders staff can use, and whether to add a copy of the person's message. Its help says that a name or organization that looks like a link or an email address is left out, with the comma before it (what [`cic_inquiry_confirm_fill`](#fn-cic_inquiry_confirm_fill) does), and that the confirmation comes from the address set in Settings › Emails.</Step>
   <Step lines="21">How many days to keep inquiries, from 0 (forever) to 3650.</Step>
   <Step lines="22-24">The end of the table, the "Save inquiry settings" button, and the end of the form.</Step>
   <Step lines="25-26">Back into PHP, and the end of the function.</Step>

@@ -402,7 +402,7 @@
    {
     "kind": "output",
     "name": "the list's markup, returned",
-    "note": "each page's title linking to its row on the Knowledge tab, or \"No knowledge pages about this Event yet.\" (or Expo), then an Add a page link unless $add is false"
+    "note": "each page's title linking to admin.php?page=cic-knowledge#kn-{id}, or \"No knowledge pages about this Event yet.\" (or Expo), then an Add a page link (admin.php?page=cic-knowledge&kp_event= or &kp_expo=) unless $add is false"
    }
   ]
  },

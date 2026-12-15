@@ -104,7 +104,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/06-admin.spec.js",
-    "note": "opens Settings › Team and access and checks the Administrators heading"
+    "note": "opens Settings › Administration and checks the Administrators heading"
    }
   ],
   "calls": [
@@ -120,7 +120,7 @@
   "sends": [
    {
     "kind": "output",
-    "name": "the Administrators part of Settings › Team and access",
+    "name": "the Administrators part of Settings › Administration",
     "note": "a table with a Remove form (nonce `cic_adm_do`) for every other Administrator while there are two or more, and the Make Administrator form"
    }
   ],

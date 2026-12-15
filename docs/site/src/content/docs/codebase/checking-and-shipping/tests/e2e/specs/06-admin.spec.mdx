@@ -31,7 +31,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-`SCREENS` lists the screens to open, each as the part of the address after `/wp-admin/`. Among them are Home, People and its Accounts tab, Organizations (with Jobs and proposals and Settings), Advising (with Hours and booking), Events (with All events in its All, Past and Drafts views, Portfolio reviews, Expertise Areas and Session Survey), Reports, Settings (with Team and access), Site Content, Page snapshots and Convert pages, the Inquiries inbox and Inquiry settings, the Events trash, the organizations move screen, the Pages list and WordPress's own Dashboard, `index.php`.
+`SCREENS` lists the screens to open, each as the part of the address after `/wp-admin/`. Among them are Home, Accounts (opening on All accounts) and its Needs review tab, Partners (with Proposals and Settings), Advising (with Settings), Events (with All events in its All, Past and Drafts views, Portfolio reviews, Expertise Areas and Session Survey), Reports, Settings (with Administration), Site Content, Page snapshots and Convert pages, the Inquiries inbox and Inquiry settings, the Events trash, the organizations move screen, the Pages list and WordPress's own Dashboard, `index.php`.
 
 ## The tests
 
@@ -43,9 +43,9 @@ At the end, `ourPhpErrors` must find no line from the theme or plugin in the PHP
 
 ### The admin screens' tabs open too
 
-It opens Settings, People, Organizations, Advising, Events, Events › Portfolio reviews and Reports, collects the address of each tab in both rows (`.nav-tab-wrapper a.nav-tab` and `.cic-subnav a`), and opens every one. Each must answer `200` with no "critical error" or "Fatal error". Because the tabs are read from the screens themselves, a new tab is checked without anyone adding it to this file.
+It opens Settings, Accounts, Partners, Advising, Events, Events › Portfolio reviews and Reports, collects the address of each tab in both rows (`.nav-tab-wrapper a.nav-tab` and `.cic-subnav a`), and opens every one. Each must answer `200` with no "critical error" or "Fatal error". Because the tabs are read from the screens themselves, a new tab is checked without anyone adding it to this file.
 
-Most of these screens draw their tabs with [`cic_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub). People draws its own, in [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page).
+Most of these screens draw their tabs with [`cic_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub). Accounts draws its own, in [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page).
 
 ### The Portfolio reviews tabs are listed, with no PHP errors
 
@@ -55,26 +55,27 @@ The second row of tabs (`.cic-subnav`) must read "Review Events", "Expertise Are
 
 ### The menus: one per job, in the order of the work
 
-It opens Home and reads the names of the menus down the left side, dropping any badge number at the end. The first nine must be Home, People, Organizations, Events, Advising, Inquiries, Site Content, Reports and Settings, and the tenth WordPress's own Dashboard. "WordPress settings" must be there; Posts, Comments and Pages must not. There must be a divider, and the toolbar along the top must have no New Post or Comments link.
+It opens Home and reads the names of the menus down the left side, dropping any badge number at the end. The first nine must be Home, Accounts, Partners, Events, Advising, Inquiries, Site Content, Reports and Settings, and the tenth WordPress's own Dashboard. "WordPress settings" must be there; Posts, Comments and Pages must not. There must be a divider, and the toolbar along the top must have no New Post or Comments link.
 
-Then it reads the items of five menus with [`sub`](#fn-sub) and checks them in order: People (Review queue, Accounts, Invitations, Graduating), Events, Advising (Requests, Hours and booking), Inquiries (Inbox, Settings) and Settings (Accounts and sign-in, Team and access, Email, Job board feed, Analytics, Personal data, Guides). Site Content must end with Page snapshots and Convert pages, and Organizations must be exactly Organizations, Jobs and proposals and Settings, as an Administrator without Manage relationships sees it (its relationship items are checked in [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/)).
+Then it reads the items of five menus with [`sub`](#fn-sub) and checks them in order: Accounts (All accounts, Needs review, Invitations, Graduating), Events, Advising (Requests, Settings), Inquiries (Inbox, Settings) and Settings (Accounts, Administration, Emails, Job board feed, Analytics, Personal data, Guides). Site Content must end with Page snapshots and Convert pages, and Partners must be exactly Organizations, Proposals and Settings, with no Knowledge, as an Administrator without Manage relationships sees it (its relationship items are checked in [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/)).
 
 ### A tab's own menu item is the current one
 
 It opens screens and checks which menu item is highlighted, with [`current`](#fn-current):
 
-- Settings › Team and access highlights Team and access, is the front tab, and shows the headings Administrators and Permissions.
-- Advising › Hours and booking highlights Hours and booking.
+- Settings › Administration highlights Administration, is the front tab, and shows the headings Administrators and Permissions.
+- Advising › Settings highlights Settings.
 - Events, with no tab named, highlights All events.
-- One account's page (`page=cic-accounts&user=1`) highlights Accounts.
-- Add Organization (`post-new.php?post_type=ci_org`) opens Organizations and highlights its Organizations item.
+- One account's page (`page=cic-accounts&user=1`) highlights All accounts.
+- Accounts with no tab named highlights All accounts, is titled "Accounts" and shows All accounts as the front tab; `tab=pending` highlights Needs review and shows it as the front tab.
+- Add Organization (`post-new.php?post_type=ci_org`) opens Partners and highlights its Organizations item.
 - The Pages list opens Site Content and highlights Pages.
 - Convert pages opens Site Content.
 - Inquiries › Settings draws no row of tabs, because it has one tab, and its title is "Inquiry settings".
 
 ### Every older admin address opens its new place
 
-It opens eighteen old addresses and checks that each lands on its new place, answers `200` and shows no error, "not allowed to access" or "Cannot load". The addresses are the old Settings tabs (Permissions, Relationships, Advising, Inquiries, Expertise Areas, Session Survey), the old People tabs (Administrators, Organizations with `move=1`, Jobs and proposals), the old Sign-ups screen, Convert pages and Page snapshots under Appearance (`themes.php`), the old Relationships page (`page=cic-relationships`) alone and with its Organizations, Contacts (with `seg=tolink`), Knowledge (with `kp_org`) and Plan templates tabs, and Organizations' old `tab=list`. The Relationships tabs land on the same tab of Organizations, except Plan templates, which is under Events now. The `move=1`, `seg` and `kp_org` cases check that the rest of the address is kept.
+It opens nineteen old addresses and checks that each lands on its new place, answers `200` and shows no error, "not allowed to access" or "Cannot load". The addresses are the old Settings tabs (Permissions, Relationships, Advising, Inquiries, Expertise Areas, Session Survey), the old Accounts tabs (Administrators, Organizations with `move=1`, Proposals), the old Sign-ups screen, Convert pages and Page snapshots under Appearance (`themes.php`), the old Relationships page (`page=cic-relationships`) alone and with its Organizations, Contacts (with `seg=tolink`), Knowledge (with `kp_org`) and Plan templates tabs, Partners' old Knowledge tab (with `kp_event`), and Partners' old `tab=list`. The Relationships tabs land on the same tab of Partners, except Plan templates, which is under Events now, and Knowledge, which is its own menu (`page=cic-knowledge`). The `move=1`, `seg`, `kp_org` and `kp_event` cases check that the rest of the address is kept.
 
 ## Functions
 
@@ -89,7 +90,7 @@ It opens eighteen old addresses and checks that each lands on its new place, ans
   <Step lines="1">Finds every link in that menu's list of items (`.wp-submenu a`), reads their text with `allInnerTexts`, and takes off a number at the end, the badge, and any space around it.</Step>
 </Walkthrough>
 
-**If you changed this.** A menu whose items carry a badge (People's Review queue, Advising's Requests, Inquiries' Inbox) would fail to match if the number stayed on.
+**If you changed this.** A menu whose items carry a badge (Accounts' Needs review, Advising's Requests, Inquiries' Inbox) would fail to match if the number stayed on.
 
 **Related.** The items come from the `admin_menu` code of [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), and the badges from [`cic_menu_badge`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_badge).
 </Function>

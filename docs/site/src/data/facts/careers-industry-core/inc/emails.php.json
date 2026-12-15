@@ -104,7 +104,7 @@
    {
     "kind": "hook",
     "name": "admin_init",
-    "note": "the Settings › Email edit form's handler checks that the posted `cic_email_id` is registered"
+    "note": "the Settings › Emails edit form's handler checks that the posted `cic_email_id` is registered"
    },
    {
     "kind": "test",
@@ -214,7 +214,7 @@
    {
     "kind": "hook",
     "name": "admin_init",
-    "note": "the Settings › Email edit form's Send me a test, with the form's wording and `cic_email_sample_vars`; the test then always goes through `cic_mail`, even for an email that is really sent with `system`"
+    "note": "the Settings › Emails edit form's Send me a test, with the form's wording and `cic_email_sample_vars`; the test then always goes through `cic_mail`, even for an email that is really sent with `system`"
    }
   ],
   "calls": [
@@ -392,7 +392,7 @@
    {
     "kind": "hook",
     "name": "admin_init",
-    "note": "the Settings › Email edit form: its subject and wording"
+    "note": "the Settings › Emails edit form: its subject and wording"
    },
    {
     "kind": "test",
@@ -408,7 +408,7 @@
    {
     "kind": "hook",
     "name": "admin_init",
-    "note": "the Settings › Email edit form, for every action except `reset`"
+    "note": "the Settings › Emails edit form, for every action except `reset`"
    }
   ],
   "calls": [
@@ -423,7 +423,7 @@
    {
     "kind": "hook",
     "name": "admin_init",
-    "note": "the Settings › Email edit form: `save`, and `reset` (with empty subject and body)"
+    "note": "the Settings › Emails edit form: `save`, and `reset` (with empty subject and body)"
    }
   ],
   "calls": [
@@ -461,7 +461,7 @@
    {
     "kind": "hook",
     "name": "admin_init",
-    "note": "Send me a test on the Settings › Email edit form"
+    "note": "Send me a test on the Settings › Emails edit form"
    }
   ],
   "calls": [

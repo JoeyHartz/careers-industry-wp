@@ -19,7 +19,7 @@ test.afterAll(async ({ request }) => {
   await request.post(R + 'task-reset'); // the tasks this spec made, and the admin's Manage relationships
 });
 
-/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as specs 43 and 45 do). */
+/** Tick Manage relationships for the signed-in admin on Settings › Administration (as specs 43 and 45 do). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
@@ -33,7 +33,7 @@ test('Home: a card per waiting list, Coming up, and every check that isn’t wor
   await page.goto(HOME);
   await expect(page.locator('h1')).toHaveText('Home');
   const card = (label) => page.locator('.cic-card', { has: page.locator('b', { hasText: new RegExp('^' + label + '$') }) });
-  await expect(card('To review')).toHaveAttribute('href', /page=cic-accounts/);
+  await expect(card('To review')).toHaveAttribute('href', /page=cic-accounts&tab=pending$/);
   await expect(card('Advising Requests')).toHaveAttribute('href', /page=cic-advising/);
   await expect(card('New Inquiries')).toHaveAttribute('href', /post_type=ci_inquiry&inq_status=new/);
   await expect(page.locator('.cic-card', { hasText: 'Event sign-ups' })).toHaveCount(0); // sign-ups are counted on Coming up

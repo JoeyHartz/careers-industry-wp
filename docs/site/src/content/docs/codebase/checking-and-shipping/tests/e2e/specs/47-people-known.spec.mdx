@@ -1,6 +1,6 @@
 ---
 title: 47-people-known.spec.js
-description: The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student even with a Contact of the same name, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; an Exhibitor touchpoint staff deleted isn't written again; an Erasure by a held person's email removes their held row; the To link routes list the held person, refuse anyone without Manage relationships, link, set aside and refuse as they should; and the To link list in Organizations › Contacts shows its rows by event with Might be:, Compare and the Link buttons, answers Link, Not now and Create in the row with the focus there, still offers Create and Not now with no suggestion, and fits a 320-pixel phone; with one person held at two Expos and five suggestions, no two buttons share a name, and on a phone Compare shows one block per suggestion with no word broken; a Link or an Erasure between two events of one request isn't undone; one email in two roles is one person; an Administrator's email gets nothing; a connected Contact's locked and filled fields stay as they are; and Log who took part now says so when someone else holds the rows.
+description: The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student even with a Contact of the same name, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; an Exhibitor touchpoint staff deleted isn't written again; an Erasure by a held person's email removes their held row; the To link routes list the held person, refuse anyone without Manage relationships, link, set aside and refuse as they should; and the To link list in Partners › Contacts shows its rows by event with Might be:, Compare and the Link buttons, answers Link, Not now and Create in the row with the focus there, still offers Create and Not now with no suggestion, and fits a 320-pixel phone; with one person held at two Expos and five suggestions, no two buttons share a name, and on a phone Compare shows one block per suggestion with no word broken; a Link or an Erasure between two events of one request isn't undone; one email in two roles is one person; an Administrator's email gets nothing; a connected Contact's locked and filled fields stay as they are; and Log who took part now says so when someone else holds the rows.
 source: tests/e2e/specs/47-people-known.spec.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of the run that links the people who took part in an [Expo](/domain-words/#expo) to [Contacts](/domain-words/#contact) and logs their [Touchpoints](/domain-words/#touchpoint). It has twenty-five tests: one run of a seeded Expo, a second run that must change nothing, a run after staff delete an Exhibitor's touchpoint, an Erasure, five of the staff routes for the "To link" list, six of that list in Organizations › Contacts, one of two events run in one request, three of the plan's Review Focus (two roles, Administrators, locked fields), and six of the section on the Expo and Review Event screens. It calls the run through a helper route rather than a screen, and the staff routes and the page as a signed-in Administrator given Manage relationships. The file is serial, with a clean-up before and after.
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end test</Term> of the run that links the people who took part in an [Expo](/domain-words/#expo) to [Contacts](/domain-words/#contact) and logs their [Touchpoints](/domain-words/#touchpoint). It has twenty-five tests: one run of a seeded Expo, a second run that must change nothing, a run after staff delete an Exhibitor's touchpoint, an Erasure, five of the staff routes for the "To link" list, six of that list in Partners › Contacts, one of two events run in one request, three of the plan's Review Focus (two roles, Administrators, locked fields), and six of the section on the Expo and Review Event screens. It calls the run through a helper route rather than a screen, and the staff routes and the page as a signed-in Administrator given Manage relationships. The file is serial, with a clean-up before and after.
 
 ## Where it fits
 
@@ -27,7 +27,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads Node's `crypto` and <Term k="playwright">Playwright</Term>'s `test` and `expect`, sets the file to run in order, and keeps `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Team and access), the two Organization names (`E2E People Acme` and `E2E People Beta`) and the emails it uses. It loads `login` and `restNonce` from the helpers. It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`personKey`](#fn-personKey), [`state`](#fn-state) and [`run`](#fn-run), and keeps `seed` (what `people-seed` made) and `ev` (the Expo's event key) for the later tests.
+It loads Node's `crypto` and <Term k="playwright">Playwright</Term>'s `test` and `expect`, sets the file to run in order, and keeps `R` (the helper routes), `REL` (the staff routes), `PERMS` (Settings › Administration), the two Organization names (`E2E People Acme` and `E2E People Beta`) and the emails it uses. It loads `login` and `restNonce` from the helpers. It defines [`givePermission`](#fn-givePermission), [`rel`](#fn-rel), [`personKey`](#fn-personKey), [`state`](#fn-state) and [`run`](#fn-run), and keeps `seed` (what `people-seed` made) and `ev` (the Expo's event key) for the later tests.
 
 Before the tests of the page it keeps `PAGE` (Organizations), `AXE` (axe-core's script, read from `node_modules`), the people and Contacts those tests seed (Dana, Later and Bold, whose name is `<b>E2E People Bold</b>`, with their emails and their Contacts' emails), defines [`apDate`](#fn-apDate), [`openToLink`](#fn-openToLink), [`targetsOk`](#fn-targetsOk) and [`axeOk`](#fn-axeOk), and keeps `list`, what that seed made.
 
@@ -96,7 +96,7 @@ Before the Review Focus tests it defines [`stateOf`](#fn-stateOf) and [`seedOver
 
 **An Expo screen says what will happen until the Expo is over, with no button.** `people-seed` makes an Expo not yet over. With the permission given, its screen has the heading "People who took part" (level 3) and "Once this event is over, the people who took part are linked to Contacts and logged as touchpoints.", and no "Log who took part now" button.
 
-**An over Expo screen counts who is left to link, links to To link, and Log who took part now runs and says so.** An Expo that ended yesterday with one Reviewer whose email is near a Contact's, not yet run. Its screen says "Everyone who took part is linked." and has no link. "Log who took part now" brings the green notice "Logged who took part: 0 linked, 0 new Contacts, 1 to link." and the page address ends `#people-h`; the section now says "1 person to link." with "Link them in Organizations › Contacts", whose address ends `page=cic-orgs&tab=contacts&seg=tolink`.
+**An over Expo screen counts who is left to link, links to To link, and Log who took part now runs and says so.** An Expo that ended yesterday with one Reviewer whose email is near a Contact's, not yet run. Its screen says "Everyone who took part is linked." and has no link. "Log who took part now" brings the green notice "Logged who took part: 0 linked, 0 new Contacts, 1 to link." and the page address ends `#people-h`; the section now says "1 person to link." with "Link them in Partners › Contacts", whose address ends `page=cic-orgs&tab=contacts&seg=tolink`.
 
 **Log who took part now while someone else holds the rows says so as an error, not as counts, and runs nothing.** An Expo that ended yesterday with one near-match Reviewer. With the permission given, `people-hold` holds the people lock for 14 seconds; the test waits until `people-hold` says it is held. "Log who took part now" waits the run's 10 seconds for the lock, then brings the error notice "Someone else is linking people right now. Try again in a moment." and no green notice, and the address ends `#people-h`. The held and done rows are as they were.
 
@@ -109,7 +109,7 @@ Before the Review Focus tests it defines [`stateOf`](#fn-stateOf) and [`seedOver
 ## Functions
 
 <Function file="tests/e2e/specs/47-people-known.spec.js" name="givePermission" hash="1a504267bd">
-<Summary>Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 45 does.</Summary>
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Administration, as spec 45 does.</Summary>
 
 **When it runs.** The tests of the staff routes call it after `admin` signs in.
 
@@ -117,7 +117,7 @@ Before the Review Focus tests it defines [`stateOf`](#fn-stateOf) and [`seedOver
 
 <Walkthrough file="tests/e2e/specs/47-people-known.spec.js" name="givePermission">
   <Step lines="1">The name.</Step>
-  <Step lines="2">Opens Settings › Team and access.</Step>
+  <Step lines="2">Opens Settings › Administration.</Step>
   <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
   <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
   <Step lines="5">Expects the green "Saved." notice.</Step>
@@ -216,7 +216,7 @@ Before the Review Focus tests it defines [`stateOf`](#fn-stateOf) and [`seedOver
 </Function>
 
 <Function file="tests/e2e/specs/47-people-known.spec.js" name="openToLink" hash="2447177ef1">
-<Summary>Opens Organizations › Contacts › To link from the address and waits for its count line.</Summary>
+<Summary>Opens Partners › Contacts › To link from the address and waits for its count line.</Summary>
 
 **When it runs.** The tests of the page after the first.
 

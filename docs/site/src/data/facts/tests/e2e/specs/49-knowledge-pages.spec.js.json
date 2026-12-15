@@ -4,7 +4,7 @@
    { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the route test and the screens test, after admin signs in" }
   ],
   "sends": [
-   { "kind": "http", "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team", "note": "the Manage relationships form on Settings › Team and access" }
+   { "kind": "http", "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team", "note": "the Manage relationships form on Settings › Administration" }
   ]
  },
  "rel": {
@@ -81,7 +81,7 @@
  },
  "myName": {
   "triggers": [
-   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the Knowledge tab's list test" }
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the Knowledge menu's list test" }
   ],
   "sends": [
    { "kind": "http", "name": "GET /wp-json/wp/v2/users/me", "note": "with the page's REST nonce" }
@@ -89,7 +89,7 @@
  },
  "openTab": {
   "triggers": [
-   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the five Knowledge tab tests" }
+   { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the six Knowledge menu tests" }
   ]
  },
  "width": {

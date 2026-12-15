@@ -1,6 +1,6 @@
 # careers-industry-core/inc/relationships/admin.php
 
-The Relationships module's staff screens, the switch on Organizations › Settings, the Manage relationships section on Settings › Team and access, the Relationship box on the Organization screen, the Plan box on the Event screen, the Plan section of an Expo's screen and the new Expo form's Plan template, and the forms that save them.
+The Relationships module's staff screens, the switch on Partners › Settings, the Manage relationships section on Settings › Administration, the Relationship box on the Organization screen, the Plan box on the Event screen, the Plan section of an Expo's screen and the new Expo form's Plan template, and the forms that save them.
 
 This file draws and saves the places staff control Relationships:
 
@@ -13,7 +13,7 @@ Documented: 22. With facts: 22.
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Saves the switch on Organizations › Settings, logs a change, and sends staff back with "Saved."
+Saves the switch on Partners › Settings, logs a change, and sends staff back with "Saved."
 
 - Runs when:
   - hook `admin_init`
@@ -40,7 +40,7 @@ Saves the switch on Organizations › Settings, logs a change, and sends staff b
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Saves the Manage relationships boxes on Settings › Team and access: gives it to every Administrator who is ticked and takes it from every one who isn't.
+Saves the Manage relationships boxes on Settings › Administration: gives it to every Administrator who is ticked and takes it from every one who isn't.
 
 - Runs when:
   - hook `admin_init`
@@ -82,10 +82,10 @@ Lists every Administrator, by display name.
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Draws Organizations › Settings: the "Turn on relationships" checkbox, its hint and a Save button.
+Draws Partners › Settings: the "Turn on relationships" checkbox, its hint and a Save button.
 
 - Runs when:
-  - admin `Organizations › Settings`: the `settings` tab of `cic_orgs_hub` in admin-menu.php (Organizations › Settings)
+  - admin `Partners › Settings`: the `settings` tab of `cic_orgs_tabs` in admin-menu.php
   - test `tests/e2e/specs/41-relationships.spec.js`
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_on`
@@ -93,7 +93,7 @@ Draws Organizations › Settings: the "Turn on relationships" checkbox, its hint
 - Reads:
   - option `cic_rel_on`
 - Sends:
-  - output `the Relationships tab`: one checkbox, "Turn on relationships", its hint, the `cic_rel_settings` nonce and a Save button
+  - output `Partners › Settings`: one checkbox, "Turn on relationships", its hint, the `cic_rel_settings` nonce and a Save button
 - Assumes:
   - Its caller, `cic_hub`, has checked `manage_options`.
 
@@ -102,7 +102,7 @@ Draws Organizations › Settings: the "Turn on relationships" checkbox, its hint
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Draws the Manage relationships section at the end of Settings › Team and access: a box for each Administrator, ticked for those who have it. Draws nothing while the module is off.
+Draws the Manage relationships section at the end of Settings › Administration: a box for each Administrator, ticked for those who have it. Draws nothing while the module is off.
 
 - Runs when:
   - call `careers-industry-core/inc/accounts/perms.php`: the end of `cic_accounts_perms`
@@ -155,7 +155,7 @@ The plan steps of an Event or an Expo, as task rows, open and done however long 
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_plan_lines`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_lines` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Prints an Event's or an Expo's plan and tasks: "Plan from \{template\}" and its steps, the other open tasks under "Other tasks", the line about due dates while it has no date, and a link to My tasks.
+Prints an Event's or an Expo's plan and tasks: "Plan from \{template\}" and its steps, the other open tasks under "Other tasks", the line about due dates while it has no date, and a link to Partners › Tasks.
 
 - Runs when:
   - test `tests/e2e/specs/46-event-plans.spec.js`: steps and due lines, Other tasks, the line about no date
@@ -174,15 +174,13 @@ Prints an Event's or an Expo's plan and tasks: "Plan from \{template\}" and its 
   - output `"Plan from {template}" and the steps`: title, due line or "Done {date}", "Ticked by the site", owner; all escaped
   - output `"Other tasks"`: the open tasks about it that are not plan steps
   - output `"Due dates are set when the Event has a date."`: with a plan and no event day; "Expo" for an Expo
-  - output `the link "Change the plan in My tasks"`: or "Add and change tasks in My tasks" with no plan; to admin.php?page=cic-orgs&tab=tasks&event={id} or &expo={id}
-- Assumes:
-  - My tasks does not read &expo= yet, so the Expo section's link opens My tasks unfiltered until a later part of phase 7.
+  - output `the link "Change the plan in Tasks"`: or "Add and change tasks in Tasks" with no plan; to admin.php?page=cic-orgs&tab=tasks&event={id} or &expo={id}
 
 Known quirks:
 
 - **bug, open** (`plan-box-esc-html-entity-in-title`, found relationships phase 10, Task 2 review): The Plan box, the Expo's Plan section and the task pickers print each task title and the template's name with `esc_html`, which doesn't encode an entity again, so a title typed as `Book A &amp; B` shows as "Book A & B", not as typed.
 
-  Task titles and template names are kept as written (`cic_tp_text`), so `&amp;` is stored as those five characters. `esc_html` (`_wp_specialchars` with double encoding off) leaves an existing entity as it is, and the browser then reads it as `&`. My tasks draws the same title with `relEsc` (`relationships.js`), which encodes every `&`, so it shows as typed there and not in the box. Only the display is wrong: nothing unsafe gets through. `cic_kp_box_list` in `knowledge.php` had the same pattern and now uses `htmlspecialchars( …, ENT_QUOTES, 'UTF-8', true )`; doing the same in `cic_plan_lines` would close it. Two more places print a task's title in an `<option>` with `esc_html( $t['title'] )` and decode the same way: `cic_plan_select` (admin.php:185, the Plan box's task select) and `cic_plan_new_expo_field` (admin.php:286, the new Expo's task field).
+  Task titles and template names are kept as written (`cic_tp_text`), so `&amp;` is stored as those five characters. `esc_html` (`_wp_specialchars` with double encoding off) leaves an existing entity as it is, and the browser then reads it as `&`. Tasks (Partners › Tasks) draws the same title with `relEsc` (`relationships.js`), which encodes every `&`, so it shows as typed there and not in the box. Only the display is wrong: nothing unsafe gets through. `cic_kp_box_list` in `knowledge.php` had the same pattern and now uses `htmlspecialchars( …, ENT_QUOTES, 'UTF-8', true )`; doing the same in `cic_plan_lines` would close it. Two more places print a task's title in an `<option>` with `esc_html( $t['title'] )` and decode the same way: `cic_plan_select` (admin.php:185, the Plan box's task select) and `cic_plan_new_expo_field` (admin.php:286, the new Expo's task field).
 
   Evidence: careers-industry-core/inc/relationships/admin.php, `cic_plan_lines` (`esc_html( $t['title'] )` and `esc_html( 'Plan from ' . $steps[0]['plan']['templateName'] )`), and :185 and :286 (`esc_html( $t['title'] )` in an `<option>`); careers-industry-core/inc/relationships/tasks.php, `cic_task_clean` (`cic_tp_text`); careers-industry-core/assets/relationships-tasks.js (`relEsc( t.title )`).
 

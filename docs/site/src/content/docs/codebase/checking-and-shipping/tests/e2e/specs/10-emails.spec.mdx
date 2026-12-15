@@ -1,6 +1,6 @@
 ---
 title: 10-emails.spec.js
-description: The emails spec. Settings › Email lists every automatic email and can be searched; an edited email is the one sent, a test goes to the editor and Back to the original restores it; an email can't lose the code it needs; and alerts about new partner accounts go to the address set for them.
+description: The emails spec. Settings › Emails lists every automatic email and can be searched; an edited email is the one sent, a test goes to the editor and Back to the original restores it; an email can't lose the code it needs; and alerts about new partner accounts go to the address set for them.
 source: tests/e2e/specs/10-emails.spec.js
 ---
 
@@ -13,7 +13,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-The plugin sends many automatic <Term k="email">emails</Term>, and staff can change the wording of each on Settings › Email without touching code. This <Term k="file">file</Term>'s four <Term k="end-to-end-test">end-to-end tests</Term> check that screen and what it controls: the list, an edit reaching real emails, the guard that keeps an email working, and where staff alerts go.
+The plugin sends many automatic <Term k="email">emails</Term>, and staff can change the wording of each on Settings › Emails without touching code. This <Term k="file">file</Term>'s four <Term k="end-to-end-test">end-to-end tests</Term> check that screen and what it controls: the list, an edit reaching real emails, the guard that keeps an email working, and where staff alerts go.
 
 <Code file="tests/e2e/specs/10-emails.spec.js" />
 
@@ -65,7 +65,7 @@ The `finally` empties the alert address again.
 ## Functions
 
 <Function file="tests/e2e/specs/10-emails.spec.js" name="openEmail" hash="596783f4cc">
-<Summary>Opens one email's edit form on Settings › Email, by the email's name.</Summary>
+<Summary>Opens one email's edit form on Settings › Emails, by the email's name.</Summary>
 
 **When it runs.** Twice in "an edited email is the one sent", and once in "an email can't be saved without the code".
 

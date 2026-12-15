@@ -93,7 +93,7 @@ test('several partners are approved at once, each with the choices on their row'
     await ctx.close();
   }
   await login(page, 'admin');
-  await page.goto('/wp-admin/admin.php?page=cic-accounts');
+  await page.goto('/wp-admin/admin.php?page=cic-accounts&tab=pending');
   for (const e of emails) await page.locator('tr', { hasText: e }).locator('.cic-pick-ext').check();
   page.once('dialog', (d) => d.accept());
   await page.locator('#cic-bulk-ext button[value=approve]').click();

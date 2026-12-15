@@ -11,7 +11,7 @@
    {
     "kind": "http",
     "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team",
-    "note": "the Manage relationships form on Settings › Team and access"
+    "note": "the Manage relationships form on Settings › Administration"
    }
   ]
  },

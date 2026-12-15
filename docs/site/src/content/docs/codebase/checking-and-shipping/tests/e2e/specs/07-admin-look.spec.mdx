@@ -31,7 +31,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 ## What runs when the file loads
 
 1. `AXE` is the whole text of `axe.min.js`, put into each screen later.
-2. `SCREENS` lists 31 staff screens: each menu of the plugin and its tabs (the Organizations list as an Administrator without Manage relationships sees it), the Inquiries list, the Pages list, and the theme's Footer, Snapshots and Convert tools.
+2. `SCREENS` lists 32 staff screens: each menu of the plugin and its tabs (Accounts' Needs review among them, and the Organizations list as an Administrator without Manage relationships sees it), the Inquiries list, the Pages list, and the theme's Footer, Snapshots and Convert tools.
 3. `PAPER` and `DARK` are the page's background in light and dark mode, the theme's `--paper` in each, as the browser reports them.
 
 ## The tests
@@ -40,7 +40,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 2. **The design system on Careers & Industry screens only.** The Events screen, the Inquiries list, Snapshots and the Pages list have the class `cic-ui` and load `admin-ui.css` (`#cic-admin-ui-css`). On Events, the page title is in Fraunces, the rest in Inter Tight, and the open tab's line is the site's orange, `rgb(255, 95, 5)`. Users, Plugins, Profile and the WordPress Dashboard have neither the class nor the stylesheet.
 3. **Light or dark.** With the device set to light, it chooses Dark on the profile ([`setMode`](#fn-setMode)): Events has `data-theme="dark"` and the dark background, and Users has no `data-theme`. With the device set to dark, Light gives `data-theme="light"` and the light background. Match my device gives no `data-theme`, and the background follows the device as it changes. A `finally` block sets Match my device again, whatever happened.
 4. **WCAG 2 AA, light mode** and **dark mode**: one test for each, made by a <Term k="loop">loop</Term>. It sets the device's mode, opens each of `SCREENS`, runs axe-core, and keeps each problem with the screen's address, the rule and up to three places with axe's message. The list must be empty. Each gets 240 seconds.
-5. **The Relationships app's screens.** It clears the Relationships records, makes two Organizations, E2E Look Partner and E2E Look Quiet, and gives admin Manage relationships on Settings › Team and access. Then, in light and then dark mode, it opens each screen the app draws (Organizations › My tasks, the Organizations list, Contacts, Import and export, Saved jobs and Knowledge, and Events › Plan templates), waits until the tab row shows the current tab and the network is quiet, and runs axe-core. A `finally` block clears the records again.
+5. **The Relationships app's screens.** It clears the Relationships records, makes two Organizations, E2E Look Partner and E2E Look Quiet, and gives admin Manage relationships on Settings › Administration. Then, in light and then dark mode, it opens each screen the app draws (Partners › Tasks, the Organizations list, Contacts, Import and export, Saved jobs, Events › Plan templates and the Knowledge menu), waits until the tab row shows the current tab (on Knowledge, which has no tab row, until its list of pages shows) and the network is quiet, and runs axe-core. A `finally` block clears the records again.
 
 ## Functions
 

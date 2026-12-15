@@ -45,7 +45,7 @@ const STUDENTS = [
 let seed;
 let base; // the report before the seed: other specs' students may have saved jobs too
 
-/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as spec 45 does). */
+/** Tick Manage relationships for the signed-in admin on Settings › Administration (as spec 45 does). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
@@ -380,7 +380,7 @@ async function seedScreen(request) {
   return r.json();
 }
 
-/** Opens Organizations › Saved jobs (and a segment) and waits for the report. */
+/** Opens Partners › Saved jobs (and a segment) and waits for the report. */
 async function openSaved(page, query = '') {
   await page.goto(PAGE + '&tab=saved' + query);
   await expect(page.locator('#cic-rel-sj-count')).not.toHaveText('');

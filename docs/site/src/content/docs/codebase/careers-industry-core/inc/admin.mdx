@@ -21,7 +21,7 @@ Its top comment still says it holds "the Careers & Industry overview" and the si
 - The plugin's main file, `careers-industry-core.php`, loads this file with the others, after `site-data.php` and before `admin-menu.php`.
 - [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) in `admin-menu.php` calls [`cic_smtp_ready`](#fn-cic_smtp_ready) for its Email line.
 - The styles and script it loads are [`assets/admin.css`](/codebase/careers-industry-core/assets/admin-css/) and [`assets/admin.js`](/codebase/careers-industry-core/assets/admin-js/).
-- The setting it registers, `cic_mail_from`, is filled in on Settings › Email (`cic_email_settings_page` in `emails.php`) and read by [`cic_mail`](/codebase/careers-industry-core/inc/helpers/#fn-cic_mail) in `helpers.php` each time an email goes out.
+- The setting it registers, `cic_mail_from`, is filled in on Settings › Emails (`cic_email_settings_page` in `emails.php`) and read by [`cic_mail`](/codebase/careers-industry-core/inc/helpers/#fn-cic_mail) in `helpers.php` each time an email goes out.
 
 ## Before reading this
 
@@ -31,7 +31,7 @@ Its top comment still says it holds "the Careers & Industry overview" and the si
 
 After the usual first lines (the file stops if WordPress didn't load it), the file adds two <Term k="anonymous-function">anonymous functions</Term> to hooks:
 
-- On `admin_init`, which runs at the start of every staff screen, it calls WordPress's `register_setting`. This says the <Term k="option">option</Term> `cic_mail_from` belongs to the settings group `cic_site`, holds an <Term k="array">array</Term>, and must be cleaned before it is saved. The cleaning keeps only two parts: `name`, with tags and line breaks taken out, and `email`, with anything that can't be in an email address taken out. Because the option is registered, WordPress's own `options.php` will save it when the Settings › Email <Term k="form">form</Term> is sent.
+- On `admin_init`, which runs at the start of every staff screen, it calls WordPress's `register_setting`. This says the <Term k="option">option</Term> `cic_mail_from` belongs to the settings group `cic_site`, holds an <Term k="array">array</Term>, and must be cleaned before it is saved. The cleaning keeps only two parts: `name`, with tags and line breaks taken out, and `email`, with anything that can't be in an email address taken out. Because the option is registered, WordPress's own `options.php` will save it when the Settings › Emails <Term k="form">form</Term> is sent.
 - On `admin_enqueue_scripts`, which runs as each staff screen gets ready, it looks at the screen's name. WordPress names each screen from its menu address, and every menu page this plugin adds holds `cic-`, `cic_` or `careers-industry` in its name. On any other screen it stops, so WordPress's own screens, like the list of Inquiries or the Event editor, don't get these files. On the plugin's screens it loads WordPress's Media Library picker (`wp_enqueue_media`), then `assets/admin.css` and `assets/admin.js`, both marked with the plugin's version number so a browser fetches a fresh copy after an update. The script asks for jQuery to be loaded first, and goes at the end of the page.
 
 The comment above that second hook says the script is a "media picker for event photos". Today the only photo picker it drives is the image of an Expo [Program Item](/domain-words/#program-item), and the Event editor isn't one of these screens.

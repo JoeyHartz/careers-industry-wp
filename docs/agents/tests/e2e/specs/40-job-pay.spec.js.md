@@ -1,8 +1,8 @@
 # tests/e2e/specs/40-job-pay.spec.js
 
-The end-to-end tests of pay on partners' jobs. A job sent without pay, its period or its benefits is refused, field by field; one sent with them is stored and, once approved, is on the job feed with its figures; a job sent before pay was required keeps its old pay line; the automated feed's jobs gain no fields; staff edit the pay in the review queue, under the same rules.
+The end-to-end tests of pay on partners' jobs. A job sent without pay, its period or its benefits is refused, field by field; one sent with them is stored and, once approved, is on the job feed with its figures; a job sent before pay was required keeps its old pay line; the automated feed's jobs gain no fields; staff edit the pay in Needs review, under the same rules.
 
-A partner who sends a job must say what it pays: the lowest pay (or the only figure), whether it is hourly or yearly, and the benefits, with an optional highest pay. This file holds the end-to-end tests of that, from the route that takes a job, through staff's review queue, to the job feed that shows it. Its first comment says the same in five lines.
+A partner who sends a job must say what it pays: the lowest pay (or the only figure), whether it is hourly or yearly, and the benefits, with an optional highest pay. This file holds the end-to-end tests of that, from the route that takes a job, through staff's Needs review, to the job feed that shows it. Its first comment says the same in five lines.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/40-job-payspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/40-job-pay.spec.mdx`)
 
@@ -86,10 +86,10 @@ Reads the public job feed, `GET /wp-json/ci/v1/jobs`, both as a list and as the 
 - Id: `tests/e2e/specs/40-job-pay.spec.js#queued`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/40-job-payspec/#fn-queued` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/40-job-pay.spec.mdx`)
 
-Finds the review queue's form for one waiting job, by the job's title.
+Finds Needs review's form for one waiting job, by the job's title.
 
 - Runs when:
-  - test `tests/e2e/specs/40-job-pay.spec.js`: tests 4 to 6, on the review queue
+  - test `tests/e2e/specs/40-job-pay.spec.js`: tests 4 to 6, on Needs review
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - dom `form.cic-sub`: the waiting job's form, found by its `e_title` value

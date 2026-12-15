@@ -54,7 +54,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
 <Function file="careers-industry-core/inc/helpers.php" name="cic_tz" hash="c0ae88520e">
 <Summary>Gives a time zone by name, `America/Chicago` unless asked for another, and remembers each one it made.</Summary>
 
-**When it runs.** Whenever advising needs its time zone: [`cic_adv_tz`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz) calls it with the zone set in Advising › Hours and booking. That is its only caller. [Events](/domain-words/#event) use their own, `cic_ev_tz` in [`events.php`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz).
+**When it runs.** Whenever advising needs its time zone: [`cic_adv_tz`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz) calls it with the zone set in Advising › Settings. That is its only caller. [Events](/domain-words/#event) use their own, `cic_ev_tz` in [`events.php`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz).
 
 **What goes in / what comes out.** `$name`, a time zone's name like `America/New_York`, or nothing. It hands back PHP's `DateTimeZone` object for it.
 
@@ -171,7 +171,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
 <Function file="careers-industry-core/inc/helpers.php" name="cic_status_line" hash="b35be17ce3">
 <Summary>Writes a short status line for a staff screen: a tick and the text in green, or a cross and the text in red.</Summary>
 
-**When it runs.** On the staff screens that report on a feed or a service: Home's "Is everything working?" ([`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health)), Settings › Job board feed (`cic_jobs_settings_page`), Settings › Analytics ([`cic_analytics_settings_form`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_settings_form)), Advising › Hours and booking ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)) and Settings › Accounts and sign-in ([`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings)).
+**When it runs.** On the staff screens that report on a feed or a service: Home's "Is everything working?" ([`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health)), Settings › Job board feed (`cic_jobs_settings_page`), Settings › Analytics ([`cic_analytics_settings_form`](/codebase/careers-industry-core/inc/analytics/#fn-cic_analytics_settings_form)), Advising › Settings ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)) and Settings › Accounts ([`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings)).
 
 **What goes in / what comes out.** `$ok`, true for good news. `$text`, what to say. It hands back the line's HTML.
 
@@ -271,7 +271,7 @@ The two classes are colored by [`admin-ui.css`](/codebase/careers-industry-core/
 <Function file="careers-industry-core/inc/helpers.php" name="cic_mail" hash="6ded2ed033">
 <Summary>Sends one email from the site: in the site's branded frame, from the address set in Settings, with an optional reply-to address, unsubscribe link and calendar invites.</Summary>
 
-**When it runs.** For almost every email the plugin sends. `cic_email` in [`emails.php`](/codebase/careers-industry-core/inc/emails/) sends each email by its ID through it, and Settings › Email's "Send me a test" does too. The email queue ([`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run)) sends each queued email through it, except the ones queued as system emails. The test invite on Advising › Hours and booking and the copy of a contact form message call it directly. The sign-in and account security emails, queued or not, use `cic_mail_system` in `accounts/external.php` instead.
+**When it runs.** For almost every email the plugin sends. `cic_email` in [`emails.php`](/codebase/careers-industry-core/inc/emails/) sends each email by its ID through it, and Settings › Emails's "Send me a test" does too. The email queue ([`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run)) sends each queued email through it, except the ones queued as system emails. The test invite on Advising › Settings and the copy of a contact form message call it directly. The sign-in and account security emails, queued or not, use `cic_mail_system` in `accounts/external.php` instead.
 
 **What goes in / what comes out.** `$to`, the address. `$subject`. `$html`, the message's inside, as HTML. `$args`, optional extras: `reply_to`, an address for replies; `unsubscribe`, a one-click unsubscribe address; `from`, a name and address to send from instead of the site's; `ical`, a calendar invite; `ical_method`, how the invite is meant (`REQUEST` unless told, or `CANCEL`); and `ical_more`, more invites. It hands back `true` when WordPress handed the email on to be sent.
 
@@ -317,7 +317,7 @@ The two classes are colored by [`admin-ui.css`](/codebase/careers-industry-core/
 <Function file="careers-industry-core/inc/helpers.php" name="cic_mail_wrap" hash="11ab287f73">
 <Summary>Puts an email's message inside the site's branded frame: a cream background, a white card with an orange top edge, the "Careers & Industry" name, and a dark footer.</Summary>
 
-**When it runs.** In [`cic_mail`](#fn-cic_mail) for every email it sends, in `cic_mail_system` (`accounts/external.php`) for the account security emails, and in Settings › Email's preview (`cic_email_edit_page` in `emails.php`), so staff see the real frame.
+**When it runs.** In [`cic_mail`](#fn-cic_mail) for every email it sends, in `cic_mail_system` (`accounts/external.php`) for the account security emails, and in Settings › Emails's preview (`cic_email_edit_page` in `emails.php`), so staff see the real frame.
 
 **What goes in / what comes out.** `$inner`, the message as HTML. It hands back the whole email as an HTML page.
 
@@ -332,7 +332,7 @@ The two classes are colored by [`admin-ui.css`](/codebase/careers-industry-core/
   <Step lines="8-9">The ends of the tables and the page, and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every email would look different from the next one sent, and so would the preview in Settings › Email. The comment in `emails.php` says the frame stays in code on purpose: staff change each email's words, not its frame.
+**If you changed this.** Every email would look different from the next one sent, and so would the preview in Settings › Emails. The comment in `emails.php` says the frame stays in code on purpose: staff change each email's words, not its frame.
 
 **Related.** Called by [`cic_mail`](#fn-cic_mail), [`cic_mail_system`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_system) and `cic_email_edit_page` in `emails.php`.
 </Function>
@@ -515,7 +515,7 @@ The two classes are colored by [`admin-ui.css`](/codebase/careers-industry-core/
 <Function file="careers-industry-core/inc/helpers.php" name="cic_list_q" hash="8a3aac0c03">
 <Summary>Reads a staff list's page number and search words from the address.</Summary>
 
-**When it runs.** When a long staff list is drawn: Advising's requests ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)), People › Accounts ([`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all)) and the Activity log ([`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity)). [`cic_list_search`](#fn-cic_list_search) and [`cic_list_pager`](#fn-cic_list_pager) call it too.
+**When it runs.** When a long staff list is drawn: Advising's requests ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)), Accounts › All accounts ([`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all)) and the Activity log ([`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity)). [`cic_list_search`](#fn-cic_list_search) and [`cic_list_pager`](#fn-cic_list_pager) call it too.
 
 **What goes in / what comes out.** Nothing goes in. It hands back a pair: the page number, at least 1, and the search words, cleaned and trimmed.
 
@@ -555,7 +555,7 @@ The two classes are colored by [`admin-ui.css`](/codebase/careers-industry-core/
 <Function file="careers-industry-core/inc/helpers.php" name="cic_list_pager" hash="7427369cdf">
 <Summary>Writes "12 items · page 2 of 5" with Previous and Next buttons under a staff list, or only the count when everything fits on one page.</Summary>
 
-**When it runs.** Under Advising's requests ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)), and above and below People › Accounts ([`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all)) and the Activity log ([`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity)).
+**When it runs.** Under Advising's requests ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)), and above and below Accounts › All accounts ([`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all)) and the Activity log ([`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity)).
 
 **What goes in / what comes out.** `$total`, how many items the list has. `$per`, how many show on a page. `$anchor`, a part of the page to jump to, or nothing. It hands back the line's HTML.
 
@@ -570,7 +570,7 @@ The two classes are colored by [`admin-ui.css`](/codebase/careers-industry-core/
   <Step lines="15-16">Closes the line, and hands it back.</Step>
 </Walkthrough>
 
-**If you changed this.** The three lists' pagers would change. `dev/checks.php` checks that People › Accounts prints the pager twice, with its total, and that Previous from past the end goes to the last page.
+**If you changed this.** The three lists' pagers would change. `dev/checks.php` checks that Accounts › All accounts prints the pager twice, with its total, and that Previous from past the end goes to the last page.
 
 **Related.** Uses [`cic_list_q`](#fn-cic_list_q). Called by the lists named under "When it runs".
 </Function>

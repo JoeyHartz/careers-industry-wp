@@ -2,7 +2,7 @@
 
 Each staff member's private calendar link of their open tasks with due dates. The token kept in their user meta, the link made from it, what each task becomes in the calendar, and the answer to the link's address, which is never cached and is a plain 404 for anything that isn't right.
 
-A Staff task with a due date belongs on a calendar. This file gives each staff member one private link they can subscribe to in Outlook, or any calendar app, to see their open tasks with due dates as all-day entries. Outlook checks the link every few hours, so the calendar follows My tasks.
+A Staff task with a due date belongs on a calendar. This file gives each staff member one private link they can subscribe to in Outlook, or any calendar app, to see their open tasks with due dates as all-day entries. Outlook checks the link every few hours, so the calendar follows Tasks.
 
 Page: `/codebase/careers-industry-core/inc/relationships/task-feed/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/task-feed.mdx`)
 

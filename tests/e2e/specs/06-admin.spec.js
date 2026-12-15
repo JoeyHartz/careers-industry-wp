@@ -6,6 +6,7 @@ const SCREENS = [
   'admin.php?page=cic-collections',
   'admin.php?page=cic-accounts',
   'admin.php?page=cic-accounts&tab=all',
+  'admin.php?page=cic-accounts&tab=pending',
   'admin.php?page=cic-orgs',
   'admin.php?page=cic-orgs&tab=subs',
   'admin.php?page=cic-orgs&tab=settings',
@@ -75,7 +76,7 @@ test('the menus: one per job, in the order of the work, then WordPress’s own',
   await login(page, 'admin');
   await page.goto('/wp-admin/admin.php?page=cic-collections');
   const names = (await page.locator('#adminmenu > li.menu-top > a .wp-menu-name').allInnerTexts()).map((t) => t.replace(/\s*\d+$/, '').trim());
-  expect(names.slice(0, 9)).toEqual(['Home', 'People', 'Organizations', 'Events', 'Advising', 'Inquiries', 'Site Content', 'Reports', 'Settings']);
+  expect(names.slice(0, 9)).toEqual(['Home', 'Accounts', 'Partners', 'Events', 'Advising', 'Inquiries', 'Site Content', 'Reports', 'Settings']);
   expect(names[9]).toBe('Dashboard'); // WordPress's own, after the divider
   expect(names).toContain('WordPress settings');
   expect(names).not.toContain('Posts');
@@ -84,33 +85,42 @@ test('the menus: one per job, in the order of the work, then WordPress’s own',
   await expect(page.locator('#adminmenu > li.wp-menu-separator').first()).toBeAttached();
   await expect(page.locator('#wp-admin-bar-new-post, #wp-admin-bar-comments')).toHaveCount(0);
   const sub = async (id) => (await page.locator(`#${id} .wp-submenu a`).allInnerTexts()).map((t) => t.replace(/\s*\d+$/, '').trim());
-  expect(await sub('toplevel_page_cic-accounts')).toEqual(['Review queue', 'Accounts', 'Invitations', 'Graduating']);
+  expect(await sub('toplevel_page_cic-accounts')).toEqual(['All accounts', 'Needs review', 'Invitations', 'Graduating']);
   expect(await sub('toplevel_page_cic-events')).toEqual(['All events', 'Sign-ups and check-in', 'Portfolio reviews', 'Illinois Design Expo']);
-  expect(await sub('toplevel_page_cic-advising')).toEqual(['Requests', 'Hours and booking']);
+  expect(await sub('toplevel_page_cic-advising')).toEqual(['Requests', 'Settings']);
   expect(await sub('menu-posts-ci_inquiry')).toEqual(['Inbox', 'Settings']);
-  expect(await sub('toplevel_page_cic-settings')).toEqual(['Accounts and sign-in', 'Team and access', 'Email', 'Job board feed', 'Analytics', 'Personal data', 'Guides']);
+  expect(await sub('toplevel_page_cic-settings')).toEqual(['Accounts', 'Administration', 'Emails', 'Job board feed', 'Analytics', 'Personal data', 'Guides']);
   const content = await sub('toplevel_page_cic-content');
   expect(content.slice(-2)).toEqual(['Page snapshots', 'Convert pages']);
-  expect(await sub('toplevel_page_cic-orgs')).toEqual(['Organizations', 'Jobs and proposals', 'Settings']); // without Manage relationships
+  expect(await sub('toplevel_page_cic-orgs')).toEqual(['Organizations', 'Proposals', 'Settings']); // without Manage relationships
+  expect(names).not.toContain('Knowledge'); // Knowledge is for Manage relationships only
 });
 
 test('a tab’s own menu item is the current one, and one account opens under Accounts', async ({ page }) => {
   await login(page, 'admin');
   const current = () => page.locator('#adminmenu li.wp-has-current-submenu .wp-submenu li.current a');
   await page.goto('/wp-admin/admin.php?page=cic-settings&tab=team');
-  await expect(current()).toHaveText('Team and access');
-  await expect(page.locator('.nav-tab-active')).toHaveText('Team and access');
+  await expect(current()).toHaveText('Administration');
+  await expect(page.locator('.nav-tab-active')).toHaveText('Administration');
   await expect(page.locator('#wpbody-content h2', { hasText: 'Administrators' })).toBeVisible();
   await expect(page.locator('#wpbody-content h2', { hasText: 'Permissions' })).toBeVisible();
   await page.goto('/wp-admin/admin.php?page=cic-advising&tab=settings');
-  await expect(current()).toHaveText('Hours and booking');
+  await expect(current()).toHaveText('Settings');
   await page.goto('/wp-admin/admin.php?page=cic-events');
   await expect(current()).toHaveText('All events');
   await page.goto('/wp-admin/admin.php?page=cic-accounts&user=1');
-  await expect(current()).toHaveText('Accounts');
-  // an Organization's edit screen and Add Organization open under Organizations
+  await expect(current()).toHaveText('All accounts');
+  // Accounts opens on All accounts; Needs review is its own item
+  await page.goto('/wp-admin/admin.php?page=cic-accounts');
+  await expect(current()).toHaveText('All accounts');
+  await expect(page.locator('#wpbody-content h1')).toHaveText('Accounts');
+  await expect(page.locator('.nav-tab-active')).toHaveText('All accounts');
+  await page.goto('/wp-admin/admin.php?page=cic-accounts&tab=pending');
+  await expect(current()).toHaveText(/^Needs review/);
+  await expect(page.locator('.nav-tab-active')).toHaveText(/^Needs review/);
+  // an Organization's edit screen and Add Organization open under Partners › Organizations
   await page.goto('/wp-admin/post-new.php?post_type=ci_org');
-  await expect(page.locator('#adminmenu li.wp-has-current-submenu > a .wp-menu-name')).toHaveText('Organizations');
+  await expect(page.locator('#adminmenu li.wp-has-current-submenu > a .wp-menu-name')).toHaveText('Partners');
   await expect(current()).toHaveText('Organizations');
   await page.goto('/wp-admin/edit.php?post_type=page');
   await expect(page.locator('#adminmenu li.wp-has-current-submenu > a .wp-menu-name')).toHaveText('Site Content');
@@ -134,7 +144,8 @@ test('every older admin address opens its new place', async ({ page }) => {
     ['admin.php?page=cic-relationships', /page=cic-orgs$/],
     ['admin.php?page=cic-relationships&tab=orgs', /page=cic-orgs&tab=orgs$/],
     ['admin.php?page=cic-relationships&tab=contacts&seg=tolink', /page=cic-orgs&tab=contacts&seg=tolink$/],
-    ['admin.php?page=cic-relationships&tab=knowledge&kp_org=5', /page=cic-orgs&tab=knowledge&kp_org=5$/],
+    ['admin.php?page=cic-relationships&tab=knowledge&kp_org=5', /page=cic-knowledge&kp_org=5$/],
+    ['admin.php?page=cic-orgs&tab=knowledge&kp_event=7', /page=cic-knowledge&kp_event=7$/],
     ['admin.php?page=cic-relationships&tab=plans', /page=cic-events&tab=plans$/],
     ['admin.php?page=cic-orgs&tab=list', /page=cic-orgs$/],
     ['admin.php?page=cic-settings&tab=advising', /page=cic-advising&tab=settings$/],

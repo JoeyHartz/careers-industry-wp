@@ -18,13 +18,13 @@ import Step from '../../../../../../components/Step.astro';
 Administrators look after advising in two places in the <Term k="dashboard">dashboard</Term>, and one <Term k="function">function</Term> draws both:
 
 - **Advising › Requests** shows the next two weeks as a grid of times, each colored by its status, and below it the list of requests, with buttons to confirm, decline or cancel each one.
-- **Advising › Hours and booking** holds every setting: the calendar's address, the weekly hours, blocked dates, appointment length, the topics, who the emails go to, and more. Under the form are two buttons, Refresh calendar now and Send me a test invite.
+- **Advising › Settings** holds every setting: the calendar's address, the weekly hours, blocked dates, appointment length, the topics, who the emails go to, and more. Under the form are two buttons, Refresh calendar now and Send me a test invite.
 
 This part of [`advising.php`](/codebase/careers-industry-core/inc/advising/) also holds the two pieces of code that answer those screens, both at WordPress's `admin_init` <Term k="action">action</Term>.
 
 ## Where it fits
 
-- `careers-industry-core/inc/admin-menu.php` puts [`cic_adv_admin_page`](#fn-cic_adv_admin_page) on both screens: [`cic_advising_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_advising_hub) asks for its `requests` part on the Requests tab and its `settings` part on the Hours and booking tab. The Advising menu item counts the requests waiting.
+- `careers-industry-core/inc/admin-menu.php` puts [`cic_adv_admin_page`](#fn-cic_adv_admin_page) on both screens: [`cic_advising_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_advising_hub) asks for its `requests` part on the Requests tab and its `settings` part on the Settings tab. The Advising menu item counts the requests waiting.
 - The screen reads the times from [`cic_adv_slots`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_slots) and each request from [`cic_adv_req`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_req).
 - The list's search box, page links and the filter on `paged` and `s` come from `cic_list_q`, `cic_list_search` and `cic_list_pager` in `careers-industry-core/inc/helpers.php`. So do `cic_flash` and `cic_flash_back`, which show a message on the next screen and send the browser back there.
 
@@ -62,10 +62,10 @@ Each one ends with `cic_flash_back`, which sends the browser back to the screen 
 
 ## Functions
 
-<Function file="careers-industry-core/inc/advising.php" name="cic_adv_admin_page" hash="f66d93e831">
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_admin_page" hash="df3ebae8af">
 <Summary>Draws the Advising screen: the next days as a grid of times, the list of requests with their buttons, the settings form, or all of them.</Summary>
 
-**When it runs.** When an Administrator opens Advising › Requests (`cic_advising_hub` asks for `requests`) or Advising › Hours and booking (the same function asks for `settings`), in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_advising_hub).
+**When it runs.** When an Administrator opens Advising › Requests (`cic_advising_hub` asks for `requests`) or Advising › Settings (the same function asks for `settings`), in [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_advising_hub).
 
 **What goes in / what comes out.** `$part`: `requests` for the grid and the list, `settings` for the settings form and its two buttons, or nothing for everything. It prints the screen and hands back nothing.
 
@@ -80,7 +80,7 @@ Each one ends with `cic_flash_back`, which sends the browser back to the screen 
   <Step lines="23-25">Two paragraphs explaining how booking works, for students and for partners and alumni.</Step>
   <Step lines="26-28">Unless only the settings were asked for: the heading for the next days, and the legend of colors, one per status.</Step>
   <Step lines="29-30">If the calendar can't be read, a warning that busy times aren't shown and students see the backup link.</Step>
-  <Step lines="31-40">The grid: for each day, its label and every time, each a `span` whose <Term k="css">CSS</Term> class (`s-open`, `s-busy` and so on) gives its color, with the status as its tooltip. If there are no days, a link to Advising › Hours and booking to set the weekly hours.</Step>
+  <Step lines="31-40">The grid: for each day, its label and every time, each a `span` whose <Term k="css">CSS</Term> class (`s-open`, `s-busy` and so on) gives its color, with the status as its tooltip. If there are no days, a link to Advising › Settings to set the weekly hours.</Step>
   <Step lines="41-42">The Requests heading, with `id="requests"` so a link can jump to it.</Step>
   <Step lines="43-45">`cic_list_q` reads which page of the list and what was searched for.</Step>
   <Step lines="46-55">Which filter: Upcoming (the default), Waiting for you, Past, Declined, Cancelled or All. An unknown one becomes Upcoming.</Step>
@@ -120,7 +120,7 @@ Each one ends with `cic_flash_back`, which sends the browser back to the screen 
   <Step lines="230-233">The ends of the blocks and of the page.</Step>
 </Walkthrough>
 
-**If you changed this.** Only Administrators see this screen, but what they can do here, and what they are told, comes from it. Two things on it don't match the code. The line at the top says emails and invites come from the address [`cic_adv_org`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_org) gives, but the emails' From address comes from Settings › Email only; `cic_adv_org` names the organizer inside the invite. The "Optional note to them" box goes with Confirm, Decline and Cancel alike, and each of their emails to the person shows it (`{reply}`). The end-to-end tests "advising requests can be filtered and searched" and "weekly advising hours are set with time pickers and saved in the same format" use this screen.
+**If you changed this.** Only Administrators see this screen, but what they can do here, and what they are told, comes from it. Two things on it don't match the code. The line at the top says emails and invites come from the address [`cic_adv_org`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_org) gives, but the emails' From address comes from Settings › Emails only; `cic_adv_org` names the organizer inside the invite. The "Optional note to them" box goes with Confirm, Decline and Cancel alike, and each of their emails to the person shows it (`{reply}`). The end-to-end tests "advising requests can be filtered and searched" and "weekly advising hours are set with time pickers and saved in the same format" use this screen.
 
 **Related.** Uses [`cic_adv_expire_pending_throttled`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_expire_pending_throttled), [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), [`cic_adv_slots`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_slots), [`cic_adv_tz`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz), [`cic_adv_org`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_org), [`cic_adv_self`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_self), [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url), [`cic_list_q`](/codebase/careers-industry-core/inc/helpers/#fn-cic_list_q), [`cic_list_search`](/codebase/careers-industry-core/inc/helpers/#fn-cic_list_search), [`cic_list_pager`](/codebase/careers-industry-core/inc/helpers/#fn-cic_list_pager), [`cic_adv_req`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_req), [`cic_adv_is_meeting`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_is_meeting) and [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line). Called by `cic_advising_hub` and `cic_settings_hub` in `admin-menu.php`.
 </Function>

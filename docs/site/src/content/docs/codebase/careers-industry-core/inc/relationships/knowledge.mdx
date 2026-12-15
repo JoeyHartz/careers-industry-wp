@@ -14,15 +14,15 @@ import Step from '../../../../../../components/Step.astro';
 
 A [Knowledge page](/domain-words/#knowledge-page) is a page of the School's know-how that staff write for each other: a How-to ("Booking the atrium"), a Policy ("Gifts from partners") or an Event wrap-up ("Spring Expo 2026: what we'd change"). Each has a title, a kind and text, and can be linked to any number of [Events](/domain-words/#event), [Expos](/domain-words/#expo) and [Organizations](/domain-words/#organization). Knowledge pages are staff-only: never on a public page, in a feed, in search, in a public REST answer, in an email or in a privacy export.
 
-This <Term k="file">file</Term> sets up the record and its rules. Each page is a <Term k="post">post</Term> of the private <Term k="post-type">post type</Term> `ci_knowledge`, always saved with the status `private`. The file holds the rules that clean a page's fields and its lists of links, the lists the links are picked from, and the functions that add, change, list, find and delete pages. It also draws the Knowledge pages box on an Event's edit screen and the Knowledge pages section on an Expo's screen: the record's pages, each a link to it on the Knowledge tab, and an Add a page link. Only staff see them.
+This <Term k="file">file</Term> sets up the record and its rules. Each page is a <Term k="post">post</Term> of the private <Term k="post-type">post type</Term> `ci_knowledge`, always saved with the status `private`. The file holds the rules that clean a page's fields and its lists of links, the lists the links are picked from, and the functions that add, change, list, find and delete pages. It also draws the Knowledge pages box on an Event's edit screen and the Knowledge pages section on an Expo's screen: the record's pages, each a link to it on the Knowledge screen, and an Add a page link. Only staff see them.
 
-Staff read and write pages through the <Term k="route">routes</Term> under `ci/v1/rel/knowledge`, in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/), which also gives the Organization panel its `knowledge`. The Knowledge tab of Organizations ([`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)) and the Organization panel's Knowledge pages fold ([`knowledge`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge)) are built on them.
+Staff read and write pages through the <Term k="route">routes</Term> under `ci/v1/rel/knowledge`, in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/), which also gives the Organization panel its `knowledge`. The Knowledge menu (`admin.php?page=cic-knowledge`, [`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)) and the Organization panel's Knowledge pages fold ([`knowledge`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge)) are built on them.
 
 ## Where it fits
 
 - The post type uses the Contacts <Term k="capability">capability</Term>, `cic_manage_relationships`, as [`tasks.php`](/codebase/careers-industry-core/inc/relationships/tasks/) does, so the one grant in [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap) covers it.
 - A page's title is the post's title, its text the post's content, and the staff member who made it the post's author. Everything else is <Term k="post-meta">post meta</Term>: `cic_kp_kind` (a key of `CIC_KP_KINDS`: `howto`, `policy` or `wrapup`), `cic_kp_by` (who saved it last, the maker at first), `cic_kp_rev` (the page's revision, one more on every change, none until the first), and one row of `cic_kp_event`, `cic_kp_expo` or `cic_kp_org` for each link (an Event's or Organization's post ID, or an Expo's row ID in `cic_expo_expos`). The constant `CIC_KP_LINKS` pairs each list's name (`events`, `expos`, `orgs`) with the end of its meta key.
-- "Updated" is the post's own `post_modified`, so every save writes the post. Each page also has a revision, `cic_kp_rev`, one more on every change: the Knowledge tab's form sends back the revision it opened, and when someone else has saved the page since, the save is refused (409) rather than written over theirs.
+- "Updated" is the post's own `post_modified`, so every save writes the post. Each page also has a revision, `cic_kp_rev`, one more on every change: the Knowledge screen's form sends back the revision it opened, and when someone else has saved the page since, the save is refused (409) rather than written over theirs.
 - An Expo is read with [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get) and listed with [`cic_expo_all`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_all), in [`expo/expos.php`](/codebase/careers-industry-core/inc/expo/expos/).
 - Staff are the Administrators with **Manage relationships**: [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) in [`core.php`](/codebase/careers-industry-core/inc/relationships/core/).
 - It saves through [`cic_tp_insert`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_insert), keeps text as written with [`cic_tp_text`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text), and refuses a record that's gone with [`cic_rel_is`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_is) and [`cic_rel_missing`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_missing) from [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/). A refusal with fields is `cic_bad`, in [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
@@ -101,7 +101,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
   <Step lines="38-39">Hands back the fields and the refusals.</Step>
 </Walkthrough>
 
-**If you changed this.** What staff can save changes, and so do the words beside a field the Knowledge tab marks. Every place that shows the title or text escapes it: nothing but invalid characters is taken out here. Run `php dev/checks.php`.
+**If you changed this.** What staff can save changes, and so do the words beside a field the Knowledge screen marks. Every place that shows the title or text escapes it: nothing but invalid characters is taken out here. Run `php dev/checks.php`.
 
 **Related.** It calls [`cic_tp_text`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_text) and [`cic_kp_ids`](#fn-cic_kp_ids).
 </Function>
@@ -117,7 +117,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
   <Step lines="1-4">Compares two rows by their `at`, swapped so the later day comes first, then the lowercased title and the ID, and hands back the sorted list.</Step>
 </Walkthrough>
 
-**If you changed this.** The Knowledge tab, the Organization panel's fold and the Event and Expo lists would order pages differently. Run `php dev/checks.php`.
+**If you changed this.** The Knowledge screen, the Organization panel's fold and the Event and Expo lists would order pages differently. Run `php dev/checks.php`.
 
 **Related.** Called by [`cic_kp_list`](#fn-cic_kp_list) and [`cic_kp_for`](#fn-cic_kp_for).
 </Function>
@@ -157,7 +157,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 <Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_events" hash="7acfb9b863">
 <Summary>Lists the Events a page can be linked to: every Event not in the Trash, newest first, up to 500.</Summary>
 
-**When it runs.** [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config) runs it on every screen the Relationships app draws, for the Knowledge tab's Events picker (`cicRel.kp.events`).
+**When it runs.** [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config) runs it on every screen the Relationships app draws, for the Knowledge screen's Events picker (`cicRel.kp.events`).
 
 **What goes in / what comes out.** Nothing goes in. It hands back up to 500 Events, each with `id`, `title` and `date` (its start day in the Events' time zone, from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), or `''` with no start yet).
 
@@ -176,7 +176,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 <Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_expos" hash="22090247e5">
 <Summary>Lists the Expos a page can be linked to: every Expo, a Cancelled one marked "(cancelled)", newest first.</Summary>
 
-**When it runs.** [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config) runs it on every screen the Relationships app draws, for the Knowledge tab's Expos picker (`cicRel.kp.expos`).
+**When it runs.** [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config) runs it on every screen the Relationships app draws, for the Knowledge screen's Expos picker (`cicRel.kp.expos`).
 
 **What goes in / what comes out.** Nothing goes in. It hands back each Expo with `id`, `title` and `date` (its start day in the Events' time zone, or `''`).
 
@@ -290,7 +290,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_row" hash="d10879f26f">
-<Summary>Builds one page as the Knowledge tab and the list route show it, with its links named and its last save.</Summary>
+<Summary>Builds one page as the Knowledge screen and the list route show it, with its links named and its last save.</Summary>
 
 **When it runs.** [`cic_kp_list`](#fn-cic_kp_list) runs it for each page. [`cic_rel_rest_kp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add) and [`cic_rel_rest_kp_update`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update) answer a save with it.
 
@@ -304,11 +304,11 @@ The plugin loads it with the other relationships files, right after [`saved.php`
   <Step lines="28-44">Each linked Expo that [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get) still finds, with its title and start day; any other, gone.</Step>
   <Step lines="45-51">Each linked Organization still there, with its name; any other, gone.</Step>
   <Step lines="52">`at` from `post_modified`, already in the site's time.</Step>
-  <Step lines="53">`rev` from `cic_kp_rev`: the version the Knowledge tab's form sends back with a change, so [`cic_kp_update`](#fn-cic_kp_update) can refuse it once someone else has saved.</Step>
+  <Step lines="53">`rev` from `cic_kp_rev`: the version the Knowledge screen's form sends back with a change, so [`cic_kp_update`](#fn-cic_kp_update) can refuse it once someone else has saved.</Step>
   <Step lines="54-56">`by` from [`cic_kp_by_name`](#fn-cic_kp_by_name). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The Knowledge tab reads this shape. Whatever shows the title, text and names escapes them: they are as written.
+**If you changed this.** The Knowledge screen reads this shape. Whatever shows the title, text and names escapes them: they are as written.
 
 **Related.** [`cic_kp_for`](#fn-cic_kp_for) builds the short rows.
 </Function>
@@ -353,7 +353,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 **Related.** [`cic_kp_list`](#fn-cic_kp_list) lists every page.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_box_list" hash="6883ac722d">
+<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_box_list" hash="cab2d4c0c3">
 <Summary>The list of an Event's or an Expo's knowledge pages, as the Event box and the Expo section show it.</Summary>
 
 **When it runs.** [`cic_kp_event_box`](#fn-cic_kp_event_box) and [`cic_kp_expo_section`](#fn-cic_kp_expo_section) run it, after checking the person has Manage relationships.
@@ -362,15 +362,15 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 
 <Walkthrough file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_box_list">
   <Step lines="1-3">Reads the record's pages with [`cic_kp_for`](#fn-cic_kp_for), newest Updated first.</Step>
-  <Step lines="4-9">Some: a list of their titles, each a link to Organizations › Knowledge (`admin.php?page=cic-orgs&tab=knowledge`) ending `#kn-` and the page's ID, so the tab can open that page. The title is escaped with PHP's `htmlspecialchars`, which encodes every `&`, so it is shown exactly as typed: markup in it as text, and an entity such as `&amp;` as those five characters. WordPress's `esc_html` would leave an entity as it is, and the browser would show `&`.</Step>
+  <Step lines="4-9">Some: a list of their titles, each a link to Knowledge (`admin.php?page=cic-knowledge`) ending `#kn-` and the page's ID, so Knowledge can open that page. The title is escaped with PHP's `htmlspecialchars`, which encodes every `&`, so it is shown exactly as typed: markup in it as text, and an entity such as `&amp;` as those five characters. WordPress's `esc_html` would leave an entity as it is, and the browser would show `&`.</Step>
   <Step lines="10-12">None: "No knowledge pages about this Event yet." (or Expo).</Step>
   <Step lines="13-15">Without `$add`, that's all.</Step>
-  <Step lines="16-17">Otherwise an "Add a page" link to the Knowledge tab with `kp_event=` or `kp_expo=` and the ID, so the tab can open its form with this record linked. The end of the function.</Step>
+  <Step lines="16-17">Otherwise an "Add a page" link to Knowledge (`admin.php?page=cic-knowledge`) with `&kp_event=` or `&kp_expo=` and the ID, so Knowledge can open its form with this record linked. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** It is the one place the box and the section are drawn, so both would change. It doesn't check the permission itself: a new caller has to. The link's `kp_` names are the Knowledge tab's own: My tasks keeps `&event` and `&expo` in the same page's address for its filter, and a tab reading those would open a form on a reload.
+**If you changed this.** It is the one place the box and the section are drawn, so both would change. It doesn't check the permission itself: a new caller has to. The link's `kp_` names are Knowledge's own: the Tasks tab keeps `&event` and `&expo` in its address for its filter, and Knowledge never reads those, so they can't open its form.
 
-**Related.** The Knowledge tab ([`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)) opens the page named by `#kn-`, and its [`route`](/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-route) opens Add a page with the Event or Expo chosen for `kp_event=` or `kp_expo=` when its picker lists it: [`cic_kp_expos`](#fn-cic_kp_expos) lists every Expo, a Cancelled one included, and [`cic_kp_event_box`](#fn-cic_kp_event_box) leaves the link out for an Event not saved yet, which [`cic_kp_events`](#fn-cic_kp_events) doesn't list.
+**Related.** The Knowledge screen ([`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)) opens the page named by `#kn-`, and its [`route`](/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-route) opens Add a page with the Event or Expo chosen for `kp_event=` or `kp_expo=` when its picker lists it: [`cic_kp_expos`](#fn-cic_kp_expos) lists every Expo, a Cancelled one included, and [`cic_kp_event_box`](#fn-cic_kp_event_box) leaves the link out for an Event not saved yet, which [`cic_kp_events`](#fn-cic_kp_events) doesn't list.
 </Function>
 
 <Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_event_box_add" hash="11ac35b853">

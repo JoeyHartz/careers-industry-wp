@@ -163,7 +163,7 @@ function cic_plan_lines( string $kind, int $id ) {
 	if ( $steps && '' === cic_plan_event_day( $kind, $id ) ) {
 		echo '<p class="description">' . esc_html( 'Due dates are set when the ' . $noun . ' has a date.' ) . '</p>';
 	}
-	echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&tab=tasks&' . $kind . '=' . $id ) ) . '">' . esc_html( $steps ? 'Change the plan in Tasks' : 'Add and change tasks in My tasks' ) . '</a></p>';
+	echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&tab=tasks&' . $kind . '=' . $id ) ) . '">' . esc_html( $steps ? 'Change the plan in Tasks' : 'Add and change tasks in Tasks' ) . '</a></p>';
 }
 
 /**

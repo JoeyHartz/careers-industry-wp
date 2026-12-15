@@ -16,7 +16,7 @@ test.afterAll(async ({ request }) => {
   await request.post(R + 'task-reset');
 });
 
-/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as spec 43 does). */
+/** Tick Manage relationships for the signed-in admin on Settings › Administration (as spec 43 does). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
@@ -630,15 +630,15 @@ test('a redraw keeps the add form’s repeat fields in step with what was chosen
   await expect(form.locator('[data-unit]')).toHaveText('months');
 });
 
-// ---------- My tasks, and the Tasks box on an Event ----------
+// ---------- Tasks, and the Tasks box on an Event ----------
 
 const TASKS = PAGE + '&tab=tasks';
 
-/** The My tasks panel, after opening the tab at an address and waiting for its heading. */
+/** The Tasks panel, after opening the tab at an address and waiting for its heading. */
 async function openTasks(page, query = '') {
   await page.goto(TASKS + query);
   const tab = page.locator('#cic-rel-tasks');
-  await expect(tab.getByRole('heading', { name: 'My tasks', level: 2 })).toBeVisible();
+  await expect(tab.getByRole('heading', { name: 'Tasks', level: 2 })).toBeVisible();
   await expect(tab.locator('#cic-rel-t-list')).not.toContainText('Loading…');
   return tab;
 }
@@ -651,7 +651,7 @@ function groupOf(n) {
   return n <= (7 - weekday) % 7 ? 'week' : 'later';
 }
 
-test('My tasks groups what’s due', async ({ page, request }) => {
+test('Tasks groups what’s due', async ({ page, request }) => {
   await login(page, 'admin');
   await givePermission(page);
   const staff = await (await request.post(R + 'task-staff', { data: {} })).json();
@@ -662,9 +662,9 @@ test('My tasks groups what’s due', async ({ page, request }) => {
   await make(request, { title: 'E2E Task group yesterday', due: day(-1) });
   await make(request, { title: 'E2E Task group theirs', due: day(1), owner: staff.id });
   const tab = await openTasks(page);
-  // My tasks is the third tab of Organizations, after the Organizations list and Contacts
-  await expect(page.locator('.nav-tab-active')).toHaveText('My tasks');
-  expect(await page.locator('.nav-tab-wrapper .nav-tab').allInnerTexts()).toEqual(['Organizations', 'Contacts', 'My tasks', 'Jobs and proposals', 'Knowledge', 'Saved jobs', 'Import and export', 'Settings']);
+  // Tasks is the third tab of Partners, after the Organizations list and Contacts
+  await expect(page.locator('.nav-tab-active')).toHaveText('Tasks');
+  expect(await page.locator('.nav-tab-wrapper .nav-tab').allInnerTexts()).toEqual(['Organizations', 'Contacts', 'Tasks', 'Proposals', 'Saved jobs', 'Import and export', 'Settings']);
   const expected = [
     ['overdue', 'E2E Task group yesterday'],
     ['today', 'E2E Task group today'],
@@ -697,7 +697,7 @@ test('My tasks groups what’s due', async ({ page, request }) => {
   await expect(tab.locator('[data-group="today"]').getByText('E2E Task group today', { exact: true })).toBeVisible();
 });
 
-test('My tasks adds, changes and deletes in place', async ({ page, request }) => {
+test('Tasks adds, changes and deletes in place', async ({ page, request }) => {
   await login(page, 'admin');
   await givePermission(page);
   const tab = await openTasks(page);
@@ -736,7 +736,7 @@ test('My tasks adds, changes and deletes in place', async ({ page, request }) =>
   await expect(tab.locator('#cic-rel-t-list [data-group] .cic-rel-p__task', { hasText: 'E2E Task tab renamed' })).toHaveCount(0);
 });
 
-test('My tasks says a task is done only after the list is redrawn', async ({ page }) => {
+test('Tasks says a task is done only after the list is redrawn', async ({ page }) => {
   await login(page, 'admin');
   await givePermission(page);
   const tab = await openTasks(page);
@@ -773,7 +773,7 @@ test('add a task for an Event from its edit screen’s link', async ({ page, req
   };
   let tasks = await box();
   await expect(tasks).not.toContainText('Other tasks'); // the Plan box (phase 7): no tasks about it yet
-  const href = await tasks.getByRole('link', { name: 'Add and change tasks in My tasks' }).getAttribute('href');
+  const href = await tasks.getByRole('link', { name: 'Add and change tasks in Tasks' }).getAttribute('href');
   expect(href).toMatch(new RegExp(`page=cic-orgs&tab=tasks&event=${ev}$`));
   await page.goto(href);
   const tab = page.locator('#cic-rel-tasks');
@@ -825,7 +825,7 @@ test('a task whose owner isn’t staff any more is under Needs a new owner', asy
   await expect(tab.locator('.cic-rel-p__task', { hasText: 'E2E Task orphan' })).toBeVisible();
 });
 
-test('a task about a trashed or deleted Event can still be edited from My tasks', async ({ page, request }) => {
+test('a task about a trashed or deleted Event can still be edited from Tasks', async ({ page, request }) => {
   await login(page, 'admin');
   await givePermission(page);
   const gone = [];
@@ -1001,7 +1001,7 @@ test('the module switched off sends nothing', async ({ page, request }) => {
 
 // ---------- The private calendar link ----------
 
-/** The calendar link shown under My tasks, as the page's field holds it. */
+/** The calendar link shown under Tasks, as the page's field holds it. */
 async function feedLink(page) {
   await page.goto(TASKS);
   await expect(page.locator('#cic-rel-feed')).toBeVisible();

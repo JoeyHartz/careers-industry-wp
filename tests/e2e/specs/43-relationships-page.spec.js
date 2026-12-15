@@ -19,7 +19,7 @@ test.afterAll(async ({ request }) => {
   await request.post(R + 'rel-reset');
 });
 
-/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as spec 42 does). */
+/** Tick Manage relationships for the signed-in admin on Settings › Administration (as spec 42 does). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
@@ -457,7 +457,7 @@ test('creating a Contact from the panel', async ({ page, request }) => {
 const PAGE = '/wp-admin/admin.php?page=cic-orgs';
 const AXE = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
-/** Untick Manage relationships for the signed-in admin on Settings › Team and access. */
+/** Untick Manage relationships for the signed-in admin on Settings › Administration. */
 async function takePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').uncheck();
@@ -492,11 +492,11 @@ test('every Administrator sees the Organizations list; Manage relationships adds
   await takePermission(page);
   const menu = () => page.locator('#toplevel_page_cic-orgs .wp-submenu a').evaluateAll((as) => as.map((a) => a.textContent.trim()));
   await page.goto('/wp-admin/');
-  expect(await menu()).toEqual(['Organizations', 'Jobs and proposals', 'Settings']);
+  expect(await menu()).toEqual(['Organizations', 'Proposals', 'Settings']);
   await openPage(page);
-  await expect(page.locator('.wrap h1')).toHaveText('Organizations');
+  await expect(page.locator('.wrap h1')).toHaveText('Partners');
   await expect(page.locator('.wrap .page-title-action')).toHaveText(['Add Organization']);
-  await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Organizations', 'Jobs and proposals', 'Settings']);
+  await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Organizations', 'Proposals', 'Settings']);
   await expect(page.locator('#cic-rel-q')).toHaveAttribute('placeholder', 'Search Organizations by name, email domain or member');
   // the list without relationship data: listing segments, no Contacts
   await expect(page.locator('#cic-rel-bars [data-seg]')).toHaveText([/^All \d+$/, /^Listed \d+$/, /^Asked to be listed \d+$/]);
@@ -510,11 +510,11 @@ test('every Administrator sees the Organizations list; Manage relationships adds
   await expect(page.locator('#cic-rel-bars [data-seg]')).toHaveCount(3);
 
   await givePermission(page);
-  expect(await menu()).toEqual(['Organizations', 'Contacts', 'My tasks', 'Jobs and proposals', 'Knowledge', 'Saved jobs', 'Import and export', 'Settings']);
+  expect(await menu()).toEqual(['Organizations', 'Contacts', 'Tasks', 'Proposals', 'Saved jobs', 'Import and export', 'Settings']);
   await openPage(page);
   await expect(page.locator('#cic-rel-q')).toHaveAttribute('placeholder', 'Search Organizations and Contacts by name, email or employer');
   await expect(page.locator('#cic-rel [role="tab"], #cic-rel [role="tablist"], #cic-rel h1')).toHaveCount(0); // the menu and the tab row above are the tabs
-  await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Organizations', 'Contacts', 'My tasks', 'Jobs and proposals', 'Knowledge', 'Saved jobs', 'Import and export', 'Settings']);
+  await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Organizations', 'Contacts', 'Tasks', 'Proposals', 'Saved jobs', 'Import and export', 'Settings']);
   // only the count line is announced; the list is not read again on each keystroke
   await expect(page.locator('#cic-rel-count')).toHaveAttribute('role', 'status');
   expect(await page.locator('#cic-rel [aria-live], #cic-rel [role="status"]').count()).toBe(1);
@@ -623,7 +623,7 @@ test('an Organization’s page and its Members’ account pages link to each oth
   await page.goto(PAGE + '#org-' + oid);
   const panel = page.locator('#cic-rel-panel');
   await expect(page.locator('#cic-rel-p-name')).toHaveText('E2E Relp Linked Co');
-  // the plain page: Members, Jobs and proposals, Events and Details; nothing about the relationship
+  // the plain page: Members, Proposals, Events and Details; nothing about the relationship
   const folds = await panel.locator('[data-fold]').evaluateAll((s) => s.map((x) => x.getAttribute('data-fold')));
   expect(folds).toEqual(['members', 'subs', 'events', 'details']);
   // the folds with nothing in them start closed
@@ -632,7 +632,7 @@ test('an Organization’s page and its Members’ account pages link to each oth
     if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click();
   }
   await expect(panel.locator('[data-fold="subs"]')).toContainText('Nothing submitted for the job board or as a proposal yet.');
-  await expect(panel.locator('[data-fold="subs"]').getByRole('link', { name: 'See them in Jobs and proposals' })).toHaveAttribute('href', new RegExp(`page=cic-orgs&tab=subs&org=${oid}$`));
+  await expect(panel.locator('[data-fold="subs"]').getByRole('link', { name: 'See them in Proposals' })).toHaveAttribute('href', new RegExp(`page=cic-orgs&tab=subs&org=${oid}$`));
   await expect(panel.getByRole('link', { name: 'Edit details' })).toHaveAttribute('href', new RegExp(`post=${oid}&action=edit`));
   // a Member opens their account's page, which links back to the Organization
   const member = panel.locator('[data-fold="members"] a').first();
@@ -643,9 +643,9 @@ test('an Organization’s page and its Members’ account pages link to each oth
   await expect(back).toHaveAttribute('href', new RegExp(`page=cic-orgs#org-${oid}$`));
   await Promise.all([page.waitForNavigation(), back.click()]);
   await expect(page.locator('#cic-rel-p-name')).toHaveText('E2E Relp Linked Co');
-  // Jobs and proposals, narrowed to the Organization, says so and offers every Organization's
+  // Proposals, narrowed to the Organization, says so and offers every Organization's
   await page.goto(`/wp-admin/admin.php?page=cic-orgs&tab=subs&org=${oid}`);
-  await expect(page.locator('.nav-tab-active')).toHaveText('Jobs and proposals');
+  await expect(page.locator('.nav-tab-active')).toHaveText('Proposals');
   await expect(page.locator('#wpbody-content')).toContainText('From E2E Relp Linked Co only.');
   await expect(page.getByRole('link', { name: 'Show every Organization’s' })).toHaveAttribute('href', /page=cic-orgs&tab=subs$/);
   await givePermission(page); // the tests after this one need Manage relationships

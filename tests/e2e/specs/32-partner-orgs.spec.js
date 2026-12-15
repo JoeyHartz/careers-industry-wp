@@ -235,7 +235,7 @@ test('a .txt logo is refused and the old logo stays', async ({ browser, request 
   expect(me.body.org.details.logo).toBe(ok.body.org.details.logo);
 });
 
-test('asking to be listed waits in the Review queue; approving lists it and emails the Member', async ({ browser, request }) => {
+test('asking to be listed waits in Needs review; approving lists it and emails the Member', async ({ browser, request }) => {
   const id = await reset(request, 'Beta Co');
   await clearMail(request);
   const page = await signedIn(browser, 'employer4');
@@ -246,7 +246,7 @@ test('asking to be listed waits in the Review queue; approving lists it and emai
   const staffMail = await waitForMail(request, (m) => /Beta Co/.test(m.subject) && /list/i.test(m.subject));
   expect(staffMail.to).not.toContain('employer4');
   const admin = await signedIn(browser, 'admin');
-  await admin.goto('/wp-admin/admin.php?page=cic-accounts');
+  await admin.goto('/wp-admin/admin.php?page=cic-accounts&tab=pending');
   const row = admin.locator('tr', { hasText: 'Beta Co', has: admin.locator('button[value=list_approve]') });
   await expect(admin.locator('h2', { hasText: 'Asking to be listed' })).toBeVisible();
   const dash = await api(admin, 'GET', 'me/admin');
@@ -266,7 +266,7 @@ test('declining a listing request clears it and emails the Member the note', asy
   expect((await api(page, 'POST', 'me/org/listing', { ask: 'list' })).status).toBe(200);
   await clearMail(request);
   const admin = await signedIn(browser, 'admin');
-  await admin.goto('/wp-admin/admin.php?page=cic-accounts');
+  await admin.goto('/wp-admin/admin.php?page=cic-accounts&tab=pending');
   const row = admin.locator('tr', { hasText: 'Beta Co', has: admin.locator('button[value=list_decline]') });
   await row.locator('input[name=note]').fill('Not yet, sorry.');
   await Promise.all([admin.waitForNavigation(), row.locator('button[value=list_decline]').click()]);
@@ -523,7 +523,7 @@ test('Enter in the note never approves a request to be listed', async ({ browser
   const page = await signedIn(browser, 'employer4');
   expect((await api(page, 'POST', 'me/org/listing', { ask: 'list' })).status).toBe(200);
   const admin = await signedIn(browser, 'admin');
-  await admin.goto('/wp-admin/admin.php?page=cic-accounts');
+  await admin.goto('/wp-admin/admin.php?page=cic-accounts&tab=pending');
   const row = admin.locator('tr', { hasText: 'Beta Co', has: admin.locator('button[value=list_approve]') });
   // a form sent by Enter starts its request at once, however slowly the site answers: none may start
   const sent = [];
@@ -566,7 +566,7 @@ test('a request for an organization that isn’t published can’t be approved u
     expect((await request.post(R + 'org-status', { params: { name: 'Beta Co', status: 'draft' } })).ok()).toBeTruthy();
     await clearMail(request);
     const admin = await signedIn(browser, 'admin');
-    await admin.goto('/wp-admin/admin.php?page=cic-accounts');
+    await admin.goto('/wp-admin/admin.php?page=cic-accounts&tab=pending');
     const row = admin.locator('tr', { hasText: 'Beta Co', has: admin.locator('button[value=list_approve]') });
     await expect(row.locator('.cic-unpublished')).toContainText('Not published');
     await Promise.all([admin.waitForNavigation(), row.locator('button[value=list_approve]').click()]);
@@ -810,10 +810,10 @@ test('Site Content no longer lists Employers, Community Partners or Alumni', asy
   const admin = await signedIn(browser, 'admin');
   await admin.goto('/wp-admin/admin.php?page=cic-content');
   const table = admin.locator('#wpbody-content table.cic-collections'); // Collections, not Recently changed
-  await expect(table).toContainText('Student Portfolios');
+  await expect(table).toContainText('Featured portfolios');
   for (const t of ['Employers', 'Community Partners', 'Alumni']) await expect(table).not.toContainText(t);
   await expect(table.getByRole('link', { name: 'Organizations' })).toHaveAttribute('href', /page=cic-orgs$/);
-  await expect(table).toContainText('Logos and details are managed in Organizations');
+  await expect(table).toContainText('Logos and details are managed in Partners');
   for (const pt of ['ci_employer', 'ci_community', 'ci_alumni']) await expect(admin.locator(`#adminmenu a[href*="post_type=${pt}"]`)).toHaveCount(0);
   await expect(admin.locator('#wpbody-content .description').first()).not.toContainText(/partner logos|alumni cards/i);
 });

@@ -5876,7 +5876,7 @@ $rkSrc = (string) file_get_contents( $rkAdm );
 $rkAdd = fn_body( $rkAdm, 'cic_task_event_box_add' );
 check( 'rel my tasks: the box (now Plan, phase 7) is added to ci_event on add_meta_boxes_ci_event', false !== strpos( $rkSrc, "add_action( 'add_meta_boxes_ci_event', 'cic_task_event_box_add' )" ) && false !== strpos( $rkAdd, "add_meta_box( 'cic-tasks', " ) );
 $rkBox = fn_body( $rkAdm, 'cic_plan_lines' );
-check( 'rel my tasks: the box lists the Event\'s open tasks and links to My tasks for it, all escaped', false !== strpos( $rkBox, "cic_task_list( [ \$kind => \$id ] )['open']" ) && false !== strpos( $rkBox, 'Add and change tasks in My tasks' ) && false !== strpos( $rkBox, "esc_url( admin_url( 'admin.php?page=cic-orgs&tab=tasks&' . \$kind . '=' . \$id ) )" ) && false !== strpos( $rkBox, "esc_html( \$t['title'] )" ) && false !== strpos( $rkBox, 'cic_task_due_line(' ) && false === strpos( $rkBox, 'echo $t' ) );
+check( 'rel my tasks: the box lists the Event\'s open tasks and links to Tasks for it, all escaped', false !== strpos( $rkBox, "cic_task_list( [ \$kind => \$id ] )['open']" ) && false !== strpos( $rkBox, 'Add and change tasks in Tasks' ) && false !== strpos( $rkBox, "esc_url( admin_url( 'admin.php?page=cic-orgs&tab=tasks&' . \$kind . '=' . \$id ) )" ) && false !== strpos( $rkBox, "esc_html( \$t['title'] )" ) && false !== strpos( $rkBox, 'cic_task_due_line(' ) && false === strpos( $rkBox, 'echo $t' ) );
 
 // the Plan templates tab (phase 7, task 6)
 $rlJs = (string) @file_get_contents( "$ROOT/careers-industry-core/assets/relationships-plans.js" );

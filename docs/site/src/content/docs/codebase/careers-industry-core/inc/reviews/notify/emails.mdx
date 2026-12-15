@@ -11,7 +11,7 @@ import Term from '../../../../../../../components/Term.astro';
 
 ## What this part is for
 
-The first half of [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/) is not <Term k="function">functions</Term>. It is data: one call to `cic_email_def` for each <Term k="email">email</Term> Portfolio reviews can send. Each call gives the email a name and its starting wording. `cic_email_def`, in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), keeps them all in one list while the page loads. Settings › Email reads that list to show staff every email, and lets them change the wording without touching the <Term k="code">code</Term>.
+The first half of [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/) is not <Term k="function">functions</Term>. It is data: one call to `cic_email_def` for each <Term k="email">email</Term> Portfolio reviews can send. Each call gives the email a name and its starting wording. `cic_email_def`, in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), keeps them all in one list while the page loads. Settings › Emails reads that list to show staff every email, and lets them change the wording without touching the <Term k="code">code</Term>.
 
 So when you want to know what an email says, look here. When you want to know when it goes out and to whom, look at the code that names it, listed at the end of this page.
 
@@ -23,7 +23,7 @@ Read [About this file](/codebase/careers-industry-core/inc/reviews/notify/) firs
 
 Each call has two <Term k="argument">arguments</Term>. The first is the email's ID, a short name in the code like `rev_booked_student`. Every ID in this <Term k="file">file</Term> starts with `rev_`. The second is an array of named parts, the same parts in every definition:
 
-- **`group`** is the heading the email sits under in Settings › Email. Here it is always `Portfolio reviews`.
+- **`group`** is the heading the email sits under in Settings › Emails. Here it is always `Portfolio reviews`.
 - **`label`** is the email's name in that list, like `Review booked (to the student)`.
 - **`to`** says in words who gets it and when, for staff reading the list. The code doesn't use it to send anything.
 - **`subject`** is the subject line.

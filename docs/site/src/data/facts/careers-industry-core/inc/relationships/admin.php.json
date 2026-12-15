@@ -115,8 +115,8 @@
     "triggers": [
       {
         "kind": "admin",
-        "name": "Organizations › Settings",
-        "note": "the `settings` tab of `cic_orgs_hub` in admin-menu.php (Organizations › Settings)"
+        "name": "Partners › Settings",
+        "note": "the `settings` tab of `cic_orgs_tabs` in admin-menu.php"
       },
       {
         "kind": "test",
@@ -135,7 +135,7 @@
     "sends": [
       {
         "kind": "output",
-        "name": "the Relationships tab",
+        "name": "Partners › Settings",
         "note": "one checkbox, \"Turn on relationships\", its hint, the `cic_rel_settings` nonce and a Save button"
       }
     ],
@@ -364,12 +364,9 @@
       },
       {
         "kind": "output",
-        "name": "the link \"Change the plan in My tasks\"",
-        "note": "or \"Add and change tasks in My tasks\" with no plan; to admin.php?page=cic-orgs&tab=tasks&event={id} or &expo={id}"
+        "name": "the link \"Change the plan in Tasks\"",
+        "note": "or \"Add and change tasks in Tasks\" with no plan; to admin.php?page=cic-orgs&tab=tasks&event={id} or &expo={id}"
       }
-    ],
-    "assumes": [
-      "My tasks does not read &expo= yet, so the Expo section's link opens My tasks unfiltered until a later part of phase 7."
     ]
   },
   "cic_plan_select": {

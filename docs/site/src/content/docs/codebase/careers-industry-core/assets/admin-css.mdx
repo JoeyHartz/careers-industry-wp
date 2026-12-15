@@ -48,11 +48,11 @@ The first part of the file has no comments. After it, each part starts with a co
   - `!important` makes these colors win over `.cic-slot`'s grey, whatever order the rules come in.
 - **`.cic-act button`** spaces the buttons of an advising request's actions.
 
-### Settings › Email
+### Settings › Emails
 
 `.cic-em-cols` puts an email's form and its list of placeholders side by side: a column twice as wide for the form, and one at least 220 pixels for the list. `@media (max-width: 900px)` is a media query: on a window 900 pixels wide or less, the grid becomes one column, and the list goes under the form. The other `.cic-em-…` rules space the list and the groups of emails. The screen is drawn in [`emails.php`](/codebase/careers-industry-core/inc/emails/).
 
-### Advising › Hours and booking, weekly hours
+### Advising › Settings, weekly hours
 
 Spacing for the rows of hours, and a fixed width for each time box. `advising.php` builds these rows in the browser with its own small script.
 
@@ -83,8 +83,8 @@ Try the card's own rule here. The second box has the `is-due` bar written in by 
 
 [`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page) wraps Home in `.cic-home`, which lets its cards row grow to 1200 pixels.
 
-- `.cic-home-cols` puts Coming up beside My tasks and Is everything working?, in a 3-to-2 split, and stacks them in one column on a screen 960 pixels wide or less.
-- `.cic-home-table` is the table each of those sections uses. Its cells line up at the top, a `<small>` line under a title is shown on its own line and muted, `td.w` is a first column that never wraps (Coming up's When, and the name of each check), and `td.r` is My tasks' due-date column, set to the right.
+- `.cic-home-cols` puts Coming up beside Tasks and Is everything working?, in a 3-to-2 split, and stacks them in one column on a screen 960 pixels wide or less.
+- `.cic-home-table` is the table each of those sections uses. Its cells line up at the top, a `<small>` line under a title is shown on its own line and muted, `td.w` is a first column that never wraps (Coming up's When, and the name of each check), and `td.r` is Tasks' due-date column, set to the right.
 - `.cic-home-more` and `.cic-home-none` space the "All events" and "All my tasks" links and the empty messages.
 - `.cic-health` is the box that [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) folds its checks into while every one works. Its summary line is the click target, a rule under the summary shows while it is open, and the table inside loses its own border.
 

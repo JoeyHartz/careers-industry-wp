@@ -1,12 +1,12 @@
 # careers-industry-core/inc/admin-menu.php
 
-The staff menus. It adds one menu for each job (Home, People, Organizations, Events, Advising, Inquiries, Site Content, Reports and Settings), puts them in order, marks where you are, sends old addresses to their new place, shows tabbed screens, and draws Home and the Site Content overview.
+The staff menus. It adds one menu for each job (Home, Accounts, Partners, Knowledge, Events, Advising, Inquiries, Site Content, Reports and Settings), puts them in order, marks where you are, sends old addresses to their new place, shows tabbed screens, and draws Home and the Site Content overview.
 
 When staff sign in to WordPress, the menu down the left side of the dashboard leads to every screen. This file builds the plugin's menus, one for each job, in the order of the work:
 
 Page: `/codebase/careers-industry-core/inc/admin-menu/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Documented: 31. With facts: 31.
+Documented: 32. With facts: 32.
 
 ## `cic_admin_url`
 
@@ -174,7 +174,7 @@ Says where an old staff address lives now: the page and tab it moved to, or noth
 - Id: `careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_contacts_table_moved` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Sends someone with Manage relationships who opens WordPress's plain Contacts table to Organizations › Contacts instead. With anything more in the address, like the Trash, the table stays.
+Sends someone with Manage relationships who opens WordPress's plain Contacts table to Partners › Contacts instead. With anything more in the address, like the Trash, the table stays.
 
 - Runs when:
   - hook `load-edit.php`
@@ -186,7 +186,7 @@ Sends someone with Manage relationships who opens WordPress's plain Contacts tab
 - Reads:
   - request `$_GET[post_type]`: redirects only when `post_type=ci_contact` is all the address holds
 - Sends:
-  - redirect `Organizations › Contacts`: only for Manage relationships
+  - redirect `Partners › Contacts`: only for Manage relationships
 - Assumes:
   - The Trash, a search or a message keeps WordPress's own table, so its Undo still works.
 
@@ -238,6 +238,7 @@ Draws a screen with tabs: its title, the open tab's buttons beside it, a sentenc
   - `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_inquiries_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_knowledge_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
@@ -266,7 +267,7 @@ Known quirks:
 - Id: `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_advising_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws Advising, with two tabs: Requests, with the number of pending requests beside its label, and Hours and booking.
+Draws Advising, with two tabs: Requests, with the number of pending requests beside its label, and Settings.
 
 - Runs when:
   - admin `Advising`
@@ -308,11 +309,11 @@ Draws Events, with four tabs (All events, Sign-ups and check-in, Portfolio revie
 - Id: `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Lists Organizations' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, My tasks, Jobs and proposals, Knowledge, Saved jobs, Import and export, Settings. The relationship tabs are only for people with Manage relationships.
+Lists Partners' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, Tasks, Proposals, Saved jobs, Import and export, Settings. The relationship tabs are only for people with Manage relationships.
 
 - Runs when:
   - test `dev/checks.php`: the `rel page:`, `relationships:` and `contacts screens:` checks of the tabs, their order and the Contacts buttons
-  - test `tests/e2e/specs/43-relationships-page.spec.js`: every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs, and Knowledge is not among them
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
   - `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
@@ -325,23 +326,47 @@ Lists Organizations' tabs for whoever is signed in, in the menu's order: Organiz
   - other `CIC_REL_APP_TABS`: the Relationships app's tabs and whether each needs Manage relationships
 - Assumes:
   - The tab names are the old Relationships screen's, so its old addresses keep their tab.
-  - Jobs and proposals and Settings name their screens as strings (`cic_accounts_subs`, `cic_rel_settings_page`), run later by `cic_embed`.
+  - Proposals and Settings name their screens as strings (`cic_accounts_subs`, `cic_rel_settings_page`), run later by `cic_embed`.
+  - Knowledge is not a Partners tab: it has its own menu, drawn by `cic_knowledge_hub`.
 
 ## `cic_orgs_hub`
 
 - Id: `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws Organizations: one list of every Organization, each opening its own page, and the other tabs of `cic_orgs_tabs`.
+Draws Partners: one list of every Organization, each opening its own page, and the other tabs of `cic_orgs_tabs`.
 
 - Runs when:
-  - admin `Organizations`
+  - admin `Partners`
 - Calls:
   - `careers-industry-core/inc/admin-menu.php#cic_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - output `HTML`
+
+## `cic_knowledge_hub`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_knowledge_hub`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_knowledge_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Draws Knowledge, the staff's Knowledge pages, for people with Manage relationships only.
+
+- Runs when:
+  - admin `Knowledge`
+  - test `tests/e2e/specs/49-knowledge-pages.spec.js`
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/admin-menu.php#cic_hub`
+  - `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - user-meta `cic_rel_manage`: Manage relationships, through `cic_rel_can`
+- Sends:
+  - output `HTML`
+  - response `403 "Sorry, you are not allowed to access this page."`: `wp_die`, for anyone without Manage relationships
+- Assumes:
+  - The `admin_menu` code adds the Knowledge menu only for people with Manage relationships; this check covers a typed address.
 
 ## `cic_inquiries_hub`
 
@@ -404,10 +429,10 @@ Lists the tabs of Settings: only what changes how the whole site works. It adds 
 - Id: `careers-industry-core/inc/admin-menu.php#cic_settings_team`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_team` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws Settings › Team and access: who the Administrators are, then what each group of people may do.
+Draws Settings › Administration: who the Administrators are, then what each group of people may do.
 
 - Runs when:
-  - admin `Settings › Team and access`
+  - admin `Settings › Administration`
 - Calls:
   - `careers-industry-core/inc/accounts/reports.php#cic_accounts_admins`
   - `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
@@ -547,7 +572,7 @@ Home's "My tasks": your open Staff tasks that are overdue or due in the next 7 d
 - Reads:
   - post `ci_task`: the signed-in person's open Staff tasks, through `cic_task_list`
 - Sends:
-  - output `HTML`: at most 6 tasks with a due pill, and a link to Organizations › My tasks
+  - output `HTML`: at most 6 tasks with a due pill, and a link to Partners › Tasks
 - Assumes:
   - Called only for people with Manage relationships, by `cic_dashboard_page`.
 

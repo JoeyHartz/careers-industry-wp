@@ -15,7 +15,7 @@ import Step from '../../../../../../../../components/Step.astro';
 
 ## What this part is for
 
-This is the last part of [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/). Before [Organizations](/domain-words/#organization), the site kept three separate lists of entries: Employers, Community Partners and Alumni. On a real site, staff move them once, from Organizations › Move. The <Term k="end-to-end-test">end-to-end tests</Term> here stage old entries and check that move: what it proposes, what it changes, that it runs only once, what staff can download first, and the notices that tell staff a move is waiting.
+This is the last part of [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/). Before [Organizations](/domain-words/#organization), the site kept three separate lists of entries: Employers, Community Partners and Alumni. On a real site, staff move them once, from Partners › Organizations › Move. The <Term k="end-to-end-test">end-to-end tests</Term> here stage old entries and check that move: what it proposes, what it changes, that it runs only once, what staff can download first, and the notices that tell staff a move is waiting.
 
 ## Where it fits
 
@@ -84,7 +84,7 @@ The theme keeps a snapshot of each page's drawn <Term k="html">HTML</Term> for t
 
 ### Site Content no longer lists Employers, Community Partners or Alumni
 
-After `legacy-clean`, so no move is waiting, Site Content's table must list Student Portfolios but none of the three old lists. Its "Organizations" row must link to Organizations and say "Logos and details are managed in Organizations". The admin menu must have no link to the three old post types, and the screen's description must not mention partner logos or alumni cards.
+After `legacy-clean`, so no move is waiting, Site Content's table must list Featured portfolios but none of the three old lists. Its "Organizations" row must link to Organizations and say "Logos and details are managed in Organizations". The admin menu must have no link to the three old post types, and the screen's description must not mention partner logos or alumni cards.
 
 ## Functions
 

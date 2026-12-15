@@ -157,7 +157,7 @@ add_filter( 'authenticate', 'cic_login_limit', 99, 3 );
 // A successful sign-in doesn't clear the count: otherwise anyone with an account could alternate guesses with signing in.
 
 /* ---------- .htaccess: compression, caching and xmlrpc.php blocked (Apache and LiteSpeed) ---------- */
-const CIC_HTACCESS_REV = 1;
+const CIC_HTACCESS_REV = 2; // 2 (2026-12-15): the Setup check line names Settings › Accounts
 function cic_htaccess_rules() {
 	return [
 		'# Written by Careers & Industry Core. Turn off in Settings › Accounts › Setup check.',

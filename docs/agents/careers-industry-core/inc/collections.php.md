@@ -1,8 +1,8 @@
 # careers-industry-core/inc/collections.php
 
-The four collections staff keep in the dashboard (Student Portfolios, Pathways, Role Titles and Industries), their Details fields, the Major list, and the code that clears the saved site data when one changes.
+The four collections staff keep in the dashboard (Featured portfolios, Pathways, Role Titles and Industries), their Details fields, the Major list, and the code that clears the saved site data when one changes.
 
-Staff keep four lists in the dashboard: Student Portfolios, Pathways, Role Titles and Industries. The plugin calls them collections. Each one is a post type of its own, so each entry is a WordPress post.
+Staff keep four lists in the dashboard: Featured portfolios, Pathways, Role Titles and Industries. The plugin calls them collections. Each one is a post type of its own, so each entry is a WordPress post.
 
 Page: `/codebase/careers-industry-core/inc/collections/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/collections.mdx`)
 
@@ -67,7 +67,7 @@ Known quirks:
 Draws one row of the Details box: the field's label, the right kind of box or list for its type, filled with what is stored, and its help text.
 
 - Runs when:
-  - admin `Details meta box (`cic_fields`)`: on the edit screen of a Student Portfolio, Pathway, Role Title or Industry: the box's anonymous callback calls it once per field
+  - admin `Details meta box (`cic_fields`)`: on the edit screen of a Featured portfolio, Pathway, Role Title or Industry: the box's anonymous callback calls it once per field
 - Calls:
   - `careers-industry-core/inc/collections.php#cic_pick_options`
   - `careers-industry-core/inc/pathways.php#cic_pathway_name`

@@ -46,9 +46,9 @@ Gives the current version of the privacy notice and terms: the one everyone must
 
 Known quirks:
 
-- **comment-mismatch, open** (`policy-header-wrong-menu-path`, found batch 3 (Accounts)): The file's header comment says to choose Accounts › Settings › "Ask everyone to agree again", and that this applies "at their next sign-in". The button is under Careers & Industry › Settings › Accounts and sign-in, and people are asked to agree on their next visit to the account page.
+- **comment-mismatch, open** (`policy-header-wrong-menu-path`, found batch 3 (Accounts)): The file's header comment says to choose Accounts › Settings › "Ask everyone to agree again", and that this applies "at their next sign-in". The button is under Careers & Industry › Settings › Accounts, and people are asked to agree on their next visit to the account page.
 
-  Evidence: careers-industry-core/inc/accounts/policies.php:3-5. The menu: careers-industry-core/inc/admin-menu.php:59 and 63 (Settings is a sibling of Accounts), 289 (its Accounts and sign-in tab is cic_accounts_settings). The button: careers-industry-core/inc/accounts/admin.php:905-907. Staff's message: admin.php:266 ("at their next visit to their account"). account.js:129.
+  Evidence: careers-industry-core/inc/accounts/policies.php:3-5. The menu: careers-industry-core/inc/admin-menu.php:59 and 63 (Settings is a sibling of Accounts), 289 (its Accounts tab is cic_accounts_settings). The button: careers-industry-core/inc/accounts/admin.php:905-907. Staff's message: admin.php:266 ("at their next visit to their account"). account.js:129.
 
 ## `cic_user_needs_agreement`
 

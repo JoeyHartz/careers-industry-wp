@@ -42,7 +42,7 @@ Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [T
 
 **The day-before email's second button can be missing.** Its body ends with two links, `[See your day]({my_url})` and `[Your table, as a Representative]({rep_url})`. A paragraph of only links becomes buttons, and a link whose address comes out empty gets no button. So a person whose `{rep_url}` is empty sees one button.
 
-**Some gaps can't be removed.** Both survey emails list `survey_url` under `required`, and the Return Invitation lists `action_url` and `optout_url`. Staff who take one of them out of the wording in Settings › Email can't save: the email would be useless without its link, and a Return Invitation must always carry its way to stop them.
+**Some gaps can't be removed.** Both survey emails list `survey_url` under `required`, and the Return Invitation lists `action_url` and `optout_url`. Staff who take one of them out of the wording in Settings › Emails can't save: the email would be useless without its link, and a Return Invitation must always carry its way to stop them.
 
 **A line starting with `~ ` is small print.** The survey emails end with "~ The survey is open until `{closes}`.", and the Return Invitation with its opt-out link the same way, set in small, quiet type.
 
@@ -59,12 +59,12 @@ Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [T
   <Step lines="1">The name, the three pieces of text, and `: array`.</Step>
   <Step lines="2-7">The group, the label, who it goes to ("Each Expo Attendee who checked in and each Representative of a table that arrived, once"), the subject and the body.</Step>
   <Step lines="8-13">The help for the four gaps. `closes` is the last day the survey takes answers, 30 days after it was sent.</Step>
-  <Step lines="14">`required`: Settings › Email refuses an edit that leaves out `{survey_url}`.</Step>
+  <Step lines="14">`required`: Settings › Emails refuses an edit that leaves out `{survey_url}`.</Step>
   <Step lines="15-20">The samples, such as a survey link to the My Expo page with `survey=` and `sig=`.</Step>
   <Step lines="21-22">The end of the array and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The two survey emails' help, samples and recipients line in Settings › Email would change, and so would which gap staff can't remove. The gaps' values are filled by `cic_expo_survey_mail` in `survey.php`.
+**If you changed this.** The two survey emails' help, samples and recipients line in Settings › Emails would change, and so would which gap staff can't remove. The gaps' values are filled by `cic_expo_survey_mail` in `survey.php`.
 
 **Related.** Called by the top-level code of this file. The emails go on to `cic_email_def` in [`careers-industry-core/inc/emails.php`](/codebase/careers-industry-core/inc/emails/), and `cic_email_check` there enforces `required`.
 </Function>

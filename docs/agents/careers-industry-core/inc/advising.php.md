@@ -52,9 +52,9 @@ Draws the Advising screen: the next days as a grid of times, the list of request
 
 Known quirks:
 
-- **text-mismatch, open** (`adv-screen-names-wrong-sender`, found batch 4 (rest of the plugin)): The Advising screen says emails and invites come from the cic_adv_org() address, and Advising › Hours and booking says the mail relay must be allowed to send as "Invites come from". But the From header of advising emails comes only from Settings › Email (`cic_mail_from`). cic_adv_org() is used only for the ORGANIZER line inside the calendar file.
+- **text-mismatch, open** (`adv-screen-names-wrong-sender`, found batch 4 (rest of the plugin)): The Advising screen says emails and invites come from the cic_adv_org() address, and Advising › Settings says the mail relay must be allowed to send as "Invites come from". But the From header of advising emails comes only from Settings › Emails (`cic_mail_from`). cic_adv_org() is used only for the ORGANIZER line inside the calendar file.
 
-  When Advising › Hours and booking › Invites come from differs from Settings › Email › Emails come from, the email's sender and the invite's organizer differ, and the screen's claim is wrong. The same happens when Settings › Email is empty: cic_adv_org then falls back to the adviser's notify address, and the mail goes out from WordPress's default sender.
+  When Advising › Settings › Invites come from differs from Settings › Emails › Emails come from, the email's sender and the invite's organizer differ, and the screen's claim is wrong. The same happens when Settings › Emails is empty: cic_adv_org then falls back to the adviser's notify address, and the mail goes out from WordPress's default sender.
 
   Evidence: advising.php:1693 ("Emails and invites come from <b>name <email></b>"), :1892 ("Your mail relay must be allowed to send as this address"); :777-784 cic_adv_org; :1062-1096 cic_adv_mail_confirmed passes only ical, ical_method and reply_to to cic_email (no 'from'); helpers.php:133-151 cic_mail sets From from get_option('cic_mail_from') unless $args['from'] is given.
 
@@ -83,10 +83,10 @@ Builds the table of an appointment's details, as HTML: when, who, topic, format 
 - Id: `careers-industry-core/inc/advising.php#cic_adv_sample_details`
 - Page: `/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_sample_details` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/advising/emails.mdx`)
 
-Builds a details table for a made-up student, for the preview of the advising emails on Settings › Email.
+Builds a details table for a made-up student, for the preview of the advising emails on Settings › Emails.
 
 - Runs when:
-  - admin `Settings › Email: an advising email's preview`: called by name, as the `details` sample of each `adv_` definition, from `cic_email_sample_vars` in `careers-industry-core/inc/emails.php`
+  - admin `Settings › Emails: an advising email's preview`: called by name, as the `details` sample of each `adv_` definition, from `cic_email_sample_vars` in `careers-industry-core/inc/emails.php`
 - Calls:
   - `careers-industry-core/inc/emails.php#cic_email_block`
   - `careers-industry-core/inc/advising.php#cic_adv_details_html`
@@ -235,10 +235,10 @@ Tells both people an appointment or request is cancelled. If it was confirmed, t
 - Id: `careers-industry-core/inc/advising.php#cic_mtg_sample_details`
 - Page: `/codebase/careers-industry-core/inc/advising/emails/#fn-cic_mtg_sample_details` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/advising/emails.mdx`)
 
-Builds a details table for a made-up meeting, for the preview of the meeting emails on Settings › Email.
+Builds a details table for a made-up meeting, for the preview of the meeting emails on Settings › Emails.
 
 - Runs when:
-  - admin `Settings › Email: a meeting email's preview`: called by name, as the `details` sample of each `mtg_` definition, from `cic_email_sample_vars` in `careers-industry-core/inc/emails.php`
+  - admin `Settings › Emails: a meeting email's preview`: called by name, as the `details` sample of each `mtg_` definition, from `cic_email_sample_vars` in `careers-industry-core/inc/emails.php`
 - Calls:
   - `careers-industry-core/inc/emails.php#cic_email_block`
   - `careers-industry-core/inc/advising.php#cic_adv_details_html`
@@ -318,7 +318,7 @@ Known quirks:
 - Id: `careers-industry-core/inc/advising.php#cic_adv_org`
 - Page: `/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_org` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/advising/invites.mdx`)
 
-Works out the organizer named in the invite: the address and name in Advising › Hours and booking › Invites come from, or if empty, Settings › Email › Emails come from, or last, the adviser.
+Works out the organizer named in the invite: the address and name in Advising › Settings › Invites come from, or if empty, Settings › Emails › Emails come from, or last, the adviser.
 
 - Calls:
   - `careers-industry-core/inc/advising.php#cic_adv_opts`
@@ -970,7 +970,7 @@ Hands back every advising setting: what the adviser saved, with the starting val
 - Id: `careers-industry-core/inc/advising.php#cic_adv_tz`
 - Page: `/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/advising/settings.mdx`)
 
-Hands back the advising time zone, the one in Advising › Hours and booking, America/Chicago unless changed.
+Hands back the advising time zone, the one in Advising › Settings, America/Chicago unless changed.
 
 - Calls:
   - `careers-industry-core/inc/advising.php#cic_adv_opts`

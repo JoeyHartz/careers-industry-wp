@@ -1579,7 +1579,7 @@
     },
     {
      "kind": "page-load",
-     "name": "Organizations › Import and export (admin.php?page=cic-orgs&tab=io)"
+     "name": "Partners › Import and export (admin.php?page=cic-orgs&tab=io)"
     }
    ],
    "calls": [
@@ -1661,13 +1661,13 @@
    "name": "address",
    "page": "/codebase/careers-industry-core/assets/relationships-knowledge-js/#fn-address",
    "pageHash": "208c72d1fc",
-   "summary": "Keeps the address in step with what shows: `#kn-{id}` while a page is open, nothing after `#` otherwise; with `drop`, it also takes out the `&kp_event`, `&kp_expo` and `&kp_org` the page was loaded with, leaving My tasks' `&event` and `&expo`.",
+   "summary": "Keeps the address in step with what shows: `#kn-{id}` while a page is open, nothing after `#` otherwise; with `drop`, it also takes out the `&kp_event`, `&kp_expo` and `&kp_org` the page was loaded with, leaving the Tasks tab's `&event` and `&expo`.",
    "hasFacts": true,
    "writes": [
     {
      "kind": "other",
      "name": "the address",
-     "note": "#kn-{id} or no hash, through history.replaceState; with drop, &kp_event, &kp_expo and &kp_org taken out (My tasks' &event and &expo stay)"
+     "note": "#kn-{id} or no hash, through history.replaceState; with drop, &kp_event, &kp_expo and &kp_org taken out (the Tasks tab's &event and &expo stay)"
     }
    ],
    "calledBy": [
@@ -2481,7 +2481,7 @@
     {
      "kind": "request",
      "name": "kp_event, kp_expo and kp_org",
-     "note": "only from the address the page was loaded with, when it named the tab; never My tasks' event and expo"
+     "note": "only from the address the page was loaded with, when it was the Knowledge menu (page=cic-knowledge); never the Tasks tab's event and expo"
     },
     {
      "kind": "other",
@@ -2607,7 +2607,7 @@
     {
      "kind": "call",
      "name": "careers-industry-core/assets/relationships.js",
-     "note": "showTab, as cicRel.kp.show, as a page opened on this tab starts"
+     "note": "showTab, as cicRel.kp.show, as a page opened on Knowledge (page=cic-knowledge) starts"
     },
     {
      "kind": "file-load",
@@ -2867,7 +2867,7 @@
    "name": "close",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close",
    "pageHash": "b2b6f70263",
-   "summary": "Closes the panel, takes the record off the address (putting back the Knowledge tab's open page) and gives the focus back to the row that opened it.",
+   "summary": "Closes the panel, takes the record off the address (putting back the open knowledge page) and gives the focus back to the row that opened it.",
    "hasFacts": true,
    "triggers": [
     {
@@ -2892,7 +2892,7 @@
     {
      "kind": "other",
      "name": "location.hash removed with history.replaceState",
-     "note": "replaced by cicRel.kp.hash(), the Knowledge tab's #kn-{id} when a page is open there"
+     "note": "replaced by cicRel.kp.hash(), the Knowledge screen's #kn-{id} when a page is open there"
     },
     {
      "kind": "global",
@@ -3196,7 +3196,7 @@
    "name": "knowledge",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge",
    "pageHash": "e04537681c",
-   "summary": "The body of an Organization's \"Knowledge pages\": each knowledge page linked to it, a link to the page on the Knowledge tab with its kind and updated line, then \"Add a page\".",
+   "summary": "The body of an Organization's \"Knowledge pages\": each knowledge page linked to it, a link to the page in Knowledge with its kind and updated line, then \"Add a page\".",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/assets/relationships-panel.js#items",
@@ -3215,7 +3215,7 @@
     {
      "kind": "output",
      "name": "the Knowledge pages fold's body",
-     "note": "each title a link to &tab=knowledge#kn-{id}, then Add a page to &tab=knowledge&kp_org={id}; every value through relEsc"
+     "note": "each title a link to admin.php?page=cic-knowledge#kn-{id}, then Add a page to admin.php?page=cic-knowledge&kp_org={id}; every value through relEsc"
     }
    ]
   },
@@ -4154,8 +4154,8 @@
    "file": "careers-industry-core/assets/relationships-panel.js",
    "name": "subs",
    "page": "/codebase/careers-industry-core/assets/relationships-panel-js/#fn-subs",
-   "pageHash": "89dbd34461",
-   "summary": "The body of an Organization's \"Jobs and proposals\": how many it has submitted, and a link to them in Organizations › Jobs and proposals.",
+   "pageHash": "c1598b0ae0",
+   "summary": "The body of an Organization's \"Proposals\": how many it has submitted, and a link to them in Partners › Proposals.",
    "hasFacts": true,
    "triggers": [
     {
@@ -4171,7 +4171,7 @@
    "sends": [
     {
      "kind": "output",
-     "name": "the Jobs and proposals fold's body",
+     "name": "the Proposals fold's body",
      "note": "the counts, then a link to admin.php?page=cic-orgs&tab=subs&org={id}"
     }
    ]
@@ -6215,7 +6215,7 @@
    "triggers": [
     {
      "kind": "js-event",
-     "name": "the My tasks tab opening, or the Assigned to select changing",
+     "name": "the Tasks tab opening, or the Assigned to select changing",
      "note": "through show"
     }
    ],
@@ -6456,13 +6456,13 @@
    "file": "careers-industry-core/assets/relationships-tasks.js",
    "name": "frame",
    "page": "/codebase/careers-industry-core/assets/relationships-tasks-js/#fn-frame",
-   "pageHash": "eac233ee90",
+   "pageHash": "816f7d22b0",
    "summary": "Draws the tab's frame once: the heading, the Assigned to select, the Add task button and the places the form, the status and the list go.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "js-event",
-     "name": "the My tasks tab opening for the first time",
+     "name": "the Tasks tab opening for the first time",
      "note": "through show"
     }
    ],
@@ -6692,7 +6692,7 @@
     },
     {
      "kind": "page-load",
-     "name": "Organizations › My tasks (admin.php?page=cic-orgs&tab=tasks)"
+     "name": "Partners › Tasks (admin.php?page=cic-orgs&tab=tasks)"
     }
    ],
    "calls": [
@@ -6804,7 +6804,7 @@
    "triggers": [
     {
      "kind": "page-load",
-     "name": "the Relationships app's screens (Organizations' tabs, Events › Plan templates)"
+     "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)"
     }
    ],
    "calls": [
@@ -6915,7 +6915,7 @@
    "triggers": [
     {
      "kind": "page-load",
-     "name": "the Relationships app's screens (Organizations' tabs, Events › Plan templates)",
+     "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)",
      "note": "through showTab, then again when the index loads"
     }
    ],
@@ -7022,7 +7022,7 @@
    "name": "own",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-own",
    "pageHash": "2228c5929f",
-   "summary": "Says whether a tab has a panel of its own, drawn by another script, instead of the lists: My tasks, Import and export, Plan templates, Saved jobs and Knowledge.",
+   "summary": "Says whether a tab has a panel of its own, drawn by another script, instead of the lists: Tasks, Import and export, Plan templates, Saved jobs and Knowledge.",
    "hasFacts": true,
    "calledBy": [
     "careers-industry-core/assets/relationships.js#drawBars",
@@ -7368,12 +7368,12 @@
    "name": "showTab",
    "page": "/codebase/careers-industry-core/assets/relationships-js/#fn-showTab",
    "pageHash": "954a0f7f32",
-   "summary": "Shows the part of the app the address's tab names, once, as the page starts: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates, Saved jobs or Knowledge.",
+   "summary": "Shows the part of the app the address's tab names, once, as the page starts: Tasks, the Organizations list, the Contacts list, Import and export, Plan templates, Saved jobs or Knowledge.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "page-load",
-     "name": "the Relationships app's screens (Organizations' tabs, Events › Plan templates)",
+     "name": "the Relationships app's screens (Partners' tabs, the Knowledge menu, Events › Plan templates)",
      "note": "once, with the address's tab"
     }
    ],
@@ -7901,7 +7901,7 @@
    "sends": [
     {
      "kind": "redirect",
-     "name": "People › Accounts",
+     "name": "Accounts › All accounts",
      "note": "after `delete`, with `msg=deleted`"
     },
     {
@@ -8023,7 +8023,7 @@
    "name": "cic_accounts_invites",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_invites",
    "pageHash": "848eab34ac",
-   "summary": "Draws the Invitations tab of People: a form to invite someone, and the newest 300 invitations with who sent them and how far each got.",
+   "summary": "Draws the Invitations tab of Accounts: a form to invite someone, and the newest 300 invitations with who sent them and how far each got.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
@@ -8162,13 +8162,13 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_page",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page",
-   "pageHash": "e6eafdde07",
-   "summary": "Draws People: any message, the Preview mode notice, the row of tabs, and the tab or account that was chosen.",
+   "pageHash": "e7c54112a0",
+   "summary": "Draws Accounts: any message, the Preview mode notice, the row of tabs, and the tab or account that was chosen.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "admin",
-     "name": "People",
+     "name": "Accounts",
      "note": "`add_menu_page` for `cic-accounts` in admin-menu.php; its other items are the same page with a `tab`"
     },
     {
@@ -8207,13 +8207,13 @@
    "sends": [
     {
      "kind": "output",
-     "name": "People",
-     "note": "notices, the four tabs (Review queue, Accounts, Invitations, Graduating), and the chosen tab or account"
+     "name": "Accounts",
+     "note": "notices, the four tabs (All accounts, Needs review, Invitations, Graduating), and the chosen tab or account"
     }
    ],
    "assumes": [
     "It prints nothing for a user without `manage_options`.",
-    "An unknown tab draws the Review queue."
+    "No tab, or one it doesn't know, draws All accounts; Needs review is `tab=pending`."
    ]
   },
   "careers-industry-core/inc/accounts/admin.php#cic_accounts_queue": {
@@ -8221,7 +8221,7 @@
    "name": "cic_accounts_queue",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue",
    "pageHash": "8118c6b55b",
-   "summary": "Draws the Review queue: each section that has something waiting, in a set order, then the declined requests.",
+   "summary": "Draws Needs review: each section that has something waiting, in a set order, then the declined requests.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/admin.php#cic_pending_users",
@@ -8240,7 +8240,7 @@
    "sends": [
     {
      "kind": "output",
-     "name": "the Review queue",
+     "name": "Needs review",
      "note": "\"All caught up.\" when every list is empty, then each non-empty section and the declined list"
     }
    ],
@@ -8253,12 +8253,12 @@
    "name": "cic_accounts_settings",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings",
    "pageHash": "f81ff4f9f9",
-   "summary": "Draws Settings › Accounts and sign-in: a setup check with a green tick or red cross for each thing the accounts need, the switches for accounts, and a button to ask everyone to agree to the privacy notice and terms again.",
+   "summary": "Draws Settings › Accounts: a setup check with a green tick or red cross for each thing the accounts need, the switches for accounts, and a button to ask everyone to agree to the privacy notice and terms again.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "admin",
-     "name": "Settings › Accounts and sign-in",
+     "name": "Settings › Accounts",
      "note": "the `accounts` tab of the `cic-settings` screen"
     }
    ],
@@ -8298,7 +8298,7 @@
    "sends": [
     {
      "kind": "output",
-     "name": "the Accounts and sign-in tab",
+     "name": "the Accounts tab",
      "note": "the setup check, the `cic_acct` form to `options.php`, and the `mailq` and `reagree` forms"
     }
    ],
@@ -8310,8 +8310,8 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_subs",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs",
-   "pageHash": "32371a09dd",
-   "summary": "Draws Organizations › Jobs and proposals: up to 200 jobs with their status and a Close button for each live one, then up to 200 proposals with their details. With `org=` in the address, only one Organization's.",
+   "pageHash": "4023c56305",
+   "summary": "Draws Partners › Proposals: up to 200 jobs with their status and a Close button for each live one, then up to 200 proposals with their details. With `org=` in the address, only one Organization's.",
    "hasFacts": true,
    "triggers": [
     {
@@ -8352,7 +8352,7 @@
    "sends": [
     {
      "kind": "output",
-     "name": "the Jobs and proposals tab",
+     "name": "the Proposals tab",
      "note": "a `sub_close` form for each live job"
     }
    ]
@@ -8712,7 +8712,7 @@
    "name": "cic_queue_emp",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_emp",
    "pageHash": "c86a46b6bc",
-   "summary": "Draws the Review queue's \"Alumni asking to be Employer Partners\" section: who they are, where they work, and an organization, a note, Approve and Decline.",
+   "summary": "Draws Needs review's \"Alumni asking to be Employer Partners\" section: who they are, where they work, and an organization, a note, Approve and Decline.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/orgs.php#cic_emp_req",
@@ -8743,7 +8743,7 @@
    "name": "cic_queue_external",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_external",
    "pageHash": "64cbe55abf",
-   "summary": "Draws the Review queue's \"Partner and alumni accounts\" section: a row per person with a role, an organization, a note and Approve and Decline, and with two or more people, buttons to decide on the ticked ones together.",
+   "summary": "Draws Needs review's \"Partner and alumni accounts\" section: a row per person with a role, an organization, a note and Approve and Decline, and with two or more people, buttons to decide on the ticked ones together.",
    "hasFacts": true,
    "triggers": [
     {
@@ -8785,7 +8785,7 @@
    "name": "cic_queue_jobs",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_jobs",
    "pageHash": "0b71d2d0a8",
-   "summary": "Draws the Review queue's \"Jobs\" section: a card for each waiting job, with its wording and its pay in boxes staff can tidy, and Approve and post or Decline.",
+   "summary": "Draws Needs review's \"Jobs\" section: a card for each waiting job, with its wording and its pay in boxes staff can tidy, and Approve and post or Decline.",
    "hasFacts": true,
    "triggers": [
     {
@@ -8819,7 +8819,7 @@
    "name": "cic_queue_listing",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_listing",
    "pageHash": "632ee2f528",
-   "summary": "Draws the Review queue's \"Asking to be listed\" section: each Organization a Member asked to have Listed, who asked and when, and Approve and Decline.",
+   "summary": "Draws Needs review's \"Asking to be listed\" section: each Organization a Member asked to have Listed, who asked and when, and Approve and Decline.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked",
@@ -8848,7 +8848,7 @@
    "name": "cic_queue_netid",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_netid",
    "pageHash": "ee165771df",
-   "summary": "Draws the Review queue's \"NetID accounts\" section: a row per student or faculty member with a role, a note, Approve and Decline, and a button to approve the ticked ones with the role each chose.",
+   "summary": "Draws Needs review's \"NetID accounts\" section: a row per student or faculty member with a role, a note, Approve and Decline, and a button to approve the ticked ones with the role each chose.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
@@ -8878,7 +8878,7 @@
    "name": "cic_queue_props",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_props",
    "pageHash": "dfecaa4a51",
-   "summary": "Draws the Review queue's \"Events and proposals\" section: a card for each waiting proposal with its details, and Accept or Decline.",
+   "summary": "Draws Needs review's \"Events and proposals\" section: a card for each waiting proposal with its details, and Accept or Decline.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/submissions.php#cic_prop_data",
@@ -9783,7 +9783,7 @@
    "sends": [
     {
      "kind": "output",
-     "name": "People › Graduating",
+     "name": "Accounts › Graduating",
      "note": "the intro, the last run, the Ready to convert table with Convert now forms, the missing list with the reminder form, and the Convert all form"
     }
    ],
@@ -10501,7 +10501,7 @@
    "file": "careers-industry-core/inc/accounts/core.php",
    "name": "cic_acct_mail_new_request",
    "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_mail_new_request",
-   "pageHash": "a8edc76754",
+   "pageHash": "99719e00f5",
    "summary": "Emails Industry Relations that a new NetID account is waiting for approval, with the person's name, NetID and what they asked for.",
    "hasFacts": true,
    "triggers": [
@@ -10645,7 +10645,7 @@
    "file": "careers-industry-core/inc/accounts/core.php",
    "name": "cic_acct_suspend",
    "page": "/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_suspend",
-   "pageHash": "2be89b9167",
+   "pageHash": "b08b702c5a",
    "summary": "Staff suspend an account (it loses all access and is signed out, and nothing is deleted) or reactivate it with the role it had.",
    "hasFacts": true,
    "triggers": [
@@ -11586,7 +11586,7 @@
    "file": "careers-industry-core/inc/accounts/dashboard.php",
    "name": "cic_dash_events",
    "page": "/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_events",
-   "pageHash": "a49a88bfe3",
+   "pageHash": "b2275b804f",
    "summary": "Lists up to 12 upcoming Events that people signed up for on the site, with how many are confirmed and how many wait.",
    "hasFacts": true,
    "triggers": [
@@ -11659,7 +11659,7 @@
    "file": "careers-industry-core/inc/accounts/dashboard.php",
    "name": "cic_dash_links",
    "page": "/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_links",
-   "pageHash": "6bdb3325db",
+   "pageHash": "71f2fb0cae",
    "summary": "Lists twelve shortcuts into the WordPress screens staff use most, each with a name, a line saying what it is for, and its address.",
    "hasFacts": true,
    "triggers": [
@@ -11716,7 +11716,7 @@
    "file": "careers-industry-core/inc/accounts/dashboard.php",
    "name": "cic_dash_queue",
    "page": "/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_queue",
-   "pageHash": "dcbd66c496",
+   "pageHash": "2ea7573f84",
    "summary": "Lists everything waiting for staff to decide, oldest first: new accounts, alumni asking to become Employer Partners, requests to be Listed, and jobs and proposals to review.",
    "hasFacts": true,
    "triggers": [
@@ -11948,7 +11948,7 @@
     {
      "kind": "other",
      "name": "capabilities `cic_directory` and `manage_options`",
-     "note": "through `user_can`; `cic_directory` belongs to the faculty, partner and alumni roles and to Administrators, and `perms.php`'s `user_has_cap` filter turns it off where Settings › Team and access (option `cic_perms`) or the account's own override (user meta `cic_perm_over`) switches the directory off; it is never given to students"
+     "note": "through `user_can`; `cic_directory` belongs to the faculty, partner and alumni roles and to Administrators, and `perms.php`'s `user_has_cap` filter turns it off where Settings › Administration (option `cic_perms`) or the account's own override (user meta `cic_perm_over`) switches the directory off; it is never given to students"
     }
    ],
    "assumes": [
@@ -12532,8 +12532,8 @@
    "file": "careers-industry-core/inc/accounts/external.php",
    "name": "cic_ext_ready_for_review",
    "page": "/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review",
-   "pageHash": "8cf418c666",
-   "summary": "Once a new account's email is confirmed and two-step verification is set up, moves it into the review queue and emails Industry Relations.",
+   "pageHash": "5cf1049790",
+   "summary": "Once a new account's email is confirmed and two-step verification is set up, moves it into Accounts › Needs review and emails Industry Relations.",
    "hasFacts": true,
    "triggers": [
     {
@@ -14913,7 +14913,7 @@
    "name": "cic_org_move_page",
    "page": "/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_page",
    "pageHash": "11e783bf8b",
-   "summary": "Draws Organizations › Move: each old entry with the organization it goes to, what it loses, the alumni list, and the Move button. After the move, it says when it happened.",
+   "summary": "Draws Partners › Organizations › Move: each old entry with the organization it goes to, what it loses, the alumni list, and the Move button. After the move, it says when it happened.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
@@ -15330,7 +15330,7 @@
    "file": "careers-industry-core/inc/accounts/org-public.php",
    "name": "cic_org_list_ask",
    "page": "/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_ask",
-   "pageHash": "b8206f6712",
+   "pageHash": "31258e4e21",
    "summary": "A Member asks for their organization to be Listed. The request is saved under a lock, and Industry Relations is told.",
    "hasFacts": true,
    "triggers": [
@@ -17131,7 +17131,7 @@
    "file": "careers-industry-core/inc/accounts/perms.php",
    "name": "cic_account_perms_section",
    "page": "/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_account_perms_section",
-   "pageHash": "b4fa5b3f9e",
+   "pageHash": "2a7b9a77f8",
    "summary": "Draws the Permissions section of one person's page in Accounts: for each feature, a choice of \"Group default\", \"Allow\" or \"Don't allow\", and whether the person can use it now.",
    "hasFacts": true,
    "triggers": [
@@ -17179,13 +17179,13 @@
    "name": "cic_accounts_perms",
    "page": "/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms",
    "pageHash": "7c170b94ad",
-   "summary": "Draws Settings › Team and access: a table of every feature against every group with a box to tick, the safeguards that can't change, and the people who have permissions of their own.",
+   "summary": "Draws Settings › Administration: a table of every feature against every group with a box to tick, the safeguards that can't change, and the people who have permissions of their own.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "admin",
-     "name": "Settings › Team and access",
-     "note": "the Permissions part of Settings › Team and access, drawn by `cic_settings_team` in admin-menu.php"
+     "name": "Settings › Administration",
+     "note": "the Permissions part of Settings › Administration, drawn by `cic_settings_team` in admin-menu.php"
     },
     {
      "kind": "test",
@@ -17824,14 +17824,14 @@
    "file": "careers-industry-core/inc/accounts/reports.php",
    "name": "cic_accounts_admins",
    "page": "/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_accounts_admins",
-   "pageHash": "2708be5c50",
-   "summary": "Draws the Administrators tab: a table of every Administrator with how they sign in and a Remove button, and the form to make someone an Administrator.",
+   "pageHash": "a096d45149",
+   "summary": "Draws the Administrators part of Settings › Administration: a table of every Administrator with how they sign in and a Remove button, and the form to make someone an Administrator.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "test",
      "name": "tests/e2e/specs/06-admin.spec.js",
-     "note": "opens Settings › Team and access and checks the Administrators heading"
+     "note": "opens Settings › Administration and checks the Administrators heading"
     }
    ],
    "calls": [
@@ -17847,7 +17847,7 @@
    "sends": [
     {
      "kind": "output",
-     "name": "the Administrators part of Settings › Team and access",
+     "name": "the Administrators part of Settings › Administration",
      "note": "a table with a Remove form (nonce `cic_adm_do`) for every other Administrator while there are two or more, and the Make Administrator form"
     }
    ],
@@ -18750,7 +18750,7 @@
    "file": "careers-industry-core/inc/accounts/signin.php",
    "name": "cic_acct_front",
    "page": "/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front",
-   "pageHash": "bc1599e7e4",
+   "pageHash": "160e7fcf86",
    "summary": "Gathers the settings and addresses the site's scripts need for signing in and for accounts: whether accounts are shown, the sign-in, sign-out and account addresses, and the rules for joining.",
    "hasFacts": true,
    "triggers": [
@@ -20033,7 +20033,7 @@
     },
     {
      "kind": "admin",
-     "name": "Settings › Accounts and sign-in",
+     "name": "Settings › Accounts",
      "note": "the `cic_acct` setting's sanitize callback in admin.php calls it with `$renew` true when the test Event is on"
     }
    ],
@@ -20308,8 +20308,8 @@
    "file": "careers-industry-core/inc/accounts/submissions.php",
    "name": "cic_notify_ir",
    "page": "/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_notify_ir",
-   "pageHash": "f4c9b14038",
-   "summary": "Emails Industry Relations about a new job or proposal, with a link to the review queue.",
+   "pageHash": "6b9832767d",
+   "summary": "Emails Industry Relations about a new job or proposal, with a link to Accounts › Needs review.",
    "hasFacts": true,
    "triggers": [
     {
@@ -20433,7 +20433,7 @@
    "file": "careers-industry-core/inc/accounts/submissions.php",
    "name": "cic_sub_decide",
    "page": "/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide",
-   "pageHash": "f0630fe670",
+   "pageHash": "8907af2ede",
    "summary": "Staff's decision on a job or proposal: approve it (a job goes live, a proposal is accepted) or decline it, save an optional note, and email the person who sent it.",
    "hasFacts": true,
    "triggers": [
@@ -20445,7 +20445,7 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/40-job-pay.spec.js",
-     "note": "approves jobs through the review queue, and through the `job-pay-approve` helper in `tests/e2e/mu-plugins/ci-e2e.php`"
+     "note": "approves jobs through Accounts › Needs review, and through the `job-pay-approve` helper in `tests/e2e/mu-plugins/ci-e2e.php`"
     }
    ],
    "calls": [
@@ -20689,7 +20689,7 @@
    "file": "careers-industry-core/inc/admin-help.php",
    "name": "cic_help_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-help/#fn-cic_help_tabs",
-   "pageHash": "cc596eaec4",
+   "pageHash": "6e7bb9886a",
    "summary": "Holds the help text for the plugin's screens: for each screen, a list of tab titles, each with its text written as HTML.",
    "hasFacts": true,
    "triggers": [
@@ -20704,10 +20704,10 @@
     "careers-industry-core/inc/events/calendar.php#cic_event_cal_url"
    ],
    "assumes": [
-    "Its parts are named by the screens' `page` values: `cic-collections` (Home), `cic-accounts` (People), `cic-advising`, `cic-events`, `cic-reports`, `cic-settings`. A screen without a part, like `cic-orgs` or `cic-inquiries`, gets no Help tabs.",
+    "Its parts are named by the screens' `page` values: `cic-collections` (Home), `cic-accounts` (Accounts), `cic-advising`, `cic-events`, `cic-reports`, `cic-settings`. A screen without a part, like `cic-orgs`, `cic-knowledge` or `cic-inquiries`, gets no Help tabs.",
     "The Settings tab's sentence names the Settings tabs and where each feature's own settings are; it doesn't read `cic_settings_tabs`, so a new tab needs it changed by hand.",
-    "Home's tab calls the health table \"Health\" (the screen says \"Is everything working?\") and names only four of the Needs attention cards.",
-    "The \"One person\" tab says to open someone from Accounts, the People tab that lists every account.",
+    "Home's tab names the Needs attention cards and Home's sections in its own words; it doesn't read them, so a card or section added or renamed needs it changed by hand.",
+    "The \"One person\" tab says to open someone from All accounts, the Accounts tab that lists every account.",
     "Falls back to `/site-calendar.ics` on the site when `cic_event_cal_url` is not defined.",
     "`dev/checks.php` reads this file's text for what the Help says about the Webtools calendar."
    ]
@@ -20716,7 +20716,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_admin_moved",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_moved",
-   "pageHash": "dee5d40ed9",
+   "pageHash": "432d6ec840",
    "summary": "Says where an old staff address lives now: the page and tab it moved to, or nothing when it hasn't moved.",
    "hasFacts": true,
    "triggers": [
@@ -20785,8 +20785,8 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_advising_hub",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_advising_hub",
-   "pageHash": "0c8d8cf346",
-   "summary": "Draws Advising, with two tabs: Requests, with the number of pending requests beside its label, and Hours and booking.",
+   "pageHash": "9106372e20",
+   "summary": "Draws Advising, with two tabs: Requests, with the number of pending requests beside its label, and Settings.",
    "hasFacts": true,
    "triggers": [
     {
@@ -20814,7 +20814,7 @@
    "name": "cic_contacts_table_moved",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_contacts_table_moved",
    "pageHash": "690c882c01",
-   "summary": "Sends someone with Manage relationships who opens WordPress's plain Contacts table to Organizations › Contacts instead. With anything more in the address, like the Trash, the table stays.",
+   "summary": "Sends someone with Manage relationships who opens WordPress's plain Contacts table to Partners › Contacts instead. With anything more in the address, like the Trash, the table stays.",
    "hasFacts": true,
    "triggers": [
     {
@@ -20841,7 +20841,7 @@
    "sends": [
     {
      "kind": "redirect",
-     "name": "Organizations › Contacts",
+     "name": "Partners › Contacts",
      "note": "only for Manage relationships"
     }
    ],
@@ -20890,7 +20890,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_content_page",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_page",
-   "pageHash": "ef000d3a79",
+   "pageHash": "89ef68bb4f",
    "summary": "Draws Site Content › Overview: links to the Pages, Menus and Site messages screens, Edit the site, a table of the collections with how many of each are published and how many are Drafts, and Recently changed.",
    "hasFacts": true,
    "triggers": [
@@ -21132,7 +21132,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_home_attention",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention",
-   "pageHash": "292e820094",
+   "pageHash": "41c68675bf",
    "summary": "Home's \"Needs attention\": one card for each list that waits for staff, with how many wait, each card opening that list.",
    "hasFacts": true,
    "calls": [
@@ -21238,7 +21238,7 @@
     {
      "kind": "output",
      "name": "HTML",
-     "note": "at most 6 tasks with a due pill, and a link to Organizations › My tasks"
+     "note": "at most 6 tasks with a due pill, and a link to Partners › Tasks"
     }
    ],
    "assumes": [
@@ -21300,6 +21300,7 @@
     "careers-industry-core/inc/admin-menu.php#cic_advising_hub",
     "careers-industry-core/inc/admin-menu.php#cic_events_hub",
     "careers-industry-core/inc/admin-menu.php#cic_inquiries_hub",
+    "careers-industry-core/inc/admin-menu.php#cic_knowledge_hub",
     "careers-industry-core/inc/admin-menu.php#cic_orgs_hub",
     "careers-industry-core/inc/admin-menu.php#cic_reports_hub",
     "careers-industry-core/inc/admin-menu.php#cic_settings_hub"
@@ -21355,6 +21356,50 @@
    ],
    "assumes": [
     "One tab, so no row of tabs is drawn."
+   ]
+  },
+  "careers-industry-core/inc/admin-menu.php#cic_knowledge_hub": {
+   "file": "careers-industry-core/inc/admin-menu.php",
+   "name": "cic_knowledge_hub",
+   "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_knowledge_hub",
+   "pageHash": "d3226a19fc",
+   "summary": "Draws Knowledge, the staff's Knowledge pages, for people with Manage relationships only.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "Knowledge"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/49-knowledge-pages.spec.js"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/relationships/core.php#cic_rel_can",
+    "careers-industry-core/inc/admin-menu.php#cic_hub",
+    "careers-industry-core/inc/relationships/page.php#cic_rel_shell"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_rel_manage",
+     "note": "Manage relationships, through `cic_rel_can`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML"
+    },
+    {
+     "kind": "response",
+     "name": "403 \"Sorry, you are not allowed to access this page.\"",
+     "note": "`wp_die`, for anyone without Manage relationships"
+    }
+   ],
+   "assumes": [
+    "The `admin_menu` code adds the Knowledge menu only for people with Manage relationships; this check covers a typed address."
    ]
   },
   "careers-industry-core/inc/admin-menu.php#cic_menu_badge": {
@@ -21523,13 +21568,13 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_orgs_hub",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_hub",
-   "pageHash": "48b9724a27",
-   "summary": "Draws Organizations: one list of every Organization, each opening its own page, and the other tabs of `cic_orgs_tabs`.",
+   "pageHash": "2024cf4065",
+   "summary": "Draws Partners: one list of every Organization, each opening its own page, and the other tabs of `cic_orgs_tabs`.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "admin",
-     "name": "Organizations"
+     "name": "Partners"
     }
    ],
    "calls": [
@@ -21547,8 +21592,8 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_orgs_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs",
-   "pageHash": "a94c0d82b0",
-   "summary": "Lists Organizations' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, My tasks, Jobs and proposals, Knowledge, Saved jobs, Import and export, Settings. The relationship tabs are only for people with Manage relationships.",
+   "pageHash": "4e5f89bd55",
+   "summary": "Lists Partners' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, Tasks, Proposals, Saved jobs, Import and export, Settings. The relationship tabs are only for people with Manage relationships.",
    "hasFacts": true,
    "triggers": [
     {
@@ -21559,7 +21604,7 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/43-relationships-page.spec.js",
-     "note": "every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs"
+     "note": "every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs, and Knowledge is not among them"
     }
    ],
    "calls": [
@@ -21586,7 +21631,8 @@
    ],
    "assumes": [
     "The tab names are the old Relationships screen's, so its old addresses keep their tab.",
-    "Jobs and proposals and Settings name their screens as strings (`cic_accounts_subs`, `cic_rel_settings_page`), run later by `cic_embed`."
+    "Proposals and Settings name their screens as strings (`cic_accounts_subs`, `cic_rel_settings_page`), run later by `cic_embed`.",
+    "Knowledge is not a Partners tab: it has its own menu, drawn by `cic_knowledge_hub`."
    ],
    "calledBy": [
     "careers-industry-core/inc/admin-menu.php#cic_orgs_hub"
@@ -21621,7 +21667,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_settings_hub",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub",
-   "pageHash": "ff2871792e",
+   "pageHash": "cb0f1d5190",
    "summary": "Draws Settings, with the tabs `cic_settings_tabs` lists, and a sentence saying where each feature's own settings are.",
    "hasFacts": true,
    "triggers": [
@@ -21645,7 +21691,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_settings_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_tabs",
-   "pageHash": "8c70d08852",
+   "pageHash": "3d79b3ec5d",
    "summary": "Lists the tabs of Settings: only what changes how the whole site works. It adds Guides at the end when the theme offers it.",
    "hasFacts": true,
    "calls": [
@@ -21670,12 +21716,12 @@
    "name": "cic_settings_team",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_team",
    "pageHash": "b4329788e2",
-   "summary": "Draws Settings › Team and access: who the Administrators are, then what each group of people may do.",
+   "summary": "Draws Settings › Administration: who the Administrators are, then what each group of people may do.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "admin",
-     "name": "Settings › Team and access"
+     "name": "Settings › Administration"
     }
    ],
    "calls": [
@@ -21824,7 +21870,7 @@
    "file": "careers-industry-core/inc/advising.php",
    "name": "cic_adv_admin_page",
    "page": "/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page",
-   "pageHash": "f66d93e831",
+   "pageHash": "df3ebae8af",
    "summary": "Draws the Advising screen: the next days as a grid of times, the list of requests with their buttons, the settings form, or all of them.",
    "hasFacts": true,
    "triggers": [
@@ -22879,7 +22925,7 @@
    "name": "cic_adv_org",
    "page": "/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_org",
    "pageHash": "49bba54f91",
-   "summary": "Works out the organizer named in the invite: the address and name in Advising › Hours and booking › Invites come from, or if empty, Settings › Email › Emails come from, or last, the adviser.",
+   "summary": "Works out the organizer named in the invite: the address and name in Advising › Settings › Invites come from, or if empty, Settings › Emails › Emails come from, or last, the adviser.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/advising.php#cic_adv_opts"
@@ -23139,12 +23185,12 @@
    "name": "cic_adv_sample_details",
    "page": "/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_sample_details",
    "pageHash": "8eaa23a013",
-   "summary": "Builds a details table for a made-up student, for the preview of the advising emails on Settings › Email.",
+   "summary": "Builds a details table for a made-up student, for the preview of the advising emails on Settings › Emails.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "admin",
-     "name": "Settings › Email: an advising email's preview",
+     "name": "Settings › Emails: an advising email's preview",
      "note": "called by name, as the `details` sample of each `adv_` definition, from `cic_email_sample_vars` in `careers-industry-core/inc/emails.php`"
     }
    ],
@@ -23358,7 +23404,7 @@
    "name": "cic_adv_tz",
    "page": "/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz",
    "pageHash": "618c90d0bf",
-   "summary": "Hands back the advising time zone, the one in Advising › Hours and booking, America/Chicago unless changed.",
+   "summary": "Hands back the advising time zone, the one in Advising › Settings, America/Chicago unless changed.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/advising.php#cic_adv_opts",
@@ -23525,12 +23571,12 @@
    "name": "cic_mtg_sample_details",
    "page": "/codebase/careers-industry-core/inc/advising/emails/#fn-cic_mtg_sample_details",
    "pageHash": "bc2dd7862e",
-   "summary": "Builds a details table for a made-up meeting, for the preview of the meeting emails on Settings › Email.",
+   "summary": "Builds a details table for a made-up meeting, for the preview of the meeting emails on Settings › Emails.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "admin",
-     "name": "Settings › Email: a meeting email's preview",
+     "name": "Settings › Emails: a meeting email's preview",
      "note": "called by name, as the `details` sample of each `mtg_` definition, from `cic_email_sample_vars` in `careers-industry-core/inc/emails.php`"
     }
    ],
@@ -24441,7 +24487,7 @@
    "file": "careers-industry-core/inc/collections.php",
    "name": "cic_fields",
    "page": "/codebase/careers-industry-core/inc/collections/#fn-cic_fields",
-   "pageHash": "e1d6816353",
+   "pageHash": "418b94f23b",
    "summary": "The list of every collection's Details fields: for each post type, each field's label, kind, help text and choices.",
    "hasFacts": true,
    "triggers": [
@@ -24546,7 +24592,7 @@
    "file": "careers-industry-core/inc/collections.php",
    "name": "cic_register_collections",
    "page": "/codebase/careers-industry-core/inc/collections/#fn-cic_register_collections",
-   "pageHash": "fc0aaf7449",
+   "pageHash": "6c20574b4f",
    "summary": "Tells WordPress about the four collections, the Major list and every Details field, so the dashboard has a screen for each and the fields can be saved.",
    "hasFacts": true,
    "triggers": [
@@ -24597,7 +24643,7 @@
     {
      "kind": "admin",
      "name": "Details meta box (`cic_fields`)",
-     "note": "on the edit screen of a Student Portfolio, Pathway, Role Title or Industry: the box's anonymous callback calls it once per field"
+     "note": "on the edit screen of a Featured portfolio, Pathway, Role Title or Industry: the box's anonymous callback calls it once per field"
     }
    ],
    "calls": [
@@ -24814,7 +24860,7 @@
    "file": "careers-industry-core/inc/contact.php",
    "name": "cic_inquiry_settings_form",
    "page": "/codebase/careers-industry-core/inc/contact/#fn-cic_inquiry_settings_form",
-   "pageHash": "ce8d55a8f1",
+   "pageHash": "cdc100f398",
    "summary": "Draws Inquiries › Settings: where inquiries go, the topics, the confirmation email, and how long inquiries are kept.",
    "hasFacts": true,
    "triggers": [
@@ -25115,7 +25161,7 @@
     {
      "kind": "hook",
      "name": "admin_init",
-     "note": "the Settings › Email edit form, for every action except `reset`"
+     "note": "the Settings › Emails edit form, for every action except `reset`"
     }
    ],
    "calls": [
@@ -25136,7 +25182,7 @@
     {
      "kind": "hook",
      "name": "admin_init",
-     "note": "the Settings › Email edit form: its subject and wording"
+     "note": "the Settings › Emails edit form: its subject and wording"
     },
     {
      "kind": "test",
@@ -25267,7 +25313,7 @@
     {
      "kind": "hook",
      "name": "admin_init",
-     "note": "the Settings › Email edit form's handler checks that the posted `cic_email_id` is registered"
+     "note": "the Settings › Emails edit form's handler checks that the posted `cic_email_id` is registered"
     },
     {
      "kind": "test",
@@ -25538,7 +25584,7 @@
     {
      "kind": "hook",
      "name": "admin_init",
-     "note": "the Settings › Email edit form's Send me a test, with the form's wording and `cic_email_sample_vars`; the test then always goes through `cic_mail`, even for an email that is really sent with `system`"
+     "note": "the Settings › Emails edit form's Send me a test, with the form's wording and `cic_email_sample_vars`; the test then always goes through `cic_mail`, even for an email that is really sent with `system`"
     }
    ],
    "calls": [
@@ -25566,7 +25612,7 @@
     {
      "kind": "hook",
      "name": "admin_init",
-     "note": "Send me a test on the Settings › Email edit form"
+     "note": "Send me a test on the Settings › Emails edit form"
     }
    ],
    "calls": [
@@ -25595,7 +25641,7 @@
     {
      "kind": "hook",
      "name": "admin_init",
-     "note": "the Settings › Email edit form: `save`, and `reset` (with empty subject and body)"
+     "note": "the Settings › Emails edit form: `save`, and `reset` (with empty subject and body)"
     }
    ],
    "calls": [
@@ -25654,8 +25700,8 @@
    "file": "careers-industry-core/inc/emails.php",
    "name": "cic_email_settings_page",
    "page": "/codebase/careers-industry-core/inc/emails/#fn-cic_email_settings_page",
-   "pageHash": "21e16a4f6b",
-   "summary": "Draws Settings › Email: the sender, who gets staff alerts, and the list of every email, grouped and searchable. With `?email=` in the address, it draws that one email's screen instead.",
+   "pageHash": "13572b572f",
+   "summary": "Draws Settings › Emails: the sender, who gets staff alerts, and the list of every email, grouped and searchable. With `?email=` in the address, it draws that one email's screen instead.",
    "hasFacts": true,
    "triggers": [
     {
@@ -49700,7 +49746,7 @@
    "file": "careers-industry-core/inc/relationships/admin.php",
    "name": "cic_people_section",
    "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_people_section",
-   "pageHash": "40dd99bb6c",
+   "pageHash": "999d5624cd",
    "summary": "Draws the People who took part section of an Expo's or a Review Event's screen: what will happen before the event is over, and after it how many people wait under To link, with the button that logs who took part now.",
    "hasFacts": true,
    "triggers": [
@@ -49944,8 +49990,8 @@
    "file": "careers-industry-core/inc/relationships/admin.php",
    "name": "cic_plan_lines",
    "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_plan_lines",
-   "pageHash": "3f40da9475",
-   "summary": "Prints an Event's or an Expo's plan and tasks: \"Plan from \\{template\\}\" and its steps, the other open tasks under \"Other tasks\", the line about due dates while it has no date, and a link to My tasks.",
+   "pageHash": "8423459e10",
+   "summary": "Prints an Event's or an Expo's plan and tasks: \"Plan from \\{template\\}\" and its steps, the other open tasks under \"Other tasks\", the line about due dates while it has no date, and a link to Partners › Tasks.",
    "hasFacts": true,
    "triggers": [
     {
@@ -49986,12 +50032,9 @@
     },
     {
      "kind": "output",
-     "name": "the link \"Change the plan in My tasks\"",
-     "note": "or \"Add and change tasks in My tasks\" with no plan; to admin.php?page=cic-orgs&tab=tasks&event={id} or &expo={id}"
+     "name": "the link \"Change the plan in Tasks\"",
+     "note": "or \"Add and change tasks in Tasks\" with no plan; to admin.php?page=cic-orgs&tab=tasks&event={id} or &expo={id}"
     }
-   ],
-   "assumes": [
-    "My tasks does not read &expo= yet, so the Expo section's link opens My tasks unfiltered until a later part of phase 7."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/admin.php#cic_plan_box",
@@ -50286,7 +50329,7 @@
    "name": "cic_rel_perm_save",
    "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save",
    "pageHash": "9aa4108915",
-   "summary": "Saves the Manage relationships boxes on Settings › Team and access: gives it to every Administrator who is ticked and takes it from every one who isn't.",
+   "summary": "Saves the Manage relationships boxes on Settings › Administration: gives it to every Administrator who is ticked and takes it from every one who isn't.",
    "hasFacts": true,
    "triggers": [
     {
@@ -50342,7 +50385,7 @@
    "name": "cic_rel_perm_section",
    "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section",
    "pageHash": "b65b65263f",
-   "summary": "Draws the Manage relationships section at the end of Settings › Team and access: a box for each Administrator, ticked for those who have it. Draws nothing while the module is off.",
+   "summary": "Draws the Manage relationships section at the end of Settings › Administration: a box for each Administrator, ticked for those who have it. Draws nothing while the module is off.",
    "hasFacts": true,
    "triggers": [
     {
@@ -50380,14 +50423,14 @@
    "file": "careers-industry-core/inc/relationships/admin.php",
    "name": "cic_rel_settings_page",
    "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page",
-   "pageHash": "a3c90a9b9c",
-   "summary": "Draws Organizations › Settings: the \"Turn on relationships\" checkbox, its hint and a Save button.",
+   "pageHash": "602dd801f9",
+   "summary": "Draws Partners › Settings: the \"Turn on relationships\" checkbox, its hint and a Save button.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "admin",
-     "name": "Organizations › Settings",
-     "note": "the `settings` tab of `cic_orgs_hub` in admin-menu.php (Organizations › Settings)"
+     "name": "Partners › Settings",
+     "note": "the `settings` tab of `cic_orgs_tabs` in admin-menu.php"
     },
     {
      "kind": "test",
@@ -50406,7 +50449,7 @@
    "sends": [
     {
      "kind": "output",
-     "name": "the Relationships tab",
+     "name": "Partners › Settings",
      "note": "one checkbox, \"Turn on relationships\", its hint, the `cic_rel_settings` nonce and a Save button"
     }
    ],
@@ -50419,7 +50462,7 @@
    "name": "cic_rel_settings_save",
    "page": "/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_save",
    "pageHash": "bf18ffb25e",
-   "summary": "Saves the switch on Organizations › Settings, logs a change, and sends staff back with \"Saved.\"",
+   "summary": "Saves the switch on Partners › Settings, logs a change, and sends staff back with \"Saved.\"",
    "hasFacts": true,
    "triggers": [
     {
@@ -51765,7 +51808,7 @@
    "name": "cic_contact_told_notice",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts-admin/#fn-cic_contact_told_notice",
    "pageHash": "5798b9a5c2",
-   "summary": "On Organizations › Contacts and the WordPress Contacts table, names the Contacts connected by matching email that staff haven't seen yet, with a \"Got it\" button.",
+   "summary": "On Partners › Contacts and the WordPress Contacts table, names the Contacts connected by matching email that staff haven't seen yet, with a \"Got it\" button.",
    "hasFacts": true,
    "triggers": [
     {
@@ -51781,7 +51824,7 @@
     {
      "kind": "request",
      "name": "tab",
-     "note": "from the address, to know Organizations › Contacts from the other tabs"
+     "note": "from the address, to know Partners › Contacts from the other tabs"
     },
     {
      "kind": "option",
@@ -52175,7 +52218,7 @@
    "file": "careers-industry-core/inc/relationships/contacts.php",
    "name": "cic_contact_register",
    "page": "/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_register",
-   "pageHash": "f4a9851b25",
+   "pageHash": "7865753dfd",
    "summary": "Registers the post type `ci_contact` and its taxonomy `ci_contact_tag`, both private, and both only for people with the Contacts capability.",
    "hasFacts": true,
    "triggers": [
@@ -52188,7 +52231,7 @@
     "Every capability of the post type and the taxonomy, `read` included, maps to `cic_manage_relationships`, which only `cic_contact_grant_cap` grants.",
     "Not public, not queryable, not in search, REST, menus or sitemaps, and no rewrite or query variable: WordPress gives a Contact no public address.",
     "`can_export` false: Tools › Export leaves Contacts out.",
-    "`show_in_menu` false: no menu item of its own; the Contacts list in the menu is Organizations › Contacts (admin-menu.php)."
+    "`show_in_menu` false: no menu item of its own; the Contacts list in the menu is Partners › Contacts (admin-menu.php)."
    ]
   },
   "careers-industry-core/inc/relationships/contacts.php#cic_contact_save_fields": {
@@ -52363,6 +52406,7 @@
     "careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved",
     "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
     "careers-industry-core/inc/admin-menu.php#cic_events_hub",
+    "careers-industry-core/inc/admin-menu.php#cic_knowledge_hub",
     "careers-industry-core/inc/admin-menu.php#cic_orgs_tabs",
     "careers-industry-core/inc/relationships/admin.php#cic_people_run_post",
     "careers-industry-core/inc/relationships/admin.php#cic_people_section",
@@ -53878,7 +53922,7 @@
    "file": "careers-industry-core/inc/relationships/knowledge.php",
    "name": "cic_kp_box_list",
    "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_box_list",
-   "pageHash": "6883ac722d",
+   "pageHash": "cab2d4c0c3",
    "summary": "The list of an Event's or an Expo's knowledge pages, as the Event box and the Expo section show it.",
    "hasFacts": true,
    "triggers": [
@@ -53895,7 +53939,7 @@
     {
      "kind": "output",
      "name": "the list's markup, returned",
-     "note": "each page's title linking to its row on the Knowledge tab, or \"No knowledge pages about this Event yet.\" (or Expo), then an Add a page link unless $add is false"
+     "note": "each page's title linking to admin.php?page=cic-knowledge#kn-{id}, or \"No knowledge pages about this Event yet.\" (or Expo), then an Add a page link (admin.php?page=cic-knowledge&kp_event= or &kp_expo=) unless $add is false"
     }
    ],
    "assumes": [
@@ -54320,7 +54364,7 @@
    "name": "cic_kp_row",
    "page": "/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_row",
    "pageHash": "d10879f26f",
-   "summary": "Builds one page as the Knowledge tab and the list route show it, with its links named and its last save.",
+   "summary": "Builds one page as the Knowledge screen and the list route show it, with its links named and its last save.",
    "hasFacts": true,
    "triggers": [
     {
@@ -54499,8 +54543,8 @@
    "file": "careers-industry-core/inc/relationships/page.php",
    "name": "cic_rel_app_here",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_app_here",
-   "pageHash": "8a26dccf06",
-   "summary": "Says whether the screen being built is one the app draws: a tab of Organizations in `CIC_REL_APP_TABS` (or Organizations with no tab), or Events › Plan templates for someone with Manage relationships.",
+   "pageHash": "97a05f8796",
+   "summary": "Says whether the screen being built is one the app draws: a tab of Partners in `CIC_REL_APP_TABS` (or Partners with no tab), or, for someone with Manage relationships, Knowledge or Events › Plan templates.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/core.php#cic_rel_can"
@@ -54509,11 +54553,11 @@
     {
      "kind": "request",
      "name": "tab",
-     "note": "which tab of Organizations or Events is showing"
+     "note": "which tab of Partners or Events is showing"
     }
    ],
    "assumes": [
-    "`CIC_REL_APP_TABS` lists every tab of Organizations the app draws; Plan templates is the only one under Events."
+    "`CIC_REL_APP_TABS` lists every tab of Partners the app draws; Plan templates is the only one under Events, and Knowledge (`toplevel_page_cic-knowledge`) is a menu of its own."
    ],
    "calledBy": [
     "careers-industry-core/inc/relationships/page.php#cic_rel_page_assets"
@@ -54524,7 +54568,7 @@
    "name": "cic_rel_page_assets",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets",
    "pageHash": "52b8f7ceaa",
-   "summary": "Loads the app's styles and its eight scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, the \"To link\" list, the Saved jobs tab, then the Knowledge tab), and the settings before them, on the screens the app draws and nowhere else.",
+   "summary": "Loads the app's styles and its eight scripts (the lists, the side panel, Tasks, the Import and export tab, Plan templates, the \"To link\" list, the Saved jobs tab, then Knowledge), and the settings before them, on the screens the app draws and nowhere else.",
    "hasFacts": true,
    "triggers": [
     {
@@ -54562,7 +54606,7 @@
    "name": "cic_rel_page_config",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config",
    "pageHash": "f95d44f867",
-   "summary": "Gathers the settings the app's scripts need: where the routes are, a security code, today's date, the fixed lists of words, whether the person has Manage relationships, and for tasks who is signed in, who can be assigned, which Events and Expos a task can be about, that the calendar link exists, and the Plan templates and self-ticking checks; for the Knowledge tab, the kinds of page and the Events and Expos a page can link to.",
+   "summary": "Gathers the settings the app's scripts need: where the routes are, a security code, today's date, the fixed lists of words, whether the person has Manage relationships, and for tasks who is signed in, who can be assigned, which Events and Expos a task can be about, that the calendar link exists, and the Plan templates and self-ticking checks; for Knowledge, the kinds of page and the Events and Expos a page can link to.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/relationships/core.php#cic_rel_can",
@@ -54591,12 +54635,17 @@
    "name": "cic_rel_shell",
    "page": "/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell",
    "pageHash": "0200c762c3",
-   "summary": "Prints the app's frame inside a tab of Organizations (or Events › Plan templates): the search box, empty places for the segments, the count line and the list, the My tasks, Import and export, Plan templates, Saved jobs and Knowledge regions, and the empty side panel.",
+   "summary": "Prints the app's frame inside a tab of Partners (or Knowledge, or Events › Plan templates): the search box, empty places for the segments, the count line and the list, the Tasks, Import and export, Plan templates, Saved jobs and Knowledge regions, and the empty side panel.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "admin",
-     "name": "Organizations › Organizations, Contacts, My tasks, Knowledge, Saved jobs, Import and export (admin.php?page=cic-orgs&tab=…)"
+     "name": "Partners › Organizations, Contacts, Tasks, Saved jobs, Import and export (admin.php?page=cic-orgs&tab=…)"
+    },
+    {
+     "kind": "admin",
+     "name": "Knowledge (admin.php?page=cic-knowledge)",
+     "note": "Manage relationships only; through cic_knowledge_hub"
     },
     {
      "kind": "admin",
@@ -54624,6 +54673,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/admin-menu.php#cic_events_hub",
+    "careers-industry-core/inc/admin-menu.php#cic_knowledge_hub",
     "careers-industry-core/inc/admin-menu.php#cic_orgs_tabs"
    ]
   },
@@ -58106,7 +58156,7 @@
    "name": "cic_rel_rest_kp_list",
    "page": "/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_list",
    "pageHash": "221864b423",
-   "summary": "Answers `GET /ci/v1/rel/knowledge`: every knowledge page, for the Knowledge tab.",
+   "summary": "Answers `GET /ci/v1/rel/knowledge`: every knowledge page, for the Knowledge screen.",
    "hasFacts": true,
    "triggers": [
     {
@@ -68338,7 +68388,7 @@
    "file": "careers-industry-core/inc/security.php",
    "name": "cic_htaccess_rules",
    "page": "/codebase/careers-industry-core/inc/security/#fn-cic_htaccess_rules",
-   "pageHash": "ca82cd6978",
+   "pageHash": "9d389289e8",
    "summary": "The lines this plugin writes into `.htaccess`: compress text files, let browsers keep fonts, styles, scripts and images, and block `xmlrpc.php`.",
    "hasFacts": true,
    "assumes": [
@@ -68752,7 +68802,7 @@
    "name": "cic_seed_samples",
    "page": "/codebase/careers-industry-core/inc/seed/#fn-cic_seed_samples",
    "pageHash": "f01ce7f647",
-   "summary": "Adds a few sample Student Portfolios as Drafts, clearly titled to be replaced.",
+   "summary": "Adds a few sample Featured portfolios as Drafts, clearly titled to be replaced.",
    "hasFacts": true,
    "calls": [
     "careers-industry-core/inc/seed.php#cic_seed_post"
@@ -69655,7 +69705,7 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "adminTab",
    "page": "/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-adminTab",
-   "pageHash": "389592d1c9",
+   "pageHash": "a40390d83d",
    "summary": "Draws whichever tab of the Administrator's dashboard is open, from `A`.",
    "hasFacts": true,
    "calls": [
@@ -69673,6 +69723,11 @@
     {
      "kind": "global",
      "name": "A"
+    },
+    {
+     "kind": "global",
+     "name": "CI.acct.review",
+     "note": "Accounts › Needs review, for the \"Everything in Needs review\" link; `CI.acct.admin` when missing"
     },
     {
      "kind": "global",
@@ -108105,12 +108160,12 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/44-relationships-import.spec.js",
-     "note": "Organizations › Contacts and Import and export, in two screen tests"
+     "note": "Partners › Contacts and Import and export, in two screen tests"
     },
     {
      "kind": "test",
      "name": "tests/e2e/specs/48-saved-jobs.spec.js",
-     "note": "Organizations › Saved jobs"
+     "note": "Partners › Saved jobs"
     }
    ],
    "reads": [
@@ -109720,7 +109775,7 @@
    "name": "openEmail",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/10-emailsspec/#fn-openEmail",
    "pageHash": "596783f4cc",
-   "summary": "Opens one email's edit form on Settings › Email, by the email's name.",
+   "summary": "Opens one email's edit form on Settings › Emails, by the email's name.",
    "hasFacts": true,
    "triggers": [
     {
@@ -119920,13 +119975,13 @@
    "name": "queued",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/40-job-payspec/#fn-queued",
    "pageHash": "44e28197b9",
-   "summary": "Finds the review queue's form for one waiting job, by the job's title.",
+   "summary": "Finds Needs review's form for one waiting job, by the job's title.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "test",
      "name": "tests/e2e/specs/40-job-pay.spec.js",
-     "note": "tests 4 to 6, on the review queue"
+     "note": "tests 4 to 6, on Needs review"
     }
    ],
    "reads": [
@@ -119980,7 +120035,7 @@
    "name": "givePermission",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/41-relationshipsspec/#fn-givePermission",
    "pageHash": "87ad7da1e3",
-   "summary": "Gives the signed-in Administrator Manage relationships through Settings › Team and access.",
+   "summary": "Gives the signed-in Administrator Manage relationships through Settings › Administration.",
    "hasFacts": true,
    "triggers": [
     {
@@ -120110,7 +120165,7 @@
    "name": "contactRow",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-contactRow",
    "pageHash": "e5704cf00f",
-   "summary": "Finds the row of Organizations › Contacts that has a Contact's name.",
+   "summary": "Finds the row of Partners › Contacts that has a Contact's name.",
    "hasFacts": true,
    "triggers": [
     {
@@ -120214,7 +120269,7 @@
    "name": "givePermission",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-givePermission",
    "pageHash": "1a504267bd",
-   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 41 does.",
+   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Administration, as spec 41 does.",
    "hasFacts": true,
    "triggers": [
     {
@@ -120227,7 +120282,7 @@
     {
      "kind": "http",
      "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team",
-     "note": "the Manage relationships form on Settings › Team and access"
+     "note": "the Manage relationships form on Settings › Administration"
     }
    ]
   },
@@ -120284,7 +120339,7 @@
    "name": "openContacts",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-openContacts",
    "pageHash": "126c5fcd02",
-   "summary": "Opens Organizations › Contacts, from its own address or from the WordPress table's old one, and waits for the list to be drawn.",
+   "summary": "Opens Partners › Contacts, from its own address or from the WordPress table's old one, and waits for the list to be drawn.",
    "hasFacts": true,
    "triggers": [
     {
@@ -120369,7 +120424,7 @@
    "name": "refused",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-refused",
    "pageHash": "fb24e6007a",
-   "summary": "Checks that the signed-in person can't see Contacts: no menu link to the WordPress table or to Organizations › Contacts, and the table and the Contact's edit screen both refuse them.",
+   "summary": "Checks that the signed-in person can't see Contacts: no menu link to the WordPress table or to Partners › Contacts, and the table and the Contact's edit screen both refuse them.",
    "hasFacts": true,
    "triggers": [
     {
@@ -120454,7 +120509,7 @@
    "name": "givePermission",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-givePermission",
    "pageHash": "1a504267bd",
-   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 42 does.",
+   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Administration, as spec 42 does.",
    "hasFacts": true,
    "triggers": [
     {
@@ -120467,7 +120522,7 @@
     {
      "kind": "http",
      "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team",
-     "note": "the Manage relationships form on Settings › Team and access"
+     "note": "the Manage relationships form on Settings › Administration"
     }
    ]
   },
@@ -120497,7 +120552,7 @@
    "name": "menu",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-menu",
    "pageHash": "20fea50c83",
-   "summary": "The words of the Organizations menu's items, in order.",
+   "summary": "The words of the Partners menu's items, in order.",
    "hasFacts": true,
    "triggers": [
     {
@@ -120711,7 +120766,7 @@
    "name": "takePermission",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/#fn-takePermission",
    "pageHash": "b416043646",
-   "summary": "Takes Manage relationships from the signed-in `admin` through Settings › Team and access.",
+   "summary": "Takes Manage relationships from the signed-in `admin` through Settings › Administration.",
    "hasFacts": true,
    "triggers": [
     {
@@ -120947,7 +121002,7 @@
    "name": "givePermission",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-givePermission",
    "pageHash": "1a504267bd",
-   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 43 does.",
+   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Administration, as spec 43 does.",
    "hasFacts": true,
    "triggers": [
     {
@@ -120960,7 +121015,7 @@
     {
      "kind": "http",
      "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team",
-     "note": "the Manage relationships form on Settings › Team and access"
+     "note": "the Manage relationships form on Settings › Administration"
     }
    ]
   },
@@ -121039,7 +121094,7 @@
    "name": "openIo",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-openIo",
    "pageHash": "73a267673e",
-   "summary": "Opens Organizations › Import and export as the signed-in admin and waits for it to be drawn.",
+   "summary": "Opens Partners › Import and export as the signed-in admin and waits for it to be drawn.",
    "hasFacts": true,
    "triggers": [
     {
@@ -121273,7 +121328,7 @@
    "name": "feedLink",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-feedLink",
    "pageHash": "afbe234a4d",
-   "summary": "Opens My tasks and hands back the calendar link the page shows.",
+   "summary": "Opens Tasks and hands back the calendar link the page shows.",
    "hasFacts": true,
    "triggers": [
     {
@@ -121285,7 +121340,7 @@
     {
      "kind": "dom",
      "name": "#cic-rel-feed-url",
-     "note": "the Calendar link field on My tasks"
+     "note": "the Calendar link field on Tasks"
     }
    ]
   },
@@ -121294,7 +121349,7 @@
    "name": "givePermission",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-givePermission",
    "pageHash": "1a504267bd",
-   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 43 does.",
+   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Administration, as spec 43 does.",
    "hasFacts": true,
    "triggers": [
     {
@@ -121307,7 +121362,7 @@
     {
      "kind": "http",
      "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team",
-     "note": "the Manage relationships form on Settings › Team and access"
+     "note": "the Manage relationships form on Settings › Administration"
     }
    ]
   },
@@ -121359,7 +121414,7 @@
    "name": "openPanel",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-openPanel",
    "pageHash": "b3df827911",
-   "summary": "Opens Organizations at a record's address and waits for the panel to show its name.",
+   "summary": "Opens Partners › Organizations at a record's address and waits for the panel to show its name.",
    "hasFacts": true,
    "reads": [
     {
@@ -121372,8 +121427,8 @@
    "file": "tests/e2e/specs/45-staff-tasks.spec.js",
    "name": "openTasks",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-openTasks",
-   "pageHash": "c1a2a9f779",
-   "summary": "Opens the My tasks tab at its address and waits until it has drawn its list.",
+   "pageHash": "c146b9b2f2",
+   "summary": "Opens the Tasks tab at its address and waits until it has drawn its list.",
    "hasFacts": true
   },
   "tests/e2e/specs/45-staff-tasks.spec.js#rel": {
@@ -121495,7 +121550,7 @@
    "name": "givePermission",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/46-event-plansspec/#fn-givePermission",
    "pageHash": "1a504267bd",
-   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 45 does.",
+   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Administration, as spec 45 does.",
    "hasFacts": true,
    "triggers": [
     {
@@ -121508,7 +121563,7 @@
     {
      "kind": "http",
      "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team",
-     "note": "the Manage relationships form on Settings › Team and access"
+     "note": "the Manage relationships form on Settings › Administration"
     }
    ]
   },
@@ -121905,7 +121960,7 @@
    "name": "givePermission",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-givePermission",
    "pageHash": "1a504267bd",
-   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 45 does.",
+   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Administration, as spec 45 does.",
    "hasFacts": true,
    "triggers": [
     {
@@ -121918,7 +121973,7 @@
     {
      "kind": "http",
      "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team",
-     "note": "the Manage relationships form on Settings › Team and access"
+     "note": "the Manage relationships form on Settings › Administration"
     }
    ]
   },
@@ -121927,7 +121982,7 @@
    "name": "openToLink",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-openToLink",
    "pageHash": "2447177ef1",
-   "summary": "Opens Organizations › Contacts › To link from the address and waits for its count line.",
+   "summary": "Opens Partners › Contacts › To link from the address and waits for its count line.",
    "hasFacts": true,
    "triggers": [
     {
@@ -122179,7 +122234,7 @@
    "name": "givePermission",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-givePermission",
    "pageHash": "1a504267bd",
-   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 45 does.",
+   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Administration, as spec 45 does.",
    "hasFacts": true,
    "triggers": [
     {
@@ -122192,7 +122247,7 @@
     {
      "kind": "http",
      "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team",
-     "note": "the Manage relationships form on Settings › Team and access"
+     "note": "the Manage relationships form on Settings › Administration"
     }
    ]
   },
@@ -122252,7 +122307,7 @@
    "name": "openSaved",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/48-saved-jobsspec/#fn-openSaved",
    "pageHash": "a39de5d82d",
-   "summary": "Opens Organizations › Saved jobs, with a segment when asked, and waits until the report has loaded.",
+   "summary": "Opens Partners › Saved jobs, with a segment when asked, and waits until the report has loaded.",
    "hasFacts": true,
    "triggers": [
     {
@@ -122487,7 +122542,7 @@
    "name": "givePermission",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-givePermission",
    "pageHash": "1a504267bd",
-   "summary": "Ticks Manage relationships for the signed-in `admin` on Settings › Team and access.",
+   "summary": "Ticks Manage relationships for the signed-in `admin` on Settings › Administration.",
    "hasFacts": true,
    "triggers": [
     {
@@ -122500,7 +122555,7 @@
     {
      "kind": "http",
      "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team",
-     "note": "the Manage relationships form on Settings › Team and access"
+     "note": "the Manage relationships form on Settings › Administration"
     }
    ]
   },
@@ -122589,7 +122644,7 @@
     {
      "kind": "test",
      "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
-     "note": "the Knowledge tab's list test"
+     "note": "the Knowledge menu's list test"
     }
    ],
    "sends": [
@@ -122604,14 +122659,14 @@
    "file": "tests/e2e/specs/49-knowledge-pages.spec.js",
    "name": "openTab",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/49-knowledge-pagesspec/#fn-openTab",
-   "pageHash": "dc9cff3577",
-   "summary": "Opens Organizations › Knowledge, with anything more in its address, and hands back the tab's panel.",
+   "pageHash": "211936d286",
+   "summary": "Opens the Knowledge menu, with anything more in its address, checks it is one screen with no tab row, and hands back its panel.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "test",
      "name": "tests/e2e/specs/49-knowledge-pages.spec.js",
-     "note": "the five Knowledge tab tests"
+     "note": "the six Knowledge menu tests"
     }
    ]
   },
@@ -123352,7 +123407,7 @@
    "name": "givePermission",
    "page": "/codebase/checking-and-shipping/tests/e2e/specs/51-homespec/#fn-givePermission",
    "pageHash": "1a504267bd",
-   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Team and access, as specs 43 and 45 do.",
+   "summary": "Gives the signed-in `admin` Manage relationships through Settings › Administration, as specs 43 and 45 do.",
    "hasFacts": true,
    "triggers": [
     {
@@ -123365,7 +123420,7 @@
     {
      "kind": "http",
      "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team",
-     "note": "the Manage relationships form on Settings › Team and access"
+     "note": "the Manage relationships form on Settings › Administration"
     }
    ]
   },
@@ -125174,11 +125229,11 @@
   {
    "id": "admin-menu-header-misses-tabs",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_settings_hub",
-   "hash": "ff2871792e",
+   "hash": "cb0f1d5190",
    "kind": "comment-mismatch",
    "status": "fixed",
    "summary": "The file's header comment lists the Settings tabs without Analytics, Expertise Areas, Session Survey and Guides.",
-   "detail": "The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.\n\nEvidence: the header comment of careers-industry-core/inc/admin-menu.php (\"Settings         accounts & sign-in · permissions · relationships\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub (\"'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ]\", \"'review-areas'  => [ 'Expertise Areas'\", \"+ $guides\").\n\nFixed: in the admin redesign's step 1 (2026-12-14) the header comment was rewritten with one line per menu. Its Settings line names every tab of `cic_settings_tabs`: Accounts and sign-in, Team and access, Email, Job board feed, Analytics, Personal data and Guides. Expertise Areas and Session Survey moved to Events, under Portfolio reviews, and Relationships, advising and inquiries settings moved to their own menus, which the header lists too.",
+   "detail": "The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.\n\nEvidence: the header comment of careers-industry-core/inc/admin-menu.php (\"Settings         accounts & sign-in · permissions · relationships\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub (\"'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ]\", \"'review-areas'  => [ 'Expertise Areas'\", \"+ $guides\").\n\nFixed: in the admin redesign's step 1 (2026-12-14) the header comment was rewritten with one line per menu. Its Settings line names every tab of `cic_settings_tabs`: Accounts, Administration, Email, Job board feed, Analytics, Personal data and Guides. Expertise Areas and Session Survey moved to Events, under Portfolio reviews, and Relationships, advising and inquiries settings moved to their own menus, which the header lists too.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -125188,7 +125243,7 @@
    "kind": "question",
    "status": "open",
    "summary": "Making a suspended account an Administrator overwrites the role suspension saved in cic_prev_role, and removing them later gives back the Pending role with status approved, which reads as Pending.",
-   "detail": "An edge case (promoting a suspended or Pending account), but the account's original role is lost and it lands back in the review queue rather than in its old group. The two features share one meta key without knowing about each other.\n\nEvidence: careers-industry-core/inc/accounts/reports.php:47-52 saves `reset( $u->roles )` (here `ci_pending`) to `cic_prev_role` and sets `cic_status` to `approved`; core.php:753-758 suspension keeps the real role in the same `cic_prev_role` key; reports.php:103-106 restores `ci_pending` because it is a real role; core.php:281-287 `cic_user_status` gives `pending` for the Pending role with status `approved`.",
+   "detail": "An edge case (promoting a suspended or Pending account), but the account's original role is lost and it lands back in Needs review rather than in its old group. The two features share one meta key without knowing about each other.\n\nEvidence: careers-industry-core/inc/accounts/reports.php:47-52 saves `reset( $u->roles )` (here `ci_pending`) to `cic_prev_role` and sets `cic_status` to `approved`; core.php:753-758 suspension keeps the real role in the same `cic_prev_role` key; reports.php:103-106 restores `ci_pending` because it is a real role; core.php:281-287 `cic_user_status` gives `pending` for the Pending role with status `approved`.",
    "found": "batch 3 (Accounts)"
   },
   {
@@ -125204,7 +125259,7 @@
   {
    "id": "adv-confirm-note-never-sent",
    "unit": "careers-industry-core/inc/advising.php#cic_adv_admin_page",
-   "hash": "f66d93e831",
+   "hash": "df3ebae8af",
    "kind": "bug",
    "status": "fixed",
    "summary": "The requests list shows an \"Optional note to them\" box beside Confirm + send invite. A note given when confirming is saved to `ci_reply` but never sent: the confirmed emails have no {reply} placeholder, and cic_adv_mail_confirmed passes none.",
@@ -125284,11 +125339,11 @@
   {
    "id": "adv-screen-names-wrong-sender",
    "unit": "careers-industry-core/inc/advising.php#cic_adv_admin_page",
-   "hash": "f66d93e831",
+   "hash": "df3ebae8af",
    "kind": "text-mismatch",
    "status": "open",
-   "summary": "The Advising screen says emails and invites come from the cic_adv_org() address, and Advising › Hours and booking says the mail relay must be allowed to send as \"Invites come from\". But the From header of advising emails comes only from Settings › Email (`cic_mail_from`). cic_adv_org() is used only for the ORGANIZER line inside the calendar file.",
-   "detail": "When Advising › Hours and booking › Invites come from differs from Settings › Email › Emails come from, the email's sender and the invite's organizer differ, and the screen's claim is wrong. The same happens when Settings › Email is empty: cic_adv_org then falls back to the adviser's notify address, and the mail goes out from WordPress's default sender.\n\nEvidence: advising.php:1693 (\"Emails and invites come from <b>name <email></b>\"), :1892 (\"Your mail relay must be allowed to send as this address\"); :777-784 cic_adv_org; :1062-1096 cic_adv_mail_confirmed passes only ical, ical_method and reply_to to cic_email (no 'from'); helpers.php:133-151 cic_mail sets From from get_option('cic_mail_from') unless $args['from'] is given.",
+   "summary": "The Advising screen says emails and invites come from the cic_adv_org() address, and Advising › Settings says the mail relay must be allowed to send as \"Invites come from\". But the From header of advising emails comes only from Settings › Emails (`cic_mail_from`). cic_adv_org() is used only for the ORGANIZER line inside the calendar file.",
+   "detail": "When Advising › Settings › Invites come from differs from Settings › Emails › Emails come from, the email's sender and the invite's organizer differ, and the screen's claim is wrong. The same happens when Settings › Emails is empty: cic_adv_org then falls back to the adviser's notify address, and the mail goes out from WordPress's default sender.\n\nEvidence: advising.php:1693 (\"Emails and invites come from <b>name <email></b>\"), :1892 (\"Your mail relay must be allowed to send as this address\"); :777-784 cic_adv_org; :1062-1096 cic_adv_mail_confirmed passes only ical, ical_method and reply_to to cic_email (no 'from'); helpers.php:133-151 cic_mail sets From from get_option('cic_mail_from') unless $args['from'] is given.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -125554,7 +125609,7 @@
   {
    "id": "collections-meta-rest-comment-unreachable",
    "unit": "careers-industry-core/inc/collections.php#cic_register_collections",
-   "hash": "fc0aaf7449",
+   "hash": "6c20574b4f",
    "kind": "comment-mismatch",
    "status": "open",
    "summary": "The comment on `sanitize_callback` says REST saves skip the edit screen's cleaning, but the collections' fields are never in the REST API: the post types don't support `custom-fields`, so `show_in_rest` on their meta has no effect.",
@@ -125574,7 +125629,7 @@
   {
    "id": "confirmed-without-2fa-never-cleaned",
    "unit": "careers-industry-core/inc/accounts/external.php#cic_ext_ready_for_review",
-   "hash": "8cf418c666",
+   "hash": "5cf1049790",
    "kind": "question",
    "status": "open",
    "summary": "An account that confirmed its email but never set up two-step verification stays `unverified` for good. The daily clean-up deletes only unconfirmed accounts, and it looks at only the first 200 `unverified` accounts, so these accounts can crowd out older unconfirmed sign-ups.",
@@ -125694,7 +125749,7 @@
   {
    "id": "dash-events-limit-before-test-filter",
    "unit": "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events",
-   "hash": "a49a88bfe3",
+   "hash": "b2275b804f",
    "kind": "bug",
    "status": "fixed",
    "summary": "The query keeps the first 12 rows before it filters out the test Event. When the test Event has sign-ups but is switched off, the dashboard shows 11 Events even when more are coming.",
@@ -125704,7 +125759,7 @@
   {
    "id": "dash-events-lists-all-cancelled",
    "unit": "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events",
-   "hash": "a49a88bfe3",
+   "hash": "b2275b804f",
    "kind": "comment-mismatch",
    "status": "open",
    "summary": "The docblock says \"Upcoming events that have sign-ups\", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, in the upcoming sign-ups on an Administrator's account page (GET ci/v1/me/admin).",
@@ -125714,7 +125769,7 @@
   {
    "id": "dash-queue-trim-splits-middle-dot",
    "unit": "careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue",
-   "hash": "dcbd66c496",
+   "hash": "2ea7573f84",
    "kind": "bug",
    "status": "fixed",
    "summary": "`trim( … , ' ·' )` treats its character list as bytes, so it trims the middle dot's two UTF-8 bytes one by one. A company name that begins with a character whose first byte is 0xC2 (such as ©, ®, °, «, or a non-breaking space) loses that byte, and the detail becomes invalid UTF-8.",
@@ -125734,7 +125789,7 @@
   {
    "id": "dashboard-cards-miscount",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_home_attention",
-   "hash": "292e820094",
+   "hash": "41c68675bf",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "Two cards on Home miscount: the Expo card says \"table registrations to confirm\" but also counts requests to withdraw, and the Event sign-ups card says \"N upcoming events\" where N is at most 12 Events that have sign-up records.",
@@ -125758,7 +125813,7 @@
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The Dashboard's \"Where things are\" Settings line lists only six Settings tabs, leaving out Relationships, Analytics, Expertise Areas, Session Survey, Personal data and Guides.",
-   "detail": "The line predates the Relationships, Analytics, Portfolio review and privacy tabs.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page (\"Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).\n\nFixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:631, \"Accounts and sign-in, team and access, email, job board feed, analytics, personal data.\"). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus. In step 4 (2026-12-15) the map itself went: the menu shows where things are.",
+   "detail": "The line predates the Relationships, Analytics, Portfolio review and privacy tabs.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page (\"Accounts, permissions, advising hours, inquiries, email, job board feed.\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).\n\nFixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:631, \"Accounts, team and access, email, job board feed, analytics, personal data.\"). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus. In step 4 (2026-12-15) the map itself went: the menu shows where things are.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -126318,7 +126373,7 @@
    "kind": "text-mismatch",
    "status": "open",
    "summary": "The `expo_day_before` definition tells staff each presenter and accepted Panelist gets the email at 9:00. Presenters and Panelists with no account who aren't Representatives get nothing, and the email goes at the first hourly run after 9:00.",
-   "detail": "The Settings › Email recipients line staff read promises more than the code sends. A presenter row with no `user_id` is never matched to an account by its address in `cic_expo_people`, so even someone whose account uses that address gets nothing unless they are also an Expo Attendee or a Representative.\n\nEvidence: careers-industry-core/inc/expo/notify.php:914 (the definition's `to`) against careers-industry-core/inc/expo/day.php:485-490 (null for anyone who is neither an account attending or presenting nor a Representative with a link). cic_expo_day_before_send runs only from cic_expo_hourly_tick (survey.php:970), a WordPress 'hourly' cron event (survey.php:992).",
+   "detail": "The Settings › Emails recipients line staff read promises more than the code sends. A presenter row with no `user_id` is never matched to an account by its address in `cic_expo_people`, so even someone whose account uses that address gets nothing unless they are also an Expo Attendee or a Representative.\n\nEvidence: careers-industry-core/inc/expo/notify.php:914 (the definition's `to`) against careers-industry-core/inc/expo/day.php:485-490 (null for anyone who is neither an account attending or presenting nor a Representative with a link). cic_expo_day_before_send runs only from cic_expo_hourly_tick (survey.php:970), a WordPress 'hourly' cron event (survey.php:992).",
    "found": "batch 2 (Expo)"
   },
   {
@@ -127224,7 +127279,7 @@
   {
    "id": "help-dashboard-tab-names-health",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "cc596eaec4",
+   "hash": "6e7bb9886a",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
@@ -127234,21 +127289,21 @@
   {
    "id": "help-one-person-says-all-accounts",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "cc596eaec4",
+   "hash": "6e7bb9886a",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",
-   "detail": "In the admin redesign's step 1 the People tab and its menu item were renamed Accounts; the help kept the old name.\n\nEvidence: careers-industry-core/inc/admin-help.php:19 (\"Open someone from <b>All accounts</b>\") against careers-industry-core/inc/admin-menu.php:90 (`add_submenu_page( 'cic-accounts', 'Accounts', 'Accounts', …`).",
+   "detail": "In the admin redesign's step 1 the People tab and its menu item were renamed Accounts; the help kept the old name.\n\nEvidence: careers-industry-core/inc/admin-help.php:19 (\"Open someone from <b>All accounts</b>\") against careers-industry-core/inc/admin-menu.php:90 (`add_submenu_page( 'cic-accounts', 'Accounts', 'Accounts', …`).\n\nFixed: on 15 December 2026 the tab was named All accounts again (the menu became Accounts, with All accounts as its first item), so the help's words match the screen.",
    "found": "admin redesign step 1 (2026-12-14)"
   },
   {
    "id": "help-settings-tab-misses-tabs",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "cc596eaec4",
+   "hash": "6e7bb9886a",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
-   "detail": "The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.\n\nEvidence: careers-industry-core/inc/admin-help.php#cic_help_tabs (\"Everything that changes how the site works, one tab each\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.\n\nFixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:40) names each tab that Settings now has, with Team and access for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events.",
+   "detail": "The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.\n\nEvidence: careers-industry-core/inc/admin-help.php#cic_help_tabs (\"Everything that changes how the site works, one tab each\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.\n\nFixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:40) names each tab that Settings now has, with Administration for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -127364,7 +127419,7 @@
   {
    "id": "inquiry-cleanup-200-a-day",
    "unit": "careers-industry-core/inc/contact.php#cic_inquiry_settings_form",
-   "hash": "ce8d55a8f1",
+   "hash": "cdc100f398",
    "kind": "question",
    "status": "open",
    "summary": "The clean-up deletes at most 200 old inquiries a day. The settings screen says \"Older inquiries are deleted automatically\", but a backlog of more than 200 (for example after staff shorten \"Keep inquiries for\") takes several days to clear.",
@@ -127414,11 +127469,11 @@
   {
    "id": "inquiry-route-comment-old-sender-label",
    "unit": "careers-industry-core/inc/contact.php#cic_inquiry_settings_form",
-   "hash": "ce8d55a8f1",
+   "hash": "cdc100f398",
    "kind": "comment-mismatch",
    "status": "open",
-   "summary": "A comment in the inquiry route says the confirmation comes from the \"Personal emails come from\" address. No setting has that name: the setting is \"Emails come from\" in Settings › Email, which is what this screen's own help text says.",
-   "detail": "The code is right: cic_mail uses the option `cic_mail_from`. Only the comment uses an old label (the same old label is in comments in accounts/core.php and accounts/external.php). The route is an anonymous function, so this note sits on the settings screen, whose text names the real label.\n\nEvidence: careers-industry-core/inc/contact.php:198 (the comment) against contact.php:288 (\"Sent from Settings › Email › Emails come from.\") and careers-industry-core/inc/emails.php:316 (the label \"Emails come from\").",
+   "summary": "A comment in the inquiry route says the confirmation comes from the \"Personal emails come from\" address. No setting has that name: the setting is \"Emails come from\" in Settings › Emails, which is what this screen's own help text says.",
+   "detail": "The code is right: cic_mail uses the option `cic_mail_from`. Only the comment uses an old label (the same old label is in comments in accounts/core.php and accounts/external.php). The route is an anonymous function, so this note sits on the settings screen, whose text names the real label.\n\nEvidence: careers-industry-core/inc/contact.php:198 (the comment) against contact.php:288 (\"Sent from Settings › Emails › Emails come from.\") and careers-industry-core/inc/emails.php:316 (the label \"Emails come from\").",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -127454,20 +127509,20 @@
   {
    "id": "job-decline-ignores-status",
    "unit": "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
-   "hash": "f0630fe670",
+   "hash": "8907af2ede",
    "kind": "bug",
    "status": "fixed",
    "summary": "Any job that isn't pending can still be declined: a withdrawn, declined or closed job becomes `declined` and its sender is emailed \"We weren't able to post\" again, and declining a live job closes it with no email while staff's screen still says the person was emailed.",
-   "detail": "The guard is `status !== 'pending' && ! ( $job && ! $approve )`, so every decline of a job passes it, and staff's edits are saved too. The new status is then `closed` for a stored-`live` job and `declined` for any other, and the email goes out unless the status is `closed`. The review queue lists only pending jobs (`cic_pending_subs`), and the jobs list offers only Close (`sub_close`, which doesn't call this), so this happens when staff press Decline on a queue page opened before the submitter withdrew the job or before another Administrator approved or declined it. `cic_accounts_actions` shows \"Done. The person who submitted it has been emailed.\" whenever this returns `true`.\n\nEvidence: careers-industry-core/inc/accounts/submissions.php:612, 630, 639-641, 652; careers-industry-core/inc/accounts/admin.php:294, 401, 956.",
+   "detail": "The guard is `status !== 'pending' && ! ( $job && ! $approve )`, so every decline of a job passes it, and staff's edits are saved too. The new status is then `closed` for a stored-`live` job and `declined` for any other, and the email goes out unless the status is `closed`. Needs review lists only pending jobs (`cic_pending_subs`), and the jobs list offers only Close (`sub_close`, which doesn't call this), so this happens when staff press Decline on a queue page opened before the submitter withdrew the job or before another Administrator approved or declined it. `cic_accounts_actions` shows \"Done. The person who submitted it has been emailed.\" whenever this returns `true`.\n\nEvidence: careers-industry-core/inc/accounts/submissions.php:612, 630, 639-641, 652; careers-industry-core/inc/accounts/admin.php:294, 401, 956.",
    "found": "batch 3 (Accounts)"
   },
   {
    "id": "job-note-loses-line-breaks-on-decision",
    "unit": "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
-   "hash": "f0630fe670",
+   "hash": "8907af2ede",
    "kind": "bug",
    "status": "fixed",
-   "summary": "A job's note loses its line breaks when staff decide it from the Review queue. The queue always sends the note's textarea as e_note, and cic_sub_decide saves every edited field with sanitize_text_field, which removes the line breaks that sanitize_textarea_field kept.",
+   "summary": "A job's note loses its line breaks when staff decide it from Needs review. The queue always sends the note's textarea as e_note, and cic_sub_decide saves every edited field with sanitize_text_field, which removes the line breaks that sanitize_textarea_field kept.",
    "detail": "`cic_job_fields` cleans the submitter's note with `sanitize_textarea_field` (keeps line breaks), and `cic_accounts_actions` cleans the `e_note` edit with `sanitize_textarea_field` too, but `cic_sub_decide` runs every edited field, the note included, through `sanitize_text_field` before saving. It happens on approve and decline alike, even when staff didn't touch the note, because the field is always in the form.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:510-511 (e_note textarea), :288-291 (sanitize_textarea_field, passed on as edits['note']); careers-industry-core/inc/accounts/submissions.php:624-628 (sanitize_text_field on every edit); careers-industry-core/inc/accounts/submissions.php:241 (the note was saved with sanitize_textarea_field at submission).",
    "found": "batch 3 (Accounts)"
   },
@@ -127577,7 +127632,7 @@
    "hash": "533c914c4a",
    "kind": "question",
    "status": "open",
-   "summary": "The Knowledge tab keeps the search and the segment only in memory, so a reload (or leaving the tab and coming back) starts again with All and no search.",
+   "summary": "The Knowledge screen keeps the search and the segment only in memory, so a reload (or leaving the tab and coming back) starts again with All and no search.",
    "detail": "The search words, the segment and how many rows show are in the script's state, not in the address or the browser's storage. Only an open page (`#kn-{id}`) survives a reload. Decide whether the search should be kept the way the tab's other state is, or left as is.\n\nEvidence: careers-industry-core/assets/relationships-knowledge.js, `drawList`, `show` and `address` (the address carries only `#kn-{id}`).",
    "found": "relationships phase 10, Task 4"
   },
@@ -127757,7 +127812,7 @@
    "hash": "d0942ffa8b",
    "kind": "comment-mismatch",
    "status": "open",
-   "summary": "`cic_notify_to`'s docblock lists only the keys accounts, submissions and reviews, but the code also passes 'expo', and Settings › Email has an Illinois Design Expo field for it.",
+   "summary": "`cic_notify_to`'s docblock lists only the keys accounts, submissions and reviews, but the code also passes 'expo', and Settings › Emails has an Illinois Design Expo field for it.",
    "detail": "Found while checking review.php and notify.php. The code works, and only the comment is out of date.\n\nEvidence: The docblock of cic_notify_to in careers-industry-core/inc/emails.php names accounts, submissions and reviews. The Who gets notified loop in emails.php (around lines 230 and 322) has 'expo' => [ 'Illinois Design Expo', ... ]. cic_notify_to( 'expo' ) is called in review.php (cic_expo_review_kept_alert), notify.php, program.php and myexpo.php.",
    "found": "batch 2 (Expo)"
   },
@@ -128044,11 +128099,11 @@
   {
    "id": "plan-box-esc-html-entity-in-title",
    "unit": "careers-industry-core/inc/relationships/admin.php#cic_plan_lines",
-   "hash": "3f40da9475",
+   "hash": "8423459e10",
    "kind": "bug",
    "status": "open",
    "summary": "The Plan box, the Expo's Plan section and the task pickers print each task title and the template's name with `esc_html`, which doesn't encode an entity again, so a title typed as `Book A &amp; B` shows as \"Book A & B\", not as typed.",
-   "detail": "Task titles and template names are kept as written (`cic_tp_text`), so `&amp;` is stored as those five characters. `esc_html` (`_wp_specialchars` with double encoding off) leaves an existing entity as it is, and the browser then reads it as `&`. My tasks draws the same title with `relEsc` (`relationships.js`), which encodes every `&`, so it shows as typed there and not in the box. Only the display is wrong: nothing unsafe gets through. `cic_kp_box_list` in `knowledge.php` had the same pattern and now uses `htmlspecialchars( …, ENT_QUOTES, 'UTF-8', true )`; doing the same in `cic_plan_lines` would close it. Two more places print a task's title in an `<option>` with `esc_html( $t['title'] )` and decode the same way: `cic_plan_select` (admin.php:185, the Plan box's task select) and `cic_plan_new_expo_field` (admin.php:286, the new Expo's task field).\n\nEvidence: careers-industry-core/inc/relationships/admin.php, `cic_plan_lines` (`esc_html( $t['title'] )` and `esc_html( 'Plan from ' . $steps[0]['plan']['templateName'] )`), and :185 and :286 (`esc_html( $t['title'] )` in an `<option>`); careers-industry-core/inc/relationships/tasks.php, `cic_task_clean` (`cic_tp_text`); careers-industry-core/assets/relationships-tasks.js (`relEsc( t.title )`).",
+   "detail": "Task titles and template names are kept as written (`cic_tp_text`), so `&amp;` is stored as those five characters. `esc_html` (`_wp_specialchars` with double encoding off) leaves an existing entity as it is, and the browser then reads it as `&`. Tasks (Partners › Tasks) draws the same title with `relEsc` (`relationships.js`), which encodes every `&`, so it shows as typed there and not in the box. Only the display is wrong: nothing unsafe gets through. `cic_kp_box_list` in `knowledge.php` had the same pattern and now uses `htmlspecialchars( …, ENT_QUOTES, 'UTF-8', true )`; doing the same in `cic_plan_lines` would close it. Two more places print a task's title in an `<option>` with `esc_html( $t['title'] )` and decode the same way: `cic_plan_select` (admin.php:185, the Plan box's task select) and `cic_plan_new_expo_field` (admin.php:286, the new Expo's task field).\n\nEvidence: careers-industry-core/inc/relationships/admin.php, `cic_plan_lines` (`esc_html( $t['title'] )` and `esc_html( 'Plan from ' . $steps[0]['plan']['templateName'] )`), and :185 and :286 (`esc_html( $t['title'] )` in an `<option>`); careers-industry-core/inc/relationships/tasks.php, `cic_task_clean` (`cic_tp_text`); careers-industry-core/assets/relationships-tasks.js (`relEsc( t.title )`).",
    "found": "relationships phase 10, Task 2 review"
   },
   {
@@ -128067,8 +128122,8 @@
    "hash": "42af611359",
    "kind": "comment-mismatch",
    "status": "open",
-   "summary": "The file's header comment says to choose Accounts › Settings › \"Ask everyone to agree again\", and that this applies \"at their next sign-in\". The button is under Careers & Industry › Settings › Accounts and sign-in, and people are asked to agree on their next visit to the account page.",
-   "detail": "Evidence: careers-industry-core/inc/accounts/policies.php:3-5. The menu: careers-industry-core/inc/admin-menu.php:59 and 63 (Settings is a sibling of Accounts), 289 (its Accounts and sign-in tab is cic_accounts_settings). The button: careers-industry-core/inc/accounts/admin.php:905-907. Staff's message: admin.php:266 (\"at their next visit to their account\"). account.js:129.",
+   "summary": "The file's header comment says to choose Accounts › Settings › \"Ask everyone to agree again\", and that this applies \"at their next sign-in\". The button is under Careers & Industry › Settings › Accounts, and people are asked to agree on their next visit to the account page.",
+   "detail": "Evidence: careers-industry-core/inc/accounts/policies.php:3-5. The menu: careers-industry-core/inc/admin-menu.php:59 and 63 (Settings is a sibling of Accounts), 289 (its Accounts tab is cic_accounts_settings). The button: careers-industry-core/inc/accounts/admin.php:905-907. Staff's message: admin.php:266 (\"at their next visit to their account\"). account.js:129.",
    "found": "batch 3 (Accounts)"
   },
   {
@@ -128317,8 +128372,8 @@
    "hash": "f01ce7f647",
    "kind": "comment-mismatch",
    "status": "open",
-   "summary": "careers-industry-core/README.md says \"A sample draft is added for Student Portfolios\" (one), and careers-industry/README.md says activation adds \"a sample Student Portfolios draft\", but `cic_seed_samples` adds a Draft for each of the eight entries in its list.",
-   "detail": "Evidence: careers-industry-core/README.md, Collections › Starter content: \"A sample draft is added for Student Portfolios. … replace its details\"; careers-industry/README.md:14 (\"plus a sample Student Portfolios draft\"). careers-industry-core/inc/seed.php:139-148 (eight entries) and :149-164 (one `cic_seed_post` per entry, status `draft`).",
+   "summary": "careers-industry-core/README.md says \"A sample draft is added for Featured portfolios\" (one), and careers-industry/README.md says activation adds \"a sample Featured portfolios draft\", but `cic_seed_samples` adds a Draft for each of the eight entries in its list.",
+   "detail": "Evidence: careers-industry-core/README.md, Collections › Starter content: \"A sample draft is added for Featured portfolios. … replace its details\"; careers-industry/README.md:14 (\"plus a sample Featured portfolios draft\"). careers-industry-core/inc/seed.php:139-148 (eight entries) and :149-164 (one `cic_seed_post` per entry, status `draft`).",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -129217,8 +129272,8 @@
    "hash": "d1bffe5f5f",
    "kind": "text-mismatch",
    "status": "open",
-   "summary": "The sample values of the six sign-up emails (seen by staff in Settings › Email) write the time as \"Thu, Dec 3 · 6–8 pm\", but the real `event_when` from cic_signup_when is \"Thursday, December 3 · 6–8 pm\"; and event_reminder's `to` points at \"Settings › Accounts › Reminders\", while the setting is \"Event reminders\" on Settings › Accounts and sign-in.",
-   "detail": "Only the preview is affected; real emails use the stored copy.\n\nEvidence: careers-industry-core/inc/accounts/signups.php:250 (format 'l, F j'), 495-497, 523-525, 549-551, 575-577, 603-608, 630-632 (samples); 562 (event_reminder `to`); careers-industry-core/inc/accounts/admin.php:895 (the setting's label \"Event reminders\"); careers-industry-core/inc/admin-menu.php:289 (\"Accounts and sign-in\"); dev/checks.php:1473 expects \"Tuesday, March 16 · 6–8 pm\".",
+   "summary": "The sample values of the six sign-up emails (seen by staff in Settings › Emails) write the time as \"Thu, Dec 3 · 6–8 pm\", but the real `event_when` from cic_signup_when is \"Thursday, December 3 · 6–8 pm\"; and event_reminder's `to` points at \"Settings › Accounts › Reminders\", while the setting is \"Event reminders\" on Settings › Accounts.",
+   "detail": "Only the preview is affected; real emails use the stored copy.\n\nEvidence: careers-industry-core/inc/accounts/signups.php:250 (format 'l, F j'), 495-497, 523-525, 549-551, 575-577, 603-608, 630-632 (samples); 562 (event_reminder `to`); careers-industry-core/inc/accounts/admin.php:895 (the setting's label \"Event reminders\"); careers-industry-core/inc/admin-menu.php:289 (\"Accounts\"); dev/checks.php:1473 expects \"Tuesday, March 16 · 6–8 pm\".",
    "found": "batch 3 (Accounts)"
   },
   {
@@ -129238,7 +129293,7 @@
    "kind": "text-mismatch",
    "status": "open",
    "summary": "The \"Off the waitlist\" email (event_promoted) says \"someone cancelled, so you’ve moved off the waitlist\", but people also move up when staff raise the limit, when an account is deleted, and when a person's data is erased.",
-   "detail": "Staff can reword it under Settings › Email, but the default wording is wrong when a place opens because the limit was raised.\n\nEvidence: careers-industry-core/inc/accounts/signups.php:539 (body); careers-industry-core/inc/events/lifecycle.php:157-158 (promote after a save, e.g. a higher limit); careers-industry-core/inc/accounts/core.php:585-591; careers-industry-core/inc/privacy.php:346-351; tests/e2e/specs/34-event-sign-ups.spec.js:616 (\"raising the limit moves the next person off the waitlist and sends them the usual email\").",
+   "detail": "Staff can reword it under Settings › Emails, but the default wording is wrong when a place opens because the limit was raised.\n\nEvidence: careers-industry-core/inc/accounts/signups.php:539 (body); careers-industry-core/inc/events/lifecycle.php:157-158 (promote after a save, e.g. a higher limit); careers-industry-core/inc/accounts/core.php:585-591; careers-industry-core/inc/privacy.php:346-351; tests/e2e/specs/34-event-sign-ups.spec.js:616 (\"raising the limit moves the next person off the waitlist and sends them the usual email\").",
    "found": "batch 3 (Accounts)"
   },
   {
@@ -129284,7 +129339,7 @@
   {
    "id": "site-content-card-says-header-footer",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_content_page",
-   "hash": "ef000d3a79",
+   "hash": "89ef68bb4f",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "Site Content's card that links to the theme's `ci-footer` screen is titled \"Header & footer\" and says \"Header buttons, the footer, the page-not-found page and the site’s messages\", but that screen is \"Site messages\" and edits only the page-not-found page and the messages; the header and footer are edited in the Site Editor.",
@@ -129444,10 +129499,10 @@
   {
    "id": "site-settings-page-never-called",
    "unit": "careers-industry-core/inc/emails.php#cic_email_settings_page",
-   "hash": "21e16a4f6b",
+   "hash": "13572b572f",
    "kind": "dead-code",
    "status": "fixed",
-   "summary": "`cic_site_settings_page` is never called: the Settings › Email tab calls `cic_email_settings_page` directly.",
+   "summary": "`cic_site_settings_page` is never called: the Settings › Emails tab calls `cic_email_settings_page` directly.",
    "detail": "The comment above it (admin.php:33) says the screen moved to inc/emails.php in 1.20.0. The wrapper was left behind.\n\nEvidence: careers-industry-core/inc/admin.php:34-36 defines it; a grep of careers-industry, careers-industry-core, dev, tests and tools finds no caller. careers-industry-core/inc/admin-menu.php:483 (cic_settings_tabs) maps the 'email' tab to 'cic_email_settings_page'.\n\nFixed: the wrapper was deleted (audit finding 20, 2026-12-13). The note now points at `cic_email_settings_page`, the function the Email tab calls.",
    "found": "batch 4 (rest of the plugin)"
   },

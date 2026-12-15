@@ -256,7 +256,7 @@ Deletes a knowledge page for good, then writes it in the activity log.
 - Id: `careers-industry-core/inc/relationships/knowledge.php#cic_kp_row`
 - Page: `/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_row` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/knowledge.mdx`)
 
-Builds one page as the Knowledge tab and the list route show it, with its links named and its last save.
+Builds one page as the Knowledge screen and the list route show it, with its links named and its last save.
 
 - Runs when:
   - rest `POST /ci/v1/rel/knowledge`: and POST /ci/v1/rel/knowledge/{id}, the page's row
@@ -339,7 +339,7 @@ The list of an Event's or an Expo's knowledge pages, as the Event box and the Ex
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box`
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section`
 - Sends:
-  - output `the list's markup, returned`: each page's title linking to its row on the Knowledge tab, or "No knowledge pages about this Event yet." (or Expo), then an Add a page link unless $add is false
+  - output `the list's markup, returned`: each page's title linking to admin.php?page=cic-knowledge#kn-{id}, or "No knowledge pages about this Event yet." (or Expo), then an Add a page link (admin.php?page=cic-knowledge&kp_event= or &kp_expo=) unless $add is false
 - Assumes:
   - The caller has checked Manage relationships: the list holds the pages' titles.
 

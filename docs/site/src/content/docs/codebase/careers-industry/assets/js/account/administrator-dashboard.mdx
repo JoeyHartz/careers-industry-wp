@@ -165,17 +165,17 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
 **Related.** Uses [`ago`](#fn-ago) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="adminTab" hash="389592d1c9">
+<Function file="careers-industry/assets/js/account.js" name="adminTab" hash="a40390d83d">
 <Summary>Draws whichever tab of the Administrator's dashboard is open, from `A`.</Summary>
 
 **When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), for an Administrator on any tab but Students.
 
-**What goes in / what comes out.** The tab's name: `review`, `advising`, `events`, `tools`, or anything else for Overview. It reads `A` and `CI.acct.admin`. It hands back the tab's HTML.
+**What goes in / what comes out.** The tab's name: `review`, `advising`, `events`, `tools`, or anything else for Overview. It reads `A`, `CI.acct.review` and `CI.acct.admin`. It hands back the tab's HTML.
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="adminTab">
   <Step lines="1-2">The function's name. Until `A` arrives: "Loading the dashboard…".</Step>
-  <Step lines="3-4">Short names for the queue, advising, Events and links, and a link to everything in Accounts.</Step>
-  <Step lines="5-8">To review: the whole queue with [`qRow`](#fn-qRow) and the Accounts link, or "All caught up."</Step>
+  <Step lines="3-4">Short names for the queue, advising, Events and links, and the link "Everything in Needs review". It goes to `CI.acct.review` (Accounts › Needs review), or to `CI.acct.admin` (Accounts) when the page has no `review` address.</Step>
+  <Step lines="5-8">To review: the whole queue with [`qRow`](#fn-qRow) and the "Everything in Needs review" link, or "All caught up." with a button to Accounts.</Step>
   <Step lines="9-16">Advising & inquiries: requests waiting for confirmation ([`advRow`](#fn-advRow) with Confirm and Decline), confirmed appointments in the next three weeks, the number of inquiries in the last 30 days with the recent ones ([`inqRow`](#fn-inqRow)), and a link to the advising screen (the fifth link).</Step>
   <Step lines="17-20">Event sign-ups: each Event with [`evRow`](#fn-evRow), or an empty box linking to the sign-ups screen (the fourth link).</Step>
   <Step lines="21-23">Shortcuts: every link, with its description.</Step>

@@ -68,7 +68,7 @@
    {
     "kind": "other",
     "name": "capabilities `cic_directory` and `manage_options`",
-    "note": "through `user_can`; `cic_directory` belongs to the faculty, partner and alumni roles and to Administrators, and `perms.php`'s `user_has_cap` filter turns it off where Settings › Team and access (option `cic_perms`) or the account's own override (user meta `cic_perm_over`) switches the directory off; it is never given to students"
+    "note": "through `user_can`; `cic_directory` belongs to the faculty, partner and alumni roles and to Administrators, and `perms.php`'s `user_has_cap` filter turns it off where Settings › Administration (option `cic_perms`) or the account's own override (user meta `cic_perm_over`) switches the directory off; it is never given to students"
    }
   ],
   "assumes": [

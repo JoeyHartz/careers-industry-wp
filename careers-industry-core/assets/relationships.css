@@ -179,7 +179,7 @@ html.cic-rel-locked { overflow: hidden; }
 .cic-rel__go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cic-rel__exports { display: flex; flex-wrap: wrap; gap: 8px; }
 
-/* My tasks */
+/* Tasks */
 .cic-rel__tasks { max-width: 1000px; }
 .cic-rel-t__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 8px 0; }
 .cic-rel-t__bar p { margin: 0; }

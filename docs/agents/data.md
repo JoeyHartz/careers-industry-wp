@@ -2414,6 +2414,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/account.js#pwChecks`
 
+### `CI.acct.review`
+
+- Read by: `careers-industry/assets/js/account.js#adminTab`
+
 ### `CI.acct.signin`
 
 - Read by: `careers-industry/assets/js/account.js#loadAccount`, `careers-industry/assets/js/site.js#window.CI_SITE.signinHref`
@@ -8672,7 +8676,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `cic_rel_manage`
 
-- Read by: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`, `careers-industry-core/inc/relationships/core.php#cic_rel_can`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name`
+- Read by: `careers-industry-core/inc/admin-menu.php#cic_knowledge_hub`, `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`, `careers-industry-core/inc/relationships/core.php#cic_rel_can`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`, `careers-industry-core/inc/relationships/knowledge.php#cic_kp_by_name`
 - Written by: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`, `careers-industry-core/inc/relationships/core.php#cic_rel_role_changed`, `careers-industry-core/inc/relationships/core.php#cic_rel_set_permission`
 
 ### `cic_req_role`

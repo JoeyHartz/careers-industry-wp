@@ -29,7 +29,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Team and access). Before the second test it keeps the texts `AS_WRITTEN`, `NOTE_SENT` and `NOTE_KEPT`, and before the third the address `REL` (the staff routes) and `acme`, which the index test fills and the tests after it use. It defines three small functions, [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`rel`](#fn-rel). Before the page tests it keeps the list's address `PAGE` (Organizations, `admin.php?page=cic-orgs`) and the accessibility checker `AXE` (axe-core's script, read from its file), and defines [`takePermission`](#fn-takePermission), [`openPage`](#fn-openPage), [`search`](#fn-search), [`namesUnder`](#fn-namesUnder) and [`listed`](#fn-listed).
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the three helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes) and `PERMS` (Settings › Administration). Before the second test it keeps the texts `AS_WRITTEN`, `NOTE_SENT` and `NOTE_KEPT`, and before the third the address `REL` (the staff routes) and `acme`, which the index test fills and the tests after it use. It defines three small functions, [`givePermission`](#fn-givePermission), [`seed`](#fn-seed) and [`rel`](#fn-rel). Before the page tests it keeps the list's address `PAGE` (Organizations, `admin.php?page=cic-orgs`) and the accessibility checker `AXE` (axe-core's script, read from its file), and defines [`takePermission`](#fn-takePermission), [`openPage`](#fn-openPage), [`search`](#fn-search), [`namesUnder`](#fn-namesUnder) and [`listed`](#fn-listed).
 
 - **Before the tests**, `relp-reset` deletes every record the helper routes made and every touchpoint and note about them, turns the module back on and takes Manage relationships from `admin`.
 - **After them**, `relp-reset` again, then spec 42's `contact-reset` (the connected Contact and its account) and spec 41's `rel-reset` (the Member `rel-link` made).
@@ -111,10 +111,10 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 **Every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs.**
 
-1. [`takePermission`](#fn-takePermission) takes the permission from `admin`. The Organizations menu ([`menu`](#fn-menu)) then reads Organizations, Jobs and proposals and Settings.
-2. The list ([`openPage`](#fn-openPage)) has the heading "Organizations" with the action "Add Organization", the same three tabs in its tab row, and the search box's placeholder "Search Organizations by name, email domain or member". Its segments are All, Listed and Asked to be listed, in a group named "Listing", with All pressed. A search for `relpacme.test` lists Acme under "Organizations" and there is no "Contacts" heading.
+1. [`takePermission`](#fn-takePermission) takes the permission from `admin`. The Partners menu ([`menu`](#fn-menu)) then reads Organizations, Proposals and Settings.
+2. The list ([`openPage`](#fn-openPage)) has the heading "Partners" with the action "Add Organization", the same three tabs in its tab row, and the search box's placeholder "Search Organizations by name, email domain or member". Its segments are All, Listed and Asked to be listed, in a group named "Listing", with All pressed. A search for `relpacme.test` lists Acme under "Organizations" and there is no "Contacts" heading.
 3. The Contacts tab's address shows the list instead: the Organizations tab is the current one, with the three segments.
-4. [`givePermission`](#fn-givePermission) gives it back. The menu and the tab row read Organizations, Contacts, My tasks, Jobs and proposals, Knowledge, Saved jobs, Import and export and Settings. The search box's placeholder is "Search Organizations and Contacts by name, email or employer", and the app draws no tab, tab list or heading of its own. The count line is `role="status"` and is the list's live region (the panel has its own status line); the list is not one.
+4. [`givePermission`](#fn-givePermission) gives it back. The menu and the tab row read Organizations, Contacts, Tasks, Proposals, Saved jobs, Import and export and Settings (Knowledge is a menu of its own). The search box's placeholder is "Search Organizations and Contacts by name, email or employer", and the app draws no tab, tab list or heading of its own. The count line is `role="status"` and is the list's live region (the panel has its own status line); the list is not one.
 
 **One search finds Organizations and Contacts by name, email or employer.** It uses the records the index test made.
 
@@ -136,9 +136,9 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 **An Organization's page and its Members' account pages link to each other, for an Administrator without Manage relationships.**
 
 1. `seed` makes "E2E Relp Linked Co" and `rel-link` (with `ext`) a partner Member there. The permission is taken from `admin`.
-2. The Organization's page, opened from its address (`#org-{id}`), has the folds Members, Jobs and proposals, Events and Details, and nothing about the relationship. The test opens the folds that start closed. Jobs and proposals says "Nothing submitted for the job board or as a proposal yet." and links to `page=cic-orgs&tab=subs&org={id}`; Details links "Edit details" to the Organization's edit screen.
+2. The Organization's page, opened from its address (`#org-{id}`), has the folds Members, Proposals, Events and Details, and nothing about the relationship. The test opens the folds that start closed. Proposals says "Nothing submitted for the job board or as a proposal yet." and links to `page=cic-orgs&tab=subs&org={id}`; Details links "Edit details" to the Organization's edit screen.
 3. The Member's name links to their account's page (`page=cic-accounts&user={id}`), which links the Organization's name back to `page=cic-orgs#org-{id}`; that link opens its page again.
-4. Jobs and proposals with `&org={id}` is the current tab, says "From E2E Relp Linked Co only." and links "Show every Organization’s" to the whole list.
+4. Proposals with `&org={id}` is the current tab, says "From E2E Relp Linked Co only." and links "Show every Organization’s" to the whole list.
 5. It gives the admin Manage relationships back ([`givePermission`](#fn-givePermission)): the tests after it, run in order, need it.
 
 **Markup in names shows as text.**
@@ -246,7 +246,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 ## Functions
 
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="givePermission" hash="1a504267bd">
-<Summary>Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 42 does.</Summary>
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Administration, as spec 42 does.</Summary>
 
 **When it runs.** The refusals test, the index test and the connected Contact test call it, each after `admin` signs in.
 
@@ -254,7 +254,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 <Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="givePermission">
   <Step lines="1">The name.</Step>
-  <Step lines="2">Opens Settings › Team and access.</Step>
+  <Step lines="2">Opens Settings › Administration.</Step>
   <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
   <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
   <Step lines="5">Expects the green "Saved." notice.</Step>
@@ -359,7 +359,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 </Function>
 
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="takePermission" hash="b416043646">
-<Summary>Takes Manage relationships from the signed-in `admin` through Settings › Team and access.</Summary>
+<Summary>Takes Manage relationships from the signed-in `admin` through Settings › Administration.</Summary>
 
 **When it runs.** At the start of the Organizations list test and of the linking test.
 
@@ -367,7 +367,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 
 <Walkthrough file="tests/e2e/specs/43-relationships-page.spec.js" name="takePermission">
   <Step lines="1">The name.</Step>
-  <Step lines="2">Opens Settings › Team and access.</Step>
+  <Step lines="2">Opens Settings › Administration.</Step>
   <Step lines="3">Unticks the Manage relationships box in the line for `admin@example.com`.</Step>
   <Step lines="4-5">Presses Save, waits for the reload and expects "Saved.".</Step>
   <Step lines="6">The end of the function.</Step>
@@ -449,7 +449,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
 </Function>
 
 <Function file="tests/e2e/specs/43-relationships-page.spec.js" name="menu" hash="20fea50c83">
-<Summary>The words of the Organizations menu's items, in order.</Summary>
+<Summary>The words of the Partners menu's items, in order.</Summary>
 
 **When it runs.** In the Organizations list test, once without the permission and once with it.
 
@@ -459,7 +459,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the t
   <Step lines="1">Reads every link in `#toplevel_page_cic-orgs`'s submenu.</Step>
 </Walkthrough>
 
-**If you changed this.** A new item in the Organizations menu, or a new order, fails the test's two menu checks.
+**If you changed this.** A new item in the Partners menu, or a new order, fails the test's two menu checks.
 
 **Related.** The menu is built from [`cic_orgs_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs).
 </Function>

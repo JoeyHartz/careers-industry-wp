@@ -67,8 +67,8 @@ Spec `40-job-pay` sends jobs as `employer2` of Acme Labs through the site's own 
 
 | Path | Methods | What it does |
 |---|---|---|
-| `/job-pay-old` | POST | Makes a job for `employer2`'s organization, titled `?title=`, the way jobs were before pay was required: the old pay line `cic_pay` (`$18/hr`) and none of `cic_pay_min`, `cic_pay_max`, `cic_pay_period` or `cic_benefits`. It is live, or, with `?status=pending`, waiting in the review queue with no `cic_live_at`. Answers its ID. |
-| `/job-pay-approve` | POST | Approves the waiting job `?id=` with `cic_sub_decide`, as the review queue does, with no note and no edits, after marking it for `job-pay-reset`. Answers its ID, 404 for no such job, or the error `cic_sub_decide` gives (one already reviewed). |
+| `/job-pay-old` | POST | Makes a job for `employer2`'s organization, titled `?title=`, the way jobs were before pay was required: the old pay line `cic_pay` (`$18/hr`) and none of `cic_pay_min`, `cic_pay_max`, `cic_pay_period` or `cic_benefits`. It is live, or, with `?status=pending`, waiting in Needs review with no `cic_live_at`. Answers its ID. |
+| `/job-pay-approve` | POST | Approves the waiting job `?id=` with `cic_sub_decide`, as Needs review does, with no note and no edits, after marking it for `job-pay-reset`. Answers its ID, 404 for no such job, or the error `cic_sub_decide` gives (one already reviewed). |
 | `/job-pay-reset` | POST | Deletes every job with the mark `cic_e2e_job_pay`, and every job whose title starts `E2E job pay ` (one a failed run sent but never approved), then forgets the job board's kept list, the transient `cic_jobsub_public`. Answers how many it deleted. |
 
 ### Relationships
@@ -147,7 +147,7 @@ Spec `45-staff-tasks` makes its tasks the way the site does, through [`tasks.php
 | `/task-update` | POST | Changes the task `id` with [`cic_task_update`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_update) as `admin`, with the other keys sent as its fields (`due`, `repeat_unit`, `repeat_every`, `repeat_from`, `status` and the rest), as the staff routes will. Answers `{ id, next }`, or the refusal. |
 | `/task-get` | GET | For `?id=`, answers `{ meta, row }`: the task's `cic_task_*` meta as stored, and its row from [`cic_task_row`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_row). Anything that isn't a task answers 404. |
 | `/task-staff` | POST | Makes an Administrator named "E2E Task Staff" and six random letters, marked `cic_e2e_task`, and gives it Manage relationships unless `manage` is `false`. Answers `{ id, email }`. |
-| `/task-revoke` | POST | Takes Manage relationships from the account `id` (`cic_rel_set_permission( id, false )`), as staff can on Settings › Team and access, or gives it back with `manage: true`. Answers `{ ok }`, true once [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) agrees. |
+| `/task-revoke` | POST | Takes Manage relationships from the account `id` (`cic_rel_set_permission( id, false )`), as staff can on Settings › Administration, or gives it back with `manage: true`. Answers `{ ok }`, true once [`cic_rel_can`](/codebase/careers-industry-core/inc/relationships/core/#fn-cic_rel_can) agrees. |
 | `/task-tick` | POST | Runs [`cic_task_tick`](/codebase/careers-industry-core/inc/relationships/task-mail/#fn-cic_task_tick) as at `?at=` (a Unix time; now when it is missing): the Monday and overdue task emails the daily run sends. Answers `{ weekly, overdue }`, how many emails it queued. |
 | `/task-erase` | POST | Runs `relp-erase` for `email`: the `cic-contacts` eraser, which deletes the Contact's tasks with [`cic_task_erase_for_contact`](/codebase/careers-industry-core/inc/relationships/tasks/#fn-cic_task_erase_for_contact). Answers its result. |
 

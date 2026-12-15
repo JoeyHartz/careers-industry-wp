@@ -1,6 +1,6 @@
 ---
 title: submissions.php
-description: Jobs and proposals that faculty, partners and alumni send in, how they wait for an Administrator's decision, and how approved jobs reach the job board.
+description: Proposals that faculty, partners and alumni send in, how they wait for an Administrator's decision, and how approved jobs reach the job board.
 source: careers-industry-core/inc/accounts/submissions.php
 ---
 
@@ -25,8 +25,8 @@ An [Organization](/domain-words/#organization)'s submissions belong to the organ
 <Flow title="A partner's job reaches the job board">
   <Stage label="Send" who="browser">On the account page, a partner fills in the job form. [`account.js`](/codebase/careers-industry/assets/js/account/) sends it to the <Term k="rest-api">REST</Term> route `POST /ci/v1/me/jobs`.</Stage>
   <Stage label="Check" who="plugin">The route in this file asks whether the account may submit jobs, checks every field with [`cic_job_fields`](#fn-cic_job_fields), and saves the job as a private <Term k="post">post</Term> with the status `pending`.</Stage>
-  <Stage label="Tell" who="plugin">[`cic_notify_ir`](#fn-cic_notify_ir) emails Industry Relations "Job to review", with a link to the review queue.</Stage>
-  <Stage label="Decide" who="wordpress">An Administrator opens People, may tidy the wording, and presses Approve and post. [`cic_sub_decide`](#fn-cic_sub_decide) sets the status to `live` and emails the partner "Your job is live".</Stage>
+  <Stage label="Tell" who="plugin">[`cic_notify_ir`](#fn-cic_notify_ir) emails Industry Relations "Job to review", with a link to Accounts › Needs review.</Stage>
+  <Stage label="Decide" who="wordpress">An Administrator opens Accounts › Needs review, may tidy the wording, and presses Approve and post. [`cic_sub_decide`](#fn-cic_sub_decide) sets the status to `live` and emails the partner "Your job is live".</Stage>
   <Stage label="Show" who="plugin">The job board asks the route `GET /ci/v1/jobs`, which adds [`cic_jobsub_public`](#fn-cic_jobsub_public)'s list of live jobs to the automated feed.</Stage>
 </Flow>
 
@@ -226,7 +226,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 <Function file="careers-industry-core/inc/accounts/submissions.php" name="cic_pay_fields" hash="89ff399321">
 <Summary>Cleans and checks the pay a partner gives for a job: the lowest pay, an optional highest pay, whether it is hourly or yearly, and the benefits.</Summary>
 
-**When it runs.** When a job is sent: [`cic_job_fields`](#fn-cic_job_fields) calls it with pay required, for the route `POST /ci/v1/me/jobs`. When staff approve a job in the review queue, [`cic_sub_decide`](#fn-cic_sub_decide) calls it with their pay edits, required when the job already has figures, so both clean pay the same way. `dev/checks.php` runs it.
+**When it runs.** When a job is sent: [`cic_job_fields`](#fn-cic_job_fields) calls it with pay required, for the route `POST /ci/v1/me/jobs`. When staff approve a job in Needs review, [`cic_sub_decide`](#fn-cic_sub_decide) calls it with their pay edits, required when the job already has figures, so both clean pay the same way. `dev/checks.php` runs it.
 
 **What goes in / what comes out.** An <Term k="array">array</Term> that may hold `payMin`, `payMax`, `payPeriod` and `benefits` as typed (any may be missing), and `true` or `false` for whether pay is required. It hands back two arrays: the cleaned values under the same four names, and a message for each one that is wrong, keyed by the same names. Pay is cleaned to a plain number as text (`$24` gives `24`, ` 60,000 ` gives `60000`, `24.50` gives `24.5`), `payMax` is `""` when it is blank or equals `payMin`, and `payPeriod` is `hour`, `year` or `""`. The benefits are cut to 200 characters. A number must be above 0 and at most 10,000,000, with no more than two decimals.
 
@@ -296,8 +296,8 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 **Related.** Uses [`cic_day_end`](#fn-cic_day_end) and [`cic_pay_fields`](#fn-cic_pay_fields). Called by the job route in this file, which saves the pay under its own meta names.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/submissions.php" name="cic_notify_ir" hash="f4c9b14038">
-<Summary>Emails Industry Relations about a new job or proposal, with a link to the review queue.</Summary>
+<Function file="careers-industry-core/inc/accounts/submissions.php" name="cic_notify_ir" hash="6b9832767d">
+<Summary>Emails Industry Relations about a new job or proposal, with a link to Accounts › Needs review.</Summary>
 
 **When it runs.** At the end of the routes `/ci/v1/me/jobs` and `/ci/v1/me/proposals`, once the submission is saved.
 
@@ -305,7 +305,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 
 <Walkthrough file="careers-industry-core/inc/accounts/submissions.php" name="cic_notify_ir">
   <Step lines="1">The function's name and its two arguments.</Step>
-  <Step lines="2">`cic_email`, in `emails.php`, sends the email to the address from `cic_notify_to( 'submissions' )`: the one staff set for jobs and proposals under Notifications, or a fallback when none is set. The `review_url` placeholder becomes the Accounts screen in the dashboard.</Step>
+  <Step lines="2">`cic_email`, in `emails.php`, sends the email to the address from `cic_notify_to( 'submissions' )`: the one staff set for Proposals to review under Settings › Emails › Who gets notified, or a fallback when none is set. The `review_url` placeholder becomes Accounts › Needs review in the dashboard (`tab=pending`).</Step>
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
@@ -314,10 +314,10 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 **Related.** Uses `cic_email` and `cic_notify_to` in `careers-industry-core/inc/emails.php`. Called by two routes in this file.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/submissions.php" name="cic_sub_decide" hash="f0630fe670">
+<Function file="careers-industry-core/inc/accounts/submissions.php" name="cic_sub_decide" hash="8907af2ede">
 <Summary>Staff's decision on a job or proposal: approve it (a job goes live, a proposal is accepted) or decline it, save an optional note, and email the person who sent it.</Summary>
 
-**When it runs.** When an Administrator presses Approve and post, Accept or Decline in the review queue. [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) in `admin.php` reads the form, cleans the edits, and calls this.
+**When it runs.** When an Administrator presses Approve and post, Accept or Decline in Accounts › Needs review. [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) in `admin.php` reads the form, cleans the edits, and calls this.
 
 **What goes in / what comes out.** The post's ID, `true` to approve or `false` to decline, a note for the sender, and for a job, edits staff made to it: its wording (`title`, `company`, `location`, `term`, `note`, and `pay`, the old pay line of a job sent before pay was required) and its pay (`payMin`, `payMax`, `payPeriod`, `benefits`, as staff typed them). It hands back `true`, or a `WP_Error` when the post isn't found, isn't pending, or, when approving a job, its pay breaks a rule.
 
@@ -325,10 +325,10 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="1">The function's name and its four arguments. The last two are optional.</Step>
   <Step lines="2-5">Anything that isn't a job or a proposal: "Not found."</Step>
   <Step lines="6">`$job` is true for a job.</Step>
-  <Step lines="7-10">Only a `pending` one can be decided: otherwise "This has already been reviewed." The comment says why: a queue page opened earlier can still send a decision after the sender withdrew it or another Administrator decided it. A live job is closed with the jobs list's Close button instead.</Step>
-  <Step lines="11-31">Staff's pay edits count only when a job is approved: `array_intersect_key` keeps the four pay keys of `$edits`, and declining keeps none. [`cic_pay_fields`](#fn-cic_pay_fields) cleans and checks them, with the pay required when the job already has figures (its `payMin` from [`cic_job_data`](#fn-cic_job_data) isn't blank). A job sent before pay was required may stay without figures, as long as all four are blank. Every wrong field's message comes back together as one `WP_Error` before anything is written, each named by its box in the review queue ("Pay from", "Pay to", "Paid", "Benefits") and joined with a space, like "Pay from: Add the pay (one figure, or the lowest of a range).": the job stays pending, with its wording and pay as they were.</Step>
+  <Step lines="7-10">Only a `pending` one can be decided: otherwise "This has already been reviewed." The comment says why: a Needs review page opened earlier can still send a decision after the sender withdrew it or another Administrator decided it. A live job is closed with the jobs list's Close button instead.</Step>
+  <Step lines="11-31">Staff's pay edits count only when a job is approved: `array_intersect_key` keeps the four pay keys of `$edits`, and declining keeps none. [`cic_pay_fields`](#fn-cic_pay_fields) cleans and checks them, with the pay required when the job already has figures (its `payMin` from [`cic_job_data`](#fn-cic_job_data) isn't blank). A job sent before pay was required may stay without figures, as long as all four are blank. Every wrong field's message comes back together as one `WP_Error` before anything is written, each named by its box in Accounts › Needs review ("Pay from", "Pay to", "Paid", "Benefits") and joined with a space, like "Pay from: Add the pay (one figure, or the lowest of a range).": the job stays pending, with its wording and pay as they were.</Step>
   <Step lines="32-45">For a job, staff's edits are saved next. A new title changes the post with `wp_update_post`, and an empty one is ignored. Each other field that was sent is saved as post meta, `pay` into the old `cic_pay`. The note is cleaned with `sanitize_textarea_field`, which keeps its line breaks; the rest with `sanitize_text_field`.</Step>
-  <Step lines="46-50">The cleaned pay is saved under its meta keys from `CIC_JOB_PAY_META` (`cic_pay_min`, `cic_pay_max`, `cic_pay_period`, `cic_benefits`). When all four came back blank (a job from before, left without figures) nothing is written.</Step>
+  <Step lines="46-51">The cleaned pay is saved under its meta keys from `CIC_JOB_PAY_META` (`cic_pay_min`, `cic_pay_max`, `cic_pay_period`, `cic_benefits`). When all four came back blank (a job from before, left without figures) nothing is written.</Step>
   <Step lines="52">The new status. Approving makes a job `live` and a proposal `accepted`. Declining makes it `declined`.</Step>
   <Step lines="53-55">It saves the status, staff's note as `cic_reply`, and the time of the decision as `cic_decided`.</Step>
   <Step lines="56-58">A job going live also gets `cic_live_at`, which the job board shows as the day it was found.</Step>
@@ -340,7 +340,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="79-80">It hands back `true`.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff's decisions would set other statuses or send other emails. Every post meta change throws away the job board's saved list, so an approved job shows on the board at once. Whenever this hands back `true`, staff's screen says "Approved. The person who submitted it has been emailed." or "Done. The person who submitted it has been emailed.", even when no email went out (a sender whose account is gone). A refused pay shows in a red notice on staff's screen, and nothing about the job changes. `dev/checks.php` reads its code for the pending-only rule, for the note keeping its line breaks, and for the pay being checked through `cic_pay_fields` before the status is written; `tests/e2e/specs/40-job-pay.spec.js` approves jobs through the review queue, with a broken pay, a changed one, and a job from before left blank.
+**If you changed this.** Staff's decisions would set other statuses or send other emails. Every post meta change throws away the job board's saved list, so an approved job shows on the board at once. Whenever this hands back `true`, staff's screen says "Approved. The person who submitted it has been emailed." or "Done. The person who submitted it has been emailed.", even when no email went out (a sender whose account is gone). A refused pay shows in a red notice on staff's screen, and nothing about the job changes. `dev/checks.php` reads its code for the pending-only rule, for the note keeping its line breaks, and for the pay being checked through `cic_pay_fields` before the status is written; `tests/e2e/specs/40-job-pay.spec.js` approves jobs through Needs review, with a broken pay, a changed one, and a job from before left blank.
 
 **Related.** Uses [`cic_pay_fields`](#fn-cic_pay_fields), [`cic_job_data`](#fn-cic_job_data), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle), [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url), `cic_email` and `cic_email_note` in `emails.php`, and `ci_page_url` in the theme's [`careers-industry/inc/pages.php`](/codebase/careers-industry/inc/pages/). Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
 </Function>

@@ -519,12 +519,12 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/44-relationships-import.spec.js",
-    "note": "Organizations › Contacts and Import and export, in two screen tests"
+    "note": "Partners › Contacts and Import and export, in two screen tests"
    },
    {
     "kind": "test",
     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
-    "note": "Organizations › Saved jobs"
+    "note": "Partners › Saved jobs"
    }
   ],
   "reads": [

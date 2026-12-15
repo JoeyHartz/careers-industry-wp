@@ -21,7 +21,7 @@ This <Term k="file">file</Term> finds the seniors who haven't added and confirme
 - Every morning, the daily task in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) calls [`cic_seniors_daily`](#fn-cic_seniors_daily).
 - It reads each student's profile with [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile) in `core.php`, and asks [`cic_pemail_confirmed`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_confirmed) in `convert.php` whether the personal email is confirmed.
 - The email goes into the mail queue through `cic_email_queue` in [`inc/emails.php`](/codebase/careers-industry-core/inc/emails/), and [`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run) sends it a few at a time.
-- Staff can send the same email to every senior missing a personal email from People › Graduating. That button is in `convert.php` ([`cic_convert_actions`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_actions)), and it finds the seniors with `convert.php`'s own [`cic_seniors`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_seniors), not with this file.
+- Staff can send the same email to every senior missing a personal email from Accounts › Graduating. That button is in `convert.php` ([`cic_convert_actions`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_actions)), and it finds the seniors with `convert.php`'s own [`cic_seniors`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_seniors), not with this file.
 
 ## Before reading this
 
@@ -29,9 +29,9 @@ This <Term k="file">file</Term> finds the seniors who haven't added and confirme
 
 ## What runs when the file loads
 
-The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every file in the <Term k="plugin">plugin</Term> does. Then it defines one email with `cic_email_def` in `inc/emails.php`, so staff can change its wording under Settings › Email:
+The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every file in the <Term k="plugin">plugin</Term> does. Then it defines one email with `cic_email_def` in `inc/emails.php`, so staff can change its wording under Settings › Emails:
 
-- **"Add a personal email (seniors)"** (`alumni_add_personal_email`). It tells the student their illinois.edu email and NetID stop working about a year after graduation, and that adding a personal email turns their account into an Alumni account in June. It has a button to the Profile tab of their account. Its `to` line, which staff see, says it goes to seniors with no confirmed personal email, from March to May and when staff send reminders from People › Graduating.
+- **"Add a personal email (seniors)"** (`alumni_add_personal_email`). It tells the student their illinois.edu email and NetID stop working about a year after graduation, and that adding a personal email turns their account into an Alumni account in June. It has a button to the Profile tab of their account. Its `to` line, which staff see, says it goes to seniors with no confirmed personal email, from March to May and when staff send reminders from Accounts › Graduating.
 
 ## Functions
 
@@ -62,7 +62,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 **What goes in / what comes out.** Nothing goes in, and nothing comes back. It queues emails and marks each person it emailed.
 
 <Walkthrough file="careers-industry-core/inc/accounts/seniors.php" name="cic_seniors_daily">
-  <Step lines="1-4">If staff switched off "Graduating students" in Settings › Accounts and sign-in (the `seniors` setting from [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts)), it stops.</Step>
+  <Step lines="1-4">If staff switched off "Graduating students" in Settings › Accounts (the `seniors` setting from [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts)), it stops.</Step>
   <Step lines="5-8">`wp_date( 'n' )` is this month as a <Term k="number">number</Term>. Anything but 3, 4 or 5 (March, April, May): it stops.</Step>
   <Step lines="9">`$month` is this year and month as text, like `2027-03`.</Step>
   <Step lines="10-13">For each senior from [`cic_seniors_missing_email`](#fn-cic_seniors_missing_email): if their user meta `cic_senior_mailed` already holds this month, they had it this month, so it skips them. `continue` jumps to the next person.</Step>
@@ -71,7 +71,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="23-27">Only when it was queued does it save this month in `cic_senior_mailed`, so the next days of the month skip them. When it wasn't, tomorrow's run tries again.</Step>
 </Walkthrough>
 
-**If you changed this.** Seniors would be emailed at other times or more often. Because the mark is the month, each senior gets at most three of these a year, on the first morning of each month they are missing an email (or the first morning after they appear). The mark is saved only when the queue took the email, so a failed write is tried again the next morning rather than lost for the month. Staff's reminder button in People › Graduating doesn't read or set the mark, so a senior can get both in one month. The emails wait in the queue and go out in batches, every 5 minutes.
+**If you changed this.** Seniors would be emailed at other times or more often. Because the mark is the month, each senior gets at most three of these a year, on the first morning of each month they are missing an email (or the first morning after they appear). The mark is saved only when the queue took the email, so a failed write is tried again the next morning rather than lost for the month. Staff's reminder button in Accounts › Graduating doesn't read or set the mark, so a senior can get both in one month. The emails wait in the queue and go out in batches, every 5 minutes.
 
 **Related.** Uses [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_seniors_missing_email`](#fn-cic_seniors_missing_email), `cic_email_queue` in `inc/emails.php` and [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url). Runs from the daily task in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).
 </Function>

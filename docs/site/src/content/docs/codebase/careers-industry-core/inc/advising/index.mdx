@@ -58,7 +58,7 @@ If the adviser never answers, the request is released. A background task, [`cic_
 Other files reach into this one:
 
 - `careers-industry-core/careers-industry-core.php` reads the calendar when the <Term k="plugin">plugin</Term> is turned on, and runs `cic_cron_advising` every 5 minutes with <Term k="cron">cron</Term>. That task re-reads the calendar and releases unanswered requests.
-- `careers-industry-core/inc/admin-menu.php` puts [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page) on the Advising page and on Advising › Hours and booking, and its dashboard reports whether the calendar can be read.
+- `careers-industry-core/inc/admin-menu.php` puts [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page) on the Advising page and on Advising › Settings, and its dashboard reports whether the calendar can be read.
 - On the account page, [`cic_me_advising`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_advising) lists someone's requests, and the routes in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/) cancel or move one. [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising) shows waiting requests on the staff dashboard, with the same Confirm and Decline links.
 - `careers-industry-core/inc/emails.php` uses the adviser's address, from [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), as the address for staff alerts that have none of their own.
 - `careers-industry-core/inc/privacy.php` cancels a person's upcoming requests before it deletes their data.

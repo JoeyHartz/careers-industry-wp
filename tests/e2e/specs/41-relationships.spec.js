@@ -1,4 +1,4 @@
-// Relationships: the switch on Organizations › Settings and the Manage relationships permission on Settings › Team and access.
+// Relationships: the switch on Partners › Settings and the Manage relationships permission on Settings › Administration.
 // Being an Administrator isn't enough to have it; someone has to tick it. With the switch off the Permissions section
 // isn't shown. Serial; the helper route rel-reset puts the switch and the permission back.
 const { test, expect } = require('@playwright/test');
@@ -25,7 +25,7 @@ test('the switch and the permission', async ({ page, request }) => {
   await page.goto(SETTINGS);
   const sw = page.getByLabel('Turn on relationships');
   await expect(sw).toBeChecked();
-  await expect(page.locator('body')).toContainText('Only people given Manage relationships in Settings › Team and access see it.');
+  await expect(page.locator('body')).toContainText('Only people given Manage relationships in Settings › Administration see it.');
 
   // Manage relationships: the admin is listed, unticked
   await page.goto(PERMS);
@@ -125,7 +125,7 @@ async function listRow(page, name) {
   return page.locator('.cic-rel__row', { has: page.locator('.cic-rel__name', { hasText: new RegExp(`^${name}$`) }) });
 }
 
-/** Tick Manage relationships for the signed-in admin on Settings › Team and access. */
+/** Tick Manage relationships for the signed-in admin on Settings › Administration. */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('input[name="cic_rel_manage[]"]').first().check();

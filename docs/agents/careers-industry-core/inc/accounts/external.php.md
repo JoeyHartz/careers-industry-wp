@@ -418,7 +418,7 @@ Known quirks:
 - Id: `careers-industry-core/inc/accounts/external.php#cic_ext_ready_for_review`
 - Page: `/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/external/links-and-joining.mdx`)
 
-Once a new account's email is confirmed and two-step verification is set up, moves it into the review queue and emails Industry Relations.
+Once a new account's email is confirmed and two-step verification is set up, moves it into Accounts › Needs review and emails Industry Relations.
 
 - Runs when:
   - hook `template_redirect`: the email confirmation link, in this file

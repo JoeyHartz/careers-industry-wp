@@ -62,9 +62,9 @@ From the top:
 The order matters in two ways. A file's top-level code can use only what earlier lines have loaded: `updater.php` must come before the `register` line that uses it. And when two files add code to the same hook, WordPress runs it in the order it was added, unless a priority number says otherwise. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks two orders that matter: `inc/events/lifecycle.php` comes after `routes.php` and before `admin.php`, and `inc/events/calendar.php` comes after `series.php`.
 
 1. `inc/helpers.php`: small tools many files share, like fetching from the web, the Chicago <Term k="time-zone">time zone</Term> and signed links.
-2. `inc/emails.php`: every automatic <Term k="email">email</Term>, and Settings › Email, where staff edit their wording.
+2. `inc/emails.php`: every automatic <Term k="email">email</Term>, and Settings › Emails, where staff edit their wording.
 3. `inc/ics.php`: reads a <Term k="calendar-file">calendar file</Term>, for the advising calendar.
-4. `inc/collections.php`: the content staff edit, like Student Portfolios, [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry), and the list of majors.
+4. `inc/collections.php`: the content staff edit, like Featured portfolios, [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry), and the list of majors.
 5. `inc/pathways.php` and `inc/pathway-pages.php`: Pathways, and the pages a Pathway or Industry can have.
 6. `inc/jobs.php`: the job board feed.
 7. The [Events](/domain-words/#event) files: `inc/events/rules.php`, then `inc/events.php`, then `inc/events/` [`store.php`](/codebase/careers-industry-core/inc/events/store/), [`routes.php`](/codebase/careers-industry-core/inc/events/routes/), [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/), [`booking.php`](/codebase/careers-industry-core/inc/events/booking/), [`series.php`](/codebase/careers-industry-core/inc/events/series/), [`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/) and [`admin.php`](/codebase/careers-industry-core/inc/events/admin/). The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) explains them.

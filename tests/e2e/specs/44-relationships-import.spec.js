@@ -1,4 +1,4 @@
-// Organizations › Import and export: Organizations, Contacts, touchpoints and staff tasks as CSV files, for
+// Partners › Import and export: Organizations, Contacts, touchpoints and staff tasks as CSV files, for
 // staff with Manage relationships only. Serial; the helper route imp-reset deletes every record this spec makes (seeded
 // through spec 43's relp-seed, or named "E2E Imp …"), takes Manage relationships from the admin and turns the module back
 // on. Spec 42's contact-reset runs too, for the connected Contact the import tests make with its contact-account, and
@@ -24,7 +24,7 @@ test.afterAll(async ({ request }) => {
   await request.post(R + 'contact-reset');
 });
 
-/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as spec 43 does). */
+/** Tick Manage relationships for the signed-in admin on Settings › Administration (as spec 43 does). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
@@ -174,7 +174,7 @@ test('an export has the template\'s columns and one row per record', async ({ pa
     String(dana), 'E2E Imp Dana', 'dana@quokka.test', "'+1 217-555-0100", '', '', 'E2E Imp Quokka Ltd', '',
     'Advisory committee; E2E Imp tag', 'yes', '2019', 'gd', '', '', '', '', '',
   ]);
-  // a draft Contact is in Organizations › Contacts, so it is in the export too
+  // a draft Contact is in Partners › Contacts, so it is in the export too
   expect(files.contacts[draft]).toEqual([String(draft), 'E2E Imp Draft Person', 'draft@quokka.test', '', '', '', '', '', '', '', '', '', '', '', '', '', '']);
   expect(files.contacts[nomail]).toEqual([String(nomail), 'E2E Imp Nomail', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '']);
   expect(files.touchpoints[lunch]).toEqual([String(lunch), day(0), 'Meeting', 'E2E Imp lunch', 'E2E Imp Quokka Ltd', 'dana@quokka.test']);

@@ -1672,6 +1672,11 @@
    },
    {
     "kind": "global",
+    "name": "CI.acct.review",
+    "note": "Accounts › Needs review, for the \"Everything in Needs review\" link; `CI.acct.admin` when missing"
+   },
+   {
+    "kind": "global",
     "name": "CI.acct.admin"
    }
   ],

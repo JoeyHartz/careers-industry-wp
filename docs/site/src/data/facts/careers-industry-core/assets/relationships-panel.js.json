@@ -339,7 +339,7 @@
    {
     "kind": "other",
     "name": "location.hash removed with history.replaceState",
-    "note": "replaced by cicRel.kp.hash(), the Knowledge tab's #kn-{id} when a page is open there"
+    "note": "replaced by cicRel.kp.hash(), the Knowledge screen's #kn-{id} when a page is open there"
    },
    {
     "kind": "global",
@@ -680,7 +680,7 @@
    {
     "kind": "output",
     "name": "the Knowledge pages fold's body",
-    "note": "each title a link to &tab=knowledge#kn-{id}, then Add a page to &tab=knowledge&kp_org={id}; every value through relEsc"
+    "note": "each title a link to admin.php?page=cic-knowledge#kn-{id}, then Add a page to admin.php?page=cic-knowledge&kp_org={id}; every value through relEsc"
    }
   ]
  },
@@ -707,7 +707,7 @@
   "sends": [
    {
     "kind": "output",
-    "name": "the Jobs and proposals fold's body",
+    "name": "the Proposals fold's body",
     "note": "the counts, then a link to admin.php?page=cic-orgs&tab=subs&org={id}"
    }
   ],

@@ -28,7 +28,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `LIST` (the WordPress Contacts table's address, which opens Organizations › Contacts now), `CONTACTS` (Organizations › Contacts), `PERMS` (Settings › Team and access) and `SETTINGS` (Organizations › Settings), the Contact's name `NAME` ("E2E Contact Zebedee") and its Tag `TAG` (`e2e-advisory`). It also defines four small functions, [`givePermission`](#fn-givePermission), [`openContacts`](#fn-openContacts), [`contactRow`](#fn-contactRow) and [`refused`](#fn-refused). Before the second test come `ADD` (Add Contact), [`f`](#fn-f), [`formNonce`](#fn-formNonce) and [`save`](#fn-save); before the connecting tests, `ACTIVITY` (the activity log), `ADA_PASS` (the password of the account the first of them makes), [`edit`](#fn-edit), [`getContact`](#fn-getContact), [`makeContact`](#fn-makeContact), [`makeAccount`](#fn-makeAccount), and `ada`, which holds that first account's Contact, ID and login for the next two tests.
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the helpers above, sets the file to run in order, and keeps the addresses `R` (the helper routes), `LIST` (the WordPress Contacts table's address, which opens Partners › Contacts now), `CONTACTS` (Partners › Contacts), `PERMS` (Settings › Administration) and `SETTINGS` (Partners › Settings), the Contact's name `NAME` ("E2E Contact Zebedee") and its Tag `TAG` (`e2e-advisory`). It also defines four small functions, [`givePermission`](#fn-givePermission), [`openContacts`](#fn-openContacts), [`contactRow`](#fn-contactRow) and [`refused`](#fn-refused). Before the second test come `ADD` (Add Contact), [`f`](#fn-f), [`formNonce`](#fn-formNonce) and [`save`](#fn-save); before the connecting tests, `ACTIVITY` (the activity log), `ADA_PASS` (the password of the account the first of them makes), [`edit`](#fn-edit), [`getContact`](#fn-getContact), [`makeContact`](#fn-makeContact), [`makeAccount`](#fn-makeAccount), and `ada`, which holds that first account's Contact, ID and login for the next two tests.
 
 - **Before and after the tests**, `contact-reset` deletes every Contact and account the helper routes made, the Contacts' Tags and the test Organizations, deletes the option `cic_contact_told`, turns the module back on (it deletes the option `cic_rel_on`) and takes Manage relationships from `admin`.
 
@@ -43,8 +43,8 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
    - `/wp-json/wp/v2/ci_contact` answers 404, and `/wp-json/wp/v2/search?search=Zebedee` answers an empty list.
 3. Signed in as `student`: the Alumni page doesn't contain "Zebedee".
 4. Signed in as `admin`, an Administrator without Manage relationships: `GET /wp-json/ci/v1/directory` answers 200 (an Administrator can use the directory, unlike a student, so the check isn't empty) and doesn't contain "Zebedee"; then [`refused`](#fn-refused).
-5. Given Manage relationships ([`givePermission`](#fn-givePermission)): the Organizations menu has a "Contacts" link to Organizations › Contacts, and no link to the WordPress table. The table's old address opens Organizations › Contacts ([`openContacts`](#fn-openContacts)), whose title has the actions "Add Contact" and "Tags", and the Contact's row ([`contactRow`](#fn-contactRow)) shows its Tag. The table itself still opens with a search in its address (`&s=Zebedee`), with the Contact's row.
-6. With "Turn on relationships" unticked and saved on Organizations › Settings: `refused` again.
+5. Given Manage relationships ([`givePermission`](#fn-givePermission)): the Partners menu has a "Contacts" link to Partners › Contacts, and no link to the WordPress table. The table's old address opens Partners › Contacts ([`openContacts`](#fn-openContacts)), whose title has the actions "Add Contact" and "Tags", and the Contact's row ([`contactRow`](#fn-contactRow)) shows its Tag. The table itself still opens with a search in its address (`&s=Zebedee`), with the Contact's row.
+6. With "Turn on relationships" unticked and saved on Partners › Settings: `refused` again.
 7. After `contact-reset` (the module back on) and a new Contact, signed in as `editor`: `refused`.
 
 **Staff add and edit a Contact.**
@@ -70,7 +70,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 2. [`makeAccount`](#fn-makeAccount) makes an approved alumni account `e2e.ada@example.com`, "Ada Lovelace", phone 222, class of 2010, Graphic Design, with `ADA_PASS`. Its role is set last, so the match runs as at approval.
 3. The Contact is connected to it (`how` `email`, by 0), and now has the account's name, email, phone, class year and degree, still with its Tag. `cic_contact_kept` holds one entry: Name "Ada Staff" (account "Ada Lovelace") and Phone "111" (account "222").
 4. As `admin` with Manage relationships, the edit screen's "To review" box shows "Name: Ada Staff (account: Ada Lovelace)" and "Phone: 111 (account: 222)", and the Account box "by email".
-5. Organizations › Contacts ([`openContacts`](#fn-openContacts)) has the notice that says "Connected by matching email: Ada Lovelace (e2e.ada@example.com)"; "Got it" takes it away.
+5. Partners › Contacts ([`openContacts`](#fn-openContacts)) has the notice that says "Connected by matching email: Ada Lovelace (e2e.ada@example.com)"; "Got it" takes it away.
 6. The activity log, filtered to `contact_connected`, shows "Contact connected to an account" and "Ada Staff → e2e.ada@example.com (by email)".
 
 **Connecting shows the person nothing staff-only.**
@@ -87,7 +87,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 **A near match waits for staff to confirm.**
 
 1. A Contact `ada.l@gmail.com` and an approved employer account `adal+work@gmail.com` ("Someone Else"): not connected, and the account is in `maybe`.
-2. In Organizations › Contacts the Contact's row has the chip "Account to confirm", and in the WordPress table, opened with a search, the Account column says "To confirm". The Account box says "Not connected." and lists "Someone Else (adal+work@gmail.com)".
+2. In Partners › Contacts the Contact's row has the chip "Account to confirm", and in the WordPress table, opened with a search, the Account column says "To confirm". The Account box says "Not connected." and lists "Someone Else (adal+work@gmail.com)".
 3. "Not this person" empties `maybe` and puts the account in `not`. When the account later changes its email to `adal+home@gmail.com` (still near), it isn't suggested again.
 4. A second employer account `ada.l@outlook.com` ("Ada Outlook") is suggested; "Connect" shows "Connected to Ada Outlook's account.", and the Contact is connected to it, `confirmed`, by the signed-in staff member, with no suggestions left and "confirmed by staff" in the Account box.
 
@@ -147,12 +147,12 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 - **Connecting.** The connecting tests read the stored Contact through `contact`, so a change to the rules in [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/) (who can connect, what is kept, what is copied) fails here, and the screen's `#cic-contact-kept`, `#cic-contact-account` and `span#cic-contact-title` are found by id.
 - **Privacy.** The last four tests read the `cic-contacts` group in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups): its export fields, that Tags and values to review stay out, that the Trash and the account are searched, and that an Erasure logs "Contact erased" with no name.
 - **The words.** The test finds the refusal by WordPress's "Sorry, you are not allowed", the switch by "Turn on relationships" and the menu link by its address, so changing them fails here.
-- **The list.** Organizations › Contacts is drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/); the test finds its rows by `.cic-rel__row` and `.cic-rel__name`, the Tag by `.cic-rel__tag`, the count line by `#cic-rel-count` and the chip by `.cic-rel__chip`. The redirect from the table's address is [`cic_contacts_table_moved`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_contacts_table_moved).
+- **The list.** Partners › Contacts is drawn by [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/); the test finds its rows by `.cic-rel__row` and `.cic-rel__name`, the Tag by `.cic-rel__tag`, the count line by `#cic-rel-count` and the chip by `.cic-rel__chip`. The redirect from the table's address is [`cic_contacts_table_moved`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_contacts_table_moved).
 
 ## Functions
 
 <Function file="tests/e2e/specs/42-contacts.spec.js" name="givePermission" hash="1a504267bd">
-<Summary>Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 41 does.</Summary>
+<Summary>Gives the signed-in `admin` Manage relationships through Settings › Administration, as spec 41 does.</Summary>
 
 **When it runs.** Once in the test, at step 5.
 
@@ -160,7 +160,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 
 <Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="givePermission">
   <Step lines="1">The name.</Step>
-  <Step lines="2">Opens Settings › Team and access.</Step>
+  <Step lines="2">Opens Settings › Administration.</Step>
   <Step lines="3">Ticks the Manage relationships box in the line for `admin@example.com`.</Step>
   <Step lines="4">Presses Save on the Manage relationships form and waits for the page to reload.</Step>
   <Step lines="5">Expects the green "Saved." notice.</Step>
@@ -173,11 +173,11 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 </Function>
 
 <Function file="tests/e2e/specs/42-contacts.spec.js" name="openContacts" hash="126c5fcd02">
-<Summary>Opens Organizations › Contacts, from its own address or from the WordPress table's old one, and waits for the list to be drawn.</Summary>
+<Summary>Opens Partners › Contacts, from its own address or from the WordPress table's old one, and waits for the list to be drawn.</Summary>
 
 **When it runs.** In the first test (from the table's address) and in the two connecting tests that read the list.
 
-**What goes in / what comes out.** `page`, signed in with Manage relationships, and `url`, the address to open (Organizations › Contacts unless given). It hands back nothing.
+**What goes in / what comes out.** `page`, signed in with Manage relationships, and `url`, the address to open (Partners › Contacts unless given). It hands back nothing.
 
 <Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="openContacts">
   <Step lines="1">The name, with `CONTACTS` as the address unless one is given.</Step>
@@ -193,7 +193,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 </Function>
 
 <Function file="tests/e2e/specs/42-contacts.spec.js" name="contactRow" hash="e5704cf00f">
-<Summary>Finds the row of Organizations › Contacts that has a Contact's name.</Summary>
+<Summary>Finds the row of Partners › Contacts that has a Contact's name.</Summary>
 
 **When it runs.** In the first test, for the Contact's Tag, and in the near-match test, for its "Account to confirm" chip.
 
@@ -211,7 +211,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 </Function>
 
 <Function file="tests/e2e/specs/42-contacts.spec.js" name="refused" hash="fb24e6007a">
-<Summary>Checks that the signed-in person can't see Contacts: no menu link to the WordPress table or to Organizations › Contacts, and the table and the Contact's edit screen both refuse them.</Summary>
+<Summary>Checks that the signed-in person can't see Contacts: no menu link to the WordPress table or to Partners › Contacts, and the table and the Contact's edit screen both refuse them.</Summary>
 
 **When it runs.** Three times in the test: for `admin` without Manage relationships, for `admin` with it but the module off, and for `editor`.
 
@@ -219,7 +219,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and the h
 
 <Walkthrough file="tests/e2e/specs/42-contacts.spec.js" name="refused">
   <Step lines="1-3">Opens the dashboard and expects no menu link to `edit.php?post_type=ci_contact`.</Step>
-  <Step lines="4">Nor to `admin.php?page=cic-orgs&tab=contacts`, Organizations › Contacts.</Step>
+  <Step lines="4">Nor to `admin.php?page=cic-orgs&tab=contacts`, Partners › Contacts.</Step>
   <Step lines="5-9">Opens the table's address and then the Contact's edit screen. Each shows WordPress's "Sorry, you are not allowed" page and not the name: the table's address redirects only for someone with Manage relationships.</Step>
   <Step lines="10">The end of the function.</Step>
 </Walkthrough>

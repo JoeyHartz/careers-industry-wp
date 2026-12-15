@@ -65,7 +65,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/40-job-pay.spec.js",
-    "note": "tests 4 to 6, on the review queue"
+    "note": "tests 4 to 6, on Needs review"
    }
   ],
   "reads": [

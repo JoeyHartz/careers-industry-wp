@@ -34,7 +34,7 @@
     "triggers": [
       {
         "kind": "js-event",
-        "name": "the My tasks tab opening for the first time",
+        "name": "the Tasks tab opening for the first time",
         "note": "through show"
       }
     ],
@@ -249,7 +249,7 @@
       },
       {
         "kind": "page-load",
-        "name": "Organizations › My tasks (admin.php?page=cic-orgs&tab=tasks)"
+        "name": "Partners › Tasks (admin.php?page=cic-orgs&tab=tasks)"
       }
     ],
     "calls": [
@@ -286,7 +286,7 @@
     "triggers": [
       {
         "kind": "js-event",
-        "name": "the My tasks tab opening, or the Assigned to select changing",
+        "name": "the Tasks tab opening, or the Assigned to select changing",
         "note": "through show"
       }
     ],

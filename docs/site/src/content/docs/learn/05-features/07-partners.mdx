@@ -20,7 +20,7 @@ The [accounts tour](/learn/05-features/04-accounts/) showed how a partner gets a
 - Say where the public lists of Organizations come from, and what decides their order.
 - Follow an inquiry from the <Term k="form">form</Term> to Industry Relations' inbox and the staff list, naming the function at each step.
 - Explain how the job board keeps working when the place it reads jobs from is down, and how a partner's own job joins it.
-- Find the Student Portfolios, Role Titles and Industries collections in the Codebase section.
+- Find the Featured portfolios, Role Titles and Industries collections in the Codebase section.
 
 ## Organizations on the public pages
 
@@ -126,17 +126,17 @@ Visitors rarely start a fetch at all. Every ten minutes, the cron job `cic_cron_
 
 ## A partner posts a job
 
-Faculty, Employer Partners, Community Partners and alumni approved as Employer Partners can send jobs from their account page, unless staff change that under Settings › Team and access. The form goes to `ci/v1/me/jobs` in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
+Faculty, Employer Partners, Community Partners and alumni approved as Employer Partners can send jobs from their account page, unless staff change that under Settings › Administration. The form goes to `ci/v1/me/jobs` in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
 
 1. **The check.** [`cic_job_fields`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_fields) checks the role, company, place, who it's for, the kind of job, the region and the link to apply. Pay is required too: the lowest pay (or the only figure), whether it is hourly or yearly, and the benefits ("None" is a fine answer), with an optional highest pay, all checked by [`cic_pay_fields`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_pay_fields). An apply-by date must be real and not in the past. One account may send 30 jobs a day.
 2. **Waiting.** The job is saved as a private post of the post type `ci_job_sub`, marked `pending`, and tied to the person's organization. Industry Relations gets a "Job to review" email.
-3. **The decision.** Staff approve or decline it in the Review queue of People. [`cic_sub_decide`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide) marks it `live` (or `declined`), may tidy its wording first, and emails the person who sent it. Staff may correct the pay too, but only when approving, and the same rules check it: a job from before pay was required may go live without figures.
+3. **The decision.** Staff approve or decline it in Accounts › Needs review. [`cic_sub_decide`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide) marks it `live` (or `declined`), may tidy its wording first, and emails the person who sent it. Staff may correct the pay too, but only when approving, and the same rules check it: a job from before pay was required may go live without figures.
 4. **On the board.** A `live` job joins the board through `cic_jobsub_public`. Once the end of its apply-by day has passed, in the site's time, [`cic_job_status`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_status) says `closed` instead, and it leaves the board without anyone pressing anything.
 5. **Closing early.** Any approved Member of the organization can close a live job or withdraw a waiting one: the job belongs to the organization.
 
 ## The collections staff keep
 
-Some lists on the site are kept by staff alone, under Site Content in the <Term k="dashboard">dashboard</Term>. [`collections.php`](/codebase/careers-industry-core/inc/collections/) sets up four of them: Student Portfolios, [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry). <Term k="wordpress">WordPress</Term> makes no page for their entries. The theme's pages read them through `cic_site_data`, and a Pathway or Industry that [has a page](/domain-words/#has-a-page) gets one drawn by [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/).
+Some lists on the site are kept by staff alone, under Site Content in the <Term k="dashboard">dashboard</Term>. [`collections.php`](/codebase/careers-industry-core/inc/collections/) sets up four of them: Featured portfolios, [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry). <Term k="wordpress">WordPress</Term> makes no page for their entries. The theme's pages read them through `cic_site_data`, and a Pathway or Industry that [has a page](/domain-words/#has-a-page) gets one drawn by [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/).
 
 - **One plain form each.** [`cic_fields`](/codebase/careers-industry-core/inc/collections/#fn-cic_fields) lists each collection's fields, like a Student Portfolio's graduation year and link. A Details box draws them, in place of the <Term k="block-editor">block editor</Term>.
 - **One cleaner.** [`cic_clean_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_clean_field) cleans each value by its type, whether it arrives from the Details box or from the REST API. A Role Title's Pathway choice is kept only if it is a Pathway of the right major that isn't in the trash.

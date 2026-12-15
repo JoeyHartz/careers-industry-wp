@@ -1,8 +1,8 @@
 # careers-industry-core/assets/relationships-saved.js
 
-Organizations › Saved jobs, a tab of the Relationships app. Its Report shows, for each Organization, how many students saved its postings, opening to the postings and then the students; Not yet Organizations lists the job feed's employers that aren't Organizations, each with Add as prospect; Export CSV downloads the report.
+Partners › Saved jobs, a tab of the Relationships app. Its Report shows, for each Organization, how many students saved its postings, opening to the postings and then the students; Not yet Organizations lists the job feed's employers that aren't Organizations, each with Add as prospect; Export CSV downloads the report.
 
-Students save jobs from the job board on their account. Staff want to know which employers those jobs belong to: an Organization whose postings many students saved is worth a call, and an employer students keep saving that isn't an Organization yet is worth adding. The site works this out on the server (`saved.php`). This file shows it in the browser, as Organizations › Saved jobs, a tab only staff with Manage relationships see, in two segments:
+Students save jobs from the job board on their account. Staff want to know which employers those jobs belong to: an Organization whose postings many students saved is worth a call, and an employer students keep saving that isn't an Organization yet is worth adding. The site works this out on the server (`saved.php`). This file shows it in the browser, as Partners › Saved jobs, a tab only staff with Manage relationships see, in two segments:
 
 Page: `/codebase/careers-industry-core/assets/relationships-saved-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 

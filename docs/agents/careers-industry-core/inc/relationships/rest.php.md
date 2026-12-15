@@ -1055,7 +1055,7 @@ Answers `POST /ci/v1/rel/saved/prospect`: makes an employer from the job feed a 
 - Id: `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_kp_list`
 - Page: `/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_list` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/rest.mdx`)
 
-Answers `GET /ci/v1/rel/knowledge`: every knowledge page, for the Knowledge tab.
+Answers `GET /ci/v1/rel/knowledge`: every knowledge page, for the Knowledge screen.
 
 - Runs when:
   - rest `GET /ci/v1/rel/knowledge`

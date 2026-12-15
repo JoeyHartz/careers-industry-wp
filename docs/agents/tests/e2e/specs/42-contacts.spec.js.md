@@ -13,20 +13,20 @@ Documented: 14. With facts: 14.
 - Id: `tests/e2e/specs/42-contacts.spec.js#givePermission`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-givePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
 
-Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 41 does.
+Gives the signed-in `admin` Manage relationships through Settings › Administration, as spec 41 does.
 
 - Runs when:
   - test `tests/e2e/specs/42-contacts.spec.js`: once, before the list is checked as a manager
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form on Settings › Team and access
+  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form on Settings › Administration
 
 ## `openContacts`
 
 - Id: `tests/e2e/specs/42-contacts.spec.js#openContacts`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-openContacts` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
 
-Opens Organizations › Contacts, from its own address or from the WordPress table's old one, and waits for the list to be drawn.
+Opens Partners › Contacts, from its own address or from the WordPress table's old one, and waits for the list to be drawn.
 
 - Runs when:
   - test `tests/e2e/specs/42-contacts.spec.js`: in the first test (from the WordPress table's address) and the two connecting tests that read the list
@@ -41,7 +41,7 @@ Opens Organizations › Contacts, from its own address or from the WordPress tab
 - Id: `tests/e2e/specs/42-contacts.spec.js#contactRow`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-contactRow` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
 
-Finds the row of Organizations › Contacts that has a Contact's name.
+Finds the row of Partners › Contacts that has a Contact's name.
 
 - Runs when:
   - test `tests/e2e/specs/42-contacts.spec.js`: in the first test and the near-match test
@@ -54,7 +54,7 @@ Finds the row of Organizations › Contacts that has a Contact's name.
 - Id: `tests/e2e/specs/42-contacts.spec.js#refused`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/#fn-refused` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/42-contacts.spec.mdx`)
 
-Checks that the signed-in person can't see Contacts: no menu link to the WordPress table or to Organizations › Contacts, and the table and the Contact's edit screen both refuse them.
+Checks that the signed-in person can't see Contacts: no menu link to the WordPress table or to Partners › Contacts, and the table and the Contact's edit screen both refuse them.
 
 - Runs when:
   - test `tests/e2e/specs/42-contacts.spec.js`: for `admin` without the permission, with it but the module off, and for `editor`
