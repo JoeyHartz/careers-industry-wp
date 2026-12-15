@@ -9,13 +9,13 @@ Everything is under **Careers & Industry** in the WordPress admin menu.
 
 The program's menus come first, in the order of the work, then a divider and WordPress's own menus. Posts and Comments are hidden: the site publishes neither.
 
-- **Home**: what needs attention (review queue, advising requests, inquiries, sign-ups, portfolio reviews), what was changed lately, a map of the menus, and whether the job feed, the advising calendar, email and updates are working.
+- **Home**: what needs you today. **Needs attention**: a card for each list that waits for staff (the review queue, Advising Requests, new Inquiries, and while there are any, Review Events that need a look and Table Registrations), each opening the list. **Coming up**: the next Events with how many people each has, the Expo and Advising appointments; beside it **My tasks** (for people with Manage relationships: their Staff tasks overdue or due this week). **Is everything working?**: the job feed, the advising calendar, email and updates, one line while all of them work. Editors without the Administrator role see a link to Site Content.
 - **People**: Review queue · Accounts · Invitations · Graduating.
 - **Organizations**: Organizations (one list for every Administrator; each Organization opens its own page) · Jobs and proposals · Settings (the switch for the Relationships module). Contacts, My tasks, Knowledge, Saved jobs and Import and export join it for people with Manage relationships, and the list and each Organization's page then show the relationship too.
 - **Events**: All events (make and change Events: see Events below) · Sign-ups and check-in · Portfolio reviews (with Expertise Areas and Session Survey under it) · Illinois Design Expo (each year's Expo, its Sponsorship Packages and Table Registrations: confirm or decline, payment, table, CSV; the logo shows from the organization) · Plan templates (for people with Manage relationships).
 - **Advising**: Requests (waiting to confirm, upcoming appointments and open times) · Hours and booking (hours, calendar link, booking rules).
 - **Inquiries**: Inbox (messages from the contact form) · Settings (recipients, topics, confirmation email).
-- **Site Content** (what the pages show): Overview · Pages · Student Portfolios · Pathways · Role Titles · Industries · Majors · Menus, and the theme's Site messages, Page snapshots and Convert pages.
+- **Site Content** (what the pages show): Overview (its screens, Edit the site: a link to each page's editor and the site-wide wording, the Collections, and Recently changed) · Pages · Student Portfolios · Pathways · Role Titles · Industries · Majors · Menus, and the theme's Site messages, Page snapshots and Convert pages.
 - **Reports**: Reports (with CSV) · Activity log.
 - **Settings** (for the whole site): Accounts and sign-in · Team and access (Administrators and Permissions) · Email · Job board feed · Analytics · Personal data · Guides (when the theme is on).
 

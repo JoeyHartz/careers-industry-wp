@@ -12,7 +12,7 @@ function cic_help_tabs() {
 	$s = fn( $t ) => esc_url( cic_admin_url( 'cic-settings', $t ) );
 	return [
 		'cic-collections' => [
-			'Home' => '<p><b>Needs attention</b> counts what’s waiting for you: accounts to review, advising requests, new inquiries and event sign-ups. Each card opens the list.</p><p><b>Health</b> shows whether the job feed, the advising calendar, email and updates are working. A red line says what to fix and where.</p>',
+			'Home' => '<p><b>Needs attention</b> counts what’s waiting for you: accounts and submissions to review, Advising Requests to confirm, new Inquiries, and, while there are any, Review Events that need a look and Table Registrations to confirm. Each card opens the list.</p><p><b>Coming up</b> lists the next Events, with how many people each has, the Expo and confirmed Advising appointments. <b>My tasks</b> shows your Staff tasks that are overdue or due this week.</p><p><b>Is everything working?</b> is one line while the job board feed, the advising calendar, email and updates all work; open it to see each. When one doesn’t, each shows, and the red line says what to fix and where. Pages and their wording are in Site Content.</p>',
 		],
 		'cic-accounts'    => [
 			'Reviewing accounts' => '<p>The <b>Review queue</b> lists people waiting for an account. For each one, choose their role (and, for partners, their organization) and press <b>Approve</b> or <b>Decline</b>. An optional note goes into the email they get.</p><p>NetID students can be approved together: tick them and use <b>Approve selected</b>.</p>',

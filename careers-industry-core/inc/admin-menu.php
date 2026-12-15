@@ -574,71 +574,196 @@ function cic_settings_hub() {
 	);
 }
 
-/* ---------- Dashboard ---------- */
+/* ---------- Home ---------- */
 function cic_dash_card( $n, $label, $sub, $url, $due = true ) {
 	return '<a class="cic-card' . ( $n && $due ? ' is-due' : '' ) . '" href="' . esc_url( $url ) . '"><span class="n">' . (int) $n . '</span><b>' . esc_html( $label ) . '</b><span>' . esc_html( $sub ) . '</span></a>';
 }
+
+/**
+ * Home (admin redesign step 4, 2026-12-15): what needs you today. Needs attention (a card per waiting list, opening it),
+ * Coming up beside My tasks, and Is everything working?. Pages and their wording are on Site Content (cic_content_edit()).
+ */
 function cic_dashboard_page() {
-	$admin = current_user_can( 'manage_options' );
-	echo '<div class="wrap cic-admin"><h1>Home</h1>';
-	if ( $admin && function_exists( 'cic_dash_queue' ) ) {
-		$q   = cic_dash_queue();
-		$adv = cic_dash_advising();
-		$inq = cic_dash_inquiries();
-		$ev  = cic_dash_events();
-		$su  = array_sum( array_map( fn( $e ) => $e['confirmed'], $ev ) );
-		echo '<h2 class="title">Needs attention</h2><div class="cic-cards">';
-		echo cic_dash_card( count( $q ), 'To review', $q ? 'Oldest waiting since ' . wp_date( 'M j', $q[0]['since'] ) : 'All caught up', cic_acct_url() );
-		echo cic_dash_card( count( $adv['pending'] ), 'Advising requests', count( $adv['pending'] ) ? 'Waiting to confirm' : count( $adv['upcoming'] ) . ' booked in the next 3 weeks', cic_admin_url( 'cic-advising' ) );
-		$new_inq = function_exists( 'cic_inq_new_count' ) ? cic_inq_new_count() : 0;
-		echo cic_dash_card( $new_inq, 'New inquiries', $new_inq ? 'Not answered yet' : $inq['month'] . ' in the last 30 days', admin_url( 'edit.php?post_type=ci_inquiry&inq_status=new' ) );
-		echo cic_dash_card( $su, 'Event sign-ups', count( $ev ) . ' upcoming events', cic_admin_url( 'cic-events', 'signups' ), false );
-		$rv = function_exists( 'cic_rev_dash' ) ? cic_rev_dash() : [ 'events' => 0 ];
-		if ( $rv['events'] ) {
-			$bits = array_filter(
-				[
-					$rv['alerts'] ? $rv['alerts'] . ( 1 === $rv['alerts'] ? ' Review Event changed' : ' Review Events changed' ) : '',
-					$rv['people'] ? $rv['people'] . ( 1 === $rv['people'] ? ' event has Reviewers waiting' : ' events have Reviewers waiting' ) : '',
-				]
-			);
-			echo cic_dash_card( $rv['need'], 'Portfolio reviews', $bits ? implode( ' · ', $bits ) : $rv['events'] . ' upcoming events', cic_admin_url( 'cic-events', 'reviews' ) );
-		}
-		$xp = function_exists( 'cic_expo_dash' ) ? cic_expo_dash() : [ 'expo' => 0 ];
-		if ( $xp['expo'] ) { // only while there's a current Expo
-			echo cic_dash_card( $xp['need'], 'Illinois Design Expo', $xp['need'] ? $xp['need'] . ( 1 === $xp['need'] ? ' table registration to confirm' : ' table registrations to confirm' ) : 'All caught up', cic_admin_url( 'cic-events', 'expo', [ 'expo' => $xp['expo'] ] ) );
-		}
-		echo '</div>';
-		if ( $q ) {
-			echo '<table class="widefat striped" style="max-width:1000px;margin-top:12px"><tbody>';
-			foreach ( array_slice( $q, 0, 6 ) as $x ) {
-				echo '<tr><td style="width:190px">' . esc_html( $x['type'] ) . '</td><td><b>' . esc_html( $x['name'] ) . '</b><br><span class="description">' . esc_html( $x['detail'] ) . '</span></td><td style="width:150px">' . esc_html( wp_date( 'M j', $x['since'] ) ) . '</td><td style="width:90px"><a class="button button-small" href="' . esc_url( $x['url'] ) . '">Review</a></td></tr>';
-			}
-			echo '</tbody></table>';
-		}
+	echo '<div class="wrap cic-admin cic-home"><h1>Home</h1>';
+	if ( ! current_user_can( 'manage_options' ) ) { // editors: their work is the site's pages
+		echo '<p class="description">Pages and their wording are in <a href="' . esc_url( admin_url( 'admin.php?page=cic-content' ) ) . '">Site Content</a>.</p></div>';
+		return;
 	}
-	if ( $admin ) {
-		cic_dashboard_health(); // feed errors, mail and update status are for Administrators only
+	echo '<p class="description">What needs you today. Each card opens the list it counts.</p>';
+	cic_home_attention();
+	echo '<div class="cic-home-cols"><section aria-labelledby="cic-home-soon"><h2 class="title" id="cic-home-soon">Coming up</h2>';
+	cic_home_coming();
+	echo '</section><div>';
+	if ( cic_rel_can() ) { // Staff tasks are for people with Manage relationships
+		echo '<section aria-labelledby="cic-home-tasks"><h2 class="title" id="cic-home-tasks">My tasks</h2>';
+		cic_home_tasks();
+		echo '</section>';
 	}
-	cic_dashboard_edit();
-	echo '<h2 class="title" style="margin-top:28px">Where things are</h2><div class="cic-map">';
-	$map = [
-		[ 'People', 'The review queue, every account, invitations and graduating seniors.', cic_acct_url() ],
-		[ 'Organizations', 'Every Organization, each with its own page; Contacts and My tasks; and the jobs and proposals they send.', cic_admin_url( 'cic-orgs' ) ],
-		[ 'Events', 'All events (add and change them here), sign-ups and check-in, portfolio reviews, the Illinois Design Expo, plan templates.', cic_admin_url( 'cic-events' ) ],
-		[ 'Advising', 'Requests waiting to confirm, upcoming appointments and open times, and the hours and booking rules.', cic_admin_url( 'cic-advising' ) ],
-		[ 'Inquiries', 'Messages from the contact form, with their status (New, Replied, Closed), and where they go.', admin_url( 'edit.php?post_type=ci_inquiry' ) ],
-		[ 'Reports', 'Measures of success and other reports (with CSV), and the activity log.', cic_admin_url( 'cic-reports' ) ],
-		[ 'Settings', 'Accounts and sign-in, team and access, email, job board feed, analytics, personal data.', cic_admin_url( 'cic-settings' ) ],
-		[ 'Site Content', 'Pages and their wording, portfolios, pathways, menus, and the header, footer and messages.', admin_url( 'admin.php?page=cic-content' ) ],
-	];
-	foreach ( $map as [ $t, $d, $u ] ) {
-		echo '<a href="' . esc_url( $u ) . '"><b>' . esc_html( $t ) . '</b><span>' . esc_html( $d ) . '</span></a>';
-	}
-	echo '</div></div>';
+	echo '<section aria-labelledby="cic-home-health">';
+	cic_dashboard_health();
+	echo '</section></div></div></div>';
 }
 
-/** Dashboard: a link to every page's editor, the site-wide wording and the emails; then what was changed lately (1.21.0). */
-function cic_dashboard_edit() {
+/** Home › Needs attention: one card per list that waits for staff, each opening that list. Counts come from the lists' own functions. */
+function cic_home_attention() {
+	echo '<h2 class="title">Needs attention</h2><div class="cic-cards">';
+	$q   = cic_dash_queue();
+	$adv = cic_dash_advising();
+	echo cic_dash_card( count( $q ), 'To review', $q ? 'Oldest waiting since ' . wp_date( 'M j', $q[0]['since'] ) : 'All caught up', cic_acct_url() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cic_dash_card() escapes
+	echo cic_dash_card( count( $adv['pending'] ), 'Advising Requests', count( $adv['pending'] ) ? 'Waiting to confirm' : 'All caught up', cic_admin_url( 'cic-advising' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	$new_inq = function_exists( 'cic_inq_new_count' ) ? cic_inq_new_count() : 0;
+	echo cic_dash_card( $new_inq, 'New Inquiries', $new_inq ? 'Not answered yet' : 'All caught up', admin_url( 'edit.php?post_type=ci_inquiry&inq_status=new' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	$rv = function_exists( 'cic_rev_dash' ) ? cic_rev_dash() : [ 'events' => 0 ];
+	if ( $rv['events'] ) { // only while a Review Event is coming up
+		$bits = array_filter(
+			[
+				$rv['alerts'] ? $rv['alerts'] . ( 1 === $rv['alerts'] ? ' Review Event changed' : ' Review Events changed' ) : '',
+				$rv['people'] ? $rv['people'] . ( 1 === $rv['people'] ? ' Review Event has Reviewers waiting' : ' Review Events have Reviewers waiting' ) : '',
+			]
+		);
+		echo cic_dash_card( $rv['need'], 'Portfolio reviews', $bits ? implode( ' · ', $bits ) : 'All caught up', cic_admin_url( 'cic-events', 'reviews' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+	$xp = function_exists( 'cic_expo_dash' ) ? cic_expo_dash() : [ 'expo' => 0 ];
+	if ( $xp['expo'] ) { // only while there's a current Expo
+		echo cic_dash_card( $xp['need'], 'Table Registrations', $xp['need'] ? 'To confirm for the Illinois Design Expo' : 'All caught up', cic_expo_admin_url( (int) $xp['expo'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+	echo '</div>';
+}
+
+/**
+ * What Home's Coming up lists, earliest first, at most $max: the next Published Events (with how many people they have,
+ * and whether they have a Review Event), the current Expo, and Advising appointments confirmed for the next three weeks.
+ *
+ * @return array[] [ 'ts', 'allday', 'title', 'kind', 'people' (int, or null when not counted), 'url' ]
+ */
+function cic_home_coming_rows( $max = 8 ) {
+	$rows = [];
+	foreach ( cic_events_query(
+		[
+			'state' => 'upcoming',
+			'limit' => $max,
+		]
+	) as $p ) {
+		$f      = cic_event_facts( $p->ID );
+		$rows[] = [
+			'ts'     => $f['start'],
+			'allday' => $f['allday'],
+			'title'  => get_the_title( $p ),
+			'kind'   => cic_event_rev( $p->ID ) ? 'Event · Review Event' : 'Event',
+			'people' => $f['signup'] || $f['booking'] ? cic_event_people( $p->ID ) : null,
+			'url'    => get_edit_post_link( $p->ID, 'raw' ),
+		];
+	}
+	$x = function_exists( 'cic_expo_current' ) ? cic_expo_current() : null;
+	if ( $x && 'published' === $x['status'] && (int) $x['end_ts'] >= time() ) {
+		$rows[] = [
+			'ts'     => (int) $x['start_ts'],
+			'allday' => false,
+			'title'  => (string) $x['title'],
+			'kind'   => 'Expo',
+			'people' => null,
+			'url'    => cic_expo_admin_url( (int) $x['id'] ),
+		];
+	}
+	foreach ( cic_dash_advising()['upcoming'] as $a ) {
+		$rows[] = [
+			'ts'     => (int) $a['start'],
+			'allday' => false,
+			'title'  => 'Advising with ' . $a['name'],
+			'kind'   => 'Advising appointment',
+			'people' => null,
+			'url'    => cic_admin_url( 'cic-advising' ),
+		];
+	}
+	usort( $rows, fn( $a, $b ) => $a['ts'] <=> $b['ts'] );
+	return array_slice( $rows, 0, $max );
+}
+
+/** Home › Coming up: cic_home_coming_rows() as a table, each row opening its own screen. */
+function cic_home_coming() {
+	$rows = cic_home_coming_rows();
+	if ( ! $rows ) {
+		echo '<p class="cic-home-none">No Events, Expo or Advising appointments coming up. <a href="' . esc_url( cic_admin_url( 'cic-events' ) ) . '">All events</a></p>';
+		return;
+	}
+	$tz = function_exists( 'cic_ev_tz' ) ? cic_ev_tz() : null;
+	echo '<table class="widefat cic-home-table"><thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">People</th></tr></thead><tbody>';
+	foreach ( $rows as $r ) {
+		echo '<tr><td class="w">' . esc_html( wp_date( 'D, M j', $r['ts'], $tz ) ) . ( $r['allday'] ? '' : '<small>' . esc_html( wp_date( 'g:i a', $r['ts'], $tz ) ) . '</small>' ) . '</td>';
+		echo '<td><a href="' . esc_url( $r['url'] ) . '"><b>' . esc_html( $r['title'] ) . '</b></a><small>' . esc_html( $r['kind'] ) . '</small></td>';
+		echo '<td>' . ( null === $r['people'] ? '<span aria-label="Not counted">—</span>' : (int) $r['people'] ) . '</td></tr>';
+	}
+	echo '</tbody></table><p class="cic-home-more"><a href="' . esc_url( cic_admin_url( 'cic-events' ) ) . '">All events</a></p>';
+}
+
+/** Home › My tasks: the signed-in person's open Staff tasks that are overdue or due in the next 7 days, soonest first. */
+function cic_home_tasks() {
+	$today = wp_date( 'Y-m-d' );
+	$until = wp_date( 'Y-m-d', time() + 7 * DAY_IN_SECONDS );
+	$due   = array_values(
+		array_filter(
+			cic_task_list( [ 'owner' => get_current_user_id() ] )['open'],
+			fn( $t ) => '' !== $t['due'] && $t['due'] <= $until
+		)
+	);
+	$all   = cic_admin_url( 'cic-orgs', 'tasks' );
+	if ( ! $due ) {
+		echo '<p class="cic-home-none">Nothing due this week. <a href="' . esc_url( $all ) . '">All my tasks</a></p>';
+		return;
+	}
+	echo '<table class="widefat cic-home-table"><tbody>';
+	foreach ( array_slice( $due, 0, 6 ) as $t ) {
+		$about = $t['orgName'] ?: ( $t['eventName'] ?: ( $t['expoName'] ?: $t['contactName'] ) );
+		$line  = cic_task_due_line( $t['due'], 'open', '', $today );
+		$pill  = $t['overdue'] ? 'is-bad' : ( $t['due'] === $today ? 'is-warn' : 'is-info' );
+		echo '<tr><td><b>' . esc_html( $t['title'] ) . '</b>' . ( $about ? '<small>' . esc_html( $about ) . '</small>' : '' ) . '</td><td class="r"><span class="cic-pill ' . esc_attr( $pill ) . '">' . esc_html( $line ) . '</span></td></tr>';
+	}
+	echo '</tbody></table><p class="cic-home-more"><a href="' . esc_url( $all ) . '">All my tasks' . ( count( $due ) > 6 ? ' (' . count( $due ) . ' due)' : '' ) . '</a></p>';
+}
+
+/* ---------- Site Content overview ---------- */
+function cic_content_page() {
+	$cnt = function ( $pt ) {
+		$c = wp_count_posts( $pt );
+		return [ (int) ( $c->publish ?? 0 ), (int) ( $c->draft ?? 0 ) ];
+	};
+	echo '<div class="wrap cic-admin"><h1>Site Content</h1><p class="description" style="max-width:820px">What the public pages show. Page wording is edited on each page, section by section; the lists below fill in the student portfolios and pathways. Organizations’ logos and details are managed in Organizations.</p>';
+	echo '<div class="cic-map">';
+	echo '<a href="' . esc_url( admin_url( 'edit.php?post_type=page' ) ) . '"><b>Pages</b><span>Each page’s sections and wording, in the block editor.</span></a>';
+	echo '<a href="' . esc_url( admin_url( 'nav-menus.php?ci=1' ) ) . '"><b>Menus</b><span>Header navigation and footer links.</span></a>';
+	if ( function_exists( 'ci_footer_page' ) ) {
+		echo '<a href="' . esc_url( admin_url( 'admin.php?page=ci-footer' ) ) . '"><b>Header &amp; footer</b><span>Header buttons, the footer, the page-not-found page and the site’s messages.</span></a>';
+	}
+	echo '</div>';
+	cic_content_edit();
+	echo '<h2 class="title" style="margin-top:28px">Collections</h2><table class="widefat striped cic-collections" style="max-width:1000px"><thead><tr><th>Collection</th><th>Published</th><th>Drafts</th><th>Shows on</th></tr></thead><tbody>';
+	foreach ( [
+		'ci_portfolio' => 'Portfolio › Student portfolios',
+		'ci_pathway'   => 'Pathways',
+		'ci_role'      => 'Pathways',
+		'ci_industry'  => 'Pathways',
+	] as $pt => $where ) {
+		$o = get_post_type_object( $pt );
+		if ( ! $o ) {
+			continue;
+		} [ $pub, $dr ] = $cnt( $pt );
+		echo '<tr><td><a href="' . esc_url( admin_url( 'edit.php?post_type=' . $pt ) ) . '"><b>' . esc_html( $o->labels->name ) . '</b></a></td><td>' . (int) $pub . '</td><td>' . (int) $dr . '</td><td>' . esc_html( $where ) . '</td></tr>';
+	}
+	$pending = function_exists( 'cic_org_move_pending' ) && cic_org_move_pending() ? ' <strong class="cic-move-pending">The old Employers, Community Partners and Alumni entries aren’t on the public pages until they’re moved to Organizations' . ( current_user_can( 'manage_options' ) ? ': <a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&move=1' ) ) . '">move them</a>' : ' (an Administrator moves them)' ) . '.</strong>' : '';
+	echo '<tr><td>' . ( current_user_can( 'manage_options' ) ? '<a href="' . esc_url( cic_admin_url( 'cic-orgs' ) ) . '"><b>Organizations</b></a>' : '<b>Organizations</b>' ) . '</td><td colspan="3">Logos and details are managed in Organizations.' . $pending . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $pending is built from escaped parts
+	echo '<tr><td><a href="' . esc_url( admin_url( 'edit-tags.php?taxonomy=ci_major' ) ) . '"><b>Majors</b></a></td><td colspan="2">' . (int) wp_count_terms(
+		[
+			'taxonomy'   => 'ci_major',
+			'hide_empty' => false,
+		]
+	) . '</td><td>Filters and tags across the collections</td></tr>';
+	echo '</tbody></table><p class="description" style="margin-top:12px">Sample drafts are never shown on the site. Replace their details, add a featured image, then publish.</p>';
+	cic_content_recent();
+	echo '</div>';
+}
+
+/** Site Content › Edit the site: a link to every page's editor, the site-wide wording and the emails (on Home until the admin redesign's step 4). */
+function cic_content_edit() {
 	if ( ! current_user_can( 'edit_pages' ) ) {
 		return;
 	}
@@ -660,7 +785,13 @@ function cic_dashboard_edit() {
 		echo '<a class="is-other" href="' . esc_url( cic_admin_url( 'cic-settings', 'email' ) ) . '">Emails</a>';
 	}
 	echo '</div>';
-	// recent changes: pages and the site's posts, and edited emails
+}
+
+/** Site Content › Recently changed: the 8 latest edits to pages, the collections and (for Administrators) the emails, newest first, with who made each. */
+function cic_content_recent() {
+	if ( ! current_user_can( 'edit_pages' ) ) {
+		return;
+	}
 	$items = [];
 	foreach ( get_posts(
 		[
@@ -687,7 +818,7 @@ function cic_dashboard_edit() {
 	}
 	usort( $items, fn( $a, $b ) => $b[0] <=> $a[0] );
 	if ( $items ) {
-		echo '<h3 style="margin:20px 0 6px">Recently changed</h3><table class="widefat striped cic-recent"><tbody>';
+		echo '<h2 class="title" style="margin-top:28px">Recently changed</h2><table class="widefat striped cic-recent"><tbody>';
 		foreach ( array_slice( $items, 0, 8 ) as [ $at, $title, $url, $kind, $by ] ) {
 			$who = $by ? get_userdata( $by ) : null;
 			echo '<tr><td class="w">' . esc_html( human_time_diff( $at ) ) . ' ago</td><td><a href="' . esc_url( $url ) . '">' . esc_html( $title ) . '</a> <span class="description">' . esc_html( $kind ) . '</span></td><td class="description">' . esc_html( $who ? $who->display_name : '' ) . '</td></tr>';
@@ -696,46 +827,13 @@ function cic_dashboard_edit() {
 	}
 }
 
-/* ---------- Site Content overview ---------- */
-function cic_content_page() {
-	$cnt = function ( $pt ) {
-		$c = wp_count_posts( $pt );
-		return [ (int) ( $c->publish ?? 0 ), (int) ( $c->draft ?? 0 ) ];
-	};
-	echo '<div class="wrap cic-admin"><h1>Site Content</h1><p class="description" style="max-width:820px">What the public pages show. Page wording is edited on each page, section by section; the lists below fill in the student portfolios and pathways. Organizations’ logos and details are managed in Organizations.</p>';
-	echo '<div class="cic-map">';
-	echo '<a href="' . esc_url( admin_url( 'edit.php?post_type=page' ) ) . '"><b>Pages</b><span>Each page’s sections and wording, in the block editor.</span></a>';
-	echo '<a href="' . esc_url( admin_url( 'nav-menus.php?ci=1' ) ) . '"><b>Menus</b><span>Header navigation and footer links.</span></a>';
-	if ( function_exists( 'ci_footer_page' ) ) {
-		echo '<a href="' . esc_url( admin_url( 'admin.php?page=ci-footer' ) ) . '"><b>Header &amp; footer</b><span>Header buttons, the footer, the page-not-found page and the site’s messages.</span></a>';
-	}
-	echo '</div><h2 class="title" style="margin-top:28px">Collections</h2><table class="widefat striped" style="max-width:1000px"><thead><tr><th>Collection</th><th>Published</th><th>Drafts</th><th>Shows on</th></tr></thead><tbody>';
-	foreach ( [
-		'ci_portfolio' => 'Portfolio › Student portfolios',
-		'ci_pathway'   => 'Pathways',
-		'ci_role'      => 'Pathways',
-		'ci_industry'  => 'Pathways',
-	] as $pt => $where ) {
-		$o = get_post_type_object( $pt );
-		if ( ! $o ) {
-			continue;
-		} [ $pub, $dr ] = $cnt( $pt );
-		echo '<tr><td><a href="' . esc_url( admin_url( 'edit.php?post_type=' . $pt ) ) . '"><b>' . esc_html( $o->labels->name ) . '</b></a></td><td>' . (int) $pub . '</td><td>' . (int) $dr . '</td><td>' . esc_html( $where ) . '</td></tr>';
-	}
-	$pending = function_exists( 'cic_org_move_pending' ) && cic_org_move_pending() ? ' <strong class="cic-move-pending">The old Employers, Community Partners and Alumni entries aren’t on the public pages until they’re moved to Organizations' . ( current_user_can( 'manage_options' ) ? ': <a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&move=1' ) ) . '">move them</a>' : ' (an Administrator moves them)' ) . '.</strong>' : '';
-	echo '<tr><td>' . ( current_user_can( 'manage_options' ) ? '<a href="' . esc_url( cic_admin_url( 'cic-orgs' ) ) . '"><b>Organizations</b></a>' : '<b>Organizations</b>' ) . '</td><td colspan="3">Logos and details are managed in Organizations.' . $pending . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $pending is built from escaped parts
-	echo '<tr><td><a href="' . esc_url( admin_url( 'edit-tags.php?taxonomy=ci_major' ) ) . '"><b>Majors</b></a></td><td colspan="2">' . (int) wp_count_terms(
-		[
-			'taxonomy'   => 'ci_major',
-			'hide_empty' => false,
-		]
-	) . '</td><td>Filters and tags across the collections</td></tr>';
-	echo '</tbody></table><p class="description" style="margin-top:12px">Sample drafts are never shown on the site. Replace their details, add a featured image, then publish.</p></div>';
-}
 
-
+/**
+ * Home › Is everything working?: the job board feed, the advising calendar, email and updates. One line when all of them
+ * work; the table of each, open, when any doesn't (a closed one opens to show the same table).
+ */
 function cic_dashboard_health() {
-	echo '<h2 class="title" style="margin-top:28px">Is everything working?</h2>';
+	echo '<h2 class="title" id="cic-home-health">Is everything working?</h2>';
 	$jobs = cic_jobs_fetch();
 	$adv  = cic_adv_fetch();
 	// a feed that failed since its last good read is served from that copy (a day at most for jobs, 6 hours for advising): say so
@@ -743,16 +841,28 @@ function cic_dashboard_health() {
 	$alog = get_option( 'cic_adv_log' );
 	$jnow = is_array( $jerr ) ? ' (the last good copy: the feed failed ' . wp_date( 'M j, g:i a', (int) $jerr['time'] ) . ': ' . $jerr['msg'] . ')' : '';
 	$anow = is_array( $alog ) && empty( $alog['ok'] ) ? ' from the last good copy (the calendar failed ' . wp_date( 'M j, g:i a', (int) $alog['time'] ) . ': ' . $alog['msg'] . ')' : '';
-	echo '<table class="widefat striped" style="max-width:1000px"><tbody>';
-	$row = fn( $label, $url, $line ) => '<tr><td style="width:170px;white-space:nowrap"><a href="' . esc_url( $url ) . '"><b>' . esc_html( $label ) . '</b></a></td><td>' . $line . '</td></tr>';
-	// $row() escapes its label and link; every status comes from cic_status_line(), which escapes its text
-	// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped
-	echo $row( 'Job board feed', cic_admin_url( 'cic-settings', 'jobs' ), is_wp_error( $jobs ) ? cic_status_line( false, $jobs->get_error_message() ) : cic_status_line( true, count( $jobs ) . ' postings' . $jnow ) );
-	echo $row( 'Advising calendar', cic_admin_url( 'cic-advising', 'settings' ), is_wp_error( $adv ) ? cic_status_line( false, $adv->get_error_message() ) : cic_status_line( true, 'Busy times are being read' . $anow ) );
-	echo $row( 'Email', cic_admin_url( 'cic-settings', 'email' ), cic_smtp_ready() ? cic_status_line( true, 'An SMTP mailer is active' ) : cic_status_line( false, 'No SMTP plugin found; email may not arrive. Install WP Mail SMTP or similar.' ) );
+	// [ label, link, works, what to say ]
+	$checks = [
+		[ 'Job board feed', cic_admin_url( 'cic-settings', 'jobs' ), ! is_wp_error( $jobs ), is_wp_error( $jobs ) ? $jobs->get_error_message() : count( $jobs ) . ' postings' . $jnow ],
+		[ 'Advising calendar', cic_admin_url( 'cic-advising', 'settings' ), ! is_wp_error( $adv ), is_wp_error( $adv ) ? $adv->get_error_message() : 'Busy times are being read' . $anow ],
+		[ 'Email', cic_admin_url( 'cic-settings', 'email' ), cic_smtp_ready(), cic_smtp_ready() ? 'An SMTP mailer is active' : 'No SMTP plugin found; email may not arrive. Install WP Mail SMTP or similar.' ],
+	];
 	if ( class_exists( 'CI_GitHub_Updater' ) ) {
 		[ $uok, $umsg ] = CI_GitHub_Updater::status();
-		echo $row( 'Updates', admin_url( 'update-core.php' ), cic_status_line( $uok, $umsg ) ); }
+		$checks[]       = [ 'Updates', admin_url( 'update-core.php' ), (bool) $uok, $umsg ];
+	}
+	$bad   = array_filter( $checks, fn( $c ) => ! $c[2] );
+	$table = '<table class="widefat cic-home-table"><tbody>';
+	foreach ( $checks as [ $label, $url, $ok, $line ] ) {
+		$table .= '<tr><td class="w"><a href="' . esc_url( $url ) . '"><b>' . esc_html( $label ) . '</b></a></td><td>' . cic_status_line( $ok, $line ) . '</td></tr>';
+	}
+	$table .= '</tbody></table>';
+	$names  = strtolower( implode( ', ', array_column( array_slice( $checks, 0, -1 ), 0 ) ) . ' and ' . end( $checks )[0] );
+	// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $table is built from escaped parts; cic_status_line() escapes its text
+	if ( $bad ) {
+		echo $table;
+	} else {
+		echo '<details class="cic-health"><summary>' . cic_status_line( true, ucfirst( $names ) . ' are all working.' ) . '</summary>' . $table . '</details>';
+	}
 	// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
-	echo '</tbody></table>';
 }

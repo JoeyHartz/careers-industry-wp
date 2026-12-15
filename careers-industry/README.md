@@ -22,7 +22,7 @@ All live data comes from the companion plugin, **Careers & Industry Core**: jobs
    - **Feeds:** each feed also refreshes itself when its cached copy is older than its refresh time (the calendar in the background, so a visitor never waits on Outlook).
    - **Advising times:** open times are worked out fresh every time the page loads, and an unanswered request past its release time no longer holds its time.
    - **Unanswered requests:** they're also released whenever the Advising admin page is opened.
-5. Open **Home** and check that every line under "Is everything working?" shows ✓.
+5. Open **Home** and check that "Is everything working?" says the job board feed, advising calendar, email and updates are all working. When one isn't, each is listed, and the ✕ line says what to fix.
 
 ## Pages
 

@@ -39,7 +39,7 @@
 .cic-pager { margin: 8px 0; }
 .cic-pager .button { margin-left: 6px; }
 
-/* Dashboard cards and the "where things are" map (moved from an inline <style>, 1.21.0) */
+/* Home's cards, and Site Content's map of its screens */
 .cic-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;max-width:1000px}
 .cic-card{display:flex;flex-direction:column;gap:2px;padding:14px 16px;background:var(--cic-card);border:1px solid var(--cic-rule);border-radius:6px;text-decoration:none;color:var(--cic-ink)}
 .cic-card .n{font-size:30px;line-height:1.1;font-weight:400}
@@ -54,7 +54,22 @@
 .cic-tabbody>.nav-tab-wrapper{margin-top:0}
 
 
-/* Dashboard: edit the site */
+/* Home: Coming up beside My tasks and Is everything working?, one column on narrow screens */
+.cic-home .cic-cards { max-width: 1200px; }
+.cic-home-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; max-width: 1200px; margin-top: 12px; }
+@media (max-width: 960px) { .cic-home-cols { grid-template-columns: minmax(0, 1fr); } }
+.cic-home-cols .title { margin-top: 16px; }
+.cic-home-table td { vertical-align: top; }
+.cic-home-table td small { display: block; color: var(--cic-muted); font-size: 12px; }
+.cic-home-table td.w { width: 9.5em; white-space: nowrap; }
+.cic-home-table td.r { text-align: right; white-space: nowrap; }
+.cic-home-more, .cic-home-none { margin: 8px 0 0; }
+.cic-health { background: var(--cic-card); border: 1px solid var(--cic-rule); border-radius: 6px; }
+.cic-health > summary { padding: 12px 14px; cursor: pointer; }
+.cic-health[open] > summary { border-bottom: 1px solid var(--cic-rule); }
+.cic-health > table.widefat { border: 0; }
+
+/* Site Content: edit the site */
 .cic-edit-links { display: flex; flex-wrap: wrap; gap: 8px; max-width: 1000px; margin: 8px 0 0; }
 .cic-edit-links a { padding: 6px 12px; background: var(--cic-card); border: 1px solid var(--cic-rule); border-radius: 999px; text-decoration: none; }
 .cic-edit-links a.is-other { background: var(--cic-sunk); }

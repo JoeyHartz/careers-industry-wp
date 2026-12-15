@@ -809,7 +809,7 @@ test('Site Content no longer lists Employers, Community Partners or Alumni', asy
   expect((await request.post(R + 'legacy-clean')).ok()).toBeTruthy(); // no move pending: its note names the old lists
   const admin = await signedIn(browser, 'admin');
   await admin.goto('/wp-admin/admin.php?page=cic-content');
-  const table = admin.locator('#wpbody-content table.widefat');
+  const table = admin.locator('#wpbody-content table.cic-collections'); // Collections, not Recently changed
   await expect(table).toContainText('Student Portfolios');
   for (const t of ['Employers', 'Community Partners', 'Alumni']) await expect(table).not.toContainText(t);
   await expect(table.getByRole('link', { name: 'Organizations' })).toHaveAttribute('href', /page=cic-orgs$/);
