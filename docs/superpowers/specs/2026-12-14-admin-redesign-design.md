@@ -116,6 +116,7 @@ Gaps the tests found, fixed in the same step:
 - The Contacts list redirect sent people without Manage relationships to a page they can't use. It now redirects only with the permission.
 - The notice listing Contacts newly connected by matching email, with the button to say staff have seen them, showed only on the WordPress table, which now redirects. It shows on Organizations › Contacts too.
 - A Contact with near-match accounts waiting for staff to confirm had no sign on the merged Contacts list. It now has an "Account to confirm" chip.
+- The Organization select on the Review queue and an account's page had no accessible name (found by `07-admin-look` with partner accounts waiting). It now has `aria-label="Organization"`.
 
 ## Decisions (answered 2026-12-14)
 
