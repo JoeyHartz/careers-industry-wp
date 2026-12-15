@@ -278,6 +278,10 @@ function cic_render_field( $post, $key, $f ) {
 	if ( $val === '' && isset( $f['default'] ) && $post->post_status === 'auto-draft' ) {
 		$val = $f['default'];
 	}
+	// a new Role Title from Pathways' "Add a Role Title here" starts in that Pathway (…&cic_pathway_gd=ID)
+	if ( $val === '' && 'pick' === $f['type'] && $post->post_status === 'auto-draft' && isset( $_GET[ 'cic_' . $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only a starting value for the form
+		$val = absint( $_GET[ 'cic_' . $key ] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- as above
+	}
 	echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $f['label'] ) . '</label></th><td>';
 	switch ( $f['type'] ) {
 		case 'note':

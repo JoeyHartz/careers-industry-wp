@@ -39,6 +39,9 @@ function cic_help_tabs() {
 		'cic-jobs'        => [
 			'Jobs' => '<p>With Manage relationships, <b>Saved</b> lists the jobs students saved from the job board, by Organization, with a CSV download, and <b>New prospects</b> lists the employers in today’s job feed that aren’t Organizations yet, each with <b>Add as prospect</b>. <b>Settings</b> is where the job board reads its postings: the GitHub repository and its feed file.</p>',
 		],
+		'cic-pathways'    => [
+			'Pathways' => '<p>Everything the public Pathways page shows, one major at a time. <b>Pathways and Role Titles</b> lists each Pathway in the page’s order: <b>▲</b> and <b>▼</b> move it, <b>Show Role Titles</b> lists its Role Titles for this major, and <b>Add a Role Title here</b> starts one already in that Pathway. <b>Industries</b> lists the major’s Industries. Choose any name to edit it. A Pathway with Role Titles can’t be deleted: move them to another Pathway first.</p>',
+		],
 		'cic-settings'    => [
 			'Settings' => '<p>Settings for the whole site, one tab each: accounts and sign-in (Accounts), who the Administrators are and what each group may do (Administration), emails, analytics, personal data and the guides’ layouts. A feature’s own settings are with the feature: Advising › Settings, Inquiries › Settings, Jobs › Settings, Partners › Settings, and Portfolio reviews’ Expertise Areas and Session Survey.</p>',
 			'Emails'   => '<p><b>Settings › Emails</b> lists every email the site sends. Open one to change its wording; click a placeholder like <code>{first}</code> to add it. <b>Preview</b> and <b>Send me a test</b> use the wording in the form; nothing changes for anyone until you press <b>Save</b>. <b>Back to the original</b> undoes your changes.</p><p>A blank line starts a paragraph, <code># </code> makes the heading, <code>**words**</code> are bold, <code>[words](address)</code> is a link, and a line of only links shows them as buttons.</p>',

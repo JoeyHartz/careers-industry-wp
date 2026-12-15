@@ -353,7 +353,7 @@ add_action(
 	function () {
 		$pairs  = (array) get_option( 'cic_pathways_similar', [] );
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		$here   = $screen && ( in_array( $screen->post_type, [ 'ci_pathway', 'ci_role' ], true ) || ( isset( $_GET['page'] ) && $_GET['page'] === 'cic-content' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading which screen this is
+		$here   = $screen && ( in_array( $screen->post_type, [ 'ci_pathway', 'ci_role' ], true ) || ( isset( $_GET['page'] ) && in_array( $_GET['page'], [ 'cic-content', 'cic-pathways' ], true ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading which screen this is
 		if ( ! $pairs || ! $here || ! current_user_can( 'edit_posts' ) ) {
 			return;
 		}
@@ -375,7 +375,7 @@ add_action(
 			wp_die( 'You can’t do that.', '', [ 'response' => 403 ] );
 		}
 		delete_option( 'cic_pathways_similar' );
-		wp_safe_redirect( wp_get_referer() ?: admin_url( 'edit.php?post_type=ci_pathway' ) );
+		wp_safe_redirect( wp_get_referer() ?: cic_pw_admin_url() );
 		exit;
 	}
 );

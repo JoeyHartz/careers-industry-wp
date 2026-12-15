@@ -109,3 +109,23 @@
 .cic-checkin__list tr[hidden] { display: none; }
 .cic-checkin .button { min-height: 44px; padding: 0 16px; font-size: 15px; }
 .cic-checkin__done { font-weight: 600; }
+
+/* Site Content › Pathways: the major switch, each Pathway's row and its Role Titles. */
+.cic-pw__majors ul { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0 16px; padding: 0; list-style: none; }
+.cic-pw__majors a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--cic-ink); border-radius: 4px; background: var(--cic-card); color: var(--cic-ink); text-decoration: none; }
+.cic-pw__majors a.current { background: var(--cic-ink); color: var(--cic-card); }
+.cic-pw__count, .cic-pw__loose { max-width: 900px; color: var(--cic-muted); }
+.cic-pw__list { max-width: 900px; margin: 12px 0; padding: 0; list-style: none; }
+.cic-pw__row { margin: 0 0 8px; padding: 8px 12px; border: 1px solid var(--cic-rule); border-radius: 4px; background: var(--cic-card); scroll-margin-top: 48px; }
+.cic-pw__head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.cic-pw__move { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.cic-pw__move .button { min-width: 32px; min-height: 24px; padding: 0 6px; line-height: 1.4; }
+.cic-pw__name { flex: 1; min-width: 180px; }
+.cic-pw__name small { display: block; color: var(--cic-muted); }
+.cic-pw__pill-link { text-decoration: none; }
+.cic-pw__toggle.button { min-height: 32px; }
+.cic-pw__roles { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; padding: 0; list-style: none; }
+.cic-pw__roles[hidden] { display: none; }
+.cic-pw__roles a { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 10px; border: 1px solid var(--cic-rule); border-radius: 999px; text-decoration: none; }
+.cic-pw__roles .cic-pw__add a { border-style: dashed; }
+.cic-pw__table { max-width: 1000px; }

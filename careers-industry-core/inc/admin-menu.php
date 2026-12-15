@@ -13,7 +13,8 @@
  *                  · Plan templates (Manage relationships)
  *  Advising        Requests · Settings
  *  Inquiries       Inbox · Settings
- *  Site Content    Overview · Pages · Featured portfolios · Pathways · Role Titles · Industries · Majors · Menus · Site messages · Page snapshots · Convert pages
+ *  Site Content    Overview · Pages · Featured portfolios · Pathways (Pathways, Role Titles and Industries on one screen,
+ *                  inc/pathways-admin.php) · Majors · Menus · Site messages · Page snapshots · Convert pages
  *  Reports         Reports · Activity log
  *  Settings        Accounts · Administration · Emails · Analytics · Personal data · Guides
  *  ── then WordPress's own menus. Posts and Comments are hidden (the site has neither), and Pages lives in Site Content.
@@ -24,6 +25,7 @@
  * menu); the page addresses kept their old names (cic-accounts, cic-orgs), so only Knowledge's address moved. Jobs came
  * the same day (IA phase 2): Partners' Saved jobs tab became Jobs › Saved and Jobs › New prospects, and Settings › Job
  * board feed became Jobs › Settings. Its address, cic-jobs, is the one the job board's settings had before 2026-12-14.
+ * Then (IA phase 3) Site Content's Pathways, Role Titles and Industries became one Pathways screen (cic-pathways).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -147,6 +149,7 @@ add_action(
 		add_menu_page( 'Site Content', 'Site Content', 'edit_posts', 'cic-content', 'cic_content_page', 'dashicons-layout', 3 );
 		add_submenu_page( 'cic-content', 'Site Content', 'Overview', 'edit_posts', 'cic-content', 'cic_content_page' );
 		add_submenu_page( 'cic-content', 'Pages', 'Pages', 'edit_pages', 'edit.php?post_type=page' );
+		add_submenu_page( 'cic-content', 'Pathways', 'Pathways', 'edit_posts', 'cic-pathways', 'cic_pathways_page' );
 		add_submenu_page( 'cic-content', 'Majors', 'Majors', 'manage_categories', 'edit-tags.php?taxonomy=ci_major' );
 		add_submenu_page( 'cic-content', 'Menus', 'Menus', 'edit_theme_options', 'nav-menus.php' );
 
@@ -212,8 +215,12 @@ add_action(
 		}
 		unset( $top );
 		$order = [
-			'cic-content' => [ 'cic-content', 'edit.php?post_type=page', 'edit.php?post_type=ci_portfolio', 'edit.php?post_type=ci_pathway', 'edit.php?post_type=ci_role', 'edit.php?post_type=ci_industry', 'edit-tags.php?taxonomy=ci_major', 'nav-menus.php', 'ci-footer', 'ci-snapshots', 'ci-convert' ],
+			'cic-content' => [ 'cic-content', 'edit.php?post_type=page', 'edit.php?post_type=ci_portfolio', 'cic-pathways', 'edit-tags.php?taxonomy=ci_major', 'nav-menus.php', 'ci-footer', 'ci-snapshots', 'ci-convert' ],
 		];
+		// the three lists WordPress adds for Pathways, Role Titles and Industries are one screen now: Pathways
+		foreach ( [ 'ci_pathway', 'ci_role', 'ci_industry' ] as $pt ) {
+			remove_submenu_page( 'cic-content', 'edit.php?post_type=' . $pt );
+		}
 		foreach ( $order as $parent => $slugs ) {
 			if ( empty( $submenu[ $parent ] ) ) {
 				continue;
@@ -236,9 +243,13 @@ add_action(
  * Which submenu item is the current one. A tab of one of our pages highlights its own item (admin.php?page=…&tab=…), or
  * the item it sits under (CIC_TAB_UNDER); one account's page highlights Accounts; an Organization's edit screen
  * highlights Organizations, and a Contact's, the Contacts table with its Trash, and the Contact tags highlight Contacts.
+ * A Pathway's, Role Title's or Industry's form or list highlights Pathways.
  */
 function cic_menu_current( $file, $parent = '' ) {
 	$s = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( $s && in_array( $s->post_type, [ 'ci_pathway', 'ci_role', 'ci_industry' ], true ) ) {
+		return 'cic-pathways';
+	}
 	if ( $s && ( 'ci_contact_tag' === $s->taxonomy || 'ci_contact' === $s->post_type ) ) {
 		return cic_menu_tab( 'cic-orgs', 'contacts' );
 	}
@@ -806,8 +817,10 @@ function cic_content_page() {
 		$o = get_post_type_object( $pt );
 		if ( ! $o ) {
 			continue;
-		} [ $pub, $dr ] = $cnt( $pt );
-		echo '<tr><td><a href="' . esc_url( admin_url( 'edit.php?post_type=' . $pt ) ) . '"><b>' . esc_html( $o->labels->name ) . '</b></a></td><td>' . (int) $pub . '</td><td>' . (int) $dr . '</td><td>' . esc_html( $where ) . '</td></tr>';
+		}
+		[ $pub, $dr ] = $cnt( $pt );
+		$url          = 'ci_portfolio' === $pt ? admin_url( 'edit.php?post_type=' . $pt ) : cic_pw_admin_url( '', 'ci_industry' === $pt ? 'industries' : '' );
+		echo '<tr><td><a href="' . esc_url( $url ) . '"><b>' . esc_html( $o->labels->name ) . '</b></a></td><td>' . (int) $pub . '</td><td>' . (int) $dr . '</td><td>' . esc_html( $where ) . '</td></tr>';
 	}
 	$pending = function_exists( 'cic_org_move_pending' ) && cic_org_move_pending() ? ' <strong class="cic-move-pending">The old Employers, Community Partners and Alumni entries aren’t on the public pages until they’re moved to Organizations' . ( current_user_can( 'manage_options' ) ? ': <a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&move=1' ) ) . '">move them</a>' : ' (an Administrator moves them)' ) . '.</strong>' : '';
 	echo '<tr><td>' . ( current_user_can( 'manage_options' ) ? '<a href="' . esc_url( cic_admin_url( 'cic-orgs' ) ) . '"><b>Organizations</b></a>' : '<b>Organizations</b>' ) . '</td><td colspan="3">Logos and details are managed in Partners › Organizations.' . $pending . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $pending is built from escaped parts

@@ -44,6 +44,7 @@ require_once CIC_DIR . 'inc/site-data.php';
 require_once CIC_DIR . 'inc/seed.php';
 require_once CIC_DIR . 'inc/admin.php';
 require_once CIC_DIR . 'inc/admin-menu.php';
+require_once CIC_DIR . 'inc/pathways-admin.php';
 require_once CIC_DIR . 'inc/admin-ui.php';
 require_once CIC_DIR . 'inc/admin-help.php';
 require_once CIC_DIR . 'inc/updater.php';

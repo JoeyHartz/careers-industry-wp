@@ -465,7 +465,7 @@ test('staff have a link to the page, or to its preview, on the edit screen and t
   await page.goto('/wp-admin/post.php?action=edit&post=' + never.id);
   await expect(page.locator('#titlediv')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Preview the page' })).toHaveCount(0);
-  await page.goto('/wp-admin/edit.php?post_type=ci_pathway');
+  await page.goto('/wp-admin/edit.php?post_type=ci_pathway&orderby=title&order=asc'); // the list itself (with only the post type it opens Site Content › Pathways)
   await expect(page.locator('#post-' + on.id + ' .row-actions a', { hasText: 'View page' })).toHaveAttribute('href', on.url);
   await expect(page.locator('#post-' + off.id + ' .row-actions a', { hasText: 'Preview page' })).toHaveCount(1);
   await expect(page.locator('#post-' + never.id + ' .row-actions a', { hasText: /page/i })).toHaveCount(0);

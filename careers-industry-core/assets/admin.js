@@ -119,3 +119,14 @@ document.addEventListener('click', function (e) {
   form.addEventListener('change', count);
   count();
 })();
+
+/* Site Content › Pathways: Show Role Titles opens a Pathway's list of Role Titles; Hide Role Titles closes it. */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('.cic-pw__toggle');
+  if (!b) return;
+  var box = document.getElementById(b.getAttribute('aria-controls')), open = b.getAttribute('aria-expanded') !== 'true';
+  if (!box) return;
+  box.hidden = !open;
+  b.setAttribute('aria-expanded', String(open));
+  b.textContent = open ? b.dataset.hide : b.dataset.show;
+});

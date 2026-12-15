@@ -27,6 +27,8 @@ const SCREENS = [
   'edit.php?post_type=ci_inquiry',
   'admin.php?page=cic-inquiries',
   'admin.php?page=cic-content',
+  'admin.php?page=cic-pathways',
+  'admin.php?page=cic-pathways&tab=industries&major=gd',
   'edit.php?post_type=page',
   'admin.php?page=ci-footer',
   'admin.php?page=ci-snapshots',
