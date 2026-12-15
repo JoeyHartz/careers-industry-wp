@@ -18,7 +18,7 @@ Every piece of wording here is a default. Staff can change each one, and the sec
 - The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
 - Two lists come from the plugin, and `sections.php` lets this page's `CI.site` hold only them: `employers` and `pathways`. `employers` is every [Listed](/domain-words/#listed) employer [Organization](/domain-words/#organization), gathered by [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists); `site.js` gives it to this file as `A.EMPLOYERS`. `pathways` becomes [`A.OUTCOMES`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-OUTCOMES): one entry for each major that has Pathways or industries, or two built-in examples (Graphic Design and Industrial Design) when no major has a Pathway yet.
 - The Community page, [`community.js`](/codebase/careers-industry/assets/js/sections/community/), has the same shape for community partners.
-- Staff can turn the page into ordinary <Term k="block">blocks</Term> on Appearance › Convert pages. The theme's [`inc/convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) then writes blocks for Ways to hire and Go further from the same wording.
+- Staff can turn the page into ordinary <Term k="block">blocks</Term> on Site Content › Convert pages. The theme's [`inc/convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) then writes blocks for Ways to hire and Go further from the same wording.
 
 ## Before reading this
 
@@ -46,7 +46,7 @@ The text in `employers.meet` goes through `esc`, which <Term k="escape">escapes<
 
 ## If you changed this
 
-The Employers page would show your change, for any wording staff haven't changed. A change to how the cards look in `partnerCards` or `waysGrid` means changing `site.js`, and it reaches the Community page too, which draws its cards and tiles with the same helpers. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date. The converter on Appearance › Convert pages reads its defaults from that copy.
+The Employers page would show your change, for any wording staff haven't changed. A change to how the cards look in `partnerCards` or `waysGrid` means changing `site.js`, and it reaches the Community page too, which draws its cards and tiles with the same helpers. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date. The converter on Site Content › Convert pages reads its defaults from that copy.
 
 Staff can place Who you'll meet and Partner logos on a page built from blocks as features (Program cards and Employer logos, in `inc/convert-features.php`). There `split` draws only the section's body, without its eyebrow and heading, which are ordinary blocks around it.
 

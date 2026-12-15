@@ -717,8 +717,8 @@ test('the Program and My Expo pages: under the Expo, published, with their headi
   await expect(page.getByRole('heading', { name: 'What’s on My Expo' })).toBeVisible();
   await page.context().close();
 
-  // neither is listed on Appearance › Convert pages
-  await a.goto('/wp-admin/themes.php?page=ci-convert');
+  // neither is listed on Site Content › Convert pages
+  await a.goto('/wp-admin/admin.php?page=ci-convert');
   const names = await a.locator('.ci-convert tbody tr td:first-child strong').allTextContents();
   expect(names).toContain('Illinois Design Expo');
   for (const [, , title] of EXPO_PAGES) expect(names).not.toContain(title);

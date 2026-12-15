@@ -7,7 +7,7 @@
  * script (the job board, events, forms, guides…) stays a Careers & Industry section block: on a page built from blocks
  * it fills its place (sections.php), keeps its wording in its side panel, and keeps its number.
  *
- * Nothing is converted until someone presses Convert on Appearance › Convert pages (convert-admin.php); the page's
+ * Nothing is converted until someone presses Convert on Site Content › Convert pages (convert-admin.php); the page's
  * previous version stays in its revisions.
  */
 if ( ! defined( 'ABSPATH' ) ) {

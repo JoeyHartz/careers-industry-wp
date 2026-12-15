@@ -1,6 +1,6 @@
 # careers-industry-core/inc/contact.php
 
-The Start an inquiry form's back end. The address the form sends to, the private copy of each inquiry, the emails to Industry Relations and to the person who wrote, the Settings › Inquiries screen, and the daily clean-up of old inquiries.
+The Start an inquiry form's back end. The address the form sends to, the private copy of each inquiry, the emails to Industry Relations and to the person who wrote, the Inquiries › Settings screen, and the daily clean-up of old inquiries.
 
 The site has a Start an inquiry page, where employer partners, community partners and alumni write to Industry Relations. They pick a topic, like Recruiting or Career fair, and leave their name, email address and a message.
 
@@ -168,15 +168,15 @@ Known quirks:
 - Id: `careers-industry-core/inc/contact.php#cic_inquiry_settings_form`
 - Page: `/codebase/careers-industry-core/inc/contact/#fn-cic_inquiry_settings_form` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/contact.mdx`)
 
-Draws Careers & Industry › Settings › Inquiries: where inquiries go, the topics, the confirmation email, and how long inquiries are kept.
+Draws Inquiries › Settings: where inquiries go, the topics, the confirmation email, and how long inquiries are kept.
 
 - Runs when:
-  - admin `Careers & Industry › Settings › Inquiries`: the `inquiries` tab listed in `cic_settings_hub`
+  - admin `Inquiries › Settings`: the `settings` tab of `cic_inquiries_hub` in admin-menu.php
 - Calls:
   - `careers-industry-core/inc/contact.php#cic_site_opts`
   - `careers-industry-core/inc/contact.php#cic_inquiry_recipients`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_inquiries_hub`
 - Reads:
   - user-meta `wp_capabilities`: `manage_options`, through `current_user_can`
   - option `cic_site`: through `cic_site_opts`

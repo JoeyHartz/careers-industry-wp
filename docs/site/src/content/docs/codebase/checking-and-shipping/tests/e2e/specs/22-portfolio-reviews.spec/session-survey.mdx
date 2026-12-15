@@ -19,7 +19,7 @@ This is the last part of [`22-portfolio-reviews.spec.js`](/codebase/checking-and
 
 Two groups of <Term k="end-to-end-test">end-to-end tests</Term> cover it:
 
-- **Session Survey.** Staff edit the questions on Settings › Session Survey.
+- **Session Survey.** Staff edit the questions on Portfolio reviews › Session Survey.
 - **Session Survey, answered.** A session ends, both people are asked, the Reviewer answers, and the tests follow the answers to the student, to staff and to an Administrator acting as the student.
 
 ## Where it fits
@@ -94,7 +94,7 @@ Signed in as `admin`, it opens `student2`'s Accounts screen and presses the butt
 ## Functions
 
 <Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="rowOf" hash="9b5e1da94d">
-<Summary>Finds a question's row on Settings › Session Survey by the question's exact wording.</Summary>
+<Summary>Finds a question's row on Portfolio reviews › Session Survey by the question's exact wording.</Summary>
 
 **When it runs.** In "admins add, reword, reorder and delete questions", for the built-in rows and the ones it rewords or deletes.
 
@@ -110,7 +110,7 @@ Signed in as `admin`, it opens `student2`'s Accounts screen and presses the butt
 </Function>
 
 <Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="labels" hash="104501efe8">
-<Summary>Reads the wording of every question on Settings › Session Survey, in order.</Summary>
+<Summary>Reads the wording of every question on Portfolio reviews › Session Survey, in order.</Summary>
 
 **When it runs.** In both tests of the Session Survey group.
 

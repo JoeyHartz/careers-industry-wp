@@ -1582,9 +1582,9 @@ test.describe('Staff', () => {
 });
 
 
-// The Session Survey's questions are edited in Settings › Session Survey.
+// The Session Survey's questions are edited in Portfolio reviews › Session Survey.
 test.describe('Session Survey', () => {
-  const SURVEY = '/wp-admin/admin.php?page=cic-settings&tab=review-survey';
+  const SURVEY = '/wp-admin/admin.php?page=cic-events&tab=review-survey';
   const rowOf = (page, wording) => page.locator('[data-cic-sv-row]').filter({ has: page.locator('input[data-sv="label"][value="' + wording + '"]') });
   const labels = (page) => page.locator('input[data-sv="label"]').evaluateAll((els) => els.map((e) => e.value));
 
@@ -1646,7 +1646,7 @@ test.describe('Session Survey, answered', () => {
   test.describe.configure({ mode: 'serial' });
   test.beforeEach(async ({ request }) => { await request.delete('/wp-json/ci-e2e/v1/limits'); });
   const ADMIN = '/wp-admin/admin.php?page=cic-events&tab=reviews';
-  const SURVEY = '/wp-admin/admin.php?page=cic-settings&tab=review-survey';
+  const SURVEY = '/wp-admin/admin.php?page=cic-events&tab=review-survey';
   const NOTES = 'Tighten the case study intro';
   const asText = (m) => m.message.replace(/<[^>]+>/g, ' ').replace(/&#0?39;|&#8217;/g, "'").replace(/&amp;/g, '&');
   // survey emails are matched on this session's own link, so a session left over from an earlier run can't be counted

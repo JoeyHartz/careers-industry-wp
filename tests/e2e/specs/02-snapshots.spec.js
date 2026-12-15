@@ -1,4 +1,4 @@
-// Page snapshots (inc/snapshot.php): server-rendered content, rebuilt from Appearance › Page snapshots and after editor saves.
+// Page snapshots (inc/snapshot.php): server-rendered content, rebuilt from Site Content › Page snapshots and after editor saves.
 const { test, expect } = require('@playwright/test');
 const { login, restNonce } = require('../helpers');
 
@@ -19,7 +19,7 @@ test('rebuilding every snapshot gives visitors real content without JavaScript',
   // 1.32.1 its snapshot was refused as empty
   const quiet = await (await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'Quiet feature ' + Date.now(), status: 'publish', content: '<!-- wp:paragraph -->\n<p>Partners soon.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:ci/section {"s":"community.partners","c":true} /-->' } })).json();
   try {
-    await page.goto('/wp-admin/themes.php?page=ci-snapshots');
+    await page.goto('/wp-admin/admin.php?page=ci-snapshots');
     // the account pages never get one
     for (const t of ['Your Account', 'Sign In', 'Create an Account']) await expect(page.locator('table').getByText(t, { exact: true })).toHaveCount(0);
     const rows = await page.locator('tbody tr').count();

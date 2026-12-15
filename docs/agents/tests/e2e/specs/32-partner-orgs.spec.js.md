@@ -239,7 +239,7 @@ Sends the move form's fields as staff, without following the redirect that answe
 - Reads:
   - other `form`: the move form's fields, which the test read from `#cic-move-form` before
 - Sends:
-  - http `POST /wp-admin/admin.php?page=cic-accounts&tab=orgs&move=1`: the move form's fields, without following the redirect
+  - http `POST /wp-admin/admin.php?page=cic-orgs&move=1`: the move form's fields, without following the redirect
 
 ## `meta~2`
 

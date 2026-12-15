@@ -540,7 +540,7 @@
    {
     "kind": "redirect",
     "name": "the screen it came from",
-    "note": "the Review Event's screen (after a Shift, under its new ID), or Settings › Session Survey or Settings › Expertise Areas"
+    "note": "the Review Event's screen (after a Shift, under its new ID), or Portfolio reviews › Session Survey or Portfolio reviews › Expertise Areas"
    }
   ],
   "assumes": [
@@ -866,8 +866,8 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Settings › Expertise Areas",
-    "note": "the `review-areas` tab of the `cic-settings` screen"
+    "name": "Portfolio reviews › Expertise Areas",
+    "note": "the `review-areas` tab of the `cic-events` screen, under Portfolio reviews"
    }
   ],
   "calls": [
@@ -898,8 +898,8 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Settings › Session Survey",
-    "note": "the `review-survey` tab of the `cic-settings` screen"
+    "name": "Portfolio reviews › Session Survey",
+    "note": "the `review-survey` tab of the `cic-events` screen, under Portfolio reviews"
    }
   ],
   "calls": [

@@ -79,8 +79,23 @@
   ]
  },
  "cic_status_line": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `admin look` check that it carries a class, not a `style`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "<span class=\"cic-is-ok\"> or <span class=\"cic-is-bad\">",
+    "note": "returned, not printed; colored by `admin-ui.css`"
+   }
+  ],
   "assumes": [
-   "PURE apart from escaping. The text is escaped here, so callers print the result as it is."
+   "PURE apart from escaping. The text is escaped here, so callers print the result as it is.",
+   "The screen loads `admin-ui.css` (every Careers & Industry screen does), or the line has no color."
   ]
  },
  "cic_client_ip": {

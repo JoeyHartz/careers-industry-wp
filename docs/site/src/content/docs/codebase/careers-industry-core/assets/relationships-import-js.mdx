@@ -1,6 +1,6 @@
 ---
 title: relationships-import.js
-description: The Import and export tab of the Relationships page. It previews and imports a CSV file of Organizations, Contacts, touchpoints, staff tasks or plan template steps, shows each kind's columns and a template, and downloads exports.
+description: Organizations › Import and export, a tab of the Relationships app. It previews and imports a CSV file of Organizations, Contacts, touchpoints, staff tasks or plan template steps, shows each kind's columns and a template, and downloads exports.
 source: careers-industry-core/assets/relationships-import.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-On the Relationships page, the fourth of its seven tabs, "Import and export", lets staff with Manage relationships bring [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) in from a CSV file, and take them out as one. This <Term k="file">file</Term> draws that tab and talks to the three <Term k="route">routes</Term> behind it. The tab, top to bottom:
+Under Organizations, the "Import and export" tab, the last before Settings, lets staff with Manage relationships bring [Organizations](/domain-words/#organization), [Contacts](/domain-words/#contact) and [touchpoints](/domain-words/#touchpoint) in from a CSV file, and take them out as one. This <Term k="file">file</Term> draws that tab and talks to the three <Term k="route">routes</Term> behind it. The tab, top to bottom:
 
 - **Import.** "What the file holds" (Organizations, Contacts, Touchpoints, Staff tasks or Plan template steps), "CSV file", the checkbox "Overwrite existing values", a line that says an import fills empty fields only, that Overwrite replaces whole lists (tags, domains, past Organizations), that an import never deletes a record and that empty cells change nothing, and the Preview button.
 - **Columns** for the chosen kind: "Download the template" (a header row only, such as `contacts-template.csv`, `staff-tasks-template.csv` or `plan-template-steps-template.csv`: the kind's label in lower case, each space a hyphen) and a table of each column, what it holds and what it allows, with "(required)" on the ones a row can't do without.
@@ -23,7 +23,7 @@ On the Relationships page, the fourth of its seven tabs, "Import and export", le
 ## Where it fits
 
 - [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the empty panel `#cic-rel-io`, loads this file after [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/), and puts the kinds and each kind's columns in `window.cicRel.io`.
-- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) opens the tab: [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) hides the lists, shows the panel and calls `cicRel.io.show()`. This file uses its [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) and [`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh).
+- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) opens the tab. The tabs are links in the admin menu and in the row above the page, so each one loads a new page; as a page opened on `&tab=io` starts, [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab) hides the lists, shows the panel and calls `cicRel.io.show()`. This file uses its [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api) and [`R.refresh`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-refresh).
 - The routes are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): `GET ci/v1/rel/export`, `POST ci/v1/rel/import/preview` and `POST ci/v1/rel/import`; the work is in [`import.php`](/codebase/careers-industry-core/inc/relationships/import/) and [`csv.php`](/codebase/careers-industry-core/inc/relationships/csv/).
 - Its styles are in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/), under "The Import and export tab".
 
@@ -568,7 +568,7 @@ The rest is wrapped in a function that runs straight away:
 <Function file="careers-industry-core/assets/relationships-import.js" name="show" hash="ee78b7c70a">
 <Summary>Draws the tab the first time it is shown.</Summary>
 
-**When it runs.** When [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) opens the Import and export tab, and once when this script loads if the tab is already open.
+**When it runs.** When [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab) opens the Import and export tab as the page starts, and once when this script loads if the tab is already open.
 
 **What goes in / what comes out.** Nothing goes in, and nothing comes back. It is `cicRel.io.show`.
 

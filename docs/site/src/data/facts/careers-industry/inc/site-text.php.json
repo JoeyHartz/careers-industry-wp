@@ -172,6 +172,58 @@
    "A value for a field marked `h` has its `<i>`/`<em>` tags removed after cleaning, so an edit can't bring back an italic accent."
   ]
  },
+ "ci_admin_tool_page": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/inc/site-text.php",
+    "note": "Site messages, on `admin_menu` at priority 20"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry/inc/snapshot.php",
+    "note": "Page snapshots, on `admin_menu`"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry/inc/convert-admin.php",
+    "note": "Convert pages, on `admin_menu`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$admin_page_hooks",
+    "note": "whether the plugin's `cic-content` menu exists"
+   }
+  ],
+  "assumes": [
+   "The plugin's Site Content menu is made before this runs (the plugin adds it at priority 9)."
+  ]
+ },
+ "ci_admin_tool_url": {
+  "assumes": [
+   "The plugin is on when `cic_admin_url` exists, and then the tools sit in Site Content (`admin.php`); otherwise under Appearance (`themes.php`).",
+   "The address is not escaped."
+  ],
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/inc/site-text.php",
+    "note": "the redirect from the old Appearance addresses"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry/inc/snapshot.php",
+    "note": "the notice that pages need a new snapshot"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry/inc/convert-admin.php",
+    "note": "Back to Convert pages, and the redirect after converting"
+   }
+  ]
+ },
  "ci_text_sitewide": {
   "triggers": [
    {

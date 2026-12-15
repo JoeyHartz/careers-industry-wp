@@ -1,6 +1,6 @@
 ---
 title: 02-snapshots.spec.js
-description: The page snapshots spec. Rebuilding every snapshot from Appearance › Page snapshots gives visitors real content without JavaScript, with nothing personal in it, and saving a page in the block editor takes a new snapshot.
+description: The page snapshots spec. Rebuilding every snapshot from Site Content › Page snapshots gives visitors real content without JavaScript, with nothing personal in it, and saving a page in the block editor takes a new snapshot.
 source: tests/e2e/specs/02-snapshots.spec.js
 ---
 
@@ -41,7 +41,7 @@ The test signs in as the Administrator and gets a <Term k="nonce">nonce</Term> f
 
 Inside a `try`, it then:
 
-1. Opens Appearance › Page snapshots (`themes.php?page=ci-snapshots`). Your Account, Sign In and Create an Account must not be listed: [`ci_snapshot_skip_ids`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_skip_ids) keeps them out, because their pages are drawn for the person using them.
+1. Opens Site Content › Page snapshots (`admin.php?page=ci-snapshots`). Your Account, Sign In and Create an Account must not be listed: [`ci_snapshot_skip_ids`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_skip_ids) keeps them out, because their pages are drawn for the person using them.
 2. Counts the rows (more than 15) and presses **Rebuild all**. The screen's script opens each page in a hidden frame, one at a time. The test waits for the message "Done: N of N rebuilt", allowing 15 seconds a page. N must be the number of rows, so every page took one.
 3. Reloads the screen. No row may say anything but "Up to date".
 4. Reads the `<main>` the server sends for `/`, `/resume/`, `/jobs/` and `/internship-credit/`, with [`serverMain`](#fn-serverMain). Each must carry `data-snapshot="1"`, must not say "needs JavaScript" (the words of the fallback a page shows without one), and must hold more than 400 characters of text.

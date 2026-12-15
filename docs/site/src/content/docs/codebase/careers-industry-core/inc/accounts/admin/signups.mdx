@@ -15,7 +15,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this part is for
 
-This last part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) is the Sign-ups and check-in tab of Careers & Industry › Events. It has two screens:
+This last part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) is the Sign-ups and check-in tab of Events. It has two screens:
 
 - **The list** of upcoming [Events](/domain-words/#event), each with how many signed up, how many wait, and a People and check-in button.
 - **One Event's people**, with a search box, a Check in button beside each person, and a Download <Term k="csv">CSV</Term> button.
@@ -48,7 +48,7 @@ The Download CSV button leads to <Term k="wordpress">WordPress</Term>'s `admin-p
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_signups_page" hash="d2155c9449">
 <Summary>Draws Events › Sign-ups and check-in: the upcoming Events with their counts, or, for one Event, its people with a Check in button each. A check-in sent from that screen is saved first.</Summary>
 
-**When it runs.** When staff open the Sign-ups and check-in tab of Careers & Industry › Events, and again when they press Check in or Undo there, because those <Term k="form">forms</Term> send back to the same address.
+**When it runs.** When staff open the Sign-ups and check-in tab of Events, and again when they press Check in or Undo there, because those <Term k="form">forms</Term> send back to the same address.
 
 **What goes in / what comes out.** Nothing is handed in. It reads `key` and `ts` (which Event) from the address, and `cic_checkin` and `undo` from a check-in form. It prints the screen.
 

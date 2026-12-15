@@ -37,10 +37,11 @@ Unlike the theme's other stylesheets, this file is usually not linked from the p
 - **In the <Term k="block-editor">block editor</Term>'s canvas**, it arrives twice. `setup.php` names it first of the three editor styles at `after_setup_theme`, so WordPress adds its text to the canvas. [`inc/sections.php`](/codebase/careers-industry/inc/sections/) also writes `ci_tokens_css`'s text after `fonts.css` at `enqueue_block_assets`.
 - **In the editor's side panel**, `sections.php` writes the same text after [`editor-panel.css`](/codebase/careers-industry/assets/css/editor-panel/), so the color and spacing pickers there can show the tokens.
 - **In the resume layout window**, which draws previews outside the canvas, `sections.php` hands the editor this file's address with `site.css`'s.
+- **On the Careers & Industry staff screens**, the plugin's [`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) writes `ci_tokens_css`'s text after `fonts.css`, and [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/) names what each color does there (`--cic-bg` is `--paper`, `--cic-ink` is `--ink`, and so on).
 - **[`theme.json`](/codebase/careers-industry/theme/)** points its colors, font families, shadows and a few settings at these tokens, so the color picker in the editor offers them too.
 - **This site you are reading** copies this file when it is built (`docs/site/scripts/copy-brand.mjs`), so its colors are the theme's, and the sandboxes on these pages read their token values from it.
 
-Dark mode is switched by the `data-theme` <Term k="attribute">attribute</Term> on the page's `<html>` <Term k="element">element</Term>. A small script at the top of every page, from `setup.php`, sets it from the visitor's last choice, kept in their <Term k="local-storage">local storage</Term> as `ci-theme`. The dark mode button, in [`site.js`](/codebase/careers-industry/assets/js/site/), sets it when pressed. In the editor, "Preview in dark mode" from [`block-options.js`](/codebase/careers-industry/assets/js/block-options/) sets it on the canvas.
+Dark mode is switched by the `data-theme` <Term k="attribute">attribute</Term> on the page's `<html>` <Term k="element">element</Term>. A small script at the top of every page, from `setup.php`, sets it from the visitor's last choice, kept in their <Term k="local-storage">local storage</Term> as `ci-theme`. The dark mode button, in [`site.js`](/codebase/careers-industry/assets/js/site/), sets it when pressed. In the editor, "Preview in dark mode" from [`block-options.js`](/codebase/careers-industry/assets/js/block-options/) sets it on the canvas. On the Careers & Industry staff screens, `admin-ui.php` sets it from each person's Light or dark choice on their profile, and leaves it off for Match my device.
 
 ## Before reading this
 
@@ -90,7 +91,7 @@ Try it. The sandbox holds a few real tokens and the real dark rule. Press the bu
 
 ## If you changed this
 
-- **A value** changes everywhere the token is read: the site, the editor's canvas and its pickers, the colors staff choose in the editor through `theme.json`, and this site's own colors the next time it is built. WordPress reads the file again for each page it builds, so the change shows on the next page a visitor opens. A release makes `tokens.min.css`, which the site reads instead when it is there, so edit this file and let the release make the copy.
+- **A value** changes everywhere the token is read: the site, the editor's canvas and its pickers, the Careers & Industry staff screens, the colors staff choose in the editor through `theme.json`, and this site's own colors the next time it is built. WordPress reads the file again for each page it builds, so the change shows on the next page a visitor opens. A release makes `tokens.min.css`, which the site reads instead when it is there, so edit this file and let the release make the copy.
 - **A dark value** must change in both dark rules, or the site looks different depending on whether the visitor's device or the site's button chose dark.
 - **A name** breaks every rule that reads the old one: the `var()` finds nothing and the rule's color or size is dropped. Search the theme for `var(--the-old-name)` first, and `theme.json` too.
 - **A token taken away** also stops this site's build when a sandbox here reads it by name, as the one above does.

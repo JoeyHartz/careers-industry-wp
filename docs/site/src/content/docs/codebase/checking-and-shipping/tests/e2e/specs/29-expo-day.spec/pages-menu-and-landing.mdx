@@ -21,7 +21,7 @@ The part sets three constants first. `AXE` holds the text of the axe-core librar
 
 ## Where it fits
 
-- The two pages' blocks come from [`ci_page_blocks_for`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for) in the <Term k="theme">theme</Term>'s [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/). Its top comment says they are block pages from the start, so they're never offered on Appearance › Convert pages, the screen in [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/).
+- The two pages' blocks come from [`ci_page_blocks_for`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for) in the <Term k="theme">theme</Term>'s [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/). Its top comment says they are block pages from the start, so they're never offered on Site Content › Convert pages, the screen in [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/).
 - The menu's one-time update is [`ci_expo_menu_v2`](/codebase/careers-industry/inc/menus/#fn-ci_expo_menu_v2) in [`menus.php`](/codebase/careers-industry/inc/menus/), run on the dashboard's `admin_init` <Term k="hook">hook</Term>.
 - The landing page's conversion is [`ci_conv_expo_landing`](/codebase/careers-industry/inc/expo-pages/#fn-ci_conv_expo_landing). On the landing page, My Expo draws only for someone taking part, through [`onLanding`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-onLanding) in [`myInner`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-myInner).
 - The account's card is [`myExpoCard`](/codebase/careers-industry/assets/js/account/overview/#fn-myExpoCard), which asks `expo/me` through [`loadMyExpo`](/codebase/careers-industry/assets/js/account/overview/#fn-loadMyExpo).
@@ -41,7 +41,7 @@ For each of the two pages:
 3. In the saved blocks, the menu feature comes after the page's title block. Each of the page's features is there exactly once, as a feature block. No section block is anything but a feature, and no block has a "Show to" group.
 4. Signed out, the page's heading is its title, its main area has more than 100 characters of text, and each feature is on it once. On the Program page, the heading "Pitch a workshop or talk" is hidden: the pitch form draws nothing for a visitor, and its heading hides with it. No script error happens.
 
-Then, signed out, the Program page shows the Talk's card without a time, and My Expo asks the visitor to sign in, under the heading "What’s on My Expo". Last, as `admin`, Appearance › Convert pages lists "Illinois Design Expo" but neither "Program" nor "My Expo".
+Then, signed out, the Program page shows the Talk's card without a time, and My Expo asks the visitor to sign in, under the heading "What’s on My Expo". Last, as `admin`, Site Content › Convert pages lists "Illinois Design Expo" but neither "Program" nor "My Expo".
 
 ### Signed in: the Program page offers a pitch to a partner, not to faculty; My Expo shows the day
 

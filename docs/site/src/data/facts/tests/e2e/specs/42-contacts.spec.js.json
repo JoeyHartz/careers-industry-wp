@@ -10,8 +10,43 @@
   "sends": [
    {
     "kind": "http",
-    "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
-    "note": "the Manage relationships form on Settings › Permissions"
+    "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team",
+    "note": "the Manage relationships form on Settings › Team and access"
+   }
+  ]
+ },
+ "openContacts": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "in the first test (from the WordPress table's address) and the two connecting tests that read the list"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#cic-rel-count",
+    "note": "\"{n} of {m} Contacts\", once the list is drawn"
+   }
+  ],
+  "assumes": [
+   "The person signed in has Manage relationships, so the table's address redirects."
+  ]
+ },
+ "contactRow": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/42-contacts.spec.js",
+    "note": "in the first test and the near-match test"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".cic-rel__row",
+    "note": "the row holding a `.cic-rel__name` with the name"
    }
   ]
  },

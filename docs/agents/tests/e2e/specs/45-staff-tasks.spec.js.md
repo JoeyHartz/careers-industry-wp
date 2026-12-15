@@ -1,6 +1,6 @@
 # tests/e2e/specs/45-staff-tasks.spec.js
 
-The end-to-end test of Staff tasks, on the routes and on the Relationships page. Finishing a repeating task, reopening it and finishing it again, or finishing it in two requests at once, makes the next task once, due after today; a monthly task on the 31st keeps its day when saved again; a task is on no public page, in no feed, search or /wp/v2 answer; an Erasure of a Contact deletes the tasks about it and keeps the Organization's other ones; and deleting a Contact for good deletes the tasks about it alone. The task routes refuse anyone without Manage relationships, add, change, finish and delete a task, answer a panel with its tasks and the index with their counts, and keep the tasks of a staff member who loses the permission. On the Relationships page, staff add, finish, reopen, change and delete a task in an Organization's panel, log a touchpoint with a follow-up task from a Contact's, find the Organization in the Open tasks segment, see markup in a title as text, and use the Tasks fold on a phone. On the My tasks tab, staff see tasks grouped by due date, with another person's under Everyone, add, change and delete a task in place, add a task for an Event from the link in the Plan box on its edit screen, find a task whose owner isn't staff any more under Needs a new owner, and use the tab on a phone.
+The end-to-end test of Staff tasks, on the routes and in the Relationships app. Finishing a repeating task, reopening it and finishing it again, or finishing it in two requests at once, makes the next task once, due after today; a monthly task on the 31st keeps its day when saved again; a task is on no public page, in no feed, search or /wp/v2 answer; an Erasure of a Contact deletes the tasks about it and keeps the Organization's other ones; and deleting a Contact for good deletes the tasks about it alone. The task routes refuse anyone without Manage relationships, add, change, finish and delete a task, answer a panel with its tasks and the index with their counts, and keep the tasks of a staff member who loses the permission. In Organizations, staff add, finish, reopen, change and delete a task in an Organization's panel, log a touchpoint with a follow-up task from a Contact's, find the Organization in the Open tasks segment, see markup in a title as text, and use the Tasks fold on a phone. On the My tasks tab, staff see tasks grouped by due date, with another person's under Everyone, add, change and delete a task in place, add a task for an Event from the link in the Plan box on its edit screen, find a task whose owner isn't staff any more under Needs a new owner, and use the tab on a phone.
 
 This file holds the end-to-end test of Staff tasks, staff's private to-dos about an Event, an Organization or a Contact. It finishes a repeating task over and over, and twice at once, and checks it makes one next task, saves a monthly task again and checks it keeps its day, looks for a task everywhere a visitor could see one, and erases a Contact, and deletes one for good, and checks what goes with it. It also calls the four `ci/v1/rel/tasks` routes and the calendar link's `ci/v1/rel/tasks/feed` as a signed-out visitor, as an Administrator without the permission, and as staff, and uses the My tasks tab and the Plan box (phase 6's Tasks box) on an Event's edit screen. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
 
@@ -13,13 +13,13 @@ Documented: 16. With facts: 14.
 - Id: `tests/e2e/specs/45-staff-tasks.spec.js#givePermission`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-givePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasks.spec.mdx`)
 
-Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 43 does.
+Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 43 does.
 
 - Runs when:
   - test `tests/e2e/specs/45-staff-tasks.spec.js`: each test, after admin signs in
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `POST /wp-admin/admin.php?page=cic-settings&tab=perms`: the Manage relationships form on Settings › Permissions
+  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form on Settings › Team and access
 
 ## `seed`
 
@@ -80,7 +80,7 @@ Writes a `Y-m-d` date as the panel does, with the year: "Dec. 9, 2026".
 - Id: `tests/e2e/specs/45-staff-tasks.spec.js#openPanel`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasksspec/#fn-openPanel` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/45-staff-tasks.spec.mdx`)
 
-Opens the Relationships page at a record's address and waits for the panel to show its name.
+Opens Organizations at a record's address and waits for the panel to show its name.
 
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:

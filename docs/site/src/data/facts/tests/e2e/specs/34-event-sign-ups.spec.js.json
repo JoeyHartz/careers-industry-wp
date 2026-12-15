@@ -598,7 +598,7 @@
    {
     "kind": "test",
     "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
-    "note": "\"moving the start to another day…\", \"turning sign-up off…\" and \"when the sign-ups cannot be moved…\""
+    "note": "\"moving the start to another day…\", \"turning sign-up off…\", \"when the sign-ups cannot be moved…\" and \"the Details box links to the Event’s own sign-ups…\""
    }
   ],
   "reads": [

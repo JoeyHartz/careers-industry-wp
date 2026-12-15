@@ -168,8 +168,8 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Careers & Industry › Settings › Inquiries",
-    "note": "the `inquiries` tab listed in `cic_settings_hub`"
+    "name": "Inquiries › Settings",
+    "note": "the `settings` tab of `cic_inquiries_hub` in admin-menu.php"
    }
   ],
   "calls": [

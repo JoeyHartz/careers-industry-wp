@@ -1,8 +1,8 @@
 # careers-industry-core/assets/relationships-saved.js
 
-The Saved jobs tab of the Relationships page. Its Report shows, for each Organization, how many students saved its postings, opening to the postings and then the students; Not yet Organizations lists the job feed's employers that aren't Organizations, each with Add as prospect; Export CSV downloads the report.
+Organizations › Saved jobs, a tab of the Relationships app. Its Report shows, for each Organization, how many students saved its postings, opening to the postings and then the students; Not yet Organizations lists the job feed's employers that aren't Organizations, each with Add as prospect; Export CSV downloads the report.
 
-Students save jobs from the job board on their account. Staff want to know which employers those jobs belong to: an Organization whose postings many students saved is worth a call, and an employer students keep saving that isn't an Organization yet is worth adding. The site works this out on the server (`saved.php`). This file shows it in the browser, as the Relationships page's sixth tab, "Saved jobs", in two segments:
+Students save jobs from the job board on their account. Staff want to know which employers those jobs belong to: an Organization whose postings many students saved is worth a call, and an employer students keep saving that isn't an Organization yet is worth adding. The site works this out on the server (`saved.php`). This file shows it in the browser, as Organizations › Saved jobs, a tab only staff with Manage relationships see, in two segments:
 
 Page: `/codebase/careers-industry-core/assets/relationships-saved-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-saved-js.mdx`)
 
@@ -340,7 +340,7 @@ Fetches the report and draws the open segment, or, after an Add, sets only the c
 Shows the tab: draws its frame the first time, then shows "Loading…" and loads the report again.
 
 - Runs when:
-  - call `careers-industry-core/assets/relationships.js`: setTab, as cicRel.saved.show, each time the tab opens
+  - call `careers-industry-core/assets/relationships.js`: showTab, as cicRel.saved.show, as a page opened on this tab starts
   - file-load `careers-industry-core/assets/relationships-saved.js`: when the page opened on the tab
 - Calls:
   - `careers-industry-core/assets/relationships-saved.js#frame`
@@ -348,7 +348,8 @@ Shows the tab: draws its frame the first time, then shows "Loading…" and loads
   - `careers-industry-core/assets/relationships-saved.js#load`
   - `careers-industry-core/assets/relationships.js#relEsc`
   - `careers-industry-core/assets/relationships-saved.js#$`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/assets/relationships.js#showTab`
 
 ## `toggle`
 

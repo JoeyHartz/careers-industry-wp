@@ -117,16 +117,21 @@ Tells the browser, and any server in between, never to keep a copy of this page,
 - Id: `careers-industry-core/inc/helpers.php#cic_status_line`
 - Page: `/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/helpers.mdx`)
 
-Writes a short status line for a staff screen: a green tick and the text, or a red cross and the text.
+Writes a short status line for a staff screen: a tick and the text in green, or a cross and the text in red.
 
+- Runs when:
+  - test `dev/checks.php`: the `admin look` check that it carries a class, not a `style`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
   - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
   - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
+- Sends:
+  - output `<span class="cic-is-ok"> or <span class="cic-is-bad">`: returned, not printed; colored by `admin-ui.css`
 - Assumes:
   - PURE apart from escaping. The text is escaped here, so callers print the result as it is.
+  - The screen loads `admin-ui.css` (every Careers & Industry screen does), or the line has no color.
 
 ## `cic_client_ip`
 

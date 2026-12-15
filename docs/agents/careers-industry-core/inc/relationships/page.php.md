@@ -1,34 +1,38 @@
 # careers-industry-core/inc/relationships/page.php
 
-The Relationships page. Its menu item under Careers & Industry, the empty shell its script fills, and the script, styles and settings it loads, for people with Manage relationships only.
+The Relationships app's server side. Which of Organizations' tabs it draws, the empty shell its scripts fill, and the scripts, styles and settings it loads there.
 
-The Relationships page is where staff find and keep up with Organizations and Contacts: one search across both, segments such as "Quiet 90+ days", filters, and a side panel for each record. It is the plugin's first staff screen built in JavaScript: the page itself is an empty frame, and a script fills it with data it asks the site for.
+The Relationships app is where staff find and keep up with Organizations and Contacts: one search, segments such as "Quiet 90+ days" or "Listed", filters, and a side panel that is each Organization's page in the admin. It is drawn in JavaScript: the screen itself is an empty frame, and scripts fill it with data they ask the site for.
 
 Page: `/codebase/careers-industry-core/inc/relationships/page/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
 Documented: 4. With facts: 4.
 
-## `cic_rel_page_menu`
+## `cic_rel_app_here`
 
-- Id: `careers-industry-core/inc/relationships/page.php#cic_rel_page_menu`
-- Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_menu` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
+- Id: `careers-industry-core/inc/relationships/page.php#cic_rel_app_here`
+- Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_app_here` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Adds "Relationships" to the Careers & Industry menu, for people with Manage relationships.
+Says whether the screen being built is one the app draws: a tab of Organizations in `CIC_REL_APP_TABS` (or Organizations with no tab), or Events › Plan templates for someone with Manage relationships.
 
-- Runs when:
-  - hook `admin_menu`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+- Called by:
+  - `careers-industry-core/inc/relationships/page.php#cic_rel_page_assets`
+- Reads:
+  - request `tab`: which tab of Organizations or Events is showing
 - Assumes:
-  - WordPress adds no item, and refuses the address, for anyone without cic_manage_relationships, which only cic_contact_grant_cap() grants.
+  - `CIC_REL_APP_TABS` lists every tab of Organizations the app draws; Plan templates is the only one under Events.
 
 ## `cic_rel_page_config`
 
 - Id: `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
 - Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Gathers the settings the page's scripts need: where the routes are, a security code, today's date, the fixed lists of words, and for tasks who is signed in, who can be assigned, which Events and Expos a task can be about, that the calendar link exists, and the Plan templates and self-ticking checks; for the Knowledge tab, the kinds of page and the Events and Expos a page can link to.
+Gathers the settings the app's scripts need: where the routes are, a security code, today's date, the fixed lists of words, whether the person has Manage relationships, and for tasks who is signed in, who can be assigned, which Events and Expos a task can be about, that the calendar link exists, and the Plan templates and self-ticking checks; for the Knowledge tab, the kinds of page and the Events and Expos a page can link to.
 
 - Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_staff`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_events`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_expos`
@@ -47,30 +51,38 @@ Gathers the settings the page's scripts need: where the routes are, a security c
 - Id: `careers-industry-core/inc/relationships/page.php#cic_rel_page_assets`
 - Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_assets` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Loads the page's styles and its eight scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, the "To link" list, the Saved jobs tab, then the Knowledge tab), and the settings before them, on the Relationships page and nowhere else.
+Loads the app's styles and its eight scripts (the lists, the side panel, My tasks, the Import and export tab, Plan templates, the "To link" list, the Saved jobs tab, then the Knowledge tab), and the settings before them, on the screens the app draws and nowhere else.
 
 - Runs when:
   - hook `admin_enqueue_scripts`
 - Calls:
+  - `careers-industry-core/inc/relationships/page.php#cic_rel_app_here`
   - `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - output `assets/relationships.css and assets/relationships.js (handles cic-relationships)`: on the Relationships page only
+  - output `assets/relationships.css and assets/relationships.js (handles cic-relationships)`: on the screens the app draws only (cic_rel_app_here)
   - output `the page's other scripts: relationships-panel, -tasks, -import, -plans, -people, -saved and -knowledge (handles cic-relationships-…)`: each after relationships.js, the knowledge script last
-  - output `window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, expos, feed, plans, io, kp }`: an inline script before relationships.js, with JSON_HEX_TAG
+  - output `window.cicRel = { rest, nonce, today, kinds, rels, degrees, types, editOrg, editContact, me, staff, events, expos, feed, full, plans, io, kp }`: an inline script before relationships.js, with JSON_HEX_TAG
 - Assumes:
-  - The page's hook name is asked of get_plugin_page_hook(), because it starts with the Careers & Industry menu's title, which changes with the count it shows.
+  - `full` only chooses what the scripts draw; the routes check Manage relationships themselves.
 
-## `cic_rel_page`
+## `cic_rel_shell`
 
-- Id: `careers-industry-core/inc/relationships/page.php#cic_rel_page`
-- Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
+- Id: `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
+- Page: `/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_shell` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/page.mdx`)
 
-Prints the page's frame: the heading, the seven tabs, the search box, empty places for the segments, the count line and the list, the My tasks, Import and export, Plan templates, Saved jobs and Knowledge panels, and the empty side panel.
+Prints the app's frame inside a tab of Organizations (or Events › Plan templates): the search box, empty places for the segments, the count line and the list, the My tasks, Import and export, Plan templates, Saved jobs and Knowledge regions, and the empty side panel.
 
 - Runs when:
-  - admin `Careers & Industry › Relationships (admin.php?page=cic-relationships)`
-  - test `tests/e2e/specs/43-relationships-page.spec.js`: the page and list tests
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+  - admin `Organizations › Organizations, Contacts, My tasks, Knowledge, Saved jobs, Import and export (admin.php?page=cic-orgs&tab=…)`
+  - admin `Events › Plan templates (admin.php?page=cic-events&tab=plans)`: Manage relationships only
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: the list tests, with and without Manage relationships
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
 - Sends:
-  - output `the page's frame: heading, tabs, search box, #cic-rel-bars, #cic-rel-count (role=status, the list's live region; the panel has its own, #cic-rel-p-status), #cic-rel-list, #cic-rel-scrim, #cic-rel-panel`
+  - output `the app's frame: search box, #cic-rel-bars, #cic-rel-count (role=status, the list's live region; the panel has its own, #cic-rel-p-status), #cic-rel-list, the hidden tasks, io, plans, saved and knowledge regions, #cic-rel-scrim, #cic-rel-panel`: no heading or tab row: cic_hub() prints those
+- Assumes:
+  - The caller is cic_hub(), which prints the page's title, actions and tab row around it.

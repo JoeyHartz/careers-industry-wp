@@ -26,7 +26,7 @@ Each piece of wording has a key made of a group and a label joined by `|`, like 
 - The page-not-found page in [`blocks.php`](/codebase/careers-industry/inc/blocks/) and the old header and footer wording in [`parts.php`](/codebase/careers-industry/inc/parts/) read saved wording with [`ci_t`](#fn-ci_t).
 - [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/) starts its own list of allowed tags from [`ci_text_allowed_html`](#fn-ci_text_allowed_html).
 - In the <Term k="browser">browser</Term>, [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) draws the wording. Its `T()` and `TD()` give a key's saved wording, or the default written beside them. The saved messages reach it in `window.CI.text`, which `sections.php` fills from `ci_site_text`.
-- With the <Term k="plugin">plugin</Term> on, the Site messages screen sits in the plugin's Site Content menu, and the plugin's Site Content page links to it.
+- With the <Term k="plugin">plugin</Term> on, the Site messages screen sits in the plugin's Site Content menu, and the plugin's Site Content page links to it. The theme's two other staff tools, Page snapshots in [`snapshot.php`](/codebase/careers-industry/inc/snapshot/) and Convert pages in [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/), join the same menu through [`ci_admin_tool_page`](#fn-ci_admin_tool_page), and link to themselves with [`ci_admin_tool_url`](#fn-ci_admin_tool_url).
 
 ## Before reading this
 
@@ -41,9 +41,11 @@ Two ideas help here:
 
 The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>. Then it sets two <Term k="constant">constants</Term>: `CI_TEXT_OPT`, the option's name `ci_site_text`, and `CI_TEXT_HIST`, `ci_site_text_hist`, where the earlier versions of each change are kept.
 
-Then two pieces of code wait at hooks. They are <Term k="anonymous-function">anonymous functions</Term>, with no names, so they have no entries of their own below.
+Then three pieces of code wait at hooks. They are <Term k="anonymous-function">anonymous functions</Term>, with no names, so they have no entries of their own below.
 
-**The menu item, at the <Term k="action">action</Term> `admin_menu`.** It runs late (priority 20), after the plugin has made its menus. If the plugin's Site Content menu (`cic-content`) exists, it adds "Site messages" under it. If not, it adds it under Appearance. Either way the screen's address is `admin.php?page=ci-footer`, only people with the `edit_theme_options` <Term k="capability">capability</Term> see it, and [`ci_footer_page`](#fn-ci_footer_page) draws it.
+**The menu item, at the <Term k="action">action</Term> `admin_menu`.** It runs late (priority 20), after the plugin has made its menus, and adds "Site messages" with [`ci_admin_tool_page`](#fn-ci_admin_tool_page): under the plugin's Site Content menu when it exists, under Appearance when it doesn't. Only people with the `edit_theme_options` <Term k="capability">capability</Term> see it, and [`ci_footer_page`](#fn-ci_footer_page) draws it. With the plugin, its address is `admin.php?page=ci-footer`; without it, `themes.php?page=ci-footer`.
+
+**Old Appearance addresses, at the action `admin_menu`.** Site messages, Page snapshots and Convert pages used to sit under Appearance. This code runs last (priority `PHP_INT_MAX`), before WordPress checks whether the person may open the screen asked for. On a plain visit (a `GET` <Term k="request">request</Term>) to `themes.php?page=ci-footer`, `ci-snapshots` or `ci-convert` while the Site Content menu exists, it <Term k="redirect">redirects</Term> to the same tool's address from [`ci_admin_tool_url`](#fn-ci_admin_tool_url), keeping the rest of the address. Without that, WordPress would refuse the old address, because the tool is no longer in Appearance.
 
 **Saving the screen, at the action `admin_init`.** This runs early on every dashboard page, but does nothing unless the <Term k="form">form</Term> sent `ci_footer_save` and the person has `edit_theme_options`. Then:
 
@@ -245,6 +247,43 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
 **If you changed this.** Visitors see the new messages on their next page view: `sections.php` puts the saved `Messages|…` wording into `window.CI.text` on every page, and `site.js` uses it over the defaults. The page-not-found page reads it through [`ci_t`](#fn-ci_t). Because it starts from [`ci_text_saved`](#fn-ci_text_saved), every save that changes a field drops the saved keys that are not in the list of wording, except the old `Header & footer|…` wording, which it puts back. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks both, and, on a copy of this function fed a fixture field list, that a heading whose default has italics, saved unchanged, isn't stored and replaces an edit with the default. The history in `ci_site_text_hist` is written here but nothing in the theme or plugin reads it or shows it. This function does no checks of its own: the `admin_init` code checks the capability and the nonce before it calls it.
 
 **Related.** Uses [`ci_text_fields`](#fn-ci_text_fields), [`ci_text_saved`](#fn-ci_text_saved), [`ci_text_clean`](#fn-ci_text_clean) and [`ci_text_unitalic`](#fn-ci_text_unitalic). Called only by this file's `admin_init` code.
+</Function>
+
+<Function file="careers-industry/inc/site-text.php" name="ci_admin_tool_page" hash="73334ab2cf">
+<Summary>Adds one of the theme's staff tools to the menu: under the plugin's Site Content menu when the plugin is on, under Appearance when it isn't.</Summary>
+
+**When it runs.** While WordPress builds the menus (`admin_menu`): for Site messages from this file's code, for Page snapshots from [`snapshot.php`](/codebase/careers-industry/inc/snapshot/), and for Convert pages from [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/).
+
+**What goes in / what comes out.** The same five things WordPress's own `add_submenu_page` takes: `$title`, the browser tab's title; `$menu`, the item's name in the menu; `$cap`, the <Term k="capability">capability</Term> needed to see it; `$slug`, its address's `page` part, like `ci-convert`; and `$fn`, the <Term k="function">function</Term> that draws the screen. It hands nothing back.
+
+<Walkthrough file="careers-industry/inc/site-text.php" name="ci_admin_tool_page">
+  <Step lines="1">The name and the five things it is given.</Step>
+  <Step lines="2-3">WordPress keeps every top-level menu's slug in the <Term k="variable">variable</Term> `$admin_page_hooks`. When `cic-content`, the plugin's Site Content menu, is there, the tool is added under it with `add_submenu_page`.</Step>
+  <Step lines="4-6">Otherwise WordPress's `add_theme_page` adds it under Appearance.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** All three tools would move together. The plugin's Site Content menu must exist before this runs, so the callers run at the plugin's priority 9 or later. The plugin's [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) puts the three items last in Site Content, in the order Site messages, Page snapshots, Convert pages. The end-to-end test [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) checks they are the last items of Site Content and that the menu is open on Convert pages.
+
+**Related.** Called by this file's `admin_menu` code and the `admin_menu` code of [`snapshot.php`](/codebase/careers-industry/inc/snapshot/) and [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/). [`ci_admin_tool_url`](#fn-ci_admin_tool_url) makes the matching address.
+</Function>
+
+<Function file="careers-industry/inc/site-text.php" name="ci_admin_tool_url" hash="bb87f7152f">
+<Summary>Makes the address of one of the theme's staff tools, in whichever menu it sits: `ci_admin_tool_url( 'ci-convert' )` gives `…/wp-admin/admin.php?page=ci-convert` with the plugin, and `…/wp-admin/admin.php?page=ci-convert` without it.</Summary>
+
+**When it runs.** Whenever the theme links to or <Term k="redirect">redirects</Term> to one of its tools: Convert pages' "Back to Convert pages" link and its redirect after converting, the notice that pages need a new snapshot, and this file's code that sends the old Appearance addresses on.
+
+**What goes in / what comes out.** `$slug`, the tool's `page`, like `ci-snapshots`. `$args`, an <Term k="array">array</Term> of other settings to add to the address. It hands back the address as a <Term k="string">string</Term>, not <Term k="escape">escaped</Term>: the caller escapes it before printing it.
+
+<Walkthrough file="careers-industry/inc/site-text.php" name="ci_admin_tool_url">
+  <Step lines="1">The name and the two things it is given. `$args` has a default, so a caller can leave it out.</Step>
+  <Step lines="2">When the plugin's `cic_admin_url` exists, the plugin is on and the tools sit in Site Content, so the address starts with `admin.php`; otherwise with `themes.php`, Appearance's. WordPress's `add_query_arg` adds `page` and then `$args` after a `?`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link to the three tools would change. It decides where they sit by whether the plugin's code is loaded, while [`ci_admin_tool_page`](#fn-ci_admin_tool_page) decides by whether the Site Content menu was made. With the plugin on, the two agree. The end-to-end tests [`15-convert.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) and [`27-expo-site.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/27-expo-sitespec/) open Convert pages at `admin.php?page=ci-convert`.
+
+**Related.** Called by this file's `admin_menu` code, [`snapshot.php`](/codebase/careers-industry/inc/snapshot/) and [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/).
 </Function>
 
 <Function file="careers-industry/inc/site-text.php" name="ci_text_sitewide" hash="0d2494ebcd">

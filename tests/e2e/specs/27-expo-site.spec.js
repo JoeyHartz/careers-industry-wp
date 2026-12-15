@@ -397,7 +397,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     expect(errs).toEqual([]);
   });
 
-  // The landing page as Appearance › Convert pages writes it (spec 47): converted, Representatives' links point at it.
+  // The landing page as Site Content › Convert pages writes it (spec 47): converted, Representatives' links point at it.
   test('converting the Expo page gives the landing order, with its "Show to" groups and the Representative\'s table', async ({ request }) => {
     const r = await (await request.get(E2E + 'convert/expo')).json();
     expect(r.kept).toEqual([]);
@@ -440,7 +440,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     const link = linkIn(m, /[?&]rep=\d+&t=\w{32}$/);
     expect(new URL(link).pathname).toBe('/events/illinois-design-expo/');
     const convert = async (label) => {
-      await admin.goto('/wp-admin/themes.php?page=ci-convert');
+      await admin.goto('/wp-admin/admin.php?page=ci-convert');
       const row = admin.locator('tr', { has: admin.locator('strong', { hasText: /^Illinois Design Expo$/ }) });
       if (label === 'Restore') admin.once('dialog', (d) => d.accept());
       await Promise.all([admin.waitForNavigation(), row.locator('button', { hasText: label }).click()]);
@@ -527,7 +527,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
 });
 
 // Exhibitors, Program, For partners, For students and My Expo: block pages under the Expo, made by the theme with core blocks and features
-// only, so Appearance › Convert pages never lists them.
+// only, so Site Content › Convert pages never lists them.
 test.describe('the Expo pages', () => {
   const PAGES = [
     ['expo-exhibitors', '/events/illinois-design-expo/exhibitors/', 'Exhibitors', ['menu', 'exhibitors'], ['partners']],
@@ -604,8 +604,8 @@ test.describe('the Expo pages', () => {
     }
   });
 
-  test('are not listed on Appearance › Convert pages', async () => {
-    await admin.goto('/wp-admin/themes.php?page=ci-convert');
+  test('are not listed on Site Content › Convert pages', async () => {
+    await admin.goto('/wp-admin/admin.php?page=ci-convert');
     const names = await admin.locator('.ci-convert tbody tr td:first-child strong').allTextContents();
     expect(names).toContain('Illinois Design Expo');
     for (const [, , title] of PAGES) expect(names).not.toContain(title);

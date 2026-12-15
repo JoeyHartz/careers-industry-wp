@@ -1,24 +1,28 @@
 ---
 title: 06-admin.spec.js
-description: The admin screens spec. Every Careers & Industry screen in the dashboard, and every tab on its four tabbed screens, opens without an error, and the Portfolio reviews tabs are listed.
+description: The admin screens spec. Every staff screen in the dashboard, and every tab on its tabbed screens, opens without an error; the menus come one per job, in order; the open tab's menu item is highlighted; and every old address opens its new place.
 source: tests/e2e/specs/06-admin.spec.js
 ---
 
 import Term from '../../../../../../../components/Term.astro';
 import Code from '../../../../../../../components/Code.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
 
 ## What this file is for
 
-Staff do most of their work in the <Term k="dashboard">dashboard</Term>, on screens the plugin and theme add. This <Term k="file">file</Term>'s three <Term k="end-to-end-test">end-to-end tests</Term> open each of those screens as the Administrator and check that it draws. They don't press anything: they catch a screen that crashes, or one that WordPress refuses to show.
+Staff do most of their work in the <Term k="dashboard">dashboard</Term>, on screens the plugin and theme add. This <Term k="file">file</Term>'s six <Term k="end-to-end-test">end-to-end tests</Term> open those screens as the Administrator. The first three check that each screen and each tab draws: they catch a screen that crashes, or one that WordPress refuses to show. The last three check the menus themselves: their names and order, which item is highlighted, and that every old address leads to the screen's new place.
 
-All its code is inside the tests, which are <Term k="function">functions</Term> with no name, so the source index lists no functions here. This page walks through the file.
+Most of its code is inside the tests, which are <Term k="function">functions</Term> with no name. Two small helpers inside the tests have names, `sub` and `current`, and have entries at the end. This page walks through the file.
 
 <Code file="tests/e2e/specs/06-admin.spec.js" />
 
 ## Where it fits
 
 - It loads `login` and `ourPhpErrors` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/). `ourPhpErrors` reads the test site's PHP log through a route of `ci-e2e.php` and keeps the lines that name the theme, the plugin or `ci-e2e`, and any line about a fatal or parse error.
-- The screens come from [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), which adds the Careers & Industry and Site Content menus and draws the tabbed screens with [`cic_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub). Page snapshots comes from the theme's [`inc/snapshot.php`](/codebase/careers-industry/inc/snapshot/).
+- The menus, the tabbed screens and the old addresses come from [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/): the menus from its `admin_menu` code, the tabs from [`cic_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub) and [`cic_hub_nav`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub_nav), the highlighted item from [`cic_menu_current`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_current), and the moves from [`cic_admin_moved`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_moved). Page snapshots and Convert pages come from the theme's [`inc/snapshot.php`](/codebase/careers-industry/inc/snapshot/) and [`inc/convert-admin.php`](/codebase/careers-industry/inc/convert-admin/), placed by [`ci_admin_tool_page`](/codebase/careers-industry/inc/site-text-php/#fn-ci_admin_tool_page).
 - [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 2.
 
 ## Before reading this
@@ -27,7 +31,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 
 ## What runs when the file loads
 
-`SCREENS` lists the screens to open, each as the part of the address after `/wp-admin/`. Among them are the Dashboard, Accounts, Advising, Events (with All events in its All, Past and Drafts views, and the Portfolio reviews tab), Reports, Settings (with the Expertise Areas and Session Survey tabs), Site Content, Appearance › Page snapshots, the inquiries list, the Events trash, the organizations move screen, the Pages list and WordPress's own home screen, `index.php`.
+`SCREENS` lists the screens to open, each as the part of the address after `/wp-admin/`. Among them are Home, People and its Accounts tab, Organizations (with Jobs and proposals and Settings), Advising (with Hours and booking), Events (with All events in its All, Past and Drafts views, Portfolio reviews, Expertise Areas and Session Survey), Reports, Settings (with Team and access), Site Content, Page snapshots and Convert pages, the Inquiries inbox and Inquiry settings, the Events trash, the organizations move screen, the Pages list and WordPress's own Dashboard, `index.php`.
 
 ## The tests
 
@@ -39,16 +43,77 @@ At the end, `ourPhpErrors` must find no line from the theme or plugin in the PHP
 
 ### The admin screens' tabs open too
 
-It opens Settings, Accounts, Events and Reports, collects the address of each tab along the top (`.nav-tab-wrapper a.nav-tab`), and opens every one. Each must answer `200` with no "critical error" or "Fatal error". Because the tabs are read from the screens themselves, a new tab is checked without anyone adding it to this file.
+It opens Settings, People, Organizations, Advising, Events, Events › Portfolio reviews and Reports, collects the address of each tab in both rows (`.nav-tab-wrapper a.nav-tab` and `.cic-subnav a`), and opens every one. Each must answer `200` with no "critical error" or "Fatal error". Because the tabs are read from the screens themselves, a new tab is checked without anyone adding it to this file.
 
-Settings, Events and Reports draw their tabs with [`cic_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub) from the lists in [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub), [`cic_events_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_events_hub) and [`cic_reports_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_reports_hub). Accounts draws its own, in [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page).
+Most of these screens draw their tabs with [`cic_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub). People draws its own, in [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page).
 
 ### The Portfolio reviews tabs are listed, with no PHP errors
 
-It checks that Events has a tab called "Portfolio reviews" and Settings has "Expertise Areas" and "Session Survey", the [Expertise Areas](/domain-words/#expertise-area) and [Session Survey](/domain-words/#session-survey) settings screens. Then it opens the Portfolio reviews tab, where the table `#rev-events` must show. [`cic_rev_admin_page`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_page) draws the tab, and the table comes from [`cic_rev_admin_list`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list), which it calls. The PHP log must again hold nothing from the theme or plugin.
+It checks that Events has a tab called "Portfolio reviews", then opens it, where the table `#rev-events` must show. [`cic_rev_admin_page`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_page) draws the tab, and the table comes from [`cic_rev_admin_list`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list), which it calls.
+
+The second row of tabs (`.cic-subnav`) must read "Review Events", "Expertise Areas", "Session Survey", with Review Events marked as the one showing (`aria-current="page"`). It presses Expertise Areas, the [Expertise Areas](/domain-words/#expertise-area) screen. There the front tab of the main row must still be Portfolio reviews, and so must the highlighted item of the Events menu. The PHP log must again hold nothing from the theme or plugin.
+
+### The menus: one per job, in the order of the work
+
+It opens Home and reads the names of the menus down the left side, dropping any badge number at the end. The first nine must be Home, People, Organizations, Events, Advising, Inquiries, Site Content, Reports and Settings, and the tenth WordPress's own Dashboard. "WordPress settings" must be there; Posts, Comments and Pages must not. There must be a divider, and the toolbar along the top must have no New Post or Comments link.
+
+Then it reads the items of five menus with [`sub`](#fn-sub) and checks them in order: People (Review queue, Accounts, Invitations, Graduating), Events, Advising (Requests, Hours and booking), Inquiries (Inbox, Settings) and Settings (Accounts and sign-in, Team and access, Email, Job board feed, Analytics, Personal data, Guides). Site Content must end with Page snapshots and Convert pages, and Organizations must be exactly Organizations, Jobs and proposals and Settings, as an Administrator without Manage relationships sees it (its relationship items are checked in [`43-relationships-page.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/)).
+
+### A tab's own menu item is the current one
+
+It opens screens and checks which menu item is highlighted, with [`current`](#fn-current):
+
+- Settings › Team and access highlights Team and access, is the front tab, and shows the headings Administrators and Permissions.
+- Advising › Hours and booking highlights Hours and booking.
+- Events, with no tab named, highlights All events.
+- One account's page (`page=cic-accounts&user=1`) highlights Accounts.
+- Add Organization (`post-new.php?post_type=ci_org`) opens Organizations and highlights its Organizations item.
+- The Pages list opens Site Content and highlights Pages.
+- Convert pages opens Site Content.
+- Inquiries › Settings draws no row of tabs, because it has one tab, and its title is "Inquiry settings".
+
+### Every older admin address opens its new place
+
+It opens eighteen old addresses and checks that each lands on its new place, answers `200` and shows no error, "not allowed to access" or "Cannot load". The addresses are the old Settings tabs (Permissions, Relationships, Advising, Inquiries, Expertise Areas, Session Survey), the old People tabs (Administrators, Organizations with `move=1`, Jobs and proposals), the old Sign-ups screen, Convert pages and Page snapshots under Appearance (`themes.php`), the old Relationships page (`page=cic-relationships`) alone and with its Organizations, Contacts (with `seg=tolink`), Knowledge (with `kp_org`) and Plan templates tabs, and Organizations' old `tab=list`. The Relationships tabs land on the same tab of Organizations, except Plan templates, which is under Events now. The `move=1`, `seg` and `kp_org` cases check that the rest of the address is kept.
+
+## Functions
+
+<Function file="tests/e2e/specs/06-admin.spec.js" name="sub" hash="b5dc9454bc">
+<Summary>Reads the names of one menu's items, without their badge numbers.</Summary>
+
+**When it runs.** In "The menus" test, once for each menu it checks.
+
+**What goes in / what comes out.** `id`, the `id` WordPress gives the menu's `li`, like `toplevel_page_cic-events` or `menu-posts-ci_inquiry`. It hands back (as a promise, so the test `await`s it) the items' names in order.
+
+<Walkthrough file="tests/e2e/specs/06-admin.spec.js" name="sub">
+  <Step lines="1">Finds every link in that menu's list of items (`.wp-submenu a`), reads their text with `allInnerTexts`, and takes off a number at the end, the badge, and any space around it.</Step>
+</Walkthrough>
+
+**If you changed this.** A menu whose items carry a badge (People's Review queue, Advising's Requests, Inquiries' Inbox) would fail to match if the number stayed on.
+
+**Related.** The items come from the `admin_menu` code of [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), and the badges from [`cic_menu_badge`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_badge).
+</Function>
+
+<Function file="tests/e2e/specs/06-admin.spec.js" name="current" hash="3321f4071b">
+<Summary>Finds the highlighted item of the open menu.</Summary>
+
+**When it runs.** In "A tab's own menu item is the current one", after each screen opens.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a Playwright locator for the link of the item WordPress marked `current`, inside the menu marked `wp-has-current-submenu`.
+
+<Walkthrough file="tests/e2e/specs/06-admin.spec.js" name="current">
+  <Step lines="1">A small arrow function, so each call looks again on the page as it is now.</Step>
+</Walkthrough>
+
+**If you changed this.** WordPress draws these two classes from what the `parent_file` and `submenu_file` filters answer, so this is how the test sees what [`cic_menu_current`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_current) chose.
+
+**Related.** [`cic_menu_current`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_current).
+</Function>
 
 ## If you changed this
 
-- **A new screen.** Add its address to `SCREENS`. A new tab on one of the four tabbed screens needs nothing: the second test finds it.
+- **A new screen.** Add its address to `SCREENS`. A new tab on a tabbed screen needs nothing: the second test finds it.
+- **A new menu or item.** The menus test checks the names and order exactly, so a new menu or a new item in a checked menu needs the list changed here too.
+- **A moved screen.** Add its old address to the last test, as well as to [`cic_admin_moved`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_moved).
 - **A screen's permission.** If a screen needed a capability the Administrator lacks, WordPress would say "not allowed to access" and the first test would fail.
-- **The checks.** They look only for an error message, a `200` and the content area. A screen that draws without error but shows the wrong thing passes here; the specs about each feature check what a screen shows.
+- **The checks.** The first three look only for an error message, a `200` and the content area. A screen that draws without error but shows the wrong thing passes there; the specs about each feature check what a screen shows.

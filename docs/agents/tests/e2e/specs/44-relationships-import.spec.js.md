@@ -2,7 +2,7 @@
 
 The end-to-end test of exporting and importing Organizations, Contacts, touchpoints, staff tasks and plan template steps as CSV files. The export and the import refuse everyone without Manage relationships; an export has the template's columns and re-imports with zero changes; an import adds, fills or overwrites, matches by id, domain, name or email, blocks only the rows with problems, keeps a connected Contact's values, reads an Excel file, never deletes, refuses a stale preview and is logged; a city keeps the street, a new Organization's past Organizations are shown and stay put, and a name stored with &amp; round-trips; a name two records share round-trips on the record's own row, a name or tag with < or a typed &amp; is the same on every import, and a student's email makes no Contact. The Import and export tab shows each kind's columns and a template, previews and imports from the screen, runs a stale preview again, shows markup as text, reads a Windows-1252 file with its note shown once, downloads exports, and fits a phone. Staff tasks export and re-import with zero changes, a tasks file adds tasks once and never makes a next task, a repeat with no due cell is judged against the task's due date, a task row's problems are shown, and a tasks file can't move a plan step to another Event. Plan template steps export and re-import with zero changes, a steps file makes a template once, a step row's problems are shown, a template keeps a step owner who left staff, the preview refuses a step past 100, and a step row's name keeps accented letters.
 
-This file holds the end-to-end test of importing and exporting Organizations, Contacts, touchpoints, Staff tasks and the steps of Plan templates as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, a name WordPress stored with `&amp;`, a name two records share, a name or tag with `<` or a typed `&amp;`, and a student account's email. It also tests the Import and export tab on the Relationships page, through the screen: the column guide and the template download, a preview and an import (with focus on the counts line), a refusal beside the input, a stale preview, markup as text, a Windows-1252 file, the exports, and phone width. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
+This file holds the end-to-end test of importing and exporting Organizations, Contacts, touchpoints, Staff tasks and the steps of Plan templates as CSV files. It tests the export (who may ask for one, what each kind's file holds, the activity log line, and that a name a spreadsheet could run as a formula, or a browser as markup, comes out as plain text) and the import through its two routes, the preview and the import itself: who may use them, a file it can't use, a round trip of an export, adding, filling and overwriting, matching, problems, a connected Contact, a file from Excel, that nothing is ever deleted, a stale preview, the log line, a filled-in address part, the past Organizations after a move, a name WordPress stored with `&amp;`, a name two records share, a name or tag with `<` or a typed `&amp;`, and a student account's email. It also tests Organizations › Import and export, through the screen: the column guide and the template download, a preview and an import (with focus on the counts line), a refusal beside the input, a stale preview, markup as text, a Windows-1252 file, the exports, and phone width. Its first comment says what it cleans up. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
 
@@ -13,13 +13,13 @@ Documented: 23. With facts: 23.
 - Id: `tests/e2e/specs/44-relationships-import.spec.js#givePermission`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-givePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
 
-Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 43 does.
+Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 43 does.
 
 - Runs when:
   - test `tests/e2e/specs/44-relationships-import.spec.js`: each test, after admin signs in
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `POST /wp-admin/admin.php?page=cic-settings&tab=perms`: the Manage relationships form on Settings › Permissions
+  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form on Settings › Team and access
 
 ## `seed`
 
@@ -39,7 +39,7 @@ Makes Organizations, Contacts and touchpoints through spec 43's helper route `re
 - Id: `tests/e2e/specs/44-relationships-import.spec.js#rel`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-rel` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
 
-Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships page would send.
+Calls one of the staff routes as whoever `page` is signed in as, with the nonce the Relationships app would send.
 
 - Runs when:
   - test `tests/e2e/specs/44-relationships-import.spec.js`: the refusals test
@@ -229,13 +229,13 @@ Posts to one of the import's routes as a form, with the bytes of a file as they 
 - Id: `tests/e2e/specs/44-relationships-import.spec.js#openIo`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-importspec/#fn-openIo` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/44-relationships-import.spec.mdx`)
 
-Opens the Import and export tab as the signed-in admin and waits for it to be drawn.
+Opens Organizations › Import and export as the signed-in admin and waits for it to be drawn.
 
 - Runs when:
   - test `tests/e2e/specs/44-relationships-import.spec.js`: each screen test
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
-  - dom `the Import and export tab`
+  - dom `the Import and export tab`: and the tab row's `.nav-tab-active`
 
 ## `chooseFile`
 

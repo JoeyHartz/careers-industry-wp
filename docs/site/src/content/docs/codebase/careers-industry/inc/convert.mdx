@@ -21,7 +21,7 @@ A block is stored in a page as an <Term k="html">HTML</Term> comment like `<!-- 
 ## Where it fits
 
 - The generators live in three files. [`convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) has the ones for sections that are only wording and layout. [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) has the ones for sections with a live part. [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/) has the ones for sections that were animated or drawn. [`ci_conv_generators`](#fn-ci_conv_generators) gathers them.
-- [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/) is the Appearance › Convert pages screen. It calls [`ci_conv_page`](#fn-ci_conv_page) to preview, list and convert pages.
+- [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/) is the Site Content › Convert pages screen. It calls [`ci_conv_page`](#fn-ci_conv_page) to preview, list and convert pages.
 - [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/) runs the same generators with the original wording to make the block editor's ready-made patterns.
 - [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) writes the [Expo](/domain-words/#expo)'s pages from the `ci_b_…` helpers here, and puts the converted Expo landing page in order.
 - [`ci_add_meeting_section`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_add_meeting_section) in `sections.php` reads the numbering lists below and runs the meeting section's generator.
@@ -442,7 +442,7 @@ Everything else is a function, run when other code calls it.
   <Step lines="68-73">The markup, parts a blank line apart, and the two lists. Then the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** What every page becomes on Convert would change, and so would the Preview and the lists on Appearance › Convert pages. Pages converted already keep their blocks until someone presses Restore and converts again. The end-to-end test `15-convert.spec.js` checks that every page converts with nothing kept, that every block is valid, and that the credit page's eligibility check comes after an eyebrow with the number `2.2`.
+**If you changed this.** What every page becomes on Convert would change, and so would the Preview and the lists on Site Content › Convert pages. Pages converted already keep their blocks until someone presses Restore and converts again. The end-to-end test `15-convert.spec.js` checks that every page converts with nothing kept, that every block is valid, and that the credit page's eligibility check comes after an eyebrow with the number `2.2`.
 
 **Related.** Uses [`ci_conv_wording`](#fn-ci_conv_wording), [`ci_conv_generators`](#fn-ci_conv_generators), [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t), [`ci_conv_kses`](#fn-ci_conv_kses), [`ci_conv_e`](#fn-ci_conv_e), `ci_view_for_page` and `ci_conv_expo_landing`. Called by [`ci_conv_can`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_can), [`ci_conv_apply`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_apply) and [`ci_conv_screen`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_screen).
 </Function>

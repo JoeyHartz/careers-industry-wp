@@ -683,6 +683,21 @@ test.describe('Changing an Event people signed up for', () => {
     expect((await signups(request, e.id)).rows.map((r) => r.status)).toEqual(['confirmed']);
   });
 
+  test('the Details box links to the Event’s own sign-ups, with how many signed up; a Draft has no link', async ({ page, request }) => {
+    const title = 'Linked ' + uniq();
+    const e = await event(request, workshop(title));
+    await signups(request, e.id, [{ login: 'student', status: 'confirmed' }, { login: 'student2', status: 'waitlist' }]);
+    await login(page, 'admin');
+    await openDetails(page, e.id);
+    const link = page.locator('#cic_event_details').getByRole('link', { name: 'Sign-ups and check-in (1 signed up)' });
+    await expect(link).toHaveAttribute('href', /page=cic-events&tab=signups&key=[^&]+&ts=\d+$/);
+    await page.goto(await link.getAttribute('href'));
+    await expect(page.locator('#wpbody-content')).toContainText(title);
+    const draft = await event(request, workshop('Linked draft ' + uniq(), { status: 'draft' }));
+    await openDetails(page, draft.id);
+    await expect(page.locator('#cic_event_details').getByRole('link', { name: /^Sign-ups and check-in/ })).toHaveCount(0);
+  });
+
   test('a change of time or place to a Draft, a Past or a Cancelled Event emails nobody', async ({ request }) => {
     const tag = uniq();
     const draft = await event(request, workshop('Draft ' + tag, { status: 'draft' }));

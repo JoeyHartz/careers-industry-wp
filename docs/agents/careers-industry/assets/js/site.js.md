@@ -3403,7 +3403,7 @@ Sends the page as first drawn to the plugin, for a page snapshot, and tells the 
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.sendSnapshot.tell`
 - Page: `/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-sendSnapshot-tell` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/site/theme-and-router.mdx`)
 
-Tells the window that opened this page, the editor or Appearance › Page snapshots, how the snapshot went.
+Tells the window that opened this page, the editor or Site Content › Page snapshots, how the snapshot went.
 
 - Called by:
   - `careers-industry/assets/js/site.js#window.CI_SITE.sendSnapshot`

@@ -12,7 +12,7 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-The [Expo](/domain-words/#expo) has six pages on the site. The landing page starts life as the <Term k="theme">theme</Term>'s own drawn sections, and staff can turn it into ordinary <Term k="block">blocks</Term> on Appearance › Convert pages. This <Term k="file">file</Term> decides the order those blocks land in. The other five pages (Exhibitors, Program, For partners, For students and [My Expo](/domain-words/#my-expo)) are made of blocks from the start, and this file writes the blocks each one starts with.
+The [Expo](/domain-words/#expo) has six pages on the site. The landing page starts life as the <Term k="theme">theme</Term>'s own drawn sections, and staff can turn it into ordinary <Term k="block">blocks</Term> on Site Content › Convert pages. This <Term k="file">file</Term> decides the order those blocks land in. The other five pages (Exhibitors, Program, For partners, For students and [My Expo](/domain-words/#my-expo)) are made of blocks from the start, and this file writes the blocks each one starts with.
 
 Each page is a mix of two things. Some blocks are plain words and pictures that editors change as they like. Others are features: a block that holds one live part, like the sign-up <Term k="form">form</Term> or the list of [Exhibitors](/domain-words/#exhibitor), which the theme's <Term k="javascript">JavaScript</Term> fills in the <Term k="browser">browser</Term>. Some groups of blocks are shown only to some people, through a setting called "Show to".
 
@@ -21,7 +21,7 @@ The file writes all of this as text. A block is saved in a page as an <Term k="h
 ## Where it fits
 
 - The small `ci_b_…` helpers in [`careers-industry/inc/convert.php`](/codebase/careers-industry/inc/convert/) write one block each: `ci_b_p` a paragraph, `ci_b_h` a heading, `ci_b_group` a group of blocks, `ci_b_split` a section with its heading pinned on the left, and so on. `ci_b_feature` in [`inc/convert-features.php`](/codebase/careers-industry/inc/convert-features/) writes a feature block. This file builds its pages from them.
-- `ci_conv_page` in `inc/convert.php` turns a page's drawn sections into blocks. For the Expo's landing page, it hands the result to [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing) to put in order. Staff start it from Appearance › Convert pages ([`inc/convert-admin.php`](/codebase/careers-industry/inc/convert-admin/)).
+- `ci_conv_page` in `inc/convert.php` turns a page's drawn sections into blocks. For the Expo's landing page, it hands the result to [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing) to put in order. Staff start it from Site Content › Convert pages ([`inc/convert-admin.php`](/codebase/careers-industry/inc/convert-admin/)).
 - `ci_create_pages` in [`inc/pages.php`](/codebase/careers-industry/inc/pages/) makes the site's pages when the theme is switched on, and after an update that adds a page. For a page whose entry in `ci_page_defs` says `'blocks'`, it asks [`ci_page_blocks_for`](#fn-ci_page_blocks_for) for its content.
 - The features themselves are drawn by `careers-industry/assets/js/sections/expo-live.js` ([its page](/codebase/careers-industry/assets/js/sections/expo-live/)). The landing page's drawn sections are in [`expo.js`](/codebase/careers-industry/assets/js/sections/expo/).
 
@@ -174,7 +174,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
 <Function file="careers-industry/inc/expo-pages.php" name="ci_conv_expo_landing" hash="9ded3781b0">
 <Summary>Puts the Expo landing page's blocks in their order once it is converted, adds the parts it doesn't have yet, and keeps any other blocks at the end.</Summary>
 
-**When it runs.** In `ci_conv_page` in `inc/convert.php`, for the page whose view is `expo`, once at least one of its sections has turned into blocks. That happens when staff open Appearance › Convert pages (its list works out what each page would become), preview a page there, or convert it.
+**When it runs.** In `ci_conv_page` in `inc/convert.php`, for the page whose view is `expo`, once at least one of its sections has turned into blocks. That happens when staff open Site Content › Convert pages (its list works out what each page would become), preview a page there, or convert it.
 
 **What goes in / what comes out.** `$w` looks up the page's wording. `$out` is the page's blocks so far, in order, and `$from` says where each one came from, at the same place in its list: a section's name like `expo.day`, a feature's name with a `*` after it like `expo.when*`, or `''` for any other block. It hands back the new list of blocks.
 

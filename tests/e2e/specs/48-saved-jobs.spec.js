@@ -3,13 +3,13 @@
 // helper route sj-reset deletes the Organizations, job submissions and accounts this spec makes ("E2E SJ …", marked
 // cic_e2e_sj) and puts the job feed back; sj-feed sets the job feed without a network call; sj-seed makes the records.
 const { test, expect } = require('@playwright/test');
-const { login, restNonce } = require('../helpers');
+const { login, restNonce, openTab } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
 const R = '/wp-json/ci-e2e/v1/';
 const REL = '/wp-json/ci/v1/rel/';
-const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=perms';
+const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=team';
 
 const KESTREL = 'E2E SJ Kestrel';
 const BIRCH = 'E2E SJ Birch';
@@ -45,7 +45,7 @@ const STUDENTS = [
 let seed;
 let base; // the report before the seed: other specs' students may have saved jobs too
 
-/** Tick Manage relationships for the signed-in admin on Settings › Permissions (as spec 45 does). */
+/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as spec 45 does). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
@@ -358,7 +358,7 @@ test('POST rel/saved/prospect refuses an employer whose name cleans to nothing, 
 
 /* ---------- The Saved jobs tab and the panel's Saved jobs fold ---------- */
 
-const PAGE = '/wp-admin/admin.php?page=cic-relationships';
+const PAGE = '/wp-admin/admin.php?page=cic-orgs';
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
 
 /** Puts the site back to this spec's seed: the job feed, Kestrel and Birch, the students, the others and the partner job. */
@@ -380,7 +380,7 @@ async function seedScreen(request) {
   return r.json();
 }
 
-/** Opens the Relationships page on the Saved jobs tab (and a segment) and waits for the report. */
+/** Opens Organizations › Saved jobs (and a segment) and waits for the report. */
 async function openSaved(page, query = '') {
   await page.goto(PAGE + '&tab=saved' + query);
   await expect(page.locator('#cic-rel-sj-count')).not.toHaveText('');
@@ -398,15 +398,14 @@ test('the Saved jobs tab follows Plan templates, opens from the address, and its
   const [a] = seed.students;
 
   await page.goto(PAGE);
-  await expect(page.locator('.cic-rel__tabs [role="tab"]').nth(5)).toHaveText('Saved jobs');
-  await expect(page.locator('#cic-rel-tab-saved')).toHaveAttribute('aria-controls', 'cic-rel-saved');
-  await page.locator('#cic-rel-tab-saved').click();
-  await expect(page).toHaveURL(/tab=saved/);
+  await expect(page.locator('.nav-tab-wrapper .nav-tab').nth(5)).toHaveText('Saved jobs');
+  await openTab(page, 'Saved jobs');
+  await expect(page).toHaveURL(/page=cic-orgs&tab=saved$/);
   await expect(page.locator('#cic-rel-saved')).toBeVisible();
   await expect(page.locator('#cic-rel-body')).toBeHidden();
 
   await openSaved(page);
-  await expect(page.locator('#cic-rel-tab-saved')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.nav-tab-active')).toHaveText('Saved jobs');
   const n = body.total.students, m = body.total.postings;
   await expect(page.locator('#cic-rel-sj-count')).toHaveText(`${n} ${n === 1 ? 'student' : 'students'} saved ${m} ${m === 1 ? 'posting' : 'postings'}.`);
   await expect(page.locator('#cic-rel-sj-count')).toHaveAttribute('role', 'status');

@@ -1,0 +1,103 @@
+---
+title: admin-ui.php
+description: The look of the dashboard for staff. It gives Administrators the navy Careers & Industry color scheme, puts the site's design system on the Careers & Industry screens, and lets each person choose light, dark or their device's setting.
+source: careers-industry-core/inc/admin-ui.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+<Term k="wordpress">WordPress</Term>'s staff screens come with their own look: a grey page, white tables, blue buttons and a dark sidebar. This <Term k="file">file</Term> changes that look in three ways.
+
+- **The color scheme.** WordPress lets each person pick a color scheme for the sidebar and the bar along the top, on their profile. This file adds one more, "Careers & Industry": navy, with an orange marker beside the open menu item. Each Administrator gets it once, as their default. Anyone who switches back keeps their choice.
+- **The design system.** On the Careers & Industry screens (the plugin's menu pages, the theme's tools, and the lists and classic edit screens of the site's own content), it loads the site's fonts, its <Term k="design-token">design tokens</Term> and [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/), so those screens look like the website. WordPress's own screens (Users, Plugins, Profile, the WordPress Dashboard) and the <Term k="block-editor">block editor</Term> keep WordPress's look.
+- **Light or dark.** Each Administrator chooses, on their profile, Match my device, Light or Dark for those screens. WordPress's own screens stay light.
+
+## Where it fits
+
+- The plugin's main file, `careers-industry-core.php`, loads it with the others, before `admin-menu.php`.
+- The fonts and tokens come from the theme: `fonts.css`, with [`ci_local_inter_css`](/codebase/careers-industry/inc/setup/#fn-ci_local_inter_css) and [`ci_tokens_css`](/codebase/careers-industry/inc/setup/#fn-ci_tokens_css) from the theme's `inc/setup.php`. Without the theme, the screens keep WordPress's fonts and `admin-ui.css`'s own fallback colors.
+- The color scheme's stylesheet is [`admin-scheme.css`](/codebase/careers-industry-core/assets/admin-scheme/), built by [`tools/admin-scheme/build.sh`](/codebase/checking-and-shipping/tools/admin-scheme/build/).
+- Each screen's own stylesheet, [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) and [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/), loads after `admin-ui.css` and uses its `--cic-*` names.
+- `dev/checks.php` lifts [`cic_ui_screen`](#fn-cic_ui_screen) out of the file and tests which screens get the design system. The end-to-end test [`07-admin-look`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) checks the scheme, the screens and both modes in a real browser.
+
+## Before reading this
+
+[Hooks: actions and filters](/learn/04-wordpress/01-hooks-actions-and-filters/) shows how code like this is wired into WordPress. [Design tokens, layout and small screens](/learn/01-html-and-css/04-tokens-layout-and-small-screens/) explains the tokens the screens take their colors from.
+
+## What runs when the file loads
+
+After the usual first lines (the file stops if WordPress didn't load it), it sets the <Term k="constant">constant</Term> `CIC_ADMIN_SCHEME` to `careers-industry`, the scheme's name. Then it adds <Term k="anonymous-function">anonymous functions</Term> to six <Term k="hook">hooks</Term>:
+
+- **`admin_init`**, at the start of every staff screen. WordPress's `wp_admin_css_color` adds the scheme to the list on the profile screen: its name, "Careers & Industry", its stylesheet (`assets/admin-scheme.css`, with the plugin's version in the address so a browser fetches a new copy after an update), the four colors of its sample, and the colors of its icons. Then, for an Administrator (someone with the <Term k="capability">capability</Term> `manage_options`) who has no `cic_scheme_set` <Term k="user-meta">user meta</Term>, it saves the scheme as their `admin_color` and sets `cic_scheme_set` to 1. So the scheme is set once per person. A later switch on the profile is never undone.
+- **`admin_body_class`**, a <Term k="filter">filter</Term>: on a Careers & Industry screen ([`cic_ui_here`](#fn-cic_ui_here)), it adds the class `cic-ui` to the page's `<body>`. Every rule in `admin-ui.css` starts with it.
+- **`language_attributes`**, a filter on the attributes of the page's `<html>`: on a Careers & Industry screen, it adds `data-cic-ui`, and `data-theme="light"` or `data-theme="dark"` when the person chose one ([`cic_admin_mode`](#fn-cic_admin_mode)). The site's tokens read `data-theme`, so the colors are right before anything is drawn. With no choice there is no `data-theme`, and the tokens follow the device.
+- **`admin_enqueue_scripts`**, at <Term k="priority">priority</Term> 5 so it comes before each screen's own stylesheet: on a Careers & Industry screen, when the theme's `ci_asset` and `ci_tokens_css` exist, it loads the theme's `assets/css/fonts.css` as `cic-admin-fonts`, with the Inter Tight font faces and the tokens added after it. Then it loads `assets/admin-ui.css` as `cic-admin-ui`, after the fonts when they are there.
+- **`personal_options`**, the top of the profile screen: for someone who can `manage_options`, a row "Light or dark" with three radio buttons named `cic_admin_mode`: Match my device (an empty value), Light and Dark. They sit in a `fieldset` whose `legend`, "Light or dark", is for a <Term k="screen-reader">screen reader</Term>. Under them: "For the Careers & Industry pages of the dashboard. WordPress's own pages stay light."
+- **`personal_options_update`** and **`edit_user_profile_update`**, when a profile is saved (your own, or someone else's): the same function, `$cic_save_mode`, runs for both. It stops unless the person saving can edit that account and the form sent `cic_admin_mode`. WordPress has checked the form's <Term k="nonce">nonce</Term> before these hooks run. The value is cleaned with `sanitize_key`. `light` or `dark` is saved as the user meta `cic_admin_mode`; anything else, Match my device included, deletes it.
+
+## Functions
+
+<Function file="careers-industry-core/inc/admin-ui.php" name="cic_ui_screen" hash="58b13e0d7f">
+<Summary>Says whether a screen is a Careers & Industry screen, the kind that gets the site's design system, from the screen's details.</Summary>
+
+**When it runs.** Through [`cic_ui_here`](#fn-cic_ui_here), on every staff screen, each time the body class, the `<html>` attributes or the stylesheets are worked out. `dev/checks.php` lifts it out of the file and tests it with a list of screens.
+
+**What goes in / what comes out.** `$page`, the menu page's name (`cic-events`, `ci-snapshots`, or `''` on a screen that isn't a menu page); `$base`, WordPress's kind of screen (`edit` for a list, `post` for an edit screen, `edit-tags` and `term` for categories); `$post_type`; and `$block_editor`, whether the screen is the block editor. It hands back `true` or `false`. It reads nothing else, so it is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/admin-ui.php" name="cic_ui_screen">
+  <Step lines="1">The name and the four <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2-4">A menu page answers by its name alone. The <Term k="regular-expression">regular expression</Term> `^cic?-` matches a name starting `cic-` (the plugin's pages) or `ci-` (the theme's tools, like `ci-snapshots`). Any other plugin's page gets `false`.</Step>
+  <Step lines="5-7">The block editor never gets it, and neither does a screen that isn't a list, an edit screen or a category screen.</Step>
+  <Step lines="8-9">What is left gets it when its post type starts `ci_`, the site's own content types like `ci_event` and `ci_inquiry`, or when it is the list of Pages, which sits under the Site Content menu. A Page's own edit screen is the block editor, so it was turned away above.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** More or fewer screens would get the design system. A WordPress screen that got it by mistake would mix the two looks, and the end-to-end test checks that Users, Plugins, Profile and the WordPress Dashboard don't. Because WordPress's Posts list has post type `post`, not `ci_…`, it keeps WordPress's look.
+
+**Related.** Called by [`cic_ui_here`](#fn-cic_ui_here).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-ui.php" name="cic_ui_here" hash="1440e6466c">
+<Summary>Says whether the staff screen being drawn now is a Careers & Industry screen.</Summary>
+
+**When it runs.** In this file's `admin_body_class`, `language_attributes` and `admin_enqueue_scripts` functions, on every staff screen.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`, and `false` when WordPress has no screen yet.
+
+<Walkthrough file="careers-industry-core/inc/admin-ui.php" name="cic_ui_here">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2">WordPress's `get_current_screen` gives the screen, when it exists. Outside the staff screens it may not.</Step>
+  <Step lines="3-5">With no screen, the answer is no.</Step>
+  <Step lines="6">Otherwise it asks [`cic_ui_screen`](#fn-cic_ui_screen), with the menu page's name from the <Term k="variable">variable</Term> `$plugin_page` (empty when there is none), and the screen's base, post type and whether it is the block editor.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** All three hooks ask it, so the body class, the light or dark attribute and the stylesheets stay together: a screen gets all of them or none.
+
+**Related.** Uses [`cic_ui_screen`](#fn-cic_ui_screen).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-ui.php" name="cic_admin_mode" hash="7223ef1790">
+<Summary>Gives a person's choice for the Careers & Industry screens: `light`, `dark`, or `''` to match their device.</Summary>
+
+**When it runs.** In this file's `language_attributes` function, for the person looking at the screen, and in its `personal_options` function, for the profile being shown, to tick the right radio button.
+
+**What goes in / what comes out.** `$user_id`, or 0 for the person signed in. It hands back `'light'`, `'dark'` or `''`.
+
+<Walkthrough file="careers-industry-core/inc/admin-ui.php" name="cic_admin_mode">
+  <Step lines="1">The name, and the account, 0 when none is given.</Step>
+  <Step lines="2">It reads the user meta `cic_admin_mode`, for that account or for the person signed in.</Step>
+  <Step lines="3">Only `light` and `dark` are kept. Anything else, nothing saved included, is `''`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The value goes into the page's `data-theme` attribute, so a third value would reach the tokens, which know only `light` and `dark`. `dev/checks.php` checks that only those two are kept.
+
+**Related.** The save function in this file writes the same meta.
+</Function>

@@ -243,13 +243,13 @@
   "show": {
     "triggers": [
       {
-        "kind": "js-event",
-        "name": "the My tasks tab opening",
-        "note": "through setTab"
+        "kind": "call",
+        "name": "careers-industry-core/assets/relationships.js",
+        "note": "showTab, as cicRel.tasks.show, as a page opened on this tab starts"
       },
       {
         "kind": "page-load",
-        "name": "the Relationships page with &tab=tasks"
+        "name": "Organizations › My tasks (admin.php?page=cic-orgs&tab=tasks)"
       }
     ],
     "calls": [

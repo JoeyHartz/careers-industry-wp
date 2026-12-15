@@ -108,7 +108,7 @@ Three more clean-ups:
 
 - **Unconfirmed sign-ups.** The same daily job deletes accounts whose email was never confirmed, 7 days after they joined. This is in the [sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/#the-daily-clean-up).
 - **Advising requests.** [`cic_adv_expire_pending`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_expire_pending) runs on a cron job every five minutes. Once a day it also deletes requests whose appointment was longer ago than the Advising setting "Delete requests … days after the appointment". The default is 365 days, and 0 keeps them.
-- **Inquiries.** [`contact.php`](/codebase/careers-industry-core/inc/contact/) deletes, once a day, inquiries older than the setting "Keep inquiries for … days" in Settings › Inquiries. The default is 730 days, and 0 keeps them.
+- **Inquiries.** [`contact.php`](/codebase/careers-industry-core/inc/contact/) deletes, once a day, inquiries older than the setting "Keep inquiries for … days" in Inquiries › Settings. The default is 730 days, and 0 keeps them.
 
 Each of these three handles at most 200 records a day, so a large backlog takes several days to clear.
 

@@ -34,7 +34,7 @@ None of them saves anything. They hand back clean values and a list of problems,
 <Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_areas" hash="fa45b23f99">
 <Summary>Gives the list of Expertise Areas a Reviewer can pick: the one staff saved, or the starting list when they haven't saved one.</Summary>
 
-**When it runs.** Whenever a list of areas is shown or checked. The sign-up form's address and [`cic_rev_set_profile`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_profile) check a Reviewer's choices against it. [`cic_rev_event_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_areas) sorts by it. `cic_rev_public` in `rest.php` sends it to the page as the choices, and `cic_rev_share_clean` in `sessions.php` checks a student's choices against it. In `admin.php`, the Settings › Expertise Areas screen shows it in its text box, and its save counts it.
+**When it runs.** Whenever a list of areas is shown or checked. The sign-up form's address and [`cic_rev_set_profile`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_profile) check a Reviewer's choices against it. [`cic_rev_event_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_areas) sorts by it. `cic_rev_public` in `rest.php` sends it to the page as the choices, and `cic_rev_share_clean` in `sessions.php` checks a student's choices against it. In `admin.php`, the Portfolio reviews › Expertise Areas screen shows it in its text box, and its save counts it.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of <Term k="string">strings</Term>, one per area, in the order staff wrote them.
 
@@ -52,7 +52,7 @@ None of them saves anything. They hand back clean values and a list of problems,
 <Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_areas_default" hash="c777efb957">
 <Summary>The twelve Expertise Areas a new site starts with, from Industrial Design to Grad school.</Summary>
 
-**When it runs.** When [`cic_rev_areas`](#fn-cic_rev_areas) finds no saved list. Also when staff save the Settings › Expertise Areas screen: `cic_rev_do_areas` in `admin.php` compares what they saved with this list, and if it is the same list, or empty, it deletes the option, so the site goes back to following this one.
+**When it runs.** When [`cic_rev_areas`](#fn-cic_rev_areas) finds no saved list. Also when staff save the Portfolio reviews › Expertise Areas screen: `cic_rev_do_areas` in `admin.php` compares what they saved with this list, and if it is the same list, or empty, it deletes the option, so the site goes back to following this one.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an array of twelve strings.
 

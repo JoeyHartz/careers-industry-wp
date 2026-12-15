@@ -13,7 +13,7 @@ test('inquiries show who wrote and about what, and can be marked replied', async
   const row = page.locator('#the-list tr', { hasText: name });
   await expect(row.locator('.column-ci_from')).toContainText('Acme Labs');
   await expect(row.locator('.column-ci_status')).toHaveText('New');
-  await expect(page.locator('#adminmenu a[href="edit.php?post_type=ci_inquiry"] .awaiting-mod')).toBeVisible();
+  await expect(page.locator('#adminmenu a[href="edit.php?post_type=ci_inquiry"] .awaiting-mod')).toHaveCount(2); // on the Inquiries menu and its Inbox
   // mark it replied from the row
   await row.hover();
   await row.locator('a', { hasText: 'Mark replied' }).click();
@@ -52,7 +52,7 @@ async function clearMailFor(request) { await request.delete('/wp-json/ci-e2e/v1/
 
 test('weekly advising hours are set with time pickers and saved in the same format', async ({ page }) => {
   await login(page, 'admin');
-  await page.goto('/wp-admin/admin.php?page=cic-settings&tab=advising');
+  await page.goto('/wp-admin/admin.php?page=cic-advising&tab=settings');
   const day = (n) => page.locator('input[name="cic_adv[hours][' + n + ']"]').locator('xpath=..');
   // Monday's saved hours show as two ranges
   await expect(day(1).locator('.cic-hr')).toHaveCount(2);
@@ -126,7 +126,7 @@ test('advising requests can be filtered and searched', async ({ page, request })
 
 test('Expertise Areas are edited in Settings, and the page reports once', async ({ page, request }) => {
   await login(page, 'admin');
-  await page.goto('/wp-admin/admin.php?page=cic-settings&tab=review-areas');
+  await page.goto('/wp-admin/admin.php?page=cic-events&tab=review-areas');
   const box = page.locator('#rev-areas');
   const before = await box.inputValue();
   expect(before).toContain('Packaging');
@@ -143,7 +143,7 @@ test('Expertise Areas are edited in Settings, and the page reports once', async 
     await page.reload();
     await expect(page.locator('.notice-success')).toHaveCount(0);
   } finally {
-    await page.goto('/wp-admin/admin.php?page=cic-settings&tab=review-areas');
+    await page.goto('/wp-admin/admin.php?page=cic-events&tab=review-areas');
     await page.locator('#rev-areas').fill(before);
     await page.getByRole('button', { name: 'Save areas' }).click();
     await expect(page.locator('.notice-success')).toContainText('Saved');

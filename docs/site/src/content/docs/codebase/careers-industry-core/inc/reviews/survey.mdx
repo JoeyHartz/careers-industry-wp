@@ -33,7 +33,7 @@ Choose Next to follow one survey from the end of a review to the staff screen.
 
 The file works with its neighbors:
 
-- The Settings › Session Survey screen, [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page) in `admin.php`, shows the questions for editing, and [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions) sends its save to [`cic_rev_do_survey`](#fn-cic_rev_do_survey).
+- The Portfolio reviews › Session Survey screen, [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page) in `admin.php`, shows the questions for editing, and [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions) sends its save to [`cic_rev_do_survey`](#fn-cic_rev_do_survey).
 - A Review Event's screen shows the answers ([`cic_rev_survey_rows`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_survey_rows)) and the counts ([`cic_rev_admin_survey`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_survey)).
 - [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/) defines the three emails (`rev_survey`, `rev_survey_reminder`, `rev_notes_ready`) and gathers a Review Session's facts with [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx).
 - [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/) shows a student their Review Notes, through [`cic_rev_notes_for`](#fn-cic_rev_notes_for).
@@ -107,7 +107,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
 <Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_clean" hash="72471b06bb">
 <Summary>Checks and cleans a list of questions staff sent from the editor. It keeps the built-in questions safe, gives new questions their own IDs, and lists anything staff must fix.</Summary>
 
-**When it runs.** When staff save Settings › Session Survey, through [`cic_rev_do_survey`](#fn-cic_rev_do_survey).
+**When it runs.** When staff save Portfolio reviews › Session Survey, through [`cic_rev_do_survey`](#fn-cic_rev_do_survey).
 
 **What goes in / what comes out.** Two lists of questions: `$new`, what staff sent, and `$old`, the list in use now, which says which questions are built in. It hands back two things in one array: the cleaned list, and a list of error messages. A list with errors shouldn't be saved, but it comes back anyway, so staff keep their edits on screen.
 
@@ -150,7 +150,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
 <Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_do_survey" hash="4fd0d91869">
 <Summary>Saves staff's edits to the Session Survey, or keeps them for the screen and says what to fix.</Summary>
 
-**When it runs.** When staff press Save survey on Settings › Session Survey. [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions) in `admin.php` checks the form's <Term k="nonce">nonce</Term> and calls it.
+**When it runs.** When staff press Save survey on Portfolio reviews › Session Survey. [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions) in `admin.php` checks the form's <Term k="nonce">nonce</Term> and calls it.
 
 **What goes in / what comes out.** The form's rows. It hands back two things: whether it saved (true or false), and the message staff see, like `Saved. 7 questions.`
 

@@ -16,7 +16,7 @@ A [Knowledge page](/domain-words/#knowledge-page) is a page of the School's know
 
 This <Term k="file">file</Term> sets up the record and its rules. Each page is a <Term k="post">post</Term> of the private <Term k="post-type">post type</Term> `ci_knowledge`, always saved with the status `private`. The file holds the rules that clean a page's fields and its lists of links, the lists the links are picked from, and the functions that add, change, list, find and delete pages. It also draws the Knowledge pages box on an Event's edit screen and the Knowledge pages section on an Expo's screen: the record's pages, each a link to it on the Knowledge tab, and an Add a page link. Only staff see them.
 
-Staff read and write pages through the <Term k="route">routes</Term> under `ci/v1/rel/knowledge`, in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/), which also gives the Organization panel its `knowledge`. The Knowledge tab of the Relationships page ([`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)) and the Organization panel's Knowledge pages fold ([`knowledge`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge)) are built on them.
+Staff read and write pages through the <Term k="route">routes</Term> under `ci/v1/rel/knowledge`, in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/), which also gives the Organization panel its `knowledge`. The Knowledge tab of Organizations ([`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)) and the Organization panel's Knowledge pages fold ([`knowledge`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge)) are built on them.
 
 ## Where it fits
 
@@ -157,7 +157,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 <Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_events" hash="7acfb9b863">
 <Summary>Lists the Events a page can be linked to: every Event not in the Trash, newest first, up to 500.</Summary>
 
-**When it runs.** [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config) runs it as the Relationships page loads, for the Knowledge tab's Events picker (`cicRel.kp.events`).
+**When it runs.** [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config) runs it on every screen the Relationships app draws, for the Knowledge tab's Events picker (`cicRel.kp.events`).
 
 **What goes in / what comes out.** Nothing goes in. It hands back up to 500 Events, each with `id`, `title` and `date` (its start day in the Events' time zone, from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), or `''` with no start yet).
 
@@ -176,7 +176,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 <Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_expos" hash="22090247e5">
 <Summary>Lists the Expos a page can be linked to: every Expo, a Cancelled one marked "(cancelled)", newest first.</Summary>
 
-**When it runs.** [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config) runs it as the Relationships page loads, for the Knowledge tab's Expos picker (`cicRel.kp.expos`).
+**When it runs.** [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config) runs it on every screen the Relationships app draws, for the Knowledge tab's Expos picker (`cicRel.kp.expos`).
 
 **What goes in / what comes out.** Nothing goes in. It hands back each Expo with `id`, `title` and `date` (its start day in the Events' time zone, or `''`).
 
@@ -353,7 +353,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 **Related.** [`cic_kp_list`](#fn-cic_kp_list) lists every page.
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_box_list" hash="ea7c217bf6">
+<Function file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_box_list" hash="6883ac722d">
 <Summary>The list of an Event's or an Expo's knowledge pages, as the Event box and the Expo section show it.</Summary>
 
 **When it runs.** [`cic_kp_event_box`](#fn-cic_kp_event_box) and [`cic_kp_expo_section`](#fn-cic_kp_expo_section) run it, after checking the person has Manage relationships.
@@ -362,7 +362,7 @@ The plugin loads it with the other relationships files, right after [`saved.php`
 
 <Walkthrough file="careers-industry-core/inc/relationships/knowledge.php" name="cic_kp_box_list">
   <Step lines="1-3">Reads the record's pages with [`cic_kp_for`](#fn-cic_kp_for), newest Updated first.</Step>
-  <Step lines="4-9">Some: a list of their titles, each a link to the Relationships page's Knowledge tab ending `#kn-` and the page's ID, so the tab can open that page. The title is escaped with PHP's `htmlspecialchars`, which encodes every `&`, so it is shown exactly as typed: markup in it as text, and an entity such as `&amp;` as those five characters. WordPress's `esc_html` would leave an entity as it is, and the browser would show `&`.</Step>
+  <Step lines="4-9">Some: a list of their titles, each a link to Organizations › Knowledge (`admin.php?page=cic-orgs&tab=knowledge`) ending `#kn-` and the page's ID, so the tab can open that page. The title is escaped with PHP's `htmlspecialchars`, which encodes every `&`, so it is shown exactly as typed: markup in it as text, and an entity such as `&amp;` as those five characters. WordPress's `esc_html` would leave an entity as it is, and the browser would show `&`.</Step>
   <Step lines="10-12">None: "No knowledge pages about this Event yet." (or Expo).</Step>
   <Step lines="13-15">Without `$add`, that's all.</Step>
   <Step lines="16-17">Otherwise an "Add a page" link to the Knowledge tab with `kp_event=` or `kp_expo=` and the ID, so the tab can open its form with this record linked. The end of the function.</Step>

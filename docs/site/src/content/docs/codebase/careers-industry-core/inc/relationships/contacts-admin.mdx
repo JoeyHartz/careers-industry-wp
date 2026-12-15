@@ -15,15 +15,15 @@ import Step from '../../../../../../components/Step.astro';
 This <Term k="file">file</Term> draws and saves the screens staff use for [Contacts](/domain-words/#contact), staff's private record of a person. The record itself, its rules and its reading and writing functions are in [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/); this file is the part staff see.
 
 - **The Contact edit screen** has three boxes. **Contact** holds the fields: Email, Phone, LinkedIn, Job title, Organization, Past organizations (a read-only list), Class year, Degree and the address. **Account** (in the side column) says whether the Contact is connected to an account and lists the near-match accounts waiting for staff, each with "Connect" and "Not this person". **To review** appears only when values were kept at connecting. A connected Contact's screen has no Name input: its name is its account's.
-- **The Contacts list** has the columns Name, Email, Organization, Class year, Tags and Account.
-- **A notice on the list** names the Contacts connected by matching email that staff haven't seen yet, with a "Got it" button.
+- **The WordPress Contacts table** has the columns Name, Email, Organization, Class year, Tags and Account. Since the admin redesign's step 3 (December 2026) the list staff open is Organizations › Contacts, drawn by the Relationships app; this table is no longer in the menu and opens for the Trash, a search, or the message after a Contact is trashed or restored.
+- **A notice** names the Contacts connected by matching email that staff haven't seen yet, with a "Got it" button, on Organizations › Contacts and on the WordPress table.
 
 Only people with Manage relationships can open any of it: the capability is granted by [`cic_contact_grant_cap`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_grant_cap).
 
 ## Where it fits
 
 - [`contacts.php`](/codebase/careers-industry-core/inc/relationships/contacts/) cleans and checks what the form sends ([`cic_contact_clean`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_clean), [`cic_contact_validate`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_validate)), writes it ([`cic_contact_save_fields`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_save_fields)) and reads a Contact ([`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get)).
-- The menu items are in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/): Contacts, and a Tags item after it so staff can rename or delete Tags, both under the Careers & Industry menu.
+- The menu is in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/): Contacts is a tab of Organizations, for people with Manage relationships, and its actions are Add Contact, Tags (to rename or delete Tags) and the Trash when it holds any. The address the menu used to open, `edit.php?post_type=ci_contact` and nothing more, now goes to Organizations › Contacts.
 - [`connect.php`](/codebase/careers-industry-core/inc/relationships/connect/) connects Contacts and accounts. It says which fields are locked ([`cic_contact_locked`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_locked)), handles the "Connect", "Not this person" and "Got it" links and buttons drawn here, and listens to the action `cic_contact_saved` this file runs after a save.
 - The Account box ends with the <Term k="action">action</Term> `cic_contact_account_box_after`. This file hangs the near-match list ([`cic_contact_maybe_list`](#fn-cic_contact_maybe_list)) and the invitation form ([`cic_contact_invite_form`](#fn-cic_contact_invite_form)) on it.
 - The end-to-end test [`42-contacts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/42-contactsspec/) adds and edits Contacts through these boxes.
@@ -288,24 +288,25 @@ The file stops if `ABSPATH` isn't defined. It sets the <Term k="constant">consta
 **Related.** Columns set by [`cic_contact_columns`](#fn-cic_contact_columns).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_told_notice" hash="195da2af65">
-<Summary>On the Contacts list, names the Contacts connected by matching email that staff haven't seen yet, with a "Got it" button.</Summary>
+<Function file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_told_notice" hash="5798b9a5c2">
+<Summary>On Organizations › Contacts and the WordPress Contacts table, names the Contacts connected by matching email that staff haven't seen yet, with a "Got it" button.</Summary>
 
-**When it runs.** On `admin_notices`, on every dashboard screen; it acts only on the Contacts list.
+**When it runs.** On `admin_notices`, on every dashboard screen; it acts only on those two.
 
 **What goes in / what comes out.** Nothing goes in. It prints the notice, or nothing.
 
 <Walkthrough file="careers-industry-core/inc/relationships/contacts-admin.php" name="cic_contact_told_notice">
   <Step lines="1">The name.</Step>
-  <Step lines="2-5">Stops unless the screen is the Contacts list (`edit-ci_contact`) and the person has Manage relationships.</Step>
-  <Step lines="6-9">Reads the option `cic_contact_told`, and stops when it is empty.</Step>
-  <Step lines="10-18">Collects, for each Contact that still exists, `Connected by matching email: {name} ({email})` as a link to its edit screen.</Step>
-  <Step lines="19-21">Stops when none of the listed Contacts still exist, so no empty notice shows.</Step>
-  <Step lines="22-24">Prints the list inside the notice, then a form to `admin-post.php` with the action `cic_contact_told_seen`, the nonce `cic_contact_told` and the button "Got it".</Step>
-  <Step lines="25">The end of the function.</Step>
+  <Step lines="2-4">Works out whether it is on the Contacts list: the WordPress table (`edit-ci_contact`), or Organizations (`toplevel_page_cic-orgs`) with `tab=contacts` in the address. It only reads which screen is showing, so it checks no nonce.</Step>
+  <Step lines="5-7">Stops unless it is, and the person has Manage relationships.</Step>
+  <Step lines="8-11">Reads the option `cic_contact_told`, and stops when it is empty.</Step>
+  <Step lines="12-20">Collects, for each Contact that still exists, `Connected by matching email: {name} ({email})` as a link to its edit screen.</Step>
+  <Step lines="21-23">Stops when none of the listed Contacts still exist, so no empty notice shows.</Step>
+  <Step lines="24-26">Prints the list inside the notice, then a form to `admin-post.php` with the action `cic_contact_told_seen`, the nonce `cic_contact_told` and the button "Got it".</Step>
+  <Step lines="27">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would not be told when the site connected a Contact for them, or other staff screens would show the notice. The button is handled by [`cic_contact_told_seen_post`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_told_seen_post).
+**If you changed this.** Staff would not be told when the site connected a Contact for them, or other staff screens would show the notice. The other tabs of Organizations share its screen id, so the `tab` check keeps it to Contacts. The button is handled by [`cic_contact_told_seen_post`](/codebase/careers-industry-core/inc/relationships/connect/#fn-cic_contact_told_seen_post).
 
 **Related.** Reads the Contact with [`cic_contact_get`](/codebase/careers-industry-core/inc/relationships/contacts/#fn-cic_contact_get).
 </Function>

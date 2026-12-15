@@ -1,0 +1,102 @@
+---
+title: admin-ui.css
+description: The admin design system. On Careers & Industry staff screens it names every color by what it does (the --cic-* names), with a light and a dark value, and restyles WordPress's headings, links, tabs, buttons, fields, tables, notices and boxes to look like the website.
+source: careers-industry-core/assets/admin-ui.css
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+<Term k="wordpress">WordPress</Term>'s staff screens are built from its own pieces: `nav-tab` tabs, `.button`s, `widefat` tables, notices. This <Term k="file">file</Term> keeps those pieces and changes how they look on the Careers & Industry screens, so the screens match the website: the site's paper background and navy ink, Fraunces for page titles, Inter Tight for everything else, pill buttons, an orange line under the open tab, and a dark mode.
+
+It is <Term k="css">CSS</Term> only, with no <Term k="function">functions</Term>. Every rule starts with `.cic-ui`, the class [`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) puts on the page's `<body>` on Careers & Industry screens. WordPress's own screens (Users, Plugins, Profile, the WordPress Dashboard) and the <Term k="block-editor">block editor</Term> don't have the class, so nothing here reaches them. Most rules also sit under `#wpbody-content`, the page's content, so the sidebar and the bar along the top keep the [color scheme](/codebase/careers-industry-core/assets/admin-scheme/).
+
+## Where it fits
+
+[`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) loads it as `cic-admin-ui` on Careers & Industry screens, at <Term k="priority">priority</Term> 5, after the theme's `fonts.css` and the site's <Term k="design-token">design tokens</Term>, and before each screen's own stylesheet: [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) on the plugin's menu pages and [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/) on the Relationships app's screens (the Organizations list and its tabs, and Events › Plan templates). Those two take every color from this file's `--cic-*` names. The end-to-end test [`07-admin-look`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) runs axe-core on 31 screens, the Organizations list among them, and on each of the Relationships app's screens with Manage relationships, in both modes.
+
+## Before reading this
+
+[Design tokens, layout and small screens](/learn/01-html-and-css/04-tokens-layout-and-small-screens/), in Part 1, explains tokens and <Term k="custom-property">custom properties</Term>, the `--name` values a stylesheet reads with `var(--name)`. [CSS rules and selectors](/learn/01-html-and-css/03-css-rules-and-selectors/) covers <Term k="selector">selectors</Term>.
+
+## The file, part by part
+
+<Code file="careers-industry-core/assets/admin-ui.css" />
+
+### The tokens
+
+The first rule, on `.cic-ui`, names each color by what it does on a staff screen. Each one reads the site's token, with a fallback for when the theme isn't there:
+
+- the page, cards and sunk boxes: `--cic-bg` (the site's `--paper`), `--cic-card`, `--cic-sunk`;
+- text: `--cic-ink`, `--cic-muted`, and `--cic-rule` for hairlines;
+- `--cic-field`, a field's border, `#77819a`, at least 3 to 1 against a card, the contrast WCAG asks of a control's edge;
+- `--cic-primary` and `--cic-primary-2` (navy, and navy under the pointer), `--cic-on-primary` (text on navy), `--cic-link`;
+- `--cic-accent` (orange text, on hover), `--cic-mark` (the site's bright orange, for markers), `--cic-focus` (the focus ring), `--cic-check` (ticked boxes), and `--cic-arrow`, a small drawing of a select's arrow;
+- five status pairs, each a text color and a background that pass WCAG AA together: `--cic-ok`, `--cic-warn`, `--cic-bad`, `--cic-info` and `--cic-quiet`, each with a `-bg`;
+- `--cic-font` and `--cic-display`, the site's two typefaces;
+- `--cic-sticky-top`, how far below the top a table's header stops: 32 pixels under WordPress's bar, 46 on a narrow screen, and 0 at 600 pixels or less, where the bar scrolls away.
+
+New staff styles use these names, never a fixed color, so they follow the mode.
+
+### Dark mode
+
+Most names follow the site's own tokens, which switch to dark values in the theme's `tokens.css`. The rest get dark values here, in two rules with the same values:
+
+- `@media (prefers-color-scheme: dark)` with `:root:not([data-theme="light"])`: the device is dark and the person didn't choose Light;
+- `:root[data-theme="dark"]`: the person chose Dark.
+
+This is the switch the website uses, so the staff screens and the site agree. `admin-ui.php` writes `data-theme` on the page's `<html>` from each person's choice on their profile.
+
+### The page and its header
+
+`html[data-cic-ui]` and the body take the page's background, so no white shows past the end of a short page. The content is Inter Tight at 14 pixels. A page title (`.wrap > h1`) is Fraunces at 32 pixels, and a `.description` right under it is the line that says what the page is for, kept to a readable width. An element with the `hidden` attribute stays hidden, though these styles give buttons a display of their own (`!important`, so no later rule can show it by mistake).
+
+### Links and status words
+
+Links in the content are underlined, in the link color, and orange under the pointer. Rules with stronger selectors do the same for links in notices, descriptions and tables, where WordPress colors links itself. A row's title in a table is bold, in the ink, with a soft underline.
+
+`.cic-is-ok` and `.cic-is-bad` color a word green or red, in the mode's shade. [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line) prints them, and so do the review queue's "Not published", the Job board feed's last error, the move screen's lost details and the "Missing" in the Pages list's Search snippet column, from the theme. `.cic-quote` is a sunk box with a rule down its left side for text someone typed, keeping its line breaks: a proposal's details in the review queue.
+
+### Focus
+
+Everything that can take focus in the content gets the site's 3-pixel ring, in `--cic-focus`, with a small gap.
+
+### Tabs and the second row
+
+WordPress's grey tab strip becomes a quiet row of words with a line under it. The open tab has the site's orange line. The second row of a hub screen, printed by [`cic_hub_nav`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub_nav) as a `cic-subnav__list`, and WordPress's own view links above a list (`.subsubsub`, "All | Published | Drafts") become small pill segments, the current one filled in the ink.
+
+### Buttons
+
+- Every button is a pill.
+- A secondary button has an outline in the ink.
+- A primary one (`.button-primary`, and Add New beside a list's title) is filled navy.
+- Deleting is the only red: `.button-link-delete`, `.submitdelete` and the Delete and Trash links under a row.
+- A button that reads as a link (`.button-link`) is underlined in the link color, and still at least 24 pixels tall, the smallest target WCAG 2.5.8 allows.
+- Disabled buttons are faded.
+- On a screen 782 pixels or narrower, buttons are at least 44 pixels tall, easy to tap.
+
+### Fields
+
+Text boxes, selects and text areas get the field border, the card's background and the ink. A select draws its own arrow (`--cic-arrow`), which has a dark-mode version. Checkboxes and radio buttons are the browser's own, colored with `accent-color`, so dark mode needs no drawn tick. `.form-table`, WordPress's settings layout, gets more room.
+
+### Tables
+
+`.widefat` tables get hairlines and no stripes. Their header is small, bold and in the muted color (not in capitals: a screen reader may spell capitals out letter by letter), and it stays in view as the page scrolls (`position: sticky`), under WordPress's bar. Inside a box that scrolls sideways it sticks to the box instead, and on a narrow screen it doesn't stick. A row is shaded faintly under the pointer.
+
+### Notices and boxes
+
+A notice is a card with a colored bar on its left: green for success, the site's orange for a warning, red for an error, navy for information. The Help tab, Screen Options and WordPress's boxes on edit screens become cards, and the classic editor's frame takes the card's colors.
+
+### Pills
+
+`.cic-pill` is a small rounded label, with `is-ok`, `is-warn`, `is-bad`, `is-info` and `is-strong` for the status pairs. Home's My tasks prints it ([`cic_home_tasks`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_tasks)), red when a task is overdue, orange when it is due today and blue otherwise.
+
+### Narrow screens and motion
+
+At 782 pixels or less, the page title is smaller, the tabs wrap onto another line rather than scroll, so none is out of sight, and fields are at least 44 pixels tall with 16-pixel text, so a phone doesn't zoom in when one is tapped. Buttons, tabs and links change color with a short fade, only when the person hasn't asked their device for less motion.
+
+## If you changed this
+
+A change shows on every Careers & Industry screen at once, in both modes. Check both: a color that reads in light mode can fail in dark mode. The end-to-end test `07-admin-look` runs axe-core on each screen in both modes, so a pair with too little contrast fails it. The file's address carries the plugin's version number, so browsers fetch the new copy after a release.

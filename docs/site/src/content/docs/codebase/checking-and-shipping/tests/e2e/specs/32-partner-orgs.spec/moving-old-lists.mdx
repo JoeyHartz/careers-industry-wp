@@ -15,7 +15,7 @@ import Step from '../../../../../../../../components/Step.astro';
 
 ## What this part is for
 
-This is the last part of [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/). Before [Organizations](/domain-words/#organization), the site kept three separate lists of entries: Employers, Community Partners and Alumni. On a real site, staff move them once, from Accounts › Organizations › Move. The <Term k="end-to-end-test">end-to-end tests</Term> here stage old entries and check that move: what it proposes, what it changes, that it runs only once, what staff can download first, and the notices that tell staff a move is waiting.
+This is the last part of [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/). Before [Organizations](/domain-words/#organization), the site kept three separate lists of entries: Employers, Community Partners and Alumni. On a real site, staff move them once, from Organizations › Move. The <Term k="end-to-end-test">end-to-end tests</Term> here stage old entries and check that move: what it proposes, what it changes, that it runs only once, what staff can download first, and the notices that tell staff a move is waiting.
 
 ## Where it fits
 
@@ -34,19 +34,19 @@ The [overview of this file](/codebase/checking-and-shipping/tests/e2e/specs/32-p
 ### The move proposes matches, staff correct one, and every entry lands once
 
 1. Staff save a website for Acme Labs, `https://acme-labs.example`, which the entry's own must not replace. Then [`legacySeed`](#fn-legacySeed) adds the old entries.
-2. Accounts › Organizations shows a notice about the old Employers with a link to the move screen.
+2. Organizations shows a notice about the old Employers with a link to the move screen.
 3. On the move screen, the "acme labs" entry's choice is already Acme Labs, and Food Bank's is "Create new". Food Bank's list offers no Beta Co at all, because `cic_org_move_page` offers only organizations of the entry's own type.
 4. Staff change Wilson Sporting Goods' choice to Beta Co. The form says "2 alumni entries". They tick the alumni box and press Move. The notice says "Moved 3 organizations; removed 2 alumni entries."
 5. Acme Labs now has the level "Studio Partner", Listed, In the Strip and the studio tick, all from the entry. Its website is still its own, and its place is the entry's "Champaign, IL", because it had none: [`cic_org_move_plan`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_plan) fills only empty details.
 6. Beta Co is Listed, because the Wilson entry was published. Exactly one Food Bank organization exists, not Listed, because its entry was a draft, with the focus "Food access".
 7. No old post of any of the three types is left: [`latest`](#fn-latest) answers 0 for each.
-8. The notice is gone from Accounts › Organizations, and the move screen has no Move button any more.
+8. The notice is gone from Organizations, and the move screen has no Move button any more.
 
 ### Moving twice does nothing the second time
 
 This test sits in a `test.describe` of its own with `retries: 0`. The comment explains why: two runs at once must give one winner, and a retry could hide a missing lock, because there is no helper to hold the lock open on purpose.
 
-The test resets Beta Co and adds the old entries, so no Food Bank exists yet. Staff open the move screen, choose Beta Co for the Wilson entry and tick the alumni box. The test copies the form's fields into `form`, and [`post`](#fn-post) sends them twice at the same moment. Both answers must be 302: after a press of Move the plugin always redirects, to Accounts › Organizations when the move went through and back to the move screen when it didn't. Afterwards there must be exactly one Food Bank, and no Community Partners entry left.
+The test resets Beta Co and adds the old entries, so no Food Bank exists yet. Staff open the move screen, choose Beta Co for the Wilson entry and tick the alumni box. The test copies the form's fields into `form`, and [`post`](#fn-post) sends them twice at the same moment. Both answers must be 302: after a press of Move the plugin always redirects, to Organizations when the move went through and back to the move screen when it didn't. Afterwards there must be exactly one Food Bank, and no Community Partners entry left.
 
 `cic_org_move_run` waits up to 30 seconds for the lock `orgs_move`. Once it holds it, it reads `cic_orgs_moved` straight from the database, so the run that comes second finds the move already done and stops with "The old lists were already moved. Nothing was done." The test can't see whether the two posts really overlapped: if the second arrived after the first had finished, the database check alone would pass it. So it proves that nothing is made twice, not that the lock itself works.
 
@@ -70,7 +70,7 @@ Staff take the address of the link "Download the alumni list (CSV)" and fetch it
 
 ### Staff are told on the Dashboard and Careers & Industry screens until the old lists are moved
 
-With old entries waiting, four screens must show `#cic-move-notice`, saying the pages "won't show the entries in the old Employers, Community Partners and Alumni lists", with a link to the move screen: WordPress's Dashboard, the plugin's own Careers & Industry dashboard (`cic-collections`), Accounts and Site Content (`cic-content`). Site Content's table must also say the entries "aren't on the public pages until they're moved". The move screen itself has no notice. After the move, WordPress's Dashboard has no notice, and Site Content no such sentence.
+With old entries waiting, four screens must show `#cic-move-notice`, saying the pages "won't show the entries in the old Employers, Community Partners and Alumni lists", with a link to the move screen: WordPress's Dashboard, the plugin's Home (`cic-collections`), People (`cic-accounts`) and Site Content (`cic-content`). The test's name still says "Careers & Industry screens", from before the menus were split. Site Content's table must also say the entries "aren't on the public pages until they're moved". The move screen itself has no notice. After the move, WordPress's Dashboard has no notice, and Site Content no such sentence.
 
 ### The move screen flags what an entry loses, and the entries CSV has every field in full
 
@@ -80,11 +80,11 @@ The link "Download the Employers and Community entries (CSV)" must answer a CSV 
 
 ### After the move, the Employers, Community and Alumni page snapshots are out of date
 
-The theme keeps a snapshot of each page's drawn <Term k="html">HTML</Term> for the server to print before the scripts run. The helper route `snap-fake` gives the three pages made-up snapshots holding "Old cards" and reports them `fresh`. After the move, the notice must mention "Appearance › Page snapshots", the three snapshots must be `stale`, and a signed-out fetch of `/employers/` must not hold "Old cards", because the theme doesn't print a stale snapshot. In `finally`, `snap-fake` puts the real snapshots back.
+The theme keeps a snapshot of each page's drawn <Term k="html">HTML</Term> for the server to print before the scripts run. The helper route `snap-fake` gives the three pages made-up snapshots holding "Old cards" and reports them `fresh`. After the move, the notice must mention "Site Content › Page snapshots", the three snapshots must be `stale`, and a signed-out fetch of `/employers/` must not hold "Old cards", because the theme doesn't print a stale snapshot. In `finally`, `snap-fake` puts the real snapshots back.
 
 ### Site Content no longer lists Employers, Community Partners or Alumni
 
-After `legacy-clean`, so no move is waiting, Site Content's table must list Student Portfolios but none of the three old lists. Its "Organizations" row must link to Accounts › Organizations and say "Logos and details are managed in Organizations". The admin menu must have no link to the three old post types, and the screen's description must not mention partner logos or alumni cards.
+After `legacy-clean`, so no move is waiting, Site Content's table must list Student Portfolios but none of the three old lists. Its "Organizations" row must link to Organizations and say "Logos and details are managed in Organizations". The admin menu must have no link to the three old post types, and the screen's description must not mention partner logos or alumni cards.
 
 ## Functions
 

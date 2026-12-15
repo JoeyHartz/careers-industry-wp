@@ -25,10 +25,11 @@ Fills in a new Event's Details box ahead of time when staff came from Add a Revi
 - Id: `careers-industry-core/inc/events/admin.php#cic_event_details_box`
 - Page: `/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_details_box` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/events/admin.mdx`)
 
-Draws the Details box: the messages about this Event, its Cancel or Restore, its Series, and the form fields for its facts.
+Draws the Details box: the messages about this Event, its Cancel or Restore, its Series, the form fields for its facts, and links to its sign-ups or its Review Event.
 
 - Runs when:
   - admin `the Details meta box on the ci_event editor`: added at `add_meta_boxes_ci_event`
+  - test `tests/e2e/specs/34-event-sign-ups.spec.js`: the Details box links to the Event's own sign-ups, with how many signed up; a Draft has no link
 - Calls:
   - `careers-industry-core/inc/events/admin.php#cic_event_preset`
   - `careers-industry-core/inc/events/store.php#cic_event_facts`
@@ -46,6 +47,8 @@ Draws the Details box: the messages about this Event, its Cancel or Restore, its
   - `careers-industry-core/inc/events/rules.php#cic_event_can_restore`
   - `careers-industry-core/inc/events/series.php#cic_event_series_box`
   - `careers-industry-core/inc/events.php#cic_ev_pages`
+  - `careers-industry-core/inc/accounts/signups.php#cic_signup_counts`
+  - `careers-industry-core/inc/events/store.php#cic_event_key`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:

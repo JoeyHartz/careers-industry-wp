@@ -14,7 +14,7 @@
   ],
   "assumes": [
    "Any code joined to `phpmailer_init` counts as a mail plugin, whatever it does there.",
-   "`cic_mail` adds its own `phpmailer_init` code only while it sends, so it never makes this true on the Dashboard."
+   "`cic_mail` adds its own `phpmailer_init` code only while it sends, so it never makes this true on Home."
   ]
  }
 }

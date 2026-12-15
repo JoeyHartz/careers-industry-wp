@@ -98,7 +98,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds one hook: [`cic_task_fee
 **Related.** Called by [`cic_task_feed_serve`](#fn-cic_task_feed_serve).
 </Function>
 
-<Function file="careers-industry-core/inc/relationships/task-feed.php" name="cic_task_feed_entries" hash="863876609b">
+<Function file="careers-industry-core/inc/relationships/task-feed.php" name="cic_task_feed_entries" hash="8fa49ee1bb">
 <Summary>Turns task rows into calendar entries: one all-day entry for each open task that has a due date.</Summary>
 
 **When it runs.** [`cic_task_feed_serve`](#fn-cic_task_feed_serve) calls it with the person's open tasks.
@@ -109,7 +109,7 @@ The file stops if `ABSPATH` isn't defined. Then it adds one hook: [`cic_task_fee
   <Step lines="1-3">The name, the site's time zone (Chicago, as Events use) and the empty list.</Step>
   <Step lines="4-8">For each row: skips it unless it is open and its due date is a `Y-m-d`.</Step>
   <Step lines="9">The day is noon on the due date in the site's zone, so a clock change can't move it to another day. Start and end are the same moment, which the entry builder turns into a one-day, all-day entry.</Step>
-  <Step lines="10-20">The entry: the UID `task-{id}@{host}`, the task's title, all day, the row's `modified` time (so the entry's DTSTAMP and LAST-MODIFIED are when the task last changed, not its due date), the description (the "It’s about …" line without its leading space, a blank line, and the notes, trimmed), the task's address in My tasks (`#task-{id}`) and the zone. The entry builder adds that address to the end of the description itself.</Step>
+  <Step lines="10-20">The entry: the UID `task-{id}@{host}`, the task's title, all day, the row's `modified` time (so the entry's DTSTAMP and LAST-MODIFIED are when the task last changed, not its due date), the description (the "It’s about …" line without its leading space, a blank line, and the notes, trimmed), the task's address in Organizations › My tasks (`admin.php?page=cic-orgs&tab=tasks#task-{id}`) and the zone. The entry builder adds that address to the end of the description itself.</Step>
   <Step lines="21-24">Hands back the entries. The end of the function.</Step>
 </Walkthrough>
 

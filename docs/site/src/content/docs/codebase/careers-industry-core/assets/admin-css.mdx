@@ -1,6 +1,6 @@
 ---
 title: admin.css
-description: The plugin's styles for its staff screens. They cover the Dashboard's cards, advising's week of open times, the long lists' search and pages, the survey question editor, and the Expo's check-in screen made for a phone.
+description: The plugin's own styles for its staff screens, on top of the admin design system, with every color one of its --cic-* names. They cover Home's cards, advising's week of open times, the long lists' search and pages, the survey question editor, and the Expo's check-in screen made for a phone.
 source: careers-industry-core/assets/admin.css
 ---
 
@@ -10,13 +10,15 @@ import Sandbox from '../../../../../components/Sandbox.astro';
 
 ## What this file is for
 
-WordPress's staff screens come with their own look: grey background, white tables, blue buttons. Most Careers & Industry screens use that look as it is. This <Term k="file">file</Term> adds the few styles the plugin needs on top: cards, colored labels, grids, and a check-in screen that works at the door on a phone.
+On the Careers & Industry screens, [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/), the admin design system, restyles WordPress's own pieces (tabs, buttons, fields, tables) to look like the website, in light and dark mode. This <Term k="file">file</Term> adds the few styles the plugin needs on top: cards, colored labels, grids, and a check-in screen that works at the door on a phone.
+
+Almost every color here is one of `admin-ui.css`'s `--cic-*` names, like `var(--cic-card)` for a white box or `var(--cic-ok)` for green text. Those names have a light and a dark value, so these pieces follow each person's light or dark choice with no rules of their own for dark mode. The only fixed colors left are the navy and white of `.cic-ph`, which no screen prints.
 
 It is <Term k="css">CSS</Term> only. It has no <Term k="function">functions</Term>, so this page has no Functions section. Each rule starts with a <Term k="selector">selector</Term>, the part before `{`, which says which <Term k="element">elements</Term> it styles. Almost every selector here starts with `cic-`, so these styles can't change WordPress's own screens or another plugin's by accident.
 
 ## Where it fits
 
-[`admin.php`](/codebase/careers-industry-core/inc/admin/) loads this file, with [`admin.js`](/codebase/careers-industry-core/assets/admin-js/), on every menu page the plugin adds. It is loaded with the plugin's version number, so a browser fetches the new copy after an update. The PHP that prints the elements is in the files named in each section below.
+[`admin.php`](/codebase/careers-industry-core/inc/admin/) loads this file, with [`admin.js`](/codebase/careers-industry-core/assets/admin-js/), on every menu page the plugin adds. [`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) loads `admin-ui.css` before it, so the `--cic-*` names are there when this file uses them. It is loaded with the plugin's version number, so a browser fetches the new copy after an update. The PHP that prints the elements is in the files named in each section below.
 
 ## Before reading this
 
@@ -33,16 +35,16 @@ The first part of the file has no comments. After it, each part starts with a co
 
 ### The older pieces at the top
 
-- **`.cic-admin .title`** makes a `.title` inside a plugin screen a little bigger. The Dashboard and the hub screens of [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) and advising's screen in `advising.php` wrap their content in `.cic-admin`.
+- **`.cic-admin .title`** makes a `.title` inside a plugin screen a little bigger. Home and the hub screens of [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) and advising's screen in `advising.php` wrap their content in `.cic-admin`.
 - **`.cic-ph`** styled a small row of photo thumbnails with a navy "no photo" box. No PHP prints `.cic-ph` or `.cic-ph__none` today. `admin.js` still removes a `.cic-ph__none` when an image is picked, if there is one.
-- **`.cic-src`** is a grey pill, with colored versions: green (`--feed`, `--page`), orange (`--default`), navy (`--override`) and red (`--none`). Two are used today: the green "Current" next to the current Expo in the Expo list (`expo/admin.php`) and the orange alert in the Portfolio reviews list (`reviews/admin.php`). `--override`, `--page` and `--none` are printed nowhere.
+- **`.cic-src`** is a pill in the sunk color, with colored versions from the status pairs: green (`--feed`, `--page`), orange (`--default`), the ink with the page's color for its text (`--override`, navy in light mode) and red (`--none`). Two are used today: the green "Current" next to the current Expo in the Expo list (`expo/admin.php`) and the orange alert in the Portfolio reviews list (`reviews/admin.php`). `--override`, `--page` and `--none` are printed nowhere.
 - **`.cic-photos td`** is printed nowhere either.
 - **The advising week**, on the advising screen, [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page):
   - `.cic-grid` is the grid of days.
-  - `.cic-day` is one day's white box.
+  - `.cic-day` is one day's box, in the card color.
   - `.cic-slot` is one time, as a pill.
   - `.cic-legend span` are the pills of the key above the grid.
-  - The `.s-…` rules color a time by its <Term k="post-status">status</Term>: open is green, busy is grey and struck through, pending is orange, confirmed is navy, too soon or full is pale, and blocked is red. The PHP builds each time's class from its status (`'s-'` and the status), and a time's status is only ever open, busy, pending, confirmed, soon, full or blocked. So `.s-declined`, `.s-expired` and `.s-cancelled` are never used.
+  - The `.s-…` rules color a time by its <Term k="post-status">status</Term>, with the status pairs of `admin-ui.css`: open is green, busy is the quiet grey and struck through, pending is orange, confirmed is filled in the ink (navy in light mode), too soon or full is the sunk color, and blocked is red. The PHP builds each time's class from its status (`'s-'` and the status), and a time's status is only ever open, busy, pending, confirmed, soon, full or blocked. So `.s-declined`, `.s-expired` and `.s-cancelled` are never used.
   - `!important` makes these colors win over `.cic-slot`'s grey, whatever order the rules come in.
 - **`.cic-act button`** spaces the buttons of an advising request's actions.
 
@@ -50,7 +52,7 @@ The first part of the file has no comments. After it, each part starts with a co
 
 `.cic-em-cols` puts an email's form and its list of placeholders side by side: a column twice as wide for the form, and one at least 220 pixels for the list. `@media (max-width: 900px)` is a media query: on a window 900 pixels wide or less, the grid becomes one column, and the list goes under the form. The other `.cic-em-…` rules space the list and the groups of emails. The screen is drawn in [`emails.php`](/codebase/careers-industry-core/inc/emails/).
 
-### Settings › Advising, weekly hours
+### Advising › Hours and booking, weekly hours
 
 Spacing for the rows of hours, and a fixed width for each time box. `advising.php` builds these rows in the browser with its own small script.
 
@@ -58,15 +60,13 @@ Spacing for the rows of hours, and a fixed width for each time box. `advising.ph
 
 The filters, the search box and the pager of the long staff lists, made by [`cic_list_search`](/codebase/careers-industry-core/inc/helpers/#fn-cic_list_search) and [`cic_list_pager`](/codebase/careers-industry-core/inc/helpers/#fn-cic_list_pager) in `helpers.php`. `.cic-filters` stops WordPress's filter links from floating to the side, and the search box is 280 pixels wide, or narrower on a small screen (`max-width: 100%`).
 
-### The Dashboard's cards and map
+### Home's cards and Site Content's map
 
-The comment says these moved out of a `<style>` tag in the page in version 1.21.0.
-
-- `.cic-cards` is the grid of Needs attention cards that [`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page) prints, at least 200 pixels each.
-- Each `.cic-card` is a white box, and its number (`.n`) is large.
-- `.is-due` gives a card a 4-pixel orange bar on its left, when it counts something waiting for staff.
-- `.cic-card span:last-child` makes the card's last line small and grey.
-- `.cic-map` is the "where things are" grid on the same screen, at least 280 pixels a box.
+- `.cic-cards` is the grid of Needs attention cards that [`cic_home_attention`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention) prints, at least 200 pixels each.
+- Each `.cic-card` is a box in the card color, and its number (`.n`) is large. Its title takes the link color under the pointer.
+- `.is-due` gives a card a 4-pixel orange bar on its left (`--cic-accent`), when it counts something waiting for staff.
+- `.cic-card span:last-child` makes the card's last line small and muted.
+- `.cic-map` is the grid of boxes at the top of Site Content, one for each of its screens, printed by [`cic_content_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_page), at least 280 pixels a box.
 - `.cic-hub-body` puts space under the tabs of each hub screen made by [`cic_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub).
 - `.cic-tabbody > .nav-tab-wrapper` takes away the space above a screen's own tabs when it is shown inside a hub tab. [`cic_embed`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_embed) adds `.cic-tabbody` for this.
 
@@ -79,9 +79,18 @@ Try the card's own rule here. The second box has the `is-due` bar written in by 
   html={`<a class="cic-card" href="#"><span class="n">0</span><b>Accounts to review</b><span>None waiting</span></a>\n<a class="cic-card is-due" href="#"><span class="n">3</span><b>Accounts to review</b><span>Waiting for you</span></a>`}
 />
 
-### The Dashboard's Edit the site links
+### Home's columns and Is everything working?
 
-`.cic-edit-links` is a wrapping row of pill links, printed by [`cic_dashboard_edit`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_edit). A link marked `is-other` is grey instead of white. `.cic-recent` is the table of recent changes under it, with a fixed-width column (`td.w`) for when each change was made.
+[`cic_dashboard_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page) wraps Home in `.cic-home`, which lets its cards row grow to 1200 pixels.
+
+- `.cic-home-cols` puts Coming up beside My tasks and Is everything working?, in a 3-to-2 split, and stacks them in one column on a screen 960 pixels wide or less.
+- `.cic-home-table` is the table each of those sections uses. Its cells line up at the top, a `<small>` line under a title is shown on its own line and muted, `td.w` is a first column that never wraps (Coming up's When, and the name of each check), and `td.r` is My tasks' due-date column, set to the right.
+- `.cic-home-more` and `.cic-home-none` space the "All events" and "All my tasks" links and the empty messages.
+- `.cic-health` is the box that [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) folds its checks into while every one works. Its summary line is the click target, a rule under the summary shows while it is open, and the table inside loses its own border.
+
+### Site Content's Edit the site links
+
+`.cic-edit-links` is a wrapping row of pill links, printed by [`cic_content_edit`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_edit). A link marked `is-other` is in the sunk color instead of the card color. `.cic-recent` is the Recently changed table printed by [`cic_content_recent`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_recent), with a fixed-width column (`td.w`) for when each change was made.
 
 ### Events › Portfolio reviews
 
@@ -89,15 +98,15 @@ Try the card's own rule here. The second box has the `is-due` bar written in by 
 
 ### The survey question editor
 
-The list of questions that [`admin.js`](/codebase/careers-industry-core/assets/admin-js/) edits, on Settings › Session Survey and the Expo Survey screens.
+The list of questions that [`admin.js`](/codebase/careers-industry-core/assets/admin-js/) edits, on Portfolio reviews › Session Survey and the Expo Survey screens.
 
 - `.cic-sv` takes away the list's numbers and indent.
-- Each `.cic-sv__row` is a white box, with the grip, the fields and the buttons side by side (`display:flex`).
+- Each `.cic-sv__row` is a box in the card color, with the grip, the fields and the buttons side by side (`display:flex`).
 - `.is-dragging` fades the row being dragged to half.
 - `.cic-sv__grip` shows a grabbing hand cursor, and can't be selected as text.
 - `.cic-sv__main` takes the space that is left, and `min-width:0` lets it shrink below its content's width, so long wording wraps instead of pushing the buttons off the screen.
 - `.cic-sv__btns` stacks the buttons, with Delete in red.
-- `.is-over` would draw a blue edge round a row being dragged over, but `admin.js` never adds that class.
+- `.is-over` would draw an edge in the focus color round a row being dragged over, but `admin.js` never adds that class.
 
 ### The Expo's check-in
 
@@ -111,4 +120,4 @@ The comment says this screen is made for a phone, 390 pixels wide, since staff c
 
 ## If you changed this
 
-A change shows when staff next load a plugin screen. The file's address carries the plugin's version number, so a browser that kept an old copy may go on using it until the version number changes with the next release. The end-to-end tests check what staff can do, not how it looks, so a broken style may not fail any test. Rules here apply only on the plugin's own menu pages; the Inquiries list and the Event editor don't load this file.
+A change shows when staff next load a plugin screen. Use the `--cic-*` names for any new color, and look at the change in light and dark mode. The file's address carries the plugin's version number, so a browser that kept an old copy may go on using it until the version number changes with the next release. The end-to-end tests check what staff can do, not how it looks, so a broken style may not fail any test. Rules here apply only on the plugin's own menu pages; the Inquiries list and the Event editor don't load this file.

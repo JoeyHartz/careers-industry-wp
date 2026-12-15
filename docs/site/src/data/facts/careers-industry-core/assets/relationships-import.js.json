@@ -266,11 +266,11 @@
    {
     "kind": "call",
     "name": "careers-industry-core/assets/relationships.js",
-    "note": "setTab calls cicRel.io.show()"
+    "note": "showTab calls cicRel.io.show() as a page opened on this tab starts"
    },
    {
     "kind": "page-load",
-    "name": "the Relationships page opened on &tab=io"
+    "name": "Organizations › Import and export (admin.php?page=cic-orgs&tab=io)"
    }
   ],
   "calls": [

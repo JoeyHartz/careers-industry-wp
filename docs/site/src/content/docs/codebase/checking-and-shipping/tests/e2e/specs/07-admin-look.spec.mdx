@@ -1,0 +1,88 @@
+---
+title: 07-admin-look.spec.js
+description: The end-to-end test of the dashboard's look. Administrators get the Careers & Industry color scheme once, the design system is on Careers & Industry screens only, each person's light or dark choice works, and 31 staff screens and the Relationships app's screens pass WCAG 2 A and AA in both modes.
+source: tests/e2e/specs/07-admin-look.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Code from '../../../../../../../components/Code.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+[`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) gives the staff screens the site's look, in light and dark mode, and [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/) draws it. This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> that check it in a real <Term k="browser">browser</Term>: what the code sets on each screen, the colors that come out, and that every screen stays readable for people using a <Term k="screen-reader">screen reader</Term>, a keyboard or strong contrast.
+
+<Code file="tests/e2e/specs/07-admin-look.spec.js" />
+
+## Where it fits
+
+- It signs in with `login` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- Like [`07-accessibility`](/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/), it runs axe-core, read from the repository's own copy, on each screen, with only the WCAG 2 A and AA rules.
+- The Relationships test uses the helper routes `relp-reset` and `relp-seed`, the same ones [`43-relationships-page`](/codebase/checking-and-shipping/tests/e2e/specs/43-relationships-pagespec/) uses.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) names no shard for it, so it runs in shard 4, with every spec the first three don't list.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built.
+
+## What runs when the file loads
+
+1. `AXE` is the whole text of `axe.min.js`, put into each screen later.
+2. `SCREENS` lists 31 staff screens: each menu of the plugin and its tabs (the Organizations list as an Administrator without Manage relationships sees it), the Inquiries list, the Pages list, and the theme's Footer, Snapshots and Convert tools.
+3. `PAPER` and `DARK` are the page's background in light and dark mode, the theme's `--paper` in each, as the browser reports them.
+
+## The tests
+
+1. **The color scheme.** Signed in as admin, the WordPress Dashboard's `<body>` has `admin-color-careers-industry`, and the scheme's stylesheet (`#colors-css`) comes from the plugin's `admin-scheme.css`. Then it picks WordPress's Modern scheme on the profile and checks the Dashboard keeps it, so the default is given once, not on every visit. It picks Careers & Industry again at the end.
+2. **The design system on Careers & Industry screens only.** The Events screen, the Inquiries list, Snapshots and the Pages list have the class `cic-ui` and load `admin-ui.css` (`#cic-admin-ui-css`). On Events, the page title is in Fraunces, the rest in Inter Tight, and the open tab's line is the site's orange, `rgb(255, 95, 5)`. Users, Plugins, Profile and the WordPress Dashboard have neither the class nor the stylesheet.
+3. **Light or dark.** With the device set to light, it chooses Dark on the profile ([`setMode`](#fn-setMode)): Events has `data-theme="dark"` and the dark background, and Users has no `data-theme`. With the device set to dark, Light gives `data-theme="light"` and the light background. Match my device gives no `data-theme`, and the background follows the device as it changes. A `finally` block sets Match my device again, whatever happened.
+4. **WCAG 2 AA, light mode** and **dark mode**: one test for each, made by a <Term k="loop">loop</Term>. It sets the device's mode, opens each of `SCREENS`, runs axe-core, and keeps each problem with the screen's address, the rule and up to three places with axe's message. The list must be empty. Each gets 240 seconds.
+5. **The Relationships app's screens.** It clears the Relationships records, makes two Organizations, E2E Look Partner and E2E Look Quiet, and gives admin Manage relationships on Settings › Team and access. Then, in light and then dark mode, it opens each screen the app draws (Organizations › My tasks, the Organizations list, Contacts, Import and export, Saved jobs and Knowledge, and Events › Plan templates), waits until the tab row shows the current tab and the network is quiet, and runs axe-core. A `finally` block clears the records again.
+
+## Functions
+
+<Function file="tests/e2e/specs/07-admin-look.spec.js" name="setMode" hash="100badbd72">
+<Summary>Chooses Match my device, Light or Dark on the profile screen and saves it, the way a person would.</Summary>
+
+**When it runs.** In the light or dark test: to choose Dark, then Light, then Match my device, and in its `finally` block.
+
+**What goes in / what comes out.** `page`, the browser tab, and `label`, the radio button's words. It hands back nothing; it fails the test if the profile isn't saved.
+
+<Walkthrough file="tests/e2e/specs/07-admin-look.spec.js" name="setMode">
+  <Step lines="1">The name. It is `async`, so each step waits for the one before.</Step>
+  <Step lines="2">Opens the profile screen.</Step>
+  <Step lines="3">Ticks the radio button with exactly those words, inside the "Light or dark" row (`.cic-admin-mode`), so Light can't match another label on the screen.</Step>
+  <Step lines="4">Presses Update Profile.</Step>
+  <Step lines="5">Expects WordPress's "Profile updated." notice.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The light or dark test would set the mode another way. Going through the form tests the save function in `admin-ui.php` too.
+
+**Related.** The row it uses is printed by `admin-ui.php`'s `personal_options` function.
+</Function>
+
+<Function file="tests/e2e/specs/07-admin-look.spec.js" name="bg" hash="7fdf6930f4">
+<Summary>Reads the page's background color, as the browser draws it.</Summary>
+
+**When it runs.** In the light or dark test, after each change of mode.
+
+**What goes in / what comes out.** `page`, the browser tab. It hands back the `<body>`'s background as the browser gives it, like `rgb(248, 246, 242)`.
+
+<Walkthrough file="tests/e2e/specs/07-admin-look.spec.js" name="bg">
+  <Step lines="1">An <Term k="arrow-function">arrow function</Term> that runs `getComputedStyle` inside the page and reads `backgroundColor`.</Step>
+</Walkthrough>
+
+**If you changed this.** The test compares the answer with `PAPER` and `DARK`, so it must stay in the browser's `rgb(…)` form.
+
+**Related.** None.
+</Function>
+
+## If you changed this
+
+- **A new Careers & Industry screen.** Add its address to `SCREENS` so it is checked in both modes.
+- **A color in the tokens or in `admin-ui.css`.** A pair with too little contrast fails the WCAG test for that mode, naming `color-contrast` and where.
+- **Which screens get the design system.** Change the lists in the second test with [`cic_ui_screen`](/codebase/careers-industry-core/inc/admin-ui/#fn-cic_ui_screen), and the list in `dev/checks.php`.

@@ -84,20 +84,31 @@ add_action(
 	}
 );
 
-/* Menu badge: new inquiries. */
+/* Menu badge: new inquiries, on the Inquiries menu and its Inbox. */
 add_action(
 	'admin_menu',
 	function () {
-		global $submenu;
-		if ( ! current_user_can( 'manage_options' ) || empty( $submenu['cic-collections'] ) ) {
+		global $menu, $submenu;
+		$n = current_user_can( 'manage_options' ) ? cic_inq_new_count() : 0;
+		if ( ! $n ) {
 			return;
 		}
-		$n = cic_inq_new_count();
-		foreach ( $submenu['cic-collections'] as &$item ) {
-			if ( ( $item[2] ?? '' ) === 'edit.php?post_type=ci_inquiry' && $n ) {
-				$item[0] .= ' <span class="awaiting-mod"><span class="pending-count">' . (int) $n . '</span></span>';
+		foreach ( $menu as &$top ) {
+			if ( ( $top[2] ?? '' ) === 'edit.php?post_type=ci_inquiry' ) {
+				$top[0] .= cic_menu_badge( $n );
 			}
 		}
+		unset( $top );
+		if ( empty( $submenu['edit.php?post_type=ci_inquiry'] ) ) {
+			return;
+		}
+		// by reference on the menu itself: looping over a copy (`?? []`) would change nothing
+		foreach ( $submenu['edit.php?post_type=ci_inquiry'] as &$item ) {
+			if ( ( $item[2] ?? '' ) === 'edit.php?post_type=ci_inquiry' ) {
+				$item[0] .= cic_menu_badge( $n );
+			}
+		}
+		unset( $item );
 	},
 	99
 );

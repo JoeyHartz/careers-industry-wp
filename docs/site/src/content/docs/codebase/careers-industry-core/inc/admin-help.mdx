@@ -1,6 +1,6 @@
 ---
 title: admin-help.php
-description: The Help tab at the top right of each Careers & Industry screen. It holds the help text for every screen, and adds the right panels when a screen opens.
+description: The Help tab at the top right of each of the plugin's staff screens. It holds the help text for those screens, and adds the right panels when a screen opens.
 source: careers-industry-core/inc/admin-help.php
 ---
 
@@ -12,15 +12,15 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-Every staff screen in <Term k="wordpress">WordPress</Term> can have a Help button at its top right. Pressing it opens a panel with tabs of advice. This <Term k="file">file</Term> writes that advice for the Careers & Industry screens: what each screen is for, and how to do the common things there. Keeping the advice in the Help panel lets the <Term k="form">forms</Term> themselves stay short.
+Every staff screen in <Term k="wordpress">WordPress</Term> can have a Help button at its top right. Pressing it opens a panel with tabs of advice. This <Term k="file">file</Term> writes that advice for the plugin's staff screens: what each screen is for, and how to do the common things there. Keeping the advice in the Help panel lets the <Term k="form">forms</Term> themselves stay short.
 
 The advice is written as <Term k="html">HTML</Term> in one <Term k="function">function</Term>, [`cic_help_tabs`](#fn-cic_help_tabs). A small piece of code that runs as each screen opens picks the right part and hands it to WordPress.
 
 ## Where it fits
 
 - The plugin's main file, `careers-industry-core.php`, loads this file after [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/).
-- The screens it helps are the ones `admin-menu.php` adds: the Dashboard, Accounts, Advising, Events, Reports and Settings. The Site Content screen has no help here.
-- Its links to Settings tabs are made by [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url) in `admin-menu.php`. The Site calendar's address comes from [`cic_event_cal_url`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_url) in `events/calendar.php`.
+- The screens it helps are six of the ones `admin-menu.php` adds: Home, People, Advising, Events, Reports and Settings. Organizations, Inquiries › Settings and Site Content have no help here.
+- Its links to other screens are made by [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url) in `admin-menu.php`. The Site calendar's address comes from [`cic_event_cal_url`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_url) in `events/calendar.php`.
 
 ## Before reading this
 
@@ -36,26 +36,26 @@ Otherwise it adds one Help tab for each title in that part, with `add_help_tab`.
 
 ## Functions
 
-<Function file="careers-industry-core/inc/admin-help.php" name="cic_help_tabs" hash="5acbc95b2f">
-<Summary>Holds the help text for every Careers & Industry screen: for each screen, a list of tab titles, each with its text written as HTML.</Summary>
+<Function file="careers-industry-core/inc/admin-help.php" name="cic_help_tabs" hash="cc596eaec4">
+<Summary>Holds the help text for the plugin's screens: for each screen, a list of tab titles, each with its text written as HTML.</Summary>
 
 **When it runs.** Each time any staff screen opens. The `current_screen` code above calls it before it knows whether the screen is one of the plugin's, then keeps only the part for the screen's `page`. Nothing else calls it.
 
-**What goes in / what comes out.** Nothing goes in. It hands back an array with one part per screen, named by the screen's `page`: `cic-collections` (the Dashboard), `cic-accounts`, `cic-advising`, `cic-events`, `cic-reports` and `cic-settings`. Each part is an array of tab titles, and each title holds that tab's HTML.
+**What goes in / what comes out.** Nothing goes in. It hands back an array with one part per screen, named by the screen's `page`: `cic-collections` (Home), `cic-accounts` (People), `cic-advising`, `cic-events`, `cic-reports` and `cic-settings`. Each part is an array of tab titles, and each title holds that tab's HTML.
 
 <Walkthrough file="careers-industry-core/inc/admin-help.php" name="cic_help_tabs">
   <Step lines="1">The function's name. It takes nothing.</Step>
-  <Step lines="2">`$s` is a short arrow function: given a tab's name, it makes the address of that Settings tab with [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url) and <Term k="escape">escapes</Term> it for a link. The help text uses it for links like "Settings › Email" and "Settings › Advising".</Step>
-  <Step lines="3-6">The Dashboard's help, one tab, "This dashboard": what the Needs attention cards count and what the Health lines show.</Step>
-  <Step lines="7-11">Accounts: "Reviewing accounts", "One person" and "Emails". The last links to Settings › Email, where the approval and decline emails are worded.</Step>
-  <Step lines="12-15">Advising: "Requests" and "Open times". Both link to Settings › Advising.</Step>
-  <Step lines="16-24">Events, the longest part, with seven tabs. They cover the sign-up list, the [Expo](/domain-words/#expo), the list of every [Event](/domain-words/#event), Duplicate and [Series](/domain-words/#series), the [Site calendar](/domain-words/#site-calendar), Portfolio reviews, and what changing or cancelling an Event does and who is emailed. The "Subscribe and Add to calendar" tab prints the Site calendar's real address. It asks [`cic_event_cal_url`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_url) for it, or uses `/site-calendar.ics` on the site if that function isn't there.</Step>
-  <Step lines="25-27">Reports: one tab, about the reports, the <Term k="csv">CSV</Term> download and the Activity log.</Step>
-  <Step lines="28-32">Settings: "Settings", "Email" and "Advising hours". The Email tab explains the placeholders and the small writing rules of an email's wording, like `**words**` for bold.</Step>
+  <Step lines="2">`$s` is a short arrow function: given a tab's name, it makes the address of that Settings tab with [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url) and <Term k="escape">escapes</Term> it for a link. The help text uses it for links like "Settings › Email". The Advising part makes its links to Advising › Hours and booking with `cic_admin_url` itself.</Step>
+  <Step lines="3-6">Home's help, one tab, "Home": what the Needs attention cards count, what Coming up and My tasks list, and how Is everything working? folds to one line while everything works. It ends by saying pages and their wording are in Site Content.</Step>
+  <Step lines="7-11">People: "Reviewing accounts", "One person" and "Emails". The last links to Settings › Email, where the approval and decline emails are worded.</Step>
+  <Step lines="12-16">Advising: "Requests", "Hours and booking" and "Open times". Hours and booking explains the weekly hours and the calendar feed. Requests and Open times link to the Hours and booking tab.</Step>
+  <Step lines="17-25">Events, the longest part, with seven tabs. They cover the sign-up list, the [Expo](/domain-words/#expo), the list of every [Event](/domain-words/#event), Duplicate and [Series](/domain-words/#series), the [Site calendar](/domain-words/#site-calendar), Portfolio reviews, and what changing or cancelling an Event does and who is emailed. The "Subscribe and Add to calendar" tab prints the Site calendar's real address. It asks [`cic_event_cal_url`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_url) for it, or uses `/site-calendar.ics` on the site if that function isn't there.</Step>
+  <Step lines="26-28">Reports: one tab, about the reports, the <Term k="csv">CSV</Term> download and the Activity log.</Step>
+  <Step lines="29-32">Settings: "Settings" and "Email". The Settings tab names each Settings tab, and says where each feature's own settings are. The Email tab explains the placeholders and the small writing rules of an email's wording, like `**words**` for bold.</Step>
   <Step lines="33-34">The end of the array and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see the new advice the next time they open a screen's Help. Nothing stores it. The words are WordPress screen text, not the site's own wording, so staff can't change them from a Settings screen. Two parts describe what other code does, and say so in words that can drift from it. The Settings tab lists the Settings tabs in a sentence, and that list leaves out Expertise Areas, Session Survey and Personal data, which [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) does show. The Dashboard's tab calls the health table "Health", but the Dashboard's own heading for it is "Is everything working?", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards. The Events tabs say who is emailed when an Event changes. If you change how Events behave, read those tabs again. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this file's text: it checks that the Help says exactly once that the site neither reads from nor sends to the [Webtools calendar](/domain-words/#webtools-calendar), and that the staff screens no longer mention the old calendar screen.
+**If you changed this.** Staff would see the new advice the next time they open a screen's Help. Nothing stores it. The words are WordPress screen text, not the site's own wording, so staff can't change them from a Settings screen. Several parts describe what other code does, in words that can drift from it. The Settings tab lists the Settings tabs in a sentence, so a tab added to [`cic_settings_tabs`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_tabs) needs that sentence changed too. Home's tab describes each part of Home and its windows (three weeks of Advising appointments, 7 days of tasks), so a change to [`cic_home_coming_rows`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows) or [`cic_home_tasks`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_tasks) needs it changed too. The Events tabs say who is emailed when an Event changes. If you change how Events behave, read those tabs again. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this file's text: it checks that the Help says exactly once that the site neither reads from nor sends to the [Webtools calendar](/domain-words/#webtools-calendar), and that the staff screens no longer mention the old calendar screen.
 
 **Related.** Uses [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url) and [`cic_event_cal_url`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_url). Called only by the `current_screen` code in this file.
 </Function>

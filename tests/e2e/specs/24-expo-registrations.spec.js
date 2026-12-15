@@ -407,7 +407,10 @@ test.describe('staff screens', () => {
 
   test('the dashboard counts the Table Registrations waiting for staff', async () => {
     await admin.goto('/wp-admin/admin.php?page=cic-collections');
-    await expect(admin.locator('.cic-card', { hasText: 'Illinois Design Expo' })).toContainText('1 table registration to confirm');
+    const card = admin.locator('.cic-card', { hasText: 'Table Registrations' });
+    await expect(card.locator('.n')).toHaveText('1');
+    await expect(card).toContainText('To confirm, or asking to withdraw'); // the count is both (cic_expo_dash())
+    await expect(card).toHaveAttribute('href', /page=cic-events&tab=expo&expo=\d+/);
   });
 
   test('staff reopen and confirm Acme Labs: both members are emailed, and it is listed as an Exhibitor', async ({ browser, request }) => {

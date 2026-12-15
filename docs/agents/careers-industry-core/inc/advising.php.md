@@ -31,7 +31,6 @@ Draws the Advising screen: the next days as a grid of times, the list of request
   - `careers-industry-core/inc/helpers.php#cic_status_line`
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 - Reads:
   - option `cic_adv_log`
   - request `show`: the list filter
@@ -53,11 +52,11 @@ Draws the Advising screen: the next days as a grid of times, the list of request
 
 Known quirks:
 
-- **text-mismatch, open** (`adv-screen-names-wrong-sender`, found batch 4 (rest of the plugin)): The Advising screen says emails and invites come from the cic_adv_org() address, and Settings › Advising says the mail relay must be allowed to send as "Invites come from". But the From header of advising emails comes only from Settings › Email (`cic_mail_from`). cic_adv_org() is used only for the ORGANIZER line inside the calendar file.
+- **text-mismatch, open** (`adv-screen-names-wrong-sender`, found batch 4 (rest of the plugin)): The Advising screen says emails and invites come from the cic_adv_org() address, and Advising › Hours and booking says the mail relay must be allowed to send as "Invites come from". But the From header of advising emails comes only from Settings › Email (`cic_mail_from`). cic_adv_org() is used only for the ORGANIZER line inside the calendar file.
 
-  When Settings › Advising › Invites come from differs from Settings › Email › Emails come from, the email's sender and the invite's organizer differ, and the screen's claim is wrong. The same happens when Settings › Email is empty: cic_adv_org then falls back to the adviser's notify address, and the mail goes out from WordPress's default sender.
+  When Advising › Hours and booking › Invites come from differs from Settings › Email › Emails come from, the email's sender and the invite's organizer differ, and the screen's claim is wrong. The same happens when Settings › Email is empty: cic_adv_org then falls back to the adviser's notify address, and the mail goes out from WordPress's default sender.
 
-  Evidence: advising.php:1676-1677 ("Emails and invites come from <b>name <email></b>"), :1876 ("Your mail relay must be allowed to send as this address"); :777-784 cic_adv_org; :1062-1096 cic_adv_mail_confirmed passes only ical, ical_method and reply_to to cic_email (no 'from'); helpers.php:133-151 cic_mail sets From from get_option('cic_mail_from') unless $args['from'] is given.
+  Evidence: advising.php:1693 ("Emails and invites come from <b>name <email></b>"), :1892 ("Your mail relay must be allowed to send as this address"); :777-784 cic_adv_org; :1062-1096 cic_adv_mail_confirmed passes only ical, ical_method and reply_to to cic_email (no 'from'); helpers.php:133-151 cic_mail sets From from get_option('cic_mail_from') unless $args['from'] is given.
 
 ## `cic_adv_details_html`
 
@@ -319,7 +318,7 @@ Known quirks:
 - Id: `careers-industry-core/inc/advising.php#cic_adv_org`
 - Page: `/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_org` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/advising/invites.mdx`)
 
-Works out the organizer named in the invite: the address and name in Settings › Advising › Invites come from, or if empty, Settings › Email › Emails come from, or last, the adviser.
+Works out the organizer named in the invite: the address and name in Advising › Hours and booking › Invites come from, or if empty, Settings › Email › Emails come from, or last, the adviser.
 
 - Calls:
   - `careers-industry-core/inc/advising.php#cic_adv_opts`
@@ -971,7 +970,7 @@ Hands back every advising setting: what the adviser saved, with the starting val
 - Id: `careers-industry-core/inc/advising.php#cic_adv_tz`
 - Page: `/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/advising/settings.mdx`)
 
-Hands back the advising time zone, the one in Settings › Advising, America/Chicago unless changed.
+Hands back the advising time zone, the one in Advising › Hours and booking, America/Chicago unless changed.
 
 - Calls:
   - `careers-industry-core/inc/advising.php#cic_adv_opts`

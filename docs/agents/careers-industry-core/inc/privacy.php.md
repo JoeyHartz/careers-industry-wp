@@ -124,7 +124,7 @@ Draws the Personal data tab: a note on how to answer requests about personal dat
 - Calls:
   - `careers-industry-core/inc/uninstall-wipe.php#cic_wipe_waiting_erasures`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 - Reads:
   - request `saved`: shows the Saved notice; not nonce-checked
   - option `cic_uninstall_wipe`

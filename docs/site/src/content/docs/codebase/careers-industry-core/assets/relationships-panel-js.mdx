@@ -1,6 +1,6 @@
 ---
 title: relationships-panel.js
-description: The side panel of the Relationships page. It shows one Organization or Contact beside the list, with folds for logging a touchpoint, the tasks, the touchpoints, an Organization's saved jobs, notes, an Organization's Contacts and Members, and Details, and saves each change through the staff routes.
+description: The Relationships app's side panel, an Organization's or a Contact's page. It shows one record beside the list, with folds for logging a touchpoint, the tasks, the touchpoints, an Organization's saved jobs, notes, an Organization's Contacts, Members, jobs and proposals and Events, and Details, and saves each change through the staff routes.
 source: careers-industry-core/assets/relationships-panel.js
 ---
 
@@ -12,15 +12,17 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-On the Relationships page, pressing a name in the list opens a panel on the right for that record: an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact). This <Term k="file">file</Term> draws that panel and does everything in it. It is the screen staff use most: logging a [touchpoint](/domain-words/#touchpoint) should take a few seconds, a refusal should say exactly what to fix, and it has to work on a phone.
+In the Organizations list (and the Contacts list), pressing a name opens a panel on the right for that record: an [Organization](/domain-words/#organization) or a [Contact](/domain-words/#contact). The panel is the record's page in the admin: other screens, such as an account's page, link to an Organization's as `admin.php?page=cic-orgs#org-12`. This <Term k="file">file</Term> draws that panel and does everything in it. It is the screen staff use most: logging a [touchpoint](/domain-words/#touchpoint) should take a few seconds, a refusal should say exactly what to fix, and it has to work on a phone.
 
 The panel, from top to bottom:
 
 - **A top bar** that stays put while the rest scrolls: "Organization" or "Contact", a status line ("Saving…", "Saved.", "Touchpoint logged.", "Not saved. Check the fields marked below."), and a Close button (×).
-- **The header**: the name; a sub line (an Organization's type and location; a Contact's class line, "\{Job title\} at \{Organization\}" with the Organization a link to its panel, and city); for an Organization, the Relationship select, which saves as soon as it changes; the last touchpoint line; and the buttons "Log touchpoint", "Add task" and "Add note".
-- **Folds**, in this order: "Log a touchpoint", "Tasks", "Touchpoints", for an Organization "Saved jobs", then "Notes", for an Organization "Knowledge pages", "Contacts" and "Members", and last "Details". A fold is a button that opens or closes it. While closed it shows a summary on its right, such as "2, latest Dec. 4, 2026", "2 open, next due Dec. 9, 2026", "3 students, 2 postings" or "Ana, Ben, Cy +2".
+- **The header**: the name; a sub line (an Organization's type and location, then a second line, "Listed on the site" or "Asked to be listed" and "In the Strip", when either applies; a Contact's class line, "\{Job title\} at \{Organization\}" with the Organization a link to its panel, and city); for an Organization, the Relationship select, which saves as soon as it changes; the last touchpoint line; and the buttons "Log touchpoint", "Add task" and "Add note".
+- **Folds**, in this order: "Log a touchpoint", "Tasks", "Touchpoints", for an Organization "Saved jobs", then "Notes", for an Organization "Knowledge pages", "Contacts", "Members", "Jobs and proposals" and "Events", and last "Details". A fold is a button that opens or closes it. While closed it shows a summary on its right, such as "2, latest Dec. 4, 2026", "2 open, next due Dec. 9, 2026", "3 students, 2 postings" or "Ana, Ben, Cy +2".
 
-What is open is remembered in the browser, per kind of record, under `cicRelFolds` in `localStorage`. Without a choice, "Log a touchpoint" is open when there are no touchpoints yet, Tasks is open when any task is open, Touchpoints, Notes, Knowledge pages and Contacts are open when they have any, and Saved jobs, Members and Details are closed. The Knowledge pages fold lists the pages linked to the Organization, each a link to it on the Knowledge tab ([`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)), and "Add a page".
+What is open is remembered in the browser, per kind of record, under `cicRelFolds` in `localStorage`. Without a choice, "Log a touchpoint" is open when there are no touchpoints yet, Tasks is open when any task is open, Touchpoints, Notes, Knowledge pages and Contacts are open when they have any, and Saved jobs, Members, Jobs and proposals, Events and Details are closed. The Knowledge pages fold lists the pages linked to the Organization, each a link to it on the Knowledge tab ([`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/)), and "Add a page".
+
+**The plain panel.** Every Administrator can open an Organization's panel, but only those with Manage relationships (with the module on) get the one above. For anyone else the site sends a smaller panel, marked `full: false` ([`cic_rel_org_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel)), and this file draws it plain ([`plain`](#fn-plain)): the name, the sub lines, and four folds, "Members" (each name a link to the account's page), "Jobs and proposals" (how many, and a link to Organizations › Jobs and proposals for this Organization), "Events" (its Table Registrations at the Illinois Design Expo, each a link) and "Details" as text with an "Edit details" button ([`orgFacts`](#fn-orgFacts)). It has no Relationship, last touchpoint or buttons, and the first three folds open when they have anything in them.
 
 The Tasks fold lists the open tasks about this record (each with its due line, an "Overdue" chip, how it repeats, "Assigned to \{name\}" when it isn't the signed-in person's, and "Mark done"), then the ones done in the last 30 days (with "Reopen"), then a form to add one. The title of an open task is a button that turns its row into the same form, filled in, with "Save task", "Delete task" and "Cancel". The task form itself, [`relTaskForm`](#fn-relTaskForm), is a top-level function with no knowledge of the panel, so the My tasks tab (a later script, `relationships-tasks.js`) can draw the same form with an Event select. "Log a touchpoint" has a button, "Add a follow-up task", that shows "Follow-up task" and "Due" and sends them with the touchpoint, which adds the task for the person logging it.
 
@@ -53,7 +55,7 @@ The pure helpers at the top, [`relFoldOpen`](#fn-relFoldOpen), [`relTpLine`](#fn
 The rest is wrapped in a function that runs straight away:
 
 1. `R` is `window.cicRel`. It looks for the panel `#cic-rel-panel` and its scrim, and stops if there is no panel.
-2. It keeps the settings it uses (`KINDS`, `DEGREES`, `TYPE`, `REL`, `TODAY`); the three messages `FAIL` ("Something went wrong. Reload the page and try again."), `GONE` ("That record isn’t there any more.") and `BAD` ("Not saved. Check the fields marked below."); `KEY`, `cicRelFolds`; `FOLDS`, the folds of each kind in order; `TITLES`, their names; `KP`, the Knowledge tab's address, and `KPK`, the knowledge kinds' names from `cicRel.kp`; `LOSE`, the question asked before closing with something typed ("Close without saving? What you typed will be lost."); and the state `P`, which also counts the saves still out (`busy`). It declares the functions below, and the two tables `BODY` (each fold's body: [`log`](#fn-log), [`tasks`](#fn-tasks), [`touchpoints`](#fn-touchpoints), [`saved`](#fn-saved~2), [`notes`](#fn-notes), [`knowledge`](#fn-knowledge), [`contacts`](#fn-contacts), [`members`](#fn-members), [`details`](#fn-details)) and `SUBMIT` (each form's save: [`log`](#fn-log~2), [`note`](#fn-note), [`note-edit`](#fn-note-edit), [`task`](#fn-task), [`task-edit`](#fn-task-edit), [`contact`](#fn-contact), [`details`](#fn-details~2)).
+2. It keeps the settings it uses (`KINDS`, `DEGREES`, `TYPE`, `REL`, `TODAY`); the three messages `FAIL` ("Something went wrong. Reload the page and try again."), `GONE` ("That record isn’t there any more.") and `BAD` ("Not saved. Check the fields marked below."); `KEY`, `cicRelFolds`; `FOLDS`, the folds of each kind in order; `PLAIN`, the plain panel's four ([`foldsOf`](#fn-foldsOf) picks between them); `TITLES`, their names; `KP`, the Knowledge tab's address (`admin.php?page=cic-orgs&tab=knowledge`), and `KPK`, the knowledge kinds' names from `cicRel.kp`; `LOSE`, the question asked before closing with something typed ("Close without saving? What you typed will be lost."); and the state `P`, which also counts the saves still out (`busy`). It declares the functions below, and the two tables `BODY` (each fold's body: [`log`](#fn-log), [`tasks`](#fn-tasks), [`touchpoints`](#fn-touchpoints), [`saved`](#fn-saved~2), [`notes`](#fn-notes), [`knowledge`](#fn-knowledge), [`contacts`](#fn-contacts), [`members`](#fn-members), [`subs`](#fn-subs), [`events`](#fn-events), [`details`](#fn-details)) and `SUBMIT` (each form's save: [`log`](#fn-log~2), [`note`](#fn-note), [`note-edit`](#fn-note-edit), [`task`](#fn-task), [`task-edit`](#fn-task-edit), [`contact`](#fn-contact), [`details`](#fn-details~2)).
 3. It sets `R.panel = { open: open, close: close, redraw: redraw }`.
 4. It adds the listeners:
    - **A click in the panel** on anything with `data-p`. "close" closes, asking first when something is typed ([`leave`](#fn-leave)). With a record drawn, any other clears the status line first (its message was about the last save), then: "fold" opens or closes that fold and remembers the choice ([`setFold`](#fn-setFold), [`remember`](#fn-remember)); "log", "task" and "note", the header's buttons, open their fold and put the focus in "What happened", "Task" or "New note" ([`reveal`](#fn-reveal)); "fu" shows or hides the follow-up fields, clearing them when they are hidden ("Add a follow-up task" and "No follow-up"); "t-edit" and "t-cancel" turn a task's row into its form and back; "t-done" and "t-reopen" finish or reopen a task ([`setTaskStatus`](#fn-setTaskStatus)); "t-del" deletes one after a confirm ([`removeTask`](#fn-removeTask)); "open", a Contact's name in the Contacts fold, opens its panel through [`R.open`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-open); "tp-del" and "n-del" delete after a confirm ([`remove`](#fn-remove)); "n-edit" and "n-cancel" open or close a note's edit box; "c-edit", "c-add" and "c-cancel" open or close the Contact form, one at a time, and move the focus into it or back to its button; "c-remove" asks "Remove \{name\} from \{Organization\}? They stay a Contact, with \{Organization\} under past organizations." and then sends `org` 0 for that Contact, reloads the panel and the list.
@@ -104,7 +106,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** The names come from [`cic_tp_row`](/codebase/careers-industry-core/inc/relationships/touchpoints/#fn-cic_tp_row), which writes "a deleted Contact" for one that is gone.
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="relFoldSummary" hash="02cb2cc8c5">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="relFoldSummary" hash="8ef0ee3b42">
 <Summary>The text a closed fold shows on its right.</Summary>
 
 **When it runs.** For every fold, each time the panel is drawn ([`fold`](#fn-fold)).
@@ -117,9 +119,11 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="5-9">Touchpoints: how many and the latest date, "2, latest Dec. 4, 2026" (the date through [`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate)), or "None yet". It finds the latest itself rather than trusting the order.</Step>
   <Step lines="10-15">Tasks: only the open ones count (a done task is not "open"). With none, "None open"; else "\{n\} open", and when any open task has a due date, ", next due \{date\}" for the soonest one, "2 open, next due Dec. 9, 2026". The soonest is found by comparing the Y-m-d dates as text.</Step>
   <Step lines="16-18">Notes and Knowledge pages: the count, or "None yet". Members: the count, or "None".</Step>
-  <Step lines="19-22">Saved jobs: from the panel's `saved` ([`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org)), "\{n\} students, \{m\} postings" ("1 student, 1 posting" for one), or "None yet" when no student saved its postings.</Step>
-  <Step lines="23-27">Contacts: the first three names joined with commas and " +\{n\}" for the rest, "Ana, Ben, Cy +2", or "None".</Step>
-  <Step lines="28-29">Anything else: nothing. The end of the function.</Step>
+  <Step lines="19-23">Jobs and proposals: from the panel's `subs`, "3 jobs, 1 proposal" ("1 job" for one), leaving out a 0, or "None yet".</Step>
+  <Step lines="24">Events: "\{n\} Table Registrations" ("1 Table Registration"), or "None yet".</Step>
+  <Step lines="25-28">Saved jobs: from the panel's `saved` ([`cic_sj_for_org`](/codebase/careers-industry-core/inc/relationships/saved/#fn-cic_sj_for_org)), "\{n\} students, \{m\} postings" ("1 student, 1 posting" for one), or "None yet" when no student saved its postings.</Step>
+  <Step lines="29-33">Contacts: the first three names joined with commas and " +\{n\}" for the rest, "Ana, Ben, Cy +2", or "None".</Step>
+  <Step lines="34-35">Anything else: nothing. The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** The summaries are fixed by the plan, and `dev/checks.php` checks every one.
@@ -523,7 +527,7 @@ The rest is wrapped in a function that runs straight away:
 <Function file="careers-industry-core/assets/relationships-panel.js" name="items" hash="d13234dbfa">
 <Summary>Builds a list of rows, each drawn by a function.</Summary>
 
-**When it runs.** In the bodies of the Touchpoints, Notes, Contacts and Members folds.
+**When it runs.** In the bodies of the Touchpoints, Notes, Contacts, Members and Events folds.
 
 **What goes in / what comes out.** `list`, the records, and `fn`, which draws one. It hands back a `<ul class="cic-rel-p__items">`.
 
@@ -534,6 +538,38 @@ The rest is wrapped in a function that runs straight away:
 **If you changed this.** Every list in the panel would change.
 
 **Related.** None.
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="plain" hash="3e3755466e">
+<Summary>Says whether a panel is the plain one: an Organization's, sent to someone without Manage relationships.</Summary>
+
+**When it runs.** In [`foldsOf`](#fn-foldsOf), [`dflt`](#fn-dflt), [`head`](#fn-head) and [`details`](#fn-details), each time a panel is drawn.
+
+**What goes in / what comes out.** `d`, the panel (or nothing). It hands back `true` only for an Organization's panel whose `full` is `false`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="plain">
+  <Step lines="1">The whole function. A Contact's panel is never plain: only someone with Manage relationships can open one. A panel with no `full` at all counts as the whole one.</Step>
+</Walkthrough>
+
+**If you changed this.** An Administrator without Manage relationships would see the whole panel's parts with nothing in them, or the other way round. Spec 43 opens an Organization as one and checks its four folds.
+
+**Related.** `full` comes from [`cic_rel_org_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="foldsOf" hash="4f8b155b00">
+<Summary>Gives a panel's folds, in order: the plain panel's four, or those of an Organization or a Contact.</Summary>
+
+**When it runs.** In [`drawBody`](#fn-drawBody), to draw the folds, and in [`open`](#fn-open), to work out which are open.
+
+**What goes in / what comes out.** `d`, the panel. It hands back `PLAIN` (Members, Jobs and proposals, Events, Details) for a [`plain`](#fn-plain) one, else `FOLDS.contact` or `FOLDS.org`.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="foldsOf">
+  <Step lines="1">The whole function.</Step>
+</Walkthrough>
+
+**If you changed this.** The panel would draw other folds. Spec 43 checks the plain panel's are `members`, `subs`, `events` and `details`, in that order.
+
+**Related.** Uses [`plain`](#fn-plain).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-panel.js" name="link" hash="065f71c46c">
@@ -586,7 +622,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Read back through [`relFoldOpen`](#fn-relFoldOpen).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="dflt" hash="55b07cc945">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="dflt" hash="5e45ba8147">
 <Summary>Each fold's default when staff haven't chosen.</Summary>
 
 **When it runs.** In [`open`](#fn-open), for each fold.
@@ -594,17 +630,18 @@ The rest is wrapped in a function that runs straight away:
 **What goes in / what comes out.** `fold` and `d`, the panel. It hands back `true` for open.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="dflt">
-  <Step lines="1-2">The name. "Log a touchpoint" is open when there are none yet: the first thing to do with a new record.</Step>
-  <Step lines="3">Tasks, open when any task is open. Done ones alone leave it closed.</Step>
-  <Step lines="4">Touchpoints, open when there are any.</Step>
-  <Step lines="5">Notes, open when there are any, or values to review from when the Contact connected, which are shown at the top of Notes.</Step>
-  <Step lines="6">Contacts, open when there are any.</Step>
-  <Step lines="7">Saved jobs closed: it is there to look up, not to act on.</Step>
-  <Step lines="8">Knowledge pages, open when the Organization has any, so its know-how is in view.</Step>
-  <Step lines="9-10">Members and Details closed. The end of the function.</Step>
+  <Step lines="1-5">The name. Members, Jobs and proposals and Events: open on the [`plain`](#fn-plain) panel when they have anything (Members or Table Registrations, or a job or proposal), since they are most of what it shows; closed on the whole one.</Step>
+  <Step lines="6">"Log a touchpoint" is open when there are none yet: the first thing to do with a new record.</Step>
+  <Step lines="7">Tasks, open when any task is open. Done ones alone leave it closed.</Step>
+  <Step lines="8">Touchpoints, open when there are any.</Step>
+  <Step lines="9">Notes, open when there are any, or values to review from when the Contact connected, which are shown at the top of Notes.</Step>
+  <Step lines="10">Contacts, open when there are any.</Step>
+  <Step lines="11">Saved jobs closed: it is there to look up, not to act on.</Step>
+  <Step lines="12">Knowledge pages, open when the Organization has any, so its know-how is in view.</Step>
+  <Step lines="13-14">Details closed. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The defaults are fixed by the plan. Opening "To review" with Notes is this file's choice, so the values aren't missed.
+**If you changed this.** The defaults are fixed by the plan. Opening "To review" with Notes is this file's choice, so the values aren't missed. Spec 43 opens Jobs and proposals and Details on a plain panel that has a Member and nothing else, which start closed.
 
 **Related.** Used by [`relFoldOpen`](#fn-relFoldOpen).
 </Function>
@@ -743,8 +780,8 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Filled by [`say`](#fn-say).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="head" hash="cf5287a3a5">
-<Summary>The header: the name, the sub line, the Relationship (an Organization's), the last touchpoint and the three main buttons.</Summary>
+<Function file="careers-industry-core/assets/relationships-panel.js" name="head" hash="25d87b0963">
+<Summary>The header: the name, the sub line, how an Organization shows on the site, then (except on the plain panel) the Relationship, the last touchpoint and the three main buttons.</Summary>
 
 **When it runs.** In [`drawBody`](#fn-drawBody).
 
@@ -755,13 +792,15 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="3-4">An Organization's sub line: its type ("Employer" or "Community") and location, joined with " · ".</Step>
   <Step lines="5-10">A Contact's: the class line ([`relClassLine`](/codebase/careers-industry-core/assets/relationships-js/#fn-relClassLine)), "\{Job title\} at \{Organization\}" with the Organization a [`link`](#fn-link) to its panel, and the city. Each part is escaped before it is joined, since the link is already markup.</Step>
   <Step lines="11">The sub line, when there is anything in it.</Step>
-  <Step lines="12-13">For an Organization, the Relationship, with a label only screen readers read. Its box has `data-name="relationship"`, for a refusal.</Step>
-  <Step lines="14-16">A Partner: a disabled select showing "Partner", with the help "Partner while it has a Partnership level (\{level\})." A Partner comes from the level, set on the edit screen, so it can't be chosen or left here.</Step>
-  <Step lines="17-19">Otherwise Prospect, Engaged and Dormant, the current one chosen, and the current value kept in `data-was` to go back to if the change is refused.</Step>
-  <Step lines="20-21">The end of the box.</Step>
-  <Step lines="22">The last touchpoint line ([`relSince`](/codebase/careers-industry-core/assets/relationships-js/#fn-relSince)).</Step>
-  <Step lines="23">"Log touchpoint", the main button, then "Add task" and "Add note".</Step>
-  <Step lines="24-25">The header, and the end of the function.</Step>
+  <Step lines="12-13">For an Organization, a second line on how it shows on the site: "Listed on the site" or "Asked to be listed", and "In the Strip", joined with " · ", when either applies.</Step>
+  <Step lines="14">The [`plain`](#fn-plain) panel's header ends here: no Relationship, touchpoints or buttons.</Step>
+  <Step lines="15-16">For an Organization, the Relationship, with a label only screen readers read. Its box has `data-name="relationship"`, for a refusal.</Step>
+  <Step lines="17-19">A Partner: a disabled select showing "Partner", with the help "Partner while it has a Partnership level (\{level\})." A Partner comes from the level, set on the edit screen, so it can't be chosen or left here.</Step>
+  <Step lines="20-22">Otherwise Prospect, Engaged and Dormant, the current one chosen, and the current value kept in `data-was` to go back to if the change is refused.</Step>
+  <Step lines="23-24">The end of the box.</Step>
+  <Step lines="25">The last touchpoint line ([`relSince`](/codebase/careers-industry-core/assets/relationships-js/#fn-relSince)).</Step>
+  <Step lines="26">"Log touchpoint", the main button, then "Add task" and "Add note".</Step>
+  <Step lines="27-28">The header, and the end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Spec 43 reads the sub lines of Acme and Dana, the Relationship's value, the Partner's help and the last touchpoint line; specs 43 and 45 press the three buttons by name.
@@ -956,7 +995,7 @@ The rest is wrapped in a function that runs straight away:
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="knowledge">
   <Step lines="1-2">The name. The pages.</Step>
-  <Step lines="3-4">Each page ([`items`](#fn-items)): its title, through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), as a link to `admin.php?page=cic-relationships&tab=knowledge#kn-{id}`, the page on the Knowledge tab.</Step>
+  <Step lines="3-4">Each page ([`items`](#fn-items)): its title, through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc), as a link to `admin.php?page=cic-orgs&tab=knowledge#kn-{id}`, the page on the Knowledge tab.</Step>
   <Step lines="5">Under it, in grey, its kind's name (from `cicRel.kp.kinds`), ", updated", the date ([`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate)) and "by" and who saved it last: "Event wrap-up, updated May 2, 2026 by Dana Lee".</Step>
   <Step lines="6">None: "No knowledge pages about this Organization yet."</Step>
   <Step lines="7-8">Then "Add a page", a button-styled link to the Knowledge tab with `&kp_org=` and the Organization's ID, which opens Add a page with it chosen. The end of the function.</Step>
@@ -967,8 +1006,8 @@ The rest is wrapped in a function that runs straight away:
 **Related.** [`relFoldSummary`](#fn-relFoldSummary) writes its closed summary and [`dflt`](#fn-dflt) opens it when there are pages. The tab is [`relationships-knowledge.js`](/codebase/careers-industry-core/assets/relationships-knowledge-js/).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="members" hash="d59de102cf">
-<Summary>The body of an Organization's "Members": each account's name, job title, email and status, read-only.</Summary>
+<Function file="careers-industry-core/assets/relationships-panel.js" name="members" hash="42356bdc58">
+<Summary>The body of an Organization's "Members": each account's name (a link to its account page), job title, email and status, read-only.</Summary>
 
 **When it runs.** When an Organization's panel is drawn (`BODY.members`).
 
@@ -977,26 +1016,63 @@ The rest is wrapped in a function that runs straight away:
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="members">
   <Step lines="1-2">The name. None: "No one has signed up from this Organization yet."</Step>
   <Step lines="3-4">Each [Member](/domain-words/#member): the status with a capital, as the Accounts list shows it ("Approved", "Pending").</Step>
-  <Step lines="5-9">The name, the job title, then the email and status. The end of the function.</Step>
+  <Step lines="5">The name, as a link to the account's page in Accounts when the panel gives its `url`, else as text.</Step>
+  <Step lines="6-10">The name, the job title, then the email and status. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Members are accounts, edited on the Accounts screens, so nothing here can be changed.
+**If you changed this.** Members are accounts, edited on the Accounts screens, so nothing here can be changed. Spec 43 follows a Member's link to their account page and that page's link back to the Organization.
 
-**Related.** The rows come from [`cic_rel_org_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel).
+**Related.** The rows, and each `url`, come from [`cic_rel_org_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="details" hash="2598695da1">
-<Summary>The body of "Details": the Organization's form or the Contact's.</Summary>
+<Function file="careers-industry-core/assets/relationships-panel.js" name="subs" hash="89dbd34461">
+<Summary>The body of an Organization's "Jobs and proposals": how many it has submitted, and a link to them in Organizations › Jobs and proposals.</Summary>
+
+**When it runs.** When an Organization's panel is drawn (`BODY.subs`).
+
+**What goes in / what comes out.** `d`, the panel (its `subs`: `jobs`, `props` and `url`). It hands back the markup.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="subs">
+  <Step lines="1-2">The name. `line` is the fold's summary from [`relFoldSummary`](#fn-relFoldSummary), such as "3 jobs, 1 proposal".</Step>
+  <Step lines="3">"Nothing submitted for the job board or as a proposal yet." for none, otherwise the summary and ", in Jobs and proposals."</Step>
+  <Step lines="4-5">A button-styled link, "See them in Jobs and proposals", to the list filtered to this Organization (`&org={id}`), whenever the panel gives the address. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Spec 43 checks the empty line and the link's address on a plain panel.
+
+**Related.** The counts and the address come from [`cic_rel_org_panel`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_panel); the filtered list is [`cic_accounts_subs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="events" hash="ac57b2d557">
+<Summary>The body of an Organization's "Events": its Table Registrations at the Illinois Design Expo, each a link to it, with its status and date.</Summary>
+
+**When it runs.** When an Organization's panel is drawn (`BODY.events`).
+
+**What goes in / what comes out.** `d`, the panel (its `events`: `title`, `date`, `status` and `url` each). It hands back the markup.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="events">
+  <Step lines="1-2">The name. None: "No Table Registrations at the Illinois Design Expo yet."</Step>
+  <Step lines="3-5">A list ([`items`](#fn-items)) with, for each, the Expo's title as a link to its registration, then "Table Registration: \{status\}" and the date ([`relDate`](/codebase/careers-industry-core/assets/relationships-js/#fn-relDate)), joined with " · " and escaped ([`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc)).</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read an Organization's Expo history here instead of on the Expo screen.
+
+**Related.** The rows come from [`cic_rel_org_events`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_events). Uses [`items`](#fn-items) and [`attr`](#fn-attr).
+</Function>
+
+<Function file="careers-industry-core/assets/relationships-panel.js" name="details" hash="0ed2211dc2">
+<Summary>The body of "Details": the Organization's form, its details as text on the plain panel, or the Contact's form.</Summary>
 
 **When it runs.** When the panel is drawn (`BODY.details`).
 
 **What goes in / what comes out.** `d`, the panel. It hands back the form.
 
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="details">
-  <Step lines="1">The whole function: [`orgDetails`](#fn-orgDetails) or [`contactDetails`](#fn-contactDetails).</Step>
+  <Step lines="1">The whole function: [`orgDetails`](#fn-orgDetails), or [`orgFacts`](#fn-orgFacts) on the [`plain`](#fn-plain) panel, or [`contactDetails`](#fn-contactDetails).</Step>
 </Walkthrough>
 
-**If you changed this.** Both forms are sent by [`details`](#fn-details~2) in `SUBMIT`.
+**If you changed this.** Both forms are sent by [`details`](#fn-details~2) in `SUBMIT`. The plain panel has no form: its details change on the full edit screen.
 
 **Related.** None.
 </Function>
@@ -1061,6 +1137,23 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Saved by [`cic_rel_org_save`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_org_save).
 </Function>
 
+<Function file="careers-industry-core/assets/relationships-panel.js" name="orgFacts" hash="732080e4b6">
+<Summary>An Organization's Details as text, for the plain panel: Website, Location and Email domains, and an "Edit details" button to its edit screen.</Summary>
+
+**When it runs.** In [`details`](#fn-details), on the [`plain`](#fn-plain) panel.
+
+**What goes in / what comes out.** `d`, the Organization's panel. It hands back the markup.
+
+<Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="orgFacts">
+  <Step lines="1-2">The name, then Website, Location and Email domains (joined with commas), each as a label and its value ([`locked`](#fn-locked)).</Step>
+  <Step lines="3-4">"Edit details", a button-styled link to the Organization's edit screen (the panel's `edit`). The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An Administrator without Manage relationships changes an Organization on its edit screen, as before step 3. Spec 43 checks the button's address.
+
+**Related.** Uses [`locked`](#fn-locked) and [`attr`](#fn-attr).
+</Function>
+
 <Function file="careers-industry-core/assets/relationships-panel.js" name="orgOptions" hash="38c2d3ee4d">
 <Summary>The choices of a Contact's "Organization" select: "None", then every Organization, by name.</Summary>
 
@@ -1121,7 +1214,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** Used by [`drawBody`](#fn-drawBody).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="drawBody" hash="de45925cdd">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="drawBody" hash="273c084759">
 <Summary>Draws the header and the folds from `P.data`, keeping what staff typed (except in the form just saved), the scroll and the focus.</Summary>
 
 **When it runs.** When a panel arrives, after every save, and when a form opens or closes.
@@ -1131,7 +1224,7 @@ The rest is wrapped in a function that runs straight away:
 <Walkthrough file="careers-industry-core/assets/relationships-panel.js" name="drawBody">
   <Step lines="1-4">The name. Stops without the scroll area or data.</Step>
   <Step lines="5-8">Notes how far the area is scrolled, what has the focus ([`focusKey`](#fn-focusKey)), and the value of every field with an ID in a form not in `fresh`.</Step>
-  <Step lines="9">Draws the [`head`](#fn-head) and each [`fold`](#fn-fold) of this kind of record.</Step>
+  <Step lines="9">Draws the [`head`](#fn-head) and each [`fold`](#fn-fold) of the panel, in [`foldsOf`](#fn-foldsOf)'s order.</Step>
   <Step lines="10-13">Puts the noted values back into the fields that are still there.</Step>
   <Step lines="14-16">Then, in each form with a Repeats select, [`relTaskRepeat`](#fn-relTaskRepeat) shows or hides Every and Counted from and sets the unit to match the restored value. The panel is drawn with the repeat box hidden for an add form, so without this a chosen Weekly or Monthly would come back with its fields hidden.</Step>
   <Step lines="17-20">Scrolls back and gives the focus back without scrolling to it. The end of the function.</Step>
@@ -1139,7 +1232,7 @@ The rest is wrapped in a function that runs straight away:
 
 **If you changed this.** Changing the Relationship halfway through writing a note would empty the note. Spec 43 checks "What happened" is empty after logging and the note box after adding.
 
-**Related.** Uses [`head`](#fn-head), [`fold`](#fn-fold) and [`focusKey`](#fn-focusKey).
+**Related.** Uses [`head`](#fn-head), [`foldsOf`](#fn-foldsOf), [`fold`](#fn-fold) and [`focusKey`](#fn-focusKey).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-panel.js" name="say" hash="5d831c29cf">
@@ -1580,7 +1673,7 @@ The rest is wrapped in a function that runs straight away:
 **Related.** The route is [`cic_rel_rest_task_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_task_delete).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-panel.js" name="open" hash="6877b22012">
+<Function file="careers-industry-core/assets/relationships-panel.js" name="open" hash="a2a9b95dd6">
 <Summary>Opens a record's panel: shows it, says "Loading…", fetches it and draws it with the remembered folds.</Summary>
 
 **When it runs.** From [`fromHash`](/codebase/careers-industry-core/assets/relationships-js/#fn-fromHash) in `relationships.js`, when the address names a record: a name pressed in the list, a link in the panel, or a page opened at `#org-12`.
@@ -1595,7 +1688,7 @@ The rest is wrapped in a function that runs straight away:
   <Step lines="18-20">Draws the [`bar`](#fn-bar) and "Loading…" as the heading.</Step>
   <Step lines="21-26">If it was closed: shows the panel and scrim, stops the page behind scrolling, and on the next frame adds `is-in`, which slides it in.</Step>
   <Step lines="27">Puts the focus on Close while it loads, so it is in the dialog straight away.</Step>
-  <Step lines="28-33">Asks `GET rel/{kind}/{id}`. For the same record still: keeps it, and works out each fold's state ([`relFoldOpen`](#fn-relFoldOpen) over [`saved`](#fn-saved) and [`dflt`](#fn-dflt)).</Step>
+  <Step lines="28-33">Asks `GET rel/{kind}/{id}`. For the same record still: keeps it, and works out the state of each of its folds ([`foldsOf`](#fn-foldsOf); [`relFoldOpen`](#fn-relFoldOpen) over [`saved`](#fn-saved) and [`dflt`](#fn-dflt)).</Step>
   <Step lines="34-35">Draws it and moves the focus to the name, so a screen reader starts with whose panel this is.</Step>
   <Step lines="36-39">A failure: "That record isn’t there any more." for a 404, else the general message ([`sorry`](#fn-sorry)). The end of the function.</Step>
 </Walkthrough>

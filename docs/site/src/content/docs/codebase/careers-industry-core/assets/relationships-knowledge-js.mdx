@@ -1,6 +1,6 @@
 ---
 title: relationships-knowledge.js
-description: The Knowledge tab of the Relationships page. It lists the School's knowledge pages with a search and a segment for each kind, shows one page in place of the list, and adds, changes and deletes pages, each with its text in light formatting and its links to Events, Expos and Organizations.
+description: Organizations › Knowledge, a tab of the Relationships app. It lists the School's knowledge pages with a search and a segment for each kind, shows one page in place of the list, and adds, changes and deletes pages, each with its text in light formatting and its links to Events, Expos and Organizations.
 source: careers-industry-core/assets/relationships-knowledge.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-A [Knowledge page](/domain-words/#knowledge-page) is a page of the School's know-how that staff write for each other: a How-to, a Policy or an Event wrap-up, linked to any number of [Events](/domain-words/#event), [Expos](/domain-words/#expo) and [Organizations](/domain-words/#organization). The site keeps them and their rules on the <Term k="server">server</Term> ([`knowledge.php`](/codebase/careers-industry-core/inc/relationships/knowledge/)). This <Term k="file">file</Term> is where staff read and write them in the <Term k="browser">browser</Term>: the Relationships page's last tab, "Knowledge".
+A [Knowledge page](/domain-words/#knowledge-page) is a page of the School's know-how that staff write for each other: a How-to, a Policy or an Event wrap-up, linked to any number of [Events](/domain-words/#event), [Expos](/domain-words/#expo) and [Organizations](/domain-words/#organization). The site keeps them and their rules on the <Term k="server">server</Term> ([`knowledge.php`](/codebase/careers-industry-core/inc/relationships/knowledge/)). This <Term k="file">file</Term> is where staff read and write them in the <Term k="browser">browser</Term>: Organizations › Knowledge, a tab of the Relationships app that only staff with Manage relationships see.
 
 - **The list.** A search box ("Search knowledge pages by title, text, Event or Organization"), a segment for All and for each kind, each with how many pages the search matches, and "Add a page". Under them a count line ("12 knowledge pages.", or "3 pages match “atrium”.") and one row per page, the page updated last first: its title (a button that opens it), its kind, a line naming what it is linked to, and "Updated \{date\} by \{name\}". The list shows 25 rows, then "Show \{n\} more".
 - **One page.** It shows in place of the list, with "All knowledge pages" over it to go back: its title as a heading, its kind and updated line, Edit and Delete, its text, and "Linked to": "Event: \{title\}", "Expo: \{title\}" and "Organization: \{name\}", the name a button that opens the Organization's side panel. The address ends in `#kn-{id}` while it shows, so a link or a reload opens it again. Back on the list, the page's row is marked as the one last opened and takes the <Term k="focus">focus</Term>.
@@ -24,8 +24,8 @@ Links from other screens open the tab ready to work: an Event's edit screen and 
 
 ## Where it fits
 
-- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the tab and its empty panel, `#cic-rel-knowledge`, and loads this file last of the page's scripts, as `cic-relationships-knowledge`, after [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/). Its settings, `cicRel.kp`, come from [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config): the kinds, and the Events and Expos the pickers list ([`cic_kp_events`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_events), [`cic_kp_expos`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_expos)).
-- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) owns the tabs. Its [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) asks this file's [`leave`](#fn-leave) before another tab opens, or before this one is drawn afresh when it is chosen again, shows the panel and calls [`show`](#fn-show). Its first load of the index, `cicRel.ready`, gives this file the Organizations, and its click handler opens a record's panel for any button with `data-open`, which is how an Organization's name under Linked to works.
+- [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the tab's empty panel, `#cic-rel-knowledge`, and loads this file last of the page's scripts, as `cic-relationships-knowledge`, after [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) and [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/). Its settings, `cicRel.kp`, come from [`cic_rel_page_config`](/codebase/careers-industry-core/inc/relationships/page/#fn-cic_rel_page_config): the kinds, and the Events and Expos the pickers list ([`cic_kp_events`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_events), [`cic_kp_expos`](/codebase/careers-industry-core/inc/relationships/knowledge/#fn-cic_kp_expos)).
+- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) shows the tab. The tabs are links in the admin menu and in the row above the page, so each one loads a new page. As this page starts, [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab) shows this tab's panel and calls [`show`](#fn-show). Leaving with typed changes is asked about here, by the browser (step 6 below). Its first load of the index, `cicRel.ready`, gives this file the Organizations, and its click handler opens a record's panel for any button with `data-open`, which is how an Organization's name under Linked to works.
 - The pages come from `GET ci/v1/rel/knowledge` ([`cic_rel_rest_kp_list`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_list)); a new page goes to `POST ci/v1/rel/knowledge` ([`cic_rel_rest_kp_add`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_add)), a change to `POST ci/v1/rel/knowledge/{id}` ([`cic_rel_rest_kp_update`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_update)) and a delete to `DELETE ci/v1/rel/knowledge/{id}` ([`cic_rel_rest_kp_delete`](/codebase/careers-industry-core/inc/relationships/rest/#fn-cic_rel_rest_kp_delete)).
 - [`relationships-panel.js`](/codebase/careers-industry-core/assets/relationships-panel-js/) draws an Organization's Knowledge pages fold ([`knowledge`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-knowledge)), whose links come here; when the panel closes, its [`close`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-close) asks this file's [`hash`](#fn-hash) for the `#kn-{id}` to put back in the address; its [`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors) and [`relClearErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors) put the form's refusals under its fields.
 - Its styles are the `cic-rel-kp__` rules in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/).
@@ -43,14 +43,15 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 1. `R` is `window.cicRel`, the page's settings and shared functions. It looks for `#cic-rel-knowledge`, the tab's panel, and stops if it isn't there.
 2. `KP` is `cicRel.kp`, the settings from `page.php`, and `KINDS` its kinds (`howto`, `policy`, `wrapup`, with their names). It keeps the page size `PAGE` (25); the words `SEARCH`, `HINT` (the line under Text), `LEAVE` (the question), `BAD` ("Not saved. Check the fields marked below."), `FAIL` ("Something went wrong. Reload the page and try again."), `NOLOAD` ("Couldn’t load knowledge pages. Reload the page to try again.") and `GONE` ("That page isn’t there any more."); and `LISTS`, the three lists of links with their names and what a deleted one is called.
-3. `START` is the address the page was loaded with, when it named this tab (`&tab=knowledge`), else `null`. Only that first visit reads `&kp_event`, `&kp_expo` and `&kp_org`, the tab's own names; My tasks' `&event` and `&expo`, which it keeps in the address for its filter, are never read here, and a later visit to this tab mustn't read them as an Add.
+3. `START` is the address the page was loaded with, when it named this tab (`&tab=knowledge`), else `null`. Only that first visit reads `&kp_event`, `&kp_expo` and `&kp_org`, the tab's own names; My tasks' `&event` and `&expo`, its filter, are never read here, even when they are in the address, so they never start an Add. [`route`](#fn-route) sets `START` back to `null` once it has read it.
 4. `S`, the state: the pages (`null` until loaded), the segment, the search, how many rows show, the view (`list`, `page` or `form`), the page open or being edited (0 for a new one), the row last opened, the form's picks, the form as drawn (`base`, to tell typed changes), the names of linked records the pickers don't list, and the latest load's number. [`openForm`](#fn-openForm) adds `S.rev`, the revision of the page being edited. It declares the functions below and the table `actions`, what each `data-kp` button does: [`open`](#fn-open), [`back`](#fn-back), [`add`](#fn-add), [`edit`](#fn-edit), [`cancel`](#fn-cancel), `delete` ([`remove`](#fn-remove)), [`more`](#fn-more~2), [`pick`](#fn-pick) and [`unpick`](#fn-unpick).
-5. It adds four listeners:
+5. It adds four listeners on the tab and the address:
    - **A click in the tab.** A segment button (`data-kp-seg`) chooses it, goes back to 25 rows and draws the list ([`drawList`](#fn-drawList)); a button with `data-kp` runs its action with the button's `data-id`. A button that is off does nothing.
    - **A submit in the tab**, from the form: [`save`](#fn-save), the page not reloaded.
    - **Typing in the search box.** After 150 milliseconds with no more typing, the search is kept, the list goes back to 25 rows and is drawn again.
    - **The address's `#` changing to `#kn-{id}`**, from a link on this page such as the Organization panel's fold opened from this tab: while the tab shows and the pages are loaded, it opens that page ([`openPage`](#fn-openPage)), asking [`leave`](#fn-leave) first; when staff keep the form, it puts the address back.
-6. It adds [`show`](#fn-show), [`leave`](#fn-leave) and [`hash`](#fn-hash) to `cicRel.kp`. When the panel is already showing, because the address said `&tab=knowledge` and `relationships.js` ran first, it calls `show` itself.
+6. It adds a fifth listener, on `beforeunload`, the moment before the browser leaves the page for another (a menu item, a tab, a reload). When the form has typed changes ([`typed`](#fn-typed)), it asks the browser to check first, and the browser shows its own question; staying keeps the form as it is.
+7. It adds [`show`](#fn-show) and [`hash`](#fn-hash) to `cicRel.kp`. When the panel is already showing, because the address said `&tab=knowledge` and `relationships.js` ran first, it calls `show` itself.
 
 ## Functions
 
@@ -615,7 +616,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 <Function file="careers-industry-core/assets/relationships-knowledge.js" name="typed" hash="ec0d9b804a">
 <Summary>Says whether the form shows with changes not saved.</Summary>
 
-**When it runs.** In [`leave`](#fn-leave).
+**When it runs.** In [`leave`](#fn-leave), and in the `beforeunload` listener as the browser is about to leave the page.
 
 **What goes in / what comes out.** Nothing goes in. It hands back true or false.
 
@@ -625,13 +626,13 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 
 **If you changed this.** A choice added and removed again counts as no change.
 
-**Related.** Uses [`values`](#fn-values). Used by [`leave`](#fn-leave).
+**Related.** Uses [`values`](#fn-values). Used by [`leave`](#fn-leave) and the `beforeunload` listener.
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-knowledge.js" name="leave" hash="990258b80a">
 <Summary>Says whether it is fine to put the form away: nothing typed, or staff agree to "Leave without saving? What you typed will be lost."</Summary>
 
-**When it runs.** On Cancel and "All knowledge pages", when the address changes to another page, and from [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab), as `cicRel.kp.leave`, before another tab opens.
+**When it runs.** On Cancel and "All knowledge pages", and when the address changes to another page (`#kn-{id}`). Leaving the whole page asks with the browser's own question instead, from the `beforeunload` listener.
 
 **What goes in / what comes out.** Nothing goes in. It hands back true or false.
 
@@ -639,9 +640,9 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="1-3">The name. True with nothing typed ([`typed`](#fn-typed)); otherwise the browser's question. The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Spec 49 types in the form and answers the question for Cancel, a tab and All knowledge pages.
+**If you changed this.** Spec 49 types in the form and answers this question for Cancel and All knowledge pages, and the browser's question for the Organizations and Knowledge tabs.
 
-**Related.** Uses [`typed`](#fn-typed). Called by [`back`](#fn-back), [`cancel`](#fn-cancel), the `hashchange` listener and [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab).
+**Related.** Uses [`typed`](#fn-typed). Called by [`back`](#fn-back), [`cancel`](#fn-cancel) and the `hashchange` listener.
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-knowledge.js" name="openForm" hash="f984ebcdfa">
@@ -849,7 +850,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 <Function file="careers-industry-core/assets/relationships-knowledge.js" name="show" hash="032759ebea">
 <Summary>Shows the tab: draws its frame, starts the state again, shows "Loading…", then loads the pages and waits for the index before doing what the address asks.</Summary>
 
-**When it runs.** From [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) in `relationships.js`, as `cicRel.kp.show`, each time staff open the tab, and when the file loads with the tab already open.
+**When it runs.** From [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab) in `relationships.js`, as `cicRel.kp.show`, as a page opened on this tab starts, and when the file loads with the tab already open.
 
 **What goes in / what comes out.** Nothing goes in, and nothing comes back.
 
@@ -860,9 +861,9 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="13-14">Loads the pages ([`load`](#fn-load)) and waits for the page's first load of the index (`cicRel.ready`), which the Organizations picker and Linked to read; when the pages loaded, [`route`](#fn-route). The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The pages are loaded on each visit, so pages saved by other staff show. Spec 49 opens the tab by its button and from the address.
+**If you changed this.** The pages are loaded each time the page opens on this tab, so pages saved by other staff show. Spec 49 opens the tab from the tab row and from the address.
 
-**Related.** Uses [`frame`](#fn-frame), [`view`](#fn-view), [`bars`](#fn-bars), [`load`](#fn-load) and [`route`](#fn-route). Called by [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab).
+**Related.** Uses [`frame`](#fn-frame), [`view`](#fn-view), [`bars`](#fn-bars), [`load`](#fn-load) and [`route`](#fn-route). Called by [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab).
 </Function>
 
 <Function file="careers-industry-core/assets/relationships-knowledge.js" name="open" hash="db5839d9d0">

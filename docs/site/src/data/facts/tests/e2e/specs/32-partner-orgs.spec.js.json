@@ -341,7 +341,7 @@
   "sends": [
    {
     "kind": "http",
-    "name": "POST /wp-admin/admin.php?page=cic-accounts&tab=orgs&move=1",
+    "name": "POST /wp-admin/admin.php?page=cic-orgs&move=1",
     "note": "the move form's fields, without following the redirect"
    }
   ],

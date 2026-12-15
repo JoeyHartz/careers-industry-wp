@@ -47,7 +47,7 @@ Each file has one job. The theme's start file, [`functions.php`](/codebase/caree
 | [`convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) | The converter's writers for the sections that are only wording and layout. |
 | [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) | The converter's writers for sections with a live part, like a form or a feed, which stays a section block. |
 | [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/) | The converter's writers for the animated and drawn sections. |
-| [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/) | The Appearance › Convert pages screen: preview, convert, and put a page back. |
+| [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/) | The Site Content › Convert pages screen: preview, convert, and put a page back. |
 | **Updates** | |
 | [`updater.php`](/codebase/careers-industry/inc/updater/) | Updates from the project's GitHub releases. The plugin has the same file; whichever loads first is used. |
 
@@ -73,7 +73,7 @@ Three files are used by nearly all the others:
 
 Two groups work mostly on their own:
 
-- **The converter** (`convert.php`, its three writer files and `convert-admin.php`) runs only when staff press Preview or Convert on Appearance › Convert pages. `section-patterns.php` runs the same writers to make its patterns, and `expo-pages.php` builds the Expo's pages from the converter's small block-writing helpers.
+- **The converter** (`convert.php`, its three writer files and `convert-admin.php`) runs only when staff press Preview or Convert on Site Content › Convert pages. `section-patterns.php` runs the same writers to make its patterns, and `expo-pages.php` builds the Expo's pages from the converter's small block-writing helpers.
 - **`updater.php`** works only with WordPress's update screens and GitHub.
 
 As in the plugin's folders, the files call each other in both directions, like `pages.php` and `menus.php`. That works because none of them calls another's functions while it is loading. The calls happen later, at the hooks, by which time every file has loaded.

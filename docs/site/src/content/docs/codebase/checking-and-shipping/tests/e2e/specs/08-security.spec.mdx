@@ -137,7 +137,7 @@ The test never deletes this Event, so it stays on the test site for the rest of 
 
 ### A script in an inquiry never runs when an Administrator reads it
 
-It sends an inquiry whose name, organization and message each hide a script, then signs in as the Administrator and opens the inquiries list, the inquiry's edit screen and the Careers & Industry dashboard. On each, `window.__inqXss` must be unset. The message tries to close a `<textarea>` first, in case a screen shows it inside a text box. [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/) draws the list's columns and the edit screen's boxes.
+It sends an inquiry whose name, organization and message each hide a script, then signs in as the Administrator and opens the inquiries list, the inquiry's edit screen and Home (`cic-collections`). On each, `window.__inqXss` must be unset. The message tries to close a `<textarea>` first, in case a screen shows it inside a text box. [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/) draws the list's columns and the edit screen's boxes.
 
 ## Section wording
 

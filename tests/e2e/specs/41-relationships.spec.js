@@ -1,4 +1,4 @@
-// Relationships: the switch on Settings › Relationships and the Manage relationships permission on Settings › Permissions.
+// Relationships: the switch on Organizations › Settings and the Manage relationships permission on Settings › Team and access.
 // Being an Administrator isn't enough to have it; someone has to tick it. With the switch off the Permissions section
 // isn't shown. Serial; the helper route rel-reset puts the switch and the permission back.
 const { test, expect } = require('@playwright/test');
@@ -7,8 +7,8 @@ const { login, restNonce } = require('../helpers');
 test.describe.configure({ mode: 'serial' });
 
 const R = '/wp-json/ci-e2e/v1/';
-const SETTINGS = '/wp-admin/admin.php?page=cic-settings&tab=relationships';
-const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=perms';
+const SETTINGS = '/wp-admin/admin.php?page=cic-orgs&tab=settings';
+const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=team';
 const ACTIVITY = '/wp-admin/admin.php?page=cic-reports&tab=activity';
 
 test.beforeAll(async ({ request }) => {
@@ -25,7 +25,7 @@ test('the switch and the permission', async ({ page, request }) => {
   await page.goto(SETTINGS);
   const sw = page.getByLabel('Turn on relationships');
   await expect(sw).toBeChecked();
-  await expect(page.locator('body')).toContainText('Only people given Manage relationships in Permissions see it.');
+  await expect(page.locator('body')).toContainText('Only people given Manage relationships in Settings › Team and access see it.');
 
   // Manage relationships: the admin is listed, unticked
   await page.goto(PERMS);
@@ -112,11 +112,20 @@ test('the upgrade gives every Organization a Relationship once', async ({ reques
   expect((await relOf(request, lvl)).stored).toBe('partner');
 });
 
-// The Relationship on the staff screens: the box on the Organization screen and the column in Accounts › Organizations.
-const ORGS = '/wp-admin/admin.php?page=cic-accounts&tab=orgs';
+// The Relationship on the staff screens: the box on the Organization screen and the chip in the Organizations list.
+const ORGS = '/wp-admin/admin.php?page=cic-orgs';
 const ADD = '/wp-admin/post-new.php?post_type=ci_org';
 
-/** Tick Manage relationships for the signed-in admin on Settings › Permissions. */
+/** Opens the Organizations list, searches for the name and returns that Organization's row. */
+async function listRow(page, name) {
+  await page.goto(ORGS);
+  await expect(page.locator('#cic-rel-count')).toContainText(/\d/);
+  await page.fill('#cic-rel-q', name);
+  await expect(page.locator('#cic-rel-count')).toContainText(`for “${name}”`);
+  return page.locator('.cic-rel__row', { has: page.locator('.cic-rel__name', { hasText: new RegExp(`^${name}$`) }) });
+}
+
+/** Tick Manage relationships for the signed-in admin on Settings › Team and access. */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('input[name="cic_rel_manage[]"]').first().check();
@@ -165,18 +174,17 @@ test('staff with the permission set Relationship', async ({ page, request }) => 
   await Promise.all([page.waitForNavigation(), page.locator('#publish').click()]);
   expect((await relOf(request, id)).stored).toBe('dormant');
 
-  // the list shows the column and each Organization's Relationship
-  await page.goto(ORGS);
-  await expect(page.locator('th', { hasText: 'Relationship' })).toHaveCount(1);
-  await expect(page.locator('tr', { hasText: 'E2E Rel Added Prospect' })).toContainText('Dormant');
+  // the list shows the Relationship segments and each Organization's Relationship
+  const added = await listRow(page, 'E2E Rel Added Prospect');
+  await expect(page.locator('#cic-rel-bars [aria-label="Relationship"]')).toHaveCount(1);
+  await expect(added.locator('.cic-rel__chip').first()).toHaveText('Dormant');
 
   // one with a Partnership level shows the Partner line and no select
   const lv = await relOrg(request, { name: 'E2E Rel Box Level', level: 'Supporter' });
   await page.goto('/wp-admin/post.php?post=' + lv + '&action=edit');
   await expect(page.locator('#cic-rel')).toContainText('Partner, because it has a Partnership level.');
   await expect(page.locator('select[name="cic_relationship"]')).toHaveCount(0);
-  await page.goto(ORGS);
-  await expect(page.locator('tr', { hasText: 'E2E Rel Box Level' })).toContainText('Partner');
+  await expect((await listRow(page, 'E2E Rel Box Level')).locator('.cic-rel__chip').first()).toHaveText('Partner');
 
   // one with a Member has no Prospect option, and says why
   const mem = await relOrg(request, { name: 'E2E Rel Box Member' });
@@ -195,7 +203,7 @@ test('without the permission there is no Relationship', async ({ page, request }
   const o = await relOrg(request, { name: 'E2E Rel Hidden', relationship: 'prospect' });
   await login(page, 'admin');
 
-  // an Administrator nobody ticked, then a ticked one with the module off: no box, no column, and the log row has no detail
+  // an Administrator nobody ticked, then a ticked one with the module off: no box, no chip, and the log row has no detail
   for (const moduleOff of [false, true]) {
     if (moduleOff) {
       await givePermission(page);
@@ -207,9 +215,10 @@ test('without the permission there is no Relationship', async ({ page, request }
     await expect(page.locator('#cic-org')).toBeVisible();
     await expect(page.locator('#cic-rel')).toHaveCount(0);
     await expect(page.locator('select[name="cic_relationship"]')).toHaveCount(0);
-    await page.goto(ORGS);
-    await expect(page.locator('tr', { hasText: 'E2E Rel Hidden' })).toHaveCount(1);
-    await expect(page.locator('th', { hasText: 'Relationship' })).toHaveCount(0);
+    const row = await listRow(page, 'E2E Rel Hidden');
+    await expect(row).toHaveCount(1);
+    await expect(row.locator('.cic-rel__chip:not(.is-site)')).toHaveCount(0);
+    await expect(page.locator('#cic-rel-bars [aria-label="Relationship"]')).toHaveCount(0);
     await page.goto(ACTIVITY + '&act=org_relationship');
     await expect(page.locator('body')).toContainText('Relationship changed');
     await expect(page.locator('body')).not.toContainText('→ ');

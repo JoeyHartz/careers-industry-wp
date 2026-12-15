@@ -1,6 +1,6 @@
 ---
 title: The Accounts page and its Review queue
-description: The third part of accounts/admin.php. Careers & Industry › Accounts with its tabs, and the Review queue section by section, from partner and alumni accounts to declined requests.
+description: The third part of accounts/admin.php. People with its tabs, and the Review queue section by section, from partner and alumni accounts to declined requests.
 source: careers-industry-core/inc/accounts/admin.php
 sidebar:
   label: Accounts page and Review queue
@@ -15,7 +15,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this part is for
 
-This part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) draws Careers & Industry › Accounts in <Term k="wordpress">WordPress</Term>'s <Term k="dashboard">dashboard</Term>: its heading, its row of tabs, and the first tab, the **Review queue**. The Review queue shows everything waiting for staff to decide, one section for each kind:
+This part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) draws People in <Term k="wordpress">WordPress</Term>'s <Term k="dashboard">dashboard</Term>: its heading, its row of tabs, and the first tab, the **Review queue**. The Review queue shows everything waiting for staff to decide, one section for each kind:
 
 - partner and alumni accounts,
 - alumni asking to be Employer Partners,
@@ -30,7 +30,7 @@ Each <Term k="function">function</Term> here prints <Term k="html">HTML</Term> a
 
 - [`careers-industry-core/inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) adds the Accounts page with [`cic_accounts_page`](#fn-cic_accounts_page) as the function that draws it. Only people who may manage the site reach it.
 - `cic_accounts_page` draws the tab that was chosen. The Review queue is [`cic_accounts_queue`](#fn-cic_accounts_queue), which calls one function per section.
-- The other tabs are on [All accounts, one account, activity and settings](/codebase/careers-industry-core/inc/accounts/admin/account-screens/) and [Organizations, jobs and invitations](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/). Graduating is `cic_accounts_graduating`, in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/), and Administrators is `cic_accounts_admins`, in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/).
+- The other tabs are on [Accounts, one account, activity and settings](/codebase/careers-industry-core/inc/accounts/admin/account-screens/) and [Organizations, jobs and invitations](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/). Graduating is `cic_accounts_graduating`, in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/), and Administrators is `cic_accounts_admins`, in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/).
 - The lists come from the [helpers](/codebase/careers-industry-core/inc/accounts/admin/helpers/) at the start of the <Term k="file">file</Term>.
 
 ## Before reading this
@@ -39,10 +39,10 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 
 ## Functions
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_page" hash="3c8eece4cd">
-<Summary>Draws Careers & Industry › Accounts: any message, the Preview mode notice, the row of tabs, and the tab or account that was chosen.</Summary>
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_page" hash="e6eafdde07">
+<Summary>Draws People: any message, the Preview mode notice, the row of tabs, and the tab or account that was chosen.</Summary>
 
-**When it runs.** When staff open Careers & Industry › Accounts. Code in `careers-industry-core/inc/admin-menu.php`, at WordPress's `admin_menu` <Term k="action">action</Term>, adds the page with `add_submenu_page` and names this function to draw it.
+**When it runs.** When staff open People or one of its items (Review queue, Accounts, Invitations, Graduating). Code in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), at WordPress's `admin_menu` <Term k="action">action</Term>, adds the People menu with `add_menu_page` and names this function to draw it. Each other item is the same page with its `tab` in the address.
 
 **What goes in / what comes out.** Nothing is handed in. It reads `tab`, `user` and `msg` from the address. It hands back nothing: it prints the page.
 
@@ -51,17 +51,17 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="5">It asks each of four functions in turn whether a form was sent: this file's [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), then the ones for permissions ([`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/)), the alumni conversion ([`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/)) and Administrators ([`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/)). `?:` moves on to the next one while the answer is empty. Code at `admin_init` has normally done this already and sent the <Term k="browser">browser</Term> back, so the answer is usually empty here.</Step>
   <Step lines="6-8">After a Delete, the address carries `msg=deleted`, which becomes "Account deleted."</Step>
   <Step lines="9-11">The tab, `pending` (the Review queue) when none is named, the account's ID when one is named, and the count of what waits, from [`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count).</Step>
-  <Step lines="12">The page's wrapper and heading.</Step>
+  <Step lines="12">The page's wrapper and its heading, "People".</Step>
   <Step lines="13-15">While the `live` switch in Settings › Accounts and sign-in is off, a blue notice says the site is in Preview mode, with a link to that setting. `cic_acct_opts`, in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), reads the settings.</Step>
   <Step lines="16-20">An error <Term k="object">object</Term> shows as a red notice and any other message as a green one. Both are <Term k="escape">escaped</Term>.</Step>
-  <Step lines="21-33">The row of tabs. A <Term k="loop">loop</Term> prints a link for each of the seven, the Review queue with its count when it isn't 0. The chosen tab is marked active, unless one account's page is open.</Step>
-  <Step lines="34-50">What to draw below the tabs: one account's page when `user` is set, otherwise the function for the tab. A tab name it doesn't know draws the Review queue.</Step>
-  <Step lines="51-52">The wrapper is closed.</Step>
+  <Step lines="21-30">The row of tabs. A <Term k="loop">loop</Term> prints a link for each of the four: the Review queue with its count when it isn't 0, Accounts, Invitations and Graduating. The chosen tab is marked active; while one account's page is open, Accounts is.</Step>
+  <Step lines="31-41">What to draw below the tabs: one account's page when `user` is set, otherwise the function for the tab. A tab name it doesn't know draws the Review queue.</Step>
+  <Step lines="42-43">The wrapper is closed.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see a different page. The tab count is read each time the page is drawn, but the count beside Accounts in the menu is kept for a minute. Old addresses to tabs that moved away (`reports`, `activity`, `settings`, `perms`) never reach this function: code in `admin-menu.php` sends them to the Reports and Settings pages first. The end-to-end <Term k="test">test</Term> `06-admin` opens this page and each of its tabs as an Administrator and checks that none shows an error.
+**If you changed this.** Staff would see a different page. The tab count is read each time the page is drawn, but the count beside Accounts in the menu is kept for a minute. Old addresses to tabs that moved away (`reports`, `activity`, `settings`, `perms`, `admins`, `orgs`, `subs`) never reach this function: [`cic_admin_moved`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_moved) in `admin-menu.php` sends them to Reports, Settings or Organizations first. The menu's items for these tabs are `admin.php?page=cic-accounts&tab=…` addresses, so renaming a tab here needs the menu changed too. The end-to-end <Term k="test">test</Term> `06-admin` opens this page and each of its tabs as an Administrator and checks that none shows an error.
 
-**Related.** Calls [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), [`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), and one tab function: [`cic_accounts_queue`](#fn-cic_accounts_queue), [`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one), [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs), [`cic_accounts_subs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs), [`cic_accounts_invites`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_invites), `cic_accounts_graduating` or `cic_accounts_admins`.
+**Related.** Calls [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), [`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), and one tab function: [`cic_accounts_queue`](#fn-cic_accounts_queue), [`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one), [`cic_accounts_invites`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_invites) or `cic_accounts_graduating`.
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/admin.php" name="cic_acct_row_meta" hash="c96a3b3887">
@@ -102,7 +102,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls [`cic_pending_users`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_users), [`cic_emp_requests`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_emp_requests), [`cic_pending_subs`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_subs), `cic_org_list_requests`, and each `cic_queue_` function on this page.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_org_select" hash="5b158ed7a9">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_org_select" hash="02d73590d5">
 <Summary>Builds a drop-down list of every Organization, with an extra first choice to create a new one from the name the person typed.</Summary>
 
 **When it runs.** In the partner rows of the Review queue ([`cic_queue_external`](#fn-cic_queue_external)), in the Employer Partner requests ([`cic_queue_emp`](#fn-cic_queue_emp)), and in the Decision row of a waiting partner's page ([`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)).
@@ -110,7 +110,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **What goes in / what comes out.** `$name` is the list's field name. `$selected` is the organization to choose at the start, or 0. `$typed` is the name the person typed at sign-up, and `$domain` the part of their email after `@`. It hands back the list as HTML.
 
 <Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_org_select">
-  <Step lines="1-2">The list opens with an empty "Organization…" choice. `esc_attr` makes the name safe inside the <Term k="attribute">attribute</Term>.</Step>
+  <Step lines="1-2">The list opens with an empty "Organization…" choice. `esc_attr` makes the name safe inside the <Term k="attribute">attribute</Term>. Its `aria-label` "Organization" names it for screen readers, since no visible label stands beside it in any of the three places; spec `07-admin-look` checks the Review queue with partner accounts waiting, and `dev/checks.php` checks the label is there.</Step>
   <Step lines="3-5">When they typed a name, a choice with the value `new` offers to create it, with the domain beside it. It starts chosen when no organization was suggested.</Step>
   <Step lines="6-8">One choice per organization from `cic_orgs_all`, in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all), with its domains. WordPress's `selected` marks the suggested one.</Step>
   <Step lines="9-10">The list is closed and handed back.</Step>
@@ -167,7 +167,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls [`cic_emp_req`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_emp_req), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_org_select`](#fn-cic_org_select), [`cic_org_for_email`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_for_email) and `cic_email_domain`. Its form goes to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), which passes it to `cic_emp_decide`.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_listing" hash="b16318a21d">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_listing" hash="632ee2f528">
 <Summary>Draws the Review queue's "Asking to be listed" section: each Organization a Member asked to have Listed, who asked and when, and Approve and Decline.</Summary>
 
 **When it runs.** From [`cic_accounts_queue`](#fn-cic_accounts_queue), when a request to be Listed is waiting.
@@ -177,7 +177,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 <Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_listing">
   <Step lines="1-2">The heading, a line saying an organization that isn't published can't be approved until it is, and the table's headings.</Step>
   <Step lines="3-5">For each request, the [Member](/domain-words/#member) who asked, and from `cic_org_list_blocked`, in [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked), whether the organization is unpublished.</Step>
-  <Step lines="6">The cells: the organization's name linked to its edit screen, a red "Not published" warning when it is, the Member's name or "A former Member", and the date asked.</Step>
+  <Step lines="6">The cells: the organization's name linked to its edit screen, a red "Not published" warning when it is (a `cic-unpublished cic-is-bad` span, colored by [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/)), the Member's name or "A former Member", and the date asked.</Step>
   <Step lines="7-10">The form: its nonce, the organization's ID, a note and the two buttons. A small piece of JavaScript stops Enter in the note from sending the form: Enter presses the first button, Approve, even while staff type a note to decline.</Step>
   <Step lines="11-13">The row and the table are closed.</Step>
 </Walkthrough>
@@ -211,7 +211,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
 **Related.** Calls [`cic_job_data`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data) and [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time). Its forms go to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_props" hash="af804c5e73">
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_props" hash="dfecaa4a51">
 <Summary>Draws the Review queue's "Events and proposals" section: a card for each waiting proposal with its details, and Accept or Decline.</Summary>
 
 **When it runs.** From [`cic_accounts_queue`](#fn-cic_accounts_queue), when a proposal is waiting.
@@ -223,7 +223,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="3-6">For each proposal, its details from `cic_prop_data`, in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_prop_data), and a form with its nonce.</Step>
   <Step lines="7">The proposal's ID, then its kind, title, who sent it from which organization, and when.</Step>
   <Step lines="8-11">When, where, format and program, each only when given, joined on one line.</Step>
-  <Step lines="12">The details as they typed them. `white-space:pre-wrap` keeps their line breaks.</Step>
+  <Step lines="12">The details as they typed them, escaped, in a `cic-quote` box. [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/) gives it a sunk background and a rule down its left side, and its `white-space: pre-wrap` keeps their line breaks.</Step>
   <Step lines="13">A note, Accept (`sub_approve`) and Decline (`sub_decline`).</Step>
   <Step lines="14-15">The loop and the function end.</Step>
 </Walkthrough>

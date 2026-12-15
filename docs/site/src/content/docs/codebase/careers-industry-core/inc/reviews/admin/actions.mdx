@@ -221,9 +221,9 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) for t
 </Function>
 
 <Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_areas" hash="fb2ac92740">
-<Summary>Saves the list of Expertise Areas from Settings › Expertise Areas, one per line, without blanks or repeats.</Summary>
+<Summary>Saves the list of Expertise Areas from Portfolio reviews › Expertise Areas, one per line, without blanks or repeats.</Summary>
 
-**When it runs.** When staff press Save areas on Settings › Expertise Areas. [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions) calls it for the `areas` action.
+**When it runs.** When staff press Save areas on Portfolio reviews › Expertise Areas. [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions) calls it for the `areas` action.
 
 **What goes in / what comes out.** The box's text. It hands back a pair: whether it worked, and the message, like "Saved. 12 areas."
 
@@ -240,7 +240,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) for t
 **Related.** The page is [`cic_rev_areas_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_areas_page). `cic_rev_areas` and `cic_rev_areas_default` are in `reviews/reviewers.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_actions" hash="3159175379">
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_actions" hash="40e74ebe60">
 <Summary>Receives every staff form of Portfolio reviews. It checks who sent it and its <Term k="nonce">nonce</Term>, runs the action, keeps the message for the next screen, and sends staff back.</Summary>
 
 **When it runs.** At the <Term k="action">action</Term> `admin_init`, early on every <Term k="dashboard">dashboard</Term> page. The line after the function, `add_action( 'admin_init', 'cic_rev_admin_actions' )`, adds it. It does nothing unless the <Term k="request">request</Term> carries `cic_rev_do`.
@@ -261,12 +261,12 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) for t
   <Step lines="52-58">How far it moves, and how many Review Sessions still to come will get an updated invite, counted before the shift. `cic_rev_shift` makes the move a Session Change. An error means nothing changed: the message is the error's own, such as a busy Review Event or a refused move, then "Nothing was changed."</Step>
   <Step lines="59-61">The Expo's Review Event gets a new ID with its new date, so `$to` follows it there, through `cic_rev_next_id`. The message says how far, with [`cic_rev_delta_text`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_delta_text), and how many were emailed.</Step>
   <Step lines="62-70">Cancel this Review Event. It counts first, then `cic_rev_cancel_event`, in `reviews/lifecycle.php`, cancels every Review Session still to come and emails everyone. An error is shown with its own message, as for Shift.</Step>
-  <Step lines="71-78">The survey and the areas come from the Settings pages, so `$to` goes back there. The survey's save, `cic_rev_do_survey`, is in `reviews/survey.php`.</Step>
+  <Step lines="71-78">The survey and the areas come from their own screens under Portfolio reviews, so `$to` goes back there: the `review-survey` or `review-areas` tab of the Events menu (`cic-events`). The survey's save, `cic_rev_do_survey`, is in `reviews/survey.php`.</Step>
   <Step lines="79-81">Any other action does nothing.</Step>
   <Step lines="82-85">`cic_flash` keeps the message for the next screen, `wp_safe_redirect` sends the <Term k="browser">browser</Term> back, and `exit` stops here. Because the browser then asks for the screen afresh, refreshing it can't send the form a second time.</Step>
 </Walkthrough>
 
 **If you changed this.** Every staff action passes through here. A check moved below the `switch` would let an action run unchecked. The end-to-end tests in `22-portfolio-reviews`, under "Staff", press each button and have a form without a nonce refused. `35-review-events-on-events` sends Cancel and Shift for an Event's Review Event, with a real nonce, and checks nothing changed. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that a failed Shift or cancel shows the Session Change's own message.
 
-**Related.** Calls every `cic_rev_do_` function on this page and [`cic_rev_checkin`](#fn-cic_rev_checkin). Its forms are started by [`cic_rev_form`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_form), and the Settings pages' by [`cic_rev_areas_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_areas_page) and [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page).
+**Related.** Calls every `cic_rev_do_` function on this page and [`cic_rev_checkin`](#fn-cic_rev_checkin). Its forms are started by [`cic_rev_form`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_form), and the Expertise Areas and Session Survey screens' by [`cic_rev_areas_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_areas_page) and [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page).
 </Function>

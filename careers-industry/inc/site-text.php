@@ -226,18 +226,37 @@ function ci_text_save( array $changes ) {
 	return $n;
 }
 
-/* ---------- Site Content › Site messages (Appearance without the plugin) ---------- */
+/* ---------- Site Content's tools (Appearance without the plugin) ---------- */
+/** Adds one of the theme's admin tools: under Site Content with the Core plugin, under Appearance without it. */
+function ci_admin_tool_page( $title, $menu, $cap, $slug, $fn ) {
+	if ( ! empty( $GLOBALS['admin_page_hooks']['cic-content'] ) ) {
+		add_submenu_page( 'cic-content', $title, $menu, $cap, $slug, $fn );
+	} else {
+		add_theme_page( $title, $menu, $cap, $slug, $fn );
+	}
+}
+/** The address of one of the theme's admin tools, in whichever menu it sits. */
+function ci_admin_tool_url( $slug, $args = [] ) {
+	return add_query_arg( array_merge( [ 'page' => $slug ], $args ), admin_url( function_exists( 'cic_admin_url' ) ? 'admin.php' : 'themes.php' ) );
+}
 add_action(
 	'admin_menu',
 	function () {
-		// With the Core plugin, the footer sits in Site Content next to Menus; otherwise under Appearance.
-		if ( ! empty( $GLOBALS['admin_page_hooks']['cic-content'] ) ) {
-			add_submenu_page( 'cic-content', 'Site messages', 'Site messages', 'edit_theme_options', 'ci-footer', 'ci_footer_page' );
-		} else {
-			add_theme_page( 'Site messages', 'Site messages', 'edit_theme_options', 'ci-footer', 'ci_footer_page' );
-		}
+		ci_admin_tool_page( 'Site messages', 'Site messages', 'edit_theme_options', 'ci-footer', 'ci_footer_page' );
 	},
 	20
+);
+/* The tools used to sit under Appearance: their old addresses there open them in Site Content (before WordPress checks the page). */
+add_action(
+	'admin_menu',
+	function () {
+		$page = sanitize_key( wp_unslash( $_GET['page'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which screen to open
+		if ( 'themes.php' === ( $GLOBALS['pagenow'] ?? '' ) && in_array( $page, [ 'ci-footer', 'ci-snapshots', 'ci-convert' ], true ) && ! empty( $GLOBALS['admin_page_hooks']['cic-content'] ) && 'get' === sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) ) {
+			wp_safe_redirect( ci_admin_tool_url( $page, array_diff_key( wp_unslash( $_GET ), [ 'page' => 1 ] ) ) );
+			exit;
+		}
+	},
+	PHP_INT_MAX
 );
 add_action(
 	'admin_init',

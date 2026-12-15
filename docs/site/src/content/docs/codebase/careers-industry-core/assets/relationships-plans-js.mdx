@@ -1,6 +1,6 @@
 ---
 title: relationships-plans.js
-description: The Plan templates tab of the Relationships page. It lists the Plan templates, and lets staff make, change, reorder, delete and apply them. A template is an ordered list of steps, and Apply changes the open steps of the plans already made from it.
+description: Events › Plan templates, drawn by the Relationships app. It lists the Plan templates, and lets staff make, change, reorder, delete and apply them. A template is an ordered list of steps, and Apply changes the open steps of the plans already made from it.
 source: careers-industry-core/assets/relationships-plans.js
 ---
 
@@ -12,7 +12,7 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-On the Relationships page, the fifth tab, "Plan templates", is where staff with Manage relationships keep the [Plan templates](/domain-words/#plan-template) that Events and Expos start their [plans](/domain-words/#event-plan) from. A template is a name and an ordered list of steps; starting a plan from it makes one open staff task for each step. This <Term k="file">file</Term> draws the tab and talks to the template <Term k="route">routes</Term> behind it. The tab, top to bottom:
+Under Events, the "Plan templates" tab (`admin.php?page=cic-events&tab=plans`), which only staff with Manage relationships see, is where staff with Manage relationships keep the [Plan templates](/domain-words/#plan-template) that Events and Expos start their [plans](/domain-words/#event-plan) from. A template is a name and an ordered list of steps; starting a plan from it makes one open staff task for each step. This <Term k="file">file</Term> draws the tab and talks to the template <Term k="route">routes</Term> behind it. The tab, top to bottom:
 
 - **A heading** "Plan templates" and the button "New template".
 - **A status line**, a live region, that says "Saving…", "Deleting…", "Applying…", "Template saved.", "Template deleted.", the result of Apply and any failure.
@@ -24,7 +24,7 @@ On the Relationships page, the fifth tab, "Plan templates", is where staff with 
 ## Where it fits
 
 - [`page.php`](/codebase/careers-industry-core/inc/relationships/page/) prints the empty panel `#cic-rel-plans`, loads this file after [`relationships-tasks.js`](/codebase/careers-industry-core/assets/relationships-tasks-js/), and puts `staff` and `plans` (the checks, and the templates as `{ id, title }`) in `window.cicRel`.
-- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) opens the tab: [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) hides the lists, shows the panel and calls `cicRel.plans.show()`. This file uses its [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc) and [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), and from the panel script [`relPlanLines`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relPlanLines), [`relPlanLinks`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relPlanLinks), [`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors) and [`relClearErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors).
+- [`relationships.js`](/codebase/careers-industry-core/assets/relationships-js/) opens the tab: as the Events page opened on `&tab=plans` starts, [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab) hides the Organizations list, shows the panel and calls `cicRel.plans.show()`. This file uses its [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc) and [`R.api`](/codebase/careers-industry-core/assets/relationships-js/#fn-R-api), and from the panel script [`relPlanLines`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relPlanLines), [`relPlanLinks`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relPlanLinks), [`relShowErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relShowErrors) and [`relClearErrors`](/codebase/careers-industry-core/assets/relationships-panel-js/#fn-relClearErrors).
 - The routes are in [`rest.php`](/codebase/careers-industry-core/inc/relationships/rest/): `GET` and `POST ci/v1/rel/templates`, `POST` and `DELETE ci/v1/rel/templates/{id}` and `POST ci/v1/rel/templates/{id}/apply`; the work is in [`plans.php`](/codebase/careers-industry-core/inc/relationships/plans/).
 - Its styles are in [`relationships.css`](/codebase/careers-industry-core/assets/relationships-css/), under "Plan templates".
 
@@ -842,7 +842,7 @@ The rest is wrapped in a function that runs straight away:
 <Function file="careers-industry-core/assets/relationships-plans.js" name="show" hash="d920c6adc8">
 <Summary>Opens the tab: draws its frame the first time, and loads the templates.</Summary>
 
-**When it runs.** When [`setTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-setTab) opens Plan templates, and once when this script loads if the tab is already open.
+**When it runs.** When [`showTab`](/codebase/careers-industry-core/assets/relationships-js/#fn-showTab) opens Plan templates as the page starts, and once when this script loads if the tab is already open.
 
 **What goes in / what comes out.** Nothing goes in, and nothing comes back. It is `cicRel.plans.show`.
 

@@ -245,7 +245,7 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Careers & Industry › Settings › Guides",
+    "name": "Settings › Guides",
     "note": "the plugin's `cic_settings_hub` lists it as the Guides tab when this theme's function exists"
    }
   ],

@@ -12,9 +12,9 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> is small, and most of what it once held has moved to other files. Three things are left. It tells <Term k="wordpress">WordPress</Term> about one setting, the name and address emails come from. It loads the <Term k="plugin">plugin</Term>'s own <Term k="css">CSS</Term> and <Term k="javascript">JavaScript</Term> on the plugin's staff screens. And it holds [`cic_smtp_ready`](#fn-cic_smtp_ready), which the Dashboard screen asks whether email is likely to arrive.
+This <Term k="file">file</Term> is small, and most of what it once held has moved to other files. Three things are left. It tells <Term k="wordpress">WordPress</Term> about one setting, the name and address emails come from. It loads the <Term k="plugin">plugin</Term>'s own <Term k="css">CSS</Term> and <Term k="javascript">JavaScript</Term> on the plugin's staff screens. And it holds [`cic_smtp_ready`](#fn-cic_smtp_ready), which the Home screen asks whether email is likely to arrive.
 
-Its top comment still says it holds "the Careers & Industry overview" and the site settings. The overview is now the Dashboard screen in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), and the settings form for email is in [`emails.php`](/codebase/careers-industry-core/inc/emails/).
+Its top comment still says it holds "the Careers & Industry overview" and the site settings. The overview is now the Home screen in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), and the settings form for email is in [`emails.php`](/codebase/careers-industry-core/inc/emails/).
 
 ## Where it fits
 
@@ -39,9 +39,9 @@ The comment above that second hook says the script is a "media picker for event 
 ## Functions
 
 <Function file="careers-industry-core/inc/admin.php" name="cic_smtp_ready" hash="daa51b4e1a">
-<Summary>Guesses whether a mail plugin is installed that sends the site's email through a proper mail server, so the Dashboard can warn staff when there isn't one.</Summary>
+<Summary>Guesses whether a mail plugin is installed that sends the site's email through a proper mail server, so Home can warn staff when there isn't one.</Summary>
 
-**When it runs.** Each time an Administrator opens Careers & Industry › Dashboard: [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) asks it for the Email line of "Is everything working?". Nothing else calls it.
+**When it runs.** Each time an Administrator opens Home: [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) asks it for the Email line of "Is everything working?". Nothing else calls it.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `true` when it finds a sign of a mail plugin, and `false` when it finds none.
 
@@ -51,7 +51,7 @@ The comment above that second hook says the script is a "media picker for event 
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Only the Dashboard's Email line would change: "An SMTP mailer is active" in green, or "No SMTP plugin found; email may not arrive. Install WP Mail SMTP or similar." in red. Sending itself doesn't ask this function. The answer is a guess: any plugin that joins `phpmailer_init` for another reason makes it say yes. [`cic_mail`](/codebase/careers-industry-core/inc/helpers/#fn-cic_mail) joins that hook too, but only while it sends one email, and it takes its code off again straight after, so it never makes this answer yes on the Dashboard.
+**If you changed this.** Only Home's Email line would change: "An SMTP mailer is active" in green, or "No SMTP plugin found; email may not arrive. Install WP Mail SMTP or similar." in red. Sending itself doesn't ask this function. The answer is a guess: any plugin that joins `phpmailer_init` for another reason makes it say yes. [`cic_mail`](/codebase/careers-industry-core/inc/helpers/#fn-cic_mail) joins that hook too, but only while it sends one email, and it takes its code off again straight after, so it never makes this answer yes on Home.
 
 **Related.** Called by [`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health) in `admin-menu.php`.
 </Function>

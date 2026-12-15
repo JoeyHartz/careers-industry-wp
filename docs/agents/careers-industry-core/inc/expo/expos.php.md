@@ -186,6 +186,7 @@ Reads one Expo by its ID, and remembers it for the rest of the request.
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_event_day`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_start`
   - `careers-industry-core/inc/relationships/plans.php#cic_plan_upcoming`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_events`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_about_ok`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 - Reads:
@@ -244,6 +245,7 @@ The Expo the pages show now, remembered for the rest of the request.
   - `careers-industry-core/inc/expo/expos.php#cic_expo_all`
   - `careers-industry-core/inc/expo/rules.php#cic_expo_pick_current`
 - Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
   - `careers-industry-core/inc/events.php#cic_events_for_lists`
   - `careers-industry-core/inc/events/calendar.php#cic_event_cal_expo`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`

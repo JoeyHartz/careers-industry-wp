@@ -34,7 +34,7 @@ The [overview of this file](/codebase/checking-and-shipping/tests/e2e/specs/32-p
 
 Signed in as `admin`, the test opens Beta Co's edit screen and fills in every public field: a website, a place, a summary, the first Industry and the first major. It picks the [Partnership level](/domain-words/#partnership-level) "Studio Partner", ticks Listed, [In the Strip](/domain-words/#in-the-strip) and the "Field trip" tick (`trip`), and presses Update. The check on the Industry box has a message of its own: the Industries come from the plugin's starting data, so a site without them fails here with a clear reason.
 
-It opens the screen again, and every field must hold what was saved, with the "Sponsored studio" tick (`studio`) still empty. Last, Beta Co's row on Accounts › Organizations ([`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs)) must say "Listed" and show the ✓ of In the Strip.
+It opens the screen again, and every field must hold what was saved, with the "Sponsored studio" tick (`studio`) still empty. Last, Beta Co's row in the Organizations list (drawn by [`orgRow`](/codebase/careers-industry-core/assets/relationships-js/#fn-orgRow)) must have the site chips "Listed" and "In the Strip", in that order.
 
 ### A `javascript:` website from staff is not saved, the saved one stays, and staff are told
 

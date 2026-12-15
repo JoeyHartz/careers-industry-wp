@@ -4,7 +4,7 @@
    { "kind": "test", "name": "tests/e2e/specs/49-knowledge-pages.spec.js", "note": "the route test and the screens test, after admin signs in" }
   ],
   "sends": [
-   { "kind": "http", "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms", "note": "the Manage relationships form on Settings › Permissions" }
+   { "kind": "http", "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team", "note": "the Manage relationships form on Settings › Team and access" }
   ]
  },
  "rel": {

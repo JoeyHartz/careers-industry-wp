@@ -15,7 +15,7 @@ import Step from '../../../../../../../components/Step.astro';
 The [Expo](/domain-words/#expo)'s pages change with who is looking. A student sees how to sign up, a partner sees how to register a table, and an [Exhibitor](/domain-words/#exhibitor) sees their table and the students who are coming. This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of that, in a real <Term k="browser">browser</Term>, signed in as each kind of person. It has five parts:
 
 - **"Show to" on Group <Term k="block">blocks</Term>.** Staff can mark a group of blocks for one audience: students, partners, [Expo Attendees](/domain-words/#expo-attendee) and so on. The page still holds every group, and a script shows only the matching ones. It tailors the page. It doesn't keep anything private.
-- **The Expo's features of this phase**: the status line, the sign-up, the attending students, the Expo menu and a [Representative](/domain-words/#representative)'s table, on a test page, then on the Expo page as Appearance › Convert pages rebuilds it.
+- **The Expo's features of this phase**: the status line, the sign-up, the attending students, the Expo menu and a [Representative](/domain-words/#representative)'s table, on a test page, then on the Expo page as Site Content › Convert pages rebuilds it.
 - **The five Expo pages** the theme makes: Exhibitors, Program, For partners, For students and [My Expo](/domain-words/#my-expo).
 - **The photo patterns**: Photo hero, Photo strip, Photo and figures, and Recap.
 - **Accessibility**: axe-core, a <Term k="library">library</Term> that checks a page against WCAG, the rules that make a page usable by everyone, including people who use a <Term k="screen-reader">screen reader</Term> or a keyboard, runs on the landing page, the five pages and the patterns, in the light and the dark color scheme.
@@ -86,7 +86,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, Node's `f
     - After an editor removes the Expo Survey, a dashboard visit doesn't put it back.
     - Reset again with the opt-out kept, a visit adds only the Expo Survey, and the opt-out stays once.
     - The `finally` block restores the page.
-23. **They aren't listed on Appearance › Convert pages.** The screen lists "Illinois Design Expo" but none of the five titles.
+23. **They aren't listed on Site Content › Convert pages.** The screen lists "Illinois Design Expo" but none of the five titles.
 24. **axe passes in light**, and
 25. **axe passes in dark.** A new context in that color scheme opens each page, and [`axe`](#fn-axe) finds nothing.
 
@@ -252,7 +252,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, Node's `f
 **Related.** The text is written by [`ci_conv_expo_landing`](/codebase/careers-industry/inc/expo-pages/#fn-ci_conv_expo_landing).
 </Function>
 
-<Function file="tests/e2e/specs/27-expo-site.spec.js" name="convert" hash="bff299dc5e">
+<Function file="tests/e2e/specs/27-expo-site.spec.js" name="convert" hash="9f2d889f2f">
 <Summary>Presses Convert or Restore on the Illinois Design Expo row of the Convert pages screen, as staff, and waits for the success notice.</Summary>
 
 **When it runs.** In the converted landing test: Convert near the start, Restore in its `finally` block.
@@ -261,7 +261,7 @@ It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, Node's `f
 
 <Walkthrough file="tests/e2e/specs/27-expo-site.spec.js" name="convert">
   <Step lines="1">An anonymous function kept in `convert`, so it can use the group's staff tab `admin`.</Step>
-  <Step lines="2">Opens Appearance › Convert pages.</Step>
+  <Step lines="2">Opens Site Content › Convert pages.</Step>
   <Step lines="3">Finds the table row whose bold name is exactly "Illinois Design Expo".</Step>
   <Step lines="4">Restore asks first in a confirm box, so for Restore it accepts the next box.</Step>
   <Step lines="5">Clicks the button and waits for the next page, at the same time.</Step>

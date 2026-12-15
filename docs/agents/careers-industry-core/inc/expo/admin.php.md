@@ -641,13 +641,13 @@ Sends the browser a CSV file of an Expo's Expo Attendees, one row each, with nam
 - Id: `careers-industry-core/inc/expo/admin.php#cic_expo_dash`
 - Page: `/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard.mdx`)
 
-Says what the dashboard shows of the Expo: which Expo is current, and how many Table Registrations wait for staff, those waiting to be confirmed and those asking to withdraw.
+Says what Home shows of the Expo: which Expo is current, and how many Table Registrations wait for staff, those waiting to be confirmed and those asking to withdraw.
 
 - Calls:
   - `careers-industry-core/inc/expo/expos.php#cic_expo_current`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_reg_counts`
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
 - Reads:
   - table `wp_cic_expo_expos`: the current Expo, through `cic_expo_current`
   - table `wp_cic_expo_regs`: its counts
@@ -729,6 +729,7 @@ Turns a Table Registration's stored status, like `withdraw_req`, into the words 
 - Called by:
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_csv`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_events`
 - Assumes:
   - An unknown status is shown with its first letter in capitals.
 
@@ -857,6 +858,8 @@ Makes the address of the Illinois Design Expo screen: the list of Expos, or one 
 - Calls:
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
 - Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
@@ -869,6 +872,7 @@ Makes the address of the Illinois Design Expo screen: the list of Expos, or one 
   - `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_global`
   - `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_start_post`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_events`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
 - Assumes:
   - `admin.php?page=cic-events&tab=expo`, with `expo=<ID>` when `$expo_id` is not 0, then `$args`.

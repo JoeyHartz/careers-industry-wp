@@ -49,7 +49,6 @@ Reads every Organization, A to Z by name.
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_get`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
-  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs`
   - `careers-industry-core/inc/accounts/admin.php#cic_org_select`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_orgs`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_public_lists`
@@ -339,7 +338,7 @@ Draws the "On the public pages" part of the organization's edit screen: the deta
 - Sends:
   - output `the On the public pages fields`: printed inside the post form; inputs named `cic_pub[…]`, `cic_org_level` (employers only), `cic_org_listed`, `cic_org_strip`, `cic_org_ticks[]`
   - output `#cic-org-request`: only when a request waits and the organization isn't Listed: the note box and the Approve and Decline buttons, which post with `cic_acct_do` `list_approve` or `list_decline`
-  - output `form #cic-org-list-form`: printed at `admin_footer`, outside the post form: posts to Accounts › Organizations with the `cic_acct_do` nonce and the organization's ID
+  - output `form #cic-org-list-form`: printed at `admin_footer`, outside the post form: posts to Organizations with the `cic_acct_do` nonce and the organization's ID
 - Assumes:
   - `$type` is the organization's saved type: it decides whether the Partnership level appears and which page the Listed label names.
 
@@ -349,7 +348,7 @@ Known quirks:
 
   The check sits in an anonymous function, so the note is on `cic_org_public_fields`, the function it guards. Harmless, but the check suggests a new organization has no public details yet, which isn't so.
 
-  Evidence: careers-industry-core/inc/accounts/orgs.php:190-200 (the anonymous meta box callback: `cic_org_get( $p->ID ) ?: […]`, `if ( $p->ID )`, `$p->ID ? cic_org_members( $p->ID ) : []`); WordPress's post-new.php calls `get_default_post_to_edit( $post_type, true )`, which inserts an auto-draft, and `cic_org_get` returns an array for any `ci_org` post whatever its status.
+  Evidence: careers-industry-core/inc/accounts/orgs.php:194-204 (the anonymous meta box callback: `cic_org_get( $p->ID ) ?: […]`, `if ( $p->ID )`, `$p->ID ? cic_org_members( $p->ID ) : []`); WordPress's post-new.php calls `get_default_post_to_edit( $post_type, true )`, which inserts an auto-draft, and `cic_org_get` returns an array for any `ci_org` post whatever its status.
 
 ## `cic_org_save_public_fields`
 

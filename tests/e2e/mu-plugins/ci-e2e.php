@@ -227,6 +227,15 @@ function ci_e2e_outlook_ics() {
 	return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:busy1@e2e\r\nSUMMARY:Busy\r\nDTSTART:" . ci_e2e_ics_time( 1, 9 ) . "\r\nDTEND:" . ci_e2e_ics_time( 1, 11 ) . "\r\nX-MICROSOFT-CDO-BUSYSTATUS:BUSY\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 }
 
+/*
+ * Home's "Is everything working?" with every check working (the health-ok route): an SMTP mailer (a phpmailer_init hook
+ * that changes nothing) and a release the updater has read. Off unless a test turns it on.
+ */
+if ( get_option( 'ci_e2e_health_ok' ) ) {
+	add_action( 'phpmailer_init', '__return_null' );
+	add_filter( 'pre_site_transient_ci_gh_release', fn() => [ 'version' => '9.9.9' ] );
+}
+
 add_filter(
 	'pre_http_request',
 	function ( $pre, $args, $url ) {
@@ -1103,6 +1112,23 @@ add_action(
 		// Body: title, date, from, to, end_date, allday, type, aud, status (publish), loc, desc, signup, cap, booking, content
 		// (and link, link_label; password, the post password; photo: true gives it an Event photo). Returns id, key, url, slug, thumb (its photo's
 		// attachment, 0 for none), and error ('' or what the save refused).
+		// Home's health checks all working (on: true) or as the site has them (on: false); see ci_e2e_health_ok above.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/health-ok',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					if ( $r['on'] ) {
+						update_option( 'ci_e2e_health_ok', 1, false );
+					} else {
+						delete_option( 'ci_e2e_health_ok' );
+					}
+					return [ 'on' => (bool) $r['on'] ];
+				},
+			]
+		);
 		register_rest_route(
 			'ci-e2e/v1',
 			'/event',
@@ -4072,6 +4098,9 @@ add_action(
 							]
 						);
 						update_user_meta( $uid, 'cic_e2e_rel', 1 );
+						if ( $r['ext'] ) {
+							update_user_meta( $uid, 'cic_ext', 1 ); // a partner account, as one made through Join is
+						}
 						$u = get_userdata( $uid );
 					}
 					if ( ! $u ) {
@@ -4742,6 +4771,11 @@ add_action(
 					$id = (int) $r['id'];
 					if ( ! get_post_meta( $id, 'cic_e2e_relp', true ) ) {
 						return new WP_Error( 'e2e_not_test', 'Only a test record can be deleted here.', [ 'status' => 400 ] );
+					}
+					if ( 'ci_event' === get_post_type( $id ) ) {
+						// a test Event people signed up for: the site keeps a Published one with sign-ups, so its sign-ups go first
+						global $wpdb;
+						$wpdb->delete( cic_acct_tables()['signups'], [ 'event_key' => cic_event_key( $id ) ], [ '%s' ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					}
 					return new WP_REST_Response( [ 'ok' => (bool) wp_delete_post( $id, true ) ] );
 				},

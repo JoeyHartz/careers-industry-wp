@@ -350,8 +350,8 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Appearance › Convert pages",
-    "note": "`themes.php?page=ci-convert`, added at `admin_menu` for `edit_pages`"
+    "name": "Site Content › Convert pages",
+    "note": "`admin.php?page=ci-convert`, added at `admin_menu` for `edit_pages`"
    }
   ],
   "calls": [

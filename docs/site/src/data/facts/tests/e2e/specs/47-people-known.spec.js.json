@@ -53,8 +53,8 @@
   "sends": [
    {
     "kind": "http",
-    "name": "POST /wp-admin/admin.php?page=cic-settings&tab=perms",
-    "note": "the Manage relationships form on Settings › Permissions"
+    "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team",
+    "note": "the Manage relationships form on Settings › Team and access"
    }
   ]
  },
@@ -97,7 +97,7 @@
   "sends": [
    {
     "kind": "http",
-    "name": "GET /wp-admin/admin.php?page=cic-relationships&tab=contacts&seg=tolink"
+    "name": "GET /wp-admin/admin.php?page=cic-orgs&tab=contacts&seg=tolink"
    }
   ]
  },

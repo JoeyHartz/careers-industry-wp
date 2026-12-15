@@ -87,7 +87,7 @@ The university calendar (calendars.illinois.edu). The site neither reads from it
 _Avoid_: feed, source, calendar (on its own)
 
 **Staff task**:
-A to-do assigned to one staff member (someone with Manage relationships), optionally about an Event, an Expo, an Organization and a Contact, with an optional due date, an optional repeat, and an optional checklist and links. Staff see their own under My tasks on the Relationships page, get a Monday email and an overdue email, and can follow them in a private calendar link. Never public.
+A to-do assigned to one staff member (someone with Manage relationships), optionally about an Event, an Expo, an Organization and a Contact, with an optional due date, an optional repeat, and an optional checklist and links. Staff see their own under Organizations › My tasks, get a Monday email and an overdue email, and can follow them in a private calendar link. Never public.
 _Avoid_: todo, reminder
 
 **Event plan**:
@@ -99,7 +99,7 @@ The reusable, named list of steps an Event plan is made from: each step has a ti
 _Avoid_: checklist, runbook
 
 **Knowledge page**:
-A staff-only page of the School's know-how: a How-to, a Policy or an Event wrap-up, with a title and text, linked to any number of Events, Expos and Organizations. Staff read and write them on the Relationships page; each shows who saved it last and when. Deleting a linked record keeps the page. Never public, and never in a privacy export.
+A staff-only page of the School's know-how: a How-to, a Policy or an Event wrap-up, with a title and text, linked to any number of Events, Expos and Organizations. Staff read and write them under Organizations › Knowledge; each shows who saved it last and when. Deleting a linked record keeps the page. Never public, and never in a privacy export.
 _Avoid_: wiki, article, doc, note (a note is staff's free text on one Organization or Contact)
 
 ## Illinois Design Expo
@@ -295,7 +295,7 @@ What the site keeps about one person, found by their email address whether or no
 _Avoid_: user data, PII, records
 
 **Export**:
-A copy of a person's Personal Data that staff make when the person asks for one. Secrets, such as private links, and uploaded files themselves are left out. The staff CSV export of relationship records (Organizations, Contacts, touchpoints or staff tasks, on the Relationships page) is not an Export: call it a "CSV export".
+A copy of a person's Personal Data that staff make when the person asks for one. Secrets, such as private links, and uploaded files themselves are left out. The staff CSV export of relationship records (Organizations, Contacts, touchpoints or staff tasks, from Organizations › Import and export) is not an Export: call it a "CSV export".
 _Avoid_: download, data dump, backup
 
 **Erasure**:

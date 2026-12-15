@@ -2,21 +2,21 @@
 .cic-ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cic-ph img{width:88px;height:56px;object-fit:cover;border-radius:6px;background:#13294B}
 .cic-ph__none{width:88px;height:56px;border-radius:6px;background:#13294B;color:#fff;display:flex;align-items:center;justify-content:center;font:600 11px/1.2 sans-serif;text-align:center}
-.cic-src{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#f0f0f1}
-.cic-src--override{background:#13294B;color:#fff}.cic-src--feed,.cic-src--page{background:#d7f0dd;color:#14532d}.cic-src--default{background:#ffe3d2;color:#8a2f00}.cic-src--none{background:#fbe3e1;color:#8a1c12}
+.cic-src{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--cic-sunk)}
+.cic-src--override{background:var(--cic-ink);color:var(--cic-bg)}.cic-src--feed,.cic-src--page{background:var(--cic-ok-bg);color:var(--cic-ok)}.cic-src--default{background:var(--cic-warn-bg);color:var(--cic-warn)}.cic-src--none{background:var(--cic-bad-bg);color:var(--cic-bad)}
 .cic-photos td{vertical-align:middle}
 .cic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-width:1200px}
-.cic-day{background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:4px}
+.cic-day{background:var(--cic-card);border:1px solid var(--cic-rule);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:4px}
 .cic-day b{display:block;margin-bottom:4px}
-.cic-slot{display:inline-block;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#f0f0f1;color:#3c434a}
+.cic-slot{display:inline-block;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--cic-sunk);color:var(--cic-muted)}
 .cic-legend span{display:inline-block;margin:0 6px 6px 0;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
-.s-open{background:#d7f0dd!important;color:#14532d!important}
-.s-busy{background:#e5e7eb!important;color:#4b5563!important;text-decoration:line-through}
-.s-pending{background:#ffe3d2!important;color:#8a2f00!important}
-.s-confirmed{background:#13294B!important;color:#fff!important}
-.s-soon,.s-full{background:#f6f7f7!important;color:#8c8f94!important}
-.s-blocked{background:#fbe3e1!important;color:#8a1c12!important}
-.s-declined,.s-expired,.s-cancelled{background:#f0f0f1!important;color:#646970!important}
+.s-open{background:var(--cic-ok-bg)!important;color:var(--cic-ok)!important}
+.s-busy{background:var(--cic-quiet-bg)!important;color:var(--cic-quiet)!important;text-decoration:line-through}
+.s-pending{background:var(--cic-warn-bg)!important;color:var(--cic-warn)!important}
+.s-confirmed{background:var(--cic-ink)!important;color:var(--cic-bg)!important}
+.s-soon,.s-full{background:var(--cic-sunk)!important;color:var(--cic-muted)!important}
+.s-blocked{background:var(--cic-bad-bg)!important;color:var(--cic-bad)!important}
+.s-declined,.s-expired,.s-cancelled{background:var(--cic-sunk)!important;color:var(--cic-muted)!important}
 .cic-act button{margin:2px 4px 2px 0}
 
 /* Settings › Email */
@@ -39,50 +39,65 @@
 .cic-pager { margin: 8px 0; }
 .cic-pager .button { margin-left: 6px; }
 
-/* Dashboard cards and the "where things are" map (moved from an inline <style>, 1.21.0) */
+/* Home's cards, and Site Content's map of its screens */
 .cic-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;max-width:1000px}
-.cic-card{display:flex;flex-direction:column;gap:2px;padding:14px 16px;background:#fff;border:1px solid #dcdcde;border-radius:6px;text-decoration:none;color:#1d2327}
+.cic-card{display:flex;flex-direction:column;gap:2px;padding:14px 16px;background:var(--cic-card);border:1px solid var(--cic-rule);border-radius:6px;text-decoration:none;color:var(--cic-ink)}
 .cic-card .n{font-size:30px;line-height:1.1;font-weight:400}
-.cic-card.is-due{border-left:4px solid #C84500}
-.cic-card span:last-child{color:#646970;font-size:12px}
-.cic-card:hover b{color:#2271b1}
+.cic-card.is-due{border-left:4px solid var(--cic-accent)}
+.cic-card span:last-child{color:var(--cic-muted);font-size:12px}
+.cic-card:hover b{color:var(--cic-link)}
 .cic-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;max-width:1000px}
-.cic-map a{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:#fff;border:1px solid #dcdcde;border-radius:6px;text-decoration:none;color:#1d2327}
-.cic-map a span{color:#646970}
-.cic-map a:hover b{color:#2271b1}
+.cic-map a{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--cic-card);border:1px solid var(--cic-rule);border-radius:6px;text-decoration:none;color:var(--cic-ink)}
+.cic-map a span{color:var(--cic-muted)}
+.cic-map a:hover b{color:var(--cic-link)}
 .cic-hub-body{margin-top:16px}
 .cic-tabbody>.nav-tab-wrapper{margin-top:0}
 
 
-/* Dashboard: edit the site */
+/* Home: Coming up beside My tasks and Is everything working?, one column on narrow screens */
+.cic-home .cic-cards { max-width: 1200px; }
+.cic-home-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; max-width: 1200px; margin-top: 12px; }
+@media (max-width: 960px) { .cic-home-cols { grid-template-columns: minmax(0, 1fr); } }
+.cic-home-cols .title { margin-top: 16px; }
+.cic-home-table td { vertical-align: top; }
+.cic-home-table td small { display: block; color: var(--cic-muted); font-size: 12px; }
+.cic-home-table td.w { width: 9.5em; white-space: nowrap; }
+.cic-home-table td.r { text-align: right; white-space: nowrap; }
+.cic-home-more, .cic-home-none { margin: 8px 0 0; }
+.cic-health { background: var(--cic-card); border: 1px solid var(--cic-rule); border-radius: 6px; }
+.cic-health > summary { padding: 12px 14px; cursor: pointer; }
+.cic-health[open] > summary { border-bottom: 1px solid var(--cic-rule); }
+.cic-health > table.widefat { border: 0; }
+
+/* Site Content: edit the site */
 .cic-edit-links { display: flex; flex-wrap: wrap; gap: 8px; max-width: 1000px; margin: 8px 0 0; }
-.cic-edit-links a { padding: 6px 12px; background: #fff; border: 1px solid #dcdcde; border-radius: 999px; text-decoration: none; }
-.cic-edit-links a.is-other { background: #f6f7f7; }
+.cic-edit-links a { padding: 6px 12px; background: var(--cic-card); border: 1px solid var(--cic-rule); border-radius: 999px; text-decoration: none; }
+.cic-edit-links a.is-other { background: var(--cic-sunk); }
 .cic-recent { max-width: 1000px; }
-.cic-recent td.w { width: 150px; color: #50575e; }
+.cic-recent td.w { width: 150px; color: var(--cic-muted); }
 
 /* Events › Portfolio reviews */
 .cic-admin form.cic-inline { display: inline; }
 .cic-revgrid { min-width: 640px; }
 .cic-revgrid th, .cic-revgrid td { vertical-align: top; }
 .cic-revgrid td form { margin: 4px 0 0; }
-.cic-revgrid__t { color: #50575e; font-size: 12px; }
-.cic-revgrid__open { color: #14532d; font-weight: 600; }
-.cic-revgrid__in { color: #14532d; font-weight: 600; }
+.cic-revgrid__t { color: var(--cic-muted); font-size: 12px; }
+.cic-revgrid__open { color: var(--cic-ok); font-weight: 600; }
+.cic-revgrid__in { color: var(--cic-ok); font-weight: 600; }
 .cic-revgrid details { margin-top: 4px; }
 .cic-revgrid select { max-width: 150px; }
 
 /* Settings › Session Survey */
 .cic-sv { list-style: none; margin: 16px 0; padding: 0; max-width: 900px; }
-.cic-sv__row { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid #dcdcde; border-radius: 4px; padding: 8px 12px; margin: 0 0 8px; }
+.cic-sv__row { display: flex; gap: 12px; align-items: flex-start; background: var(--cic-card); border: 1px solid var(--cic-rule); border-radius: 4px; padding: 8px 12px; margin: 0 0 8px; }
 .cic-sv__row.is-dragging { opacity: .5; }
-.cic-sv__row.is-over { border-color: #2271b1; box-shadow: 0 0 0 1px #2271b1; }
-.cic-sv__grip { cursor: grab; color: #787c82; font-size: 20px; line-height: 1.6; user-select: none; }
+.cic-sv__row.is-over { border-color: var(--cic-focus); box-shadow: 0 0 0 1px var(--cic-focus); }
+.cic-sv__grip { cursor: grab; color: var(--cic-muted); font-size: 20px; line-height: 1.6; user-select: none; }
 .cic-sv__main { flex: 1; min-width: 0; }
 .cic-sv__main p { margin: 6px 0; }
 .cic-sv__fields label { margin-right: 12px; }
 .cic-sv__btns { display: flex; flex-direction: column; gap: 4px; }
-.cic-sv__btns .button-link-delete { color: #b32d2e; }
+.cic-sv__btns .button-link-delete { color: var(--cic-bad); }
 
 /* Illinois Design Expo › Check-in: made for a phone (390px wide) */
 .cic-checkin { max-width: 720px; }

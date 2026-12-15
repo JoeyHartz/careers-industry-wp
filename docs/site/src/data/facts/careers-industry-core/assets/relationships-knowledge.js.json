@@ -319,6 +319,13 @@
   ]
  },
  "typed": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "beforeunload",
+    "note": "the listener asks the browser to check before leaving the page while the form has typed changes"
+   }
+  ],
   "calls": [
    "values"
   ]
@@ -326,9 +333,9 @@
  "leave": {
   "triggers": [
    {
-    "kind": "call",
-    "name": "careers-industry-core/assets/relationships.js",
-    "note": "setTab, as cicRel.kp.leave, before another tab opens or this one is drawn afresh"
+    "kind": "js-event",
+    "name": "Cancel, All knowledge pages and a #kn-{id} address",
+    "note": "through back, cancel and the hashchange listener"
    }
   ],
   "calls": [
@@ -490,7 +497,7 @@
    {
     "kind": "call",
     "name": "careers-industry-core/assets/relationships.js",
-    "note": "setTab, as cicRel.kp.show, each time the tab opens"
+    "note": "showTab, as cicRel.kp.show, as a page opened on this tab starts"
    },
    {
     "kind": "file-load",

@@ -1,8 +1,8 @@
 # tests/e2e/specs/47-people-known.spec.js
 
-The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student even with a Contact of the same name, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; an Exhibitor touchpoint staff deleted isn't written again; an Erasure by a held person's email removes their held row; the To link routes list the held person, refuse anyone without Manage relationships, link, set aside and refuse as they should; and the To link list on the Relationships page shows its rows by event with Might be:, Compare and the Link buttons, answers Link, Not now and Create in the row with the focus there, still offers Create and Not now with no suggestion, and fits a 320-pixel phone; with one person held at two Expos and five suggestions, no two buttons share a name, and on a phone Compare shows one block per suggestion with no word broken; a Link or an Erasure between two events of one request isn't undone; one email in two roles is one person; an Administrator's email gets nothing; a connected Contact's locked and filled fields stay as they are; and Log who took part now says so when someone else holds the rows.
+The end-to-end tests of people the site already knows. After a seeded Expo is over, the run links a Representative whose email is a Contact's to that Contact, makes Contacts for the others, holds a near match with its suggestion and no touchpoint, skips a student even with a Contact of the same name, and gives each Exhibitor one Organization touchpoint and each Reviewer's Contact one touchpoint; a second run changes nothing; an Exhibitor touchpoint staff deleted isn't written again; an Erasure by a held person's email removes their held row; the To link routes list the held person, refuse anyone without Manage relationships, link, set aside and refuse as they should; and the To link list in Organizations › Contacts shows its rows by event with Might be:, Compare and the Link buttons, answers Link, Not now and Create in the row with the focus there, still offers Create and Not now with no suggestion, and fits a 320-pixel phone; with one person held at two Expos and five suggestions, no two buttons share a name, and on a phone Compare shows one block per suggestion with no word broken; a Link or an Erasure between two events of one request isn't undone; one email in two roles is one person; an Administrator's email gets nothing; a connected Contact's locked and filled fields stay as they are; and Log who took part now says so when someone else holds the rows.
 
-This file holds the end-to-end test of the run that links the people who took part in an Expo to Contacts and logs their Touchpoints. It has twenty-five tests: one run of a seeded Expo, a second run that must change nothing, a run after staff delete an Exhibitor's touchpoint, an Erasure, five of the staff routes for the "To link" list, six of that list on the Relationships page, one of two events run in one request, three of the plan's Review Focus (two roles, Administrators, locked fields), and six of the section on the Expo and Review Event screens. It calls the run through a helper route rather than a screen, and the staff routes and the page as a signed-in Administrator given Manage relationships. The file is serial, with a clean-up before and after.
+This file holds the end-to-end test of the run that links the people who took part in an Expo to Contacts and logs their Touchpoints. It has twenty-five tests: one run of a seeded Expo, a second run that must change nothing, a run after staff delete an Exhibitor's touchpoint, an Erasure, five of the staff routes for the "To link" list, six of that list in Organizations › Contacts, one of two events run in one request, three of the plan's Review Focus (two roles, Administrators, locked fields), and six of the section on the Expo and Review Event screens. It calls the run through a helper route rather than a screen, and the staff routes and the page as a signed-in Administrator given Manage relationships. The file is serial, with a clean-up before and after.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/47-people-known.spec.mdx`)
 
@@ -13,13 +13,13 @@ Documented: 16. With facts: 16.
 - Id: `tests/e2e/specs/47-people-known.spec.js#givePermission`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-givePermission` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/47-people-known.spec.mdx`)
 
-Gives the signed-in `admin` Manage relationships through Settings › Permissions, as spec 45 does.
+Gives the signed-in `admin` Manage relationships through Settings › Team and access, as spec 45 does.
 
 - Runs when:
   - test `tests/e2e/specs/47-people-known.spec.js`: the test, after admin signs in
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `POST /wp-admin/admin.php?page=cic-settings&tab=perms`: the Manage relationships form on Settings › Permissions
+  - http `POST /wp-admin/admin.php?page=cic-settings&tab=team`: the Manage relationships form on Settings › Team and access
 
 ## `rel`
 
@@ -92,13 +92,13 @@ Writes a date the way the page's `relDate` does, such as "Dec. 9, 2026", so the 
 - Id: `tests/e2e/specs/47-people-known.spec.js#openToLink`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/47-people-knownspec/#fn-openToLink` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/47-people-known.spec.mdx`)
 
-Opens Relationships › Contacts › To link from the address and waits for its count line.
+Opens Organizations › Contacts › To link from the address and waits for its count line.
 
 - Runs when:
   - test `tests/e2e/specs/47-people-known.spec.js`: the tests of the page after the first
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - http `GET /wp-admin/admin.php?page=cic-relationships&tab=contacts&seg=tolink`
+  - http `GET /wp-admin/admin.php?page=cic-orgs&tab=contacts&seg=tolink`
 
 ## `seedTwice`
 

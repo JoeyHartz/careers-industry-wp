@@ -1,8 +1,8 @@
 # tests/e2e/specs/15-convert.spec.js
 
-The end-to-end tests of Appearance › Convert pages. Every page converts to valid blocks, a preview saves nothing, a converted page looks like the original and its live parts work, its snapshot covers them, and Restore puts the original back.
+The end-to-end tests of Site Content › Convert pages. Every page converts to valid blocks, a preview saves nothing, a converted page looks like the original and its live parts work, its snapshot covers them, and Restore puts the original back.
 
-The site's own pages start as sections that `site.js` draws in the browser. Appearance › Convert pages turns such a page into ordinary WordPress blocks, so staff can edit every word in the block editor. Each section's lively part, like a form or a feed, stays a section block marked as a feature. This file holds four end-to-end tests of that tool. They check that every page converts to valid blocks, that Preview saves nothing, that a converted page looks like the original and still works, and that Restore puts back exactly what was there.
+The site's own pages start as sections that `site.js` draws in the browser. Site Content › Convert pages turns such a page into ordinary WordPress blocks, so staff can edit every word in the block editor. Each section's lively part, like a form or a feed, stays a section block marked as a feature. This file holds four end-to-end tests of that tool. They check that every page converts to valid blocks, that Preview saves nothing, that a converted page looks like the original and still works, and that Restore puts back exactly what was there.
 
 Page: `/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/15-convert.spec.mdx`)
 
@@ -96,7 +96,7 @@ Runs the axe accessibility checker on a page's main area for the WCAG 2 A and AA
 - Id: `tests/e2e/specs/15-convert.spec.js#adminForm`
 - Page: `/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/#fn-adminForm` (`docs/site/src/content/docs/codebase/checking-and-shipping/tests/e2e/specs/15-convert.spec.mdx`)
 
-Opens Appearance › Convert pages, presses the first button with the label given, and waits for the success or error notice.
+Opens Site Content › Convert pages, presses the first button with the label given, and waits for the success or error notice.
 
 - Runs when:
   - test `tests/e2e/specs/15-convert.spec.js`: the second test's `finally` (Restore) and the fourth test (Convert all, Restore all)
@@ -104,7 +104,7 @@ Opens Appearance › Convert pages, presses the first button with the label give
 - Reads:
   - dom `.notice-success, .notice-error`
 - Sends:
-  - http `GET /wp-admin/themes.php?page=ci-convert`: then the button's form post to `admin-post.php` (action `ci_convert`)
+  - http `GET /wp-admin/admin.php?page=ci-convert`: then the button's form post to `admin-post.php` (action `ci_convert`)
 - Assumes:
   - The first button holding the label is the one meant: "Restore" also matches "Restore all", which comes after the rows' buttons on the screen.
 

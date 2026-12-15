@@ -110,7 +110,7 @@ Besides the functions, the file sets these up as it loads:
   <Step lines="67-68">It saves `CIC_ACCT_ROLES` as `cic_acct_roles`. This option isn't loaded on every page, because only the `plugins_loaded` check reads it.</Step>
 </Walkthrough>
 
-**If you changed this.** A capability added here reaches existing sites only when `CIC_ACCT_ROLES` goes up. What an account can do also depends on Settings › Permissions in [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/), which can switch these on and off by group and by person. Which kind an account is comes from its role, through [`cic_user_kind`](#fn-cic_user_kind), not from these capabilities. `dev/checks.php` reads the list of roles here and checks the uninstall wipe removes every one.
+**If you changed this.** A capability added here reaches existing sites only when `CIC_ACCT_ROLES` goes up. What an account can do also depends on Settings › Team and access in [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/), which can switch these on and off by group and by person. Which kind an account is comes from its role, through [`cic_user_kind`](#fn-cic_user_kind), not from these capabilities. `dev/checks.php` reads the list of roles here and checks the uninstall wipe removes every one.
 
 **Related.** Called by `cic_activate` in `careers-industry-core.php` and this file's `plugins_loaded` function.
 </Function>
@@ -236,7 +236,7 @@ Besides the functions, the file sets these up as it loads:
 <Function file="careers-industry-core/inc/accounts/core.php" name="cic_user_netid" hash="f5dfa0a596">
 <Summary>Gives an account's NetID: its sign-in name in lowercase, without `@illinois.edu` at the end.</Summary>
 
-**When it runs.** Where staff see who someone is: the email [`cic_acct_mail_new_request`](#fn-cic_acct_mail_new_request), the staff screens (Accounts › Graduating among them), the list of Administrators in the reports, the account page's data, and the "Account created" log line `signin.php` writes.
+**When it runs.** Where staff see who someone is: the email [`cic_acct_mail_new_request`](#fn-cic_acct_mail_new_request), the staff screens (People › Graduating among them), the list of Administrators in the reports, the account page's data, and the "Account created" log line `signin.php` writes.
 
 **What goes in / what comes out.** An account, as a user object or an ID. It hands back a string, `''` when there is no such account.
 
@@ -253,7 +253,7 @@ Besides the functions, the file sets these up as it loads:
 <Function file="careers-industry-core/inc/accounts/core.php" name="cic_user_major_label" hash="6d95e10a71">
 <Summary>Gives a student's major in words: Graphic Design, Industrial Design, or what they typed for Other.</Summary>
 
-**When it runs.** In the email [`cic_acct_mail_new_request`](#fn-cic_acct_mail_new_request), the log lines for a student's details, the account page's data, the staff screens (Accounts › Graduating among them), the reports, the student directory and [Career Interests](/domain-words/#career-interests).
+**When it runs.** In the email [`cic_acct_mail_new_request`](#fn-cic_acct_mail_new_request), the log lines for a student's details, the account page's data, the staff screens (People › Graduating among them), the reports, the student directory and [Career Interests](/domain-words/#career-interests).
 
 **What goes in / what comes out.** The account's ID. It hands back a string, `''` when no known major is saved.
 
@@ -306,7 +306,7 @@ Besides the functions, the file sets these up as it loads:
 <Function file="careers-industry-core/inc/accounts/core.php" name="cic_log_acct_sql" hash="498a224e14">
 <Summary>Gives the piece of a database query that keeps only the activity log lines about an account, leaving out the lines about an Organization.</Summary>
 
-**When it runs.** Wherever the code reads an account's lines of the log: their Activity on their page in Careers & Industry › Accounts ([`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)), and the export and erasure of their personal data in [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/).
+**When it runs.** Wherever the code reads an account's lines of the log: their Activity on their page in People ([`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)), and the export and erasure of their personal data in [`inc/privacy.php`](/codebase/careers-industry-core/inc/privacy/).
 
 **What goes in / what comes out.** Nothing goes in. It hands back the text `action NOT IN ('org_list_asked','org_unlisted',…)`, with every action in `CIC_LOG_ORG_ACTIONS`.
 
@@ -576,7 +576,7 @@ Besides the functions, the file sets these up as it loads:
   <Step lines="1-5">No account: nothing is sent.</Step>
   <Step lines="6-8">`cic_email` sends "New account to approve (to you)" to the address `cic_notify_to( 'accounts' )` gives, both in `inc/emails.php`: the one staff set under Notifications for new accounts, or, when none is set, the advising notification address (the site's admin address if advising isn't loaded).</Step>
   <Step lines="9-12">The name, the NetID from [`cic_user_netid`](#fn-cic_user_netid), and the request: for a student "Student, Industrial Design, class of 2027" from [`cic_user_major_label`](#fn-cic_user_major_label) and `cic_grad_year`; for anything else "Faculty".</Step>
-  <Step lines="13-16">A link to the review queue, Careers & Industry › Accounts.</Step>
+  <Step lines="13-16">A link to the review queue, People.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff would hear about new accounts differently. Partners and alumni join another way, in `external.php`, which has its own email to staff.

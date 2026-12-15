@@ -16,7 +16,7 @@ Nothing in this folder is shipped. The release <Term k="zip">zips</Term> hold on
 
 ## The files
 
-Each tool is run by typing a <Term k="command">command</Term> in a <Term k="shell">shell</Term>, from the top of the <Term k="repository">repository</Term>. Four are written in <Term k="javascript">JavaScript</Term> and run with <Term k="node">Node.js</Term>, two in <Term k="python">Python</Term>, and one is a shell script.
+Each tool is run by typing a <Term k="command">command</Term> in a <Term k="shell">shell</Term>, from the top of the <Term k="repository">repository</Term>. Four are written in <Term k="javascript">JavaScript</Term> and run with <Term k="node">Node.js</Term>, two in <Term k="python">Python</Term>, and two are shell scripts.
 
 | File | What it writes | Who runs it |
 |---|---|---|
@@ -27,6 +27,7 @@ Each tool is run by typing a <Term k="command">command</Term> in a <Term k="shel
 | [`site-text.js`](/codebase/checking-and-shipping/tools/site-text/) | `careers-industry/inc/site-text.json`, the list of the site's editable wording. | A developer, after changing wording. The Checks and Release workflows run `--check`. |
 | [`copy-migration.js`](/codebase/checking-and-shipping/tools/copy-migration/) | `careers-industry/inc/copy-migration.json`, the map of changed wording defaults the one-time copy migration reads. It compares the defaults kept in [`data/site-text-before-copy-2026-12.json`](/codebase/checking-and-shipping/tools/data/site-text-before-copy-2026-12/) with today's. | A developer, after changing a default (`npm run copy-map`), and `--report` to see how many pairs the map holds and why the others were skipped. The Checks and Release workflows run `--check`. |
 | [`fonts/`](/codebase/checking-and-shipping/tools/fonts/) | The four web fonts in `careers-industry/assets/fonts/`, from the original font files kept here. | A developer, when a font changes. No workflow runs it. |
+| [`admin-scheme/build.sh`](/codebase/checking-and-shipping/tools/admin-scheme/build/) | The plugin's `careers-industry-core/assets/admin-scheme.css`, the Careers & Industry admin color scheme, compiled from [`admin-scheme/colors.scss`](/codebase/checking-and-shipping/tools/admin-scheme/colors/) and a WordPress install's own scheme Sass. | A developer, after changing the colors or a WordPress update that changes the admin colors. No workflow runs it. |
 
 ## Generate, then check
 
@@ -41,7 +42,7 @@ So a <Term k="pull-request">pull request</Term> that changes a pattern in `patte
   <Stage label="Fix" who="server">The developer runs `python3 tools/patterns.py`, which writes the new file, and adds it to the pull request. The next run passes.</Stage>
 </Flow>
 
-The five are `patterns.py`, `site-text.js`, `copy-migration.js`, `prune-sections.js` and `guide-capture.js`. `guide-capture.js` is the odd one: its `--check` needs a copy of the site running in a browser, so CI runs only `--validate`, which checks that each layout file has the right shape. `build-assets.sh` has no `--check`. Its output isn't saved in Git, and CI runs it to make sure every script and stylesheet can be made smaller without an error.
+The five are `patterns.py`, `site-text.js`, `copy-migration.js`, `prune-sections.js` and `guide-capture.js`. `guide-capture.js` is the odd one: its `--check` needs a copy of the site running in a browser, so CI runs only `--validate`, which checks that each layout file has the right shape. `build-assets.sh` has no `--check`. Its output isn't saved in Git, and CI runs it to make sure every script and stylesheet can be made smaller without an error. `admin-scheme/build.sh` has none either: its output is saved in Git, but rebuilding it needs a WordPress install, so no workflow runs it.
 
 The CI steps are in the `site` job of [`.github/workflows/ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/). The [release workflow](/codebase/checking-and-shipping/github/workflows/release/) runs the whole Checks workflow first, then runs `site-text.js --check`, `copy-migration.js --check` and `guide-capture.js --validate` again, and `build-assets.sh` before it makes the zips. The Checks workflow also asks Node.js to read every `tools/*.js` file in its "JavaScript syntax" step, so a typo in a tool fails there.
 
@@ -55,6 +56,7 @@ The CI steps are in the `site` job of [`.github/workflows/ci.yml`](/codebase/che
 | `prune-sections.js` | [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) and [`assets/js/sections/*.js`](/codebase/careers-industry/assets/js/sections/) | The same files, with unused variables removed |
 | `site-text.js` | `site.js`, `guides.js`, the section files, `inc/sections.php`, `assets/data/pg-examples.json` and three <Term k="php">PHP</Term> files | [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) |
 | `fonts/build.py` | `tools/fonts/src/*.ttf` | [`careers-industry/assets/fonts/*.woff2`](/codebase/careers-industry/assets/fonts/) |
+| `admin-scheme/build.sh` | `tools/admin-scheme/colors.scss`, and the `wp-admin/css/colors` folder of a WordPress install | [`careers-industry-core/assets/admin-scheme.css`](/codebase/careers-industry-core/assets/admin-scheme/) |
 
 `docs/developing.md`, the developer notes, says when to run each one.
 

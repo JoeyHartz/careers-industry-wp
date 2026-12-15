@@ -2,7 +2,7 @@
 
 The blocks the theme writes for the Illinois Design Expo's pages. The landing page's order when staff convert it, the starting content of its five pages made from blocks, and a one-time addition to an older My Expo page.
 
-The Expo has six pages on the site. The landing page starts life as the theme's own drawn sections, and staff can turn it into ordinary blocks on Appearance › Convert pages. This file decides the order those blocks land in. The other five pages (Exhibitors, Program, For partners, For students and My Expo) are made of blocks from the start, and this file writes the blocks each one starts with.
+The Expo has six pages on the site. The landing page starts life as the theme's own drawn sections, and staff can turn it into ordinary blocks on Site Content › Convert pages. This file decides the order those blocks land in. The other five pages (Exhibitors, Program, For partners, For students and My Expo) are made of blocks from the start, and this file writes the blocks each one starts with.
 
 Page: `/codebase/careers-industry/inc/expo-pages/` (`docs/site/src/content/docs/codebase/careers-industry/inc/expo-pages.mdx`)
 

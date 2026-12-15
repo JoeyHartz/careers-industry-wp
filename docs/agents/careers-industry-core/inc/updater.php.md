@@ -191,7 +191,7 @@ Fills the View details window for the plugin with the latest release's version, 
 - Id: `careers-industry-core/inc/updater.php#CI_GitHub_Updater::status`
 - Page: `/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--status` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/updater.mdx`)
 
-Says in one line whether updates are working, for the Careers & Industry dashboard.
+Says in one line whether updates are working, for Home's "Is everything working?" table.
 
 - Calls:
   - `careers-industry-core/inc/updater.php#CI_GitHub_Updater::release`

@@ -152,7 +152,7 @@
  {
   "id": "rev-admin-actions-any-failure-says-busy",
   "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions",
-  "hash": "3159175379",
+  "hash": "40e74ebe60",
   "kind": "bug",
   "status": "fixed",
   "summary": "When a Shift or a Cancel this Review Event fails for any reason, staff are told the Review Event is busy.",
@@ -1312,7 +1312,7 @@
  {
   "id": "accounts-refusals-shown-as-success",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
-  "hash": "3c0aa410fa",
+  "hash": "1c45af7cfd",
   "kind": "bug",
   "status": "fixed",
   "summary": "Most refused decisions come back as plain text, so the admin_init code in admin-menu.php shows them in a green success notice. Only a refused decision on a request to be Listed comes back as a WP_Error and shows in red.",
@@ -1322,41 +1322,41 @@
  {
   "id": "account-activity-mixes-org-log-rows",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-  "hash": "15dec52fe3",
+  "hash": "58db1d2de2",
   "kind": "bug",
   "status": "fixed",
   "summary": "An account's Activity section picks log rows by subject_id, but several actions log an Organization's post ID as subject_id. So an account whose user ID equals an organization's post ID shows that organization's log lines, and cic_log_table labels them with that account.",
-  "detail": "User IDs and post IDs are separate sequences, so small numbers collide routinely. On Reports › Activity log the same rows show the colliding account's name, or \"Deleted account\", in the Account column.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:825 (WHERE subject_id = %d), :842-844 (cic_log_table reads subject_id as a user); careers-industry-core/inc/accounts/org-public.php:582, :631, :670, :726; careers-industry-core/inc/accounts/orgs.php:354; careers-industry-core/inc/accounts/org-move.php:270 (cic_log with $oid or $id as subject_id).",
+  "detail": "User IDs and post IDs are separate sequences, so small numbers collide routinely. On Reports › Activity log the same rows show the colliding account's name, or \"Deleted account\", in the Account column.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:844 (WHERE subject_id = %d), :845-846 (cic_log_table reads subject_id as a user); careers-industry-core/inc/accounts/org-public.php:582, :631, :670, :726; careers-industry-core/inc/accounts/orgs.php:354; careers-industry-core/inc/accounts/org-move.php:270 (cic_log with $oid or $id as subject_id).\n\nFixed: the query now also has `AND cic_log_acct_sql()` (careers-industry-core/inc/accounts/admin.php:844), which leaves out the actions in CIC_LOG_ORG_ACTIONS, the ones logged with an Organization's ID (careers-industry-core/inc/accounts/core.php:334-340).",
   "found": "batch 3 (Accounts)"
  },
  {
   "id": "edit-role-skips-approval-facts",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
-  "hash": "3c0aa410fa",
+  "hash": "1c45af7cfd",
   "kind": "question",
   "status": "open",
   "summary": "Edit details can move an account from Pending (waiting, declined, suspended or removed) to an approved role, with status 'approved', without setting cic_approved_at and without an organization for Employer or Community Partner, unlike cic_acct_decide.",
-  "detail": "An account approved this way is missing from the Reports measures and from the dashboard's \"new accounts\" count, and a partner can hold `ci_employer` with no organization. A suspended or removed account moved back this way also keeps its `cic_prev_role`, which Reactivate (`cic_acct_suspend`) deletes and `cic_expo_kind` still reads. The screen says the change sends no email, so the silence is intended. The missing facts may not be.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:212-219; careers-industry-core/inc/accounts/core.php:742-754 (cic_acct_decide requires an organization for partner roles and sets cic_approved_at); careers-industry-core/inc/accounts/reports.php:422 and careers-industry-core/inc/accounts/dashboard.php:211 (count by cic_approved_at).",
+  "detail": "An account approved this way is missing from the Reports measures and from Home's \"new accounts\" count, and a partner can hold `ci_employer` with no organization. A suspended or removed account moved back this way also keeps its `cic_prev_role`, which Reactivate (`cic_acct_suspend`) deletes and `cic_expo_kind` still reads. The screen says the change sends no email, so the silence is intended. The missing facts may not be.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:212-219; careers-industry-core/inc/accounts/core.php:742-754 (cic_acct_decide requires an organization for partner roles and sets cic_approved_at); careers-industry-core/inc/accounts/reports.php:422 and careers-industry-core/inc/accounts/dashboard.php:211 (count by cic_approved_at).",
   "found": "batch 3 (Accounts)"
  },
  {
   "id": "activity-filter-misses-actions",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
-  "hash": "14efa8e105",
+  "hash": "123ec57c6e",
   "kind": "question",
   "status": "open",
   "summary": "The Activity log's filter lists 58 actions by hand (the four Relationships ones, the four Contact ones, touchpoint_deleted, note_deleted and task_deleted, rel_import and rel_export, plan_template_deleted and plan_template_applied, people_logged, saved_export and knowledge_deleted were added). It leaves out actions the plugin logs, including ones this file writes (details_changed, org_left, job_closed) and reactivated, org_linked, emp_decided, org_list_approved and waitlist_promoted. Those can be seen only under All activity.",
-  "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:883 (the list); :237, :243, :309 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:823 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
+  "detail": "Building the list from `cic_log_label`'s keys would keep it complete.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:871 (the list); :237, :243, :309 (this file's cic_log actions); careers-industry-core/inc/accounts/core.php:823 (reactivated); careers-industry-core/inc/accounts/orgs.php:128 (org_linked), :592 (emp_decided); careers-industry-core/inc/accounts/org-public.php:670; careers-industry-core/inc/accounts/signups.php:466.",
   "found": "batch 3 (Accounts)"
  },
  {
   "id": "account-activity-capped-at-50",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-  "hash": "15dec52fe3",
+  "hash": "58db1d2de2",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "The heading 'Activity (last 90 days)' sits over a query that stops at the newest 50 lines. A busy account's older lines within the 90 days are not shown, and the page doesn't say so.",
-  "detail": "The same pattern was fixed for All accounts (the comment there says it \"stopped at 500 before, without saying so\").\n\nEvidence: careers-industry-core/inc/accounts/admin.php:825-826 (LIMIT 50, heading 'Activity (last 90 days)'); admin.php:582.",
+  "detail": "The same pattern was fixed for All accounts (the comment there says it \"stopped at 500 before, without saying so\").\n\nEvidence: careers-industry-core/inc/accounts/admin.php:844-845 (LIMIT 50, heading 'Activity (last 90 days)'); admin.php:592.",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -1372,11 +1372,11 @@
  {
   "id": "status-label-classes-unstyled",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-  "hash": "15dec52fe3",
+  "hash": "58db1d2de2",
   "kind": "question",
   "status": "open",
   "summary": "The status labels on the account screens use the classes cic-st and cic-st--<status>, but no stylesheet has a rule for them. The badges they seem meant to be show as plain text.",
-  "detail": "The pages describe the labels without colors because of this. Either add the rules to admin.css or drop the classes.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:387 ('Personal email'), :651 (All accounts status), :668 (status beside the name), :1074 (checked-in tick); `grep -rn cic-st` finds the classes only in admin.php; careers-industry-core/assets/admin.css has no rule for them.",
+  "detail": "The pages describe the labels without colors because of this. Either add the rules to admin.css or drop the classes.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:385 ('Personal email'), :661 (All accounts status), :678 (status beside the name), :1163 (checked-in tick); `grep -rn cic-st` finds the classes only in admin.php; no stylesheet in careers-industry-core/assets/ has a rule for them.",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -1532,7 +1532,7 @@
  {
   "id": "move-member-keeps-list-request",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
-  "hash": "3c0aa410fa",
+  "hash": "1c45af7cfd",
   "kind": "bug",
   "status": "fixed",
   "summary": "When staff move a Member straight to a different organization, the Member's waiting request to list the old organization is kept, so approving it later emails someone who no longer belongs to it.",
@@ -1822,7 +1822,7 @@
  {
   "id": "org-move-count-says-organizations",
   "unit": "careers-industry-core/inc/accounts/org-move.php#cic_org_move_run",
-  "hash": "ecfdb0672f",
+  "hash": "941506fd1f",
   "kind": "text-mismatch",
   "status": "open",
   "summary": "The message after a move says \"Moved N organizations\", but N counts the entries moved, not organizations: two old entries moved onto one organization say \"Moved 2 organizations\".",
@@ -1832,11 +1832,11 @@
  {
   "id": "org-box-id-check-unreachable",
   "unit": "careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields",
-  "hash": "7a1a91a6b7",
+  "hash": "e661018807",
   "kind": "dead-code",
   "status": "open",
   "summary": "The Organization box checks `$p->ID` before drawing the public details and the Members table, but on WordPress's edit screen the post always has an ID: Add organization saves an auto-draft before the screen opens. The fallback `?: [ 'type' => 'employer', 'domains' => [] ]` after `cic_org_get` is unreachable there too.",
-  "detail": "The check sits in an anonymous function, so the note is on `cic_org_public_fields`, the function it guards. Harmless, but the check suggests a new organization has no public details yet, which isn't so.\n\nEvidence: careers-industry-core/inc/accounts/orgs.php:190-200 (the anonymous meta box callback: `cic_org_get( $p->ID ) ?: […]`, `if ( $p->ID )`, `$p->ID ? cic_org_members( $p->ID ) : []`); WordPress's post-new.php calls `get_default_post_to_edit( $post_type, true )`, which inserts an auto-draft, and `cic_org_get` returns an array for any `ci_org` post whatever its status.",
+  "detail": "The check sits in an anonymous function, so the note is on `cic_org_public_fields`, the function it guards. Harmless, but the check suggests a new organization has no public details yet, which isn't so.\n\nEvidence: careers-industry-core/inc/accounts/orgs.php:194-204 (the anonymous meta box callback: `cic_org_get( $p->ID ) ?: […]`, `if ( $p->ID )`, `$p->ID ? cic_org_members( $p->ID ) : []`); WordPress's post-new.php calls `get_default_post_to_edit( $post_type, true )`, which inserts an auto-draft, and `cic_org_get` returns an array for any `ci_org` post whatever its status.",
   "found": "batch 3 (Accounts)"
  },
  {
@@ -2005,7 +2005,7 @@
   "hash": "a49a88bfe3",
   "kind": "comment-mismatch",
   "status": "open",
-  "summary": "The docblock says \"Upcoming events that have sign-ups\", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, and it counts toward the WordPress Dashboard's \"N upcoming events\".",
+  "summary": "The docblock says \"Upcoming events that have sign-ups\", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, in the upcoming sign-ups on an Administrator's account page (GET ci/v1/me/admin).",
   "detail": "Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 177 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:400-406 (cancelling updates the row to `cancelled` instead of deleting it).",
   "found": "batch 3 (Accounts)"
  },
@@ -2112,17 +2112,17 @@
  {
   "id": "adv-screen-names-wrong-sender",
   "unit": "careers-industry-core/inc/advising.php#cic_adv_admin_page",
-  "hash": "23e29acade",
+  "hash": "f66d93e831",
   "kind": "text-mismatch",
   "status": "open",
-  "summary": "The Advising screen says emails and invites come from the cic_adv_org() address, and Settings › Advising says the mail relay must be allowed to send as \"Invites come from\". But the From header of advising emails comes only from Settings › Email (`cic_mail_from`). cic_adv_org() is used only for the ORGANIZER line inside the calendar file.",
-  "detail": "When Settings › Advising › Invites come from differs from Settings › Email › Emails come from, the email's sender and the invite's organizer differ, and the screen's claim is wrong. The same happens when Settings › Email is empty: cic_adv_org then falls back to the adviser's notify address, and the mail goes out from WordPress's default sender.\n\nEvidence: advising.php:1676-1677 (\"Emails and invites come from <b>name <email></b>\"), :1876 (\"Your mail relay must be allowed to send as this address\"); :777-784 cic_adv_org; :1062-1096 cic_adv_mail_confirmed passes only ical, ical_method and reply_to to cic_email (no 'from'); helpers.php:133-151 cic_mail sets From from get_option('cic_mail_from') unless $args['from'] is given.",
+  "summary": "The Advising screen says emails and invites come from the cic_adv_org() address, and Advising › Hours and booking says the mail relay must be allowed to send as \"Invites come from\". But the From header of advising emails comes only from Settings › Email (`cic_mail_from`). cic_adv_org() is used only for the ORGANIZER line inside the calendar file.",
+  "detail": "When Advising › Hours and booking › Invites come from differs from Settings › Email › Emails come from, the email's sender and the invite's organizer differ, and the screen's claim is wrong. The same happens when Settings › Email is empty: cic_adv_org then falls back to the adviser's notify address, and the mail goes out from WordPress's default sender.\n\nEvidence: advising.php:1693 (\"Emails and invites come from <b>name <email></b>\"), :1892 (\"Your mail relay must be allowed to send as this address\"); :777-784 cic_adv_org; :1062-1096 cic_adv_mail_confirmed passes only ical, ical_method and reply_to to cic_email (no 'from'); helpers.php:133-151 cic_mail sets From from get_option('cic_mail_from') unless $args['from'] is given.",
   "found": "batch 4 (rest of the plugin)"
  },
  {
   "id": "adv-confirm-note-never-sent",
   "unit": "careers-industry-core/inc/advising.php#cic_adv_admin_page",
-  "hash": "23e29acade",
+  "hash": "f66d93e831",
   "kind": "bug",
   "status": "fixed",
   "summary": "The requests list shows an \"Optional note to them\" box beside Confirm + send invite. A note given when confirming is saved to `ci_reply` but never sent: the confirmed emails have no {reply} placeholder, and cic_adv_mail_confirmed passes none.",
@@ -2412,11 +2412,11 @@
  {
   "id": "site-settings-page-never-called",
   "unit": "careers-industry-core/inc/emails.php#cic_email_settings_page",
-  "hash": "a3db3ed6d1",
+  "hash": "21e16a4f6b",
   "kind": "dead-code",
   "status": "fixed",
   "summary": "`cic_site_settings_page` is never called: the Settings › Email tab calls `cic_email_settings_page` directly.",
-  "detail": "The comment above it (admin.php:33) says the screen moved to inc/emails.php in 1.20.0. The wrapper was left behind.\n\nEvidence: careers-industry-core/inc/admin.php:34-36 defines it; a grep of careers-industry, careers-industry-core, dev, tests and tools finds no caller. careers-industry-core/inc/admin-menu.php:293 maps the 'email' tab to 'cic_email_settings_page'.\n\nFixed: the wrapper was deleted (audit finding 20, 2026-12-13). The note now points at `cic_email_settings_page`, the function the Email tab calls.",
+  "detail": "The comment above it (admin.php:33) says the screen moved to inc/emails.php in 1.20.0. The wrapper was left behind.\n\nEvidence: careers-industry-core/inc/admin.php:34-36 defines it; a grep of careers-industry, careers-industry-core, dev, tests and tools finds no caller. careers-industry-core/inc/admin-menu.php:483 (cic_settings_tabs) maps the 'email' tab to 'cic_email_settings_page'.\n\nFixed: the wrapper was deleted (audit finding 20, 2026-12-13). The note now points at `cic_email_settings_page`, the function the Email tab calls.",
   "found": "batch 4 (rest of the plugin)"
  },
  {
@@ -2432,7 +2432,7 @@
  {
   "id": "hub-account-handler-loop-unreachable",
   "unit": "careers-industry-core/inc/admin-menu.php#cic_hub",
-  "hash": "b40581a26a",
+  "hash": "1e57b2df31",
   "kind": "dead-code",
   "status": "open",
   "summary": "The account-handler loop in `cic_hub` can never produce a message, so its notices (an error for a WP_Error, a success notice otherwise) never show; on a POST to a tabbed screen it only calls each handler a second time.",
@@ -2441,62 +2441,62 @@
  },
  {
   "id": "dashboard-cards-miscount",
-  "unit": "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
-  "hash": "1722a1c310",
+  "unit": "careers-industry-core/inc/admin-menu.php#cic_home_attention",
+  "hash": "292e820094",
   "kind": "text-mismatch",
-  "status": "open",
-  "summary": "Two Dashboard cards miscount: the Expo card says \"table registrations to confirm\" but also counts requests to withdraw, and the Event sign-ups card says \"N upcoming events\" where N is at most 12 Events that have sign-up records.",
-  "detail": "Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.\n\nEvidence: careers-industry-core/inc/admin-menu.php:334 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2135 sets to pending + withdraw_req. admin-menu.php:321 uses count( cic_dash_events() ); careers-industry-core/inc/accounts/dashboard.php:173 groups sign-up rows from 6 hours ago on with LIMIT 12.",
+  "status": "fixed",
+  "summary": "Two cards on Home miscount: the Expo card says \"table registrations to confirm\" but also counts requests to withdraw, and the Event sign-ups card says \"N upcoming events\" where N is at most 12 Events that have sign-up records.",
+  "detail": "Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.\n\nEvidence: careers-industry-core/inc/admin-menu.php:608 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2156 sets to pending + withdraw_req. admin-menu.php:595 uses count( $ev ) from cic_dash_events(); careers-industry-core/inc/accounts/dashboard.php:177 groups sign-up rows from 6 hours ago on with LIMIT 12.\n\nFixed: in the admin redesign's step 4 (2026-12-15) the cards moved to cic_home_attention. The Event sign-ups card is gone (Home's Coming up shows each Event's people), and the Table Registrations card's line says what its number holds: \"To confirm, or asking to withdraw\" (admin-menu.php#cic_home_attention).",
   "found": "batch 4 (rest of the plugin)"
  },
  {
   "id": "dashboard-settings-line-misses-tabs",
   "unit": "careers-industry-core/inc/admin-menu.php#cic_dashboard_page",
-  "hash": "1722a1c310",
+  "hash": "853f40d27f",
   "kind": "text-mismatch",
-  "status": "open",
+  "status": "fixed",
   "summary": "The Dashboard's \"Where things are\" Settings line lists only six Settings tabs, leaving out Relationships, Analytics, Expertise Areas, Session Survey, Personal data and Guides.",
-  "detail": "The line predates the Relationships, Analytics, Portfolio review and privacy tabs.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page (\"Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).",
+  "detail": "The line predates the Relationships, Analytics, Portfolio review and privacy tabs.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page (\"Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).\n\nFixed: in the admin redesign's step 1 (2026-12-14) Home's map names every Settings tab that is always there (admin-menu.php:631, \"Accounts and sign-in, team and access, email, job board feed, analytics, personal data.\"). Guides, which appears only with the theme, is left out. The other tabs moved to the menus of their features, and the map lists those menus. In step 4 (2026-12-15) the map itself went: the menu shows where things are.",
   "found": "batch 4 (rest of the plugin)"
  },
  {
   "id": "admin-menu-header-misses-tabs",
   "unit": "careers-industry-core/inc/admin-menu.php#cic_settings_hub",
-  "hash": "4877592aeb",
+  "hash": "ff2871792e",
   "kind": "comment-mismatch",
-  "status": "open",
+  "status": "fixed",
   "summary": "The file's header comment lists the Settings tabs without Analytics, Expertise Areas, Session Survey and Guides.",
-  "detail": "The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.\n\nEvidence: the header comment of careers-industry-core/inc/admin-menu.php (\"Settings         accounts & sign-in · permissions · relationships\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub (\"'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ]\", \"'review-areas'  => [ 'Expertise Areas'\", \"+ $guides\").",
+  "detail": "The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.\n\nEvidence: the header comment of careers-industry-core/inc/admin-menu.php (\"Settings         accounts & sign-in · permissions · relationships\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub (\"'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ]\", \"'review-areas'  => [ 'Expertise Areas'\", \"+ $guides\").\n\nFixed: in the admin redesign's step 1 (2026-12-14) the header comment was rewritten with one line per menu. Its Settings line names every tab of `cic_settings_tabs`: Accounts and sign-in, Team and access, Email, Job board feed, Analytics, Personal data and Guides. Expertise Areas and Session Survey moved to Events, under Portfolio reviews, and Relationships, advising and inquiries settings moved to their own menus, which the header lists too.",
   "found": "batch 4 (rest of the plugin)"
  },
  {
   "id": "help-settings-tab-misses-tabs",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "5acbc95b2f",
+  "hash": "cc596eaec4",
   "kind": "text-mismatch",
-  "status": "open",
+  "status": "fixed",
   "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
-  "detail": "The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.\n\nEvidence: careers-industry-core/inc/admin-help.php#cic_help_tabs (\"Everything that changes how the site works, one tab each\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.",
+  "detail": "The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.\n\nEvidence: careers-industry-core/inc/admin-help.php#cic_help_tabs (\"Everything that changes how the site works, one tab each\") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub.\n\nFixed: in the admin redesign's step 1 (2026-12-14) the Settings help (admin-help.php:40) names each tab that Settings now has, with Team and access for Administrators and permissions. The tabs it used to leave out moved to Organizations, Advising, Inquiries and Events.",
   "found": "batch 4 (rest of the plugin)"
  },
  {
   "id": "help-dashboard-tab-names-health",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "5acbc95b2f",
+  "hash": "cc596eaec4",
   "kind": "text-mismatch",
-  "status": "open",
-  "summary": "The Dashboard's Help tab calls the health table \"Health\", but the Dashboard heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
-  "detail": "Staff looking for a \"Health\" section won't find one by that name.\n\nEvidence: careers-industry-core/inc/admin-help.php:15 against careers-industry-core/inc/admin-menu.php:463 (the heading) and admin-menu.php:322-335 (the two conditional cards).",
+  "status": "fixed",
+  "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
+  "detail": "Staff looking for a \"Health\" section won't find one by that name.\n\nEvidence: careers-industry-core/inc/admin-help.php:15 (the Home part) against careers-industry-core/inc/admin-menu.php:666 (the heading) and admin-menu.php:518-540 (the cards, two of them conditional).\n\nFixed: in the admin redesign's step 4 (2026-12-15) Home's help names each part by its heading (Needs attention, Coming up, My tasks, Is everything working?) and lists every card, the two that show only while there are any among them (admin-help.php:15).",
   "found": "batch 4 (rest of the plugin)"
  },
  {
   "id": "dashboard-health-waits-on-feeds",
   "unit": "careers-industry-core/inc/admin-menu.php#cic_dashboard_health",
-  "hash": "ee6538c9d8",
+  "hash": "fc44e0a0c2",
   "kind": "performance",
   "status": "open",
-  "summary": "Opening the Dashboard can wait on up to three outside requests, one after another, each with a 12-second timeout.",
-  "detail": "Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Dashboard can take over 30 seconds while slow feeds time out.\n\nEvidence: careers-industry-core/inc/admin-menu.php:464-465 call cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); admin-menu.php:479 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).",
+  "summary": "Opening Home can wait on up to three outside requests, one after another, each with a 12-second timeout.",
+  "detail": "Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Home can take over 30 seconds while slow feeds time out.\n\nEvidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_health (lines 3-4) calls cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); its line 17 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).",
   "found": "batch 4 (rest of the plugin)"
  },
  {
@@ -2552,11 +2552,11 @@
  {
   "id": "jobs-header-names-old-settings-path",
   "unit": "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
-  "hash": "d1945d11bc",
+  "hash": "62dc5b1ac1",
   "kind": "comment-mismatch",
   "status": "open",
-  "summary": "The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Job board feed tab of Careers & Industry › Settings, and its heading says Job Board.",
-  "detail": "Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php:296 (`'jobs' => [ 'Job board feed', 'cic_jobs_settings_page' ]` in `cic_settings_hub`); jobs.php:205 (`<h1>Job Board</h1>`).",
+  "summary": "The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Job board feed tab of the Settings menu (Settings › Job board feed), and its heading says Job Board.",
+  "detail": "Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php (`'jobs' => [ 'Job board feed', 'cic_jobs_settings_page' ]` in `cic_settings_tabs`); jobs.php:227 (`<h1>Job Board</h1>`).",
   "found": "batch 4 (rest of the plugin)"
  },
  {
@@ -3182,11 +3182,11 @@
  {
   "id": "site-content-card-says-header-footer",
   "unit": "careers-industry-core/inc/admin-menu.php#cic_content_page",
-  "hash": "a130724187",
+  "hash": "ef000d3a79",
   "kind": "text-mismatch",
-  "status": "open",
+  "status": "fixed",
   "summary": "Site Content's card that links to the theme's `ci-footer` screen is titled \"Header & footer\" and says \"Header buttons, the footer, the page-not-found page and the site’s messages\", but that screen is \"Site messages\" and edits only the page-not-found page and the messages; the header and footer are edited in the Site Editor.",
-  "detail": "Evidence: careers-industry-core/inc/admin-menu.php:434-436; careers-industry/inc/site-text.php:217-219 (menu title \"Site messages\"), :263 (`<h1>Site messages</h1>`), :269 (\"The header and footer are edited in the Site Editor\"), :254-257 (`CI_SITEWIDE_TEXT` holds only `Not found` and `Messages`).",
+  "detail": "Evidence: careers-industry-core/inc/admin-menu.php:638 (the card); careers-industry/inc/site-text.php:245 (menu title \"Site messages\"), :300 (`<h1>Site messages</h1>`), :306 (\"The header and footer are edited in the Site Editor\"). Home's Edit the site row (admin-menu.php:585) already calls the same link \"Site messages\".\n\nFixed: in the admin redesign's step 4 (2026-12-15) Edit the site moved onto Site Content, where its \"Header & footer\" link opens the Site Editor, so the two links of that name would have gone to different places on one page. The card is now \"Site messages\": \"The page-not-found page and the short messages the site shows. The header and footer are edited in the Site Editor.\" (admin-menu.php#cic_content_page, line 11).",
   "found": "batch 5 (theme PHP)"
  },
  {
@@ -3302,7 +3302,7 @@
  {
   "id": "site-sec-api-signin-href-twice",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "80f58027ac",
+  "hash": "a87ada58e4",
   "kind": "dead-code",
   "status": "fixed",
   "summary": "SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.",
@@ -3312,7 +3312,7 @@
  {
   "id": "site-xyz-and-remind-never-written",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE",
-  "hash": "80f58027ac",
+  "hash": "a87ada58e4",
   "kind": "dead-code",
   "status": "open",
   "summary": "`S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.",
@@ -4185,7 +4185,7 @@
   "hash": "fe376c6ddb",
   "kind": "comment-mismatch",
   "status": "open",
-  "summary": "The comment says the Illinois Design Expo pattern is the landing page \"as Appearance › Convert pages writes it\". Convert pages writes different blocks in several places.",
+  "summary": "The comment says the Illinois Design Expo pattern is the landing page \"as Site Content › Convert pages writes it\". Convert pages writes different blocks in several places.",
   "detail": "The differences come from `ci_conv_expo_landing` in `careers-industry/inc/expo-pages.php`. Its recap, `ci_expo_recap`, has the figures 20–35, ID + GD and 1 day; the pattern's recap has 42, 87 and 600. Its FAQ has a fourth question, \"Can I get feedback on my portfolio?\", and opens the first answer; the pattern has three questions, all closed. Its menu group has className `ci-expo-menu-wrap`, and the pattern's has none. Its feature headings come from wording (`ci_expo_feature_split`), and the pattern types them in. The two are written separately (`patterns.py` and `expo-pages.php`), so nothing keeps them in step.\n\nEvidence: tools/patterns.py:175 comment; careers-industry/inc/expo-pages.php:80-150 (ci_conv_expo_landing), 63-74 (ci_expo_recap), 136-145 (FAQ), 32 (ci-expo-menu-wrap); tools/patterns.py:173 and careers-industry/patterns/page-expo.php:317-341 (RECAP), 357-369 (FAQ), 76 (menu group); careers-industry/inc/convert.php:114-119 (ci_b_details' third argument).",
   "found": "batch 7 (theme styles, data, templates and patterns)"
  },
@@ -4675,8 +4675,8 @@
   "hash": "da00454d81",
   "kind": "question",
   "status": "open",
-  "summary": "The test titled \"the dashboard shows Review Events that need a look\" only checks that the Portfolio reviews card is visible and links to the reviews tab; cic_dashboard_page draws that card whenever there is any Review Event, needing a look or not.",
-  "detail": "Anchored on readyPartner because the test itself has no named unit; the file's three units are all helpers for other tests.\n\nEvidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php:353-360 draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count.",
+  "summary": "The test titled \"the dashboard shows Review Events that need a look\" only checks that the Portfolio reviews card is visible and links to the reviews tab; cic_home_attention draws that card whenever there is any Review Event, needing a look or not.",
+  "detail": "Anchored on readyPartner because the test itself has no named unit; the file's three units are all helpers for other tests.\n\nEvidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php#cic_home_attention (lines 9-18) draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count. (Before step 4 of the admin redesign the card was drawn by cic_dashboard_page.)",
   "found": "batch 8b (Checking & shipping: the end-to-end test specs)"
  },
  {
@@ -5302,7 +5302,7 @@
  {
   "id": "plan-box-esc-html-entity-in-title",
   "unit": "careers-industry-core/inc/relationships/admin.php#cic_plan_lines",
-  "hash": "329c8077ed",
+  "hash": "3f40da9475",
   "kind": "bug",
   "status": "open",
   "summary": "The Plan box, the Expo's Plan section and the task pickers print each task title and the template's name with `esc_html`, which doesn't encode an entity again, so a title typed as `Book A &amp; B` shows as \"Book A & B\", not as typed.",
@@ -5336,7 +5336,7 @@
   "kind": "bug",
   "status": "open",
   "summary": "The count in each segment button (\"How-to 3\") is drawn with `.cic-rel__n` at reduced opacity, which gives about 3.8:1 under the test admin colour scheme, below the 4.5:1 WCAG 2.2 AA asks for text.",
-  "detail": "The same class is used for counts elsewhere on the Relationships page. The ratio depends on the admin colour scheme in use; 3.8:1 is what the end-to-end site's scheme gives.\n\nEvidence: careers-industry-core/assets/relationships.css (`.cic-rel__n`); careers-industry-core/assets/relationships-knowledge.js, `segs`.",
+  "detail": "The same class is used for counts elsewhere in the Relationships app. The ratio depends on the admin colour scheme in use; 3.8:1 is what the end-to-end site's scheme gives.\n\nEvidence: careers-industry-core/assets/relationships.css (`.cic-rel__n`); careers-industry-core/assets/relationships-knowledge.js, `segs`.",
   "found": "relationships phase 10, Task 4"
  },
  {
@@ -5365,7 +5365,7 @@
   "hash": "7acfb9b863",
   "kind": "performance",
   "status": "open",
-  "summary": "`cic_kp_events()` loads every Event (`numberposts` -1) and sorts them all before keeping the first 500, so a site with many Events loads them all on each Relationships page load.",
+  "summary": "`cic_kp_events()` loads every Event (`numberposts` -1) and sorts them all before keeping the first 500, so a site with many Events loads them all on each load of a screen the Relationships app draws.",
   "detail": "The 500 limit (Ruling 7) is applied after the sort, which is what puts the newest first, so a query-level limit would need the sort in the query (by `cic_ev_start` meta). The Events are loaded with their term cache off, but every post and its start meta is still read.\n\nEvidence: careers-industry-core/inc/relationships/knowledge.php, `cic_kp_events` (`get_posts` with `numberposts` -1, then `array_slice( $out, 0, 500 )`).",
   "found": "relationships phase 10, Task 4"
  },
@@ -5398,5 +5398,15 @@
   "summary": "The settings help says only a name or organization that looks like a link or an email address is left out of the confirmation, but `cic_inquiry_confirm_fill` also leaves out a first name over 40 characters, a name or organization over 80, and any with a dot between letters (`St.Clair`), and removes only a comma before the placeholder.",
   "detail": "So a template like \"Hi {first_name}!\" becomes \"Hi !\" when the name is left out; the default \"Thanks, {first_name}.\" becomes \"Thanks.\".\n\nEvidence: careers-industry-core/inc/contact.php:30-48 (the limits, the pattern `~[:/@\\\\\\\\]|www|\\w\\.\\p{L}{2,}~iu`, and `/,\\s*\\{key\\}/`); the help text at contact.php:316.",
   "found": "audit 2026-12-13 fixes"
+ },
+ {
+  "id": "help-one-person-says-all-accounts",
+  "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
+  "hash": "cc596eaec4",
+  "kind": "text-mismatch",
+  "status": "fixed",
+  "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",
+  "detail": "In the admin redesign's step 1 the People tab and its menu item were renamed Accounts; the help kept the old name.\n\nEvidence: careers-industry-core/inc/admin-help.php:19 (\"Open someone from <b>All accounts</b>\") against careers-industry-core/inc/admin-menu.php:90 (`add_submenu_page( 'cic-accounts', 'Accounts', 'Accounts', …`).",
+  "found": "admin redesign step 1 (2026-12-14)"
  }
 ]

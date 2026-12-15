@@ -1,12 +1,12 @@
 <?php
 /**
- * Relationships: Settings › Relationships (the switch) and the Manage relationships section of Settings › Permissions.
+ * Relationships: Organizations › Settings (the switch) and the Manage relationships section of Settings › Team and access.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Handler for the switch on Settings › Relationships. */
+/** Handler for the switch on Organizations › Settings. */
 function cic_rel_settings_save() {
 	if ( empty( $_POST['cic_rel_settings_do'] ) || ! current_user_can( 'manage_options' ) ) {
 		return;
@@ -22,7 +22,7 @@ function cic_rel_settings_save() {
 }
 add_action( 'admin_init', 'cic_rel_settings_save' );
 
-/** Handler for Manage relationships on Settings › Permissions. */
+/** Handler for Manage relationships on Settings › Team and access. */
 function cic_rel_perm_save() {
 	if ( empty( $_POST['cic_rel_perm_do'] ) || ! current_user_can( 'manage_options' ) ) {
 		return;
@@ -51,19 +51,19 @@ function cic_rel_admins() {
 	);
 }
 
-/** Settings › Relationships. */
+/** Organizations › Settings. */
 function cic_rel_settings_page() {
 	echo '<form method="post"><table class="form-table" role="presentation"><tr><th scope="row">Relationships</th><td>';
 	wp_nonce_field( 'cic_rel_settings' );
 	echo '<input type="hidden" name="cic_rel_settings_do" value="1">';
 	echo '<label><input type="checkbox" name="cic_rel_on" value="1"' . checked( cic_rel_on(), true, false ) . '> Turn on relationships</label>';
-	echo '<p class="description">Relationship on Organizations, and everything later phases add. Only people given Manage relationships in Permissions see it.</p>';
+	echo '<p class="description">Relationship on Organizations, and everything later phases add. Only people given Manage relationships in Settings › Team and access see it.</p>';
 	echo '</td></tr></table>';
 	submit_button( 'Save' );
 	echo '</form>';
 }
 
-/** The Manage relationships section at the end of Settings › Permissions. Nothing when the module is off. */
+/** The Manage relationships section at the end of Settings › Team and access. Nothing when the module is off. */
 function cic_rel_perm_section() {
 	if ( ! cic_rel_on() ) {
 		return;
@@ -163,18 +163,18 @@ function cic_plan_lines( string $kind, int $id ) {
 	if ( $steps && '' === cic_plan_event_day( $kind, $id ) ) {
 		echo '<p class="description">' . esc_html( 'Due dates are set when the ' . $noun . ' has a date.' ) . '</p>';
 	}
-	echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-relationships&tab=tasks&' . $kind . '=' . $id ) ) . '">' . esc_html( $steps ? 'Change the plan in My tasks' : 'Add and change tasks in My tasks' ) . '</a></p>';
+	echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&tab=tasks&' . $kind . '=' . $id ) ) . '">' . esc_html( $steps ? 'Change the plan in My tasks' : 'Add and change tasks in My tasks' ) . '</a></p>';
 }
 
 /**
  * The template select of a plan not yet started: "No plan" first when $none, then every template ($sel selected); or,
- * with no templates, "No plan templates yet. Make one under Relationships › Plan templates." with the link. $id is
+ * with no templates, "No plan templates yet. Make one under Events › Plan templates." with the link. $id is
  * the select's id. Returns whether it drew the select.
  */
 function cic_plan_select( string $id, int $sel, bool $none ): bool {
 	$tpls = cic_plan_templates();
 	if ( ! $tpls ) {
-		echo '<p>No plan templates yet. Make one under <a href="' . esc_url( admin_url( 'admin.php?page=cic-relationships&tab=plans' ) ) . '">Relationships › Plan templates</a>.</p>';
+		echo '<p>No plan templates yet. Make one under <a href="' . esc_url( admin_url( 'admin.php?page=cic-events&tab=plans' ) ) . '">Events › Plan templates</a>.</p>';
 		return false;
 	}
 	echo '<p><label for="' . esc_attr( $id ) . '">Start a plan from a template</label><br><select name="cic_plan_tpl" id="' . esc_attr( $id ) . '">';
@@ -347,7 +347,7 @@ function cic_people_section( string $kind, string $id, bool $over ) {
 	$n = cic_people_held_count( cic_people_event_key( $kind, $id ) );
 	echo '<p>' . esc_html( 0 === $n ? 'Everyone who took part is linked.' : ( 1 === $n ? '1 person to link.' : $n . ' people to link.' ) );
 	if ( $n > 0 ) {
-		echo ' <a href="' . esc_url( admin_url( 'admin.php?page=cic-relationships&tab=contacts&seg=tolink' ) ) . '">Link them on the Relationships page</a>';
+		echo ' <a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&tab=contacts&seg=tolink' ) ) . '">Link them in Organizations › Contacts</a>';
 	}
 	echo '</p><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 	wp_nonce_field( 'cic_people_run' );

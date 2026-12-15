@@ -68,9 +68,8 @@ function cic_no_store() {
 
 /** Status line used on every feed settings page. */
 function cic_status_line( $ok, $text ) {
-	$color = $ok ? '#1e7d32' : '#b3261e';
-	$mark  = $ok ? '✓' : '✕';
-	return '<span style="color:' . $color . '">' . $mark . ' ' . esc_html( $text ) . '</span>';
+	// the colour is the class's, from assets/admin-ui.css, so it follows light and dark mode
+	return '<span class="' . ( $ok ? 'cic-is-ok' : 'cic-is-bad' ) . '">' . ( $ok ? '✓' : '✕' ) . ' ' . esc_html( $text ) . '</span>';
 }
 
 /**

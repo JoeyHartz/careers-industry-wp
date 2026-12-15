@@ -1,12 +1,12 @@
 # careers-industry-core/assets/relationships.js
 
-The script of the Relationships page. It loads every Organization and Contact once, then draws the lists, the segments with their counts, the filters and one search across both as staff type, and opens a record's panel through the page's address.
+The Relationships app's main script, drawn in Organizations' tabs. It loads every Organization and Contact once, then draws the lists, the segments with their counts, the filters and one search across both as staff type, and opens a record's panel through the page's address.
 
-The Relationships page arrives from the server as an empty frame (see `page.php`). This file fills it in the browser. It asks the site once for every Organization and Contact, then does the rest itself, without asking again:
+The Organizations list, and the other tabs of Organizations that the Relationships app draws, arrive from the server as an empty frame (see `page.php`). This file fills it in the browser. It asks the site once for every Organization and, with Manage relationships, every Contact, then does the rest itself, without asking again.
 
 Page: `/codebase/careers-industry-core/assets/relationships-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Documented: 27. With facts: 27.
+Documented: 29. With facts: 29.
 
 ## `relEsc`
 
@@ -30,11 +30,13 @@ Makes text safe to put in HTML: `&`, `<`, `>`, `"` and `'` become their entities
   - `careers-industry-core/assets/relationships-knowledge.js#relKpFormat.inline`
   - `careers-industry-core/assets/relationships-knowledge.js#row`
   - `careers-industry-core/assets/relationships-knowledge.js#segs`
+  - `careers-industry-core/assets/relationships-panel.js#events`
   - `careers-industry-core/assets/relationships-panel.js#knowledge`
   - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
   - `careers-industry-core/assets/relationships-panel.js#relTaskForm.field`
   - `careers-industry-core/assets/relationships-panel.js#relTaskForm.input`
   - `careers-industry-core/assets/relationships-panel.js#saved~2`
+  - `careers-industry-core/assets/relationships-panel.js#subs`
   - `careers-industry-core/assets/relationships-panel.js#taskRow`
   - `careers-industry-core/assets/relationships-people.js#choices`
   - `careers-industry-core/assets/relationships-people.js#compare`
@@ -119,6 +121,7 @@ Writes a date the way the site's words do: "Dec. 4, 2026", "Sept. 9, 2026", "Jun
 - Called by:
   - `careers-industry-core/assets/relationships-knowledge.js#choices`
   - `careers-industry-core/assets/relationships-knowledge.js#relKpUpdated`
+  - `careers-industry-core/assets/relationships-panel.js#events`
   - `careers-industry-core/assets/relationships-panel.js#knowledge`
   - `careers-industry-core/assets/relationships-panel.js#relFoldSummary`
   - `careers-industry-core/assets/relationships-panel.js#relTaskForm`
@@ -174,6 +177,31 @@ Says whether an Organization is quiet: a Partner or Engaged with no touchpoint i
 - Called by:
   - `careers-industry-core/assets/relationships.js#inSeg`
   - `careers-industry-core/assets/relationships.js#orgRow`
+
+## `relOrgCounts`
+
+- Id: `careers-industry-core/assets/relationships.js#relOrgCounts`
+- Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-relOrgCounts` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
+
+Writes an Organization row's counts: "2 Contacts · 3 Members · 1 job · 2 proposals", leaving out any that are 0, and the Contacts unless the person has Manage relationships.
+
+- Runs when:
+  - test `dev/checks.php`: the `relOrgCounts` check, run in node
+- Calls:
+  - `careers-industry-core/assets/relationships.js#relOrgCounts.one`
+- Called by:
+  - `careers-industry-core/assets/relationships.js#orgRow`
+
+## `relOrgCounts.one`
+
+- Id: `careers-industry-core/assets/relationships.js#relOrgCounts.one`
+- Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-relOrgCounts-one` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
+
+Writes one count with its word, "1 job" or "3 jobs", or nothing for 0.
+
+- Called by:
+  - `careers-industry-core/assets/relationships.js#relOrgCounts`
+- Facts: checked, nothing to record.
 
 ## `relClassLine`
 
@@ -231,7 +259,6 @@ Finds the first element that matches a selector.
 Finds every element that matches a selector, as a plain list.
 
 - Called by:
-  - `careers-industry-core/assets/relationships.js#setTab`
   - `careers-industry-core/assets/relationships.js#syncBars`
 - Facts: checked, nothing to record.
 
@@ -245,7 +272,7 @@ Says whether a tab has a panel of its own, drawn by another script, instead of t
 - Called by:
   - `careers-industry-core/assets/relationships.js#drawBars`
   - `careers-industry-core/assets/relationships.js#render`
-  - `careers-industry-core/assets/relationships.js#setTab`
+  - `careers-industry-core/assets/relationships.js#showTab`
 - Facts: checked, nothing to record.
 
 ## `inSeg`
@@ -278,11 +305,12 @@ Gives a list's records that pass its filters: the type for Organizations, the ta
 - Id: `careers-industry-core/assets/relationships.js#orgRow`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-orgRow` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Builds one Organization's row: its name as a button, its type and location, its Relationship, Partnership level and "90+ days quiet", and on the right its Contacts and last touchpoint.
+Builds one Organization's row: its name as a button, its type and location, its Relationship, Partnership level and "90+ days quiet" (with Manage relationships), how it shows on the site, and on the right its counts and last touchpoint.
 
 - Calls:
   - `careers-industry-core/assets/relationships.js#relEsc`
   - `careers-industry-core/assets/relationships.js#relQuiet`
+  - `careers-industry-core/assets/relationships.js#relOrgCounts`
   - `careers-industry-core/assets/relationships.js#relSince`
 - Called by:
   - `careers-industry-core/assets/relationships.js#rows`
@@ -292,7 +320,7 @@ Builds one Organization's row: its name as a button, its type and location, its 
 - Id: `careers-industry-core/assets/relationships.js#contactRow`
 - Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-contactRow` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Builds one Contact's row: the name as a button with the class line, "\{Job title\} at \{Organization\}" with the Organization as a button, the email, the tags, "Account" when connected, and the last touchpoint.
+Builds one Contact's row: the name as a button with the class line, "\{Job title\} at \{Organization\}" with the Organization as a button, the email, the tags, "Account" when connected or "Account to confirm" when an account may be theirs, and the last touchpoint.
 
 - Calls:
   - `careers-industry-core/assets/relationships.js#relEsc`
@@ -323,14 +351,13 @@ Builds a list of rows, the first ones up to the number showing, and a "Show \{n\
 Draws the open tab's segment buttons and filters: the type buttons for Organizations, or the tag and class year selects for Contacts.
 
 - Runs when:
-  - page-load `the Relationships page`: through setTab, then again when the index loads
-  - js-event `click on a tab`
+  - page-load `the Relationships app's screens (Organizations' tabs, Events › Plan templates)`: through showTab, then again when the index loads
 - Calls:
   - `careers-industry-core/assets/relationships.js#own`
   - `careers-industry-core/assets/relationships.js#relEsc`
 - Called by:
   - `careers-industry-core/assets/relationships.js#R.load`
-  - `careers-industry-core/assets/relationships.js#setTab`
+  - `careers-industry-core/assets/relationships.js#showTab`
 - Writes:
   - dom `#cic-rel-bars`
 
@@ -382,31 +409,33 @@ Draws the count line and the list from the state: the matches of a search across
   - `careers-industry-core/assets/relationships.js#relEsc`
 - Called by:
   - `careers-industry-core/assets/relationships.js#R.load`
-  - `careers-industry-core/assets/relationships.js#setTab`
+  - `careers-industry-core/assets/relationships.js#showTab`
 - Writes:
   - dom `#cic-rel-count text (role=status, announced) and #cic-rel-list (not announced)`
 
-## `setTab`
+## `showTab`
 
-- Id: `careers-industry-core/assets/relationships.js#setTab`
-- Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-setTab` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
+- Id: `careers-industry-core/assets/relationships.js#showTab`
+- Page: `/codebase/careers-industry-core/assets/relationships-js/#fn-showTab` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-js.mdx`)
 
-Shows a tab: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates, Saved jobs or Knowledge, and keeps the choice in the page's address so a reload stays on it. Leaving Knowledge, or choosing it again, with typed changes in its form asks first.
+Shows the part of the app the address's tab names, once, as the page starts: My tasks, the Organizations list, the Contacts list, Import and export, Plan templates, Saved jobs or Knowledge.
 
 - Runs when:
-  - page-load `the Relationships page`: with the address's tab
-  - js-event `click on a tab; ArrowLeft, ArrowRight, Home or End in the tab list`
+  - page-load `the Relationships app's screens (Organizations' tabs, Events › Plan templates)`: once, with the address's tab
 - Calls:
   - `careers-industry-core/assets/relationships.js#own`
   - `careers-industry-core/assets/relationships.js#drawBars`
   - `careers-industry-core/assets/relationships.js#render`
-  - `careers-industry-core/assets/relationships.js#$$`
-  - `careers-industry-core/assets/relationships-knowledge.js#leave`
+  - `careers-industry-core/assets/relationships-import.js#show`
+  - `careers-industry-core/assets/relationships-tasks.js#show`
+  - `careers-industry-core/assets/relationships-plans.js#show`
+  - `careers-industry-core/assets/relationships-saved.js#show`
   - `careers-industry-core/assets/relationships-knowledge.js#show`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `window.cicRel.full`: through `TABS`: without Manage relationships only `orgs`
 - Writes:
-  - dom `[role="tab"] aria-selected, tabindex and nav-tab-active; #cic-rel-body aria-labelledby; the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans, #cic-rel-saved and #cic-rel-knowledge`
-  - other `the address's tab parameter, through history.replaceState`: leaving Knowledge also takes off its #kn-{id}
+  - dom `the hidden state of #cic-rel-body, #cic-rel-io, #cic-rel-tasks, #cic-rel-plans, #cic-rel-saved and #cic-rel-knowledge`
 
 ## `fromHash`
 
@@ -431,7 +460,7 @@ Opens the panel the page's address names, such as `#org-12` or `#contact-34`, on
 Asks the site for every Organization and Contact, keeps them (also as `cicRel.data`, for the panel), draws the page, and has an open panel drawn again when the Organizations changed.
 
 - Runs when:
-  - page-load `the Relationships page`
+  - page-load `the Relationships app's screens (Organizations' tabs, Events › Plan templates)`
 - Calls:
   - `careers-industry-core/assets/relationships.js#R.api`
   - `careers-industry-core/assets/relationships.js#drawBars`

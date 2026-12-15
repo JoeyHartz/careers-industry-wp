@@ -8,9 +8,10 @@ const { USERS, login, formLogin, restNonce, mail, clearMail, waitForMail, linkIn
 test.describe.configure({ mode: 'serial' });
 
 const R = '/wp-json/ci-e2e/v1/';
-const LIST = '/wp-admin/edit.php?post_type=ci_contact';
-const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=perms';
-const SETTINGS = '/wp-admin/admin.php?page=cic-settings&tab=relationships';
+const LIST = '/wp-admin/edit.php?post_type=ci_contact'; // the WordPress table's address: Organizations › Contacts now
+const CONTACTS = '/wp-admin/admin.php?page=cic-orgs&tab=contacts';
+const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=team';
+const SETTINGS = '/wp-admin/admin.php?page=cic-orgs&tab=settings';
 const NAME = 'E2E Contact Zebedee';
 const TAG = 'e2e-advisory';
 
@@ -21,7 +22,7 @@ test.afterAll(async ({ request }) => {
   await request.post(R + 'contact-reset');
 });
 
-/** Tick Manage relationships for the signed-in admin on Settings › Permissions (as spec 41 does). */
+/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as spec 41 does). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
@@ -29,10 +30,23 @@ async function givePermission(page) {
   await expect(page.locator('.notice-success')).toContainText('Saved.');
 }
 
+/** Opens Organizations › Contacts and waits for its list. */
+async function openContacts(page, url = CONTACTS) {
+  await page.goto(url);
+  await expect(page).toHaveURL(/page=cic-orgs&tab=contacts$/);
+  await expect(page.locator('#cic-rel-count')).toHaveText(/^\d+ of \d+ Contacts$/);
+}
+
+/** The row of the Contacts list with this name. */
+function contactRow(page, name) {
+  return page.locator('.cic-rel__row', { has: page.locator('.cic-rel__name', { hasText: name }) });
+}
+
 /** The signed-in person can't see Contacts: no menu item, and the list and the Contact's edit screen refuse them. */
 async function refused(page, id) {
   await page.goto('/wp-admin/');
   await expect(page.locator('#adminmenu a[href="edit.php?post_type=ci_contact"]')).toHaveCount(0);
+  await expect(page.locator('#adminmenu a[href="admin.php?page=cic-orgs&tab=contacts"]')).toHaveCount(0);
   for (const url of [LIST, `/wp-admin/post.php?post=${id}&action=edit`]) {
     await page.goto(url);
     await expect(page.locator('body')).toContainText('Sorry, you are not allowed');
@@ -77,14 +91,18 @@ test('a Contact is on no public page and only staff with Manage relationships se
   expect(await dir.text()).not.toContain('Zebedee');
   await refused(page, id);
 
-  // given it: the menu has Contacts, and the list shows the Contact with its Tag
+  // given it: Organizations has Contacts, the WordPress table's address opens it, and the list shows the Contact with its Tag
   await givePermission(page);
   await page.goto('/wp-admin/');
-  await expect(page.locator('#adminmenu a[href="edit.php?post_type=ci_contact"]')).toHaveText('Contacts');
-  await page.goto(LIST);
-  const row = page.locator(`#post-${id}`);
-  await expect(row).toContainText(NAME);
-  await expect(row).toContainText(TAG);
+  await expect(page.locator('#adminmenu a[href="admin.php?page=cic-orgs&tab=contacts"]')).toHaveText('Contacts');
+  await expect(page.locator('#adminmenu a[href="edit.php?post_type=ci_contact"]')).toHaveCount(0);
+  await openContacts(page, LIST);
+  await expect(page.locator('.wrap .page-title-action')).toHaveText(['Add Contact', 'Tags']);
+  const row = contactRow(page, NAME);
+  await expect(row.locator('.cic-rel__tag')).toHaveText([TAG]);
+  // the table itself is still there behind the Trash and a search
+  await page.goto(LIST + '&s=Zebedee');
+  await expect(page.locator(`#post-${id}`)).toContainText(NAME);
 
   // with the module off it is refused again
   await page.goto(SETTINGS);
@@ -238,7 +256,7 @@ test('an exact email match connects automatically and staff are told', async ({ 
   await expect(page.locator('#cic-contact-kept')).toContainText('Phone: 111 (account: 222)');
   await expect(page.locator('#cic-contact-account')).toContainText('by email');
 
-  await page.goto(LIST);
+  await openContacts(page);
   const told = page.locator('.notice-info', { hasText: 'Connected by matching email' });
   await expect(told).toContainText('Connected by matching email: Ada Lovelace (e2e.ada@example.com)');
   await Promise.all([page.waitForNavigation(), told.getByRole('button', { name: 'Got it' }).click()]);
@@ -319,7 +337,9 @@ test('a near match waits for staff to confirm', async ({ page, request }) => {
 
   await login(page, 'admin');
   await givePermission(page);
-  await page.goto(LIST);
+  await openContacts(page);
+  await expect(contactRow(page, 'E2E Contact Near').locator('.cic-rel__chip')).toHaveText(['Account to confirm']);
+  await page.goto(LIST + '&s=E2E+Contact+Near');
   await expect(page.locator(`#post-${cid} .column-cic_account`)).toHaveText('To confirm');
   await page.goto(edit(cid));
   const box = page.locator('#cic-contact-account');

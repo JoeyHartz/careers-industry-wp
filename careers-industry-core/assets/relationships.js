@@ -1,4 +1,4 @@
-/*! Careers & Industry Core: the Relationships page's lists and search. Its data comes from ci/v1/rel/index (inc/relationships/rest.php); the side panel is relationships-panel.js, the Contacts tab's To link list relationships-people.js, the Saved jobs tab relationships-saved.js and the Knowledge tab relationships-knowledge.js. */
+/*! Careers & Industry Core: the Relationships app's lists and search, drawn in Organizations' tabs (inc/relationships/page.php). Its data comes from ci/v1/rel/index (inc/relationships/rest.php); the side panel is relationships-panel.js, the Contacts tab's To link list relationships-people.js, the Saved jobs tab relationships-saved.js and the Knowledge tab relationships-knowledge.js. */
 
 /* The shared helpers. They are top-level so relationships-panel.js can use them and dev/checks.php can lift and run them. */
 
@@ -65,6 +65,16 @@ function relQuiet(org, today) {
   return (org.rel === 'partner' || org.rel === 'engaged') && (!org.last || relDays(org.last, today) >= 90);
 }
 
+/**
+ * An Organization row's counts: "2 Contacts · 3 Members · 1 job · 2 proposals", leaving out any that are 0, and the
+ * Contacts unless full (Manage relationships). '' when all are 0.
+ */
+function relOrgCounts(o, full) {
+  var one = function (n, a, b) { n = parseInt(n, 10) || 0; return n ? n + ' ' + (n === 1 ? a : b) : ''; };
+  return [full ? one(o.contacts, 'Contact', 'Contacts') : '', one(o.members, 'Member', 'Members'), one(o.jobs, 'job', 'jobs'), one(o.props, 'proposal', 'proposals')]
+    .filter(Boolean).join(' · ');
+}
+
 /** A Contact's class line: "GD ’19" or "ID ’05" with a degree, "Class of 2019" without one, '' with no class year. */
 function relClassLine(c) {
   var y = String(c.classYear || ''), yy = y.slice(-2);
@@ -103,20 +113,23 @@ function relClassLine(c) {
   var REL = R.rels || {};
   var TYPE = R.types || { employer: 'Employer', community: 'Community' };
   var PAGE = 100;
+  // without Manage relationships (R.full false) the list is the plain one: no relationship segments, no Contacts
+  var FULL = R.full !== false;
   var SEGS = {
-    orgs: [['active', 'Active'], ['partners', 'Partners'], ['prospects', 'Prospects'], ['quiet', 'Quiet 90+ days'], ['tasks', 'Open tasks'], ['dormant', 'Dormant'], ['all', 'All']],
+    orgs: FULL ? [['active', 'Active'], ['partners', 'Partners'], ['prospects', 'Prospects'], ['quiet', 'Quiet 90+ days'], ['tasks', 'Open tasks'], ['dormant', 'Dormant'], ['all', 'All']]
+      : [['all', 'All'], ['listed', 'Listed'], ['asked', 'Asked to be listed']],
     contacts: [['all', 'All'], ['alumni', 'Alumni'], ['account', 'With an account'], ['tolink', 'To link']]
   };
   var TYPES = [['all', 'All types'], ['employer', 'Employers'], ['community', 'Community']];
   var EMPTY = {
-    search: 'No Organization or Contact matches that search. Check the spelling, or search by email or employer.',
+    search: FULL ? 'No Organization or Contact matches that search. Check the spelling, or search by email or employer.' : 'No Organization matches that search. Check the spelling, or search by email domain or member.',
     orgs: 'No Organizations here. Choose All to see every one.',
     contacts: 'No Contacts here. Choose All to see every one.'
   };
   var FAIL = 'Something went wrong. Reload the page and try again.';
-  var S = { tab: 'orgs', q: '', seg: { orgs: 'active', contacts: 'all' }, type: 'all', tag: '', year: '', shown: PAGE, data: null, byOrg: {} };
+  var S = { tab: 'orgs', q: '', seg: { orgs: FULL ? 'active' : 'all', contacts: 'all' }, type: 'all', tag: '', year: '', shown: PAGE, data: null, byOrg: {} };
   var qEl = $('#cic-rel-q'), barsEl = $('#cic-rel-bars'), countEl = $('#cic-rel-count'), listEl = $('#cic-rel-list'), bodyEl = $('#cic-rel-body'), ioEl = $('#cic-rel-io'), tasksEl = $('#cic-rel-tasks'), plansEl = $('#cic-rel-plans'), savedEl = $('#cic-rel-saved'), kpEl = $('#cic-rel-knowledge');
-  var TABS = ['tasks', 'orgs', 'contacts', 'io', 'plans', 'saved', 'knowledge'];
+  var TABS = FULL ? ['tasks', 'orgs', 'contacts', 'io', 'plans', 'saved', 'knowledge'] : ['orgs'];
   /** Whether a tab has a panel of its own (drawn by another script), not the lists. */
   function own(tab) { return tab === 'io' || tab === 'tasks' || tab === 'plans' || tab === 'saved' || tab === 'knowledge'; }
 
@@ -125,6 +138,7 @@ function relClassLine(c) {
     if (seg === 'all') return true;
     if (seg === 'tolink') return false;
     if (kind === 'contacts') return seg === 'alumni' ? !!x.classYear : seg === 'account' ? !!x.connected : false;
+    if (seg === 'listed' || seg === 'asked') return x.listed === seg;
     if (seg === 'active') return x.rel === 'partner' || x.rel === 'engaged';
     if (seg === 'quiet') return relQuiet(x, TODAY);
     if (seg === 'tasks') return (x.tasks || 0) > 0;
@@ -140,17 +154,26 @@ function relClassLine(c) {
     });
   }
 
-  /** One Organization's row. */
+  /**
+   * One Organization's row: its name (which opens its page), type and location; its Relationship, level and quiet chips
+   * with Manage relationships, then Listed (or Asked to be listed) and In the Strip; on the right, its Contacts (with
+   * Manage relationships) and Members, jobs and proposals (relOrgCounts()), then the last touchpoint (with Manage relationships).
+   */
   function orgRow(o) {
-    var sub = [TYPE[o.type] || TYPE.employer, o.loc].filter(Boolean).join(' · ');
-    var chips = '<span class="cic-rel__chip is-' + relEsc(o.rel) + '">' + relEsc(REL[o.rel] || o.rel) + '</span>';
-    if (o.rel === 'partner' && o.level) chips += '<span class="cic-rel__level">' + relEsc(o.level) + '</span>';
-    if (relQuiet(o, TODAY)) chips += '<span class="cic-rel__chip is-quiet">90+ days quiet</span>';
-    var n = o.contacts || 0, people = n === 1 ? '1 Contact' : n ? n + ' Contacts' : '';
+    var sub = [TYPE[o.type] || TYPE.employer, o.loc].filter(Boolean).join(' · '), chips = '';
+    if (FULL) {
+      chips = '<span class="cic-rel__chip is-' + relEsc(o.rel) + '">' + relEsc(REL[o.rel] || o.rel) + '</span>';
+      if (o.rel === 'partner' && o.level) chips += '<span class="cic-rel__level">' + relEsc(o.level) + '</span>';
+      if (relQuiet(o, TODAY)) chips += '<span class="cic-rel__chip is-quiet">90+ days quiet</span>';
+    }
+    if (o.listed) chips += '<span class="cic-rel__chip is-site">' + (o.listed === 'listed' ? 'Listed' : 'Asked to be listed') + '</span>';
+    if (o.strip) chips += '<span class="cic-rel__chip is-site">In the Strip</span>';
+    var counts = relOrgCounts(o, FULL);
     return '<li class="cic-rel__row" data-kind="orgs"><div class="cic-rel__main">' +
       '<button type="button" class="cic-rel__name" data-open="org" data-id="' + relEsc(o.id) + '">' + relEsc(o.name || '(No name)') + '</button>' +
-      '<div class="cic-rel__sub">' + relEsc(sub) + '</div><div class="cic-rel__chips">' + chips + '</div></div>' +
-      '<div class="cic-rel__side">' + (people ? '<div>' + relEsc(people) + '</div>' : '') + '<div class="cic-rel__last">' + relEsc(relSince(o.last, TODAY)) + '</div></div></li>';
+      '<div class="cic-rel__sub">' + relEsc(sub) + '</div>' + (chips ? '<div class="cic-rel__chips">' + chips + '</div>' : '') + '</div>' +
+      '<div class="cic-rel__side">' + (counts ? '<div>' + relEsc(counts) + '</div>' : '') +
+      (FULL ? '<div class="cic-rel__last">' + relEsc(relSince(o.last, TODAY)) + '</div>' : '') + '</div></li>';
   }
 
   /** One Contact's row. The Organization is a button that opens its panel, when it is in the list. */
@@ -161,6 +184,7 @@ function relClassLine(c) {
     work = c.title && org ? relEsc(c.title) + ' at ' + org : c.title ? relEsc(c.title) : org;
     (c.tags || []).forEach(function (t) { chips += '<span class="cic-rel__tag">' + relEsc(t) + '</span>'; });
     if (c.connected) chips += '<span class="cic-rel__chip is-account">Account</span>';
+    else if (c.confirm) chips += '<span class="cic-rel__chip is-confirm">Account to confirm</span>';
     return '<li class="cic-rel__row" data-kind="contacts"><div class="cic-rel__main">' +
       '<div class="cic-rel__line"><button type="button" class="cic-rel__name" data-open="contact" data-id="' + relEsc(c.id) + '">' + relEsc(c.name || '(No name)') + '</button>' +
       (cls ? ' <span class="cic-rel__class">' + relEsc(cls) + '</span>' : '') + '</div>' +
@@ -185,7 +209,7 @@ function relClassLine(c) {
     if (S.tag && d.tags.indexOf(S.tag) === -1) S.tag = '';
     if (S.year && d.years.indexOf(S.year) === -1) S.year = '';
     var segs = SEGS[kind].map(function (s) { return '<button type="button" class="button" data-seg="' + relEsc(s[0]) + '" aria-pressed="false">' + relEsc(s[1]) + ' <span class="cic-rel__n"></span></button>'; }).join('');
-    var html = '<div class="cic-rel__segs" role="group" aria-label="' + (kind === 'orgs' ? 'Relationship' : 'Contacts') + '">' + segs + '</div>';
+    var html = '<div class="cic-rel__segs" role="group" aria-label="' + (kind === 'contacts' ? 'Contacts' : FULL ? 'Relationship' : 'Listing') + '">' + segs + '</div>';
     if (kind === 'orgs') {
       var types = TYPES.map(function (t) { return '<button type="button" class="button" data-type="' + relEsc(t[0]) + '" aria-pressed="false">' + relEsc(t[1]) + '</button>'; }).join('');
       html += '<div class="cic-rel__filters" role="group" aria-label="Type">' + types + '</div>';
@@ -249,41 +273,21 @@ function relClassLine(c) {
   }
 
   /**
-   * Shows a tab: My tasks (which hides the list and calls cicRel.tasks.show()), the Organizations list, the Contacts list or
-   * Import and export (which hides the list and calls cicRel.io.show()), Plan templates (which hides the list and calls
-   * cicRel.plans.show()), Saved jobs (which hides the list and calls cicRel.saved.show(), loading the report again on each
-   * visit) or Knowledge (which hides the list and calls cicRel.kp.show(), loading the pages again on each visit). Leaving
-   * Knowledge, or choosing it again while it's open (which draws it afresh), asks first, through cicRel.kp.leave(), when its
-   * form has typed changes; staying keeps the tab as it is.
-   * Keeps the tab in the address (&tab=tasks, &tab=contacts, &tab=io, &tab=plans, &tab=saved, &tab=knowledge) so a reload
-   * stays there; leaving Knowledge takes its #kn-{id} off it.
+   * Shows the region the address's tab names, once, as the page starts: My tasks (cicRel.tasks.show()), the Organizations
+   * list, the Contacts list, Import and export (cicRel.io.show()), Plan templates (cicRel.plans.show()), Saved jobs
+   * (cicRel.saved.show()) or Knowledge (cicRel.kp.show()). The admin menu and the tab row above the page (cic_hub_nav())
+   * are the tabs, so moving to another one loads a new page. A tab the app doesn't have (any but the Organizations list
+   * without Manage relationships) shows the list.
    */
-  function setTab(tab, focus) {
-    tab = TABS.indexOf(tab) === -1 ? 'orgs' : tab;
-    if (S.tab === 'knowledge' && R.kp && typeof R.kp.leave === 'function' && !R.kp.leave()) return;
-    var left = S.tab === 'knowledge' && tab !== 'knowledge';
-    S.tab = tab;
-    var io = S.tab === 'io', tasks = S.tab === 'tasks', plans = S.tab === 'plans', saved = S.tab === 'saved', kp = S.tab === 'knowledge', lists = !own(S.tab);
-    bodyEl.hidden = !lists;
+  function showTab(tab) {
+    S.tab = TABS.indexOf(tab) === -1 ? 'orgs' : tab;
+    var io = S.tab === 'io', tasks = S.tab === 'tasks', plans = S.tab === 'plans', saved = S.tab === 'saved', kp = S.tab === 'knowledge';
+    bodyEl.hidden = own(S.tab);
     ioEl.hidden = !io;
     tasksEl.hidden = !tasks;
     plansEl.hidden = !plans;
     savedEl.hidden = !saved;
     kpEl.hidden = !kp;
-    S.shown = PAGE;
-    $$('[role="tab"]', root).forEach(function (t) {
-      var on = t.getAttribute('data-tab') === S.tab;
-      t.setAttribute('aria-selected', String(on));
-      t.setAttribute('tabindex', on ? '0' : '-1');
-      t.classList.toggle('nav-tab-active', on);
-      if (on) { if (lists) bodyEl.setAttribute('aria-labelledby', t.id); if (focus) t.focus(); }
-    });
-    try {
-      var u = new URL(location.href);
-      if (S.tab !== 'orgs') u.searchParams.set('tab', S.tab); else u.searchParams.delete('tab');
-      if (left && /^#kn-/.test(u.hash)) u.hash = '';
-      history.replaceState(history.state, '', u.toString());
-    } catch (e) { /* an old browser keeps the address as it was */ }
     if (io) { if (R.io && typeof R.io.show === 'function') R.io.show(); return; }
     if (tasks) { if (R.tasks && typeof R.tasks.show === 'function') R.tasks.show(); return; }
     if (plans) { if (R.plans && typeof R.plans.show === 'function') R.plans.show(); return; }
@@ -346,10 +350,9 @@ function relClassLine(c) {
   });
 
   root.addEventListener('click', function (ev) {
-    var t = ev.target.closest('[data-open], [data-more], [data-seg], [data-type], [role="tab"]');
+    var t = ev.target.closest('[data-open], [data-more], [data-seg], [data-type]');
     if (!t || !root.contains(t) || t.closest('#cic-rel-panel')) return; // the panel handles its own clicks
     if (t.hasAttribute('data-open')) return R.open(t.getAttribute('data-open'), t.getAttribute('data-id'), t);
-    if (t.getAttribute('role') === 'tab') return setTab(t.getAttribute('data-tab'));
     if (t.hasAttribute('data-more')) {
       var kind = t.getAttribute('data-more'), from = S.shown;
       S.shown += PAGE;
@@ -375,18 +378,6 @@ function relClassLine(c) {
     render();
   });
 
-  // the tabs move with the arrow keys, Home and End, as a tab list should
-  $('[role="tablist"]', root).addEventListener('keydown', function (ev) {
-    var i = TABS.indexOf(S.tab), to = null;
-    if (ev.key === 'ArrowRight') to = TABS[(i + 1) % TABS.length];
-    else if (ev.key === 'ArrowLeft') to = TABS[(i + TABS.length - 1) % TABS.length];
-    else if (ev.key === 'Home') to = TABS[0];
-    else if (ev.key === 'End') to = TABS[TABS.length - 1];
-    if (to === null) return;
-    ev.preventDefault();
-    setTab(to, true);
-  });
-
   window.addEventListener('hashchange', fromHash);
 
   // the address can name the tab (&tab=contacts) and, on the Contacts tab, a segment (&seg=tolink), so a link can open the
@@ -395,7 +386,7 @@ function relClassLine(c) {
   try { var sp = new URLSearchParams(location.search); start = sp.get('tab'); startSeg = sp.get('seg'); } catch (e) { start = null; }
   if (start === 'contacts' && SEGS.contacts.some(function (s) { return s[0] === startSeg; })) S.seg.contacts = startSeg;
   if (start === 'saved' && startSeg === 'employers') R.savedSeg = 'employers';
-  setTab(start);
+  showTab(start);
   R.ready = R.load(); // the index's first load: the Knowledge tab waits for it before it reads the Organizations or the address
   // relationships-panel.js runs after this file, so a panel named in the address opens once both have run
   R.fromHash = fromHash;

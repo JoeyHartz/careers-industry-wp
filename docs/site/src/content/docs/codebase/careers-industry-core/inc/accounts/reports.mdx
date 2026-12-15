@@ -1,6 +1,6 @@
 ---
 title: reports.php
-description: Making and removing Administrators, and the ten activity reports in Careers & Industry › Reports, each with a CSV download.
+description: Making and removing Administrators, and the ten activity reports in Reports, each with a CSV download.
 source: careers-industry-core/inc/accounts/reports.php
 ---
 
@@ -12,14 +12,14 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> does two jobs for Industry Relations staff. The first is the Administrators tab of Careers & Industry › Accounts: who has full access to the site, a form to make someone an Administrator by their NetID (their university sign-in name), and a Remove button for each of the others.
+This <Term k="file">file</Term> does two jobs for Industry Relations staff. The first is the Administrators part of Settings › Team and access: who has full access to the site, a form to make someone an Administrator by their NetID (their university sign-in name), and a Remove button for each of the others.
 
-The second is Careers & Industry › Reports. Staff choose a report and a range of dates, see the numbers as a table, and can download the same table as a <Term k="csv">CSV</Term> file for a spreadsheet. There are ten reports: the measures of success, new accounts, students' profiles and sharing, [Career Interests](/domain-words/#career-interests), [Event](/domain-words/#event) sign-ups, jobs, proposals, who viewed student profiles, invitations, and advising.
+The second is Reports. Staff choose a report and a range of dates, see the numbers as a table, and can download the same table as a <Term k="csv">CSV</Term> file for a spreadsheet. There are ten reports: the measures of success, new accounts, students' profiles and sharing, [Career Interests](/domain-words/#career-interests), [Event](/domain-words/#event) sign-ups, jobs, proposals, who viewed student profiles, invitations, and advising.
 
 ## Where it fits
 
-- The Administrators tab is drawn by [`cic_accounts_admins`](#fn-cic_accounts_admins), which [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) in `admin.php` calls for the tab `admins`. Its forms are handled by [`cic_admins_actions`](#fn-cic_admins_actions), which the code at `admin_init` in [`inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) runs before the page is drawn.
-- The Reports tab is [`cic_accounts_reports`](#fn-cic_accounts_reports). `cic_reports_hub` in `inc/admin-menu.php` makes it the first tab of Careers & Industry › Reports, beside the Activity log.
+- The Administrators part is drawn by [`cic_accounts_admins`](#fn-cic_accounts_admins), which [`cic_settings_team`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_team) in `admin-menu.php` calls, above the Permissions. Its forms are handled by [`cic_admins_actions`](#fn-cic_admins_actions), which the code at `admin_init` in [`inc/admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) runs before the page is drawn.
+- The Reports tab is [`cic_accounts_reports`](#fn-cic_accounts_reports). `cic_reports_hub` in `inc/admin-menu.php` makes it the first tab of Reports, beside the Activity log.
 - Every report is built by [`cic_report`](#fn-cic_report). The Administrator's own account page asks it for the measures of success too, through `cic_dash_measures` in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_measures), which keeps the answer for an hour.
 - The reports read from many files: accounts and the log through [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), jobs and proposals through [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/), files through [`files.php`](/codebase/careers-industry-core/inc/accounts/files/), sharing through [`directory.php`](/codebase/careers-industry-core/inc/accounts/directory/), organizations through [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), Career Interests through [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) and graduating seniors through [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/).
 
@@ -78,7 +78,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 <Function file="careers-industry-core/inc/accounts/reports.php" name="cic_accounts_admins" hash="2708be5c50">
 <Summary>Draws the Administrators tab: a table of every Administrator with how they sign in and a Remove button, and the form to make someone an Administrator.</Summary>
 
-**When it runs.** When staff open the Administrators tab in Careers & Industry › Accounts: [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) in `admin.php` calls it. The end-to-end <Term k="test">test</Term> [`tests/e2e/specs/06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) opens every tab of Accounts and checks none of them fails.
+**When it runs.** When an Administrator opens Settings › Team and access: [`cic_settings_team`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_team) in `admin-menu.php` calls it. The end-to-end <Term k="test">test</Term> [`tests/e2e/specs/06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) opens that tab and checks it shows the Administrators heading.
 
 **What goes in / what comes out.** Nothing goes in. It prints <Term k="html">HTML</Term> and hands back nothing.
 
@@ -95,7 +95,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 
 **If you changed this.** Staff would see a different tab. Renaming a field would break [`cic_admins_actions`](#fn-cic_admins_actions), which reads `cic_adm_do`, `netid`, `first`, `last` and `user`. Hiding Remove when there is one Administrator is only a convenience: `cic_admins_actions` refuses the last one itself.
 
-**Related.** Uses [`cic_user_netid`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_netid). Called by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page). Its forms go to [`cic_admins_actions`](#fn-cic_admins_actions).
+**Related.** Uses [`cic_user_netid`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_netid). Called by [`cic_settings_team`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_team). Its forms go to [`cic_admins_actions`](#fn-cic_admins_actions).
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/reports.php" name="cic_report_range" hash="26785a78ec">
@@ -188,7 +188,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 <Function file="careers-industry-core/inc/accounts/reports.php" name="cic_accounts_reports" hash="e4bb7d381f">
 <Summary>Draws the Reports tab: the date range, a button for each report, the chosen report as a table, and its Download CSV link.</Summary>
 
-**When it runs.** When an Administrator opens Careers & Industry › Reports. `cic_reports_hub` in `inc/admin-menu.php` makes it the first tab. `tests/e2e/specs/06-admin.spec.js` opens the page and its tabs, and `38-career-interests.spec.js` opens it with `r=sharing` and `r=interests`.
+**When it runs.** When an Administrator opens Reports. `cic_reports_hub` in `inc/admin-menu.php` makes it the first tab. `tests/e2e/specs/06-admin.spec.js` opens the page and its tabs, and `38-career-interests.spec.js` opens it with `r=sharing` and `r=interests`.
 
 **What goes in / what comes out.** Nothing as arguments: it reads `r`, `from` and `to` from the address. It prints HTML and hands back nothing.
 

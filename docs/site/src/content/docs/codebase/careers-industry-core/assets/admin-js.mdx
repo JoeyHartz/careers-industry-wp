@@ -24,7 +24,7 @@ Most Careers & Industry staff screens work without any <Term k="javascript">Java
 [`admin.php`](/codebase/careers-industry-core/inc/admin/) loads this file, with [`admin.css`](/codebase/careers-industry-core/assets/admin-css/), on every menu page the plugin adds. The PHP that draws each part's elements is elsewhere:
 
 - The image picker is drawn by [`cic_expo_item_rows`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_item_rows), for a [Program Item](/domain-words/#program-item)'s image. That is the only place today.
-- The question editor is drawn on Settings › Session Survey by [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page), and on the Expo's screens by `cic_expo_survey_list_html` in `expo/survey.php`, for the Expo Survey questions every new [Expo](/domain-words/#expo) starts with and for each Expo's own list.
+- The question editor is drawn on Portfolio reviews › Session Survey by [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page), and on the Expo's screens by `cic_expo_survey_list_html` in `expo/survey.php`, for the Expo Survey questions every new [Expo](/domain-words/#expo) starts with and for each Expo's own list.
 - The check-in screen is [`cic_expo_admin_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_checkin).
 - The Return Invitations screen is `cic_expo_admin_returns` in `expo/returns.php`.
 

@@ -38,7 +38,7 @@ The site needs read access to this private repository.
    ```php
    define( 'CI_GITHUB_TOKEN', 'github_pat_…' );
    ```
-3. Check **Careers & Industry › Overview › Updates**. It should say "Connected".
+3. Check the **Updates** line under "Is everything working?" on **Home**. It should say "Connected".
 
 ## Code style
 

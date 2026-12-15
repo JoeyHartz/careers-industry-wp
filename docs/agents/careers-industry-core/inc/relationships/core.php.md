@@ -44,7 +44,12 @@ Says whether a person has Manage relationships: the module is on, they are an Ad
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_on`
 - Called by:
+  - `careers-industry-core/inc/accounts/admin.php#cic_account_links`
   - `careers-industry-core/inc/accounts/core.php#cic_log_detail`
+  - `careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved`
+  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
   - `careers-industry-core/inc/relationships/admin.php#cic_people_run_post`
   - `careers-industry-core/inc/relationships/admin.php#cic_people_section`
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_box_save`
@@ -62,7 +67,12 @@ Says whether a person has Manage relationships: the module is on, they are an Ad
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box`
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_event_box_add`
   - `careers-industry-core/inc/relationships/knowledge.php#cic_kp_expo_section`
+  - `careers-industry-core/inc/relationships/page.php#cic_rel_app_here`
+  - `careers-industry-core/inc/relationships/page.php#cic_rel_page_config`
+  - `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_can`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_index`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_rest_org`
   - `careers-industry-core/inc/relationships/task-feed.php#cic_task_feed_serve`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_owner_ok`
   - `careers-industry-core/inc/relationships/tasks.php#cic_task_staff`

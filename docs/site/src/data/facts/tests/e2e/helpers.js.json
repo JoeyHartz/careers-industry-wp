@@ -513,5 +513,29 @@
     "note": "for every open page whose address is under `/wp-admin/`, in every browser context"
    }
   ]
+ },
+ "openTab": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/44-relationships-import.spec.js",
+    "note": "Organizations › Contacts and Import and export, in two screen tests"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/48-saved-jobs.spec.js",
+    "note": "Organizations › Saved jobs"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".nav-tab-wrapper .nav-tab",
+    "note": "the tab named `label`, and the one marked `nav-tab-active`"
+   }
+  ],
+  "assumes": [
+   "The page has the tab row cic_hub_nav() prints, and its tabs are links that load a new page."
+  ]
  }
 }

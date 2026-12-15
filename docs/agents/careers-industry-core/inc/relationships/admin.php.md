@@ -1,6 +1,6 @@
 # careers-industry-core/inc/relationships/admin.php
 
-The Relationships module's staff screens, the switch on Settings › Relationships, the Manage relationships section on Settings › Permissions, the Relationship box on the Organization screen, the Plan box on the Event screen, the Plan section of an Expo's screen and the new Expo form's Plan template, and the forms that save them.
+The Relationships module's staff screens, the switch on Organizations › Settings, the Manage relationships section on Settings › Team and access, the Relationship box on the Organization screen, the Plan box on the Event screen, the Plan section of an Expo's screen and the new Expo form's Plan template, and the forms that save them.
 
 This file draws and saves the places staff control Relationships:
 
@@ -13,7 +13,7 @@ Documented: 22. With facts: 22.
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_save`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Saves the switch on Settings › Relationships, logs a change, and sends staff back with "Saved."
+Saves the switch on Organizations › Settings, logs a change, and sends staff back with "Saved."
 
 - Runs when:
   - hook `admin_init`
@@ -40,7 +40,7 @@ Saves the switch on Settings › Relationships, logs a change, and sends staff b
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_save`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_save` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Saves the Manage relationships boxes on Settings › Permissions: gives it to every Administrator who is ticked and takes it from every one who isn't.
+Saves the Manage relationships boxes on Settings › Team and access: gives it to every Administrator who is ticked and takes it from every one who isn't.
 
 - Runs when:
   - hook `admin_init`
@@ -82,15 +82,14 @@ Lists every Administrator, by display name.
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_settings_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Draws Settings › Relationships: the "Turn on relationships" checkbox, its hint and a Save button.
+Draws Organizations › Settings: the "Turn on relationships" checkbox, its hint and a Save button.
 
 - Runs when:
-  - admin `Careers & Industry › Settings, Relationships tab`: the `relationships` tab of `cic_settings_hub` in admin-menu.php
+  - admin `Organizations › Settings`: the `settings` tab of `cic_orgs_hub` in admin-menu.php (Organizations › Settings)
   - test `tests/e2e/specs/41-relationships.spec.js`
 - Calls:
   - `careers-industry-core/inc/relationships/core.php#cic_rel_on`
-- Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - option `cic_rel_on`
 - Sends:
@@ -103,7 +102,7 @@ Draws Settings › Relationships: the "Turn on relationships" checkbox, its hint
 - Id: `careers-industry-core/inc/relationships/admin.php#cic_rel_perm_section`
 - Page: `/codebase/careers-industry-core/inc/relationships/admin/#fn-cic_rel_perm_section` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/admin.mdx`)
 
-Draws the Manage relationships section at the end of Settings › Permissions: a box for each Administrator, ticked for those who have it. Draws nothing while the module is off.
+Draws the Manage relationships section at the end of Settings › Team and access: a box for each Administrator, ticked for those who have it. Draws nothing while the module is off.
 
 - Runs when:
   - call `careers-industry-core/inc/accounts/perms.php`: the end of `cic_accounts_perms`
@@ -175,7 +174,7 @@ Prints an Event's or an Expo's plan and tasks: "Plan from \{template\}" and its 
   - output `"Plan from {template}" and the steps`: title, due line or "Done {date}", "Ticked by the site", owner; all escaped
   - output `"Other tasks"`: the open tasks about it that are not plan steps
   - output `"Due dates are set when the Event has a date."`: with a plan and no event day; "Expo" for an Expo
-  - output `the link "Change the plan in My tasks"`: or "Add and change tasks in My tasks" with no plan; to admin.php?page=cic-relationships&tab=tasks&event={id} or &expo={id}
+  - output `the link "Change the plan in My tasks"`: or "Add and change tasks in My tasks" with no plan; to admin.php?page=cic-orgs&tab=tasks&event={id} or &expo={id}
 - Assumes:
   - My tasks does not read &expo= yet, so the Expo section's link opens My tasks unfiltered until a later part of phase 7.
 
@@ -201,7 +200,7 @@ Prints the template select of a plan not yet started, "Start a plan from a templ
   - `careers-industry-core/inc/relationships/admin.php#cic_plan_expo_section`
 - Sends:
   - output `the select "Start a plan from a template"`: cic_plan_tpl, "No plan" first only when asked
-  - output `"No plan templates yet. Make one under Relationships › Plan templates."`: with no templates; links to &tab=plans
+  - output `"No plan templates yet. Make one under Events › Plan templates."`: with no templates; links to admin.php?page=cic-events&tab=plans
 
 ## `cic_plan_box`
 

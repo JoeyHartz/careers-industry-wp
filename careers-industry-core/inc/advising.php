@@ -14,7 +14,7 @@ exit;
 }
 
 const CIC_ADV_DEFAULTS = [
-	'feed'       => '', // the adviser's published Outlook calendar (Settings › Advising)
+	'feed'       => '', // the adviser's published Outlook calendar (Advising › Hours and booking)
 	'cache'      => 10,
 	'block'      => [ 'BUSY', 'OOF', 'TENTATIVE' ],
 	'hours'      => [
@@ -508,7 +508,7 @@ function cic_adv_when( $r ) {
 	$tz = cic_adv_tz();
 	return wp_date( 'l, F j', $r['start'], $tz ) . ', ' . str_replace( ':00', '', wp_date( 'g:i a', $r['start'], $tz ) ) . '–' . str_replace( ':00', '', wp_date( 'g:i a', $r['end'], $tz ) ) . ' (' . cic_adv_tz_label( $tz->getName() ) . ')';
 }
-/** The time zone's name for a person: "Central" for the default America/Chicago, else "Tokyo time" (from Settings › Advising). */
+/** The time zone's name for a person: "Central" for the default America/Chicago, else "Tokyo time" (from Advising › Hours and booking). */
 function cic_adv_tz_label( $name ) {
 	$us = [
 		'America/Chicago'     => 'Central',
@@ -913,7 +913,7 @@ cic_email_def(
 	[
 		'group'    => 'Advising',
 		'label'    => 'New request (to the adviser)',
-		'to'       => 'The adviser (Settings › Advising › Notify)',
+		'to'       => 'The adviser (Advising › Hours and booking › Notify)',
 		'subject'  => 'Advising request: {name}, {start}',
 		'body'     => "# New advising request\n\nThe time is held as pending until you answer. It’s released automatically after {expiry} hours.\n\n{details}\n\n[Confirm and send invite]({confirm_url}) [Decline]({decline_url})\n\n~ Or manage it in [Advising requests]({requests_url}).",
 		'vars'     => [
@@ -950,7 +950,7 @@ cic_email_def(
 		'vars'     => [
 			'first'      => 'The student’s first name',
 			'name'       => 'The student’s name',
-			'adviser'    => 'The adviser’s name (Settings › Advising)',
+			'adviser'    => 'The adviser’s name (Advising › Hours and booking)',
 			'when'       => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
 			'details'    => 'The request’s details (when, student, major, topic, format, notes)',
 			'cancel_url' => 'Cancels the request',
@@ -995,11 +995,11 @@ cic_email_def(
 		'vars'     => [
 			'first'      => 'The student’s first name',
 			'name'       => 'The student’s name',
-			'adviser'    => 'The adviser’s name (Settings › Advising)',
+			'adviser'    => 'The adviser’s name (Advising › Hours and booking)',
 			'start'      => 'The start, short (Tue Dec 1, 9:00 am)',
 			'when'       => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
 			'details'    => 'The appointment’s details (when, student, major, topic, format, notes)',
-			'join'       => 'The video call link, for virtual appointments (Settings › Advising)',
+			'join'       => 'The video call link, for virtual appointments (Advising › Hours and booking)',
 			'reply'      => 'The adviser’s note, if they wrote one when confirming',
 			'cancel_url' => 'Cancels the appointment',
 		],
@@ -1044,7 +1044,7 @@ cic_email_def(
 	[
 		'group'   => 'Advising',
 		'label'   => 'Booked: invite (to the adviser)',
-		'to'      => 'The adviser, when invites come from another address (Settings › Advising › Invites come from)',
+		'to'      => 'The adviser, when invites come from another address (Advising › Hours and booking › Invites come from)',
 		'subject' => 'Invite: {name}, {start}',
 		'body'    => "# Confirmed\n\nAccept the attached invite so the time shows as busy on your calendar.\n\n{details}",
 		'vars'    => [
@@ -1116,7 +1116,7 @@ cic_email_def(
 		'vars'    => [
 			'first'        => 'The student’s first name',
 			'name'         => 'The student’s name',
-			'adviser'      => 'The adviser’s name (Settings › Advising)',
+			'adviser'      => 'The adviser’s name (Advising › Hours and booking)',
 			'when'         => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
 			'reply'        => 'The adviser’s note, if they wrote one when declining',
 			'advising_url' => 'The Advising page, to pick another time',
@@ -1155,7 +1155,7 @@ cic_email_def(
 		'vars'    => [
 			'first'        => 'The student’s first name',
 			'name'         => 'The student’s name',
-			'adviser'      => 'The adviser’s name (Settings › Advising)',
+			'adviser'      => 'The adviser’s name (Advising › Hours and booking)',
 			'when'         => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
 			'advising_url' => 'The Advising page, to pick another time',
 		],
@@ -1173,7 +1173,7 @@ cic_email_def(
 	[
 		'group'   => 'Advising',
 		'label'   => 'Request expired (to the adviser)',
-		'to'      => 'The adviser (Settings › Advising › Notify)',
+		'to'      => 'The adviser (Advising › Hours and booking › Notify)',
 		'subject' => 'Expired: {name}, {start}',
 		'body'    => "This request wasn’t answered in time and was released. The student was told to pick another time.\n\n{details}",
 		'vars'    => [
@@ -1215,7 +1215,7 @@ cic_email_def(
 		'vars'    => [
 			'first'   => 'The student’s first name',
 			'name'    => 'The student’s name',
-			'adviser' => 'The adviser’s name (Settings › Advising)',
+			'adviser' => 'The adviser’s name (Advising › Hours and booking)',
 			'day'     => 'The day, short (Tue Dec 1)',
 			'when'    => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
 			'reply'   => 'The adviser’s note, if they wrote one when cancelling',
@@ -1235,7 +1235,7 @@ cic_email_def(
 	[
 		'group'   => 'Advising',
 		'label'   => 'Cancelled (to the adviser)',
-		'to'      => 'The adviser (Settings › Advising › Notify)',
+		'to'      => 'The adviser (Advising › Hours and booking › Notify)',
 		'subject' => 'Cancelled: {name}, {start}',
 		'body'    => "This appointment was cancelled.\n\n{details}",
 		'vars'    => [
@@ -1707,7 +1707,7 @@ echo '<span class="cic-slot s-' . esc_attr( $s['status'] ) . '" title="' . esc_a
 			</div>
 		<?php endforeach;
 if ( ! $sl['days'] ) {
-echo '<p>No bookable hours in the window. Set the weekly hours in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'advising' ) ) . '">Settings › Advising</a>.</p>';} ?>
+echo '<p>No bookable hours in the window. Set the weekly hours in <a href="' . esc_url( cic_admin_url( 'cic-advising', 'settings' ) ) . '">Advising › Hours and booking</a>.</p>';} ?>
 	</div>
 
 	<h2 class="title" id="requests" style="margin-top:28px">Requests</h2>
@@ -1878,7 +1878,7 @@ echo '<tr><td style="padding:3px 12px 3px 0;vertical-align:top">' . esc_html( $l
 			<label>Daily limit <input type="number" name="cic_adv[daily]" value="<?php echo (int) $o['daily']; ?>" min="0" max="50" style="width:70px"> <span class="description">(0 = none)</span></label></td></tr>
 		<tr><th scope="row">Unanswered requests</th><td><label>Release after <input type="number" name="cic_adv[expiry]" value="<?php echo (int) $o['expiry']; ?>" min="1" max="336" style="width:70px"> hours</label>, or <label><input type="number" name="cic_adv[release]" value="<?php echo (int) $o['release']; ?>" min="0" max="72" style="width:60px"> hours before the slot</label>, whichever comes first.</td></tr>
 		<tr><th scope="row">Meeting format</th><td>
-			<label><input type="checkbox" name="cic_adv[in_person]" value="1"<?php checked( $o['in_person'] ); ?>> In person at</label> <input type="text" name="cic_adv[room]" value="<?php echo esc_attr( $o['room'] ); ?>" style="width:320px"><br><br>
+			<label><input type="checkbox" name="cic_adv[in_person]" value="1"<?php checked( $o['in_person'] ); ?>> In person at</label> <input type="text" name="cic_adv[room]" aria-label="In person at" value="<?php echo esc_attr( $o['room'] ); ?>" style="width:320px"><br><br>
 			<label><input type="checkbox" name="cic_adv[virtual]" value="1"<?php checked( $o['virtual'] ); ?>> Virtual, using</label> <input type="url" name="cic_adv[vlink]" value="<?php echo esc_attr( $o['vlink'] ); ?>" placeholder="Your personal Teams or Zoom meeting link" style="width:420px">
 			<p class="description">A new Teams meeting can't be created without a Microsoft login, so virtual meetings use this fixed link.</p></td></tr>
 		<tr><th scope="row"><label for="cic-topics">Topics</label></th><td><textarea id="cic-topics" name="cic_adv[topics]" rows="6" cols="40"><?php echo esc_textarea( $o['topics'] ); ?></textarea><p class="description">One per line. Students pick one.</p></td></tr>

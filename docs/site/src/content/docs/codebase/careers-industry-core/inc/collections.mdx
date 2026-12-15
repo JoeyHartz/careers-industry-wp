@@ -65,7 +65,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 <Function file="careers-industry-core/inc/collections.php" name="cic_fields" hash="e1d6816353">
 <Summary>The list of every collection's Details fields: for each post type, each field's label, kind, help text and choices.</Summary>
 
-**When it runs.** Whenever something needs to know a collection's fields. [`cic_register_collections`](#fn-cic_register_collections) registers one piece of post meta for each. This file's functions at `use_block_editor_for_post_type`, `add_meta_boxes` and `save_post` read it, and [`cic_is_collection_post`](#fn-cic_is_collection_post) uses its keys as the list of collections. `cic_dashboard_edit` in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) uses the keys too. The end-to-end tests' helper plugin, [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), reads it to clean what a test saves.
+**When it runs.** Whenever something needs to know a collection's fields. [`cic_register_collections`](#fn-cic_register_collections) registers one piece of post meta for each. This file's functions at `use_block_editor_for_post_type`, `add_meta_boxes` and `save_post` read it, and [`cic_is_collection_post`](#fn-cic_is_collection_post) uses its keys as the list of collections. [`cic_content_recent`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_recent) in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) uses the keys too. The end-to-end tests' helper plugin, [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), reads it to clean what a test saves.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> keyed by post type. Under each is an array keyed by field: the field's key is also the end of its post meta's name, so `grad_year` is stored as `ci_grad_year`. Each field has a `label`, a `type`, and sometimes `help`, `options`, `post_type` and `major`.
 
@@ -80,7 +80,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 
 **If you changed this.** A field you add appears in the Details box of that collection and is stored and cleaned as `ci_<key>`, with no other change. It shows on the public pages only once `site-data.php` or `pathway-pages.php` reads it. Renaming a key leaves the old values stored under the old name, so entries would look empty. The help texts are what staff read on the edit screen.
 
-**Related.** Called by [`cic_register_collections`](#fn-cic_register_collections), [`cic_is_collection_post`](#fn-cic_is_collection_post), `cic_dashboard_edit` in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), and this file's code at `add_meta_boxes` and `save_post`.
+**Related.** Called by [`cic_register_collections`](#fn-cic_register_collections), [`cic_is_collection_post`](#fn-cic_is_collection_post), [`cic_content_recent`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_recent) in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), and this file's code at `add_meta_boxes` and `save_post`.
 </Function>
 
 <Function file="careers-industry-core/inc/collections.php" name="cic_register_collections" hash="fc0aaf7449">

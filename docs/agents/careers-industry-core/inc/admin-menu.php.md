@@ -1,12 +1,12 @@
 # careers-industry-core/inc/admin-menu.php
 
-The staff menus. It adds the Careers & Industry and Site Content menus, puts their items in order, sends old addresses to their new place, shows tabbed screens, and draws the Dashboard and the Site Content overview.
+The staff menus. It adds one menu for each job (Home, People, Organizations, Events, Advising, Inquiries, Site Content, Reports and Settings), puts them in order, marks where you are, sends old addresses to their new place, shows tabbed screens, and draws Home and the Site Content overview.
 
-When staff sign in to WordPress, the menu down the left side of the dashboard leads to every screen. This file builds the two menus the plugin adds, organized by job:
+When staff sign in to WordPress, the menu down the left side of the dashboard leads to every screen. This file builds the plugin's menus, one for each job, in the order of the work:
 
 Page: `/codebase/careers-industry-core/inc/admin-menu/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Documented: 12. With facts: 12.
+Documented: 31. With facts: 31.
 
 ## `cic_admin_url`
 
@@ -16,18 +16,26 @@ Documented: 12. With facts: 12.
 Makes the address of a plugin screen, with an optional tab and other settings: `cic_admin_url( 'cic-settings', 'email' )` gives `…/wp-admin/admin.php?page=cic-settings&tab=email`.
 
 - Called by:
+  - `careers-industry-core/inc/accounts/admin.php#cic_account_links`
+  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_subs`
   - `careers-industry-core/inc/accounts/admin.php#cic_signups_page`
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_events`
   - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_links`
   - `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports`
   - `careers-industry-core/inc/admin-help.php#cic_help_tabs`
-  - `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
-  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
+  - `careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved`
+  - `careers-industry-core/inc/admin-menu.php#cic_content_edit`
+  - `careers-industry-core/inc/admin-menu.php#cic_content_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_content_recent`
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
-  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
-  - `careers-industry-core/inc/admin-menu.php#cic_hub`
-  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_coming`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
+  - `careers-industry-core/inc/admin-menu.php#cic_hub_nav`
+  - `careers-industry-core/inc/admin-menu.php#cic_org_admin_url`
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
   - `careers-industry-core/inc/emails.php#cic_email_edit_page`
   - `careers-industry-core/inc/emails.php#cic_email_settings_page`
@@ -36,6 +44,7 @@ Makes the address of a plugin screen, with an optional tab and other settings: `
   - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
   - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
+  - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url`
@@ -44,6 +53,142 @@ Makes the address of a plugin screen, with an optional tab and other settings: `
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_staff_alert`
 - Assumes:
   - PURE apart from WordPress's `admin_url`. Gives `admin.php?page=<page>`, with `tab` only when one is given, then any other arguments.
+
+## `cic_org_admin_url`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_org_admin_url`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_org_admin_url` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Makes the address of an Organization's page: Organizations with `#org-` and its ID at the end, which opens its side panel.
+
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_org_admin_link`
+- Assumes:
+  - PURE. The part after `#` opens the Organization's panel in the Relationships app; the address is not escaped.
+
+## `cic_org_admin_link`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_org_admin_link`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_org_admin_link` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Writes a link to an Organization's page, with its name as the words. With no Organization, the name alone.
+
+- Runs when:
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: an Organization's page and its Members' account pages link to each other
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_org_admin_url`
+  - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
+- Called by:
+  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
+  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_subs`
+- Sends:
+  - output `a link to the Organization's page`: returned, not printed; the name alone when the ID is 0
+
+## `cic_menu_tab`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_menu_tab`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_tab` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Makes the menu slug of a screen's tab: `cic_menu_tab( 'cic-events', 'signups' )` gives `admin.php?page=cic-events&tab=signups`.
+
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_menu_current`
+- Assumes:
+  - PURE. Gives `admin.php?page=<page>&tab=<tab>` without the site's address, the form WordPress compares menu slugs in.
+
+## `cic_menu_counts`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_menu_counts`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_counts` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Counts what the menu's red badges show: advising requests still pending, and accounts waiting for a decision. The counts are kept for a minute.
+
+- Calls:
+  - `careers-industry-core/inc/accounts/admin.php#cic_pending_count`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
+- Reads:
+  - user-meta `wp_capabilities`: `manage_options`, through `current_user_can`
+  - transient `cic_menu_counts`
+  - post `ci_adv_request`: private requests with `ci_status` = pending, counted
+  - post-meta `ci_status`
+- Writes:
+  - transient `cic_menu_counts`: the two counts, for one minute
+- Assumes:
+  - Anyone without `manage_options` gets `[ 0, 0 ]` and runs no query.
+  - Nothing clears the transient when a count changes, so a badge can be up to a minute behind.
+
+## `cic_menu_badge`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_menu_badge`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_badge` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Writes a menu badge: a number in WordPress's own red bubble, or nothing when the number is 0.
+
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - PURE. Gives an empty string for 0, otherwise the number in WordPress's `awaiting-mod` and `pending-count` spans, with a space in front.
+
+## `cic_menu_current`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_menu_current`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_current` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Tells WordPress which menu item to highlight: the open tab's own item, the item of the tab it sits under, Accounts for one account's page, Contacts on WordPress's own Contact and Contact Tags screens, and Organizations on an Organization's.
+
+- Runs when:
+  - filter `submenu_file`
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_menu_tab`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `$_GET[page]`
+  - request `$_GET[tab]`
+  - request `$_GET[user]`: one account's page counts as the `all` tab
+  - global `$submenu`
+  - other `the current screen`: `get_current_screen()`: the Contact Tags and Contact screens highlight Contacts, an Organization's screen Organizations
+- Assumes:
+  - A tab in `CIC_TAB_UNDER` highlights the tab it sits under.
+  - It answers its own slug only when the open menu has an item with it; otherwise WordPress's choice stays.
+
+## `cic_admin_moved`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_admin_moved`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_moved` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Says where an old staff address lives now: the page and tab it moved to, or nothing when it hasn't moved.
+
+- Runs when:
+  - test `dev/checks.php`: the `nav:` checks, one per moved address and for addresses that stay
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - PURE. `*` stands for any tab of a page that moved whole.
+  - A `*` entry whose tab is `null` keeps the address's own tab (the old Relationships tabs).
+  - An empty tab in the answer means the screen's first tab.
+  - The caller keeps the address's other arguments and redirects only on a GET.
+
+## `cic_contacts_table_moved`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_contacts_table_moved` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Sends someone with Manage relationships who opens WordPress's plain Contacts table to Organizations › Contacts instead. With anything more in the address, like the Trash, the table stays.
+
+- Runs when:
+  - hook `load-edit.php`
+  - test `dev/checks.php`: the `contacts screens:` check of the plain Contacts table
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - request `$_GET[post_type]`: redirects only when `post_type=ci_contact` is all the address holds
+- Sends:
+  - redirect `Organizations › Contacts`: only for Manage relationships
+- Assumes:
+  - The Trash, a search or a message keeps WordPress's own table, so its Undo still works.
 
 ## `cic_embed`
 
@@ -58,23 +203,42 @@ Runs a screen that was written to stand on its own, catches what it prints, and 
   - `$fn` is a function name or a closure that prints a stand-alone screen.
   - Only the first `<div class="wrap…">` becomes `cic-tabbody` (its other classes kept), and only the first `<h1>…</h1>` is removed.
 
+## `cic_hub_nav`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_hub_nav`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub_nav` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Writes the row of tabs of a tabbed screen, and a second, smaller row for tabs that sit under another tab. A screen with only one tab gets no row: the menu already names it.
+
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_hub`
+- Sends:
+  - output `HTML`: returned, not printed: the main row of tabs (only when there is more than one) and the second row of tabs that sit `under` the open one
+- Assumes:
+  - Each tab is `[ label, screen ]`, optionally with `under` (the tab it sits under) or `sub` (its label in the second row).
+  - Every label and link is escaped here.
+
 ## `cic_hub`
 
 - Id: `careers-industry-core/inc/admin-menu.php#cic_hub`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws a screen with tabs: its title, an optional sentence under it, any notice, the row of tabs, and the open tab's own screen under them.
+Draws a screen with tabs: its title, the open tab's buttons beside it, a sentence under it, any notice, the row of tabs, and the open tab's own screen under them.
 
 - Calls:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
   - `careers-industry-core/inc/accounts/perms.php#cic_perms_actions`
   - `careers-industry-core/inc/accounts/convert.php#cic_convert_actions`
   - `careers-industry-core/inc/accounts/reports.php#cic_admins_actions`
-  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
   - `careers-industry-core/inc/admin-menu.php#cic_embed`
+  - `careers-industry-core/inc/admin-menu.php#cic_hub_nav`
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_inquiries_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
   - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 - Reads:
@@ -83,7 +247,7 @@ Draws a screen with tabs: its title, an optional sentence under it, any notice, 
   - other `settings errors`: `get_settings_errors()`: when one of type `error` is there, "Saved." is left out
   - user-meta `wp_capabilities`: `manage_options`, through `current_user_can`
 - Sends:
-  - output `HTML`: the heading, intro, notices (a handler's `WP_Error` as an error notice, any other message as a success one, and "Saved." after a settings save that left no error), tabs and the chosen tab's screen
+  - output `HTML`: the heading with the open tab's `actions` as buttons, the open tab's `intro` or the page's, notices (a handler's `WP_Error` as an error notice, any other message as a success one, and "Saved." after a settings save that left no error), the tab rows from `cic_hub_nav` and the chosen tab's screen
 - Assumes:
   - Prints nothing for anyone without `manage_options`.
   - An unknown `tab` shows the first tab.
@@ -102,49 +266,110 @@ Known quirks:
 - Id: `careers-industry-core/inc/admin-menu.php#cic_advising_hub`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_advising_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws Careers & Industry › Advising: one tab, "Requests and open times", with the number of pending requests beside its label.
+Draws Advising, with two tabs: Requests, with the number of pending requests beside its label, and Hours and booking.
 
 - Runs when:
-  - admin `Careers & Industry › Advising`
+  - admin `Advising`
 - Calls:
   - `careers-industry-core/inc/admin-menu.php#cic_hub`
-  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+  - `careers-industry-core/inc/admin-menu.php#cic_menu_counts`
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
-- Reads:
-  - post `ci_adv_request`: private requests with `ci_status` = pending, counted
-  - post-meta `ci_status`
 - Sends:
   - output `HTML`
+- Assumes:
+  - The Requests tab's count is the menu badge's, so it can be a minute old.
 
 ## `cic_events_hub`
 
 - Id: `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_events_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws Careers & Industry › Events, with four tabs: All events, Sign-ups and check-in, Portfolio reviews, and Illinois Design Expo.
+Draws Events, with four tabs (All events, Sign-ups and check-in, Portfolio reviews and Illinois Design Expo), two more under Portfolio reviews (Expertise Areas and Session Survey), and Plan templates for people with Manage relationships.
 
 - Runs when:
-  - admin `Careers & Industry › Events`
+  - admin `Events`
 - Calls:
   - `careers-industry-core/inc/admin-menu.php#cic_hub`
   - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
   - `careers-industry-core/inc/accounts/admin.php#cic_signups_page`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page`
+  - `careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page`
+  - `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_page`
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - output `HTML`
+
+## `cic_orgs_tabs`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_tabs` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Lists Organizations' tabs for whoever is signed in, in the menu's order: Organizations, Contacts, My tasks, Jobs and proposals, Knowledge, Saved jobs, Import and export, Settings. The relationship tabs are only for people with Manage relationships.
+
+- Runs when:
+  - test `dev/checks.php`: the `rel page:`, `relationships:` and `contacts screens:` checks of the tabs, their order and the Contacts buttons
+  - test `tests/e2e/specs/43-relationships-page.spec.js`: every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs
+- Calls:
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
+  - `careers-industry-core/inc/relationships/page.php#cic_rel_shell`
+  - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_page`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
+- Reads:
+  - request `$_GET[move]`: read when the Organizations tab is drawn: the move screen instead of the list
+  - post `ci_contact`: how many are in the Trash, through `wp_count_posts`
+  - other `CIC_REL_APP_TABS`: the Relationships app's tabs and whether each needs Manage relationships
+- Assumes:
+  - The tab names are the old Relationships screen's, so its old addresses keep their tab.
+  - Jobs and proposals and Settings name their screens as strings (`cic_accounts_subs`, `cic_rel_settings_page`), run later by `cic_embed`.
+
+## `cic_orgs_hub`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_orgs_hub`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_orgs_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Draws Organizations: one list of every Organization, each opening its own page, and the other tabs of `cic_orgs_tabs`.
+
+- Runs when:
+  - admin `Organizations`
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_hub`
+  - `careers-industry-core/inc/admin-menu.php#cic_orgs_tabs`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - output `HTML`
+
+## `cic_inquiries_hub`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_inquiries_hub`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_inquiries_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Draws Inquiries › Settings, titled "Inquiry settings": where inquiries go, the topics, and the confirmation email.
+
+- Runs when:
+  - admin `Inquiries › Settings`
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_hub`
+  - `careers-industry-core/inc/contact.php#cic_inquiry_settings_form`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Sends:
+  - output `HTML`
+- Assumes:
+  - One tab, so no row of tabs is drawn.
 
 ## `cic_reports_hub`
 
 - Id: `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_reports_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws Careers & Industry › Reports, with two tabs: Reports and the Activity log.
+Draws Reports, with two tabs: Reports and the Activity log.
 
 - Runs when:
-  - admin `Careers & Industry › Reports`
+  - admin `Reports`
 - Calls:
   - `careers-industry-core/inc/admin-menu.php#cic_hub`
   - `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports`
@@ -153,53 +378,69 @@ Draws Careers & Industry › Reports, with two tabs: Reports and the Activity lo
 - Sends:
   - output `HTML`
 
+## `cic_settings_tabs`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_tabs` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Lists the tabs of Settings: only what changes how the whole site works. It adds Guides at the end when the theme offers it.
+
+- Calls:
+  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_team`
+  - `careers-industry-core/inc/emails.php#cic_email_settings_page`
+  - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
+  - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
+  - `careers-industry-core/inc/privacy.php#cic_privacy_settings`
+  - `careers-industry/inc/guide-layout.php#ci_guide_settings_form`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
+- Assumes:
+  - The Guides tab is there only when the theme defines `ci_guide_settings_form`.
+  - It names the screen functions without calling them; the tab that opens is run by `cic_hub`.
+
+## `cic_settings_team`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_settings_team`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_team` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Draws Settings › Team and access: who the Administrators are, then what each group of people may do.
+
+- Runs when:
+  - admin `Settings › Team and access`
+- Calls:
+  - `careers-industry-core/inc/accounts/reports.php#cic_accounts_admins`
+  - `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
+- Sends:
+  - output `HTML`: the Administrators, then the Permissions
+
 ## `cic_settings_hub`
 
 - Id: `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws Careers & Industry › Settings, with a tab for each part of the site staff can change, and a Guides tab when the theme offers one.
+Draws Settings, with the tabs `cic_settings_tabs` lists, and a sentence saying where each feature's own settings are.
 
 - Runs when:
-  - admin `Careers & Industry › Settings`
+  - admin `Settings`
 - Calls:
   - `careers-industry-core/inc/admin-menu.php#cic_hub`
-  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
-  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
-  - `careers-industry-core/inc/accounts/perms.php#cic_accounts_perms`
-  - `careers-industry-core/inc/relationships/admin.php#cic_rel_settings_page`
-  - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
-  - `careers-industry-core/inc/contact.php#cic_inquiry_settings_form`
-  - `careers-industry-core/inc/emails.php#cic_email_settings_page`
-  - `careers-industry-core/inc/analytics.php#cic_analytics_settings_form`
-  - `careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page`
-  - `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page`
-  - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
-  - `careers-industry-core/inc/privacy.php#cic_privacy_settings`
-  - `careers-industry/inc/guide-layout.php#ci_guide_settings_form`
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_tabs`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
   - output `HTML`
-- Assumes:
-  - The Guides tab shows only when the theme defines `ci_guide_settings_form`.
-
-Known quirks:
-
-- **comment-mismatch, open** (`admin-menu-header-misses-tabs`, found batch 4 (rest of the plugin)): The file's header comment lists the Settings tabs without Analytics, Expertise Areas, Session Survey and Guides.
-
-  The header's Settings line names accounts & sign-in, permissions, relationships, advising hours, inquiries, email, job board feed and personal data.
-
-  Evidence: the header comment of careers-industry-core/inc/admin-menu.php ("Settings         accounts & sign-in · permissions · relationships") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ("'analytics'     => [ 'Analytics', 'cic_analytics_settings_form' ]", "'review-areas'  => [ 'Expertise Areas'", "+ $guides").
 
 ## `cic_dash_card`
 
 - Id: `careers-industry-core/inc/admin-menu.php#cic_dash_card`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dash_card` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Writes one card of the Dashboard's "Needs attention" row: a big number, a label, a short line under it, and a link.
+Writes one card of Home's "Needs attention" row: a big number, a label, a short line under it, and a link.
 
 - Called by:
-  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
 - Assumes:
   - PURE apart from escaping. A card gets `is-due` only when `$n` is not 0 and `$due` is true.
 
@@ -208,85 +449,122 @@ Writes one card of the Dashboard's "Needs attention" row: a big number, a label,
 - Id: `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws Careers & Industry › Dashboard: what needs attention, whether the feeds and email work, links to edit the site, and a map of where things are.
+Draws Home: what needs you today. For Administrators, Needs attention, Coming up beside My tasks, and Is everything working?; for anyone else, a link to Site Content.
 
 - Runs when:
-  - admin `Careers & Industry › Dashboard`
+  - admin `Home`
 - Calls:
-  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
-  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising`
-  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries`
-  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_events`
-  - `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count`
-  - `careers-industry-core/inc/reviews/admin.php#cic_rev_dash`
-  - `careers-industry-core/inc/expo/admin.php#cic_expo_dash`
-  - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`
-  - `careers-industry-core/inc/admin-menu.php#cic_dash_card`
-  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_coming`
+  - `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
-  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
+  - `careers-industry-core/inc/relationships/core.php#cic_rel_can`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - user-meta `wp_capabilities`: `manage_options`, through `current_user_can`
 - Sends:
-  - output `HTML`: Needs attention cards and the oldest 6 waiting items (Administrators), health, Edit the site, and the Where things are map
+  - output `HTML`: for Administrators: Needs attention, Coming up, My tasks (with Manage relationships) and Is everything working?; for anyone else, a link to Site Content
 - Assumes:
-  - The Needs attention part shows only to Administrators and only when `cic_dash_queue` exists.
-  - The Event sign-ups card counts the Events `cic_dash_events` hands back, at most 12, and calls them "upcoming events".
-  - The Expo card's count is `cic_expo_dash()[need]`, which also counts requests to withdraw, but the card says "table registrations to confirm".
+  - Anyone who opens it has `edit_posts`: the menu item asks for it.
 
-Known quirks:
+## `cic_home_attention`
 
-- **text-mismatch, open** (`dashboard-cards-miscount`, found batch 4 (rest of the plugin)): Two Dashboard cards miscount: the Expo card says "table registrations to confirm" but also counts requests to withdraw, and the Event sign-ups card says "N upcoming events" where N is at most 12 Events that have sign-up records.
+- Id: `careers-industry-core/inc/admin-menu.php#cic_home_attention`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_attention` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-  Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.
-
-  Evidence: careers-industry-core/inc/admin-menu.php:334 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2135 sets to pending + withdraw_req. admin-menu.php:321 uses count( cic_dash_events() ); careers-industry-core/inc/accounts/dashboard.php:173 groups sign-up rows from 6 hours ago on with LIMIT 12.
-- **text-mismatch, open** (`dashboard-settings-line-misses-tabs`, found batch 4 (rest of the plugin)): The Dashboard's "Where things are" Settings line lists only six Settings tabs, leaving out Relationships, Analytics, Expertise Areas, Session Survey, Personal data and Guides.
-
-  The line predates the Relationships, Analytics, Portfolio review and privacy tabs.
-
-  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_page ("Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.") against the tabs in careers-industry-core/inc/admin-menu.php#cic_settings_hub ('relationships', 'analytics', 'review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).
-
-## `cic_dashboard_edit`
-
-- Id: `careers-industry-core/inc/admin-menu.php#cic_dashboard_edit`
-- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_edit` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
-
-The Dashboard's "Edit the site" part: a link to each public page's editor and to the site-wide wording, then a table of what was changed most recently.
+Home's "Needs attention": one card for each list that waits for staff, with how many wait, each card opening that list.
 
 - Calls:
-  - `careers-industry-core/inc/collections.php#cic_fields`
-  - `careers-industry-core/inc/emails.php#cic_email_saved`
-  - `careers-industry-core/inc/emails.php#cic_email_defs`
+  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue`
+  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising`
+  - `careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count`
+  - `careers-industry-core/inc/reviews/admin.php#cic_rev_dash`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_dash`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
+  - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`
+  - `careers-industry-core/inc/admin-menu.php#cic_dash_card`
+  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+- Sends:
+  - output `HTML`: the Needs attention heading and its cards
+- Assumes:
+  - Called only for Administrators, by `cic_dashboard_page`.
+  - The Table Registrations card's count is `cic_expo_dash()[need]`: those to confirm and the requests to withdraw, as its line says.
+
+## `cic_home_coming_rows`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming_rows` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+What Home's "Coming up" lists: the next Events, the current Expo and the Advising appointments of the next three weeks, earliest first.
+
+- Calls:
+  - `careers-industry-core/inc/events/store.php#cic_events_query`
+  - `careers-industry-core/inc/events/store.php#cic_event_facts`
+  - `careers-industry-core/inc/events/store.php#cic_event_people`
+  - `careers-industry-core/inc/events/booking.php#cic_event_rev`
+  - `careers-industry-core/inc/expo/expos.php#cic_expo_current`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
+  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising`
+  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_home_coming`
+- Reads:
+  - post `ci_event`: the next `$max` Published Events not yet over and not Cancelled
+- Assumes:
+  - Each source is cut to `$max` before they are merged, so the merged list is the earliest `$max` of them.
+
+## `cic_home_coming`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_home_coming`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_coming` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Home's "Coming up" table: when, what and how many people, for each row of cic_home_coming_rows, each opening its own screen.
+
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_home_coming_rows`
+  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+  - `careers-industry-core/inc/events.php#cic_ev_tz`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
+- Sends:
+  - output `HTML`: the Coming up table, or a line saying nothing is coming up
+
+## `cic_home_tasks`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_home_tasks`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_home_tasks` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Home's "My tasks": your open Staff tasks that are overdue or due in the next 7 days, soonest first, each with a colored pill saying when.
+
+- Calls:
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_list`
+  - `careers-industry-core/inc/relationships/tasks.php#cic_task_due_line`
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Reads:
-  - option `ci_pages`: the site's page IDs by view
-  - post `page, ci_role, ci_industry and the collections' post types`: the 8 most recently changed, published, draft or pending
-  - post-meta `_edit_last`: who changed it last
-  - option `cic_emails`: edited emails with when and by whom, through `cic_email_saved`
-  - user-meta `wp_capabilities`: `edit_pages`, `edit_theme_options`, `manage_options`
-  - other `users`: the display name of who changed each item (`get_userdata`)
+  - post `ci_task`: the signed-in person's open Staff tasks, through `cic_task_list`
 - Sends:
-  - output `HTML`: Edit the site links and the Recently changed table
+  - output `HTML`: at most 6 tasks with a due pill, and a link to Organizations › My tasks
 - Assumes:
-  - Prints nothing for anyone without `edit_pages`.
-  - Skips the account, sign-in and join pages, and pages that are not published.
+  - Called only for people with Manage relationships, by `cic_dashboard_page`.
 
 ## `cic_content_page`
 
 - Id: `careers-industry-core/inc/admin-menu.php#cic_content_page`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Draws Site Content › Overview: links to the Pages, Menus and header and footer screens, and a table of the collections with how many of each are published and how many are Drafts.
+Draws Site Content › Overview: links to the Pages, Menus and Site messages screens, Edit the site, a table of the collections with how many of each are published and how many are Drafts, and Recently changed.
 
 - Runs when:
   - admin `Site Content › Overview`
 - Calls:
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_pending`
-  - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`
+  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+  - `careers-industry-core/inc/admin-menu.php#cic_content_edit`
+  - `careers-industry-core/inc/admin-menu.php#cic_content_recent`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - post `ci_portfolio, ci_pathway, ci_role, ci_industry`: published and draft counts (`wp_count_posts`)
@@ -297,18 +575,57 @@ Draws Site Content › Overview: links to the Pages, Menus and header and footer
 - Assumes:
   - The Header & footer box shows only when the theme defines `ci_footer_page`.
 
-Known quirks:
+## `cic_content_edit`
 
-- **text-mismatch, open** (`site-content-card-says-header-footer`, found batch 5 (theme PHP)): Site Content's card that links to the theme's `ci-footer` screen is titled "Header & footer" and says "Header buttons, the footer, the page-not-found page and the site’s messages", but that screen is "Site messages" and edits only the page-not-found page and the messages; the header and footer are edited in the Site Editor.
+- Id: `careers-industry-core/inc/admin-menu.php#cic_content_edit`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_edit` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-  Evidence: careers-industry-core/inc/admin-menu.php:434-436; careers-industry/inc/site-text.php:217-219 (menu title "Site messages"), :263 (`<h1>Site messages</h1>`), :269 ("The header and footer are edited in the Site Editor"), :254-257 (`CI_SITEWIDE_TEXT` holds only `Not found` and `Messages`).
+Site Content's "Edit the site": a link to each public page's editor, and to the site-wide wording and the emails.
+
+- Calls:
+  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_content_page`
+- Reads:
+  - option `ci_pages`: the site's page IDs by view
+  - user-meta `wp_capabilities`: `edit_pages`, `edit_theme_options`, `manage_options`
+- Sends:
+  - output `HTML`: the Edit the site heading and links
+- Assumes:
+  - Prints nothing for anyone without `edit_pages`.
+  - Skips the account, sign-in and join pages, and pages that are not published.
+
+## `cic_content_recent`
+
+- Id: `careers-industry-core/inc/admin-menu.php#cic_content_recent`
+- Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_recent` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
+
+Site Content's "Recently changed": the 8 latest changes to pages, the collections and the emails, newest first, with who made each.
+
+- Calls:
+  - `careers-industry-core/inc/collections.php#cic_fields`
+  - `careers-industry-core/inc/emails.php#cic_email_saved`
+  - `careers-industry-core/inc/emails.php#cic_email_defs`
+  - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_content_page`
+- Reads:
+  - post `page, ci_role, ci_industry and the collections' post types`: the 8 most recently changed, published, draft or pending
+  - post-meta `_edit_last`: who changed it last
+  - option `cic_emails`: edited emails with when and by whom, through `cic_email_saved`
+  - user-meta `wp_capabilities`: `edit_pages`, `manage_options`
+  - other `users`: the display name of who changed each item (`get_userdata`)
+- Sends:
+  - output `HTML`: the Recently changed table, when anything was changed
+- Assumes:
+  - Prints nothing for anyone without `edit_pages`.
 
 ## `cic_dashboard_health`
 
 - Id: `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-The Dashboard's "Is everything working?" table: one line each for the job board feed, the advising calendar, email, and updates, each green or red with what it found.
+Home's "Is everything working?": the job board feed, the advising calendar, email and updates. One line while all of them work, which opens to the table; the table itself, each line green or red with what it found, when any doesn't.
 
 - Calls:
   - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
@@ -323,15 +640,15 @@ The Dashboard's "Is everything working?" table: one line each for the job board 
   - option `cic_jobs_last_error`
   - option `cic_adv_log`
 - Sends:
-  - output `HTML`: the Is everything working? table
+  - output `HTML`: the Is everything working? heading, then the table of the checks, or, when every check works, one line that opens to it
   - http `job board feed, advising calendar, GitHub releases`: through the functions it calls: the job feed and the calendar only when there is no young-enough last good copy and no failure in the last 5 minutes; GitHub when its saved release has run out; each waits up to 12 seconds
 - Assumes:
   - Called only for Administrators, by `cic_dashboard_page`.
 
 Known quirks:
 
-- **performance, open** (`dashboard-health-waits-on-feeds`, found batch 4 (rest of the plugin)): Opening the Dashboard can wait on up to three outside requests, one after another, each with a 12-second timeout.
+- **performance, open** (`dashboard-health-waits-on-feeds`, found batch 4 (rest of the plugin)): Opening Home can wait on up to three outside requests, one after another, each with a 12-second timeout.
 
-  Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Dashboard can take over 30 seconds while slow feeds time out.
+  Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Home can take over 30 seconds while slow feeds time out.
 
-  Evidence: careers-industry-core/inc/admin-menu.php:464-465 call cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); admin-menu.php:479 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).
+  Evidence: careers-industry-core/inc/admin-menu.php#cic_dashboard_health (lines 3-4) calls cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); its line 17 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).

@@ -2,14 +2,14 @@
 /**
  * The Illinois Design Expo's pages (1.43.0).
  *
- *  - The landing page (view expo): what Appearance › Convert pages makes of it, in the order of spec 47: the Photo
+ *  - The landing page (view expo): what Site Content › Convert pages makes of it, in the order of spec 47: the Photo
  *    hero with the date and the viewer's status, My Expo (drawn only for people taking part), the Representative's table, the Expo menu, how the day runs, the
  *    Exhibitors, a "For students" part, the sign-up, a "For partners" part (each part once for its people and once
  *    for signed-out visitors, with "Show to"), the attending students (drawn only for those allowed to see them), the
  *    recap, questions and "Stay posted".
  *  - Exhibitors, Program, For partners, For students and My Expo (views expo-exhibitors, expo-program, expo-partners,
  *    expo-students, expo-my): block pages from the start (ci_page_defs()' 'blocks'), so they're never offered on
- *    Appearance › Convert pages. Each starts with the page heading and the Expo menu. Their wording is a starting point
+ *    Site Content › Convert pages. Each starts with the page heading and the Expo menu. Their wording is a starting point
  *    for editors.
  *
  * Built from core blocks and features only (the ci_b_* helpers, convert*.php).

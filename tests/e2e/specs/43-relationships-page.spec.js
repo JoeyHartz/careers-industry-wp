@@ -1,4 +1,4 @@
-// The Relationships page: touchpoints and notes, staff's record of what happened with an Organization or a Contact,
+// The Organizations list and its pages (the Relationships app): touchpoints and notes, staff's record of what happened with an Organization or a Contact,
 // never public. Serial; the helper route relp-reset deletes every record this spec makes (marked cic_e2e_relp) and every
 // touchpoint and note about them, takes Manage relationships from the admin and turns the module back on. The connected
 // Contact test uses spec 42's contact-make and contact-account, and the Member spec 41's rel-link, so their resets run too.
@@ -8,7 +8,7 @@ const { login, restNonce, day } = require('../helpers');
 test.describe.configure({ mode: 'serial' });
 
 const R = '/wp-json/ci-e2e/v1/';
-const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=perms';
+const PERMS = '/wp-admin/admin.php?page=cic-settings&tab=team';
 
 test.beforeAll(async ({ request }) => {
   await request.post(R + 'relp-reset');
@@ -19,7 +19,7 @@ test.afterAll(async ({ request }) => {
   await request.post(R + 'rel-reset');
 });
 
-/** Tick Manage relationships for the signed-in admin on Settings › Permissions (as spec 42 does). */
+/** Tick Manage relationships for the signed-in admin on Settings › Team and access (as spec 42 does). */
 async function givePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').check();
@@ -149,7 +149,7 @@ async function rel(page, method, path, data) {
   return page.request.fetch(REL + path, opts);
 }
 
-test('the relationship routes refuse anyone without Manage relationships', async ({ page, request }) => {
+test('the relationship routes refuse anyone without Manage relationships; an Administrator reads the list and an Organization without them', async ({ page, request }) => {
   const made = await seed(request, {
     orgs: [{ name: 'E2E Relp Secret Org' }],
     contacts: [{ name: 'E2E Relp Secret Person', email: 'e2e.relp.secret@example.com', org: 0 }],
@@ -158,15 +158,17 @@ test('the relationship routes refuse anyone without Manage relationships', async
   });
   const [oid] = made.orgs;
   const [tid] = made.touchpoints;
-  const routes = [
+  const reads = [
     ['GET', 'index'],
     ['GET', `org/${oid}`],
+  ];
+  const writes = [
     ['POST', 'touchpoints', { org: oid, kind: 'call', summary: 'Should not save' }],
     ['DELETE', `touchpoints/${tid}`],
     ['POST', 'notes', { org: oid, text: 'Should not save' }],
   ];
   const secrets = ['E2E Relp Secret', 'Secret call summary', 'Secret note text', 'e2e.relp.secret'];
-  const refuse = async (who, call, status, code) => {
+  const refuse = async (who, call, status, code, routes = [...reads, ...writes]) => {
     for (const [method, path, data] of routes) {
       const r = await call(method, path, data);
       const text = await r.text();
@@ -181,12 +183,31 @@ test('the relationship routes refuse anyone without Manage relationships', async
     await login(page, who);
     await refuse(who, (m, p, d) => rel(page, m, p, d), 403, 'cic_rel_forbidden');
   }
+  // an Administrator without it reads the Organizations list and an Organization's page, with nothing about relationships
+  const plain = async (who) => {
+    await refuse(who, (m, p, d) => rel(page, m, p, d), 403, 'cic_rel_forbidden', writes);
+    const index = await rel(page, 'GET', 'index');
+    expect(index.status(), who).toBe(200);
+    const d = await index.json();
+    expect(d.full, who).toBe(false);
+    expect(d.contacts, who).toEqual([]);
+    const row = d.orgs.find((o) => o.id === oid);
+    expect(Object.keys(row).sort(), who).toEqual(['domains', 'find', 'id', 'jobs', 'listed', 'loc', 'members', 'name', 'props', 'site', 'strip', 'type']);
+    const org = await rel(page, 'GET', `org/${oid}`);
+    expect(org.status(), who).toBe(200);
+    const text = await org.text();
+    const o = JSON.parse(text);
+    expect(o).toMatchObject({ kind: 'org', id: oid, name: 'E2E Relp Secret Org', full: false });
+    for (const k of ['rel', 'level', 'contacts', 'touchpoints', 'notes', 'tasks', 'last', 'saved', 'knowledge']) expect(o, `${who} ${k}`).not.toHaveProperty(k);
+    for (const s of ['Secret call summary', 'Secret note text', 'e2e.relp.secret', 'E2E Relp Secret Person']) expect(text, who).not.toContain(s);
+  };
   await login(page, 'admin');
-  await refuse('the admin without it', (m, p, d) => rel(page, m, p, d), 403, 'cic_rel_forbidden');
+  await plain('the admin without it');
   await givePermission(page);
-  expect((await rel(page, 'GET', `org/${oid}`)).status()).toBe(200);
+  const full = await (await rel(page, 'GET', `org/${oid}`)).json();
+  expect(full).toMatchObject({ full: true, notes: [{ text: 'Secret note text' }] });
   await request.post(R + 'relp-switch', { data: { on: 0 } });
-  await refuse('the module off', (m, p, d) => rel(page, m, p, d), 403, 'cic_rel_forbidden');
+  await plain('the module off');
   await request.post(R + 'relp-switch', { data: { on: 1 } });
 
   // nothing was saved or deleted by any of them
@@ -432,11 +453,11 @@ test('creating a Contact from the panel', async ({ page, request }) => {
   expect((await rel(page, 'GET', 'contact/999999999')).status()).toBe(404);
 });
 
-// ---------- The Relationships page: lists and search ----------
-const PAGE = '/wp-admin/admin.php?page=cic-relationships';
+// ---------- The Organizations list: lists and search ----------
+const PAGE = '/wp-admin/admin.php?page=cic-orgs';
 const AXE = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
-/** Untick Manage relationships for the signed-in admin on Settings › Permissions. */
+/** Untick Manage relationships for the signed-in admin on Settings › Team and access. */
 async function takePermission(page) {
   await page.goto(PERMS);
   await page.locator('li:has-text("admin@example.com") input[name="cic_rel_manage[]"]').uncheck();
@@ -466,27 +487,34 @@ function listed(page) {
   return page.locator('#cic-rel-list .cic-rel__name').allInnerTexts();
 }
 
-test('the page is in the menu only with Manage relationships', async ({ page }) => {
+test('every Administrator sees the Organizations list; Manage relationships adds Contacts and its other tabs', async ({ page }) => {
   await login(page, 'admin');
   await takePermission(page);
+  const menu = () => page.locator('#toplevel_page_cic-orgs .wp-submenu a').evaluateAll((as) => as.map((a) => a.textContent.trim()));
   await page.goto('/wp-admin/');
-  await expect(page.locator('#adminmenu a[href="admin.php?page=cic-relationships"]')).toHaveCount(0);
-  await page.goto(PAGE);
-  await expect(page.locator('body')).toContainText('Sorry, you are not allowed to access this page.');
-  await expect(page.locator('#cic-rel')).toHaveCount(0);
-  await expect(page.locator('#cic-rel-tab-saved')).toHaveCount(0); // nor its Saved jobs tab
+  expect(await menu()).toEqual(['Organizations', 'Jobs and proposals', 'Settings']);
+  await openPage(page);
+  await expect(page.locator('.wrap h1')).toHaveText('Organizations');
+  await expect(page.locator('.wrap .page-title-action')).toHaveText(['Add Organization']);
+  await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Organizations', 'Jobs and proposals', 'Settings']);
+  await expect(page.locator('#cic-rel-q')).toHaveAttribute('placeholder', 'Search Organizations by name, email domain or member');
+  // the list without relationship data: listing segments, no Contacts
+  await expect(page.locator('#cic-rel-bars [data-seg]')).toHaveText([/^All \d+$/, /^Listed \d+$/, /^Asked to be listed \d+$/]);
+  await expect(page.locator('#cic-rel-bars [aria-label="Listing"] [aria-pressed="true"]')).toHaveText(/^All/);
+  await search(page, 'relpacme.test');
+  expect(await namesUnder(page, 'Organizations')).toEqual(['E2E Relp Acme Studio']);
+  await expect(page.locator('h2.cic-rel__h:text-is("Contacts")')).toHaveCount(0);
+  // a relationship tab's address shows the list instead
+  await openPage(page, '&tab=contacts');
+  await expect(page.locator('.nav-tab-active')).toHaveText('Organizations');
+  await expect(page.locator('#cic-rel-bars [data-seg]')).toHaveCount(3);
 
   await givePermission(page);
-  const item = page.locator('#adminmenu a[href="admin.php?page=cic-relationships"]');
-  await expect(item).toHaveText('Relationships');
-  // after Accounts and before Contacts
-  const order = await page.locator('#toplevel_page_cic-collections .wp-submenu a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-  expect(order.indexOf('admin.php?page=cic-relationships')).toBeGreaterThan(order.indexOf('admin.php?page=cic-accounts'));
-  expect(order.indexOf('admin.php?page=cic-relationships')).toBeLessThan(order.indexOf('edit.php?post_type=ci_contact'));
+  expect(await menu()).toEqual(['Organizations', 'Contacts', 'My tasks', 'Jobs and proposals', 'Knowledge', 'Saved jobs', 'Import and export', 'Settings']);
   await openPage(page);
-  await expect(page.locator('#cic-rel h1')).toHaveText('Relationships');
   await expect(page.locator('#cic-rel-q')).toHaveAttribute('placeholder', 'Search Organizations and Contacts by name, email or employer');
-  await expect(page.locator('[role="tab"]')).toHaveText(['My tasks', 'Organizations', 'Contacts', 'Import and export', 'Plan templates', 'Saved jobs', 'Knowledge']);
+  await expect(page.locator('#cic-rel [role="tab"], #cic-rel [role="tablist"], #cic-rel h1')).toHaveCount(0); // the menu and the tab row above are the tabs
+  await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Organizations', 'Contacts', 'My tasks', 'Jobs and proposals', 'Knowledge', 'Saved jobs', 'Import and export', 'Settings']);
   // only the count line is announced; the list is not read again on each keystroke
   await expect(page.locator('#cic-rel-count')).toHaveAttribute('role', 'status');
   expect(await page.locator('#cic-rel [aria-live], #cic-rel [role="status"]').count()).toBe(1);
@@ -562,9 +590,9 @@ test('segments and filters', async ({ page, request }) => {
   expect(await listed(page)).not.toContain('E2E Relp Acme Studio');
   await page.locator('[data-type="all"]').click();
 
-  // Contacts: the tab is kept in the address, and the tag and class year narrow the list
-  await page.locator('[role="tab"]', { hasText: 'Contacts' }).click();
-  await expect(page).toHaveURL(/tab=contacts/);
+  // Contacts, its own menu item: the tag and class year narrow the list
+  await page.locator('.nav-tab-wrapper .nav-tab', { hasText: 'Contacts' }).click();
+  await expect(page).toHaveURL(/page=cic-orgs&tab=contacts$/);
   await expect(page.locator('#cic-rel-bars [aria-label="Contacts"] [data-seg]')).toHaveText([/^All \d+$/, /^Alumni \d+$/, /^With an account \d+$/, /^To link( \d+)?\s*$/]);
   await expect(page.locator('#cic-rel-count')).toHaveText(/^\d+ of \d+ Contacts$/);
   const dana = page.locator('.cic-rel__row', { has: page.locator('.cic-rel__name', { hasText: 'E2E Relp Dana Lee' }) });
@@ -582,9 +610,45 @@ test('segments and filters', async ({ page, request }) => {
   expect(await listed(page)).toContain('E2E Relp Sam Ortiz');
   await page.locator('[data-seg="account"]').click();
   expect(await listed(page)).not.toContain('E2E Relp Sam Ortiz');
-  // a reload stays on Contacts
-  await openPage(page, '&tab=contacts');
-  await expect(page.locator('[role="tab"][aria-selected="true"]')).toHaveText('Contacts');
+  // the Contacts tab has its own actions next to the title
+  await expect(page.locator('.nav-tab-active')).toHaveText('Contacts');
+  await expect(page.locator('.wrap .page-title-action').first()).toHaveText('Add Contact');
+});
+
+test('an Organization’s page and its Members’ account pages link to each other, for an Administrator without Manage relationships', async ({ page, request }) => {
+  const { orgs: [oid] } = await seed(request, { orgs: [{ name: 'E2E Relp Linked Co', rel: 'engaged', domains: ['relplinked.test'] }] });
+  const { user } = await (await request.post(R + 'rel-link', { data: { id: oid, ext: 1 } })).json(); // a throwaway partner Member; rel-reset deletes it
+  await login(page, 'admin');
+  await takePermission(page);
+  await page.goto(PAGE + '#org-' + oid);
+  const panel = page.locator('#cic-rel-panel');
+  await expect(page.locator('#cic-rel-p-name')).toHaveText('E2E Relp Linked Co');
+  // the plain page: Members, Jobs and proposals, Events and Details; nothing about the relationship
+  const folds = await panel.locator('[data-fold]').evaluateAll((s) => s.map((x) => x.getAttribute('data-fold')));
+  expect(folds).toEqual(['members', 'subs', 'events', 'details']);
+  // the folds with nothing in them start closed
+  for (const f of ['subs', 'details']) {
+    const t = panel.locator(`[data-fold="${f}"] .cic-rel-p__ft`);
+    if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click();
+  }
+  await expect(panel.locator('[data-fold="subs"]')).toContainText('Nothing submitted for the job board or as a proposal yet.');
+  await expect(panel.locator('[data-fold="subs"]').getByRole('link', { name: 'See them in Jobs and proposals' })).toHaveAttribute('href', new RegExp(`page=cic-orgs&tab=subs&org=${oid}$`));
+  await expect(panel.getByRole('link', { name: 'Edit details' })).toHaveAttribute('href', new RegExp(`post=${oid}&action=edit`));
+  // a Member opens their account's page, which links back to the Organization
+  const member = panel.locator('[data-fold="members"] a').first();
+  await expect(member).toHaveText(user);
+  await Promise.all([page.waitForNavigation(), member.click()]);
+  await expect(page).toHaveURL(/page=cic-accounts&user=\d+/);
+  const back = page.locator('#wpbody-content').getByRole('link', { name: 'E2E Relp Linked Co' });
+  await expect(back).toHaveAttribute('href', new RegExp(`page=cic-orgs#org-${oid}$`));
+  await Promise.all([page.waitForNavigation(), back.click()]);
+  await expect(page.locator('#cic-rel-p-name')).toHaveText('E2E Relp Linked Co');
+  // Jobs and proposals, narrowed to the Organization, says so and offers every Organization's
+  await page.goto(`/wp-admin/admin.php?page=cic-orgs&tab=subs&org=${oid}`);
+  await expect(page.locator('.nav-tab-active')).toHaveText('Jobs and proposals');
+  await expect(page.locator('#wpbody-content')).toContainText('From E2E Relp Linked Co only.');
+  await expect(page.getByRole('link', { name: 'Show every Organization’s' })).toHaveAttribute('href', /page=cic-orgs&tab=subs$/);
+  await givePermission(page); // the tests after this one need Manage relationships
 });
 
 test('markup in names shows as text', async ({ page, request }) => {

@@ -22,6 +22,7 @@ Registers the post type `ci_contact` and its taxonomy `ci_contact_tag`, both pri
   - Every capability of the post type and the taxonomy, `read` included, maps to `cic_manage_relationships`, which only `cic_contact_grant_cap` grants.
   - Not public, not queryable, not in search, REST, menus or sitemaps, and no rewrite or query variable: WordPress gives a Contact no public address.
   - `can_export` false: Tools › Export leaves Contacts out.
+  - `show_in_menu` false: no menu item of its own; the Contacts list in the menu is Organizations › Contacts (admin-menu.php).
 
 ## `cic_contact_grant_cap`
 
@@ -154,6 +155,7 @@ Finds the Contact connected to an account.
 - Runs when:
   - call `careers-industry-core/inc/relationships/connect.php`: syncing on a role, profile or user meta change
 - Called by:
+  - `careers-industry-core/inc/accounts/admin.php#cic_account_links`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_meta_changed`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_profile_updated`
   - `careers-industry-core/inc/relationships/connect.php#cic_contact_role_set`

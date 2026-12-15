@@ -43,7 +43,7 @@ function cic_contact_register(): void {
 			'rewrite'               => false,
 			'query_var'             => false,
 			'show_ui'               => true,
-			'show_in_menu'          => 'cic-collections',
+			'show_in_menu'          => false, // the Contacts list is Organizations › Contacts; this table keeps the Trash (inc/admin-menu.php)
 			'supports'              => [ 'title' ],
 			'delete_with_user'      => false,
 			'can_export'            => false,

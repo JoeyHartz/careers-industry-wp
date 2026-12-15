@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Whether the module's screens are on. On unless Settings › Relationships turned it off. */
+/** Whether the module's screens are on. On unless Organizations › Settings turned it off. */
 function cic_rel_on() {
 	return get_option( 'cic_rel_on', '1' ) !== '0';
 }

@@ -84,7 +84,7 @@
    { "kind": "dom", "name": "tr", "note": "the row whose bold name is exactly \"Illinois Design Expo\"" }
   ],
   "sends": [
-   { "kind": "http", "name": "GET /wp-admin/themes.php?page=ci-convert", "note": "then the row's button sends its form; for `Restore` the confirm box is accepted" }
+   { "kind": "http", "name": "GET /wp-admin/admin.php?page=ci-convert", "note": "then the row's button sends its form; for `Restore` the confirm box is accepted" }
   ]
  },
  "around": {

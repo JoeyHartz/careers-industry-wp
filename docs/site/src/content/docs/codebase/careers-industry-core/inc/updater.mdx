@@ -117,7 +117,7 @@ Nothing else runs until something calls a method.
 <Function file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::release" hash="c58190a8aa">
 <Summary>Finds the latest release on GitHub: its version, notes, zips and their checksums. It keeps the answer for an hour.</Summary>
 
-**When it runs.** Whenever another method needs the latest release: [`update_for`](#fn-CI_GitHub_Updater--update_for) as WordPress saves its list of updates, [`verified`](#fn-CI_GitHub_Updater--verified) after a download, [`plugin_info`](#fn-CI_GitHub_Updater--plugin_info) for View details, and [`status`](#fn-CI_GitHub_Updater--status) on the Careers & Industry dashboard.
+**When it runs.** Whenever another method needs the latest release: [`update_for`](#fn-CI_GitHub_Updater--update_for) as WordPress saves its list of updates, [`verified`](#fn-CI_GitHub_Updater--verified) after a download, [`plugin_info`](#fn-CI_GitHub_Updater--plugin_info) for View details, and [`status`](#fn-CI_GitHub_Updater--status) on Home.
 
 **What goes in / what comes out.** `$force`, which skips the stored copy when `true`; nothing in the repository passes it. It hands back an array (`version`, `tested`, `notes`, `url`, `date`, `assets` and `digests`) or a `WP_Error` saying what went wrong.
 
@@ -260,9 +260,9 @@ Nothing else runs until something calls a method.
 </Function>
 
 <Function file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::status" hash="92dd4a1976">
-<Summary>Says in one line whether updates are working, for the Careers & Industry dashboard.</Summary>
+<Summary>Says in one line whether updates are working, for Home's "Is everything working?" table.</Summary>
 
-**When it runs.** When the Careers & Industry dashboard is drawn: `cic_dashboard_health` in `inc/admin-menu.php` calls it for its Updates row.
+**When it runs.** When Home is drawn: `cic_dashboard_health` in `inc/admin-menu.php` calls it for its Updates row.
 
 **What goes in / what comes out.** Nothing goes in. It hands back a pair: `true` with "Connected to" the repository and the latest version, or `false` with the error's message.
 

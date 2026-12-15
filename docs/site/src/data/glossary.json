@@ -1681,7 +1681,7 @@
   "iframe": {
     "term": "iframe",
     "short": "A box on a web page that shows another whole web page inside it, like a small window.",
-    "long": "An iframe (short for inline frame) is the HTML tag `<iframe>`: it loads a second page from its own address and shows it inside the first. The two pages run separately, and can send each other short messages with `postMessage`. On this site, Appearance › Page snapshots and the block editor open a page in a hidden iframe so the page can take its own snapshot.",
+    "long": "An iframe (short for inline frame) is the HTML tag `<iframe>`: it loads a second page from its own address and shows it inside the first. The two pages run separately, and can send each other short messages with `postMessage`. On this site, Site Content › Page snapshots and the block editor open a page in a hidden iframe so the page can take its own snapshot.",
     "see": [
       "html",
       "browser"

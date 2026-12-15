@@ -195,8 +195,8 @@
   "triggers": [
    {
     "kind": "admin",
-    "name": "Careers & Industry › Settings, Permissions tab",
-    "note": "the `perms` tab of `cic_settings_hub` in admin-menu.php"
+    "name": "Settings › Team and access",
+    "note": "the Permissions part of Settings › Team and access, drawn by `cic_settings_team` in admin-menu.php"
    },
    {
     "kind": "test",

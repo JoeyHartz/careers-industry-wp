@@ -1,0 +1,61 @@
+{
+ "givePermission": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/51-home.spec.js",
+    "note": "the My tasks and accessibility tests, after admin signs in"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/admin.php?page=cic-settings&tab=team",
+    "note": "the Manage relationships form on Settings › Team and access"
+   }
+  ]
+ },
+ "card": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/51-home.spec.js",
+    "note": "the first test, for each card it checks"
+   }
+  ]
+ },
+ "event": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/51-home.spec.js",
+    "note": "the Coming up test, for its two Events"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/relp-mark"
+   }
+  ]
+ },
+ "make": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/51-home.spec.js",
+    "note": "the My tasks test, for its four tasks"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/task-make"
+   }
+  ]
+ }
+}

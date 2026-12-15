@@ -74,7 +74,7 @@ The two `wp_head` functions at priority 1 run in the order they are written: the
 <Function file="careers-industry/inc/setup.php" name="ci_local_inter_css" hash="290a85b26b">
 <Summary>Writes the CSS rules that tell the browser where the theme's own copy of the Inter Tight font is, one rule for the upright letters and one for the italic.</Summary>
 
-**When it runs.** In this file's `wp_enqueue_scripts` function, when [`ci_has_local_inter`](#fn-ci_has_local_inter) says the font files are there. Its text is added inline after `fonts.css`. In the block editor, `inc/sections.php` adds it the same way to the canvas at `enqueue_block_assets`, and the editor's data carries it too, for previews drawn outside the editor's page.
+**When it runs.** In this file's `wp_enqueue_scripts` function, when [`ci_has_local_inter`](#fn-ci_has_local_inter) says the font files are there. Its text is added inline after `fonts.css`. In the block editor, `inc/sections.php` adds it the same way to the canvas at `enqueue_block_assets`, and the editor's data carries it too, for previews drawn outside the editor's page. On the Careers & Industry staff screens, the plugin's [`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) adds it after `fonts.css` too.
 
 **What goes in / what comes out.** Nothing goes in. It hands back a <Term k="string">string</Term> of CSS, or an empty string when no font file is there.
 
@@ -94,7 +94,7 @@ The two `wp_head` functions at priority 1 run in the order they are written: the
 <Function file="careers-industry/inc/setup.php" name="ci_tokens_css" hash="e6487b5627">
 <Summary>Reads the theme's design tokens, the named colors and sizes every stylesheet uses, so they can be printed straight into the page.</Summary>
 
-**When it runs.** In this file's `wp_enqueue_scripts` function on every page, added inline after `fonts.css` so it comes before every stylesheet that uses the tokens. In the dashboard, two functions in `inc/sections.php` add it to the editor's canvas and its side panel.
+**When it runs.** In this file's `wp_enqueue_scripts` function on every page, added inline after `fonts.css` so it comes before every stylesheet that uses the tokens. In the dashboard, two functions in `inc/sections.php` add it to the editor's canvas and its side panel, and the plugin's [`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) adds it on the Careers & Industry staff screens, where `admin-ui.css` builds its `--cic-*` names on these tokens.
 
 **What goes in / what comes out.** Nothing goes in. It hands back the text of `assets/css/tokens.css`, or an empty string if the file can't be read.
 
@@ -130,7 +130,7 @@ The two `wp_head` functions at priority 1 run in the order they are written: the
 <Function file="careers-industry/inc/setup.php" name="ci_asset" hash="3949e89f34">
 <Summary>Gives a theme file's address and a version for it. It picks the smaller, <Term k="minify">minified</Term> copy when there is one.</Summary>
 
-**When it runs.** Whenever the theme adds a stylesheet or a script: in this file's `wp_enqueue_scripts` function for every file it adds, in [`ci_tokens_css`](#fn-ci_tokens_css), and in the functions of `inc/sections.php`, `inc/blocks.php`, `inc/block-styles.php` and `inc/parts.php` that register the theme's scripts and styles for the site and the editor.
+**When it runs.** Whenever the theme adds a stylesheet or a script: in this file's `wp_enqueue_scripts` function for every file it adds, in [`ci_tokens_css`](#fn-ci_tokens_css), and in the functions of `inc/sections.php`, `inc/blocks.php`, `inc/block-styles.php` and `inc/parts.php` that register the theme's scripts and styles for the site and the editor. The plugin's [`admin-ui.php`](/codebase/careers-industry-core/inc/admin-ui/) asks it for `fonts.css` on the Careers & Industry staff screens.
 
 **What goes in / what comes out.** `$rel`, the file's path inside the theme, like `assets/js/site.js`. It hands back an <Term k="array">array</Term> of two strings: the full address, and the version, like `1.5.1.1764000000`.
 

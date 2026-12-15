@@ -75,7 +75,7 @@ add_action(
 		}
 		$s = ci_snippet( $post_id );
 		if ( '' === $s ) {
-			echo '<strong style="color:#b32d2e">Missing</strong>';
+			echo '<strong class="cic-is-bad">Missing</strong>';
 			return;
 		}
 		echo esc_html( mb_strlen( $s ) > 90 ? rtrim( mb_substr( $s, 0, 87 ) ) . '…' : $s );

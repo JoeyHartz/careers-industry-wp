@@ -1,0 +1,38 @@
+// The "Careers & Industry" admin colour scheme: WordPress's own colour scheme Sass (wp-admin/css/colors/_admin.scss)
+// with the site's colours from careers-industry/assets/css/tokens.css. tools/admin-scheme/build.sh compiles it into
+// careers-industry-core/assets/admin-scheme.css; edit this file, never the compiled one.
+// The sidebar and toolbar are navy in light and dark alike: only the page beside them changes with the mode.
+$navy: #13294b;      // --navy
+$navy-2: #1a3359;    // --navy-2
+$deep: #0d1d38;      // between --navy and --deep: the open menu's submenu, darker than the menu
+$orange: #ff5f05;    // --orange
+$orange-soft: #ff8a4c; // --orange-ink in dark mode: orange that reads on navy
+$paper: #f8f6f2;     // --paper
+
+@use "admin" with (
+	$scheme-name: "careers-industry",
+	$base-color: $navy,
+	$highlight-color: $navy-2,
+	$notification-color: $orange,
+	$body-background: $paper,
+
+	$link: $navy-2,
+	$link-focus: $orange-soft,
+	$button-color: $navy,
+	$form-checked: $navy,
+
+	$menu-submenu-background: $deep,
+	$menu-submenu-focus-text: $orange-soft,
+	$menu-bubble-text: $navy,
+
+	$custom-welcome-panel: "false"
+);
+
+// The current page: an orange bar on the left of its menu item, the way the site marks where you are.
+#adminmenu li.current > a.menu-top,
+#adminmenu li.wp-has-current-submenu > a.wp-has-current-submenu {
+	box-shadow: inset 4px 0 0 $orange;
+}
+#adminmenu .wp-submenu li.current > a {
+	box-shadow: inset 4px 0 0 $orange;
+}

@@ -1,6 +1,6 @@
 # tests/e2e/specs/02-snapshots.spec.js
 
-The page snapshots spec. Rebuilding every snapshot from Appearance › Page snapshots gives visitors real content without JavaScript, with nothing personal in it, and saving a page in the block editor takes a new snapshot.
+The page snapshots spec. Rebuilding every snapshot from Site Content › Page snapshots gives visitors real content without JavaScript, with nothing personal in it, and saving a page in the block editor takes a new snapshot.
 
 Most of the site's pages are drawn in the browser by `site.js`. Without help, the page the server sends has a `<main>` holding only a short note that the page needs JavaScript, which is all a search engine or a visitor whose script fails would see. A page snapshot fixes that: a copy of what `site.js` drew, stored with the page, which the server prints until the script runs. `inc/snapshot.php` explains how one is taken and kept.
 

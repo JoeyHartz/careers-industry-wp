@@ -1,6 +1,6 @@
 ---
 title: Changing an Event people signed up for
-description: The fourth part of 34-event-sign-ups.spec.js. The tests of what a change of day, title, place or limit does to the people signed up, a full Event's waitlist moving up when someone cancels, turning sign-up off, Draft, Past and Cancelled Events, a Past Event given a new date, and a move that can't take its sign-ups with it.
+description: The fourth part of 34-event-sign-ups.spec.js. The tests of what a change of day, title, place or limit does to the people signed up, a full Event's waitlist moving up when someone cancels, turning sign-up off, the Details box's link to the Event's sign-ups, Draft, Past and Cancelled Events, a Past Event given a new date, and a move that can't take its sign-ups with it.
 source: tests/e2e/specs/34-event-sign-ups.spec.js
 sidebar:
   label: Changing an Event
@@ -65,6 +65,10 @@ The `finally` cancels `student2`'s sign-up, ignoring any error, and closes both 
 
 In the editor, the test unticks Sign-up and presses Update. A notice says "People are signed up, so sign-up cannot be turned off. Cancel the Event instead, or leave sign-up on." and the Event is still Published. After a reload, the Details box still says so and shows the box unticked, as typed. The list's answer still has `signup: true`, the page answers 200, and the row is still `confirmed`.
 
+### The Details box links to the Event’s own sign-ups, with how many signed up; a Draft has no link
+
+A workshop with one `confirmed` and one `waitlist` row. In the editor ([`openDetails`](#fn-openDetails)), the Details box has the link "Sign-ups and check-in (1 signed up)": the waitlist isn't counted. It goes to `page=cic-events&tab=signups&key={key}&ts={start}`, and that screen names the Event. A Draft workshop's Details box has no such link. The link is drawn by [`cic_event_details_box`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_details_box).
+
 ### A change of time or place to a Draft, a Past or a Cancelled Event emails nobody
 
 It makes three Events with two rows each: a [Draft](/domain-words/#draft), a Past one, and one it cancels (and sends that cancel's emails). It adds a live row to the Cancelled Event as well, so only its being Cancelled can keep the email from going. Then it changes each one's time or place. No email has the test's tag in its subject.
@@ -109,7 +113,7 @@ This test may take two minutes. It holds the sign-up lock of the Event's start f
 <Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="openDetails" hash="17a9a37d16">
 <Summary>Opens an Event in the block editor with the Details box showing.</Summary>
 
-**When it runs.** In the move, sign-up-off and busy tests, sometimes twice to see what a reload shows.
+**When it runs.** In the move, sign-up-off, sign-ups link and busy tests, sometimes twice to see what a reload shows.
 
 **What goes in / what comes out.** `page` and the Event's `id`. It hands back nothing; it fails the test if the box's date field never shows.
 

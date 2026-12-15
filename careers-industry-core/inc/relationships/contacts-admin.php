@@ -279,10 +279,15 @@ function cic_contact_column( $col, $post_id ): void {
 }
 add_action( 'manage_ci_contact_posts_custom_column', 'cic_contact_column', 10, 2 );
 
-/** On the Contacts list: the Contacts connected by matching email that staff haven't seen yet, and the button to say so. */
+/**
+ * On the Contacts list (Organizations › Contacts, or the WordPress table behind it): the Contacts connected by matching
+ * email that staff haven't seen yet, and the button to say so.
+ */
 function cic_contact_told_notice(): void {
 	$s = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-	if ( ! $s || 'edit-ci_contact' !== $s->id || ! cic_rel_can() ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only reads which screen is showing
+	$here = $s && ( 'edit-ci_contact' === $s->id || ( 'toplevel_page_cic-orgs' === $s->id && 'contacts' === sanitize_key( wp_unslash( $_GET['tab'] ?? '' ) ) ) );
+	if ( ! $here || ! cic_rel_can() ) {
 		return;
 	}
 	$told = array_values( array_filter( array_map( 'intval', (array) get_option( 'cic_contact_told', [] ) ) ) );

@@ -12,7 +12,7 @@
  * it's read. Deleting the page deletes it; so does the Core plugin's "delete all of its data".
  *
  * How a snapshot is made: the page is opened (in a hidden frame, by the block editor after a save or by
- * Appearance › Page snapshots) with ?ci_snapshot=<nonce>. The page then renders as an anonymous visitor would see it
+ * Site Content › Page snapshots) with ?ci_snapshot=<nonce>. The page then renders as an anonymous visitor would see it
  * (no account data, nothing from the browser's storage), and site.js posts the HTML it drew to /ci/v1/snapshot.
  *
  * Trust: only people who may post unfiltered HTML (Administrators and Editors on a single site, Super Admins on a
@@ -349,11 +349,11 @@ function ci_snapshot_url( $post_id ) {
 	return add_query_arg( 'ci_snapshot', wp_create_nonce( 'ci_snapshot' ), get_permalink( $post_id ) );
 }
 
-/* ---------- Appearance › Page snapshots ---------- */
+/* ---------- Site Content › Page snapshots ---------- */
 add_action(
 	'admin_menu',
 	function () {
-		add_theme_page( 'Page snapshots', 'Page snapshots', 'unfiltered_html', 'ci-snapshots', 'ci_snapshots_page' );
+		ci_admin_tool_page( 'Page snapshots', 'Page snapshots', 'unfiltered_html', 'ci-snapshots', 'ci_snapshots_page' );
 	}
 );
 
@@ -450,7 +450,7 @@ add_action(
 		}
 		$n = (int) $n['n'];
 		if ( $n ) {
-			echo '<div class="notice notice-info"><p>' . esc_html( $n . ( 1 === $n ? ' page needs' : ' pages need' ) . ' a new snapshot, so search engines and visitors without JavaScript see its current content.' ) . ' <a href="' . esc_url( admin_url( 'themes.php?page=ci-snapshots' ) ) . '">Rebuild page snapshots</a></p></div>';
+			echo '<div class="notice notice-info"><p>' . esc_html( $n . ( 1 === $n ? ' page needs' : ' pages need' ) . ' a new snapshot, so search engines and visitors without JavaScript see its current content.' ) . ' <a href="' . esc_url( ci_admin_tool_url( 'ci-snapshots' ) ) . '">Rebuild page snapshots</a></p></div>';
 		}
 	}
 );

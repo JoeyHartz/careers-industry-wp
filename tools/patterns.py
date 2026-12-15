@@ -172,7 +172,7 @@ PF=group([cols([[image('Describe the image for people who can’t see it',None,'
 pattern('photo-figures','Photo and figures','A photo on one side and three big numbers on the other.','careers-industry',PF,'photo, expo, figures, numbers, stats')
 RECAP=group([p('Recap','eyebrow'), h('Last year in photos',2,'section'), gallery(alts(6),'mosaic'), grid([fact('42','Exhibitors','Tabled at the Expo.'), fact('87','Portfolio reviews','Held across the day.'), fact('600','Visitors','Students, faculty and alumni.')])], align='wide', style='section')
 pattern('recap','Recap','A heading, a mosaic of six photos and a row of big numbers.','careers-industry',RECAP,'photo, expo, recap, gallery, mosaic, last year')
-# the Illinois Design Expo landing page (as Appearance › Convert pages writes it, inc/expo-pages.php): the hero with the
+# the Illinois Design Expo landing page (as Site Content › Convert pages writes it, inc/expo-pages.php): the hero with the
 # date and the viewer's status, My Expo (drawn only for people taking part), the Expo menu, the day, the Exhibitors, a part for students, the sign-up, a part for
 # partners (each part once for its people and once for signed-out visitors), the attending students (drawn only for
 # those allowed to see them), the recap and questions

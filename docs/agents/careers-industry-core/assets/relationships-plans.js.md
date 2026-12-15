@@ -1,8 +1,8 @@
 # careers-industry-core/assets/relationships-plans.js
 
-The Plan templates tab of the Relationships page. It lists the Plan templates, and lets staff make, change, reorder, delete and apply them. A template is an ordered list of steps, and Apply changes the open steps of the plans already made from it.
+Events › Plan templates, drawn by the Relationships app. It lists the Plan templates, and lets staff make, change, reorder, delete and apply them. A template is an ordered list of steps, and Apply changes the open steps of the plans already made from it.
 
-On the Relationships page, the fifth tab, "Plan templates", is where staff with Manage relationships keep the Plan templates that Events and Expos start their plans from. A template is a name and an ordered list of steps; starting a plan from it makes one open staff task for each step. This file draws the tab and talks to the template routes behind it. The tab, top to bottom:
+Under Events, the "Plan templates" tab (`admin.php?page=cic-events&tab=plans`), which only staff with Manage relationships see, is where staff with Manage relationships keep the Plan templates that Events and Expos start their plans from. A template is a name and an ordered list of steps; starting a plan from it makes one open staff task for each step. This file draws the tab and talks to the template routes behind it. The tab, top to bottom:
 
 Page: `/codebase/careers-industry-core/assets/relationships-plans-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/relationships-plans-js.mdx`)
 
@@ -511,9 +511,10 @@ The "Apply to upcoming Events" button: asks, then changes the open steps of the 
 Opens the tab: draws its frame the first time, and loads the templates.
 
 - Runs when:
-  - js-event `the Plan templates tab opening`: through setTab
-  - page-load `the Relationships page with &tab=plans`
+  - call `careers-industry-core/assets/relationships.js`: showTab, as cicRel.plans.show, as a page opened on this tab starts
+  - page-load `Events › Plan templates (admin.php?page=cic-events&tab=plans)`
 - Calls:
   - `careers-industry-core/assets/relationships-plans.js#frame`
   - `careers-industry-core/assets/relationships-plans.js#load`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/assets/relationships.js#showTab`

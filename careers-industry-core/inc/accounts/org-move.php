@@ -1,7 +1,7 @@
 <?php
 /**
  * The one-time move from the old Employers, Community Partners and Alumni lists (post types no longer registered) to
- * Organizations: Accounts › Organizations › Move, its handler, and the alumni CSV staff keep first. Once every
+ * Organizations: Organizations › Move, its handler, and the alumni CSV staff keep first. Once every
  * site has moved, this file can be deleted (with its require in careers-industry-core.php and its checks).
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -121,7 +121,7 @@ function cic_org_move_pending(): bool {
 
 /*
  * Until the move, the Employers, Community and Alumni pages don't show the old entries: tell Administrators on the
- * Dashboard and every Careers & Industry screen (not the move screen itself).
+ * WordPress dashboard, Home and every screen of our menus (not the move screen itself).
  */
 add_action(
 	'admin_notices',
@@ -132,10 +132,10 @@ add_action(
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		$page   = sanitize_key( wp_unslash( $_GET['page'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which screen this is
 		$ours   = 0 === strpos( $page, 'cic-' ) || ( $screen && ( 'dashboard' === $screen->id || 'ci_org' === $screen->post_type ) );
-		if ( ! $ours || ( 'cic-accounts' === $page && ! empty( $_GET['move'] ) ) || ! cic_org_move_pending() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( ! $ours || ( 'cic-orgs' === $page && ! empty( $_GET['move'] ) ) || ! cic_org_move_pending() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return;
 		}
-		echo '<div class="notice notice-warning" id="cic-move-notice"><p><strong>Move the old partner lists.</strong> The Employers, Community and Alumni pages show Organizations and Public Alumni Profiles now, and won’t show the entries in the old Employers, Community Partners and Alumni lists until you move them. <a href="' . esc_url( admin_url( 'admin.php?page=cic-accounts&tab=orgs&move=1' ) ) . '">Move them to Organizations</a></p></div>';
+		echo '<div class="notice notice-warning" id="cic-move-notice"><p><strong>Move the old partner lists.</strong> The Employers, Community and Alumni pages show Organizations and Public Alumni Profiles now, and won’t show the entries in the old Employers, Community Partners and Alumni lists until you move them. <a href="' . esc_url( admin_url( 'admin.php?page=cic-orgs&move=1' ) ) . '">Move them to Organizations</a></p></div>';
 	}
 );
 
@@ -287,7 +287,7 @@ function cic_org_move_run( array $to, bool $alumni_ok ): array {
 		$a   = count( $alumni );
 		$msg = sprintf( 'Moved %d %s; removed %d alumni %s.', $n, 1 === $n ? 'organization' : 'organizations', $a, 1 === $a ? 'entry' : 'entries' );
 		cic_log( 'orgs_moved', 0, $msg );
-		return [ true, $msg . ' Rebuild the Employers, Community and Alumni page snapshots in Appearance › Page snapshots.' ];
+		return [ true, $msg . ' Rebuild the Employers, Community and Alumni page snapshots in Site Content › Page snapshots.' ];
 	} finally {
 		cic_unlock( 'orgs_move' );
 	}
@@ -300,7 +300,7 @@ function cic_org_alumni_csv_url(): string {
 			'cic_orgs_alumni_csv' => 1,
 			'_wpnonce'            => wp_create_nonce( 'cic_orgs_alumni_csv' ),
 		],
-		admin_url( 'admin.php?page=cic-accounts&tab=orgs&move=1' )
+		admin_url( 'admin.php?page=cic-orgs&move=1' )
 	);
 }
 
@@ -311,13 +311,13 @@ function cic_org_entries_csv_url(): string {
 			'cic_orgs_entries_csv' => 1,
 			'_wpnonce'             => wp_create_nonce( 'cic_orgs_entries_csv' ),
 		],
-		admin_url( 'admin.php?page=cic-accounts&tab=orgs&move=1' )
+		admin_url( 'admin.php?page=cic-orgs&move=1' )
 	);
 }
 
 /** Organizations › Move the old lists: each entry with the organization it goes to, the alumni list, and Move. */
 function cic_org_move_page(): void {
-	echo '<p><a href="' . esc_url( cic_acct_url( [ 'tab' => 'orgs' ] ) ) . '">← Organizations</a></p><h2>Move the old partner lists</h2>';
+	echo '<p><a href="' . esc_url( cic_admin_url( 'cic-orgs' ) ) . '">← Organizations</a></p><h2>Move the old partner lists</h2>';
 	$moved = (int) get_option( 'cic_orgs_moved' );
 	if ( $moved ) {
 		echo '<p>The old Employers, Community Partners and Alumni lists were moved on ' . esc_html( cic_fmt_time( $moved ) ) . '. Logos and details are managed here in Organizations.</p>';
@@ -346,7 +346,7 @@ function cic_org_move_page(): void {
 			}
 			$sel .= '</select>';
 			$cuts = cic_org_move_cuts( $e );
-			$flag = $cuts ? '<br><span class="cic-move-cut" style="color:#b32d2e">' . implode( '<br>', array_map( 'esc_html', $cuts ) ) . '</span>' : '';
+			$flag = $cuts ? '<br><span class="cic-move-cut cic-is-bad">' . implode( '<br>', array_map( 'esc_html', $cuts ) ) . '</span>' : '';
 			echo '<tr><td><strong>' . esc_html( $e['name'] ) . '</strong>' . $flag . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $flag is built from escaped parts
 			echo '<td>' . ( 'community' === $e['kind'] ? 'Community Partners' : 'Employers' ) . '</td><td>' . ( $e['published'] ? 'Published' : 'Draft' ) . '</td><td>' . esc_html( $e['site'] ) . '</td><td>' . $sel . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sel is built from escaped parts
 		}

@@ -13,7 +13,12 @@ test('a student confirms their personal email', async ({ page, request }) => {
   const field = page.locator('#f-personal_email');
   await expect(field).toBeVisible();
   await field.fill(PERSONAL);
-  await page.getByRole('button', { name: 'Save profile' }).click();
+  // wait for the save itself: an address left unconfirmed by an earlier run already shows "Not confirmed yet" on load
+  const [saved] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/me/profile') && r.request().method() === 'POST'),
+    page.getByRole('button', { name: 'Save profile' }).click(),
+  ]);
+  expect(saved.ok()).toBeTruthy();
   await expect(page.locator('#ff-personal_email .hint')).toContainText('Not confirmed yet');
 
   await runCron(request, 'cic_acct_mailq'); // confirmations go out through the mail queue

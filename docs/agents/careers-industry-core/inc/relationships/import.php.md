@@ -617,7 +617,7 @@ Marks a writer's refusal with the ID of the Organization the row had already mad
 - Id: `careers-industry-core/inc/relationships/import.php#cic_imp_write`
 - Page: `/codebase/careers-industry-core/inc/relationships/import/#fn-cic_imp_write` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/relationships/import.mdx`)
 
-Writes one planned row to the site through the same code the Relationships page uses, only the columns that change.
+Writes one planned row to the site through the same code the Organizations page uses, only the columns that change.
 
 - Calls:
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_create`
