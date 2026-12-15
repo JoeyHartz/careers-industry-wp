@@ -44,6 +44,7 @@ Makes the address of a plugin screen, with an optional tab and other settings: `
   - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
   - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
+  - `careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url`
   - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
@@ -136,7 +137,7 @@ Writes a menu badge: a number in WordPress's own red bubble, or nothing when the
 - Id: `careers-industry-core/inc/admin-menu.php#cic_menu_current`
 - Page: `/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_current` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/admin-menu.mdx`)
 
-Tells WordPress which menu item to highlight: the open tab's own item, the item of the tab it sits under, Accounts for one account's page, Contacts on WordPress's own Contact and Contact Tags screens, and Organizations on an Organization's.
+Tells WordPress which menu item to highlight: the open tab's own item, the item of the tab it sits under, Accounts for one account's page, Pathways on WordPress's own Pathway, Role Title and Industry screens, Contacts on WordPress's own Contact and Contact Tags screens, and Organizations on an Organization's.
 
 - Runs when:
   - filter `submenu_file`
@@ -148,7 +149,7 @@ Tells WordPress which menu item to highlight: the open tab's own item, the item 
   - request `$_GET[tab]`
   - request `$_GET[user]`: one account's page counts as the `all` tab
   - global `$submenu`
-  - other `the current screen`: `get_current_screen()`: the Contact Tags and Contact screens highlight Contacts, an Organization's screen Organizations
+  - other `the current screen`: `get_current_screen()`: a Pathway's, Role Title's or Industry's screen highlights Pathways, the Contact Tags and Contact screens Contacts, an Organization's screen Organizations
 - Assumes:
   - A tab in `CIC_TAB_UNDER` highlights the tab it sits under.
   - It answers its own slug only when the open menu has an item with it; otherwise WordPress's choice stays.
@@ -626,6 +627,7 @@ Draws Site Content › Overview: links to the Pages, Menus and Site messages scr
   - admin `Site Content › Overview`
 - Calls:
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_pending`
+  - `careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url`
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
   - `careers-industry-core/inc/admin-menu.php#cic_content_edit`
   - `careers-industry-core/inc/admin-menu.php#cic_content_recent`

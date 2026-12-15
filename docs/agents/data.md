@@ -1620,7 +1620,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `window.CI.site.pathways`
 
-- Read by: `tests/e2e/specs/37-pathways.spec.js#pageGroups`
+- Read by: `tests/e2e/specs/37-pathways.spec.js#pageGroups`, `tests/e2e/specs/52-pathways-admin.spec.js#publicPage`
 
 ### `window.wp.data`
 
@@ -6188,6 +6188,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/pathway-pages.php#cic_pp_address`, `careers-industry-core/inc/pathway-pages.php#cic_pp_has_page`, `careers-industry-core/inc/pathway-pages.php#cic_pp_links_changed`, `careers-industry-core/inc/pathway-pages.php#cic_pp_requested`, `careers-industry-core/inc/pathway-pages.php#cic_pp_settle`, `careers-industry-core/inc/pathway-pages.php#cic_pp_staff_link`, `careers-industry-core/inc/pathway-pages.php#cic_pp_view`, `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
+### `ci_pathway, ci_role, ci_industry`
+
+- Read by: `careers-industry-core/inc/pathways-admin.php#cic_pw_entries`, `careers-industry-core/inc/pathways-admin.php#cic_pw_state`
+
 ### `ci_plan_tpl`
 
 - Read by: `careers-industry-core/inc/relationships/import.php#cic_imp_ids`, `careers-industry-core/inc/relationships/import.php#cic_imp_step_find`, `careers-industry-core/inc/relationships/import.php#cic_imp_step_lookups`, `careers-industry-core/inc/relationships/plans.php#cic_plan_templates`, `careers-industry-core/inc/relationships/tasks.php#cic_task_row`
@@ -6402,6 +6406,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry-core/inc/pathways.php#cic_pathways_convert`
 - Written by: `careers-industry-core/inc/pathways.php#cic_pathways_convert`
 
+### `ci_blurb`
+
+- Read by: `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+
 ### `ci_blurb, ci_about`
 
 - Read by: `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
@@ -6508,6 +6516,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `ci_pathway_gd`
 
 - Read by: `careers-industry-core/inc/collections.php#cic_role_sync_majors`
+
+### `ci_pathway_gd, ci_pathway_id`
+
+- Read by: `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
 
 ### `ci_pathway_id`
 
@@ -7099,9 +7111,17 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/helpers.php#cic_list_search`
 
+### `$_GET[cic_<field key>]`
+
+- Read by: `careers-industry-core/inc/collections.php#cic_render_field`
+
 ### `$_GET[email]`
 
 - Read by: `careers-industry-core/inc/emails.php#cic_email_settings_page`
+
+### `$_GET[major]`
+
+- Read by: `careers-industry-core/inc/pathways-admin.php#cic_pathways_page`
 
 ### `$_GET[move]`
 
@@ -7121,7 +7141,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `$_GET[post_type]`
 
-- Read by: `careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved`
+- Read by: `careers-industry-core/inc/admin-menu.php#cic_contacts_table_moved`, `careers-industry-core/inc/pathways-admin.php#cic_pathways_lists_moved`
 
 ### `$_GET[s]`
 
@@ -7133,7 +7153,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `$_GET[tab]`
 
-- Read by: `careers-industry-core/inc/admin-menu.php#cic_hub`, `careers-industry-core/inc/admin-menu.php#cic_menu_current`
+- Read by: `careers-industry-core/inc/admin-menu.php#cic_hub`, `careers-industry-core/inc/admin-menu.php#cic_menu_current`, `careers-industry-core/inc/pathways-admin.php#cic_pathways_page`
 
 ### `$_GET[user]`
 
@@ -8769,5 +8789,5 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `wp_capabilities`
 
-- Read by: `careers-industry-core/inc/accounts/core.php#cic_is_admin_user`, `careers-industry-core/inc/accounts/core.php#cic_user_kind`, `careers-industry-core/inc/accounts/perms.php#cic_can`, `careers-industry-core/inc/accounts/reports.php#cic_accounts_admins`, `careers-industry-core/inc/accounts/reports.php#cic_admins_actions`, `careers-industry-core/inc/accounts/reports.php#cic_report`, `careers-industry-core/inc/admin-menu.php#cic_content_edit`, `careers-industry-core/inc/admin-menu.php#cic_content_page`, `careers-industry-core/inc/admin-menu.php#cic_content_recent`, `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`, `careers-industry-core/inc/admin-menu.php#cic_hub`, `careers-industry-core/inc/admin-menu.php#cic_menu_counts`, `careers-industry-core/inc/advising.php#cic_adv_can_book`, `careers-industry-core/inc/contact.php#cic_inquiry_allowed`, `careers-industry-core/inc/contact.php#cic_inquiry_settings_form`, `careers-industry-core/inc/emails.php#cic_email_settings_page`, `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`, `careers-industry-core/inc/relationships/admin.php#cic_rel_admins`, `careers-industry/inc/snapshot.php#ci_snapshot_can`, `careers-industry/inc/snapshot.php#ci_snapshots_page`
+- Read by: `careers-industry-core/inc/accounts/core.php#cic_is_admin_user`, `careers-industry-core/inc/accounts/core.php#cic_user_kind`, `careers-industry-core/inc/accounts/perms.php#cic_can`, `careers-industry-core/inc/accounts/reports.php#cic_accounts_admins`, `careers-industry-core/inc/accounts/reports.php#cic_admins_actions`, `careers-industry-core/inc/accounts/reports.php#cic_report`, `careers-industry-core/inc/admin-menu.php#cic_content_edit`, `careers-industry-core/inc/admin-menu.php#cic_content_page`, `careers-industry-core/inc/admin-menu.php#cic_content_recent`, `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`, `careers-industry-core/inc/admin-menu.php#cic_hub`, `careers-industry-core/inc/admin-menu.php#cic_menu_counts`, `careers-industry-core/inc/advising.php#cic_adv_can_book`, `careers-industry-core/inc/contact.php#cic_inquiry_allowed`, `careers-industry-core/inc/contact.php#cic_inquiry_settings_form`, `careers-industry-core/inc/emails.php#cic_email_settings_page`, `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`, `careers-industry-core/inc/pathways-admin.php#cic_pathways_page`, `careers-industry-core/inc/pathways-admin.php#cic_pw_edit_link`, `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`, `careers-industry-core/inc/relationships/admin.php#cic_rel_admins`, `careers-industry/inc/snapshot.php#ci_snapshot_can`, `careers-industry/inc/snapshot.php#ci_snapshots_page`
 - Written by: `careers-industry-core/inc/accounts/core.php#cic_acct_decide`, `careers-industry-core/inc/accounts/core.php#cic_acct_suspend`, `careers-industry-core/inc/accounts/reports.php#cic_admins_actions`, `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe`

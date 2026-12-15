@@ -1,6 +1,6 @@
 ---
 title: admin.css
-description: The plugin's own styles for its staff screens, on top of the admin design system, with every color one of its --cic-* names. They cover Home's cards, advising's week of open times, the long lists' search and pages, the survey question editor, and the Expo's check-in screen made for a phone.
+description: The plugin's own styles for its staff screens, on top of the admin design system, with every color one of its --cic-* names. They cover Home's cards, advising's week of open times, Site Content › Pathways, the long lists' search and pages, the survey question editor, and the Expo's check-in screen made for a phone.
 source: careers-industry-core/assets/admin.css
 ---
 
@@ -117,6 +117,17 @@ The comment says this screen is made for a phone, 390 pixels wide, since staff c
 - `table-layout: fixed` and `overflow-wrap: anywhere` keep a long email address from widening the table past the screen.
 - The column of buttons takes 42% of the width, on the right.
 - `tr[hidden] { display: none; }` makes sure a row the search hides really disappears, even if another style gives table rows a `display` of their own.
+
+### Site Content › Pathways
+
+The comment names the parts: the major switch, each Pathway's row and its Role Titles. [`cic_pathways_page`](/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pathways_page) and [`cic_pw_pathways_list`](/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_pathways_list) print them.
+
+- `.cic-pw__majors` lays the major switch out as a wrapping row of links at least 40 pixels tall, each outlined in the ink color. The open major's link (`.current`) is filled in the ink, with the card color for its text.
+- `.cic-pw__count` and `.cic-pw__loose`, the count line and the closing line, are muted and at most 900 pixels wide.
+- `.cic-pw__list` takes away the numbered list's numbers and indent. Each `.cic-pw__row` is a box in the card color. `scroll-margin-top` leaves 48 pixels above a row the browser scrolls to after a move (`#pw-…`), so WordPress's bar along the top doesn't cover it.
+- `.cic-pw__head` puts the Move buttons, the name, the Page pill and Show Role Titles side by side, wrapping on a narrow screen. `.cic-pw__move` stacks ▲ over ▼, each at least 32 by 24 pixels. `.cic-pw__name` takes the space that is left, and its `small` line goes under the name, muted.
+- `.cic-pw__roles` is the wrapping row of Role Title pills, each link at least 24 pixels tall, with "+ Add a Role Title here" (`.cic-pw__add`) in a dashed outline. `.cic-pw__roles[hidden]` makes sure the closed list really disappears, since its `display:flex` would otherwise show it.
+- `.cic-pw__table`, the Industries table, is at most 1000 pixels wide.
 
 ## If you changed this
 

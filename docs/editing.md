@@ -377,11 +377,13 @@ Every file has the columns of its kind, in this order. The `id` is empty for a n
 
 ## Pathways, Role Titles and Industries
 
-Under **Site Content** there are three lists that fill the Pathways page:
+**Site Content › Pathways** shows everything the Pathways page shows, one major at a time (Industrial Design first, as on the page). Choose any name to edit it. The buttons beside the title add a Pathway, a Role Title or an Industry.
 
-- **Pathways:** the kinds of work, such as "Brand & identity". Each has a name, the majors it belongs to (the Major box: Graphic Design, Industrial Design or both) and an Order, which sets where it comes on the page.
-- **Role Titles:** the job titles. Each one picks its Pathway from a list, once for Industrial Design and once for Graphic Design. Leave a list on "—" if the Role Title isn't listed for that major. Its Major is set for you from the two lists.
-- **Industries:** unchanged.
+- **Pathways and Role Titles** (the first tab) lists the major's Pathways, the kinds of work such as "Brand & identity", in the order the page shows them. Each has a name, the majors it belongs to (the Major box: Graphic Design, Industrial Design or both) and an Order, which sets where it comes on the page. Press **▲** or **▼** to move a Pathway up or down; this changes the order for that major only. Under each name is how many Role Titles it has, and "both majors" when it is in both. **Page** opens its page when it has one. **Show Role Titles** lists its Role Titles for this major, and **+ Add a Role Title here** starts a new one already in that Pathway. Role Titles that aren't in a Pathway for the major are listed at the end, so you can open each and choose its Pathway.
+- **Role Titles** are the job titles. Each one picks its Pathway from a list, once for Industrial Design and once for Graphic Design. Leave a list on "—" if the Role Title isn't listed for that major. Its Major is set for you from the two lists.
+- **Industries** (the second tab) lists the major's Industries with their one-line description, their majors and whether their page is on. Industries with no Major are listed at the end: they aren't on the Pathways page until you set one.
+
+The old addresses of the three lists open this screen. The lists themselves (with their Trash and search) still open from an address with more in it, such as the list you land on after moving an entry to the Trash.
 
 Renaming a Pathway renames it everywhere. A Pathway that still has Role Titles can't be moved to the trash: open each of its Role Titles and pick another Pathway first. A Pathway set to draft, and its Role Titles under it, leave the Pathways page until it is published again.
 
@@ -391,7 +393,7 @@ Renaming a Pathway renames it everywhere. A Pathway that still has Role Titles c
 
 Every Pathway and every Industry can have a page of its own, so students get a real picture of the option. Each starts with no page: until you turn one on, it is only a name (and, for students, a tick box) on the Pathways page. You can turn on a few and add the rest over time.
 
-**What you write** (Site Content, then Pathways or Industries, then the entry)
+**What you write** (Site Content › Pathways, then the Pathway or Industry's name)
 
 - **A Pathway:** a Summary (one or two sentences; it also shows in search results), What the work is, Skills (one per line), and a photo (Featured image).
 - **An Industry:** the One-line description, a Longer description, and a photo.
@@ -410,7 +412,7 @@ Every Pathway and every Industry can have a page of its own, so students get a r
 **Showing a page**
 
 - Tick **Show its page** and save. The page is public at once, the name becomes a link to it on the Pathways page, in students' "My interests" and in the directory, and the page joins the sitemap.
-- Before that, **Preview the page** (under the title, and under the name on the list) shows it to you alone, with a bar that says only staff can see it. Anyone else who has the address gets "Page not found".
+- Before that, **Preview the page** (under the title on its edit screen) shows it to you alone, with a bar that says only staff can see it. Anyone else who has the address gets "Page not found".
 - Untick it and the page, and every link to it, goes again. What you wrote is kept.
 
 **The page address**

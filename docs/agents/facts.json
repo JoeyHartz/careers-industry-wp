@@ -20682,7 +20682,7 @@
    "file": "careers-industry-core/inc/admin-help.php",
    "name": "cic_help_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-help/#fn-cic_help_tabs",
-   "pageHash": "118849aa80",
+   "pageHash": "a74d104476",
    "summary": "Holds the help text for the plugin's screens: for each screen, a list of tab titles, each with its text written as HTML.",
    "hasFacts": true,
    "triggers": [
@@ -20697,8 +20697,8 @@
     "careers-industry-core/inc/events/calendar.php#cic_event_cal_url"
    ],
    "assumes": [
-    "Its parts are named by the screens' `page` values: `cic-collections` (Home), `cic-accounts` (Accounts), `cic-advising`, `cic-events`, `cic-reports`, `cic-jobs`, `cic-settings`. A screen without a part, like `cic-orgs`, `cic-knowledge` or `cic-inquiries`, gets no Help tabs.",
-    "The Settings tab's sentence names the Settings tabs and where each feature's own settings are; it doesn't read `cic_settings_tabs`, so a new tab needs it changed by hand. The Jobs tab names Jobs' tabs the same way, without reading `cic_jobs_tabs`.",
+    "Its parts are named by the screens' `page` values: `cic-collections` (Home), `cic-accounts` (Accounts), `cic-advising`, `cic-events`, `cic-reports`, `cic-jobs`, `cic-pathways`, `cic-settings`. A screen without a part, like `cic-orgs`, `cic-knowledge` or `cic-inquiries`, gets no Help tabs.",
+    "The Settings tab's sentence names the Settings tabs and where each feature's own settings are; it doesn't read `cic_settings_tabs`, so a new tab needs it changed by hand. The Jobs tab names Jobs' tabs the same way, without reading `cic_jobs_tabs`, and the Pathways tab names the Pathways screen's tabs and buttons in its own words.",
     "Home's tab names the Needs attention cards and Home's sections in its own words; it doesn't read them, so a card or section added or renamed needs it changed by hand.",
     "The \"One person\" tab says to open someone from All accounts, the Accounts tab that lists every account.",
     "Falls back to `/site-calendar.ics` on the site when `cic_event_cal_url` is not defined.",
@@ -20765,6 +20765,7 @@
     "careers-industry-core/inc/events/admin.php#cic_event_details_box",
     "careers-industry-core/inc/events/admin.php#cic_events_admin_page",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list",
@@ -20883,7 +20884,7 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_content_page",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_page",
-   "pageHash": "89ef68bb4f",
+   "pageHash": "8d9f80739a",
    "summary": "Draws Site Content › Overview: links to the Pages, Menus and Site messages screens, Edit the site, a table of the collections with how many of each are published and how many are Drafts, and Recently changed.",
    "hasFacts": true,
    "triggers": [
@@ -20894,6 +20895,7 @@
    ],
    "calls": [
     "careers-industry-core/inc/accounts/org-move.php#cic_org_move_pending",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url",
     "careers-industry-core/inc/admin-menu.php#cic_admin_url",
     "careers-industry-core/inc/admin-menu.php#cic_content_edit",
     "careers-industry-core/inc/admin-menu.php#cic_content_recent"
@@ -21524,8 +21526,8 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_menu_current",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_current",
-   "pageHash": "94369693c4",
-   "summary": "Tells WordPress which menu item to highlight: the open tab's own item, the item of the tab it sits under, Accounts for one account's page, Contacts on WordPress's own Contact and Contact Tags screens, and Organizations on an Organization's.",
+   "pageHash": "60e90353ed",
+   "summary": "Tells WordPress which menu item to highlight: the open tab's own item, the item of the tab it sits under, Accounts for one account's page, Pathways on WordPress's own Pathway, Role Title and Industry screens, Contacts on WordPress's own Contact and Contact Tags screens, and Organizations on an Organization's.",
    "hasFacts": true,
    "triggers": [
     {
@@ -21557,7 +21559,7 @@
     {
      "kind": "other",
      "name": "the current screen",
-     "note": "`get_current_screen()`: the Contact Tags and Contact screens highlight Contacts, an Organization's screen Organizations"
+     "note": "`get_current_screen()`: a Pathway's, Role Title's or Industry's screen highlights Pathways, the Contact Tags and Contact screens Contacts, an Organization's screen Organizations"
     }
    ],
    "assumes": [
@@ -24697,7 +24699,7 @@
    "file": "careers-industry-core/inc/collections.php",
    "name": "cic_render_field",
    "page": "/codebase/careers-industry-core/inc/collections/#fn-cic_render_field",
-   "pageHash": "3dfc2af0b2",
+   "pageHash": "be02371261",
    "summary": "Draws one row of the Details box: the field's label, the right kind of box or list for its type, filled with what is stored, and its help text.",
    "hasFacts": true,
    "triggers": [
@@ -24716,6 +24718,11 @@
      "kind": "post-meta",
      "name": "ci_<field key>",
      "note": "the field's stored value"
+    },
+    {
+     "kind": "request",
+     "name": "$_GET[cic_<field key>]",
+     "note": "a new entry's `pick` field only: its starting value (`absint`), from Site Content › Pathways' \"+ Add a Role Title here\""
     },
     {
      "kind": "post",
@@ -48675,7 +48682,9 @@
    "calledBy": [
     "careers-industry-core/inc/accounts/career-interests.php#cic_ci_options",
     "careers-industry-core/inc/pathway-pages.php#cic_pp_links_changed",
-    "careers-industry-core/inc/pathway-pages.php#cic_pp_view"
+    "careers-industry-core/inc/pathway-pages.php#cic_pp_view",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_industries",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list"
    ]
   },
   "careers-industry-core/inc/pathway-pages.php#cic_pp_view": {
@@ -48771,6 +48780,340 @@
    "calledBy": [
     "careers-industry/inc/pathway-page.php#ci_render_pathway_page",
     "careers-industry/inc/setup.php#ci_meta_description"
+   ]
+  },
+  "careers-industry-core/inc/pathways-admin.php#cic_pathways_lists_moved": {
+   "file": "careers-industry-core/inc/pathways-admin.php",
+   "name": "cic_pathways_lists_moved",
+   "page": "/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pathways_lists_moved",
+   "pageHash": "1b42189faa",
+   "summary": "Sends the addresses the old Pathways, Role Titles and Industries menu items opened to Site Content › Pathways. With anything more in the address, the list opens as before.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "load-edit.php"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "$_GET[post_type]",
+     "note": "`ci_pathway`, `ci_role` or `ci_industry`, and nothing else in the address"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "redirect",
+     "name": "Site Content › Pathways",
+     "note": "the Industries tab for `ci_industry`"
+    }
+   ]
+  },
+  "careers-industry-core/inc/pathways-admin.php#cic_pathways_page": {
+   "file": "careers-industry-core/inc/pathways-admin.php",
+   "name": "cic_pathways_page",
+   "page": "/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pathways_page",
+   "pageHash": "098d2b89db",
+   "summary": "Draws Site Content › Pathways: the title and Add buttons, the major switch, the two tabs, and the open tab's part.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "Site Content › Pathways",
+     "note": "`admin.php?page=cic-pathways`, for `edit_posts`; added in `admin-menu.php`"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_industries",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "$_GET[major]",
+     "note": "`id` or `gd`; anything else is the first of `CIC_MAJORS`"
+    },
+    {
+     "kind": "request",
+     "name": "$_GET[tab]",
+     "note": "`industries`, or the first tab"
+    },
+    {
+     "kind": "user-meta",
+     "name": "wp_capabilities",
+     "note": "`edit_posts`, and each post type's `create_posts` for its Add button"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "the screen"
+    }
+   ]
+  },
+  "careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url": {
+   "file": "careers-industry-core/inc/pathways-admin.php",
+   "name": "cic_pw_admin_url",
+   "page": "/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_admin_url",
+   "pageHash": "acca852066",
+   "summary": "Makes the screen's address for a major and a tab.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "admin_post_cic_pathway_move",
+     "note": "this file's anonymous function: where Move up and Move down go back to"
+    },
+    {
+     "kind": "admin",
+     "name": "admin_post_cic_pathways_similar_dismiss",
+     "note": "`pathways.php`'s anonymous function, when the browser sent no referer"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_content_page",
+    "careers-industry-core/inc/pathways-admin.php#cic_pathways_lists_moved",
+    "careers-industry-core/inc/pathways-admin.php#cic_pathways_page"
+   ]
+  },
+  "careers-industry-core/inc/pathways-admin.php#cic_pw_edit_link": {
+   "file": "careers-industry-core/inc/pathways-admin.php",
+   "name": "cic_pw_edit_link",
+   "page": "/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_edit_link",
+   "pageHash": "22b8ca2208",
+   "summary": "Gives an entry's plain name as a link to its edit form, or the name alone when the person may not edit it.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/pathways.php#cic_pathway_name"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "wp_capabilities",
+     "note": "`get_edit_post_link` gives no address to someone who can't edit the entry"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_industries",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list"
+   ]
+  },
+  "careers-industry-core/inc/pathways-admin.php#cic_pw_entries": {
+   "file": "careers-industry-core/inc/pathways-admin.php",
+   "name": "cic_pw_entries",
+   "page": "/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_entries",
+   "pageHash": "ec550111cd",
+   "summary": "Reads every entry of one post type that isn't in the trash, in the public Pathways page's order: by Order, then by name.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "admin_post_cic_pathway_move",
+     "note": "this file's anonymous function: every Pathway, for the new order and the old Order numbers"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/pathways.php#cic_pathway_name"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_pathway, ci_role, ci_industry",
+     "note": "the one asked for, in `CIC_PW_STATUSES` (every status but the trash), with their `ci_major` terms"
+    }
+   ],
+   "assumes": [
+    "Its order is the one `cic_pathway_groups` gives the public page: Order (`menu_order`), then the plain name."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_industries",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list"
+   ]
+  },
+  "careers-industry-core/inc/pathways-admin.php#cic_pw_industries": {
+   "file": "careers-industry-core/inc/pathways-admin.php",
+   "name": "cic_pw_industries",
+   "page": "/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_industries",
+   "pageHash": "b750aafe09",
+   "summary": "Draws the Industries tab for one major: a count, a table of its Industries, and a line naming the Industries that have no major.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_entries",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_n",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_edit_link",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_state",
+    "careers-industry-core/inc/site-data.php#cic_majors_of",
+    "careers-industry-core/inc/pathway-pages.php#cic_pp_url"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "ci_blurb",
+     "note": "the one-line description"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "the Industries tab"
+    }
+   ],
+   "assumes": [
+    "`$major` is a key of `CIC_MAJORS`; `cic_pathways_page` has checked it.",
+    "There are two majors, so more than one is \"Both\"."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/pathways-admin.php#cic_pathways_page"
+   ]
+  },
+  "careers-industry-core/inc/pathways-admin.php#cic_pw_move_order": {
+   "file": "careers-industry-core/inc/pathways-admin.php",
+   "name": "cic_pw_move_order",
+   "page": "/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_move_order",
+   "pageHash": "f31fb05192",
+   "summary": "Works out the order of every Pathway after one moves a place up or down among its major's, without changing the other major's order.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "admin_post_cic_pathway_move",
+     "note": "this file's anonymous function, for Move up and Move down"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `pathways screen:` checks"
+    }
+   ],
+   "assumes": [
+    "PURE.",
+    "`$mine` is in the same order as `$all`."
+   ]
+  },
+  "careers-industry-core/inc/pathways-admin.php#cic_pw_n": {
+   "file": "careers-industry-core/inc/pathways-admin.php",
+   "name": "cic_pw_n",
+   "page": "/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_n",
+   "pageHash": "8a30a98335",
+   "summary": "Writes a number with the right word after it: \"1 Role Title\", \"3 Role Titles\".",
+   "hasFacts": true,
+   "calledBy": [
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_industries",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list"
+   ]
+  },
+  "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways": {
+   "file": "careers-industry-core/inc/pathways-admin.php",
+   "name": "cic_pw_pathways",
+   "page": "/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_pathways",
+   "pageHash": "1beccf390c",
+   "summary": "Gives one major's Pathways, in order.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "admin_post_cic_pathway_move",
+     "note": "this file's anonymous function: the major's Pathways"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_entries",
+    "careers-industry-core/inc/site-data.php#cic_majors_of"
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list"
+   ]
+  },
+  "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list": {
+   "file": "careers-industry-core/inc/pathways-admin.php",
+   "name": "cic_pw_pathways_list",
+   "page": "/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_pathways_list",
+   "pageHash": "05e9ea1f26",
+   "summary": "Draws the Pathways and Role Titles tab for one major: a count, each Pathway in order with Move up and Move down, its page, and its Role Titles behind Show Role Titles, then the Role Titles that are in no Pathway of this major.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_entries",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_n",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_edit_link",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_state",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pill",
+    "careers-industry-core/inc/pathways.php#cic_pathway_name",
+    "careers-industry-core/inc/site-data.php#cic_majors_of",
+    "careers-industry-core/inc/pathway-pages.php#cic_pp_url"
+   ],
+   "reads": [
+    {
+     "kind": "post-meta",
+     "name": "ci_pathway_gd, ci_pathway_id",
+     "note": "each Role Title's Pathway for each major"
+    },
+    {
+     "kind": "user-meta",
+     "name": "wp_capabilities",
+     "note": "`edit_post` on each Pathway for its Move buttons; `ci_role`'s `create_posts` for the Add link"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "the Pathways and Role Titles tab, with a Move form per Pathway posting to `admin-post.php?action=cic_pathway_move`"
+    }
+   ],
+   "assumes": [
+    "`$major` is a key of `CIC_MAJORS`; `cic_pathways_page` has checked it."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/pathways-admin.php#cic_pathways_page"
+   ]
+  },
+  "careers-industry-core/inc/pathways-admin.php#cic_pw_pill": {
+   "file": "careers-industry-core/inc/pathways-admin.php",
+   "name": "cic_pw_pill",
+   "page": "/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_pill",
+   "pageHash": "dcb3c0d512",
+   "summary": "Makes a pill, a small rounded label, as a link when it is given an address.",
+   "hasFacts": true,
+   "assumes": [
+    "`$kind` is a class `admin-ui.css` gives a color, like `is-ok` or `is-warn`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_state"
+   ]
+  },
+  "careers-industry-core/inc/pathways-admin.php#cic_pw_state": {
+   "file": "careers-industry-core/inc/pathways-admin.php",
+   "name": "cic_pw_state",
+   "page": "/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_state",
+   "pageHash": "9151bae373",
+   "summary": "Gives an orange pill naming an entry's state, like \"Draft\" or \"Scheduled\", when it isn't published, and nothing when it is.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pill"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_pathway, ci_role, ci_industry",
+     "note": "the entry's status, and its label from `get_post_status_object`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_industries",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list"
    ]
   },
   "careers-industry-core/inc/pathways.php#cic_pathway_groups": {
@@ -48879,6 +49222,9 @@
     "careers-industry-core/inc/collections.php#cic_render_field",
     "careers-industry-core/inc/pathway-pages.php#cic_pp_settle",
     "careers-industry-core/inc/pathway-pages.php#cic_pp_view",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_edit_link",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_entries",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list",
     "careers-industry-core/inc/pathways.php#cic_pathways_convert",
     "careers-industry-core/inc/privacy.php#cic_priv_groups",
     "careers-industry-core/inc/site-data.php#cic_site_data"
@@ -68958,6 +69304,9 @@
     "careers-industry-core/inc/collections.php#cic_clean_field",
     "careers-industry-core/inc/collections.php#cic_pick_options",
     "careers-industry-core/inc/pathway-pages.php#cic_pp_view",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_industries",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways",
+    "careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list",
     "careers-industry-core/inc/pathways.php#cic_pathways_convert",
     "careers-industry-core/inc/seed.php#cic_seed_post",
     "careers-industry-core/inc/site-data.php#cic_site_data"
@@ -123510,6 +123859,99 @@
     }
    ]
   },
+  "tests/e2e/specs/52-pathways-admin.spec.js#names": {
+   "file": "tests/e2e/specs/52-pathways-admin.spec.js",
+   "name": "names",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/52-pathways-adminspec/#fn-names",
+   "pageHash": "f1d945efd6",
+   "summary": "Reads the Pathways' names on the screen, in order.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/52-pathways-admin.spec.js",
+     "note": "the order and Move tests"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/52-pathways-admin.spec.js#rows"
+   ]
+  },
+  "tests/e2e/specs/52-pathways-admin.spec.js#publicPage": {
+   "file": "tests/e2e/specs/52-pathways-admin.spec.js",
+   "name": "publicPage",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/52-pathways-adminspec/#fn-publicPage",
+   "pageHash": "e3cc47ea8e",
+   "summary": "Opens the public Pathways page and reads, for each major, its groups of Role Titles and its Industries, from the data the page is drawn from.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/52-pathways-admin.spec.js",
+     "note": "the order, Show Role Titles, Move and Industries tests"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "window.CI.site.pathways",
+     "note": "on `/pathways/`"
+    }
+   ]
+  },
+  "tests/e2e/specs/52-pathways-admin.spec.js#rows": {
+   "file": "tests/e2e/specs/52-pathways-admin.spec.js",
+   "name": "rows",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/52-pathways-adminspec/#fn-rows",
+   "pageHash": "79ee518b43",
+   "summary": "Finds the screen's Pathway rows.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/52-pathways-admin.spec.js"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/52-pathways-admin.spec.js#names"
+   ]
+  },
+  "tests/e2e/specs/52-pathways-admin.spec.js#state": {
+   "file": "tests/e2e/specs/52-pathways-admin.spec.js",
+   "name": "state",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/52-pathways-adminspec/#fn-state",
+   "pageHash": "05d964c3ac",
+   "summary": "Asks the helper route `pathways-state` for every Pathway and Role Title as the site has them.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/52-pathways-admin.spec.js",
+     "note": "the order, Show Role Titles, draft and contributor tests"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "GET /wp-json/ci-e2e/v1/pathways-state"
+    }
+   ]
+  },
+  "tests/e2e/specs/52-pathways-admin.spec.js#sub": {
+   "file": "tests/e2e/specs/52-pathways-admin.spec.js",
+   "name": "sub",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/52-pathways-adminspec/#fn-sub",
+   "pageHash": "5d799fea41",
+   "summary": "Reads the items of one admin menu, without the numbers some items carry as badges.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/52-pathways-admin.spec.js",
+     "note": "the first test, for the Site Content menu"
+    }
+   ]
+  },
   "tools/copy-migration.js#build": {
    "file": "tools/copy-migration.js",
    "name": "build",
@@ -125664,11 +126106,11 @@
   {
    "id": "collections-checks-type-and-default-unused",
    "unit": "careers-industry-core/inc/collections.php#cic_render_field",
-   "hash": "3dfc2af0b2",
+   "hash": "be02371261",
    "kind": "dead-code",
    "status": "open",
    "summary": "The `checks` field type and the `default` key are handled but never used: no field in `cic_fields` has type `checks` or a `default`, and the type list in `cic_fields`'s docblock leaves out `note`, which is used.",
-   "detail": "`cic_render_field` has a `default` branch for new entries (lines 277-279) and a `checks` case (294-301); `cic_clean_field` (367) and `cic_register_collections` (204) handle `checks` too. `cic_fields` (16-138) defines only text, url, number, textarea, select, bool, pick, relation and note fields. The docblock on line 15 lists `checks` but not `note`.\n\nEvidence: careers-industry-core/inc/collections.php:15, 16-138, 204, 277-279, 294-301, 367",
+   "detail": "`cic_render_field` has a `default` branch for new entries (lines 278-280) and a `checks` case (299-306); `cic_clean_field` (371) and `cic_register_collections` (205) handle `checks` too. `cic_fields` (16-139) defines only text, url, number, textarea, select, bool, pick, relation and note fields. The docblock on line 15 lists `checks` but not `note`. (The starting value from the address that IA phase 3 added beside the `default` branch, lines 281-284, is for `pick` fields and is used.)\n\nEvidence: careers-industry-core/inc/collections.php:15, 16-139, 205, 278-284, 299-306, 371",
    "found": "batch 4 (rest of the plugin)"
   },
   {
@@ -127344,7 +127786,7 @@
   {
    "id": "help-dashboard-tab-names-health",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "118849aa80",
+   "hash": "a74d104476",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
@@ -127354,7 +127796,7 @@
   {
    "id": "help-one-person-says-all-accounts",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "118849aa80",
+   "hash": "a74d104476",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",
@@ -127364,7 +127806,7 @@
   {
    "id": "help-settings-tab-misses-tabs",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "118849aa80",
+   "hash": "a74d104476",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
@@ -129424,7 +129866,7 @@
   {
    "id": "site-content-card-says-header-footer",
    "unit": "careers-industry-core/inc/admin-menu.php#cic_content_page",
-   "hash": "89ef68bb4f",
+   "hash": "8d9f80739a",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "Site Content's card that links to the theme's `ci-footer` screen is titled \"Header & footer\" and says \"Header buttons, the footer, the page-not-found page and the site’s messages\", but that screen is \"Site messages\" and edits only the page-not-found page and the messages; the header and footer are edited in the Site Editor.",

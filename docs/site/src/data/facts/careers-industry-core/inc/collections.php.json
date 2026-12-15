@@ -81,6 +81,11 @@
     "note": "the field's stored value"
    },
    {
+    "kind": "request",
+    "name": "$_GET[cic_<field key>]",
+    "note": "a new entry's `pick` field only: its starting value (`absint`), from Site Content › Pathways' \"+ Add a Role Title here\""
+   },
+   {
     "kind": "post",
     "name": "ci_industry",
     "note": "a `relation` field: every published and draft entry of its post type, by title"

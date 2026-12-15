@@ -1,6 +1,6 @@
 # Pathways
 
-Developer notes for Pathways, the Pathway and Industry pages, and Career Interests. The overview is [developing.md](../developing.md).
+Developer notes for Pathways, the Site Content › Pathways screen, the Pathway and Industry pages, and Career Interests. The overview is [developing.md](../developing.md).
 
 ## Pathways (1.53.0)
 
@@ -13,6 +13,16 @@ Developer notes for Pathways, the Pathway and Industry pages, and Career Interes
 - A `pick` field (`cic_fields()`) is a list of one post type's entries that have a major; `cic_clean_field()` stores 0 for anything else.
 - `pre_trash_post` and `pre_delete_post` refuse a Pathway that `cic_pathway_role_count()` says is in use.
 - Tests: `tests/e2e/specs/37-pathways.spec.js`, with the `pathways-old`, `pathways-convert` and `pathways-state` test routes.
+
+## Site Content › Pathways (2026-12-15)
+
+- **One screen** (`inc/pathways-admin.php`, page `cic-pathways`, for `edit_posts`) in place of the three Site Content items for the Pathway, Role Title and Industry lists. `admin-menu.php` adds the item and removes the three (`remove_submenu_page`), and `cic_menu_current()` highlights Pathways on any screen of the three post types. It shows one major at a time (`?major=id|gd`, `CIC_MAJORS` order, so Industrial Design first) with two tabs: Pathways and Role Titles (default) and Industries (`&tab=industries`). Build its address with `cic_pw_admin_url( $major, $tab )`.
+- **Entries** come from `cic_pw_entries()`: every status but the trash (`CIC_PW_STATUSES`), sorted by `menu_order` and then `cic_pathway_name()`, the order `cic_pathway_groups()` gives the public page. Drafts and other unpublished entries show with a state pill.
+- **Move up and Move down** post to `admin_post_cic_pathway_move` (nonce `cic_pathway_move`). One `menu_order` serves both majors, so `cic_pw_move_order()` (pure, checked in `dev/checks.php`) puts the moved Pathway directly before or after its neighbor in the major and leaves every other Pathway where it was; the handler then renumbers every Pathway 0, 1, 2… and saves only the numbers that changed with `wp_update_post` (so the usual `save_post` code clears the site data). It needs `edit_post` on the moved Pathway and on every Pathway whose number changes, checked before anything is saved.
+- **Role Titles** sit under the Pathway their `ci_pathway_<major>` points at. One pointing at a Pathway outside the major (or gone), or at none for either major, is listed at the end as not in a Pathway; one pointing only at the other major's Pathway belongs to that major and isn't listed. **Show Role Titles** is a button with `aria-expanded` and `aria-controls` (`assets/admin.js`). **+ Add a Role Title here** opens `post-new.php?post_type=ci_role&cic_pathway_<major>=<ID>`; `cic_render_field()` starts a new entry's `pick` field from `$_GET['cic_<key>']`, and `cic_clean_field()` still decides what is saved.
+- **The old lists:** `cic_pathways_lists_moved()` (on `load-edit.php`) redirects `edit.php?post_type=ci_pathway|ci_role|ci_industry` with nothing else in the address to the screen (the Industries tab for `ci_industry`). With anything more (the Trash, a search, `trashed=1` after a trash) the list stays, so the Trash and its Undo still work. Tests that need the list add something to the address.
+- The similar-names notice from `inc/pathways.php` shows here too, and its Dismiss falls back to the screen.
+- Tests: `tests/e2e/specs/52-pathways-admin.spec.js`; `07-admin-look` checks the screen and its Industries tab with axe-core.
 
 ## Pathway and Industry pages (1.53.0)
 

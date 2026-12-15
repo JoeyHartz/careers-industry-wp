@@ -47,6 +47,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `Site Content › Convert pages`: `careers-industry/inc/convert-admin.php#ci_conv_screen` (`admin.php?page=ci-convert`, added at `admin_menu` for `edit_pages`)
 - `Site Content › Overview`: `careers-industry-core/inc/admin-menu.php#cic_content_page`
 - `Site Content › Page snapshots`: `careers-industry/inc/snapshot.php#ci_snapshots_page` (`admin.php?page=ci-snapshots`, added at `admin_menu` for `unfiltered_html`)
+- `Site Content › Pathways`: `careers-industry-core/inc/pathways-admin.php#cic_pathways_page` (`admin.php?page=cic-pathways`, for `edit_posts`; added in `admin-menu.php`)
 - `Site messages (admin.php?page=ci-footer)`: `careers-industry/inc/site-text.php#ci_footer_page` (added on `admin_menu` (priority 20) under Site Content (`cic-content`) when the plugin made it, otherwise under Appearance; needs `edit_theme_options`)
 - `Tools › Erase Personal Data`: `careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now` (the Event sign-ups eraser in inc/privacy.php, for each upcoming Event where the person was confirmed)
 - `admin-post.php?action=cic_contact_connect`: `careers-industry-core/inc/relationships/connect.php#cic_contact_connect_post` (the Connect link in the Account box)
@@ -84,6 +85,11 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `admin_post_cic_expo_survey_csv`: `careers-industry-core/inc/expo/survey.php#cic_expo_survey_csv` (an anonymous function in this file checks `manage_options`, the nonce and the Expo, then calls it and exits)
 - `admin_post_cic_htaccess`: `careers-industry-core/inc/security.php#cic_htaccess_apply` (the Turn on / Turn off button of the Setup check; `manage_options` and the `cic_htaccess` nonce; `$on` from `$_POST['on']`; redirects to the referer or `admin_url()`)
 - `admin_post_cic_inq_status`: `careers-industry-core/inc/inquiries-admin.php#cic_inq_set_status` (a "Mark …" link under a row, after `check_admin_referer` and `edit_post`)
+- `admin_post_cic_pathway_move`: `careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url` (this file's anonymous function: where Move up and Move down go back to)
+- `admin_post_cic_pathway_move`: `careers-industry-core/inc/pathways-admin.php#cic_pw_entries` (this file's anonymous function: every Pathway, for the new order and the old Order numbers)
+- `admin_post_cic_pathway_move`: `careers-industry-core/inc/pathways-admin.php#cic_pw_move_order` (this file's anonymous function, for Move up and Move down)
+- `admin_post_cic_pathway_move`: `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways` (this file's anonymous function: the major's Pathways)
+- `admin_post_cic_pathways_similar_dismiss`: `careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url` (`pathways.php`'s anonymous function, when the browser sent no referer)
 - `admin_post_cic_report_csv`: `careers-industry-core/inc/accounts/reports.php#cic_report` (the closure in this file that sends a report as a CSV file)
 - `admin_post_cic_rev_csv`: `careers-industry-core/inc/reviews/admin.php#cic_rev_get_ev` (the Download CSV closure in this file (nonce `cic_rev_csv`))
 - `admin_post_cic_rev_csv`: `careers-industry-core/inc/reviews/admin.php#cic_rev_run_rows` (the Download CSV closure in this file (nonce `cic_rev_csv`))
@@ -761,6 +767,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `load-edit.php`: `careers-industry-core/inc/events/lifecycle.php#cic_event_bulk_delete_split` (from a hook in `lifecycle.php`)
 - `load-edit.php`: `careers-industry-core/inc/events/lifecycle.php#cic_event_delete_count` (Empty Trash and bulk Delete Permanently (from a hook in `lifecycle.php`))
 - `load-edit.php`: `careers-industry-core/inc/events/lifecycle.php#cic_event_kept_says` (from a hook in `lifecycle.php`)
+- `load-edit.php`: `careers-industry-core/inc/pathways-admin.php#cic_pathways_lists_moved`
 - `login_form_resetpass`: `careers-industry-core/inc/accounts/external.php#cic_ext_wp_reset_redirect`
 - `login_form_rp`: `careers-industry-core/inc/accounts/external.php#cic_ext_wp_reset_redirect`
 - `login_init`: `careers-industry-core/inc/security.php#cic_security_headers`
@@ -2123,6 +2130,7 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/pathway-pages.php#cic_pp_paras` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/pathway-pages.php#cic_pp_resolve` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/pathway-pages.php#cic_pp_slug` (lifted and run by the checks)
+- `dev/checks.php`: `careers-industry-core/inc/pathways-admin.php#cic_pw_move_order` (the `pathways screen:` checks)
 - `dev/checks.php`: `careers-industry-core/inc/pathways.php#cic_pathway_groups` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/pathways.php#cic_pathway_key` (lifted and run by the checks)
 - `dev/checks.php`: `careers-industry-core/inc/pathways.php#cic_pathway_name` (lifted and run by the checks)
@@ -3137,6 +3145,11 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/51-home.spec.js`: `tests/e2e/specs/51-home.spec.js#event` (the Coming up test, for its two Events)
 - `tests/e2e/specs/51-home.spec.js`: `tests/e2e/specs/51-home.spec.js#givePermission` (the My tasks and accessibility tests, after admin signs in)
 - `tests/e2e/specs/51-home.spec.js`: `tests/e2e/specs/51-home.spec.js#make` (the My tasks test, for its four tasks)
+- `tests/e2e/specs/52-pathways-admin.spec.js`: `tests/e2e/specs/52-pathways-admin.spec.js#names` (the order and Move tests)
+- `tests/e2e/specs/52-pathways-admin.spec.js`: `tests/e2e/specs/52-pathways-admin.spec.js#publicPage` (the order, Show Role Titles, Move and Industries tests)
+- `tests/e2e/specs/52-pathways-admin.spec.js`: `tests/e2e/specs/52-pathways-admin.spec.js#rows`
+- `tests/e2e/specs/52-pathways-admin.spec.js`: `tests/e2e/specs/52-pathways-admin.spec.js#state` (the order, Show Role Titles, draft and contributor tests)
+- `tests/e2e/specs/52-pathways-admin.spec.js`: `tests/e2e/specs/52-pathways-admin.spec.js#sub` (the first test, for the Site Content menu)
 - `the calendar link tests`: `tests/e2e/specs/45-staff-tasks.spec.js#feedLink`
 
 ## timer

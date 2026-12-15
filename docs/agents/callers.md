@@ -2839,6 +2839,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
 - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
 - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url`
 - `careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
@@ -6905,11 +6906,57 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_options`
 - `careers-industry-core/inc/pathway-pages.php#cic_pp_links_changed`
 - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
 
 ## `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
 
 - `careers-industry/inc/pathway-page.php#ci_render_pathway_page`
 - `careers-industry/inc/setup.php#ci_meta_description`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url`
+
+- `careers-industry-core/inc/admin-menu.php#cic_content_page`
+- `careers-industry-core/inc/pathways-admin.php#cic_pathways_lists_moved`
+- `careers-industry-core/inc/pathways-admin.php#cic_pathways_page`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_edit_link`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_entries`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pathways_page`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_n`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pathways_page`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_pill`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_state`
+
+## `careers-industry-core/inc/pathways-admin.php#cic_pw_state`
+
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
 
 ## `careers-industry-core/inc/pathways.php#cic_pathway_groups`
 
@@ -6927,6 +6974,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/collections.php#cic_render_field`
 - `careers-industry-core/inc/pathway-pages.php#cic_pp_settle`
 - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_edit_link`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_entries`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
 - `careers-industry-core/inc/pathways.php#cic_pathways_convert`
 - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - `careers-industry-core/inc/site-data.php#cic_site_data`
@@ -9655,6 +9705,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/collections.php#cic_clean_field`
 - `careers-industry-core/inc/collections.php#cic_pick_options`
 - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways`
+- `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
 - `careers-industry-core/inc/pathways.php#cic_pathways_convert`
 - `careers-industry-core/inc/seed.php#cic_seed_post`
 - `careers-industry-core/inc/site-data.php#cic_site_data`
@@ -15754,6 +15807,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tests/e2e/specs/50-analytics.spec.js#save`
 
 - `tests/e2e/specs/50-analytics.spec.js#setKey`
+
+## `tests/e2e/specs/52-pathways-admin.spec.js#rows`
+
+- `tests/e2e/specs/52-pathways-admin.spec.js#names`
 
 ## `tools/copy-migration.js#byHeadline`
 

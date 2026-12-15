@@ -1,0 +1,228 @@
+{
+ "cic_pw_admin_url": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_pathway_move",
+    "note": "this file's anonymous function: where Move up and Move down go back to"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_pathways_similar_dismiss",
+    "note": "`pathways.php`'s anonymous function, when the browser sent no referer"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+  ]
+ },
+ "cic_pw_entries": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_pathway_move",
+    "note": "this file's anonymous function: every Pathway, for the new order and the old Order numbers"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/pathways.php#cic_pathway_name"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_pathway, ci_role, ci_industry",
+    "note": "the one asked for, in `CIC_PW_STATUSES` (every status but the trash), with their `ci_major` terms"
+   }
+  ],
+  "assumes": [
+   "Its order is the one `cic_pathway_groups` gives the public page: Order (`menu_order`), then the plain name."
+  ]
+ },
+ "cic_pw_pathways": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_pathway_move",
+    "note": "this file's anonymous function: the major's Pathways"
+   }
+  ],
+  "calls": [
+   "cic_pw_entries",
+   "careers-industry-core/inc/site-data.php#cic_majors_of"
+  ]
+ },
+ "cic_pw_move_order": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_pathway_move",
+    "note": "this file's anonymous function, for Move up and Move down"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `pathways screen:` checks"
+   }
+  ],
+  "assumes": [
+   "PURE.",
+   "`$mine` is in the same order as `$all`."
+  ]
+ },
+ "cic_pw_pill": {
+  "assumes": [
+   "`$kind` is a class `admin-ui.css` gives a color, like `is-ok` or `is-warn`."
+  ]
+ },
+ "cic_pw_state": {
+  "calls": [
+   "cic_pw_pill"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_pathway, ci_role, ci_industry",
+    "note": "the entry's status, and its label from `get_post_status_object`"
+   }
+  ]
+ },
+ "cic_pw_edit_link": {
+  "calls": [
+   "careers-industry-core/inc/pathways.php#cic_pathway_name"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`get_edit_post_link` gives no address to someone who can't edit the entry"
+   }
+  ]
+ },
+ "cic_pw_n": {},
+ "cic_pathways_page": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Site Content › Pathways",
+    "note": "`admin.php?page=cic-pathways`, for `edit_posts`; added in `admin-menu.php`"
+   }
+  ],
+  "calls": [
+   "cic_pw_admin_url",
+   "cic_pw_industries",
+   "cic_pw_pathways_list"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "$_GET[major]",
+    "note": "`id` or `gd`; anything else is the first of `CIC_MAJORS`"
+   },
+   {
+    "kind": "request",
+    "name": "$_GET[tab]",
+    "note": "`industries`, or the first tab"
+   },
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`edit_posts`, and each post type's `create_posts` for its Add button"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "the screen"
+   }
+  ]
+ },
+ "cic_pw_pathways_list": {
+  "calls": [
+   "cic_pw_pathways",
+   "cic_pw_entries",
+   "cic_pw_n",
+   "cic_pw_edit_link",
+   "cic_pw_state",
+   "cic_pw_pill",
+   "careers-industry-core/inc/pathways.php#cic_pathway_name",
+   "careers-industry-core/inc/site-data.php#cic_majors_of",
+   "careers-industry-core/inc/pathway-pages.php#cic_pp_url"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "ci_pathway_gd, ci_pathway_id",
+    "note": "each Role Title's Pathway for each major"
+   },
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`edit_post` on each Pathway for its Move buttons; `ci_role`'s `create_posts` for the Add link"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "the Pathways and Role Titles tab, with a Move form per Pathway posting to `admin-post.php?action=cic_pathway_move`"
+   }
+  ],
+  "assumes": [
+   "`$major` is a key of `CIC_MAJORS`; `cic_pathways_page` has checked it."
+  ]
+ },
+ "cic_pw_industries": {
+  "calls": [
+   "cic_pw_entries",
+   "cic_pw_n",
+   "cic_pw_edit_link",
+   "cic_pw_state",
+   "careers-industry-core/inc/site-data.php#cic_majors_of",
+   "careers-industry-core/inc/pathway-pages.php#cic_pp_url"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "ci_blurb",
+    "note": "the one-line description"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "the Industries tab"
+   }
+  ],
+  "assumes": [
+   "`$major` is a key of `CIC_MAJORS`; `cic_pathways_page` has checked it.",
+   "There are two majors, so more than one is \"Both\"."
+  ]
+ },
+ "cic_pathways_lists_moved": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "load-edit.php"
+   }
+  ],
+  "calls": [
+   "cic_pw_admin_url"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "$_GET[post_type]",
+    "note": "`ci_pathway`, `ci_role` or `ci_industry`, and nothing else in the address"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "redirect",
+    "name": "Site Content › Pathways",
+    "note": "the Industries tab for `ci_industry`"
+   }
+  ]
+ }
+}

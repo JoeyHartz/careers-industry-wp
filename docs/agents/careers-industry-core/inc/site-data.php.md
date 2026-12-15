@@ -67,6 +67,9 @@ Says which of the two majors a collection entry belongs to, as their slugs: `[ '
   - `careers-industry-core/inc/collections.php#cic_clean_field`
   - `careers-industry-core/inc/collections.php#cic_pick_options`
   - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+  - `careers-industry-core/inc/pathways-admin.php#cic_pw_industries`
+  - `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways`
+  - `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
   - `careers-industry-core/inc/pathways.php#cic_pathways_convert`
   - `careers-industry-core/inc/seed.php#cic_seed_post`
   - `careers-industry-core/inc/site-data.php#cic_site_data`

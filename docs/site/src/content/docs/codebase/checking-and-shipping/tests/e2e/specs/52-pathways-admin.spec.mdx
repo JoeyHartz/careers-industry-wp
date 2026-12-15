@@ -1,0 +1,138 @@
+---
+title: 52-pathways-admin.spec.js
+description: The end-to-end tests of Site Content › Pathways. Site Content has one Pathways item and the old lists' addresses open it; each major shows its Pathways in the public page's order; Show Role Titles and Add a Role Title here; Move up and Move down change the public page for one major only; the Industries tab; a Role Title in no Pathway is named; and someone who can't edit the Pathways can't move them.
+source: tests/e2e/specs/52-pathways-admin.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of Site Content › Pathways, the one staff screen for the [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry) that the public Pathways page shows. It took the place of three menu items on 15 December 2026, in step 3 of the admin's new menus. Its first comment says so, and that Move up and Move down change the public page's order. It has seven tests.
+
+## Where it fits
+
+- The screen is [`pathways-admin.php`](/codebase/careers-industry-core/inc/pathways-admin/): [`cic_pathways_page`](/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pathways_page) with its two tabs, [`cic_pw_pathways_list`](/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_pathways_list) and [`cic_pw_industries`](/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_industries). Move up and Move down are its code at `admin_post_cic_pathway_move`, with [`cic_pw_move_order`](/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_move_order). [`cic_pathways_lists_moved`](/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pathways_lists_moved) sends the old addresses there.
+- The menu item, the highlighted item and the order of Site Content's items are in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), with [`cic_menu_current`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_current).
+- The form that "+ Add a Role Title here" opens starts in that Pathway because of [`cic_render_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_render_field).
+- Show Role Titles is run by [`admin.js`](/codebase/careers-industry-core/assets/admin-js/).
+- The helper <Term k="route">routes</Term> `pathways-old`, `pathways-convert` and `pathways-state` are on [the partners and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/), and `nonce` on [the routes for Events](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/).
+- `admin` and `contributor` are accounts that [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) makes. `contributor` has WordPress's Contributor role: it may write posts, `edit_posts`, but may not edit other people's.
+- [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/) checks Site Content's links to this screen and the notice about similar names on it. [`07-admin-look.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) checks it meets WCAG 2 A and AA.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. The [pathways.php page](/codebase/careers-industry-core/inc/pathways/) explains Pathways as records, and how a Role Title points at one Pathway for each major.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, and [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) from the helpers. It keeps `R`, the helper routes' address, and `SCREEN`, the screen's address, and defines [`state`](#fn-state), [`publicPage`](#fn-publicPage), [`rows`](#fn-rows), [`names`](#fn-names) and [`sub`](#fn-sub).
+
+- **The tests run in order** (`mode: 'serial'`). They share the site's Pathways: the Move test changes the order and puts it back, and the last test checks that the Order numbers are as the others left them.
+- **After them**, `pathways-old` and then `pathways-convert` leave the site as a new one has it.
+
+## The tests
+
+**Site Content has one Pathways item, and the three lists open it.** As `admin` on the screen, the Site Content menu ([`sub`](#fn-sub)) has Pathways, right before Majors, and neither Role Titles nor Industries. Pathways is the highlighted item, the title is "Pathways", and the page has the design system's class `cic-ui`. Each old list's address with only its post type opens the screen: `ci_pathway` and `ci_role` at `page=cic-pathways`, `ci_industry` at `page=cic-pathways&tab=industries`. The Role Titles' Trash (`post_status=trash`) stays the list, with Pathways highlighted. A new Role Title's form opens with Site Content open and Pathways highlighted.
+
+**Each major shows its Pathways in the public page's order, with their Role Titles.** It reads the public page with [`publicPage`](#fn-publicPage) and the Pathways with [`state`](#fn-state). For Industrial Design (the screen with no major, so it comes first) and then Graphic Design: the open major and the open tab, "Pathways and Role Titles", are marked. The count line reads "… Pathways, … Role Titles for …, in the order the public page shows them." with the public page's numbers. The names ([`names`](#fn-names)) are the public page's groups in order, and the last line says "Every Role Title is in a Pathway." The Pathway in both majors says "· both majors" under its name. The first row's up button and the last row's down button are turned off.
+
+**Show Role Titles opens a Pathway's Role Titles, and Add a Role Title here starts one in it.** On Graphic Design, the first row's line starts with its number of Role Titles. Its "Show Role Titles" button has `aria-expanded` `false` and its list is hidden. After a click it is "Hide Role Titles" with `aria-expanded` `true`, and the list's links are the public page's titles for that Pathway. "+ Add a Role Title here" opens `post-new.php?post_type=ci_role&cic_pathway_gd=<ID>`, where the Graphic Design Pathway list (`#cic-pathway_gd`) starts on that Pathway and the Industrial Design one (`#cic-pathway_id`) on none (`0`).
+
+**Move up and Move down change the public page's order for that major only.** On Graphic Design, "Move … up" on the second Pathway leads back to the screen at `#pw-<ID>`. The first two names have changed places, on the screen and on the public page, and Industrial Design's order is as it was. "Move … down" on the same Pathway puts both majors back as they were, groups and all.
+
+**Industries lists the major's Industries with their description, majors and page.** On Graphic Design's Industries tab, the tab and the major are marked, and the count line reads "… Industries for Graphic Design." with the public page's number. The table's headings are Industry, One-line description, Majors and Page, with one row per Industry on the public page. An Industry in both majors says "Both". Choosing Industrial Design in the major switch keeps the Industries tab and counts its Industries.
+
+**A Role Title without a Pathway, and a draft, are named on the screen.** It makes a draft Role Title, "Loose role", with no Pathway, through WordPress's <Term k="rest-api">REST API</Term>. On Graphic Design the last line reads "Not in a Pathway for Graphic Design yet, so not on the public page: Loose role Draft. Open one to choose its Pathway." and the name links to its edit form. In a `finally`, the Role Title is deleted for good, which must succeed. There are still 20 Pathways.
+
+**Someone who can't edit the Pathways sees the screen without Move buttons, and a move they forge is refused.** It notes every Pathway's Order. As `contributor` on Graphic Design: the title is "Pathways", there are rows, and there is no Move form. It then gets a nonce of the contributor's own for the action `cic_pathway_move` (from the `nonce` route), so only the right to edit the Pathway is missing, and sends a move down of a Graphic Design Pathway to `admin-post.php`. The answer is 403, and every Pathway's Order is as it was.
+
+## Functions
+
+<Function file="tests/e2e/specs/52-pathways-admin.spec.js" name="state" hash="05d964c3ac">
+<Summary>Asks the helper route `pathways-state` for every Pathway and Role Title as the site has them.</Summary>
+
+**When it runs.** The tests that need a Pathway's ID, its majors or its Order call it.
+
+**What goes in / what comes out.** `request`, Playwright's way to send requests without a page. It hands back a <Term k="promise">promise</Term> of the route's answer: its `pathways` list has each Pathway's `id`, `name`, `status`, `majors` and `order`.
+
+<Walkthrough file="tests/e2e/specs/52-pathways-admin.spec.js" name="state">
+  <Step lines="1">An <Term k="arrow-function">arrow function</Term>: it sends `GET` to `pathways-state` and reads the answer as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests would read the site's Pathways another way. The same helper is in [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/#fn-state).
+
+**Related.** The route reads the Pathways and Role Titles itself, in `tests/e2e/mu-plugins/ci-e2e.php`.
+</Function>
+
+<Function file="tests/e2e/specs/52-pathways-admin.spec.js" name="publicPage" hash="e3cc47ea8e">
+<Summary>Opens the public Pathways page and reads, for each major, its groups of Role Titles and its Industries, from the data the page is drawn from.</Summary>
+
+**When it runs.** The order, Show Role Titles, Move and Industries tests call it, to compare the screen with the public page.
+
+**What goes in / what comes out.** `page`, a Playwright page. It hands back an <Term k="object">object</Term> keyed by major (`gd`, `id`), each with `groups`, a list of a Pathway's name and its Role Titles, and `industries`, the Industries' names.
+
+<Walkthrough file="tests/e2e/specs/52-pathways-admin.spec.js" name="publicPage">
+  <Step lines="1">The name. It is `async`, so it can wait for the page.</Step>
+  <Step lines="2">Opens `/pathways/`.</Step>
+  <Step lines="3">Reads `window.CI.site.pathways` in the browser: one list per major, as [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data) builds it.</Step>
+  <Step lines="4">It makes an object keyed by each list's `m[5]`, the major's key. Each holds `m[3]`, the groups, as `groups`, and `m[4]`, the Industries' names, as `industries`, with each `&amp;` turned back into `&`, since the screen shows plain names.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The comparisons would read the page differently, and could pass while the screen and the page disagree.
+
+**Related.** The data comes from [`cic_pathway_groups`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_groups), through `cic_site_data`.
+</Function>
+
+<Function file="tests/e2e/specs/52-pathways-admin.spec.js" name="rows" hash="79ee518b43">
+<Summary>Finds the screen's Pathway rows.</Summary>
+
+**When it runs.** Most tests, for a row or for the Move buttons.
+
+**What goes in / what comes out.** `page`. It hands back a Playwright locator, a way to find them on the page, for every `.cic-pw__row`.
+
+<Walkthrough file="tests/e2e/specs/52-pathways-admin.spec.js" name="rows">
+  <Step lines="1">An arrow function that hands back the locator.</Step>
+</Walkthrough>
+
+**If you changed this.** A row with another class would be missed.
+
+**Related.** The rows come from [`cic_pw_pathways_list`](/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_pathways_list).
+</Function>
+
+<Function file="tests/e2e/specs/52-pathways-admin.spec.js" name="names" hash="f1d945efd6">
+<Summary>Reads the Pathways' names on the screen, in order.</Summary>
+
+**When it runs.** The order test and the Move test.
+
+**What goes in / what comes out.** `page`. It hands back a promise of a list of names, each trimmed.
+
+<Walkthrough file="tests/e2e/specs/52-pathways-admin.spec.js" name="names">
+  <Step lines="1">The bold name in each row's `.cic-pw__name` (the `>` takes only the `b` directly inside, not a state pill), its text, trimmed.</Step>
+</Walkthrough>
+
+**If you changed this.** The names would hold other text, and the comparison with the public page would fail.
+
+**Related.** Uses [`rows`](#fn-rows).
+</Function>
+
+<Function file="tests/e2e/specs/52-pathways-admin.spec.js" name="sub" hash="5d799fea41">
+<Summary>Reads the items of one admin menu, without the numbers some items carry as badges.</Summary>
+
+**When it runs.** The first test, for the Site Content menu.
+
+**What goes in / what comes out.** `page` and `id`, the menu's ID in the page, like `toplevel_page_cic-content`. It hands back a promise of the items' names.
+
+<Walkthrough file="tests/e2e/specs/52-pathways-admin.spec.js" name="sub">
+  <Step lines="1">The text of every link in the menu's submenu, with any number at the end (a badge count) and the spaces before it taken off, then trimmed.</Step>
+</Walkthrough>
+
+**If you changed this.** A badge's number would make "Pathways" read "Pathways 2", and the test would not find it.
+
+**Related.** The menu is made by the `admin_menu` code in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/).
+</Function>

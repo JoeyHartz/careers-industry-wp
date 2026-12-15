@@ -1,8 +1,8 @@
 # careers-industry-core/assets/admin.js
 
-The plugin's one script for staff screens. It runs the image picker, the question editor of the survey screens, the search box of the Expo's check-in, and the count on the Send button of Return Invitations.
+The plugin's one script for staff screens. It runs the image picker, the question editor of the survey screens, the search box of the Expo's check-in, the count on the Send button of Return Invitations, and the Show Role Titles button of Site Content › Pathways.
 
-Most Careers & Industry staff screens work without any JavaScript: a form is sent, the server does the work, and the screen comes back. This file adds the few things that are easier in the browser. It has four independent parts, and each one looks for its own elements and does nothing on a screen without them:
+Most Careers & Industry staff screens work without any JavaScript: a form is sent, the server does the work, and the screen comes back. This file adds the few things that are easier in the browser. It has five independent parts, and each one looks for its own elements and does nothing on a screen without them:
 
 Page: `/codebase/careers-industry-core/assets/admin-js/` (`docs/site/src/content/docs/codebase/careers-industry-core/assets/admin-js.mdx`)
 

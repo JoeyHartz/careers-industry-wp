@@ -1,6 +1,6 @@
 ---
 title: admin.js
-description: The plugin's one script for staff screens. It runs the image picker, the question editor of the survey screens, the search box of the Expo's check-in, and the count on the Send button of Return Invitations.
+description: The plugin's one script for staff screens. It runs the image picker, the question editor of the survey screens, the search box of the Expo's check-in, the count on the Send button of Return Invitations, and the Show Role Titles button of Site Content › Pathways.
 source: careers-industry-core/assets/admin.js
 ---
 
@@ -12,12 +12,13 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-Most Careers & Industry staff screens work without any <Term k="javascript">JavaScript</Term>: a <Term k="form">form</Term> is sent, the <Term k="server">server</Term> does the work, and the screen comes back. This <Term k="file">file</Term> adds the few things that are easier in the <Term k="browser">browser</Term>. It has four independent parts, and each one looks for its own <Term k="element">elements</Term> and does nothing on a screen without them:
+Most Careers & Industry staff screens work without any <Term k="javascript">JavaScript</Term>: a <Term k="form">form</Term> is sent, the <Term k="server">server</Term> does the work, and the screen comes back. This <Term k="file">file</Term> adds the few things that are easier in the <Term k="browser">browser</Term>. It has five independent parts, and each one looks for its own <Term k="element">elements</Term> and does nothing on a screen without them:
 
 1. **An image picker.** A Choose button opens WordPress's Media Library, and a Remove link empties the choice.
 2. **A question editor** for the survey screens: add a question, delete one, and move one up or down, with buttons or by dragging.
 3. **A search box** on the Expo's check-in screen that hides the rows that don't match as you type.
 4. **A Send button** on the Expo's Return Invitations screen that says how many people are ticked, and a "Tick all / none" button for each group.
+5. **A Show Role Titles button** on Site Content › Pathways that opens and closes a Pathway's list of Role Titles.
 
 ## Where it fits
 
@@ -27,16 +28,17 @@ Most Careers & Industry staff screens work without any <Term k="javascript">Java
 - The question editor is drawn on Portfolio reviews › Session Survey by [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page), and on the Expo's screens by `cic_expo_survey_list_html` in `expo/survey.php`, for the Expo Survey questions every new [Expo](/domain-words/#expo) starts with and for each Expo's own list.
 - The check-in screen is [`cic_expo_admin_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_checkin).
 - The Return Invitations screen is `cic_expo_admin_returns` in `expo/returns.php`.
+- The Show Role Titles buttons are drawn by [`cic_pw_pathways_list`](/codebase/careers-industry-core/inc/pathways-admin/#fn-cic_pw_pathways_list) in `pathways-admin.php`.
 
 ## Before reading this
 
 [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains what runs where, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [Changing the page: the DOM and events](/learn/02-javascript/03-the-page-and-events/), in Part 2, covers <Term k="event-listener">event listeners</Term> and <Term k="selector">selectors</Term> in more depth.
 
-Each part but the first is wrapped in `(function () { … })();`: a function that runs straight away. Its <Term k="variable">variables</Term> stay inside it, so the parts can't step on each other's names.
+Each part but the first and the last is wrapped in `(function () { … })();`: a function that runs straight away. Its <Term k="variable">variables</Term> stay inside it, so the parts can't step on each other's names.
 
 ## What runs when the file loads
 
-The script is loaded at the end of the page, so the elements it looks for are already there. Four things happen, one per part.
+The script is loaded at the end of the page, so the elements it looks for are already there. Five things happen, one per part.
 
 **The image picker.** One listener for clicks anywhere on the page. A click on something inside `[data-cic-pick]` (the Choose button) or `[data-cic-clear]` (the Remove link) is handled, and any other click is left alone. It finds the box around the button, `[data-cic-photo]`, and in it the number field, the image and the Remove link.
 
@@ -62,6 +64,8 @@ A comment in the code notes that a disabled select isn't sent with the form. For
 **The check-in search.** It looks for the box `#expo-find` and stops if there is none. Typing in it runs [`run`](#fn-run), and it runs once as the screen opens, so a search kept after a reload filters the rows straight away.
 
 **The Return Invitations count.** It looks for the form `#expo-returns-form` and stops if there is none. A click on "Tick all / none" (`[data-cic-ret-all]`) ticks every box in that group, or, when all are already ticked, unticks them all. Any tick changes the form, and every change runs [`count`](#fn-count). It also runs once as the screen opens.
+
+**The Show Role Titles button.** One more listener for clicks anywhere on the page, like the image picker's. A click inside a `.cic-pw__toggle` button is handled, and any other click is left alone. The button's `aria-controls` names the box of Role Titles it opens, and its `aria-expanded` says whether that box is open now. If the box isn't on the page, nothing happens. Otherwise the click flips it: the box's `hidden` is set or taken away, `aria-expanded` becomes `true` or `false` to match, so a <Term k="screen-reader">screen reader</Term> can say whether the list is open, and the button's words become its `data-hide` ("Hide Role Titles") or `data-show` ("Show Role Titles").
 
 ## Functions
 

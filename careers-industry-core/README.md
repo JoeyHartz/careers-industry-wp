@@ -17,11 +17,11 @@ The program's menus come first, in the order of the work, then a divider and Wor
 - **Events**: All events (make and change Events: see Events below) · Sign-ups and check-in · Portfolio reviews (with Expertise Areas and Session Survey under it) · Illinois Design Expo (each year's Expo, its Sponsorship Packages and Table Registrations: confirm or decline, payment, table, CSV; the logo shows from the organization) · Plan templates (for people with Manage relationships).
 - **Advising**: Requests (waiting to confirm, upcoming appointments and open times) · Settings (hours, calendar link, booking rules).
 - **Inquiries**: Inbox (messages from the contact form) · Settings (recipients, topics, confirmation email).
-- **Site Content** (what the pages show): Overview (its screens, Edit the site: a link to each page's editor and the site-wide wording, the Collections, and Recently changed) · Pages · Featured portfolios · Pathways · Role Titles · Industries · Majors · Menus, and the theme's Site messages, Page snapshots and Convert pages.
+- **Site Content** (what the pages show): Overview (its screens, Edit the site: a link to each page's editor and the site-wide wording, the Collections, and Recently changed) · Pages · Featured portfolios · Pathways (one screen, by major, for the Pathways with their Role Titles and the Industries: Move up and Move down set the Pathways page's order, and Add a Role Title here starts one in that Pathway; `inc/pathways-admin.php`) · Majors · Menus, and the theme's Site messages, Page snapshots and Convert pages.
 - **Reports**: Reports (with CSV) · Activity log.
 - **Settings** (for the whole site): Accounts (accounts and sign-in) · Administration (Administrators and Permissions) · Emails · Analytics · Personal data · Guides (when the theme is on).
 
-Menus are registered in `inc/admin-menu.php`. Old addresses (`cic-signups`, `cic-site`, the Accounts, Partners and Settings tabs that moved, and the theme's old Appearance pages) redirect to the new ones. The header's account menu on the site lists the same tabs as the person's account page (`cic_account_tabs()` in `inc/accounts/rest.php`).
+Menus are registered in `inc/admin-menu.php`. Old addresses (`cic-signups`, `cic-site`, the Accounts, Partners and Settings tabs that moved, and the theme's old Appearance pages) redirect to the new ones. So do the Pathways, Role Titles and Industries lists when opened with nothing but their post type in the address (`edit.php?post_type=ci_pathway`, `ci_role`, `ci_industry`): they open Site Content › Pathways. With more in the address (the Trash, a search) the list stays. The header's account menu on the site lists the same tabs as the person's account page (`cic_account_tabs()` in `inc/accounts/rest.php`).
 
 ## Feeds
 

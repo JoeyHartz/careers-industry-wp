@@ -1,0 +1,62 @@
+{
+ "state": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/52-pathways-admin.spec.js",
+    "note": "the order, Show Role Titles, draft and contributor tests"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/pathways-state"
+   }
+  ]
+ },
+ "publicPage": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/52-pathways-admin.spec.js",
+    "note": "the order, Show Role Titles, Move and Industries tests"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "window.CI.site.pathways",
+    "note": "on `/pathways/`"
+   }
+  ]
+ },
+ "rows": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/52-pathways-admin.spec.js"
+   }
+  ]
+ },
+ "names": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/52-pathways-admin.spec.js",
+    "note": "the order and Move tests"
+   }
+  ],
+  "calls": [
+   "rows"
+  ]
+ },
+ "sub": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/52-pathways-admin.spec.js",
+    "note": "the first test, for the Site Content menu"
+   }
+  ]
+ }
+}

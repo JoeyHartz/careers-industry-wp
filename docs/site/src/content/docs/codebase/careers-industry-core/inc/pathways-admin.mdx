@@ -1,0 +1,318 @@
+---
+title: pathways-admin.php
+description: Site Content › Pathways, one staff screen for everything the public Pathways page shows, by major. Each Pathway in the page's order with Move up and Move down and its Role Titles; then the major's Industries. The lists the old menu items opened come here.
+source: careers-industry-core/inc/pathways-admin.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+The public Pathways page shows, for each major, its [Pathways](/domain-words/#pathway) with the [Role Titles](/domain-words/#role-title) in each, then its [Industries](/domain-words/#industry). Staff used to edit them from three menu items in Site Content, Pathways, Role Titles and Industries, each opening <Term k="wordpress">WordPress</Term>'s own list of one <Term k="post-type">post type</Term>. Since 15 December 2026 (step 3 of the admin's new menus) they have one screen instead: Site Content › Pathways.
+
+This <Term k="file">file</Term> draws that screen. It shows one major at a time, Industrial Design first, as on the public page. Its first tab, Pathways and Role Titles, lists each Pathway in the public page's order, with Move up and Move down buttons that change that order, and its Role Titles behind a Show Role Titles button. Its second tab, Industries, is a table of the major's Industries. Each name opens the same form as before. The file also sends the old menu items' addresses to the screen.
+
+## Where it fits
+
+Choose Next to follow a staff member moving a Pathway up on Graphic Design.
+
+<Flow title="Moving a Pathway up">
+  <Stage label="Open" who="browser">Staff open Site Content › Pathways and choose Graphic Design. The <Term k="browser">browser</Term> asks for `admin.php?page=cic-pathways&major=gd`.</Stage>
+  <Stage label="Draw" who="plugin">[`cic_pathways_page`](#fn-cic_pathways_page) draws the major switch and the tabs, and [`cic_pw_pathways_list`](#fn-cic_pw_pathways_list) the Pathways. Each row has a small <Term k="form">form</Term> with ▲ and ▼.</Stage>
+  <Stage label="Press" who="browser">Staff press ▲ on the second Pathway. The form is sent to `admin-post.php` with the action `cic_pathway_move`, the Pathway's ID, the major and `up`.</Stage>
+  <Stage label="Check" who="plugin">This file's code at `admin_post_cic_pathway_move` checks the <Term k="nonce">nonce</Term>, the major and that the person may edit the Pathway.</Stage>
+  <Stage label="Order" who="plugin">[`cic_pw_move_order`](#fn-cic_pw_move_order) works out the new order of every Pathway. Each Pathway whose number changes gets it with `wp_update_post`.</Stage>
+  <Stage label="Back" who="browser">The browser is <Term k="redirect">redirected</Term> to the screen, at the moved Pathway's row. The public page follows once its saved site data is rebuilt.</Stage>
+</Flow>
+
+- [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) adds the menu item, Site Content › Pathways (`cic-pathways`, for anyone with `edit_posts`), naming [`cic_pathways_page`](#fn-cic_pathways_page) as its screen. It takes out the three items WordPress adds for the post types' lists. Its [`cic_menu_current`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_menu_current) highlights Pathways on any Pathway, Role Title or Industry screen, and its [`cic_content_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_page) links the three collections here with [`cic_pw_admin_url`](#fn-cic_pw_admin_url).
+- [`collections.php`](/codebase/careers-industry-core/inc/collections/) defines the three post types and their forms. Its [`cic_render_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_render_field) starts a new Role Title's Pathway list on the Pathway that "+ Add a Role Title here" names in the address.
+- [`pathways.php`](/codebase/careers-industry-core/inc/pathways/) gives [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name). Its notice about nearly-the-same Pathway names shows on this screen too, and its Dismiss link comes back here when the browser doesn't say where it came from.
+- [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) gives [`cic_pp_url`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_url), the address of a Pathway's or Industry's page when it [has a page](/domain-words/#has-a-page).
+- [`admin-help.php`](/codebase/careers-industry-core/inc/admin-help/) holds the screen's Help tab, [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) its `.cic-pw__…` styles, and [`admin.js`](/codebase/careers-industry-core/assets/admin-js/) the Show Role Titles button.
+- The plugin's main file loads this file right after `admin-menu.php`.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. The [`collections.php`](/codebase/careers-industry-core/inc/collections/) page explains the post types, the `CIC_MAJORS` list and the `ci_major` <Term k="taxonomy">taxonomy</Term>. The [`pathways.php`](/codebase/careers-industry-core/inc/pathways/) page explains how a Role Title points at its Pathway for each major, with the <Term k="post-meta">post meta</Term> `ci_pathway_gd` and `ci_pathway_id`.
+
+A Pathway's place on the public page is its Order, a number WordPress keeps for every post as `menu_order`, which staff can also set in the form's Page Attributes box. The page sorts by that number, then by name.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. It sets the <Term k="constant">constant</Term> `CIC_PW_STATUSES`: the <Term k="post-status">post statuses</Term> this screen shows, which is every one but the trash (`publish`, `future`, `draft`, `pending` and `private`). Then:
+
+- **At the <Term k="action">action</Term> `admin_post_cic_pathway_move`**, an <Term k="anonymous-function">anonymous function</Term> answers Move up and Move down. It checks the nonce with `check_admin_referer`, reads the Pathway's ID, the major and the direction from the form, and works out where to go back: the screen for that major, at the row `#pw-<ID>`. An unknown major, or a person who can't edit that Pathway, gets "You can’t do that." with the <Term k="status-code">status code</Term> 403. It reads every Pathway with [`cic_pw_entries`](#fn-cic_pw_entries) and the major's with [`cic_pw_pathways`](#fn-cic_pw_pathways), and asks [`cic_pw_move_order`](#fn-cic_pw_move_order) for the new order. The new Order numbers are 0, 1, 2… in that order. It first checks that the person may edit every Pathway whose number would change, and stops with "You can’t reorder Pathways you can’t edit." (403) if not, so nothing is half done. Then it saves each changed number with `wp_update_post`, leaving the others alone, and redirects back. When the Pathway can't move (the first going up, say), the order is empty and nothing changes.
+- **At the action `load-edit.php`**, [`cic_pathways_lists_moved`](#fn-cic_pathways_lists_moved) sends the old menu items' addresses to this screen.
+
+## Functions
+
+<Function file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_admin_url" hash="acca852066">
+<Summary>Makes the screen's address for a major and a tab.</Summary>
+
+**When it runs.** Wherever a link or a redirect leads to this screen: the major switch and the tabs of [`cic_pathways_page`](#fn-cic_pathways_page), the Move redirect, [`cic_pathways_lists_moved`](#fn-cic_pathways_lists_moved), Site Content's Collections table ([`cic_content_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_page)), and the Dismiss of the similar-names notice in `pathways.php`.
+
+**What goes in / what comes out.** `$major`, a major's key (`id` or `gd`), or `''` for none. `$tab`, `''` for Pathways and Role Titles, or `industries`. It hands back an address like `…/wp-admin/admin.php?page=cic-pathways&tab=industries&major=gd`.
+
+<Walkthrough file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_admin_url">
+  <Step lines="1">The name, the two <Term k="argument">arguments</Term>, each `''` when left out, and `: string`.</Step>
+  <Step lines="2">[`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url) makes the address of `cic-pathways` with the tab, adding `major=` only when a major is given. With no major the screen shows its first.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link to the screen would follow. The end-to-end tests check the addresses Site Content's table and the old lists lead to: `page=cic-pathways` at the end, and `page=cic-pathways&tab=industries` for Industries.
+
+**Related.** Uses [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url). Called by [`cic_pathways_page`](#fn-cic_pathways_page), [`cic_pathways_lists_moved`](#fn-cic_pathways_lists_moved), [`cic_content_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_page), and the anonymous functions at `admin_post_cic_pathway_move` here and `admin_post_cic_pathways_similar_dismiss` in `pathways.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_entries" hash="ec550111cd">
+<Summary>Reads every entry of one post type that isn't in the trash, in the public Pathways page's order: by Order, then by name.</Summary>
+
+**When it runs.** For the Pathways by [`cic_pw_pathways`](#fn-cic_pw_pathways) and the Move code, for the Role Titles by [`cic_pw_pathways_list`](#fn-cic_pw_pathways_list), and for the Industries by [`cic_pw_industries`](#fn-cic_pw_industries).
+
+**What goes in / what comes out.** `$pt`, the post type: `ci_pathway`, `ci_role` or `ci_industry`. It hands back a list of WordPress post <Term k="object">objects</Term>.
+
+<Walkthrough file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_entries">
+  <Step lines="1">The name, the post type, and `: array`.</Step>
+  <Step lines="2-13">WordPress's `get_posts` reads every entry (`numberposts` of `-1` means no limit) in the statuses of `CIC_PW_STATUSES`, sorted by Order and then title. `update_post_term_cache` loads every entry's majors in the same trip to the <Term k="database">database</Term>, so asking each one's majors later costs nothing more.</Step>
+  <Step lines="14-15">It sorts them again, the same way as [`cic_pathway_groups`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_groups) does for the public page: by Order, then by the plain name from [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name). The database sorts by the stored title, which can hold `&amp;` where the name has `&`, so without this a name with `&` could come in another place.</Step>
+  <Step lines="16-17">It hands the list back. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The screen's order and the public page's order could differ, and Move would move Pathways to places that don't match the page. The end-to-end test [`52-pathways-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/52-pathways-adminspec/) checks the screen's names against the public page's, for each major.
+
+**Related.** Uses [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name). Called by [`cic_pw_pathways`](#fn-cic_pw_pathways), [`cic_pw_pathways_list`](#fn-cic_pw_pathways_list), [`cic_pw_industries`](#fn-cic_pw_industries) and the Move code.
+</Function>
+
+<Function file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_pathways" hash="1beccf390c">
+<Summary>Gives one major's Pathways, in order.</Summary>
+
+**When it runs.** When [`cic_pw_pathways_list`](#fn-cic_pw_pathways_list) draws the Pathways, and in the Move code.
+
+**What goes in / what comes out.** `$major`, a major's key. It hands back the Pathways that have that major, as post objects.
+
+<Walkthrough file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_pathways">
+  <Step lines="1">The name, the major, and `: array`.</Step>
+  <Step lines="2">Every Pathway from [`cic_pw_entries`](#fn-cic_pw_entries), kept by `array_filter` when its majors, from `cic_majors_of` in [`site-data.php`](/codebase/careers-industry-core/inc/site-data/), include this one. `array_values` numbers the kept ones from 0 again.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A Pathway would show under the wrong major, or Move would skip over one. A Pathway with no major is on neither tab, as it is on neither part of the public page.
+
+**Related.** Uses [`cic_pw_entries`](#fn-cic_pw_entries) and `cic_majors_of`. Called by [`cic_pw_pathways_list`](#fn-cic_pw_pathways_list) and the Move code.
+</Function>
+
+<Function file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_move_order" hash="f31fb05192">
+<Summary>Works out the order of every Pathway after one moves a place up or down among its major's, without changing the other major's order.</Summary>
+
+**When it runs.** In the Move code, at `admin_post_cic_pathway_move`. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> it. It is a <Term k="pure-function">pure function</Term>: it reads nothing and changes nothing.
+
+**What goes in / what comes out.** `$all`, every Pathway's ID in order. `$mine`, the major's Pathway IDs in the same order. `$id`, the Pathway to move. `$dir`, `up` or `down`. It hands back every ID in the new order, or an empty <Term k="array">array</Term> when it can't move.
+
+One order number serves both majors, because a Pathway can be in both. So moving one past its neighbor in this major must not jump it over Pathways of the other major somewhere else. It goes directly before the neighbor (up) or directly after it (down), and every other Pathway keeps its place.
+
+<Walkthrough file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_move_order">
+  <Step lines="1">The name, the four arguments, and `: array`.</Step>
+  <Step lines="2">`$at`, the Pathway's place in the major's list. `true` makes `array_search` compare exactly, number to number.</Step>
+  <Step lines="3-5">Not in the major's list, or a direction that isn't `up` or `down`: an empty array.</Step>
+  <Step lines="6">`$next`, its neighbor in the major: the one before for `up`, the one after for `down`. `?? null` gives `null` when there is none.</Step>
+  <Step lines="7-9">No neighbor, because it is first and going up or last going down: an empty array.</Step>
+  <Step lines="10">`$out`, every ID without the one moving. `array_values` numbers them from 0 again.</Step>
+  <Step lines="11">`$pos`, where the neighbor is in that list.</Step>
+  <Step lines="12">`array_splice` puts the moving ID back in, at the neighbor's place (so before it) for `up`, or one after it for `down`.</Step>
+  <Step lines="13-14">It hands back the new order. The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The public page's order would change in other ways when staff press ▲ or ▼. `dev/checks.php` checks, with every Pathway `[1, 2, 3, 4, 5]` and one major's `[1, 3, 5]`: moving 3 up gives `[3, 1, 2, 4, 5]`; moving 3 down gives `[1, 2, 4, 5, 3]`; 1 can't go up, 5 can't go down, 2 (not in the major) can't move and `sideways` isn't a direction, each giving `[]`; and moving 5 up keeps every Pathway once. [`52-pathways-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/52-pathways-adminspec/) checks that a move on Graphic Design leaves Industrial Design's order as it was.
+
+**Related.** Called by the Move code at `admin_post_cic_pathway_move`.
+</Function>
+
+<Function file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_pill" hash="dcb3c0d512">
+<Summary>Makes a pill, a small rounded label, as a link when it is given an address.</Summary>
+
+**When it runs.** For each Pathway's Page pill in [`cic_pw_pathways_list`](#fn-cic_pw_pathways_list), and for the state pill of [`cic_pw_state`](#fn-cic_pw_state).
+
+**What goes in / what comes out.** `$text`, the words. `$kind`, an extra <Term k="css-class">class</Term> for its color, like `is-ok` (green) or `is-warn` (orange). `$url`, an address, or `''` for none. It hands back the <Term k="html">HTML</Term>.
+
+<Walkthrough file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_pill">
+  <Step lines="1">The name, the three arguments, and `: string`.</Step>
+  <Step lines="2">A `span` with the class `cic-pill`, and the kind when there is one. The words are <Term k="escape">escaped</Term> with `esc_html`.</Step>
+  <Step lines="3">With an address, the pill inside a link with the class `cic-pw__pill-link`; without, the pill alone.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every pill on the screen would follow. `cic-pill` and its colors come from [`admin-ui.css`](/codebase/careers-industry-core/assets/admin-ui/).
+
+**Related.** Called by [`cic_pw_state`](#fn-cic_pw_state) and [`cic_pw_pathways_list`](#fn-cic_pw_pathways_list).
+</Function>
+
+<Function file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_state" hash="9151bae373">
+<Summary>Gives an orange pill naming an entry's state, like "Draft" or "Scheduled", when it isn't published, and nothing when it is.</Summary>
+
+**When it runs.** After each name on the screen: Pathways, Role Titles, Industries, and the names in the lines about Role Titles and Industries left out.
+
+**What goes in / what comes out.** `$p`, the entry's post object. It hands back a space and the pill, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_state">
+  <Step lines="1">The name, the post, and `: string`.</Step>
+  <Step lines="2-4">A published entry: nothing.</Step>
+  <Step lines="5">WordPress's `get_post_status_object` gives the status's details, with its label for people, like "Draft".</Step>
+  <Step lines="6">A space and an `is-warn` pill from [`cic_pw_pill`](#fn-cic_pw_pill), with that label, or the status's own name if WordPress doesn't know it.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would lose the sign that an entry isn't on the public page yet. `52-pathways-admin.spec.js` checks a draft Role Title reads "Loose role Draft".
+
+**Related.** Uses [`cic_pw_pill`](#fn-cic_pw_pill). Called by [`cic_pw_pathways_list`](#fn-cic_pw_pathways_list) and [`cic_pw_industries`](#fn-cic_pw_industries).
+</Function>
+
+<Function file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_edit_link" hash="22b8ca2208">
+<Summary>Gives an entry's plain name as a link to its edit form, or the name alone when the person may not edit it.</Summary>
+
+**When it runs.** For every name on the screen.
+
+**What goes in / what comes out.** `$p`, the entry's post object, and `$class`, a class for the link, or `''`. It hands back the HTML.
+
+<Walkthrough file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_edit_link">
+  <Step lines="1">The name, the two arguments, and `: string`.</Step>
+  <Step lines="2">The plain name from [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name), or "(no name)" when the title is empty. `?:` uses the right side when the left is empty.</Step>
+  <Step lines="3">WordPress's `get_edit_post_link` gives the form's address, `raw` so it isn't escaped twice. It gives nothing when the person may not edit the entry.</Step>
+  <Step lines="4">With an address, a link (with the class when there is one) around the escaped name; without, the escaped name.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Names would open somewhere else. A contributor, who may edit only their own posts, sees most names as plain text.
+
+**Related.** Uses [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name). Called by [`cic_pw_pathways_list`](#fn-cic_pw_pathways_list) and [`cic_pw_industries`](#fn-cic_pw_industries).
+</Function>
+
+<Function file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_n" hash="8a30a98335">
+<Summary>Writes a number with the right word after it: "1 Role Title", "3 Role Titles".</Summary>
+
+**When it runs.** In the count lines and each Pathway's line under its name.
+
+**What goes in / what comes out.** `$n`, the number, `$one`, the word for one, and `$many`, the word for any other number, 0 included. It hands back the words.
+
+<Walkthrough file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_n">
+  <Step lines="1">The name, the three arguments, and `: string`.</Step>
+  <Step lines="2">The number, a space, and `$one` when the number is 1, otherwise `$many`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The count lines would read differently. `52-pathways-admin.spec.js` checks the count lines word for word, with the numbers the public page gives.
+
+**Related.** Called by [`cic_pw_pathways_list`](#fn-cic_pw_pathways_list) and [`cic_pw_industries`](#fn-cic_pw_industries).
+</Function>
+
+<Function file="careers-industry-core/inc/pathways-admin.php" name="cic_pathways_page" hash="098d2b89db">
+<Summary>Draws Site Content › Pathways: the title and Add buttons, the major switch, the two tabs, and the open tab's part.</Summary>
+
+**When it runs.** When someone opens Site Content › Pathways (`admin.php?page=cic-pathways`). The `admin_menu` code in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) names it as that item's screen, for anyone with `edit_posts`.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen. It reads `major` and `tab` from the address.
+
+<Walkthrough file="careers-industry-core/inc/pathways-admin.php" name="cic_pathways_page">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-4">Someone without the <Term k="capability">capability</Term> `edit_posts` gets nothing. WordPress already refuses them the menu item.</Step>
+  <Step lines="5-8">It reads `major` and `tab` from the address, cleaned with `sanitize_key`. Any tab but `industries` counts as the first. The comments tell the code checker this only reads what to show, so it needs no nonce.</Step>
+  <Step lines="9-11">An unknown or missing major becomes the first of `CIC_MAJORS`, which is Industrial Design, the public page's first.</Step>
+  <Step lines="12">The screen's box and its title, "Pathways".</Step>
+  <Step lines="13-22">Add Pathway, Add Role Title and Add Industry buttons beside the title, each opening WordPress's form for a new one. Each shows only if its post type exists and the person may make one (the post type's `create_posts` capability).</Step>
+  <Step lines="23-24">The line WordPress puts its notices under, and a sentence on what the screen is: "Everything the public Pathways page shows, by major: each Pathway with its Role Titles, then the Industries. Choose a name to edit it."</Step>
+  <Step lines="25-30">The major switch: a `nav` named "Major" for <Term k="screen-reader">screen readers</Term>, with a link per major from [`cic_pw_admin_url`](#fn-cic_pw_admin_url). Each link keeps the open tab. The open major's link gets the class `current` and `aria-current="page"`.</Step>
+  <Step lines="31-38">The tabs, in a `nav` named "Pathways sections": "Pathways and Role Titles" and "Industries", each keeping the open major. The open one gets `nav-tab-active` and `aria-current="page"`.</Step>
+  <Step lines="39-43">The open tab's part: [`cic_pw_industries`](#fn-cic_pw_industries) or [`cic_pw_pathways_list`](#fn-cic_pw_pathways_list).</Step>
+  <Step lines="44-45">The end of the box and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the change on the screen. [`52-pathways-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/52-pathways-adminspec/) checks the title, that Industrial Design opens first, that the open major and tab are marked, and that the major switch keeps the Industries tab. [`07-admin-look.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-admin-lookspec/) checks the screen and its Industries tab for Graphic Design meet WCAG 2 A and AA in light and dark mode.
+
+**Related.** Uses [`cic_pw_admin_url`](#fn-cic_pw_admin_url), [`cic_pw_pathways_list`](#fn-cic_pw_pathways_list) and [`cic_pw_industries`](#fn-cic_pw_industries).
+</Function>
+
+<Function file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_pathways_list" hash="05e9ea1f26">
+<Summary>Draws the Pathways and Role Titles tab for one major: a count, each Pathway in order with Move up and Move down, its page, and its Role Titles behind Show Role Titles, then the Role Titles that are in no Pathway of this major.</Summary>
+
+**When it runs.** When [`cic_pathways_page`](#fn-cic_pathways_page) draws its first tab.
+
+**What goes in / what comes out.** `$major`, the major's key, already checked. It hands nothing back: it prints the tab.
+
+<Walkthrough file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_pathways_list">
+  <Step lines="1">The name and the major.</Step>
+  <Step lines="2-6">The major's name, its Pathways in order from [`cic_pw_pathways`](#fn-cic_pw_pathways), and `$ids`, their IDs as the keys of an array (`array_flip`), so checking whether an ID is one of them is quick. `$under` will hold each Pathway's Role Titles, and `$loose` the Role Titles in none.</Step>
+  <Step lines="7-12">For each Role Title not in the trash ([`cic_pw_entries`](#fn-cic_pw_entries)), in order: `$at` is the Pathway it points at for this major (`ci_pathway_<major>`), or 0. `$any` says whether it points at a Pathway for any major.</Step>
+  <Step lines="13-17">If it points at one of this major's Pathways, it joins that Pathway's list. Otherwise it is loose if it points somewhere (a Pathway of the other major only, or one that is in the trash or gone) or points nowhere for either major. A Role Title that points at nothing for this major but at a Pathway for the other belongs to that major alone, so it isn't listed here.</Step>
+  <Step lines="18-20">`$roles` counts the Role Titles in this major's Pathways. The count line says how many of each, like "… Pathways, … Role Titles for Graphic Design, in the order the public page shows them." Both counts include entries that aren't published.</Step>
+  <Step lines="21-23">With no Pathways: "No Pathways for … yet."</Step>
+  <Step lines="24">`$can_role`: whether the person may make a Role Title, for the Add link. If the post type isn't there, `?? 'edit_posts'` asks for `edit_posts` instead.</Step>
+  <Step lines="25-26">The numbered list starts. `$last` is the place of the last Pathway.</Step>
+  <Step lines="27-32">For each Pathway and its place `$i`: its Role Titles, its plain name (or "(no name)"), the line under its name ("3 Role Titles", with " · both majors" when it has both), its page's address from [`cic_pp_url`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_url) (`''` when it has no page), and the ID of the box that holds its Role Titles.</Step>
+  <Step lines="33">The row starts, with the ID `pw-<ID>`, which the Move redirect goes back to.</Step>
+  <Step lines="34-41">Only for someone who may edit this Pathway: a small form sent to `admin-post.php` with the nonce, the action `cic_pathway_move`, the Pathway's ID and the major. Its two buttons send `dir` as `up` (▲) or `down` (▼). Each has an `aria-label` naming the Pathway, like "Move Brand & identity up", since a screen reader would read ▲ as a shape. ▲ is turned off on the first Pathway and ▼ on the last.</Step>
+  <Step lines="42">The name in bold, as a link from [`cic_pw_edit_link`](#fn-cic_pw_edit_link), its state pill from [`cic_pw_state`](#fn-cic_pw_state), and the line under it, small.</Step>
+  <Step lines="43">A green "Page" pill linking to its page, or a grey "No page yet", from [`cic_pw_pill`](#fn-cic_pw_pill).</Step>
+  <Step lines="44">The Show Role Titles button. `aria-expanded="false"` says its list is closed, and `aria-controls` names the list's box. `data-show` and `data-hide` hold its two labels, which [`admin.js`](/codebase/careers-industry-core/assets/admin-js/) swaps when it opens or closes the list.</Step>
+  <Step lines="45-48">The list of Role Titles, `hidden` until the button opens it: each as a link with its state pill.</Step>
+  <Step lines="49-51">For someone who may make a Role Title, "+ Add a Role Title here", which opens WordPress's form for a new Role Title with `cic_pathway_<major>=<ID>` in the address. [`cic_render_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_render_field) reads that to start the form's Pathway list for this major on this Pathway.</Step>
+  <Step lines="52-54">The end of the row, of the loop and of the list.</Step>
+  <Step lines="55-59">With loose Role Titles, a line: "Not in a Pathway for … yet, so not on the public page:", each as a link with its state pill, then "Open one to choose its Pathway." With none: "Every Role Title is in a Pathway."</Step>
+  <Step lines="60">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the change on the tab. [`52-pathways-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/52-pathways-adminspec/) checks the count line, the order against the public page's, " · both majors", the first ▲ and last ▼ turned off, Show and Hide Role Titles with `aria-expanded`, the Add link's address and where the form starts, and the line naming a loose draft Role Title. It also checks that a contributor sees no Move buttons. `dev/checks.php` checks the button's `aria-expanded`, the hidden list, the Move buttons' names and the Add link's address in the code.
+
+**Related.** Uses [`cic_pw_pathways`](#fn-cic_pw_pathways), [`cic_pw_entries`](#fn-cic_pw_entries), [`cic_pw_n`](#fn-cic_pw_n), [`cic_pw_edit_link`](#fn-cic_pw_edit_link), [`cic_pw_state`](#fn-cic_pw_state), [`cic_pw_pill`](#fn-cic_pw_pill), [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name), `cic_majors_of` and [`cic_pp_url`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_url). Called by [`cic_pathways_page`](#fn-cic_pathways_page).
+</Function>
+
+<Function file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_industries" hash="b750aafe09">
+<Summary>Draws the Industries tab for one major: a count, a table of its Industries, and a line naming the Industries that have no major.</Summary>
+
+**When it runs.** When [`cic_pathways_page`](#fn-cic_pathways_page) draws its Industries tab (`&tab=industries`).
+
+**What goes in / what comes out.** `$major`, the major's key, already checked. It hands nothing back: it prints the tab.
+
+<Walkthrough file="careers-industry-core/inc/pathways-admin.php" name="cic_pw_industries">
+  <Step lines="1">The name and the major.</Step>
+  <Step lines="2-5">The major's name, every Industry not in the trash ([`cic_pw_entries`](#fn-cic_pw_entries)), those with this major, and those with no major at all.</Step>
+  <Step lines="6">The count line, like "… Industries for Graphic Design."</Step>
+  <Step lines="7">The table and its headings: Industry, One-line description, Majors, Page.</Step>
+  <Step lines="8-10">With none: one row, "No Industries for … yet."</Step>
+  <Step lines="11-16">A row per Industry: its name as a link with its state pill; its one-line description (the post meta `ci_blurb`), or "—"; "Both" when it has more than one major, otherwise this major's name; and "On", linking to its page, or "Off".</Step>
+  <Step lines="17">The end of the table.</Step>
+  <Step lines="18-20">With Industries that have no major, a line: "Not under a major yet, so not on the public page:", each as a link with its state pill, then "Open one and set its Major." It shows on both majors' tabs.</Step>
+  <Step lines="21">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the change on the tab. [`52-pathways-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/52-pathways-adminspec/) checks the count line, the headings, one row per Industry on the public page, and "Both" for an Industry in both majors.
+
+**Related.** Uses [`cic_pw_entries`](#fn-cic_pw_entries), [`cic_pw_n`](#fn-cic_pw_n), [`cic_pw_edit_link`](#fn-cic_pw_edit_link), [`cic_pw_state`](#fn-cic_pw_state), `cic_majors_of` and [`cic_pp_url`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_url). Called by [`cic_pathways_page`](#fn-cic_pathways_page).
+</Function>
+
+<Function file="careers-industry-core/inc/pathways-admin.php" name="cic_pathways_lists_moved" hash="1b42189faa">
+<Summary>Sends the addresses the old Pathways, Role Titles and Industries menu items opened to Site Content › Pathways. With anything more in the address, the list opens as before.</Summary>
+
+**When it runs.** At the action `load-edit.php`, which WordPress runs before it draws any post type's list (`edit.php`).
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back. It reads the address and may redirect.
+
+The comment above it gives the reason for "nothing else in the address": the Trash, a search, and the message after a trash or restore all add to the address, so the list itself still opens for them, and the Trash and its Undo still work.
+
+<Walkthrough file="careers-industry-core/inc/pathways-admin.php" name="cic_pathways_lists_moved">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-3">It reads `post_type` from the address and cleans it. The comment tells the code checker it only reads which screen is asked for.</Step>
+  <Step lines="4">Three things must be true: the post type is `ci_pathway`, `ci_role` or `ci_industry`; `post_type` is the only part of the address (`array_keys( $_GET )` lists the parts' names); and the person has `edit_posts`.</Step>
+  <Step lines="5-7">Then it redirects to the screen from [`cic_pw_admin_url`](#fn-cic_pw_admin_url), on the Industries tab for `ci_industry`, and stops.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Bookmarks and links to the old lists would open the lists again, or nothing could reach them. [`52-pathways-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/52-pathways-adminspec/) checks each of the three addresses and that the Role Titles' Trash still opens; [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/) and [`39-pathway-pages.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/39-pathway-pagesspec/) open the Pathways list with a search or a sort in the address.
+
+**Related.** Uses [`cic_pw_admin_url`](#fn-cic_pw_admin_url).
+</Function>

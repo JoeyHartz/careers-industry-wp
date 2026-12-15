@@ -109,7 +109,7 @@
    {
     "kind": "other",
     "name": "the current screen",
-    "note": "`get_current_screen()`: the Contact Tags and Contact screens highlight Contacts, an Organization's screen Organizations"
+    "note": "`get_current_screen()`: a Pathway's, Role Title's or Industry's screen highlights Pathways, the Contact Tags and Contact screens Contacts, an Organization's screen Organizations"
    }
   ],
   "assumes": [
@@ -649,6 +649,7 @@
   ],
   "calls": [
    "careers-industry-core/inc/accounts/org-move.php#cic_org_move_pending",
+   "careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url",
    "cic_admin_url",
    "cic_content_edit",
    "cic_content_recent"

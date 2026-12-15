@@ -39,6 +39,9 @@ Gives a Pathway's name as plain text, turning codes like `&amp;` back into the c
   - `careers-industry-core/inc/collections.php#cic_render_field`
   - `careers-industry-core/inc/pathway-pages.php#cic_pp_settle`
   - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
+  - `careers-industry-core/inc/pathways-admin.php#cic_pw_edit_link`
+  - `careers-industry-core/inc/pathways-admin.php#cic_pw_entries`
+  - `careers-industry-core/inc/pathways-admin.php#cic_pw_pathways_list`
   - `careers-industry-core/inc/pathways.php#cic_pathways_convert`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
   - `careers-industry-core/inc/site-data.php#cic_site_data`

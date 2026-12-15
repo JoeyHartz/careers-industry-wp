@@ -1,6 +1,6 @@
 ---
 title: 07-admin-look.spec.js
-description: The end-to-end test of the dashboard's look. Administrators get the Careers & Industry color scheme once, the design system is on Careers & Industry screens only, each person's light or dark choice works, and 31 staff screens and the Relationships app's screens pass WCAG 2 A and AA in both modes.
+description: The end-to-end test of the dashboard's look. Administrators get the Careers & Industry color scheme once, the design system is on Careers & Industry screens only, each person's light or dark choice works, and 34 staff screens and the Relationships app's screens pass WCAG 2 A and AA in both modes.
 source: tests/e2e/specs/07-admin-look.spec.js
 ---
 
@@ -31,7 +31,7 @@ The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) ex
 ## What runs when the file loads
 
 1. `AXE` is the whole text of `axe.min.js`, put into each screen later.
-2. `SCREENS` lists 32 staff screens: each menu of the plugin and its tabs (Accounts' Needs review among them, and the Organizations list as an Administrator without Manage relationships sees it), the Inquiries list, the Pages list, and the theme's Footer, Snapshots and Convert tools.
+2. `SCREENS` lists 34 staff screens: each menu of the plugin and its tabs (Accounts' Needs review among them, the Organizations list as an Administrator without Manage relationships sees it, and Site Content › Pathways with its Industries tab for Graphic Design), the Inquiries list, the Pages list, and the theme's Footer, Snapshots and Convert tools.
 3. `PAPER` and `DARK` are the page's background in light and dark mode, the theme's `--paper` in each, as the browser reports them.
 
 ## The tests

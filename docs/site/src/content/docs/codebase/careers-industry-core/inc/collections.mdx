@@ -33,7 +33,7 @@ Choose Next to follow staff saving a Role Title.
 - The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads this file early, before [`pathways.php`](/codebase/careers-industry-core/inc/pathways/) and [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/), which add to the Pathway and Industry screens. Its `cic_activate` calls [`cic_register_collections`](#fn-cic_register_collections) when the plugin is turned on.
 - [`seed.php`](/codebase/careers-industry-core/inc/seed/) fills the collections on a new site, and calls [`cic_ensure_majors`](#fn-cic_ensure_majors) and [`cic_role_sync_majors`](#fn-cic_role_sync_majors).
 - [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) reads the collections for the public pages, and this file uses its [`cic_bust_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_bust_site_data) and [`cic_majors_of`](/codebase/careers-industry-core/inc/site-data/#fn-cic_majors_of).
-- `admin-menu.php` puts the four lists under the dashboard's Site Content menu (`cic-content`), and its recent-changes list asks [`cic_fields`](#fn-cic_fields) which post types are collections.
+- The four lists sit under the dashboard's Site Content menu (`cic-content`). `admin-menu.php` keeps Featured portfolios as a menu item and takes out the other three, which staff reach through one screen, Site Content › Pathways, drawn by [`pathways-admin.php`](/codebase/careers-industry-core/inc/pathways-admin/). Its recent-changes list asks [`cic_fields`](#fn-cic_fields) which post types are collections.
 
 [Organizations](/domain-words/#organization) were once collections too. They have their own code now, in [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/).
 
@@ -108,7 +108,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 **Related.** Uses [`cic_fields`](#fn-cic_fields) and [`cic_clean_field`](#fn-cic_clean_field). Called by `cic_activate` in [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/).
 </Function>
 
-<Function file="careers-industry-core/inc/collections.php" name="cic_render_field" hash="3dfc2af0b2">
+<Function file="careers-industry-core/inc/collections.php" name="cic_render_field" hash="be02371261">
 <Summary>Draws one row of the Details box: the field's label, the right kind of box or list for its type, filled with what is stored, and its help text.</Summary>
 
 **When it runs.** On the edit screen of a Featured portfolio, Pathway, Role Title or Industry. The Details box's anonymous function, added at `add_meta_boxes`, calls it once for each field of [`cic_fields`](#fn-cic_fields).
@@ -118,19 +118,20 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 <Walkthrough file="careers-industry-core/inc/collections.php" name="cic_render_field">
   <Step lines="1">The function's name and its three <Term k="argument">arguments</Term>.</Step>
   <Step lines="2-7">The form field's name, `cic[<key>]`, so all the fields arrive together as one array. Its `id`, which the label points at. The stored value, from the post meta `ci_<key>`. A new entry (WordPress's `auto-draft`) with nothing stored would get the field's `default`, but no field in `cic_fields` sets one.</Step>
-  <Step lines="8">The row and its label. Every value printed here goes through `esc_attr` or `esc_html`, which <Term k="escape">escape</Term> it.</Step>
-  <Step lines="9-11">A `switch` picks what to draw by the field's type. A `note` draws nothing more than its label and help.</Step>
-  <Step lines="12-14">`textarea`: a box for several lines.</Step>
-  <Step lines="15-21">`select`: a drop-down list of the field's `options`. WordPress's `selected` marks the stored one. An empty option shows as a dash.</Step>
-  <Step lines="22-29">`checks`: a tick box per option. No field uses this type today.</Step>
-  <Step lines="30-32">`bool`: one tick box labelled "Yes", ticked when the stored value is 1.</Step>
-  <Step lines="33-39">`pick`: a drop-down list of the entries [`cic_pick_options`](#fn-cic_pick_options) offers, with "—" for none. Each shows its plain name from [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name), with "(draft)" after one that isn't published.</Step>
-  <Step lines="40-56">`relation`: a list where staff can choose several, filled with every published and draft entry of the field's post type, by title. `(int)` and `intval` make every ID a whole number, so the stored IDs and the list's match.</Step>
-  <Step lines="57-60">Anything else is a one-line box: `number` and `url` get the browser's own checks for those, the rest is plain text.</Step>
-  <Step lines="61-65">The help text, if the field has one, and the end of the row.</Step>
+  <Step lines="8-11">A new entry's `pick` field with nothing stored takes its starting value from the address, when the address has `cic_` and the field's key: `post-new.php?post_type=ci_role&cic_pathway_gd=42` starts the Graphic Design Pathway list on the Pathway whose ID is 42. `absint` makes it a whole number, never below 0. Site Content › Pathways' "+ Add a Role Title here" link makes that address. An ID the list doesn't offer marks no choice, so the list shows its first, "—". It is only where the form starts, so it needs no <Term k="nonce">nonce</Term>: on save, [`cic_clean_field`](#fn-cic_clean_field) keeps a Pathway only if it is one of the field's major.</Step>
+  <Step lines="12">The row and its label. Every value printed here goes through `esc_attr` or `esc_html`, which <Term k="escape">escape</Term> it.</Step>
+  <Step lines="13-15">A `switch` picks what to draw by the field's type. A `note` draws nothing more than its label and help.</Step>
+  <Step lines="16-18">`textarea`: a box for several lines.</Step>
+  <Step lines="19-25">`select`: a drop-down list of the field's `options`. WordPress's `selected` marks the stored one. An empty option shows as a dash.</Step>
+  <Step lines="26-33">`checks`: a tick box per option. No field uses this type today.</Step>
+  <Step lines="34-36">`bool`: one tick box labelled "Yes", ticked when the stored value is 1.</Step>
+  <Step lines="37-43">`pick`: a drop-down list of the entries [`cic_pick_options`](#fn-cic_pick_options) offers, with "—" for none. Each shows its plain name from [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name), with "(draft)" after one that isn't published.</Step>
+  <Step lines="44-60">`relation`: a list where staff can choose several, filled with every published and draft entry of the field's post type, by title. `(int)` and `intval` make every ID a whole number, so the stored IDs and the list's match.</Step>
+  <Step lines="61-64">Anything else is a one-line box: `number` and `url` get the browser's own checks for those, the rest is plain text.</Step>
+  <Step lines="65-69">The help text, if the field has one, and the end of the row.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see the edit screen differently. What is stored doesn't change, because the `save_post` code cleans whatever arrives with [`cic_clean_field`](#fn-cic_clean_field). The end-to-end test `37-pathways.spec.js` opens a Role Title's screen and checks each major's list offers only that major's Pathways.
+**If you changed this.** Staff would see the edit screen differently. What is stored doesn't change, because the `save_post` code cleans whatever arrives with [`cic_clean_field`](#fn-cic_clean_field). The end-to-end test `37-pathways.spec.js` opens a Role Title's screen and checks each major's list offers only that major's Pathways. [`52-pathways-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/52-pathways-adminspec/) follows "+ Add a Role Title here" and checks that the Graphic Design list starts on that Pathway and the Industrial Design list on none.
 
 **Related.** Uses [`cic_pick_options`](#fn-cic_pick_options) and [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name). Called by the Details box this file adds at `add_meta_boxes`.
 </Function>
