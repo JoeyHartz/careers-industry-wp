@@ -8,7 +8,8 @@
  *                  (one Organizations list for every Administrator, each Organization's page its side panel; Contacts,
  *                  Tasks and Import and export need Manage relationships; inc/relationships/page.php)
  *  Knowledge       the Knowledge pages (Manage relationships only; drawn by the same app)
- *  Jobs            Saved · New prospects (both Manage relationships; drawn by the same app) · Settings (the job board feed)
+ *  Jobs            Active · Closed (the stored jobs, inc/jobs-admin.php) · Saved · New prospects (both Manage
+ *                  relationships; drawn by the same app) · Settings (the job board feed)
  *  Events          All events · Sign-ups and check-in · Portfolio reviews (with Expertise Areas and Session Survey) · Illinois Design Expo
  *                  · Plan templates (Manage relationships)
  *  Advising        Requests · Settings
@@ -25,7 +26,8 @@
  * menu); the page addresses kept their old names (cic-accounts, cic-orgs), so only Knowledge's address moved. Jobs came
  * the same day (IA phase 2): Partners' Saved jobs tab became Jobs › Saved and Jobs › New prospects, and Settings › Job
  * board feed became Jobs › Settings. Its address, cic-jobs, is the one the job board's settings had before 2026-12-14.
- * Then (IA phase 3) Site Content's Pathways, Role Titles and Industries became one Pathways screen (cic-pathways).
+ * Then (IA phase 3) Site Content's Pathways, Role Titles and Industries became one Pathways screen (cic-pathways), and
+ * (IA phase 4) Jobs › Active and Closed came first in Jobs, so the menu opens on Active.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -123,7 +125,7 @@ add_action(
 		if ( cic_rel_can() ) { // Knowledge pages are relationship work: its own menu, drawn by the same app
 			add_menu_page( 'Knowledge', 'Knowledge', 'manage_options', 'cic-knowledge', 'cic_knowledge_hub', 'dashicons-book', 3 );
 		}
-		// Jobs: its first item opens the page (cic-jobs), so without Manage relationships the page and its one item are Settings
+		// Jobs: its first item, Active, opens the page (cic-jobs)
 		add_menu_page( 'Jobs', 'Jobs', 'manage_options', 'cic-jobs', 'cic_jobs_hub', 'dashicons-portfolio', 3 );
 		foreach ( array_keys( $jobs = cic_jobs_tabs() ) as $i => $k ) {
 			$label = $jobs[ $k ][0];
@@ -562,7 +564,18 @@ function cic_knowledge_hub() {
  * where the job board reads its postings, for every Administrator.
  */
 function cic_jobs_tabs() {
-	$tabs = [];
+	$tabs = [
+		'active' => [
+			'Active',
+			'cic_jobs_active_page',
+			'intro' => 'The jobs on the job board now: the job feed’s, read from GitHub every weekday, and the partner jobs you approved. Hide a feed job to keep it off the board.',
+		],
+		'closed' => [
+			'Closed',
+			'cic_jobs_closed_page',
+			'intro' => 'Jobs that left the job feed, with the day each one closed. One that comes back in the feed is Active again.',
+		],
+	];
 	if ( cic_rel_can() ) {
 		$tabs['saved']     = [
 			'Saved',
@@ -577,7 +590,7 @@ function cic_jobs_tabs() {
 	}
 	return $tabs + [ 'settings' => [ 'Settings', 'cic_jobs_settings_page' ] ];
 }
-/** Jobs: what students saved, the employers who could become partners, and the job board's settings (cic_jobs_tabs()). */
+/** Jobs: the jobs on the board and the ones that closed, what students saved, the employers who could become partners, and the job board's settings (cic_jobs_tabs()). */
 function cic_jobs_hub() {
 	cic_hub( 'cic-jobs', 'Jobs', cic_jobs_tabs() );
 }
@@ -907,12 +920,13 @@ function cic_content_recent() {
  */
 function cic_dashboard_health() {
 	echo '<h2 class="title" id="cic-home-health">Is everything working?</h2>';
-	$jobs = cic_jobs_fetch();
-	$adv  = cic_adv_fetch();
-	// a feed that failed since its last good read is served from that copy (a day at most for jobs, 6 hours for advising): say so
-	$jerr = get_option( 'cic_jobs_last_error' );
+	// the job board shows the stored jobs (inc/jobs-store.php); a feed that failed since the last import leaves them as they were
+	[ $jstate, , $jerr ] = cic_jobs_state();
+	$jobs                = 'failed' === $jstate ? new WP_Error( 'cic_jobs_http', (string) $jerr['msg'] ) : cic_jobs_active();
+	$adv                 = cic_adv_fetch();
+	// a calendar that failed since its last good read is served from that copy (6 hours at most): say so
 	$alog = get_option( 'cic_adv_log' );
-	$jnow = is_array( $jerr ) ? ' (the last good copy: the feed failed ' . wp_date( 'M j, g:i a', (int) $jerr['time'] ) . ': ' . $jerr['msg'] . ')' : '';
+	$jnow = 'stale' === $jstate ? ' (as of the last import: the feed failed ' . wp_date( 'M j, g:i a', (int) $jerr['time'] ) . ': ' . $jerr['msg'] . ')' : '';
 	$anow = is_array( $alog ) && empty( $alog['ok'] ) ? ' from the last good copy (the calendar failed ' . wp_date( 'M j, g:i a', (int) $alog['time'] ) . ': ' . $alog['msg'] . ')' : '';
 	// [ label, link, works, what to say ]
 	$checks = [

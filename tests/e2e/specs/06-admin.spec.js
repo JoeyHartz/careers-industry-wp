@@ -94,12 +94,13 @@ test('the menus: one per job, in the order of the work, then WordPress’s own',
   expect(content.slice(-2)).toEqual(['Page snapshots', 'Convert pages']);
   expect(await sub('toplevel_page_cic-orgs')).toEqual(['Organizations', 'Proposals', 'Settings']); // without Manage relationships
   expect(names).not.toContain('Knowledge'); // Knowledge is for Manage relationships only
-  // without Manage relationships Jobs is Settings alone: one item, so WordPress draws no submenu, and the menu opens it
-  expect(await sub('toplevel_page_cic-jobs')).toEqual([]);
+  // without Manage relationships Jobs is Active, Closed and Settings, and the menu opens Active
+  expect(await sub('toplevel_page_cic-jobs')).toEqual(['Active', 'Closed', 'Settings']);
   await page.locator('#toplevel_page_cic-jobs > a').click();
   await expect(page).toHaveURL(/admin\.php\?page=cic-jobs$/);
   await expect(page.locator('#wpbody-content h1')).toHaveText('Jobs');
-  await expect(page.locator('form[action="options.php"] input[name="cic_jobs[repo]"]')).toBeVisible();
+  await expect(page.locator('.nav-tab-active')).toHaveText('Active');
+  await expect(page.locator('.cic-jobs-table')).toBeVisible();
 });
 
 test('a tab’s own menu item is the current one, and one account opens under Accounts', async ({ page }) => {

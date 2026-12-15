@@ -35,8 +35,8 @@ function cic_rel_app_here( string $hook ): bool {
 	if ( 'toplevel_page_cic-knowledge' === $hook ) {
 		return cic_rel_can();
 	}
-	if ( 'toplevel_page_cic-jobs' === $hook ) { // Jobs opens on Saved, so the address can leave its tab out
-		return cic_rel_can() && in_array( $tab, [ '', 'saved', 'prospects' ], true );
+	if ( 'toplevel_page_cic-jobs' === $hook ) { // Jobs opens on Active (2026-12-15), so Saved has its tab in the address
+		return cic_rel_can() && in_array( $tab, [ 'saved', 'prospects' ], true );
 	}
 	return 'toplevel_page_cic-events' === $hook && 'plans' === $tab && cic_rel_can();
 }

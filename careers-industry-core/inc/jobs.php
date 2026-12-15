@@ -2,6 +2,7 @@
 /**
  * Jobs & Internships feed: reads postings.json from a public GitHub repository (updated every weekday).
  * Ported from the illinois-ad-careers theme, plus a last-good copy on the server.
+ * Each successful read is imported as job records (inc/jobs-store.php, 2026-12-15), and the board reads those.
  * Its settings are Jobs › Settings (cic_jobs_settings_page()). Served at /wp-json/ci/v1/jobs.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -139,6 +140,7 @@ function cic_jobs_fetch( $force = false ) {
 	);
 	update_option( 'cic_jobs_last_ok', time(), false );
 	delete_option( 'cic_jobs_last_error' );
+	cic_jobs_import( $data ); // the records follow the feed; an empty feed changes nothing
 	return $data;
 }
 
@@ -152,13 +154,15 @@ add_action(
 				'methods'             => 'GET',
 				'permission_callback' => '__return_true',
 				'callback'            => function () {
-					$d = cic_jobs_fetch();
+					// the feed's jobs as stored (inc/jobs-store.php)
+					$jobs = cic_jobs_active();
 					// Jobs that faculty and partners submitted, once approved, sit beside the automated feed.
-					$subs = function_exists( 'cic_jobsub_public' ) ? cic_jobsub_public() : [];
-					if ( is_wp_error( $d ) && ! $subs ) {
-						return new WP_REST_Response( [ 'error' => $d->get_error_message() ], 502 );
+					$subs              = function_exists( 'cic_jobsub_public' ) ? cic_jobsub_public() : [];
+					[ $state, , $err ] = cic_jobs_state();
+					if ( 'failed' === $state && ! $subs && ! $jobs ) {
+						return new WP_REST_Response( [ 'error' => (string) $err['msg'] ], 502 );
 					}
-					$d   = array_merge( $subs, is_wp_error( $d ) ? [] : (array) $d );
+					$d   = array_merge( $subs, $jobs );
 					$res = new WP_REST_Response( $d );
 					$res->header( 'Cache-Control', 'public, max-age=300' );
 					return $res;
@@ -174,6 +178,15 @@ add_action(
 		cic_jobs_fetch( true );
 	}
 );
+
+/** What an import changed (cic_jobs_import()'s note), as one sentence. */
+function cic_jobs_import_line( $imp ): string {
+	if ( ! is_array( $imp ) ) {
+		return '';
+	}
+	$n = fn( $k ) => (int) ( $imp[ $k ] ?? 0 );
+	return sprintf( '%d active: %d added, %d updated, %d closed, %d back.', $n( 'active' ), $n( 'added' ), $n( 'updated' ), $n( 'closed' ), $n( 'reopened' ) );
+}
 
 /* ---------- Settings ---------- */
 add_action(
@@ -208,7 +221,7 @@ add_action(
 	function () {
 		if ( isset( $_POST['cic_jobs_refresh'] ) && current_user_can( 'manage_options' ) && check_admin_referer( 'cic_jobs_refresh' ) ) {
 			$t = cic_jobs_fetch( true );
-			cic_flash( ! is_wp_error( $t ), is_wp_error( $t ) ? $t->get_error_message() : 'Feed refreshed: ' . count( $t ) . ' postings loaded.' );
+			cic_flash( ! is_wp_error( $t ), is_wp_error( $t ) ? $t->get_error_message() : 'Feed refreshed: ' . count( $t ) . ' postings loaded. ' . cic_jobs_import_line( get_option( 'cic_jobs_import' ) ) );
 			cic_flash_back();
 		}
 	}
@@ -222,6 +235,7 @@ function cic_jobs_settings_page() {
 	$test = cic_jobs_fetch();
 	$err  = get_option( 'cic_jobs_last_error' );
 	$ok   = get_option( 'cic_jobs_last_ok' );
+	$imp  = get_option( 'cic_jobs_import' );
 	?>
 	<div class="wrap">
 		<h1>Job Board</h1>
@@ -256,6 +270,9 @@ function cic_jobs_settings_page() {
 						echo '<br><span class="description cic-is-bad">Last error ' . esc_html( wp_date( 'M j, g:i a', $err['time'] ) ) . ': ' . esc_html( $err['msg'] ) . '</span>';
 					}
 					?></td></tr>
+				<tr><th scope="row">Last import</th>
+					<td id="cic-jobs-import"><?php echo esc_html( is_array( $imp ) ? wp_date( 'M j, g:i a', (int) $imp['time'] ) . ': ' . cic_jobs_import_line( $imp ) : 'None yet. The job board shows postings once the feed has been read.' ); ?>
+					<p class="description">Each read of the feed updates the jobs stored on this site. A job that leaves the feed moves to Jobs › Closed; one that comes back is Active again. A failed or empty feed changes nothing.</p></td></tr>
 			</table>
 			<?php submit_button( 'Save settings' ); ?>
 		</form>

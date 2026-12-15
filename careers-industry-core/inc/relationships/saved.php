@@ -340,11 +340,12 @@ function cic_sj_employers( array $postings, array $saves, array $look ): array {
 
 /**
  * Today's postings, keyed by saved key: approved partner jobs (cic_jobsub_public(), the Organization from the job
- * submission's cic_org meta, primed for every partner job in one update_meta_cache(), partner true) and the job feed (cic_jobs_fetch(), including its last good copy), each
- * live, each with alt: the company's name key after sanitize_text_field() (as cic_org_create() stores a name) when that
- * differs from its raw name key, else ''. A key both have keeps the partner job. The feed's state: failed when cic_jobs_fetch() is a WP_Error (partner
- * jobs still count); stale when it answers with postings while the option cic_jobs_last_error is set (a fetch failed
- * since the last good one, so this is the last good copy), as of the cic_jobs_stale option's time; else ok.
+ * submission's cic_org meta, primed for every partner job in one update_meta_cache(), partner true) and the feed's
+ * Active jobs as stored (cic_jobs_active(), so not the ones hidden from the board), each live, each with alt: the
+ * company's name key after sanitize_text_field() (as cic_org_create() stores a name) when that differs from its raw
+ * name key, else ''. A key both have keeps the partner job. The feed's state is cic_jobs_state(): failed when no
+ * import has run and the last fetch failed (no feed jobs; partner jobs still count); stale when a fetch has failed
+ * since the last import, as of that import's time; else ok.
  *
  * @return array postings (key => posting), feed: { state, asOf ('M j, Y, g:i a', '' unless stale) }.
  */
@@ -380,24 +381,15 @@ function cic_sj_postings(): array {
 	foreach ( $partner as $i => $j ) {
 		$put( $j, $pids[ $i ] ? (int) get_post_meta( $pids[ $i ], 'cic_org', true ) : 0, true );
 	}
-	$feed  = cic_jobs_fetch();
-	$state = 'ok';
-	$as_of = '';
-	if ( is_wp_error( $feed ) ) {
-		$state = 'failed';
-	} else {
-		foreach ( (array) $feed as $j ) {
+	[ $state, $time ] = cic_jobs_state();
+	if ( 'failed' !== $state ) {
+		foreach ( cic_jobs_active() as $j ) {
 			if ( is_array( $j ) ) {
 				$put( $j, 0, false );
 			}
 		}
-		if ( get_option( 'cic_jobs_last_error' ) ) {
-			$state = 'stale';
-			$copy  = get_option( 'cic_jobs_stale' );
-			$time  = is_array( $copy ) ? (int) ( $copy['time'] ?? 0 ) : 0;
-			$as_of = $time ? wp_date( 'M j, Y, g:i a', $time ) : '';
-		}
 	}
+	$as_of = 'stale' === $state && $time ? wp_date( 'M j, Y, g:i a', $time ) : '';
 	return [
 		'postings' => $out,
 		'feed'     => [

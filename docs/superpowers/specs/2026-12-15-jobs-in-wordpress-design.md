@@ -1,6 +1,6 @@
 # Jobs stored in WordPress (IA phase 4): short spec
 
-Status: draft, waiting for the owner's approval. Written 2026-12-15.
+Status: approved by the owner on 2026-12-15, with the three recommended decisions below. Written 2026-12-15.
 
 ## Goal
 

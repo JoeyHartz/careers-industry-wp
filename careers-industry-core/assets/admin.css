@@ -129,3 +129,10 @@
 .cic-pw__roles a { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 10px; border: 1px solid var(--cic-rule); border-radius: 999px; text-decoration: none; }
 .cic-pw__roles .cic-pw__add a { border-style: dashed; }
 .cic-pw__table { max-width: 1000px; }
+
+/* ---------- Jobs › Active and Closed (inc/jobs-admin.php, IA phase 4) ---------- */
+.cic-jobs-tools { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin: 12px 0 4px; }
+.cic-jobs-tools form { margin: 0; }
+.cic-jobs-table td .cic-pill { margin-left: 4px; }
+.cic-jobs-table a.cic-pill { text-decoration: none; }
+.cic-jobs-table .button-link { min-height: 24px; }
