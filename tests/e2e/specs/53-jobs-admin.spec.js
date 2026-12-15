@@ -40,6 +40,12 @@ test('the board shows the feedâ€™s postings, stored as Active jobs, in the feedâ
   expect(stored.every((j) => j.state === 'active' && !j.hidden && !j.closed)).toBe(true);
   // the same feed again changes nothing
   expect(await imported(request, FIXTURE)).toMatchObject({ added: 0, updated: 0, closed: 0, reopened: 0, active: FIXTURE.length });
+  // a posting's text is stored as the feed gave it, backslashes, quotes and & included, so reading it again changes nothing
+  const odd = [FIXTURE[0], FIXTURE[1], { ...FIXTURE[2], note: 'C:\\jobs\\ "Design" & <Build>' }, ...FIXTURE.slice(3)];
+  expect(await imported(request, odd)).toMatchObject({ updated: 1 });
+  expect(await imported(request, odd)).toMatchObject({ updated: 0 });
+  expect(await board(request)).toEqual(odd);
+  expect(await imported(request, FIXTURE)).toMatchObject({ updated: 1 });
 });
 
 test('a posting gone from the feed closes and leaves the board; back in the feed it is Active again', async ({ page, request }) => {

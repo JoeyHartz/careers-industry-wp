@@ -7,10 +7,11 @@
  *               with it: a posting not seen before is a new Active job, a stored one is updated where the feed changed
  *               it, an Active job gone from the feed is Closed (with the date) and a Closed one back in it is Active
  *               again. A failed fetch or an empty feed changes nothing. cic_jobs_import_plan() decides; it is pure.
- *  A record     post_title: the posting's title; menu_order: its place in the feed; meta cic_job (the posting as the
- *               feed gave it, after cic_jobs_clean()), cic_job_key (its saved key, cic_sj_key()), cic_job_state (active
- *               or closed), cic_job_first (when first seen), cic_job_closed (when it closed; deleted when it comes
- *               back) and cic_job_hidden (staff chose Hide from the board).
+ *  A record     post_title: the posting's title when first seen (a label only: everything reads cic_job);
+ *               menu_order: its place in the feed; meta cic_job (the posting as the feed gave it, after
+ *               cic_jobs_clean()), cic_job_key (its saved key, cic_sj_key()), cic_job_state (active or closed),
+ *               cic_job_first (when first seen), cic_job_closed (when it closed; deleted when it comes back) and
+ *               cic_job_hidden (staff chose Hide from the board).
  *
  * Staff don't edit a record's text (the next import would write over it), but can hide an Active job from the board.
  * Closed jobs are kept: phase 5's Trends reads that history. They hold no personal data.
@@ -134,15 +135,16 @@ function cic_jobs_import( array $postings ): ?array {
 	$plan = cic_jobs_import_plan( $feed, cic_jobs_stored() );
 	foreach ( $plan['add'] as $key => $order ) {
 		$p = $feed[ $key ];
+		// WordPress strips one level of backslashes from what it saves, so the posting goes in slashed (wp_slash) and is stored as the feed gave it
 		wp_insert_post(
 			[
 				'post_type'   => 'ci_job',
 				'post_status' => 'publish',
-				'post_title'  => sanitize_text_field( (string) ( $p['title'] ?? '' ) ),
+				'post_title'  => wp_slash( sanitize_text_field( (string) ( $p['title'] ?? '' ) ) ),
 				'menu_order'  => (int) $order,
 				'meta_input'  => [
-					'cic_job'       => $p,
-					'cic_job_key'   => (string) $key,
+					'cic_job'       => wp_slash( $p ),
+					'cic_job_key'   => wp_slash( (string) $key ),
 					'cic_job_state' => 'active',
 					'cic_job_first' => $now,
 				],
@@ -150,16 +152,7 @@ function cic_jobs_import( array $postings ): ?array {
 		);
 	}
 	foreach ( $plan['update'] as $id => $key ) {
-		update_post_meta( $id, 'cic_job', $feed[ $key ] );
-		$title = sanitize_text_field( (string) ( $feed[ $key ]['title'] ?? '' ) );
-		if ( get_post_field( 'post_title', $id ) !== $title ) {
-			wp_update_post(
-				[
-					'ID'         => $id,
-					'post_title' => $title,
-				]
-			);
-		}
+		update_post_meta( $id, 'cic_job', wp_slash( $feed[ $key ] ) );
 	}
 	foreach ( $plan['order'] as $id => $order ) {
 		wp_update_post(
@@ -297,7 +290,8 @@ add_action(
 			delete_post_meta( $id, 'cic_job_hidden' );
 		}
 		delete_transient( 'cic_jobs_active' );
-		$title = (string) get_post_field( 'post_title', $id );
+		$data  = get_post_meta( $id, 'cic_job', true );
+		$title = is_array( $data ) ? (string) ( $data['title'] ?? '' ) : '';
 		cic_flash( true, $hide ? $title . ' is hidden from the job board.' : $title . ' is on the job board again.' );
 		cic_flash_back();
 	}
