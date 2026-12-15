@@ -252,7 +252,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
 **Related.** Uses [`count`](#fn-count) and [`relSjPostings`](#fn-relSjPostings). Used by [`draw`](#fn-draw).
 </Function>
 
-<Function file="careers-industry-core/assets/relationships-saved.js" name="noneRow" hash="cca56d9d87">
+<Function file="careers-industry-core/assets/relationships-saved.js" name="noneRow" hash="60870d753f">
 <Summary>Builds Saved's last row, for saved postings that match no Organization: "Not an Organization yet", the companies' names, and "Add them from New prospects.", a link to Jobs › New prospects.</Summary>
 
 **When it runs.** In [`draw`](#fn-draw), once every Organization's row shows, when some saved postings match no Organization.
@@ -263,7 +263,7 @@ The rest is wrapped in `(function () { … })();`, a function that runs straight
   <Step lines="1-2">The name. The companies' names joined with ", ".</Step>
   <Step lines="3-4">The row, its first line "Not an Organization yet" in bold.</Step>
   <Step lines="5">The names, when there are any (a posting saved under an old key has no company).</Step>
-  <Step lines="6">"Add them from" and a link, "New prospects", to `PROSPECTS`, the address through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc). It loads Jobs › New prospects as a new page. The end of the row.</Step>
+  <Step lines="6">"Add them from" and a link, "New prospects" (`.cic-rel__link`, so the 24-pixel rule for the list's controls covers it), to `PROSPECTS`, the address through [`relEsc`](/codebase/careers-industry-core/assets/relationships-js/#fn-relEsc). It loads Jobs › New prospects as a new page. The end of the row.</Step>
   <Step lines="7">The end of the function.</Step>
 </Walkthrough>
 

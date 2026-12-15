@@ -150,14 +150,6 @@ Draws the page's frame once: Export CSV (on Saved only), the feed line, the coun
 - Writes:
   - dom `#cic-rel-saved`: Export CSV (on Saved only), the feed line, the count line (`role="status"`) and the list
 
-Known quirks:
-
-- **dead-code, open** (`saved-jobs-csv-hidden-rule-unused`, found IA phase 2 docs (2026-12-15)): `relationships.css` still has `.cic-rel .cic-rel-sj__csv[hidden] { display: none; }`, but nothing hides Export CSV any more: since 15 December 2026 `frame` leaves the button out on New prospects instead.
-
-  The rule made `hidden` win over WordPress's `.button` display while Export CSV was hidden on the old Not yet Organizations segment. The phone rule `.cic-rel-sj__csv { margin-top: 8px; }` still spaced the button under the segments, which are gone too.
-
-  Evidence: careers-industry-core/assets/relationships.css (`.cic-rel-sj__feed[hidden], .cic-rel .cic-rel-sj__csv[hidden]` and, under `max-width: 782px`, `.cic-rel-sj__csv { margin-top: 8px; }`) against careers-industry-core/assets/relationships-saved.js#frame (Export CSV drawn only when `S.seg === 'report'`) and `bars`, which no longer touches `[data-sj-csv]`.
-
 ## `orgRow`
 
 - Id: `careers-industry-core/assets/relationships-saved.js#orgRow`
@@ -187,14 +179,6 @@ Builds Saved's last row, for saved postings that match no Organization: "Not an 
   - `careers-industry-core/assets/relationships-saved.js#draw`
 - Sends:
   - output `the report's last row`: a link to `admin.php?page=cic-jobs&tab=prospects` (New prospects)
-
-Known quirks:
-
-- **question, open** (`saved-jobs-prospects-link-no-size-rule`, found IA phase 2 docs (2026-12-15)): The last row's "New prospects" link has no size rule, though the comment over the saved jobs styles says every control in a row is at least 24 px; the old button it replaced matched `.cic-rel-sj__list .cic-rel__link`.
-
-  The link is inside the sentence "Add them from New prospects.", which WCAG 2.2's target-size rule (2.5.8) excepts, so this may be fine as it is; the comment then overstates. Spec 48's phone test measures buttons only (`#cic-rel-saved button`), so it doesn't check the link.
-
-  Evidence: careers-industry-core/assets/relationships-saved.js#noneRow (`<a href="' + relEsc(PROSPECTS) + '">New prospects</a>`, no class) against careers-industry-core/assets/relationships.css (`.cic-rel-sj__list .cic-rel__name, .cic-rel-sj__list .cic-rel__link, … { min-height: 24px; min-width: 24px; }` and the comment "every control in it is at least 24 px").
 
 ## `empRow`
 

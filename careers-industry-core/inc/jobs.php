@@ -2,7 +2,7 @@
 /**
  * Jobs & Internships feed: reads postings.json from a public GitHub repository (updated every weekday).
  * Ported from the illinois-ad-careers theme, plus a last-good copy on the server.
- * Settings › Careers & Industry › Job Board. Served at /wp-json/ci/v1/jobs.
+ * Its settings are Jobs › Settings (cic_jobs_settings_page()). Served at /wp-json/ci/v1/jobs.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;

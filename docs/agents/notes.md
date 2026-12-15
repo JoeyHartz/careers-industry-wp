@@ -61,19 +61,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/assets/relationships.css (`.cic-rel__n`); careers-industry-core/assets/relationships-knowledge.js, `segs`.
 
-### careers-industry-core/assets/relationships-saved.js
-
-- `frame`, **dead-code, open** (`saved-jobs-csv-hidden-rule-unused`, found IA phase 2 docs (2026-12-15)): `relationships.css` still has `.cic-rel .cic-rel-sj__csv[hidden] { display: none; }`, but nothing hides Export CSV any more: since 15 December 2026 `frame` leaves the button out on New prospects instead.
-
-  The rule made `hidden` win over WordPress's `.button` display while Export CSV was hidden on the old Not yet Organizations segment. The phone rule `.cic-rel-sj__csv { margin-top: 8px; }` still spaced the button under the segments, which are gone too.
-
-  Evidence: careers-industry-core/assets/relationships.css (`.cic-rel-sj__feed[hidden], .cic-rel .cic-rel-sj__csv[hidden]` and, under `max-width: 782px`, `.cic-rel-sj__csv { margin-top: 8px; }`) against careers-industry-core/assets/relationships-saved.js#frame (Export CSV drawn only when `S.seg === 'report'`) and `bars`, which no longer touches `[data-sj-csv]`.
-- `noneRow`, **question, open** (`saved-jobs-prospects-link-no-size-rule`, found IA phase 2 docs (2026-12-15)): The last row's "New prospects" link has no size rule, though the comment over the saved jobs styles says every control in a row is at least 24 px; the old button it replaced matched `.cic-rel-sj__list .cic-rel__link`.
-
-  The link is inside the sentence "Add them from New prospects.", which WCAG 2.2's target-size rule (2.5.8) excepts, so this may be fine as it is; the comment then overstates. Spec 48's phone test measures buttons only (`#cic-rel-saved button`), so it doesn't check the link.
-
-  Evidence: careers-industry-core/assets/relationships-saved.js#noneRow (`<a href="' + relEsc(PROSPECTS) + '">New prospects</a>`, no class) against careers-industry-core/assets/relationships.css (`.cic-rel-sj__list .cic-rel__name, .cic-rel-sj__list .cic-rel__link, … { min-height: 24px; min-width: 24px; }` and the comment "every control in it is at least 24 px").
-
 ### careers-industry-core/careers-industry-core.php
 
 - `cic_activate`, **question, open** (`activate-flush-drops-plugin-rewrites`, found batch 4 (rest of the plugin)): `flush_rewrite_rules()` in `cic_activate` saves WordPress's address rules without the plugin's own (Event pages, Pathway and Industry pages, Review Event pages, `/site-calendar.ics`), and on a re-activation nothing in the plugin saves them again, so those addresses appear to stop working until a permalink save or a base change.
@@ -841,9 +828,6 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `cic_jobs_key`, **comment-mismatch, open** (`jobs-key-carries-fetch-docblock`, found batch 4 (rest of the plugin)): The docblock above `cic_jobs_key` describes `cic_jobs_fetch` (fetch, cache, last good copy, returns postings or WP_Error), not this function.
 
   Evidence: careers-industry-core/inc/jobs.php:45-48: the comment 'Fetch + cache. On failure, returns the last good copy…' sits directly above `function cic_jobs_key()` at :49. `cic_jobs_fetch` at :55 has no comment of its own.
-- `cic_jobs_settings_page`, **comment-mismatch, open** (`jobs-header-names-old-settings-path`, found batch 4 (rest of the plugin)): The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Settings tab of the Jobs menu (Jobs › Settings), and its heading says Job Board.
-
-  Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php (`'settings' => [ 'Settings', 'cic_jobs_settings_page' ]` in `cic_jobs_tabs`); jobs.php:227 (`<h1>Job Board</h1>`). Until IA phase 2 the screen was the Job board feed tab of the Settings menu.
 
 ### careers-industry-core/inc/pathways.php
 
@@ -2201,6 +2185,17 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ## Fixed
 
+### careers-industry-core/assets/relationships-saved.js
+
+- `frame`, **dead-code, fixed** (`saved-jobs-csv-hidden-rule-unused`, found IA phase 2 docs (2026-12-15)): `relationships.css` kept `.cic-rel .cic-rel-sj__csv[hidden] { display: none; }` after 15 December 2026, though nothing hides Export CSV any more: `frame` leaves the button out on New prospects instead. The selector is gone.
+
+  The rule made `hidden` win over WordPress's `.button` display while Export CSV was hidden on the old Not yet Organizations segment. The phone rule `.cic-rel-sj__csv { margin-top: 8px; }` is still used: it spaces Export CSV on Saved, where the bar stacks below 782 px.
+
+  Evidence: careers-industry-core/assets/relationships.css (`.cic-rel-sj__feed[hidden] { display: none; }`) and careers-industry-core/assets/relationships-saved.js#frame (Export CSV drawn only when `S.seg === 'report'`).
+- `noneRow`, **question, fixed** (`saved-jobs-prospects-link-no-size-rule`, found IA phase 2 docs (2026-12-15)): The last row's "New prospects" link had no size rule, though the comment over the saved jobs styles says every control in a row is at least 24 px. It now has the class `cic-rel__link`, which the 24 px rule covers, as the button it replaced did.
+
+  Evidence: careers-industry-core/assets/relationships-saved.js#noneRow (`<a class="cic-rel__link" href="' + relEsc(PROSPECTS) + '">New prospects</a>`) and careers-industry-core/assets/relationships.css (`.cic-rel-sj__list .cic-rel__link` in the `min-height: 24px; min-width: 24px` rule).
+
 ### careers-industry-core/inc/accounts/admin.php
 
 - `cic_accounts_actions`, **bug, fixed** (`accounts-refusals-shown-as-success`, found batch 3 (Accounts)): Most refused decisions come back as plain text, so the admin_init code in admin-menu.php shows them in a green success notice. Only a refused decision on a request to be Listed comes back as a WP_Error and shows in red.
@@ -2627,6 +2622,12 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The YEARLY branch of cic_ics_rrule_starts (ics.php:464-470) follows only DTSTART's date, so a yearly BYMONTH or BYMONTHDAY is followed only when it holds that one value. A list should be reported, for example by checking that the value has no comma, or that every listed value equals the start's.
 
   Evidence: careers-industry-core/inc/ics.php:293 and :296 compare `(string) (int) $r['BYMONTH']` and `(string) (int) $r['BYMONTHDAY']` with the start's month and day; `(int) '11,12'` is 11. Reproduced with DTSTART 20261103T100000: `FREQ=YEARLY;BYMONTH=11,12` gives cic_ics_unsupported [] and cic_ics_rrule_starts only 11-03 each year.
+
+### careers-industry-core/inc/jobs.php
+
+- `cic_jobs_settings_page`, **comment-mismatch, fixed** (`jobs-header-names-old-settings-path`, found batch 4 (rest of the plugin)): The file's header said the screen is at Settings › Careers & Industry › Job Board. It is the Settings tab of the Jobs menu (Jobs › Settings), and the header now says so.
+
+  Evidence: careers-industry-core/inc/jobs.php:5 ('Its settings are Jobs › Settings (cic_jobs_settings_page())'); careers-industry-core/inc/admin-menu.php (`'settings' => [ 'Settings', 'cic_jobs_settings_page' ]` in `cic_jobs_tabs`).
 
 ### careers-industry-core/inc/pathway-pages.php
 

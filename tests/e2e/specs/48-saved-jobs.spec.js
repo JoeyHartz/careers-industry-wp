@@ -598,7 +598,7 @@ test('an Add whose answer comes after another row\'s Add keeps its result in its
   seed = await seedScreen(request); // the next tests start from the seed
 });
 
-test('the feed line: stale says when the list is from, failed says it is empty and the Report still counts partner jobs', async ({ page, request }) => {
+test('the feed line: stale says when the list is from, failed says it is empty and Saved still counts partner jobs', async ({ page, request }) => {
   await login(page, 'admin');
   const asOf = Math.floor(Date.now() / 1000) - 2 * 3600;
   expect((await request.post(R + 'sj-feed', { data: { postings: FEED, state: 'stale', time: asOf } })).ok()).toBeTruthy();
@@ -609,7 +609,7 @@ test('the feed line: stale says when the list is from, failed says it is empty a
   expect((await request.post(R + 'sj-feed', { data: { postings: [], state: 'failed' } })).ok()).toBeTruthy();
   await page.goto(JOBS + '&tab=prospects'); // the count line stays empty here, so wait for the feed line
   await expect(page.locator('.cic-rel-sj__feed')).toHaveText('The job feed couldn’t be read, so this list is empty for now. The report still counts saved jobs.');
-  // the failed line says it all: the count line is empty (never "Every employer … is an Organization.") and the segment shows no count
+  // the failed line says it all: the count line is empty (never "Every employer … is an Organization.")
   await expect(page.locator('#cic-rel-sj-count')).toHaveText('');
   await expect(page.getByText('Every employer in the job feed is an Organization.')).toHaveCount(0);
   await openJobs(page, 'saved');

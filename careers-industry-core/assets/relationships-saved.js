@@ -111,7 +111,7 @@ function relSjPostings(postings, id) {
     return '<li class="cic-rel__row cic-rel-sj__row cic-rel-sj__none"><div class="cic-rel__main">' +
       '<div class="cic-rel__line"><strong>Not an Organization yet</strong></div>' +
       (names ? '<div class="cic-rel__sub">' + relEsc(names) + '</div>' : '') +
-      '<p class="cic-rel-sj__to">Add them from <a href="' + relEsc(PROSPECTS) + '">New prospects</a>.</p></div></li>';
+      '<p class="cic-rel-sj__to">Add them from <a class="cic-rel__link" href="' + relEsc(PROSPECTS) + '">New prospects</a>.</p></div></li>';
   }
 
   /**
