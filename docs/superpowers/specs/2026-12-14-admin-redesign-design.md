@@ -1,6 +1,6 @@
 # Admin redesign: navigation and look (proposal)
 
-Status: approved by the owner on 2026-12-14, with the decisions below. Steps 1 (navigation), 2 (the admin design system) and 3 (one Organizations list and the linked record pages) are built; see "Step 2 as built" and "Step 3 as built" for where they differ from this proposal. Step 4 (Home) is next.
+Status: approved by the owner on 2026-12-14, with the decisions below. All four steps are built: 1 (navigation), 2 (the admin design system), 3 (one Organizations list and the linked record pages) and 4 (Home). See "Step 2 as built", "Step 3 as built" and "Step 4 as built" for where they differ from this proposal.
 Mockup: `2026-12-14-admin-redesign-mockup.html` next to this file (a static picture, not working code).
 
 ## The problem
@@ -117,6 +117,26 @@ Gaps the tests found, fixed in the same step:
 - The notice listing Contacts newly connected by matching email, with the button to say staff have seen them, showed only on the WordPress table, which now redirects. It shows on Organizations › Contacts too.
 - A Contact with near-match accounts waiting for staff to confirm had no sign on the merged Contacts list. It now has an "Account to confirm" chip.
 - The Organization select on the Review queue and an account's page had no accessible name (found by `07-admin-look` with partner accounts waiting). It now has `aria-label="Organization"`.
+
+## Step 4 as built
+
+Built on 2026-12-15: `careers-industry-core/inc/admin-menu.php` (`cic_dashboard_page()`, `cic_home_attention()`, `cic_home_coming_rows()`, `cic_home_coming()`, `cic_home_tasks()`, `cic_dashboard_health()`, and on Site Content `cic_content_edit()` and `cic_content_recent()`), the Home styles in `assets/admin.css`, Home's help in `inc/admin-help.php`, and spec `51-home.spec.js`. What was decided while building:
+
+- **Needs attention** has To review, Advising Requests and New Inquiries always, and Portfolio reviews and Table Registrations only while there is a Review Event coming up or a current Expo. Each card opens the list it counts.
+- **Portfolio reviews keeps its name.** The proposal said "Reviewers waiting"; the card counts both Review Events that changed and Review Events with Reviewers waiting, so its line names both.
+- **Table Registrations says what it counts:** "To confirm, or asking to withdraw", because its number is both.
+- **The Event sign-ups card is gone**, and so is the table of the oldest entries in the review queue under the cards. Coming up shows each Event's people instead, and the To review card opens the queue.
+- **Coming up** lists, earliest first and at most 8, the next Published Events (with how many people each has, and "Review Event" when it has one), the current Expo, and the Advising appointments confirmed for the next three weeks. Each opens its own screen.
+- **My tasks** is its own section beside Coming up, not part of it, and only for people with Manage relationships: their open Staff tasks overdue or due in the next 7 days, each with a pill (red overdue, orange today, blue later). This is the first screen to use `.cic-pill`.
+- **Is everything working?** is one line while the job board feed, the advising calendar, email and updates all work, and opens to the table. When one fails, the table shows at once.
+- **People who can edit pages but are not Administrators** see only a line pointing them to Site Content, where their work is.
+- **Site Content's overview** now has Edit the site and Recently changed. Its map card for the page-not-found page and the short messages is named "Site messages", because "Header & footer" was also the name of a different link (to the Site Editor) in Edit the site on the same screen.
+- **The main action** still stays where WordPress puts it, as in step 3.
+
+Gaps the tests found, fixed in the same step:
+
+- The test route that deletes a test Event (`relp-force-delete`) could not delete a Published upcoming Event with sign-ups, since the delete guard refuses it, so a test Event was left behind. The route now deletes that Event's sign-ups first, and spec 51 checks the cleanup worked.
+- An uncounted People cell said "Not counted" through `aria-label` on a plain `span`, which screen readers may not read. It is now screen-reader text.
 
 ## Decisions (answered 2026-12-14)
 
