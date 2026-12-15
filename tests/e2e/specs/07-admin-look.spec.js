@@ -36,7 +36,7 @@ const SCREENS = [
   'admin.php?page=cic-settings',
   'admin.php?page=cic-settings&tab=team',
   'admin.php?page=cic-settings&tab=email',
-  'admin.php?page=cic-settings&tab=jobs',
+  'admin.php?page=cic-jobs&tab=settings',
   'admin.php?page=cic-settings&tab=analytics',
   'admin.php?page=cic-settings&tab=data',
 ];
@@ -151,7 +151,7 @@ test('the Relationships app’s screens meet WCAG 2 AA in light and dark mode', 
     const problems = [];
     for (const mode of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: mode });
-      for (const tab of ['cic-orgs&tab=tasks', 'cic-orgs', 'cic-orgs&tab=contacts', 'cic-orgs&tab=io', 'cic-events&tab=plans', 'cic-orgs&tab=saved', 'cic-knowledge']) {
+      for (const tab of ['cic-orgs&tab=tasks', 'cic-orgs', 'cic-orgs&tab=contacts', 'cic-orgs&tab=io', 'cic-events&tab=plans', 'cic-jobs&tab=saved', 'cic-jobs&tab=prospects', 'cic-knowledge']) {
         await page.goto('/wp-admin/admin.php?page=' + tab);
         // Knowledge is a menu of its own, one screen with no tab row
         await expect(tab === 'cic-knowledge' ? page.locator('#cic-rel-kp-home') : page.locator('.nav-tab-active')).toBeVisible();

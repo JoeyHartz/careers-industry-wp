@@ -664,7 +664,7 @@ test('Tasks groups what’s due', async ({ page, request }) => {
   const tab = await openTasks(page);
   // Tasks is the third tab of Partners, after the Organizations list and Contacts
   await expect(page.locator('.nav-tab-active')).toHaveText('Tasks');
-  expect(await page.locator('.nav-tab-wrapper .nav-tab').allInnerTexts()).toEqual(['Organizations', 'Contacts', 'Tasks', 'Proposals', 'Saved jobs', 'Import and export', 'Settings']);
+  expect(await page.locator('.nav-tab-wrapper .nav-tab').allInnerTexts()).toEqual(['Organizations', 'Contacts', 'Tasks', 'Proposals', 'Import and export', 'Settings']);
   const expected = [
     ['overdue', 'E2E Task group yesterday'],
     ['today', 'E2E Task group today'],

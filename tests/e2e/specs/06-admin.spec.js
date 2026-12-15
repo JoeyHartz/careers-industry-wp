@@ -76,8 +76,8 @@ test('the menus: one per job, in the order of the work, then WordPress’s own',
   await login(page, 'admin');
   await page.goto('/wp-admin/admin.php?page=cic-collections');
   const names = (await page.locator('#adminmenu > li.menu-top > a .wp-menu-name').allInnerTexts()).map((t) => t.replace(/\s*\d+$/, '').trim());
-  expect(names.slice(0, 9)).toEqual(['Home', 'Accounts', 'Partners', 'Events', 'Advising', 'Inquiries', 'Site Content', 'Reports', 'Settings']);
-  expect(names[9]).toBe('Dashboard'); // WordPress's own, after the divider
+  expect(names.slice(0, 10)).toEqual(['Home', 'Accounts', 'Partners', 'Jobs', 'Events', 'Advising', 'Inquiries', 'Site Content', 'Reports', 'Settings']);
+  expect(names[10]).toBe('Dashboard'); // WordPress's own, after the divider
   expect(names).toContain('WordPress settings');
   expect(names).not.toContain('Posts');
   expect(names).not.toContain('Comments');
@@ -89,11 +89,17 @@ test('the menus: one per job, in the order of the work, then WordPress’s own',
   expect(await sub('toplevel_page_cic-events')).toEqual(['All events', 'Sign-ups and check-in', 'Portfolio reviews', 'Illinois Design Expo']);
   expect(await sub('toplevel_page_cic-advising')).toEqual(['Requests', 'Settings']);
   expect(await sub('menu-posts-ci_inquiry')).toEqual(['Inbox', 'Settings']);
-  expect(await sub('toplevel_page_cic-settings')).toEqual(['Accounts', 'Administration', 'Emails', 'Job board feed', 'Analytics', 'Personal data', 'Guides']);
+  expect(await sub('toplevel_page_cic-settings')).toEqual(['Accounts', 'Administration', 'Emails', 'Analytics', 'Personal data', 'Guides']);
   const content = await sub('toplevel_page_cic-content');
   expect(content.slice(-2)).toEqual(['Page snapshots', 'Convert pages']);
   expect(await sub('toplevel_page_cic-orgs')).toEqual(['Organizations', 'Proposals', 'Settings']); // without Manage relationships
   expect(names).not.toContain('Knowledge'); // Knowledge is for Manage relationships only
+  // without Manage relationships Jobs is Settings alone: one item, so WordPress draws no submenu, and the menu opens it
+  expect(await sub('toplevel_page_cic-jobs')).toEqual([]);
+  await page.locator('#toplevel_page_cic-jobs > a').click();
+  await expect(page).toHaveURL(/admin\.php\?page=cic-jobs$/);
+  await expect(page.locator('#wpbody-content h1')).toHaveText('Jobs');
+  await expect(page.locator('form[action="options.php"] input[name="cic_jobs[repo]"]')).toBeVisible();
 });
 
 test('a tab’s own menu item is the current one, and one account opens under Accounts', async ({ page }) => {
@@ -153,6 +159,9 @@ test('every older admin address opens its new place', async ({ page }) => {
     ['admin.php?page=cic-settings&tab=review-areas', /page=cic-events&tab=review-areas$/],
     ['admin.php?page=cic-settings&tab=review-survey', /page=cic-events&tab=review-survey$/],
     ['admin.php?page=cic-signups', /page=cic-events&tab=signups$/],
+    ['admin.php?page=cic-settings&tab=jobs', /page=cic-jobs&tab=settings$/], // 2026-12-15: the job board feed is Jobs › Settings
+    ['admin.php?page=cic-orgs&tab=saved', /page=cic-jobs&tab=saved$/], // Saved jobs is Jobs › Saved (Settings without the permission)
+    ['admin.php?page=cic-relationships&tab=saved&seg=employers', /page=cic-jobs&tab=prospects$/],
     ['themes.php?page=ci-convert', /admin\.php\?page=ci-convert$/],
     ['themes.php?page=ci-snapshots', /admin\.php\?page=ci-snapshots$/],
   ]) {

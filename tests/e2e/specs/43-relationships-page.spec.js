@@ -510,11 +510,11 @@ test('every Administrator sees the Organizations list; Manage relationships adds
   await expect(page.locator('#cic-rel-bars [data-seg]')).toHaveCount(3);
 
   await givePermission(page);
-  expect(await menu()).toEqual(['Organizations', 'Contacts', 'Tasks', 'Proposals', 'Saved jobs', 'Import and export', 'Settings']);
+  expect(await menu()).toEqual(['Organizations', 'Contacts', 'Tasks', 'Proposals', 'Import and export', 'Settings']);
   await openPage(page);
   await expect(page.locator('#cic-rel-q')).toHaveAttribute('placeholder', 'Search Organizations and Contacts by name, email or employer');
   await expect(page.locator('#cic-rel [role="tab"], #cic-rel [role="tablist"], #cic-rel h1')).toHaveCount(0); // the menu and the tab row above are the tabs
-  await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Organizations', 'Contacts', 'Tasks', 'Proposals', 'Saved jobs', 'Import and export', 'Settings']);
+  await expect(page.locator('.nav-tab-wrapper .nav-tab')).toHaveText(['Organizations', 'Contacts', 'Tasks', 'Proposals', 'Import and export', 'Settings']);
   // only the count line is announced; the list is not read again on each keystroke
   await expect(page.locator('#cic-rel-count')).toHaveAttribute('role', 'status');
   expect(await page.locator('#cic-rel [aria-live], #cic-rel [role="status"]').count()).toBe(1);

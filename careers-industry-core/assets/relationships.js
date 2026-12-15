@@ -1,4 +1,4 @@
-/*! Careers & Industry Core: the Relationships app's lists and search, drawn in Organizations' tabs (inc/relationships/page.php). Its data comes from ci/v1/rel/index (inc/relationships/rest.php); the side panel is relationships-panel.js, the Contacts tab's To link list relationships-people.js, the Saved jobs tab relationships-saved.js and the Knowledge tab relationships-knowledge.js. */
+/*! Careers & Industry Core: the Relationships app's lists and search, drawn in Organizations' tabs (inc/relationships/page.php). Its data comes from ci/v1/rel/index (inc/relationships/rest.php); the side panel is relationships-panel.js, the Contacts tab's To link list relationships-people.js, Jobs › Saved and New prospects relationships-saved.js and the Knowledge tab relationships-knowledge.js. */
 
 /* The shared helpers. They are top-level so relationships-panel.js can use them and dev/checks.php can lift and run them. */
 
@@ -381,12 +381,18 @@ function relClassLine(c) {
   window.addEventListener('hashchange', fromHash);
 
   // the address can name the tab (&tab=contacts) and, on the Contacts tab, a segment (&seg=tolink), so a link can open the
-  // To link list; on the Saved jobs tab, &seg=employers opens Not yet Organizations (relationships-saved.js reads R.savedSeg).
-  // The Knowledge menu (page=cic-knowledge) is the knowledge tab, whatever else the address says
-  var start = null, startSeg = null;
-  try { var sp = new URLSearchParams(location.search); start = sp.get('page') === 'cic-knowledge' ? 'knowledge' : sp.get('tab'); startSeg = sp.get('seg'); } catch (e) { start = null; }
+  // To link list. The Knowledge menu (page=cic-knowledge) is the knowledge tab, whatever else the address says, and the
+  // Jobs menu (page=cic-jobs) is the saved tab: its New prospects (&tab=prospects) is the employers part
+  // (relationships-saved.js reads R.savedSeg), and anything else, Saved included, the report
+  var start = null, startSeg = null, page = null;
+  try {
+    var sp = new URLSearchParams(location.search);
+    page = sp.get('page');
+    start = page === 'cic-knowledge' ? 'knowledge' : page === 'cic-jobs' ? 'saved' : sp.get('tab');
+    startSeg = sp.get('seg');
+    if (page === 'cic-jobs') R.savedSeg = sp.get('tab') === 'prospects' ? 'employers' : 'report';
+  } catch (e) { start = null; }
   if (start === 'contacts' && SEGS.contacts.some(function (s) { return s[0] === startSeg; })) S.seg.contacts = startSeg;
-  if (start === 'saved' && startSeg === 'employers') R.savedSeg = 'employers';
   showTab(start);
   R.ready = R.load(); // the index's first load: the Knowledge tab waits for it before it reads the Organizations or the address
   // relationships-panel.js runs after this file, so a panel named in the address opens once both have run

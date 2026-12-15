@@ -4,23 +4,26 @@
  *
  *  Home            what needs attention, what is coming up, my tasks, and whether the feeds and email are working
  *  Accounts        All accounts · Needs review · Invitations · Graduating (one account opens its own page)
- *  Partners        Organizations · Contacts · Tasks · Proposals · Saved jobs · Import and export · Settings
+ *  Partners        Organizations · Contacts · Tasks · Proposals · Import and export · Settings
  *                  (one Organizations list for every Administrator, each Organization's page its side panel; Contacts,
- *                  Tasks, Saved jobs and Import and export need Manage relationships; inc/relationships/page.php)
+ *                  Tasks and Import and export need Manage relationships; inc/relationships/page.php)
  *  Knowledge       the Knowledge pages (Manage relationships only; drawn by the same app)
+ *  Jobs            Saved · New prospects (both Manage relationships; drawn by the same app) · Settings (the job board feed)
  *  Events          All events · Sign-ups and check-in · Portfolio reviews (with Expertise Areas and Session Survey) · Illinois Design Expo
  *                  · Plan templates (Manage relationships)
  *  Advising        Requests · Settings
  *  Inquiries       Inbox · Settings
  *  Site Content    Overview · Pages · Featured portfolios · Pathways · Role Titles · Industries · Majors · Menus · Site messages · Page snapshots · Convert pages
  *  Reports         Reports · Activity log
- *  Settings        Accounts · Administration · Emails · Job board feed · Analytics · Personal data · Guides
+ *  Settings        Accounts · Administration · Emails · Analytics · Personal data · Guides
  *  ── then WordPress's own menus. Posts and Comments are hidden (the site has neither), and Pages lives in Site Content.
  *
  * A tab of a page is a submenu item addressed as admin.php?page=…&tab=…, so the menu shows where you are.
  * Every older address redirects to its new place (cic_admin_moved()), so bookmarks and links in emails still work.
  * The names changed again on 2026-12-15 (People became Accounts, Organizations became Partners, Knowledge got its own
- * menu); the page addresses kept their old names (cic-accounts, cic-orgs), so only Knowledge's address moved.
+ * menu); the page addresses kept their old names (cic-accounts, cic-orgs), so only Knowledge's address moved. Jobs came
+ * the same day (IA phase 2): Partners' Saved jobs tab became Jobs › Saved and Jobs › New prospects, and Settings › Job
+ * board feed became Jobs › Settings. Its address, cic-jobs, is the one the job board's settings had before 2026-12-14.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -118,6 +121,12 @@ add_action(
 		if ( cic_rel_can() ) { // Knowledge pages are relationship work: its own menu, drawn by the same app
 			add_menu_page( 'Knowledge', 'Knowledge', 'manage_options', 'cic-knowledge', 'cic_knowledge_hub', 'dashicons-book', 3 );
 		}
+		// Jobs: its first item opens the page (cic-jobs), so without Manage relationships the page and its one item are Settings
+		add_menu_page( 'Jobs', 'Jobs', 'manage_options', 'cic-jobs', 'cic_jobs_hub', 'dashicons-portfolio', 3 );
+		foreach ( array_keys( $jobs = cic_jobs_tabs() ) as $i => $k ) {
+			$label = $jobs[ $k ][0];
+			add_submenu_page( 'cic-jobs', $label, $label, 'manage_options', $i ? cic_menu_tab( 'cic-jobs', $k ) : 'cic-jobs', 'cic_jobs_hub' );
+		}
 
 		add_menu_page( 'Events', 'Events', 'manage_options', 'cic-events', 'cic_events_hub', 'dashicons-calendar-alt', 3 );
 		add_submenu_page( 'cic-events', 'All events', 'All events', 'manage_options', 'cic-events', 'cic_events_hub' );
@@ -154,7 +163,7 @@ add_action(
 		}
 
 		// Old addresses, kept so bookmarks and email links still work (they redirect; see below).
-		foreach ( [ 'cic-jobs', 'cic-signups', 'cic-site', 'cic-relationships' ] as $old ) {
+		foreach ( [ 'cic-signups', 'cic-site', 'cic-relationships' ] as $old ) {
 			add_submenu_page( '', 'Moved', 'Moved', 'manage_options', $old, '__return_null' );
 		}
 
@@ -183,7 +192,7 @@ add_filter( 'custom_menu_order', '__return_true' );
 add_filter(
 	'menu_order',
 	function ( $order ) {
-		$ours = [ 'cic-collections', 'cic-accounts', 'cic-orgs', 'cic-knowledge', 'cic-events', 'cic-advising', 'edit.php?post_type=ci_inquiry', 'cic-content', 'cic-reports', 'cic-settings', 'separator1', 'index.php' ];
+		$ours = [ 'cic-collections', 'cic-accounts', 'cic-orgs', 'cic-knowledge', 'cic-jobs', 'cic-events', 'cic-advising', 'edit.php?post_type=ci_inquiry', 'cic-content', 'cic-reports', 'cic-settings', 'separator1', 'index.php' ];
 		return array_merge( array_values( array_intersect( $ours, $order ) ), array_values( array_diff( $order, $ours ) ) );
 	}
 );
@@ -290,18 +299,19 @@ add_filter(
 function cic_admin_moved( $page, $tab ) {
 	$moved = [
 		'cic-signups'       => [ '*' => [ 'cic-events', 'signups' ] ],
-		'cic-jobs'          => [ '*' => [ 'cic-settings', 'jobs' ] ],
 		'cic-site'          => [ '*' => [ 'cic-settings', 'email' ] ],
 		'cic-events'        => [ 'calendar' => [ 'cic-events', 'events' ] ], // the calendar screen is gone; its place is All events
 		// step 3: Relationships' tabs are Organizations' own (same tab names), and Plan templates is Events'
 		'cic-relationships' => [
 			'plans'     => [ 'cic-events', 'plans' ],
 			'knowledge' => [ 'cic-knowledge', '' ],
+			'saved'     => [ 'cic-jobs', 'saved' ],
 			'*'         => [ 'cic-orgs', null ], // null: the same tab
 		],
 		'cic-orgs'          => [
 			'list'      => [ 'cic-orgs', '' ], // the Organizations tab is the page's first
 			'knowledge' => [ 'cic-knowledge', '' ], // 2026-12-15: Knowledge is its own menu
+			'saved'     => [ 'cic-jobs', 'saved' ], // 2026-12-15: Saved jobs is Jobs › Saved (and New prospects)
 		],
 		'cic-accounts'      => [
 			'reports'  => [ 'cic-reports', 'reports' ],
@@ -314,6 +324,7 @@ function cic_admin_moved( $page, $tab ) {
 		],
 		'cic-settings'      => [
 			'perms'         => [ 'cic-settings', 'team' ],
+			'jobs'          => [ 'cic-jobs', 'settings' ],
 			'relationships' => [ 'cic-orgs', 'settings' ],
 			'advising'      => [ 'cic-advising', 'settings' ],
 			'inquiries'     => [ 'cic-inquiries', '' ],
@@ -335,13 +346,18 @@ add_action(
 		if ( $to && 'cic-knowledge' === $to[0] && ! cic_rel_can() ) {
 			$to = [ 'cic-orgs', '' ]; // no Knowledge menu without Manage relationships: Partners, as the old tab showed them
 		}
+		// Saved jobs' Not yet Organizations segment (&seg=employers) is Jobs › New prospects
+		$seg = sanitize_key( $_GET['seg'] ?? '' );
+		if ( $to && [ 'cic-jobs', 'saved' ] === $to && 'employers' === $seg ) {
+			$to = [ 'cic-jobs', 'prospects' ];
+		}
 		if ( $to ) {
 			$keep = array_diff_key(
 				$_GET,
 				[
 					'page' => 1,
 					'tab'  => 1,
-				]
+				] + ( 'cic-jobs' === $to[0] ? [ 'seg' => 1 ] : [] )
 			);
 			wp_safe_redirect( cic_admin_url( $to[0], $to[1], $keep ) );
 			exit;
@@ -529,6 +545,31 @@ function cic_knowledge_hub() {
 	}
 	cic_hub( 'cic-knowledge', 'Knowledge', [ 'knowledge' => [ 'Knowledge', 'cic_rel_shell' ] ] );
 }
+/**
+ * Jobs' tabs (2026-12-15, IA phase 2), each a page of its own in the menu: Saved and New prospects, the two halves of the
+ * saved jobs report the Relationships app draws (relationships-saved.js), for Manage relationships only; then Settings,
+ * where the job board reads its postings, for every Administrator.
+ */
+function cic_jobs_tabs() {
+	$tabs = [];
+	if ( cic_rel_can() ) {
+		$tabs['saved']     = [
+			'Saved',
+			'cic_rel_shell',
+			'intro' => 'The jobs students saved from the job board, by the Organization each one is with. Open an Organization’s postings to see who saved them.',
+		];
+		$tabs['prospects'] = [
+			'New prospects',
+			'cic_rel_shell',
+			'intro' => 'Employers in today’s job feed that aren’t Organizations yet. Add one as a Prospect to start a relationship.',
+		];
+	}
+	return $tabs + [ 'settings' => [ 'Settings', 'cic_jobs_settings_page' ] ];
+}
+/** Jobs: what students saved, the employers who could become partners, and the job board's settings (cic_jobs_tabs()). */
+function cic_jobs_hub() {
+	cic_hub( 'cic-jobs', 'Jobs', cic_jobs_tabs() );
+}
 /** Inquiries › Settings: where inquiries go and the reply people get. The inbox itself is the Inquiry post type's list. */
 function cic_inquiries_hub() {
 	cic_hub( 'cic-inquiries', 'Inquiry settings', [ 'settings' => [ 'Settings', 'cic_inquiry_settings_form' ] ] );
@@ -573,7 +614,6 @@ function cic_settings_tabs() {
 		'accounts'  => [ 'Accounts', 'cic_accounts_settings' ],
 		'team'      => [ 'Administration', 'cic_settings_team' ],
 		'email'     => [ 'Emails', 'cic_email_settings_page' ],
-		'jobs'      => [ 'Job board feed', 'cic_jobs_settings_page' ],
 		'analytics' => [ 'Analytics', 'cic_analytics_settings_form' ],
 		'data'      => [ 'Personal data', 'cic_privacy_settings' ],
 	] + $guides;
@@ -590,7 +630,7 @@ function cic_settings_hub() {
 		'cic-settings',
 		'Settings',
 		cic_settings_tabs(),
-		'Settings for the whole site. Each feature’s own settings are with the feature: Advising › Settings, Inquiries › Settings, Partners › Settings, and Portfolio reviews’ Expertise Areas and Session Survey.'
+		'Settings for the whole site. Each feature’s own settings are with the feature: Advising › Settings, Inquiries › Settings, Jobs › Settings, Partners › Settings, and Portfolio reviews’ Expertise Areas and Session Survey.'
 	);
 }
 
@@ -863,7 +903,7 @@ function cic_dashboard_health() {
 	$anow = is_array( $alog ) && empty( $alog['ok'] ) ? ' from the last good copy (the calendar failed ' . wp_date( 'M j, g:i a', (int) $alog['time'] ) . ': ' . $alog['msg'] . ')' : '';
 	// [ label, link, works, what to say ]
 	$checks = [
-		[ 'Job board feed', cic_admin_url( 'cic-settings', 'jobs' ), ! is_wp_error( $jobs ), is_wp_error( $jobs ) ? $jobs->get_error_message() : count( $jobs ) . ' postings' . $jnow ],
+		[ 'Job board feed', cic_admin_url( 'cic-jobs', 'settings' ), ! is_wp_error( $jobs ), is_wp_error( $jobs ) ? $jobs->get_error_message() : count( $jobs ) . ' postings' . $jnow ],
 		[ 'Advising calendar', cic_admin_url( 'cic-advising', 'settings' ), ! is_wp_error( $adv ), is_wp_error( $adv ) ? $adv->get_error_message() : 'Busy times are being read' . $anow ],
 		[ 'Email', cic_admin_url( 'cic-settings', 'email' ), cic_smtp_ready(), cic_smtp_ready() ? 'An SMTP mailer is active' : 'No SMTP plugin found; email may not arrive. Install WP Mail SMTP or similar.' ],
 	];

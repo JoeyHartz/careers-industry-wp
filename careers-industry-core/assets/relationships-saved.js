@@ -1,10 +1,12 @@
-/*! Careers & Industry Core: the Relationships page's Saved jobs tab. It reads the saved jobs report from ci/v1/rel/saved
-    (inc/relationships/rest.php, saved.php) and shows it in two segments: Report (each Organization whose postings
-    students saved, opening to the postings and then to the students) and Not yet Organizations (the employers in the job
-    feed that aren't Organizations, each with Add as prospect, which posts to ci/v1/rel/saved/prospect). Export CSV
-    downloads ci/v1/rel/saved/export. It runs after relationships.js and relationships-panel.js and uses relEsc,
-    cicRel.api, cicRel.open (through relationships.js's [data-open] handler) and cicRel.refresh; relationships.js calls
-    cicRel.saved.show() when the tab opens, and the panel's Saved jobs fold draws its postings with relSjPostings(). */
+/*! Careers & Industry Core: Jobs › Saved and Jobs › New prospects, the Relationships app's saved tab. It reads the saved
+    jobs report from ci/v1/rel/saved (inc/relationships/rest.php, saved.php) and shows one of its two parts, the one the
+    page names (2026-12-15, IA phase 2; they were two segments of Partners' Saved jobs tab): Saved, the report (each
+    Organization whose postings students saved, opening to the postings and then to the students), with Export CSV
+    (ci/v1/rel/saved/export); or New prospects (the employers in the job feed that aren't Organizations, each with Add as
+    prospect, which posts to ci/v1/rel/saved/prospect). It runs after relationships.js and relationships-panel.js and uses
+    relEsc, cicRel.api, cicRel.open (through relationships.js's [data-open] handler), cicRel.refresh and cicRel.savedSeg
+    (the part to show); relationships.js calls cicRel.saved.show() when the tab opens, and the panel's Saved jobs fold
+    draws its postings with relSjPostings(). */
 
 /* The tab's pure helpers. They are top-level so the panel can use relSjPostings() and dev/checks.php can lift and run them. */
 
@@ -16,7 +18,7 @@ function relSjCount(data) {
 }
 
 /**
- * Not yet Organizations' count line: "{n} employers in the job feed aren’t Organizations yet.", or "Every employer in the
+ * New prospects' count line: "{n} employers in the job feed aren’t Organizations yet.", or "Every employer in the
  * job feed is an Organization.". Empty when the feed failed: the feed line over the list (relSjFeedLine()) says it all.
  */
 function relSjEmpCount(data) {
@@ -26,7 +28,7 @@ function relSjEmpCount(data) {
   return n === 1 ? '1 employer in the job feed isn’t an Organization yet.' : [n, ' employers in the job feed aren’t Organizations yet.'].join('');
 }
 
-/** The line about the job feed over Not yet Organizations: stale "From the job feed as of {asOf}.", failed the failed line, ok ''. */
+/** The line about the job feed over New prospects: stale "From the job feed as of {asOf}.", failed the failed line, ok ''. */
 function relSjFeedLine(feed) {
   var f = feed || {};
   if (f.state === 'stale') return ['From the job feed as of ', f.asOf, '.'].join('');
@@ -72,7 +74,8 @@ function relSjPostings(postings, id) {
   var FAIL = 'Couldn’t load saved jobs. Reload the page to try again.';
   var NOEXPORT = 'Couldn’t export. Try again.';
   var SOMETHING = 'Something went wrong. Reload the page and try again.';
-  // the state: the report, the open segment, how many rows show in each, the employers as drawn, and, by employer key
+  var PROSPECTS = 'admin.php?page=cic-jobs&tab=prospects'; // relative: every admin page is in wp-admin
+  // the state: the report, the part this page shows (report: Saved, employers: New prospects), how many rows show in each, the employers as drawn, and, by employer key
   // (relSjKey), the Adds waiting for an answer and each Add's result ({ ok, msg, id, name, at }: kept until the page
   // reloads, so any redraw shows it), the latest load's number and whether an export is out
   var S = { data: null, seg: R.savedSeg === 'employers' ? 'employers' : 'report', shown: { report: PAGE, employers: PAGE }, emp: [], busy: {}, said: {}, seq: 0, exporting: false };
@@ -82,12 +85,9 @@ function relSjPostings(postings, id) {
   /** n and a word, plural unless n is 1: "1 student", "2 students". */
   function count(n, one, many) { return [n, n === 1 ? one : many].join(' '); }
 
-  /** The tab's frame, drawn once: the segments, Export CSV, the feed line, the count line (the tab's live region) and the list. */
+  /** The page's frame, drawn once: Export CSV (on Saved only), the feed line, the count line (the page's live region) and the list. */
   function frame() {
-    el.innerHTML = '<div class="cic-rel-sj__bar"><div class="cic-rel-sj__segs" role="group" aria-label="Saved jobs">' +
-      '<button type="button" class="button" data-sj-seg="report" aria-pressed="false">Report</button>' +
-      '<button type="button" class="button" data-sj-seg="employers" aria-pressed="false">Not yet Organizations <span class="cic-rel__n"></span></button></div>' +
-      '<button type="button" class="button cic-rel-sj__csv" data-sj-csv>Export CSV</button></div>' +
+    el.innerHTML = (S.seg === 'report' ? '<div class="cic-rel-sj__bar"><button type="button" class="button cic-rel-sj__csv" data-sj-csv>Export CSV</button></div>' : '') +
       '<p class="cic-rel-sj__feed" hidden></p>' +
       '<p class="cic-rel__count" id="cic-rel-sj-count" role="status"></p>' +
       '<div class="cic-rel-sj__list" id="cic-rel-sj-list"></div>';
@@ -105,13 +105,13 @@ function relSjPostings(postings, id) {
       '<div class="cic-rel-sj__open" id="' + relEsc(box) + '" hidden>' + relSjPostings(o.postings, box) + '</div></div></li>';
   }
 
-  /** The Report's last row, for saved postings that match no Organization: the companies, and a way to Not yet Organizations. */
+  /** The report's last row, for saved postings that match no Organization: the companies, and a link to New prospects. */
   function noneRow(none) {
     var names = (none.companies || []).join(', ');
     return '<li class="cic-rel__row cic-rel-sj__row cic-rel-sj__none"><div class="cic-rel__main">' +
       '<div class="cic-rel__line"><strong>Not an Organization yet</strong></div>' +
       (names ? '<div class="cic-rel__sub">' + relEsc(names) + '</div>' : '') +
-      '<p class="cic-rel-sj__to">Add them from <button type="button" class="cic-rel__link" data-sj-seg="employers">Not yet Organizations</button>.</p></div></li>';
+      '<p class="cic-rel-sj__to">Add them from <a href="' + relEsc(PROSPECTS) + '">New prospects</a>.</p></div></li>';
   }
 
   /**
@@ -159,21 +159,14 @@ function relSjPostings(postings, id) {
     return rest > 0 ? '<p class="cic-rel__more"><button type="button" class="button" data-sj-more>' + relEsc(['Show ', Math.min(rest, PAGE), ' more'].join('')) + '</button></p>' : '';
   }
 
-  /** The segment counts, which segment is pressed, Export CSV (on the Report only) and the feed line (on Not yet Organizations only). */
+  /** The feed line, on New prospects only. */
   function bars() {
-    var d = S.data || {}, n = (d.employers || []).length, feed = $('.cic-rel-sj__feed'), line = relSjFeedLine(d.feed);
-    $$('[data-sj-seg]', $('.cic-rel-sj__segs')).forEach(function (b) {
-      var on = b.getAttribute('data-sj-seg') === S.seg;
-      b.setAttribute('aria-pressed', String(on));
-      b.classList.toggle('button-primary', on);
-    });
-    $('.cic-rel-sj__segs .cic-rel__n').textContent = S.data && n ? String(n) : '';
-    $('[data-sj-csv]').hidden = S.seg !== 'report';
+    var d = S.data || {}, feed = $('.cic-rel-sj__feed'), line = relSjFeedLine(d.feed);
     feed.textContent = S.data && S.seg === 'employers' ? line : '';
     feed.hidden = !feed.textContent;
   }
 
-  /** Draws the open segment's count line and rows from the report: the first rows of the list, then "Show {n} more". */
+  /** Draws the page's count line and rows from the report: the first rows of the list, then "Show {n} more". */
   function draw() {
     var d = S.data, list = $('#cic-rel-sj-list'), html, rest;
     bars();
@@ -194,17 +187,8 @@ function relSjPostings(postings, id) {
     list.innerHTML = html;
   }
 
-  /** Keeps the segment in the address (&seg=employers), so a reload stays there. */
-  function remember() {
-    try {
-      var u = new URL(location.href);
-      if (S.seg === 'employers') u.searchParams.set('seg', 'employers'); else u.searchParams.delete('seg');
-      history.replaceState(history.state, '', u.toString());
-    } catch (e) { /* an old browser keeps the address as it was */ }
-  }
-
   /**
-   * Fetches GET rel/saved and draws the open segment. With keep, the rows on screen stay as they are (an Add's status line
+   * Fetches GET rel/saved and draws the page's part. With keep, the rows on screen stay as they are (an Add's status line
    * and the focus with them) and only the counts are drawn again. An answer that a later load overtook draws nothing.
    */
   function load(keep) {
@@ -301,24 +285,16 @@ function relSjPostings(postings, id) {
   });
 
   el.addEventListener('click', function (ev) {
-    var t = ev.target.closest('[data-sj-seg], [data-sj-csv], [data-sj-add], [data-sj-more]');
+    var t = ev.target.closest('[data-sj-csv], [data-sj-add], [data-sj-more]');
     if (!t || !el.contains(t)) return;
     if (t.hasAttribute('data-sj-csv')) return exportCsv(t);
     if (t.hasAttribute('data-sj-add')) return add(t);
-    if (t.hasAttribute('data-sj-more')) {
-      var from = S.shown[S.seg];
-      S.shown[S.seg] += PAGE;
-      draw();
-      var next = $$(S.seg === 'employers' ? '.cic-rel-sj__list [data-sj-row]' : '.cic-rel-sj__list .cic-rel__name')[from];
-      if (next && S.seg === 'employers') next = $('[data-sj-add]', next) || $('.cic-rel-sj__said', next);
-      if (next) next.focus();
-      return;
-    }
-    S.seg = t.getAttribute('data-sj-seg') === 'employers' ? 'employers' : 'report';
-    remember();
+    var from = S.shown[S.seg];
+    S.shown[S.seg] += PAGE;
     draw();
-    // the link in the last row went with the list: the focus goes to the segment it chose
-    if (!t.isConnected) $(['.cic-rel-sj__segs [data-sj-seg="', S.seg, '"]'].join('')).focus();
+    var next = $$(S.seg === 'employers' ? '.cic-rel-sj__list [data-sj-row]' : '.cic-rel-sj__list .cic-rel__name')[from];
+    if (next && S.seg === 'employers') next = $('[data-sj-add]', next) || $('.cic-rel-sj__said', next);
+    if (next) next.focus();
   });
 
   R.saved = { show: show };

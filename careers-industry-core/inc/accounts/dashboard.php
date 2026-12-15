@@ -288,12 +288,12 @@ function cic_dash_links() {
 		[ 'Event sign-ups', 'Who’s coming, waitlists and check-in', cic_admin_url( 'cic-events', 'signups' ) ],
 		[ 'Advising', 'Requests waiting to confirm and open times', $a( 'admin.php?page=cic-advising' ) ],
 		[ 'Inquiries', 'Everything sent through the contact form', $a( 'edit.php?post_type=ci_inquiry' ) ],
-		[ 'Job board feed', 'Where the job board reads its postings', cic_admin_url( 'cic-settings', 'jobs' ) ],
+		[ 'Job board feed', 'Where the job board reads its postings', cic_admin_url( 'cic-jobs', 'settings' ) ],
 		[ 'All events', 'Add and change Events, and see their sign-ups', cic_admin_url( 'cic-events', 'events' ) ],
 		[ 'Pages', 'Edit any page’s sections and wording', $a( 'edit.php?post_type=page' ) ],
 		[ 'Site Content', 'Pages, portfolios, pathways and menus', $a( 'admin.php?page=cic-content' ) ],
 		[ 'Menus and footer', 'Header and footer links and wording', $a( 'nav-menus.php' ) ],
-		[ 'Settings', 'Accounts, administration, emails, the job board feed', cic_admin_url( 'cic-settings' ) ],
+		[ 'Settings', 'Accounts, administration, emails, analytics', cic_admin_url( 'cic-settings' ) ],
 	];
 }
 

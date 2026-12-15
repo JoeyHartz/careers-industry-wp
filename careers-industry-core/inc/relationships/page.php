@@ -2,9 +2,9 @@
 /**
  * Relationships: the app that draws Organizations' lists and pages, and its assets. Staff-only.
  *
- * The app is a shell (cic_rel_shell()), drawn inside Partners' tabs (cic_orgs_hub()), the Knowledge menu (cic_knowledge_hub()) and Events › Plan templates: the search box, the bars for segments and filters, a count line, the list
+ * The app is a shell (cic_rel_shell()), drawn inside Partners' tabs (cic_orgs_hub()), the Knowledge menu (cic_knowledge_hub()), Jobs › Saved and New prospects (cic_jobs_hub()) and Events › Plan templates: the search box, the bars for segments and filters, a count line, the list
  * region and an empty side panel. assets/relationships.js fills it from GET ci/v1/rel/index (inc/relationships/rest.php)
- * and assets/relationships-panel.js draws the panel, assets/relationships-tasks.js the Tasks tab and assets/relationships-import.js the Import and export tab and assets/relationships-plans.js the Plan templates tab and assets/relationships-people.js the Contacts tab's To link list and assets/relationships-saved.js the Saved jobs tab and assets/relationships-knowledge.js the Knowledge pages. Every Administrator sees the Organizations list and each
+ * and assets/relationships-panel.js draws the panel, assets/relationships-tasks.js the Tasks tab and assets/relationships-import.js the Import and export tab and assets/relationships-plans.js the Plan templates tab and assets/relationships-people.js the Contacts tab's To link list and assets/relationships-saved.js Jobs › Saved and New prospects and assets/relationships-knowledge.js the Knowledge pages. Every Administrator sees the Organizations list and each
  * Organization's panel (without anything about relationships); the other tabs are for Manage relationships only.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -15,18 +15,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  * The tabs of Partners the Relationships app draws (2026-12-14, admin redesign step 3), each a page of its own in the
  * menu: tab => [ label, whether it needs Manage relationships ]. Organizations is the one list every Administrator
  * sees; the rest are relationship work. Plan templates is Events' tab (cic_events_hub()), and Knowledge is a menu of its
- * own since 2026-12-15 (cic_knowledge_hub(), the app's 'knowledge' tab). Proposals and Settings are Partners' other
- * tabs, drawn in PHP (cic_orgs_hub()).
+ * own since 2026-12-15 (cic_knowledge_hub(), the app's 'knowledge' tab), as is Jobs (cic_jobs_hub(): its Saved and New
+ * prospects are the app's 'saved' tab). Proposals and Settings are Partners' other tabs, drawn in PHP (cic_orgs_hub()).
  */
 const CIC_REL_APP_TABS = [
 	'orgs'     => [ 'Organizations', false ],
 	'contacts' => [ 'Contacts', true ],
 	'tasks'    => [ 'Tasks', true ],
-	'saved'    => [ 'Saved jobs', true ],
 	'io'       => [ 'Import and export', true ],
 ];
 
-/** Whether the screen showing is one the app draws: a tab of Partners in CIC_REL_APP_TABS, or, for Manage relationships, Knowledge or Events › Plan templates. */
+/** Whether the screen showing is one the app draws: a tab of Partners in CIC_REL_APP_TABS, or, for Manage relationships, Knowledge, Jobs › Saved and New prospects, or Events › Plan templates. */
 function cic_rel_app_here( string $hook ): bool {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only reads which screen is showing
 	$tab = sanitize_key( $_GET['tab'] ?? '' );
@@ -35,6 +34,9 @@ function cic_rel_app_here( string $hook ): bool {
 	}
 	if ( 'toplevel_page_cic-knowledge' === $hook ) {
 		return cic_rel_can();
+	}
+	if ( 'toplevel_page_cic-jobs' === $hook ) { // Jobs opens on Saved, so the address can leave its tab out
+		return cic_rel_can() && in_array( $tab, [ '', 'saved', 'prospects' ], true );
 	}
 	return 'toplevel_page_cic-events' === $hook && 'plans' === $tab && cic_rel_can();
 }
@@ -82,7 +84,7 @@ function cic_rel_page_config(): array {
 	];
 }
 
-/** Loads the app's scripts (the lists, the side panel, Tasks, the Import and export tab, Plan templates, the To link list, the Saved jobs tab, then the Knowledge tab), style and config, on the screens the app draws (cic_rel_app_here()) only. */
+/** Loads the app's scripts (the lists, the side panel, Tasks, the Import and export tab, Plan templates, the To link list, Jobs › Saved and New prospects, then the Knowledge tab), style and config, on the screens the app draws (cic_rel_app_here()) only. */
 function cic_rel_page_assets( string $hook ): void {
 	if ( ! cic_rel_app_here( $hook ) ) {
 		return;
@@ -101,7 +103,7 @@ function cic_rel_page_assets( string $hook ): void {
 add_action( 'admin_enqueue_scripts', 'cic_rel_page_assets' );
 
 /**
- * The app's shell, drawn inside a tab of Partners (or Knowledge, or Events › Plan templates): the search box, the bars for
+ * The app's shell, drawn inside a tab of Partners (or Knowledge, Jobs › Saved and New prospects, or Events › Plan templates): the search box, the bars for
  * segments and filters, a count line, the list region and an empty side panel, then a region for each of the other tabs.
  * The tab rows are the menu's and cic_hub_nav()'s, so the shell has none: relationships.js opens the tab the address
  * names. Without Manage relationships the search finds Organizations only.

@@ -266,7 +266,6 @@ html.cic-rel-locked { overflow: hidden; }
    (.cic-rel__row above); every control in it is at least 24 px. */
 .cic-rel__saved { max-width: 1000px; }
 .cic-rel-sj__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 8px; }
-.cic-rel-sj__segs { display: flex; flex-wrap: wrap; gap: 4px; }
 .cic-rel-sj__feed { margin: 8px 0; padding: 8px 12px; background: var(--cic-card); border-left: 4px solid var(--cic-mark); }
 .cic-rel-sj__feed[hidden], .cic-rel .cic-rel-sj__csv[hidden] { display: none; }
 .cic-rel-sj__list .cic-rel__name, .cic-rel-sj__list .cic-rel__link, .cic-rel-sj__said .cic-rel__link { min-height: 24px; min-width: 24px; }

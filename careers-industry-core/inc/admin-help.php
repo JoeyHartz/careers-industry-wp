@@ -36,8 +36,11 @@ function cic_help_tabs() {
 		'cic-reports'     => [
 			'Reports' => '<p>Counts of accounts, sign-ups, advising and inquiries for a date range, with a CSV download. The <b>Activity log</b> records approvals, edits and sign-ins, newest first.</p>',
 		],
+		'cic-jobs'        => [
+			'Jobs' => '<p>With Manage relationships, <b>Saved</b> lists the jobs students saved from the job board, by Organization, with a CSV download, and <b>New prospects</b> lists the employers in today’s job feed that aren’t Organizations yet, each with <b>Add as prospect</b>. <b>Settings</b> is where the job board reads its postings: the GitHub repository and its feed file.</p>',
+		],
 		'cic-settings'    => [
-			'Settings' => '<p>Settings for the whole site, one tab each: accounts and sign-in (Accounts), who the Administrators are and what each group may do (Administration), emails, the job feed, analytics, personal data and the guides’ layouts. A feature’s own settings are with the feature: Advising › Settings, Inquiries › Settings, Partners › Settings, and Portfolio reviews’ Expertise Areas and Session Survey.</p>',
+			'Settings' => '<p>Settings for the whole site, one tab each: accounts and sign-in (Accounts), who the Administrators are and what each group may do (Administration), emails, analytics, personal data and the guides’ layouts. A feature’s own settings are with the feature: Advising › Settings, Inquiries › Settings, Jobs › Settings, Partners › Settings, and Portfolio reviews’ Expertise Areas and Session Survey.</p>',
 			'Emails'   => '<p><b>Settings › Emails</b> lists every email the site sends. Open one to change its wording; click a placeholder like <code>{first}</code> to add it. <b>Preview</b> and <b>Send me a test</b> use the wording in the form; nothing changes for anyone until you press <b>Save</b>. <b>Back to the original</b> undoes your changes.</p><p>A blank line starts a paragraph, <code># </code> makes the heading, <code>**words**</code> are bold, <code>[words](address)</code> is a link, and a line of only links shows them as buttons.</p>',
 		],
 	];
