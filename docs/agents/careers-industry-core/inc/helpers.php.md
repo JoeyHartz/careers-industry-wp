@@ -519,6 +519,7 @@ Reads a staff list's page number and search words from the address.
   - `careers-industry-core/inc/helpers.php#cic_list_pager`
   - `careers-industry-core/inc/helpers.php#cic_list_search`
   - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+  - `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
 - Reads:
   - request `$_GET[paged]`: at least 1
   - request `$_GET[s]`: cleaned and trimmed
@@ -535,6 +536,7 @@ Writes a search box for a staff list, which keeps the screen's other settings (i
 - Called by:
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
   - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+  - `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
 - Reads:
   - request `$_GET`: every string value but s, paged and msg, carried as hidden fields
 - Assumes:
@@ -555,6 +557,7 @@ Writes "12 items · page 2 of 5" with Previous and Next buttons under a staff li
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_all`
   - `careers-industry-core/inc/advising.php#cic_adv_admin_page`
   - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+  - `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
 - Reads:
   - request `$_GET[paged]`: through `cic_list_q`
 - Assumes:

@@ -159,6 +159,7 @@ Builds the list of live jobs in the same shape as the automated job feed, so the
   - `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
 - Called by:
   - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+  - `careers-industry-core/inc/jobs-tracking.php#cic_track_boards`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 - Reads:
   - transient `cic_jobsub_public`

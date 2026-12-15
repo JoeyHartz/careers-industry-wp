@@ -30,7 +30,7 @@ A job is **Active** while it is in the feed and **Closed** once it has left it. 
   <Stage label="Fetch" who="plugin">[`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) reads `postings.json` from GitHub, on a schedule, from Refresh feed now, or when no copy is saved. A failed read stops here and changes nothing.</Stage>
   <Stage label="Plan" who="plugin">[`cic_jobs_import`](#fn-cic_jobs_import) keys the postings and asks [`cic_jobs_import_plan`](#fn-cic_jobs_import_plan) what to change: add, update, reopen, close, move.</Stage>
   <Stage label="Store" who="database">The records change in the <Term k="database">database</Term>, the board's saved copy (the <Term k="transient">transient</Term> `cic_jobs_active`) is deleted, and a note of the counts is kept in the <Term k="option">option</Term> `cic_jobs_import`.</Stage>
-  <Stage label="Read" who="plugin">The board's address `/wp-json/ci/v1/jobs`, Jobs › Saved, New prospects and Home read [`cic_jobs_active`](#fn-cic_jobs_active) and [`cic_jobs_state`](#fn-cic_jobs_state). Jobs › Active and Closed read [`cic_jobs_records`](#fn-cic_jobs_records).</Stage>
+  <Stage label="Read" who="plugin">The board's address `/wp-json/ci/v1/jobs`, Jobs › Saved, New prospects and Home read [`cic_jobs_active`](#fn-cic_jobs_active) and [`cic_jobs_state`](#fn-cic_jobs_state). Jobs › Active and Closed read [`cic_jobs_records`](#fn-cic_jobs_records), and Jobs › Application tracking reads it to label each tracked job Active or Closed.</Stage>
 </Flow>
 
 The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), loads this file right after `jobs.php`. [`uninstall-wipe.php`](/codebase/careers-industry-core/inc/uninstall-wipe/) lists `ci_job` among the post types it deletes when the plugin is deleted with "delete data" on.
@@ -157,7 +157,7 @@ A hidden job stays Active and stays in the feed: it only leaves the board, Jobs 
 <Function file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_records" hash="527bf8ad1f">
 <Summary>Reads the stored jobs, Active, Closed or both, in the feed's order.</Summary>
 
-**When it runs.** In [`cic_jobs_stored`](#fn-cic_jobs_stored) during an import, in [`cic_jobs_active`](#fn-cic_jobs_active) when the board's saved copy is gone, and on Jobs › Active and Closed ([`cic_jobs_list_page`](/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_list_page)).
+**When it runs.** In [`cic_jobs_stored`](#fn-cic_jobs_stored) during an import, in [`cic_jobs_active`](#fn-cic_jobs_active) when the board's saved copy is gone, on Jobs › Active and Closed ([`cic_jobs_list_page`](/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_list_page)), and on Jobs › Application tracking ([`cic_track_boards`](/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_track_boards)).
 
 **What goes in / what comes out.** `$state`: `active`, `closed`, or nothing for both. It hands back one array per record: `id`, `key`, `state`, `data` (the posting), `order`, `first`, `closed` (0 while Active) and `hidden`.
 
@@ -178,7 +178,7 @@ A hidden job stays Active and stays in the feed: it only leaves the board, Jobs 
 <Function file="careers-industry-core/inc/jobs-store.php" name="cic_jobs_first_import" hash="c172fa5d1c">
 <Summary>Runs the first import on a site that has none yet.</Summary>
 
-**When it runs.** At the start of [`cic_jobs_active`](#fn-cic_jobs_active) and of Jobs › Active and Closed. It matters on a site just updated to this version, which may still hold a saved copy of the feed and so wouldn't fetch it for a while, and on a site whose feed has failed until now.
+**When it runs.** At the start of [`cic_jobs_active`](#fn-cic_jobs_active), of Jobs › Active and Closed, and of Jobs › Application tracking. It matters on a site just updated to this version, which may still hold a saved copy of the feed and so wouldn't fetch it for a while, and on a site whose feed has failed until now.
 
 **What goes in / what comes out.** Nothing goes in and nothing comes back.
 

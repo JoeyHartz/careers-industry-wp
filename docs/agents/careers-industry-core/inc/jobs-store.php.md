@@ -100,6 +100,7 @@ Reads the stored jobs, Active, Closed or both, in the feed's order.
   - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
   - `careers-industry-core/inc/jobs-store.php#cic_jobs_active`
   - `careers-industry-core/inc/jobs-store.php#cic_jobs_stored`
+  - `careers-industry-core/inc/jobs-tracking.php#cic_track_boards`
 - Reads:
   - post `ci_job`: every published record, ordered by `menu_order` then ID, filtered by `cic_job_state` when a state is given
   - post-meta `cic_job`
@@ -125,6 +126,7 @@ Runs the first import on a site that has none yet.
 - Called by:
   - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
   - `careers-industry-core/inc/jobs-store.php#cic_jobs_active`
+  - `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
 - Reads:
   - option `cic_jobs_import`
 - Sends:

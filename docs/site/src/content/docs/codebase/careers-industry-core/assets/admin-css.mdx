@@ -1,6 +1,6 @@
 ---
 title: admin.css
-description: The plugin's own styles for its staff screens, on top of the admin design system, with every color one of its --cic-* names. They cover Home's cards, advising's week of open times, Site Content › Pathways, the long lists' search and pages, the survey question editor, and the Expo's check-in screen made for a phone.
+description: The plugin's own styles for its staff screens, on top of the admin design system, with every color one of its --cic-* names. They cover Home's cards, advising's week of open times, Site Content › Pathways, the Jobs tables and Application tracking's summary, the long lists' search and pages, the survey question editor, and the Expo's check-in screen made for a phone.
 source: careers-industry-core/assets/admin.css
 ---
 
@@ -128,6 +128,16 @@ The comment names the parts: the major switch, each Pathway's row and its Role T
 - `.cic-pw__head` puts the Move buttons, the name, the Page pill and Show Role Titles side by side, wrapping on a narrow screen. `.cic-pw__move` stacks ▲ over ▼, each at least 32 by 24 pixels. `.cic-pw__name` takes the space that is left, and its `small` line goes under the name, muted.
 - `.cic-pw__roles` is the wrapping row of Role Title pills, each link at least 24 pixels tall, with "+ Add a Role Title here" (`.cic-pw__add`) in a dashed outline. `.cic-pw__roles[hidden]` makes sure the closed list really disappears, since its `display:flex` would otherwise show it.
 - `.cic-pw__table`, the Industries table, is at most 1000 pixels wide.
+
+### Jobs › Active, Closed and Application tracking
+
+[`cic_jobs_list_page`](/codebase/careers-industry-core/inc/jobs-admin/#fn-cic_jobs_list_page) and [`cic_jobs_tracking_page`](/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_jobs_tracking_page) print these.
+
+- `.cic-jobs-tools` lays the search box, the filters and, on Application tracking, the two views out as a wrapping row.
+- In `.cic-jobs-table`, a label after a job's title keeps a little space, a label that is a link has no underline, and the Hide and Show buttons are at least 24 pixels tall.
+- `.cic-track-sum` is Application tracking's summary: a wrapping row of boxes in the card color with the rule color for their edge, each number on its own line, larger.
+- `.cic-track-views` puts By job and By student side by side, each link at least 24 pixels tall; the open one (`aria-current="page"`) is bold, with a line under it in its own text color.
+- `.cic-track-who` is a job's list of students: its button at least 24 pixels tall. Its list takes the cell's text color (`color: inherit`), because WordPress gives a list in a `.widefat` table a fixed gray that is too dark to read in dark mode.
 
 ## If you changed this
 

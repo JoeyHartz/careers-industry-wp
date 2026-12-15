@@ -11277,6 +11277,7 @@
     "careers-industry-core/inc/accounts/perms.php#cic_perm_overrides",
     "careers-industry-core/inc/accounts/rest.php#cic_me_data",
     "careers-industry-core/inc/accounts/signin.php#cic_me_front",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_people",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_saves"
    ]
   },
@@ -11334,6 +11335,7 @@
     "careers-industry-core/inc/contact.php#cic_inquiry_allowed",
     "careers-industry-core/inc/expo/registrations.php#cic_expo_kind",
     "careers-industry-core/inc/expo/returns.php#cic_expo_return_list",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_people",
     "careers-industry-core/inc/relationships/connect.php#cic_contact_account_values",
     "careers-industry-core/inc/relationships/contacts.php#cic_contact_is_student_user",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_saves",
@@ -11374,6 +11376,7 @@
     "careers-industry-core/inc/accounts/directory.php#cic_dir_card",
     "careers-industry-core/inc/accounts/reports.php#cic_report",
     "careers-industry-core/inc/accounts/rest.php#cic_me_data",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_people",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_students"
    ]
   },
@@ -20295,6 +20298,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_boards",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_postings"
    ]
   },
@@ -20683,7 +20687,7 @@
    "file": "careers-industry-core/inc/admin-help.php",
    "name": "cic_help_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-help/#fn-cic_help_tabs",
-   "pageHash": "5c0ee1dbe8",
+   "pageHash": "240b7b7dbd",
    "summary": "Holds the help text for the plugin's screens: for each screen, a list of tab titles, each with its text written as HTML.",
    "hasFacts": true,
    "triggers": [
@@ -20691,6 +20695,11 @@
      "kind": "hook",
      "name": "current_screen",
      "note": "the anonymous function in this file calls it on every staff screen, then keeps the part for `$_GET[page]`"
+    },
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `application tracking` check that a help tab named Application tracking exists"
     }
    ],
    "calls": [
@@ -20699,7 +20708,7 @@
    ],
    "assumes": [
     "Its parts are named by the screens' `page` values: `cic-collections` (Home), `cic-accounts` (Accounts), `cic-advising`, `cic-events`, `cic-reports`, `cic-jobs`, `cic-pathways`, `cic-settings`. A screen without a part, like `cic-orgs`, `cic-knowledge` or `cic-inquiries`, gets no Help tabs.",
-    "The Settings tab's sentence names the Settings tabs and where each feature's own settings are; it doesn't read `cic_settings_tabs`, so a new tab needs it changed by hand. The Jobs tab names Jobs' tabs the same way, without reading `cic_jobs_tabs`, and the Pathways tab names the Pathways screen's tabs and buttons in its own words.",
+    "The Settings tab's sentence names the Settings tabs and where each feature's own settings are; it doesn't read `cic_settings_tabs`, so a new tab needs it changed by hand. The Jobs tabs name Jobs' tabs and Application tracking's views the same way, without reading `cic_jobs_tabs`, and the Pathways tab names the Pathways screen's tabs and buttons in its own words.",
     "Home's tab names the Needs attention cards and Home's sections in its own words; it doesn't read them, so a card or section added or renamed needs it changed by hand.",
     "The \"One person\" tab says to open someone from All accounts, the Accounts tab that lists every account.",
     "Falls back to `/site-calendar.ics` on the site when `cic_event_cal_url` is not defined.",
@@ -20767,6 +20776,7 @@
     "careers-industry-core/inc/events/admin.php#cic_events_admin_page",
     "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
     "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page",
     "careers-industry-core/inc/pathways-admin.php#cic_pw_admin_url",
     "careers-industry-core/inc/relationships/rest.php#cic_rel_org_panel",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions",
@@ -21396,24 +21406,29 @@
    "file": "careers-industry-core/inc/admin-menu.php",
    "name": "cic_jobs_tabs",
    "page": "/codebase/careers-industry-core/inc/admin-menu/#fn-cic_jobs_tabs",
-   "pageHash": "632c5e2ee1",
-   "summary": "Lists Jobs' tabs for whoever is signed in: Active and Closed for every Administrator, Saved and New prospects for people with Manage relationships, then Settings, where the job board reads its postings, for every Administrator.",
+   "pageHash": "ac6ebad27d",
+   "summary": "Lists Jobs' tabs for whoever is signed in: Active and Closed for every Administrator, Saved and New prospects for people with Manage relationships, then Application tracking and Settings, where the job board reads its postings, for every Administrator.",
    "hasFacts": true,
    "triggers": [
     {
      "kind": "test",
      "name": "dev/checks.php",
-     "note": "the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings, and the `jobs screens` check of the tab order"
+     "note": "the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings; the `jobs screens` check of the tab order; and the `application tracking` check that its tab is for every Administrator, before Settings"
     },
     {
      "kind": "test",
      "name": "tests/e2e/specs/48-saved-jobs.spec.js",
-     "note": "the Jobs menu with the permission (Active, Closed, Saved, New prospects, Settings), and Active, Closed and Settings without it"
+     "note": "the Jobs menu with the permission (Active, Closed, Saved, New prospects, Application tracking, Settings), and Active, Closed, Application tracking and Settings without it"
     },
     {
      "kind": "test",
      "name": "tests/e2e/specs/06-admin.spec.js",
-     "note": "the plain Administrator's Jobs menu: Active, Closed and Settings, opening on Active"
+     "note": "the plain Administrator's Jobs menu: Active, Closed, Application tracking and Settings, opening on Active"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/54-application-tracking.spec.js",
+     "note": "the Application tracking tab, before Settings"
     }
    ],
    "calls": [
@@ -21421,6 +21436,7 @@
     "careers-industry-core/inc/relationships/page.php#cic_rel_shell",
     "careers-industry-core/inc/jobs-admin.php#cic_jobs_active_page",
     "careers-industry-core/inc/jobs-admin.php#cic_jobs_closed_page",
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page",
     "careers-industry-core/inc/jobs.php#cic_jobs_settings_page"
    ],
    "reads": [
@@ -21626,7 +21642,8 @@
    "calledBy": [
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_subs",
-    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page"
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page"
    ]
   },
   "careers-industry-core/inc/admin-menu.php#cic_org_admin_url": {
@@ -46910,7 +46927,8 @@
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity",
     "careers-industry-core/inc/accounts/admin.php#cic_accounts_all",
     "careers-industry-core/inc/advising.php#cic_adv_admin_page",
-    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page"
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page"
    ]
   },
   "careers-industry-core/inc/helpers.php#cic_list_q": {
@@ -46938,7 +46956,8 @@
     "careers-industry-core/inc/advising.php#cic_adv_admin_page",
     "careers-industry-core/inc/helpers.php#cic_list_pager",
     "careers-industry-core/inc/helpers.php#cic_list_search",
-    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page"
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page"
    ]
   },
   "careers-industry-core/inc/helpers.php#cic_list_search": {
@@ -46964,7 +46983,8 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/advising.php#cic_adv_admin_page",
-    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page"
+    "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page"
    ]
   },
   "careers-industry-core/inc/helpers.php#cic_lock": {
@@ -48124,7 +48144,8 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
-    "careers-industry-core/inc/jobs-store.php#cic_jobs_active"
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_active",
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page"
    ]
   },
   "careers-industry-core/inc/jobs-store.php#cic_jobs_import": {
@@ -48286,7 +48307,8 @@
    "calledBy": [
     "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
     "careers-industry-core/inc/jobs-store.php#cic_jobs_active",
-    "careers-industry-core/inc/jobs-store.php#cic_jobs_stored"
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_stored",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_boards"
    ]
   },
   "careers-industry-core/inc/jobs-store.php#cic_jobs_state": {
@@ -48341,6 +48363,317 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/jobs-store.php#cic_jobs_import"
+   ]
+  },
+  "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page": {
+   "file": "careers-industry-core/inc/jobs-tracking.php",
+   "name": "cic_jobs_tracking_page",
+   "page": "/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_jobs_tracking_page",
+   "pageHash": "6b66cb0fdf",
+   "summary": "Draws Jobs › Application tracking: the summary, the search and filters, and the By job or By student table.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "admin",
+     "name": "Jobs › Application tracking",
+     "note": "`admin.php?page=cic-jobs&tab=tracking`, through `cic_jobs_tabs` and `cic_jobs_hub`"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/54-application-tracking.spec.js"
+    },
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/07-admin-look.spec.js",
+     "note": "light and dark"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_stages",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_people",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_entries",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_filter",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_counts",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_by_job",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_boards",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_by_student",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_date",
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_first_import",
+    "careers-industry-core/inc/helpers.php#cic_list_q",
+    "careers-industry-core/inc/helpers.php#cic_list_search",
+    "careers-industry-core/inc/helpers.php#cic_list_pager",
+    "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+    "careers-industry-core/inc/admin-menu.php#cic_org_admin_link",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_look",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_match"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "wp_capabilities",
+     "note": "`manage_options`, through `current_user_can`"
+    },
+    {
+     "kind": "request",
+     "name": "$_GET['program'], $_GET['stage'], $_GET['view']",
+     "note": "a program or stage no entry has is ignored; any view but `student` is By job"
+    },
+    {
+     "kind": "request",
+     "name": "$_GET['s'], $_GET['paged']",
+     "note": "through `cic_list_q`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "output",
+     "name": "HTML",
+     "note": "the `.cic-track-sum` summary, the search, program and stage form, the By job and By student links, the pager, and the `.cic-track-table` table; By job's students in a `details` list"
+    }
+   ],
+   "assumes": [
+    "Prints nothing for anyone without `manage_options`.",
+    "Students' notes are never shown.",
+    "Alumni are listed, marked Alum."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/admin-menu.php#cic_jobs_tabs"
+   ]
+  },
+  "careers-industry-core/inc/jobs-tracking.php#cic_track_boards": {
+   "file": "careers-industry-core/inc/jobs-tracking.php",
+   "name": "cic_track_boards",
+   "page": "/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_track_boards",
+   "pageHash": "a744be4e5f",
+   "summary": "Says where each saved key is on the job board: an Active or Closed stored job, or an approved partner job.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/jobs-store.php#cic_jobs_records",
+    "careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public",
+    "careers-industry-core/inc/relationships/saved.php#cic_sj_key"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_job",
+     "note": "every stored job's key and state"
+    }
+   ],
+   "assumes": [
+    "A stored job wins over a partner job with the same key."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-tracking.php#cic_track_by_job": {
+   "file": "careers-industry-core/inc/jobs-tracking.php",
+   "name": "cic_track_by_job",
+   "page": "/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_track_by_job",
+   "pageHash": "9125c8d709",
+   "summary": "Groups the entries by job, with each job's place on the board, its count at each stage and how many students have it, the most students first.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `application tracking` checks, which lift it and run it with made-up trackers"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_counts"
+   ],
+   "assumes": [
+    "PURE.",
+    "Entries with a saved key group by key; typed roles group by company and role, folded to lower case with spaces collapsed.",
+    "A saved key missing from `$boards` is `off`; an entry with no key is `typed`.",
+    "The most students first, then by role, then by company."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-tracking.php#cic_track_by_student": {
+   "file": "careers-industry-core/inc/jobs-tracking.php",
+   "name": "cic_track_by_student",
+   "page": "/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_track_by_student",
+   "pageHash": "a0f1d2699c",
+   "summary": "Sums up each person's entries: their count at each stage, how many in all, and the furthest stage.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `application tracking` checks, which lift it and run it with made-up trackers"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_counts",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_furthest"
+   ],
+   "assumes": [
+    "PURE."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-tracking.php#cic_track_counts": {
+   "file": "careers-industry-core/inc/jobs-tracking.php",
+   "name": "cic_track_counts",
+   "page": "/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_track_counts",
+   "pageHash": "7efbf967c8",
+   "summary": "Counts the entries at each stage, listing every stage even when none are there.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_stages"
+   ],
+   "assumes": [
+    "PURE.",
+    "Every entry's stage is one of the five (`cic_track_entries` makes it so)."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_by_job",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_by_student"
+   ]
+  },
+  "careers-industry-core/inc/jobs-tracking.php#cic_track_date": {
+   "file": "careers-industry-core/inc/jobs-tracking.php",
+   "name": "cic_track_date",
+   "page": "/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_track_date",
+   "pageHash": "6d1139f63d",
+   "summary": "Writes a tracker date like \"Dec 3, 2026\", or a dash when it isn't a date.",
+   "hasFacts": true,
+   "assumes": [
+    "Anything but `YYYY-MM-DD` becomes a dash."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-tracking.php#cic_track_entries": {
+   "file": "careers-industry-core/inc/jobs-tracking.php",
+   "name": "cic_track_entries",
+   "page": "/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_track_entries",
+   "pageHash": "38f704a64b",
+   "summary": "Turns everyone's trackers into one flat list of entries, each knowing whose it is and that person's program, without the notes.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `application tracking` checks, which lift it and run it with made-up trackers"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_stages"
+   ],
+   "assumes": [
+    "PURE.",
+    "An entry with no role is skipped; an unknown stage reads as Applied, as the tracker's save does.",
+    "The notes are never copied."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-tracking.php#cic_track_filter": {
+   "file": "careers-industry-core/inc/jobs-tracking.php",
+   "name": "cic_track_filter",
+   "page": "/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_track_filter",
+   "pageHash": "cb2e6a4138",
+   "summary": "Keeps the entries that match the search, the program and the stage.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `application tracking` checks, which lift it and run it with made-up trackers"
+    }
+   ],
+   "assumes": [
+    "PURE.",
+    "The search matches the role or company in any letter case; the program and stage must match exactly; an empty one matches all."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-tracking.php#cic_track_furthest": {
+   "file": "careers-industry-core/inc/jobs-tracking.php",
+   "name": "cic_track_furthest",
+   "page": "/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_track_furthest",
+   "pageHash": "b574944eb4",
+   "summary": "Picks the furthest stage from a list: Offer, then Interviewing, Applied, Saved and Closed.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `application tracking` checks, which lift it and run it with made-up trackers"
+    }
+   ],
+   "assumes": [
+    "PURE.",
+    "Offer, then Interviewing, Applied, Saved, Closed.",
+    "The tracker keeps no stage history, so this is the furthest stage among the entries now."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_by_student"
+   ]
+  },
+  "careers-industry-core/inc/jobs-tracking.php#cic_track_people": {
+   "file": "careers-industry-core/inc/jobs-tracking.php",
+   "name": "cic_track_people",
+   "page": "/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_track_people",
+   "pageHash": "3f7a1751e3",
+   "summary": "Finds the students and alumni who have tracker entries, with what the screen shows about each.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+    "careers-industry-core/inc/accounts/core.php#cic_umeta_arr",
+    "careers-industry-core/inc/accounts/core.php#cic_user_major_label"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_apps",
+     "note": "the tracker; only accounts with the role `ci_student` or `ci_alumni` that have it"
+    },
+    {
+     "kind": "user-meta",
+     "name": "cic_major, cic_grad_year",
+     "note": "a student's, through `cic_user_major_label` and directly"
+    },
+    {
+     "kind": "user-meta",
+     "name": "cic_alum_program, cic_alum_year",
+     "note": "an alum's"
+    }
+   ],
+   "assumes": [
+    "Accounts whose kind is no longer student or alumni, or whose tracker is empty, are left out."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page"
+   ]
+  },
+  "careers-industry-core/inc/jobs-tracking.php#cic_track_stages": {
+   "file": "careers-industry-core/inc/jobs-tracking.php",
+   "name": "cic_track_stages",
+   "page": "/codebase/careers-industry-core/inc/jobs-tracking/#fn-cic_track_stages",
+   "pageHash": "1a6646b65a",
+   "summary": "Lists the tracker's five stages, in its order, with the names people see.",
+   "hasFacts": true,
+   "assumes": [
+    "PURE.",
+    "The same five stages, in the same order, as the account page's tracker (`STAGES` in `account.js`) and the save in `POST /ci/v1/me/apps`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_counts",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_entries"
    ]
   },
   "careers-industry-core/inc/jobs.php#cic_jobs_clean": {
@@ -60260,6 +60593,7 @@
    "calledBy": [
     "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
     "careers-industry-core/inc/jobs-store.php#cic_jobs_by_key",
+    "careers-industry-core/inc/jobs-tracking.php#cic_track_boards",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_postings"
    ]
   },
@@ -60294,6 +60628,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_data",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_for_org"
@@ -60323,6 +60658,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page",
+    "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_employers",
     "careers-industry-core/inc/relationships/saved.php#cic_sj_group"
    ]
@@ -124614,6 +124950,143 @@
     "The test site's time zone is `America/Chicago` (set by `setup.sh`)."
    ]
   },
+  "tests/e2e/specs/54-application-tracking.spec.js#entry": {
+   "file": "tests/e2e/specs/54-application-tracking.spec.js",
+   "name": "entry",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/54-application-trackingspec/#fn-entry",
+   "pageHash": "1cde16fe29",
+   "summary": "Makes a tracker entry for a board job, as \"Track application\" saves one.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/54-application-tracking.spec.js"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/54-application-tracking.spec.js#key"
+   ]
+  },
+  "tests/e2e/specs/54-application-tracking.spec.js#go": {
+   "file": "tests/e2e/specs/54-application-tracking.spec.js",
+   "name": "go",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/54-application-trackingspec/#fn-go",
+   "pageHash": "5b2a8db81e",
+   "summary": "Opens the screen, with anything added to its address, and waits for its tab.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/54-application-tracking.spec.js"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": ".nav-tab-active"
+    }
+   ]
+  },
+  "tests/e2e/specs/54-application-tracking.spec.js#key": {
+   "file": "tests/e2e/specs/54-application-tracking.spec.js",
+   "name": "key",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/54-application-trackingspec/#fn-key",
+   "pageHash": "0dd5e7d376",
+   "summary": "Builds a posting's saved key, the way the job board and `cic_sj_key` do.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/54-application-tracking.spec.js"
+    }
+   ],
+   "assumes": [
+    "Joins link, title, company and location with `|`, as `cic_sj_key` does for string fields."
+   ],
+   "calledBy": [
+    "tests/e2e/specs/54-application-tracking.spec.js#entry"
+   ]
+  },
+  "tests/e2e/specs/54-application-tracking.spec.js#row": {
+   "file": "tests/e2e/specs/54-application-tracking.spec.js",
+   "name": "row",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/54-application-trackingspec/#fn-row",
+   "pageHash": "543b3bdaa4",
+   "summary": "Finds the table row whose first cell holds a title.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/54-application-tracking.spec.js"
+    }
+   ],
+   "calls": [
+    "tests/e2e/specs/54-application-tracking.spec.js#rows"
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "td:first-child"
+    }
+   ]
+  },
+  "tests/e2e/specs/54-application-tracking.spec.js#rows": {
+   "file": "tests/e2e/specs/54-application-tracking.spec.js",
+   "name": "rows",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/54-application-trackingspec/#fn-rows",
+   "pageHash": "876d7c61a8",
+   "summary": "Finds the rows of the screen's table.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/54-application-tracking.spec.js"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": ".cic-track-table tbody tr"
+    }
+   ],
+   "calledBy": [
+    "tests/e2e/specs/54-application-tracking.spec.js#row"
+   ]
+  },
+  "tests/e2e/specs/54-application-tracking.spec.js#sum": {
+   "file": "tests/e2e/specs/54-application-tracking.spec.js",
+   "name": "sum",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/54-application-trackingspec/#fn-sum",
+   "pageHash": "2b5bfd3628",
+   "summary": "Reads the summary's items as plain text, one string each.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/54-application-tracking.spec.js"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": ".cic-track-sum li"
+    }
+   ]
+  },
+  "tests/e2e/specs/54-application-tracking.spec.js#typed": {
+   "file": "tests/e2e/specs/54-application-tracking.spec.js",
+   "name": "typed",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/54-application-trackingspec/#fn-typed",
+   "pageHash": "48c1e78dab",
+   "summary": "Makes a tracker entry for a role typed in by hand: no saved key and no link.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/54-application-tracking.spec.js"
+    }
+   ]
+  },
   "tools/copy-migration.js#build": {
    "file": "tools/copy-migration.js",
    "name": "build",
@@ -128448,7 +128921,7 @@
   {
    "id": "help-dashboard-tab-names-health",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "5c0ee1dbe8",
+   "hash": "240b7b7dbd",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
@@ -128458,7 +128931,7 @@
   {
    "id": "help-one-person-says-all-accounts",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "5c0ee1dbe8",
+   "hash": "240b7b7dbd",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",
@@ -128468,7 +128941,7 @@
   {
    "id": "help-settings-tab-misses-tabs",
    "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-   "hash": "5c0ee1dbe8",
+   "hash": "240b7b7dbd",
    "kind": "text-mismatch",
    "status": "fixed",
    "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",

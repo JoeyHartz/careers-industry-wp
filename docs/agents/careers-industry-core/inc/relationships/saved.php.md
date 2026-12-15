@@ -20,6 +20,7 @@ Makes a posting's saved key, the same way the job board does: its link, title, c
 - Called by:
   - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
   - `careers-industry-core/inc/jobs-store.php#cic_jobs_by_key`
+  - `careers-industry-core/inc/jobs-tracking.php#cic_track_boards`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_postings`
 - Assumes:
   - The job board in `site.js` builds the key the same way, from the same raw feed values.
@@ -82,6 +83,7 @@ Finds the Organization a posting belongs to: a partner job's own, else the one w
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_job_site`
 - Called by:
   - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+  - `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_employers`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_group`
 - Assumes:
@@ -163,6 +165,7 @@ Reads every published Organization's ID, name key and hosts, for matching postin
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_host`
 - Called by:
   - `careers-industry-core/inc/jobs-admin.php#cic_jobs_list_page`
+  - `careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_add_prospect`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_data`
   - `careers-industry-core/inc/relationships/saved.php#cic_sj_for_org`

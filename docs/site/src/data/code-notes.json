@@ -2472,7 +2472,7 @@
  {
   "id": "help-settings-tab-misses-tabs",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "5c0ee1dbe8",
+  "hash": "240b7b7dbd",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "The Settings Help tab says it lists Settings \"one tab each\" but leaves out Relationships, Analytics, Expertise Areas, Session Survey and Personal data.",
@@ -2482,7 +2482,7 @@
  {
   "id": "help-dashboard-tab-names-health",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "5c0ee1dbe8",
+  "hash": "240b7b7dbd",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "Home's Help tab calls the health table \"Health\", but Home heads it \"Is everything working?\", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.",
@@ -5402,7 +5402,7 @@
  {
   "id": "help-one-person-says-all-accounts",
   "unit": "careers-industry-core/inc/admin-help.php#cic_help_tabs",
-  "hash": "5c0ee1dbe8",
+  "hash": "240b7b7dbd",
   "kind": "text-mismatch",
   "status": "fixed",
   "summary": "The People help's \"One person\" tab says to open someone from \"All accounts\", but that tab is now called Accounts.",

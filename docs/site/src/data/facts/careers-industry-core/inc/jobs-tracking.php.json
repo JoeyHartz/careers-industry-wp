@@ -1,0 +1,210 @@
+{
+ "cic_track_stages": {
+  "assumes": [
+   "PURE.",
+   "The same five stages, in the same order, as the account page's tracker (`STAGES` in `account.js`) and the save in `POST /ci/v1/me/apps`."
+  ]
+ },
+ "cic_track_entries": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `application tracking` checks, which lift it and run it with made-up trackers"
+   }
+  ],
+  "calls": [
+   "cic_track_stages"
+  ],
+  "assumes": [
+   "PURE.",
+   "An entry with no role is skipped; an unknown stage reads as Applied, as the tracker's save does.",
+   "The notes are never copied."
+  ]
+ },
+ "cic_track_filter": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `application tracking` checks, which lift it and run it with made-up trackers"
+   }
+  ],
+  "assumes": [
+   "PURE.",
+   "The search matches the role or company in any letter case; the program and stage must match exactly; an empty one matches all."
+  ]
+ },
+ "cic_track_counts": {
+  "calls": [
+   "cic_track_stages"
+  ],
+  "assumes": [
+   "PURE.",
+   "Every entry's stage is one of the five (`cic_track_entries` makes it so)."
+  ]
+ },
+ "cic_track_furthest": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `application tracking` checks, which lift it and run it with made-up trackers"
+   }
+  ],
+  "assumes": [
+   "PURE.",
+   "Offer, then Interviewing, Applied, Saved, Closed.",
+   "The tracker keeps no stage history, so this is the furthest stage among the entries now."
+  ]
+ },
+ "cic_track_by_job": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `application tracking` checks, which lift it and run it with made-up trackers"
+   }
+  ],
+  "calls": [
+   "cic_track_counts"
+  ],
+  "assumes": [
+   "PURE.",
+   "Entries with a saved key group by key; typed roles group by company and role, folded to lower case with spaces collapsed.",
+   "A saved key missing from `$boards` is `off`; an entry with no key is `typed`.",
+   "The most students first, then by role, then by company."
+  ]
+ },
+ "cic_track_by_student": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `application tracking` checks, which lift it and run it with made-up trackers"
+   }
+  ],
+  "calls": [
+   "cic_track_counts",
+   "cic_track_furthest"
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "cic_track_people": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr",
+   "careers-industry-core/inc/accounts/core.php#cic_user_major_label"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_apps",
+    "note": "the tracker; only accounts with the role `ci_student` or `ci_alumni` that have it"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_major, cic_grad_year",
+    "note": "a student's, through `cic_user_major_label` and directly"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_program, cic_alum_year",
+    "note": "an alum's"
+   }
+  ],
+  "assumes": [
+   "Accounts whose kind is no longer student or alumni, or whose tracker is empty, are left out."
+  ]
+ },
+ "cic_track_boards": {
+  "calls": [
+   "careers-industry-core/inc/jobs-store.php#cic_jobs_records",
+   "careers-industry-core/inc/accounts/submissions.php#cic_jobsub_public",
+   "careers-industry-core/inc/relationships/saved.php#cic_sj_key"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_job",
+    "note": "every stored job's key and state"
+   }
+  ],
+  "assumes": [
+   "A stored job wins over a partner job with the same key."
+  ]
+ },
+ "cic_track_date": {
+  "assumes": [
+   "Anything but `YYYY-MM-DD` becomes a dash."
+  ]
+ },
+ "cic_jobs_tracking_page": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Jobs › Application tracking",
+    "note": "`admin.php?page=cic-jobs&tab=tracking`, through `cic_jobs_tabs` and `cic_jobs_hub`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/54-application-tracking.spec.js"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/07-admin-look.spec.js",
+    "note": "light and dark"
+   }
+  ],
+  "calls": [
+   "cic_track_stages",
+   "cic_track_people",
+   "cic_track_entries",
+   "cic_track_filter",
+   "cic_track_counts",
+   "cic_track_by_job",
+   "cic_track_boards",
+   "cic_track_by_student",
+   "cic_track_date",
+   "careers-industry-core/inc/jobs-store.php#cic_jobs_first_import",
+   "careers-industry-core/inc/helpers.php#cic_list_q",
+   "careers-industry-core/inc/helpers.php#cic_list_search",
+   "careers-industry-core/inc/helpers.php#cic_list_pager",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+   "careers-industry-core/inc/admin-menu.php#cic_org_admin_link",
+   "careers-industry-core/inc/relationships/saved.php#cic_sj_look",
+   "careers-industry-core/inc/relationships/saved.php#cic_sj_match"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`manage_options`, through `current_user_can`"
+   },
+   {
+    "kind": "request",
+    "name": "$_GET['program'], $_GET['stage'], $_GET['view']",
+    "note": "a program or stage no entry has is ignored; any view but `student` is By job"
+   },
+   {
+    "kind": "request",
+    "name": "$_GET['s'], $_GET['paged']",
+    "note": "through `cic_list_q`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "the `.cic-track-sum` summary, the search, program and stage form, the By job and By student links, the pager, and the `.cic-track-table` table; By job's students in a `details` list"
+   }
+  ],
+  "assumes": [
+   "Prints nothing for anyone without `manage_options`.",
+   "Students' notes are never shown.",
+   "Alumni are listed, marked Alum."
+  ]
+ }
+}

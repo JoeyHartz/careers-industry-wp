@@ -380,17 +380,22 @@
    {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings, and the `jobs screens` check of the tab order"
+    "note": "the `nav:` check that Jobs is Active and Closed, then Saved and New prospects only with Manage relationships, then Settings; the `jobs screens` check of the tab order; and the `application tracking` check that its tab is for every Administrator, before Settings"
    },
    {
     "kind": "test",
     "name": "tests/e2e/specs/48-saved-jobs.spec.js",
-    "note": "the Jobs menu with the permission (Active, Closed, Saved, New prospects, Settings), and Active, Closed and Settings without it"
+    "note": "the Jobs menu with the permission (Active, Closed, Saved, New prospects, Application tracking, Settings), and Active, Closed, Application tracking and Settings without it"
    },
    {
     "kind": "test",
     "name": "tests/e2e/specs/06-admin.spec.js",
-    "note": "the plain Administrator's Jobs menu: Active, Closed and Settings, opening on Active"
+    "note": "the plain Administrator's Jobs menu: Active, Closed, Application tracking and Settings, opening on Active"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/54-application-tracking.spec.js",
+    "note": "the Application tracking tab, before Settings"
    }
   ],
   "calls": [
@@ -398,6 +403,7 @@
    "careers-industry-core/inc/relationships/page.php#cic_rel_shell",
    "careers-industry-core/inc/jobs-admin.php#cic_jobs_active_page",
    "careers-industry-core/inc/jobs-admin.php#cic_jobs_closed_page",
+   "careers-industry-core/inc/jobs-tracking.php#cic_jobs_tracking_page",
    "careers-industry-core/inc/jobs.php#cic_jobs_settings_page"
   ],
   "reads": [
