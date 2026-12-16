@@ -3504,7 +3504,11 @@ check( 'P7: the survey send reads them once, before its loop over people', ( $c7
 // S23: no checksum, no install; the token never follows a redirect; the download goes only to GitHub's asset hosts
 $up7 = (string) file_get_contents( "$core/updater.php" );
 $rel7 = substr( $up7, (int) strpos( $up7, 'public static function release(' ), (int) strpos( $up7, 'private static function update_for(' ) - (int) strpos( $up7, 'public static function release(' ) );
-check( 'S23: the release check follows no redirect', false !== strpos( $rel7, "'redirection' => 0," ) && false !== strpos( $rel7, "'Authorization'        => 'Bearer '" ) );
+check( 'S23: the release check follows no redirect', false !== strpos( $rel7, "'redirection' => 0," ) && false !== strpos( $rel7, "self::headers( 'application/vnd.github+json' )" ) );
+// the repository is public: the token is optional, and sent only when wp-config.php defines one
+$hd7 = substr( $up7, (int) strpos( $up7, 'private static function headers(' ), (int) strpos( $up7, 'public static function release(' ) - (int) strpos( $up7, 'private static function headers(' ) );
+check( 'updater: the Authorization header is added only when there is a token', false !== strpos( $hd7, "if ( self::token() ) {\n\t\t\t\t\$h['Authorization'] = 'Bearer ' . self::token();" ) && 1 === substr_count( $up7, "'Bearer '" ) );
+check( 'updater: no token doesn\'t stop the release check', false === strpos( $rel7, "if ( ! self::token() ) {\n\t\t\t\treturn" ) && false === strpos( $up7, 'ci_gh_token' ) );
 check( 'S23: the download host is one of GitHub\'s release asset hosts exactly', false !== strpos( $up7, "const ASSET_HOSTS          = [ 'release-assets.githubusercontent.com', 'objects.githubusercontent.com' ];" ) && false !== strpos( $up7, '! in_array( $host, self::ASSET_HOSTS, true )' ) && false === strpos( $up7, 'githubusercontent\\.com|' ) );
 $ver7 = substr( $up7, (int) strpos( $up7, 'private static function verified(' ), (int) strpos( $up7, 'public static function plugin_info(' ) - (int) strpos( $up7, 'private static function verified(' ) );
 check( 'S23: with no checksum the zip is deleted and an error returned', ( $e7 = strpos( $ver7, "if ( \$want === '' ) {\n\t\t\t\twp_delete_file( \$file );\n\t\t\t\treturn new WP_Error(" ) ) !== false && before( $ver7, "if ( \$want === '' ) {\n\t\t\t\twp_delete_file( \$file );\n\t\t\t\treturn new WP_Error(", 'hash_equals(' ) );

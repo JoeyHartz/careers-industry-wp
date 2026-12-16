@@ -39,7 +39,7 @@ test('Home: a card per waiting list, Coming up, and every check that isn’t wor
   await expect(page.locator('.cic-card', { hasText: 'Event sign-ups' })).toHaveCount(0); // sign-ups are counted on Coming up
   await expect(page.getByRole('heading', { name: 'Coming up' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'My tasks' })).toHaveCount(0); // Staff tasks need Manage relationships
-  // the test site has no SMTP mailer and no updater token: the checks show one by one, not folded
+  // the test site has no SMTP mailer and makes no outside requests, so the updates check fails: the checks show one by one, not folded
   await expect(page.getByRole('heading', { name: 'Is everything working?' })).toBeVisible();
   await expect(page.locator('details.cic-health')).toHaveCount(0);
   const email = page.locator('.cic-home-table tr', { hasText: 'Email' });

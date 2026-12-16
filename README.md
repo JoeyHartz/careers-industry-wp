@@ -26,9 +26,11 @@ Pushes that don't change `VERSION` don't release or test anything: pull requests
 
 The site sees the release within an hour. To see it right away, click **Dashboard › Updates › Check again**. Update with one click there, or turn on **Enable auto-updates** for the theme and plugin.
 
-## One-time site setup
+## Site setup
 
-The site needs read access to this private repository.
+The repository is public, so the site reads its releases with no setup. Check the **Updates** line under "Is everything working?" on **Home**. It should say "Connected".
+
+A GitHub token is optional. It's needed only if the repository is made private again. Without one, GitHub allows a server 60 checks an hour, and the site checks at most once an hour; on shared hosting, other sites on the same server count towards that limit, and Home then says it was reached. To add one:
 
 1. Create a fine-grained token at github.com › Settings › Developer settings › Fine-grained tokens, with these settings:
    - **Repository access:** only `JoeyHartz/careers-industry-wp`
@@ -38,7 +40,6 @@ The site needs read access to this private repository.
    ```php
    define( 'CI_GITHUB_TOKEN', 'github_pat_…' );
    ```
-3. Check the **Updates** line under "Is everything working?" on **Home**. It should say "Connected".
 
 ## Code style
 

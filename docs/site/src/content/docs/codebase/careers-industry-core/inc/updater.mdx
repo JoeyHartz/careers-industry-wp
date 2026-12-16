@@ -1,6 +1,6 @@
 ---
 title: updater.php
-description: Updates for the theme and the plugin from the project's private GitHub releases, through WordPress's own Updates screen, with each download checked against GitHub's checksum before it is installed.
+description: Updates for the theme and the plugin from the project's GitHub releases, through WordPress's own Updates screen, with each download checked against GitHub's checksum before it is installed.
 source: careers-industry-core/inc/updater.php
 ---
 
@@ -14,11 +14,11 @@ import Stage from '../../../../../components/Stage.astro';
 
 ## What this file is for
 
-<Term k="wordpress">WordPress</Term> normally finds updates for <Term k="plugin">plugins</Term> and <Term k="theme">themes</Term> on wordpress.org. This site's theme and plugin aren't there: each new version is a release of the project's private <Term k="repository">repository</Term> on GitHub, with two <Term k="zip">zip files</Term> attached, `careers-industry.zip` for the theme and `careers-industry-core.zip` for the plugin.
+<Term k="wordpress">WordPress</Term> normally finds updates for <Term k="plugin">plugins</Term> and <Term k="theme">themes</Term> on wordpress.org. This site's theme and plugin aren't there: each new version is a release of the project's public <Term k="repository">repository</Term> on GitHub, with two <Term k="zip">zip files</Term> attached, `careers-industry.zip` for the theme and `careers-industry-core.zip` for the plugin.
 
 This <Term k="file">file</Term> teaches WordPress to look there instead. Staff then see new versions on Dashboard › Updates and on the Plugins and Themes screens, update with one click, and can turn on automatic updates, as for any other plugin. Before anything is installed, the download is checked against the checksum GitHub recorded for it.
 
-To read a private repository, the site needs a secret key from GitHub that can only read this one repository. Staff put it in `wp-config.php` as `CI_GITHUB_TOKEN`; the top-level `README.md` says how. Without it, the updater does nothing and says so.
+The repository is public, so the site needs no setup to read it. A secret key from GitHub that can only read this one repository is optional: staff can put one in `wp-config.php` as `CI_GITHUB_TOKEN`, and the updater then sends it with each request. It is needed only if the repository is made private again. Without one, GitHub allows a server 60 requests an hour, which is plenty for a check at most once an hour.
 
 ## Where it fits
 
@@ -32,7 +32,7 @@ Choose Next to follow one update from the release to the site.
   <Stage label="Release" who="server">Someone changes [`VERSION`](/codebase/checking-and-shipping/version/) and pushes. The Release workflow on GitHub tests the code, builds the two zips and publishes a release such as `v1.53.0`. GitHub records each zip's SHA-256 checksum.</Stage>
   <Stage label="Check" who="wordpress">Every so often, WordPress checks for updates and saves the list of what it found. As it saves, it hands the list to [`inject_plugins`](#fn-CI_GitHub_Updater--inject_plugins) and [`inject_themes`](#fn-CI_GitHub_Updater--inject_themes).</Stage>
   <Stage label="Ask" who="plugin">They ask [`release`](#fn-CI_GitHub_Updater--release), which asks GitHub for the latest release (or uses its copy from the last hour), and add the plugin and the theme to the list: with the new version, or as up to date.</Stage>
-  <Stage label="Update" who="browser">Staff press Update now. WordPress gets ready to download the zip, and [`download`](#fn-CI_GitHub_Updater--download) does it instead, with the key.</Stage>
+  <Stage label="Update" who="browser">Staff press Update now. WordPress gets ready to download the zip, and [`download`](#fn-CI_GitHub_Updater--download) does it instead, with the key if there is one.</Stage>
   <Stage label="Verify" who="plugin">[`verified`](#fn-CI_GitHub_Updater--verified) compares the zip's checksum with the one GitHub recorded. Only a match goes on.</Stage>
   <Stage label="Install" who="wordpress">WordPress unpacks the zip and replaces the old files, as for any update. Then the stored release is thrown away, so the next look asks GitHub again.</Stage>
 </Flow>
@@ -101,7 +101,7 @@ Nothing else runs until something calls a method.
 <Function file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::token" hash="782e5559b6">
 <Summary>Hands back the GitHub key from `wp-config.php`, or empty text when there isn't one.</Summary>
 
-**When it runs.** Before each request to GitHub's addresses: from [`release`](#fn-CI_GitHub_Updater--release) and [`download`](#fn-CI_GitHub_Updater--download).
+**When it runs.** Before each request to GitHub's addresses, from [`headers`](#fn-CI_GitHub_Updater--headers), and from [`http_error`](#fn-CI_GitHub_Updater--http_error) to word an error.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `CI_GITHUB_TOKEN` as a <Term k="string">string</Term>, or `''`.
 
@@ -111,10 +111,28 @@ Nothing else runs until something calls a method.
 
 **If you changed this.** The key is only ever read here, from `wp-config.php`, never from the <Term k="database">database</Term>, so it can't be read through the dashboard. Keeping it that way keeps it out of backups of the database.
 
-**Related.** Called by [`release`](#fn-CI_GitHub_Updater--release) and [`download`](#fn-CI_GitHub_Updater--download).
+**Related.** Called by [`headers`](#fn-CI_GitHub_Updater--headers) and [`http_error`](#fn-CI_GitHub_Updater--http_error).
 </Function>
 
-<Function file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::release" hash="c58190a8aa">
+<Function file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::headers" hash="9db3ec1f37">
+<Summary>Builds the <Term k="header">headers</Term> for a request to GitHub, with the key only when there is one.</Summary>
+
+**When it runs.** For each request to GitHub's API: from [`release`](#fn-CI_GitHub_Updater--release) and [`download`](#fn-CI_GitHub_Updater--download).
+
+**What goes in / what comes out.** The kind of answer wanted (`$accept`): the release's details as <Term k="json">JSON</Term>, or the zip itself. It hands back an array of headers.
+
+<Walkthrough file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::headers">
+  <Step lines="1-5">Every request says what it wants back (`Accept`) and names the updater (`User-Agent`), which GitHub requires.</Step>
+  <Step lines="6-8">Only if [`token`](#fn-CI_GitHub_Updater--token) finds a key does it add the `Authorization` header that carries it.</Step>
+  <Step lines="9-10">Hands the headers back.</Step>
+</Walkthrough>
+
+**If you changed this.** Both requests to GitHub change together. This is the only place that puts the key in a request: `dev/checks.php` checks that the key is added only when there is one, and that `Bearer ` appears nowhere else in the file.
+
+**Related.** Calls [`token`](#fn-CI_GitHub_Updater--token). Called by [`release`](#fn-CI_GitHub_Updater--release) and [`download`](#fn-CI_GitHub_Updater--download).
+</Function>
+
+<Function file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::release" hash="1f2768e79a">
 <Summary>Finds the latest release on GitHub: its version, notes, zips and their checksums. It keeps the answer for an hour.</Summary>
 
 **When it runs.** Whenever another method needs the latest release: [`update_for`](#fn-CI_GitHub_Updater--update_for) as WordPress saves its list of updates, [`verified`](#fn-CI_GitHub_Updater--verified) after a download, [`plugin_info`](#fn-CI_GitHub_Updater--plugin_info) for View details, and [`status`](#fn-CI_GitHub_Updater--status) on Home.
@@ -123,18 +141,35 @@ Nothing else runs until something calls a method.
 
 <Walkthrough file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::release">
   <Step lines="1-4">If a copy is stored in the site <Term k="transient">transient</Term> `ci_gh_release`, it hands that back. A site transient is a transient shared by every site of a WordPress network; on one site it works like any other.</Step>
-  <Step lines="5-7">With no key, it hands back an error that tells staff to add one, and stores nothing.</Step>
-  <Step lines="8-20">Asks GitHub for the repository's latest release. The key goes in the `Authorization` <Term k="header">header</Term>. `'redirection' => 0` means it won't follow a <Term k="redirect">redirect</Term>, so the key can't be carried on to another address. It waits at most 12 seconds.</Step>
-  <Step lines="21-24">If the request failed, the answer is that error. If GitHub answered with a <Term k="status-code">status code</Term> other than 200, the answer is an error too: for 404, "No release found, or the token can't read" the repository.</Step>
-  <Step lines="25-35">Otherwise it reads the <Term k="json">JSON</Term>. For each file attached to the release, it notes its API address by name. If GitHub recorded a checksum in the form `sha256:` and 64 letters and digits, it keeps it in lowercase, by the same address.</Step>
-  <Step lines="36-37">Finds "Tested with WordPress 7.1.4" (or similar) in the release notes, which the Release workflow writes. That is the newest WordPress the tests passed on.</Step>
-  <Step lines="38-47">Builds the answer: the version from the release's tag with its `v` taken off, the tested WordPress, the notes, the release's page, its date, the zips and the checksums.</Step>
-  <Step lines="48-50">Stores the answer in `ci_gh_release`: for an hour, or for 15 minutes when it is an error, so a problem is tried again sooner. Then hands it back.</Step>
+  <Step lines="5-12">Asks GitHub for the repository's latest release, with the <Term k="header">headers</Term> from [`headers`](#fn-CI_GitHub_Updater--headers): the key goes with them only if there is one. `'redirection' => 0` means it won't follow a <Term k="redirect">redirect</Term>, so a key can't be carried on to another address. It waits at most 12 seconds.</Step>
+  <Step lines="13-16">If the request failed, the answer is that error. If GitHub answered with a <Term k="status-code">status code</Term> other than 200, the answer is an error too, worded by [`http_error`](#fn-CI_GitHub_Updater--http_error).</Step>
+  <Step lines="17-27">Otherwise it reads the <Term k="json">JSON</Term>. For each file attached to the release, it notes its API address by name. If GitHub recorded a checksum in the form `sha256:` and 64 letters and digits, it keeps it in lowercase, by the same address.</Step>
+  <Step lines="28-29">Finds "Tested with WordPress 7.1.4" (or similar) in the release notes, which the Release workflow writes. That is the newest WordPress the tests passed on.</Step>
+  <Step lines="30-39">Builds the answer: the version from the release's tag with its `v` taken off, the tested WordPress, the notes, the release's page, its date, the zips and the checksums.</Step>
+  <Step lines="40-42">Stores the answer in `ci_gh_release`: for an hour, or for 15 minutes when it is an error, so a problem is tried again sooner. Then hands it back.</Step>
 </Walkthrough>
 
-**If you changed this.** A new release reaches the site at most an hour after it is published, unless staff press Check again, or an update clears the stored copy. A shorter time would ask GitHub more often. `dev/checks.php` checks that this request follows no redirect and sends the key. If GitHub answers 200 with something that isn't a release, the answer is kept for an hour with an empty version: no update is offered, and the dashboard says "latest release" with nothing after it.
+**If you changed this.** A new release reaches the site at most an hour after it is published, unless staff press Check again, or an update clears the stored copy. A shorter time would ask GitHub more often. `dev/checks.php` checks that this request follows no redirect and takes its headers from [`headers`](#fn-CI_GitHub_Updater--headers), and that no missing key stops it. If GitHub answers 200 with something that isn't a release, the answer is kept for an hour with an empty version: no update is offered, and the dashboard says "latest release" with nothing after it.
 
-**Related.** Calls [`token`](#fn-CI_GitHub_Updater--token) and [`repo`](#fn-CI_GitHub_Updater--repo). Called by [`update_for`](#fn-CI_GitHub_Updater--update_for), [`verified`](#fn-CI_GitHub_Updater--verified), [`plugin_info`](#fn-CI_GitHub_Updater--plugin_info) and [`status`](#fn-CI_GitHub_Updater--status).
+**Related.** Calls [`repo`](#fn-CI_GitHub_Updater--repo), [`headers`](#fn-CI_GitHub_Updater--headers) and [`http_error`](#fn-CI_GitHub_Updater--http_error). Called by [`update_for`](#fn-CI_GitHub_Updater--update_for), [`verified`](#fn-CI_GitHub_Updater--verified), [`plugin_info`](#fn-CI_GitHub_Updater--plugin_info) and [`status`](#fn-CI_GitHub_Updater--status).
+</Function>
+
+<Function file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::http_error" hash="4c1871fc53">
+<Summary>Words the error staff see when GitHub answers the release check with something other than 200.</Summary>
+
+**When it runs.** From [`release`](#fn-CI_GitHub_Updater--release), when GitHub's answer isn't 200.
+
+**What goes in / what comes out.** The <Term k="status-code">status code</Term>. It hands back one sentence, which [`status`](#fn-CI_GitHub_Updater--status) shows on Home.
+
+<Walkthrough file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::http_error">
+  <Step lines="1-4">404 means GitHub found no release it would show. With a key: "No release found, or the token can't read" the repository. Without one: "No release found in" the repository, and, in case it was made private, to add `CI_GITHUB_TOKEN` to `wp-config.php`.</Step>
+  <Step lines="5-7">Without a key, 403 or 429 means this server used up GitHub's 60 requests an hour. Staff are told to try again later, or to add a key.</Step>
+  <Step lines="8-9">Anything else: "GitHub returned HTTP" and the code.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the words on Home's Updates row change. The answer is kept for 15 minutes like any error, so a used-up limit is asked about again after that.
+
+**Related.** Calls [`token`](#fn-CI_GitHub_Updater--token) and [`repo`](#fn-CI_GitHub_Updater--repo). Called by [`release`](#fn-CI_GitHub_Updater--release).
 </Function>
 
 <Function file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::update_for" hash="9d5d2eaf15">
@@ -196,27 +231,27 @@ Nothing else runs until something calls a method.
 **Related.** Calls [`update_for`](#fn-CI_GitHub_Updater--update_for). Added to WordPress by [`register`](#fn-CI_GitHub_Updater--register).
 </Function>
 
-<Function file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::download" hash="6f6dbdbd28">
-<Summary>Downloads an update's zip from the private repository with the key, then hands it to [`verified`](#fn-CI_GitHub_Updater--verified) to check before WordPress installs it.</Summary>
+<Function file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::download" hash="72d5561fdc">
+<Summary>Downloads an update's zip from the repository's release, with the key if there is one, then hands it to [`verified`](#fn-CI_GitHub_Updater--verified) to check before WordPress installs it.</Summary>
 
 **When it runs.** At the filter `upgrader_pre_download`, before WordPress downloads any update, for any plugin or theme. It acts only on this repository's zips.
 
 **What goes in / what comes out.** What earlier filters answered (`$reply`, `false` when none has), the package's address, and WordPress's updater, which it doesn't use. It hands back the <Term k="path">path</Term> of the downloaded zip, a `WP_Error`, or `$reply` untouched.
 
 <Walkthrough file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::download">
-  <Step lines="1-4">If another filter already answered, or the address isn't one of this repository's release files on GitHub's API, it hands `$reply` back. WordPress then downloads that package its usual way, and the key is never sent.</Step>
-  <Step lines="5-16">Asks for the file with the key, following no redirect, waiting up to 30 seconds.</Step>
-  <Step lines="17-19">If the request failed, hands back that error.</Step>
-  <Step lines="20-25">For a private file, GitHub answers with a redirect to a short-lived download address. If the answer is a redirect with no address, that is an error.</Step>
-  <Step lines="26-29">The new address must use `https` and must be one of `ASSET_HOSTS` exactly. Anything else is refused, naming the address it was sent to.</Step>
-  <Step lines="30">WordPress's `download_url` downloads the zip from there, without the key, allowing 300 seconds. [`verified`](#fn-CI_GitHub_Updater--verified) checks it.</Step>
-  <Step lines="31-36">If GitHub sent the file at once (200), it is written to a temporary file, which `verified` checks.</Step>
-  <Step lines="37-38">Any other answer is an error with its status code.</Step>
+  <Step lines="1-4">If another filter already answered, or the address isn't one of this repository's release files on GitHub's API, it hands `$reply` back. WordPress then downloads that package its usual way, and no key is ever sent.</Step>
+  <Step lines="5-12">Asks for the file with the headers from [`headers`](#fn-CI_GitHub_Updater--headers) (the key only if there is one), following no redirect, waiting up to 30 seconds.</Step>
+  <Step lines="13-15">If the request failed, hands back that error.</Step>
+  <Step lines="16-21">GitHub answers with a redirect to a short-lived download address. If the answer is a redirect with no address, that is an error.</Step>
+  <Step lines="22-25">The new address must use `https` and must be one of `ASSET_HOSTS` exactly. Anything else is refused, naming the address it was sent to.</Step>
+  <Step lines="26">WordPress's `download_url` downloads the zip from there, without the key, allowing 300 seconds. [`verified`](#fn-CI_GitHub_Updater--verified) checks it.</Step>
+  <Step lines="27-32">If GitHub sent the file at once (200), it is written to a temporary file, which `verified` checks.</Step>
+  <Step lines="33-34">Any other answer is an error with its status code.</Step>
 </Walkthrough>
 
 **If you changed this.** Every update of the theme and the plugin goes through here. Sending the key on to the redirect's address would hand it to a <Term k="server">server</Term> other than GitHub's API. `dev/checks.php` checks that the download host must be one of the two exactly.
 
-**Related.** Calls [`repo`](#fn-CI_GitHub_Updater--repo), [`token`](#fn-CI_GitHub_Updater--token) and [`verified`](#fn-CI_GitHub_Updater--verified). Added to WordPress by [`register`](#fn-CI_GitHub_Updater--register).
+**Related.** Calls [`repo`](#fn-CI_GitHub_Updater--repo), [`headers`](#fn-CI_GitHub_Updater--headers) and [`verified`](#fn-CI_GitHub_Updater--verified). Added to WordPress by [`register`](#fn-CI_GitHub_Updater--register).
 </Function>
 
 <Function file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::verified" hash="5c0a4f0127">
@@ -268,7 +303,7 @@ Nothing else runs until something calls a method.
 
 <Walkthrough file="careers-industry-core/inc/updater.php" name="CI_GitHub_Updater::status">
   <Step lines="1-2">Gets the latest release from [`release`](#fn-CI_GitHub_Updater--release). When the stored copy has run out, this asks GitHub, so the dashboard can take up to 12 seconds longer to load.</Step>
-  <Step lines="3-5">If it couldn't, hands back `false` and why, such as "Add CI_GITHUB_TOKEN to wp-config.php to turn on updates."</Step>
+  <Step lines="3-5">If it couldn't, hands back `false` and why, such as "GitHub returned HTTP 500."</Step>
   <Step lines="6-7">Otherwise `true`, and the line "Connected to" the repository, "· latest release" and the version.</Step>
 </Walkthrough>
 

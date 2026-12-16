@@ -23,23 +23,43 @@
    { "kind": "other", "name": "CI_GITHUB_TOKEN", "note": "a constant in `wp-config.php`; an empty string when it is not defined" }
   ]
  },
+ "CI_GitHub_Updater::headers": {
+  "calls": [
+   "CI_GitHub_Updater::token"
+  ],
+  "assumes": [
+   "Gives `Accept` (the argument) and `User-Agent: CareersIndustry-Updater`, plus `Authorization: Bearer <token>` only when `token()` is not empty: the only place the token is put in a request."
+  ]
+ },
  "CI_GitHub_Updater::release": {
   "calls": [
-   "CI_GitHub_Updater::token",
-   "CI_GitHub_Updater::repo"
+   "CI_GitHub_Updater::repo",
+   "CI_GitHub_Updater::headers",
+   "CI_GitHub_Updater::http_error"
   ],
   "reads": [
    { "kind": "transient", "name": "ci_gh_release", "note": "a site transient; used as it is unless `$force` (no caller passes it)" }
   ],
   "writes": [
-   { "kind": "transient", "name": "ci_gh_release", "note": "a site transient: the release for an hour, or the error for 15 minutes; nothing is kept when there is no token" }
+   { "kind": "transient", "name": "ci_gh_release", "note": "a site transient: the release for an hour, or the error for 15 minutes" }
   ],
   "sends": [
-   { "kind": "http", "name": "GET https://api.github.com/repos/<repo>/releases/latest", "note": "with the token, following no redirect, 12-second timeout" }
+   { "kind": "http", "name": "GET https://api.github.com/repos/<repo>/releases/latest", "note": "with the token only if `CI_GITHUB_TOKEN` is defined (the repository is public), following no redirect, 12-second timeout" }
   ],
   "assumes": [
    "Gives an array (`version`, `tested`, `notes`, `url`, `date`, `assets` by file name, `digests` by asset address) or a `WP_Error`.",
    "A 200 answer that isn't the expected JSON is kept for an hour with an empty `version`."
+  ]
+ },
+ "CI_GitHub_Updater::http_error": {
+  "calls": [
+   "CI_GitHub_Updater::token",
+   "CI_GitHub_Updater::repo"
+  ],
+  "assumes": [
+   "404: with a token, \"No release found, or the token can't read <repo>.\"; without one, \"No release found in <repo>.\" and to add CI_GITHUB_TOKEN if the repository is private.",
+   "403 or 429 without a token: GitHub's limit of 60 checks an hour was reached; try again later or add CI_GITHUB_TOKEN.",
+   "Any other code: \"GitHub returned HTTP <code>.\""
   ]
  },
  "CI_GitHub_Updater::update_for": {
@@ -84,14 +104,14 @@
   ],
   "calls": [
    "CI_GitHub_Updater::repo",
-   "CI_GitHub_Updater::token",
+   "CI_GitHub_Updater::headers",
    "CI_GitHub_Updater::verified"
   ],
   "writes": [
    { "kind": "file", "name": "a temporary zip", "note": "from `download_url` after a redirect, or `wp_tempnam` when GitHub answers 200" }
   ],
   "sends": [
-   { "kind": "http", "name": "GET https://api.github.com/repos/<repo>/releases/assets/<id>", "note": "with the token, following no redirect, 30-second timeout" },
+   { "kind": "http", "name": "GET https://api.github.com/repos/<repo>/releases/assets/<id>", "note": "with the token only if `CI_GITHUB_TOKEN` is defined, following no redirect, 30-second timeout" },
    { "kind": "http", "name": "GET the signed download address", "note": "without the token, only over https and only to `release-assets.githubusercontent.com` or `objects.githubusercontent.com`" }
   ],
   "assumes": [

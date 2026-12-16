@@ -71317,8 +71317,8 @@
    "file": "careers-industry-core/inc/updater.php",
    "name": "CI_GitHub_Updater::download",
    "page": "/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--download",
-   "pageHash": "6f6dbdbd28",
-   "summary": "Downloads an update's zip from the private repository with the key, then hands it to `verified` to check before WordPress installs it.",
+   "pageHash": "72d5561fdc",
+   "summary": "Downloads an update's zip from the repository's release, with the key if there is one, then hands it to `verified` to check before WordPress installs it.",
    "hasFacts": true,
    "triggers": [
     {
@@ -71329,7 +71329,7 @@
    ],
    "calls": [
     "careers-industry-core/inc/updater.php#CI_GitHub_Updater::repo",
-    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::token",
+    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::headers",
     "careers-industry-core/inc/updater.php#CI_GitHub_Updater::verified"
    ],
    "writes": [
@@ -71343,7 +71343,7 @@
     {
      "kind": "http",
      "name": "GET https://api.github.com/repos/<repo>/releases/assets/<id>",
-     "note": "with the token, following no redirect, 30-second timeout"
+     "note": "with the token only if `CI_GITHUB_TOKEN` is defined, following no redirect, 30-second timeout"
     },
     {
      "kind": "http",
@@ -71353,6 +71353,44 @@
    ],
    "assumes": [
     "Leaves every other package alone: one that isn't an asset address of `repo()`, or one another filter already answered."
+   ]
+  },
+  "careers-industry-core/inc/updater.php#CI_GitHub_Updater::headers": {
+   "file": "careers-industry-core/inc/updater.php",
+   "name": "CI_GitHub_Updater::headers",
+   "page": "/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--headers",
+   "pageHash": "9db3ec1f37",
+   "summary": "Builds the headers for a request to GitHub, with the key only when there is one.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::token"
+   ],
+   "assumes": [
+    "Gives `Accept` (the argument) and `User-Agent: CareersIndustry-Updater`, plus `Authorization: Bearer <token>` only when `token()` is not empty: the only place the token is put in a request."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::download",
+    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::release"
+   ]
+  },
+  "careers-industry-core/inc/updater.php#CI_GitHub_Updater::http_error": {
+   "file": "careers-industry-core/inc/updater.php",
+   "name": "CI_GitHub_Updater::http_error",
+   "page": "/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--http_error",
+   "pageHash": "4c1871fc53",
+   "summary": "Words the error staff see when GitHub answers the release check with something other than 200.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::token",
+    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::repo"
+   ],
+   "assumes": [
+    "404: with a token, \"No release found, or the token can't read <repo>.\"; without one, \"No release found in <repo>.\" and to add CI_GITHUB_TOKEN if the repository is private.",
+    "403 or 429 without a token: GitHub's limit of 60 checks an hour was reached; try again later or add CI_GITHUB_TOKEN.",
+    "Any other code: \"GitHub returned HTTP <code>.\""
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::release"
    ]
   },
   "careers-industry-core/inc/updater.php#CI_GitHub_Updater::inject_plugins": {
@@ -71481,12 +71519,13 @@
    "file": "careers-industry-core/inc/updater.php",
    "name": "CI_GitHub_Updater::release",
    "page": "/codebase/careers-industry-core/inc/updater/#fn-CI_GitHub_Updater--release",
-   "pageHash": "c58190a8aa",
+   "pageHash": "1f2768e79a",
    "summary": "Finds the latest release on GitHub: its version, notes, zips and their checksums. It keeps the answer for an hour.",
    "hasFacts": true,
    "calls": [
-    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::token",
-    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::repo"
+    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::repo",
+    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::headers",
+    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::http_error"
    ],
    "reads": [
     {
@@ -71499,14 +71538,14 @@
     {
      "kind": "transient",
      "name": "ci_gh_release",
-     "note": "a site transient: the release for an hour, or the error for 15 minutes; nothing is kept when there is no token"
+     "note": "a site transient: the release for an hour, or the error for 15 minutes"
     }
    ],
    "sends": [
     {
      "kind": "http",
      "name": "GET https://api.github.com/repos/<repo>/releases/latest",
-     "note": "with the token, following no redirect, 12-second timeout"
+     "note": "with the token only if `CI_GITHUB_TOKEN` is defined (the repository is public), following no redirect, 12-second timeout"
     }
    ],
    "assumes": [
@@ -71536,6 +71575,7 @@
    ],
    "calledBy": [
     "careers-industry-core/inc/updater.php#CI_GitHub_Updater::download",
+    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::http_error",
     "careers-industry-core/inc/updater.php#CI_GitHub_Updater::release",
     "careers-industry-core/inc/updater.php#CI_GitHub_Updater::status"
    ]
@@ -71573,8 +71613,8 @@
     }
    ],
    "calledBy": [
-    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::download",
-    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::release"
+    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::headers",
+    "careers-industry-core/inc/updater.php#CI_GitHub_Updater::http_error"
    ]
   },
   "careers-industry-core/inc/updater.php#CI_GitHub_Updater::update_for": {
@@ -107021,8 +107061,8 @@
    "file": "careers-industry/inc/updater.php",
    "name": "CI_GitHub_Updater::download",
    "page": "/codebase/careers-industry/inc/updater/#fn-CI_GitHub_Updater--download",
-   "pageHash": "6f6dbdbd28",
-   "summary": "Downloads an update's zip from the private repository with the key, then hands it to `verified` to check before WordPress installs it.",
+   "pageHash": "72d5561fdc",
+   "summary": "Downloads an update's zip from the repository's release, with the key if there is one, then hands it to `verified` to check before WordPress installs it.",
    "hasFacts": true,
    "triggers": [
     {
@@ -107033,7 +107073,7 @@
    ],
    "calls": [
     "careers-industry/inc/updater.php#CI_GitHub_Updater::repo",
-    "careers-industry/inc/updater.php#CI_GitHub_Updater::token",
+    "careers-industry/inc/updater.php#CI_GitHub_Updater::headers",
     "careers-industry/inc/updater.php#CI_GitHub_Updater::verified"
    ],
    "writes": [
@@ -107047,7 +107087,7 @@
     {
      "kind": "http",
      "name": "GET https://api.github.com/repos/<repo>/releases/assets/<id>",
-     "note": "with the token, following no redirect, 30-second timeout"
+     "note": "with the token only if `CI_GITHUB_TOKEN` is defined, following no redirect, 30-second timeout"
     },
     {
      "kind": "http",
@@ -107057,6 +107097,44 @@
    ],
    "assumes": [
     "Leaves every other package alone: one that isn't an asset address of `repo()`, or one another filter already answered."
+   ]
+  },
+  "careers-industry/inc/updater.php#CI_GitHub_Updater::headers": {
+   "file": "careers-industry/inc/updater.php",
+   "name": "CI_GitHub_Updater::headers",
+   "page": "/codebase/careers-industry/inc/updater/#fn-CI_GitHub_Updater--headers",
+   "pageHash": "9db3ec1f37",
+   "summary": "Builds the headers for a request to GitHub, with the key only when there is one.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/inc/updater.php#CI_GitHub_Updater::token"
+   ],
+   "assumes": [
+    "Gives `Accept` (the argument) and `User-Agent: CareersIndustry-Updater`, plus `Authorization: Bearer <token>` only when `token()` is not empty: the only place the token is put in a request."
+   ],
+   "calledBy": [
+    "careers-industry/inc/updater.php#CI_GitHub_Updater::download",
+    "careers-industry/inc/updater.php#CI_GitHub_Updater::release"
+   ]
+  },
+  "careers-industry/inc/updater.php#CI_GitHub_Updater::http_error": {
+   "file": "careers-industry/inc/updater.php",
+   "name": "CI_GitHub_Updater::http_error",
+   "page": "/codebase/careers-industry/inc/updater/#fn-CI_GitHub_Updater--http_error",
+   "pageHash": "4c1871fc53",
+   "summary": "Words the error when GitHub answers the release check with something other than 200.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry/inc/updater.php#CI_GitHub_Updater::token",
+    "careers-industry/inc/updater.php#CI_GitHub_Updater::repo"
+   ],
+   "assumes": [
+    "404: with a token, \"No release found, or the token can't read <repo>.\"; without one, \"No release found in <repo>.\" and to add CI_GITHUB_TOKEN if the repository is private.",
+    "403 or 429 without a token: GitHub's limit of 60 checks an hour was reached; try again later or add CI_GITHUB_TOKEN.",
+    "Any other code: \"GitHub returned HTTP <code>.\""
+   ],
+   "calledBy": [
+    "careers-industry/inc/updater.php#CI_GitHub_Updater::release"
    ]
   },
   "careers-industry/inc/updater.php#CI_GitHub_Updater::inject_plugins": {
@@ -107199,12 +107277,13 @@
    "file": "careers-industry/inc/updater.php",
    "name": "CI_GitHub_Updater::release",
    "page": "/codebase/careers-industry/inc/updater/#fn-CI_GitHub_Updater--release",
-   "pageHash": "c58190a8aa",
+   "pageHash": "1f2768e79a",
    "summary": "Finds the latest release on GitHub: its version, notes, zips and their checksums. It keeps the answer for an hour.",
    "hasFacts": true,
    "calls": [
-    "careers-industry/inc/updater.php#CI_GitHub_Updater::token",
-    "careers-industry/inc/updater.php#CI_GitHub_Updater::repo"
+    "careers-industry/inc/updater.php#CI_GitHub_Updater::repo",
+    "careers-industry/inc/updater.php#CI_GitHub_Updater::headers",
+    "careers-industry/inc/updater.php#CI_GitHub_Updater::http_error"
    ],
    "reads": [
     {
@@ -107217,14 +107296,14 @@
     {
      "kind": "transient",
      "name": "ci_gh_release",
-     "note": "a site transient: the release for an hour, or the error for 15 minutes; nothing is kept when there is no token"
+     "note": "a site transient: the release for an hour, or the error for 15 minutes"
     }
    ],
    "sends": [
     {
      "kind": "http",
      "name": "GET https://api.github.com/repos/<repo>/releases/latest",
-     "note": "with the token, following no redirect, 12-second timeout"
+     "note": "with the token only if `CI_GITHUB_TOKEN` is defined (the repository is public), following no redirect, 12-second timeout"
     }
    ],
    "assumes": [
@@ -107255,6 +107334,7 @@
    ],
    "calledBy": [
     "careers-industry/inc/updater.php#CI_GitHub_Updater::download",
+    "careers-industry/inc/updater.php#CI_GitHub_Updater::http_error",
     "careers-industry/inc/updater.php#CI_GitHub_Updater::release",
     "careers-industry/inc/updater.php#CI_GitHub_Updater::status"
    ]
@@ -107290,8 +107370,8 @@
     }
    ],
    "calledBy": [
-    "careers-industry/inc/updater.php#CI_GitHub_Updater::download",
-    "careers-industry/inc/updater.php#CI_GitHub_Updater::release"
+    "careers-industry/inc/updater.php#CI_GitHub_Updater::headers",
+    "careers-industry/inc/updater.php#CI_GitHub_Updater::http_error"
    ]
   },
   "careers-industry/inc/updater.php#CI_GitHub_Updater::update_for": {
@@ -132825,21 +132905,21 @@
   {
    "id": "theme-updater-release-force-unused",
    "unit": "careers-industry/inc/updater.php#CI_GitHub_Updater::release",
-   "hash": "c58190a8aa",
+   "hash": "1f2768e79a",
    "kind": "dead-code",
    "status": "open",
    "summary": "`release( $force )` has a `$force` argument that skips the cached copy, but no caller passes it; Check again works by deleting the transient instead. This is the theme's copy of the plugin's note `updater-release-force-unused`, so it shows on the theme's page.",
-   "detail": "Same code as careers-industry-core/inc/updater.php (byte-identical; dev/checks.php 'updater copies match').\n\nEvidence: careers-industry/inc/updater.php:56-57; calls are self::release() at :108, :230, :252, :273 and CI_GitHub_Updater::status() at careers-industry-core/inc/admin-menu.php:479; grep finds no release( true.",
+   "detail": "Same code as careers-industry-core/inc/updater.php (byte-identical; dev/checks.php 'updater copies match').\n\nEvidence: careers-industry/inc/updater.php:68-69; calls are self::release() at :123, :241, :263, :284 and CI_GitHub_Updater::status() at careers-industry-core/inc/admin-menu.php:955; grep finds no release( true.",
    "found": "batch 5 (theme PHP)"
   },
   {
    "id": "updater-release-force-unused",
    "unit": "careers-industry-core/inc/updater.php#CI_GitHub_Updater::release",
-   "hash": "c58190a8aa",
+   "hash": "1f2768e79a",
    "kind": "dead-code",
    "status": "open",
    "summary": "`release( $force )` has a `$force` argument that skips the cached copy, but no caller passes it; Check again works by deleting the transient instead.",
-   "detail": "Evidence: careers-industry-core/inc/updater.php:56-57; every call is `self::release()` (:108, :230, :252, :273) or `CI_GitHub_Updater::status()` (inc/admin-menu.php:479); grep for `release( true` finds nothing. The same file is copied in careers-industry/inc/updater.php.",
+   "detail": "Evidence: careers-industry-core/inc/updater.php:68-69; every call is `self::release()` (:123, :241, :263, :284) or `CI_GitHub_Updater::status()` (inc/admin-menu.php:955); grep for `release( true` finds nothing. The same file is copied in careers-industry/inc/updater.php.",
    "found": "batch 4 (rest of the plugin)"
   },
   {
