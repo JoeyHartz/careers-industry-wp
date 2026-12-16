@@ -15,6 +15,7 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - The "Coming soon" setting in the Accounts settings (off by default) and the helpers that decide who is let in.
 - The coming-soon page (drawn by the plugin, no scripts, the brief's words).
 - The page gate: everyone not let in gets the coming-soon page, except the open pages and one-person links whose token checks out.
+- Sign-in lands on the requested page or the home page while the mode is on; accounts not let in land on their account page.
 
 ### Rulings
 
@@ -37,5 +38,6 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Task 1: complete (d6093f3..464677e, review clean)
 - Task 2: complete (875abc3..875abc3, review clean)
 - Task 3: complete (d286b76..9f3dbfe, review clean)
-- Checked at 9f3dbfe: `php dev/checks.php` — 4068 passed
-- Next: Task 4
+- Task 4: complete (0d5e3af..0d5e3af, review clean)
+- Checked at 0d5e3af: `php dev/checks.php` — 4080 passed
+- Next: Task 5
