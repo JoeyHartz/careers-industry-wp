@@ -7,7 +7,7 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 ## Phase 1: The page gate, the setting and the coming-soon page
 
 - Date: 2026-12-16
-- Pull request: pending
+- Pull request: #111
 - Status: DONE
 
 ### Shipped
@@ -49,18 +49,3 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - `cic_soon_link_ok()` calls the Expo checks that count failures against the IP rate limit; it runs from the gate and from `cic_soon_front_data()`.
 - Spec 56 leaves a withdrawn Reviewer row on Portfolio Review Night and replaces the current Expo; it runs last in shard 6. `tests/e2e/global-setup.js` turns the mode off at the start of every run.
 - The partner two-step landing (`account` flag in `cic_ext_signin_done()`) has no e2e test yet.
-
-### Resume
-
-- Branch: claude/coming-soon-phase-1
-- Plan: docs/superpowers/plans/2026-12-16-coming-soon-mode-phase-1-page-gate.md
-- Base: 1da554c3eca4c76839497434cab9edca520c8915
-- Pull request: none
-- Task 1: complete (d6093f3..464677e, review clean)
-- Task 2: complete (875abc3..875abc3, review clean)
-- Task 3: complete (d286b76..9f3dbfe, review clean)
-- Task 4: complete (0d5e3af..0d5e3af, review clean)
-- Task 5: complete (214cdd6..e18e4f1, review clean)
-- Task 6: complete (9bbb88d..ba0e6b7, review clean)
-- Checked at a695886: verify — static, site, unit (4114), docs, Learn site check and 65 end-to-end tests pass
-- Next: ship
