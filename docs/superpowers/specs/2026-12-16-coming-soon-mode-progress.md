@@ -13,6 +13,7 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 ### Shipped
 
 - The "Coming soon" setting in the Accounts settings (off by default) and the helpers that decide who is let in.
+- The coming-soon page (drawn by the plugin, no scripts, the brief's words).
 
 ### Rulings
 
@@ -33,5 +34,6 @@ Read the whole log before planning a phase. Entries are oldest first. Each phase
 - Base: 1da554c3eca4c76839497434cab9edca520c8915
 - Pull request: none
 - Task 1: complete (d6093f3..464677e, review clean)
-- Checked at 464677e: `php dev/checks.php` — 4006 passed
-- Next: Task 2
+- Task 2: complete (875abc3..875abc3, review clean)
+- Checked at 875abc3: `php dev/checks.php` — 4030 passed
+- Next: Task 3
