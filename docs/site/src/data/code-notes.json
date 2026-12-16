@@ -5428,5 +5428,25 @@
   "summary": "The last row's \"New prospects\" link had no size rule, though the comment over the saved jobs styles says every control in a row is at least 24 px. It now has the class `cic-rel__link`, which the 24 px rule covers, as the button it replaced did.",
   "detail": "Evidence: careers-industry-core/assets/relationships-saved.js#noneRow (`<a class=\"cic-rel__link\" href=\"' + relEsc(PROSPECTS) + '\">New prospects</a>`) and careers-industry-core/assets/relationships.css (`.cic-rel-sj__list .cic-rel__link` in the `min-height: 24px; min-width: 24px` rule).",
   "found": "IA phase 2 docs (2026-12-15)"
+ },
+ {
+  "id": "coming-soon-edit-posts-lets-in-authors",
+  "unit": "careers-industry-core/inc/coming-soon.php#cic_soon_lets_in",
+  "hash": "2d625f9eae",
+  "kind": "text-mismatch",
+  "status": "open",
+  "summary": "The Coming soon setting says only Approved accounts, Administrators and Editors can use the site, but the code lets in anyone who can `edit_posts`, which in WordPress also includes the Author and Contributor roles.",
+  "detail": "The rule follows the program's Decision 1 (\"anyone with `edit_posts` (Editors…)\"), and the plugin removes neither role, so an account given Author or Contributor in Users would see the site while the mode is on, though the setting's words don't name them. Either the words or the rule may want to change; the owner decides.\n\nEvidence: careers-industry-core/inc/coming-soon.php#cic_soon_lets_in (`user_can( $u, 'edit_posts' )`) and careers-industry-core/inc/accounts/admin.php#cic_accounts_settings (\"On: only Approved accounts, Administrators and Editors can use the site.\").",
+  "found": "Coming Soon mode phase 1 docs (2026-12-16)"
+ },
+ {
+  "id": "coming-soon-link-ok-comment-review-event-page",
+  "unit": "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
+  "hash": "62c2058a1f",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The comment over `cic_soon_link_ok` says a Reviewer's or Session Survey link opens on a Review Event's page, but the code also opens it on any single Event's page, whether or not that Event has a Review Event.",
+  "detail": "The token or signature must still check out, so this lets in no one without a good link; the comment is narrower than the code. The comment inside the function says it right (\"an Event's page, or a Review Event's own page\").\n\nEvidence: careers-industry-core/inc/coming-soon.php#cic_soon_link_ok (`is_singular( 'ci_event' ) || ( $rp && … cic_rev_requested() … )`).",
+  "found": "Coming Soon mode phase 1 docs (2026-12-16)"
  }
 ]

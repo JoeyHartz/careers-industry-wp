@@ -523,6 +523,19 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/collections.php:106-110, 181-197, 384, 401-403
 
+### careers-industry-core/inc/coming-soon.php
+
+- `cic_soon_lets_in`, **text-mismatch, open** (`coming-soon-edit-posts-lets-in-authors`, found Coming Soon mode phase 1 docs (2026-12-16)): The Coming soon setting says only Approved accounts, Administrators and Editors can use the site, but the code lets in anyone who can `edit_posts`, which in WordPress also includes the Author and Contributor roles.
+
+  The rule follows the program's Decision 1 ("anyone with `edit_posts` (Editors…)"), and the plugin removes neither role, so an account given Author or Contributor in Users would see the site while the mode is on, though the setting's words don't name them. Either the words or the rule may want to change; the owner decides.
+
+  Evidence: careers-industry-core/inc/coming-soon.php#cic_soon_lets_in (`user_can( $u, 'edit_posts' )`) and careers-industry-core/inc/accounts/admin.php#cic_accounts_settings ("On: only Approved accounts, Administrators and Editors can use the site.").
+- `cic_soon_link_ok`, **comment-mismatch, open** (`coming-soon-link-ok-comment-review-event-page`, found Coming Soon mode phase 1 docs (2026-12-16)): The comment over `cic_soon_link_ok` says a Reviewer's or Session Survey link opens on a Review Event's page, but the code also opens it on any single Event's page, whether or not that Event has a Review Event.
+
+  The token or signature must still check out, so this lets in no one without a good link; the comment is narrower than the code. The comment inside the function says it right ("an Event's page, or a Review Event's own page").
+
+  Evidence: careers-industry-core/inc/coming-soon.php#cic_soon_link_ok (`is_singular( 'ci_event' ) || ( $rp && … cic_rev_requested() … )`).
+
 ### careers-industry-core/inc/contact.php
 
 - `cic_inquiry_confirm_fill`, **text-mismatch, open** (`inquiry-confirm-fill-help-names-only-links`, found audit 2026-12-13 fixes): The settings help says only a name or organization that looks like a link or an email address is left out of the confirmation, but `cic_inquiry_confirm_fill` also leaves out a first name over 40 characters, a name or organization over 80, and any with a dot between letters (`St.Clair`), and removes only a comma before the placeholder.

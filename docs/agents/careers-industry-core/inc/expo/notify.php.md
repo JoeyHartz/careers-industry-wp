@@ -166,6 +166,7 @@ Finds the Expo page: the page the theme's list of pages names for the Expo, when
 - Runs when:
   - call `careers-industry-core/inc/expo/reps.php`: the `template_redirect` code that marks the Expo page `no-store` when it carries a token or signature
 - Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
   - `careers-industry-core/inc/expo/notify.php#cic_expo_page_url`
 - Reads:
   - option `ci_pages`: the theme's page list: the `expo` ID

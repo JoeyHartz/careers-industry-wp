@@ -493,7 +493,17 @@
    },
    {
     "kind": "global",
-    "name": "CI.acct.account"
+    "name": "CI.acct.account",
+    "note": "the fallback with Coming Soon mode off"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct.soon"
+   },
+   {
+    "kind": "global",
+    "name": "CI.home",
+    "note": "the fallback while Coming Soon mode is on"
    }
   ]
  },
@@ -502,6 +512,18 @@
    {
     "kind": "global",
     "name": "CI.acct.netid"
+   }
+  ]
+ },
+ "localUrl": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.acct.local"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct.soon"
    }
   ]
  },
@@ -518,6 +540,7 @@
    "esc",
    "signinTo",
    "netidUrl",
+   "localUrl",
    "partnerCard",
    "tsMount",
    "get"

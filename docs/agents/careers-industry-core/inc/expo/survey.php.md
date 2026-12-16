@@ -56,7 +56,8 @@ The same as cic_expo_survey_find, but `null` in place of the error. Nothing in t
 
 - Calls:
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_find`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
 - Assumes:
   - Nothing calls it: both `/ci/v1/expo/survey` routes call `cic_expo_survey_find` themselves.
 

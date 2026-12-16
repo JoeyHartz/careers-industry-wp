@@ -8245,7 +8245,7 @@
    "file": "careers-industry-core/inc/accounts/admin.php",
    "name": "cic_accounts_settings",
    "page": "/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings",
-   "pageHash": "f81ff4f9f9",
+   "pageHash": "43e09a5664",
    "summary": "Draws Settings › Accounts: a setup check with a green tick or red cross for each thing the accounts need, the switches for accounts, and a button to ask everyone to agree to the privacy notice and terms again.",
    "hasFacts": true,
    "triggers": [
@@ -8292,7 +8292,7 @@
     {
      "kind": "output",
      "name": "the Accounts tab",
-     "note": "the setup check, the `cic_acct` form to `options.php`, and the `mailq` and `reagree` forms"
+     "note": "the setup check, the `cic_acct` form to `options.php` (with the Coming soon box, `cic_acct[soon]`), and the `mailq` and `reagree` forms"
     }
    ],
    "calledBy": [
@@ -10567,6 +10567,7 @@
     "careers-industry-core/inc/accounts/signups.php#cic_signup_enabled",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders",
     "careers-industry-core/inc/accounts/signups.php#cic_test_event_visible",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_on",
     "careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run"
    ]
   },
@@ -11450,6 +11451,7 @@
     "careers-industry-core/inc/accounts/signin.php#cic_me_front",
     "careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked",
     "careers-industry-core/inc/accounts/submissions.php#cic_sub_owner_ok",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_lets_in",
     "careers-industry-core/inc/expo/attendees.php#cic_expo_attend",
     "careers-industry-core/inc/expo/attendees.php#cic_expo_students_viewer",
     "careers-industry-core/inc/expo/notify.php#cic_expo_mail",
@@ -12623,7 +12625,7 @@
    "file": "careers-industry-core/inc/accounts/external.php",
    "name": "cic_ext_signin_done",
    "page": "/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done",
-   "pageHash": "f759543d83",
+   "pageHash": "8b63f510a5",
    "summary": "Finishes a partner's or alum's sign-in: ends the challenge, clears the wrong tries, signs them in with WordPress, and sends the page to their account.",
    "hasFacts": true,
    "triggers": [
@@ -12643,13 +12645,20 @@
     "careers-industry-core/inc/accounts/external.php#cic_lock_clear",
     "careers-industry-core/inc/accounts/external.php#cic_ext_ready_for_review",
     "careers-industry-core/inc/accounts/core.php#cic_log",
-    "careers-industry-core/inc/accounts/signin.php#cic_account_url"
+    "careers-industry-core/inc/accounts/signin.php#cic_account_url",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_on",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_lets_in"
    ],
    "reads": [
     {
      "kind": "user-meta",
      "name": "cic_status",
      "note": "only `unverified` asks `cic_ext_ready_for_review`"
+    },
+    {
+     "kind": "option",
+     "name": "cic_acct",
+     "note": "`soon`, through `cic_soon_on`"
     }
    ],
    "writes": [
@@ -12676,8 +12685,8 @@
    "sends": [
     {
      "kind": "response",
-     "name": "200 { ok, to }",
-     "note": "`to` is the account page's address"
+     "name": "200 { ok, to, account? }",
+     "note": "`to` is the account page's address; `account: true` only while Coming Soon mode is on and the account isn't let in"
     }
    ]
   },
@@ -18746,8 +18755,8 @@
    "file": "careers-industry-core/inc/accounts/signin.php",
    "name": "cic_acct_front",
    "page": "/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front",
-   "pageHash": "160e7fcf86",
-   "summary": "Gathers the settings and addresses the site's scripts need for signing in and for accounts: whether accounts are shown, the sign-in, sign-out and account addresses, and the rules for joining.",
+   "pageHash": "1ec6840771",
+   "summary": "Gathers the settings and addresses the site's scripts need for signing in and for accounts: whether accounts are shown, whether Coming Soon mode is on, the sign-in, sign-out and account addresses, and the rules for joining.",
    "hasFacts": true,
    "triggers": [
     {
@@ -18767,13 +18776,14 @@
     "careers-industry-core/inc/accounts/signin.php#cic_account_url",
     "careers-industry-core/inc/accounts/signin.php#cic_signin_url",
     "careers-industry-core/inc/accounts/policies.php#cic_policy_url",
-    "careers-industry-core/inc/accounts/signin.php#cic_shib_active"
+    "careers-industry-core/inc/accounts/signin.php#cic_shib_active",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_on"
    ],
    "reads": [
     {
      "kind": "option",
      "name": "cic_acct",
-     "note": "`live`, through `cic_acct_opts`"
+     "note": "`live`, through `cic_acct_opts`, and `soon`, through `cic_soon_on`"
     },
     {
      "kind": "global",
@@ -19014,7 +19024,8 @@
     "careers-industry-core/inc/accounts/convert.php#cic_convert_to_alumni",
     "careers-industry-core/inc/accounts/external.php#cic_ext_wp_reset_redirect",
     "careers-industry-core/inc/accounts/invites.php#cic_invite_send",
-    "careers-industry-core/inc/accounts/signin.php#cic_acct_front"
+    "careers-industry-core/inc/accounts/signin.php#cic_acct_front",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_render"
    ]
   },
   "careers-industry-core/inc/accounts/signups.php#cic_signup_add": {
@@ -23024,6 +23035,7 @@
     "careers-industry-core/inc/advising.php#cic_adv_slots",
     "careers-industry-core/inc/advising.php#cic_adv_topics",
     "careers-industry-core/inc/advising.php#cic_adv_tz",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_ir_email",
     "careers-industry-core/inc/emails.php#cic_email_settings_page",
     "careers-industry-core/inc/emails.php#cic_notify_to",
     "careers-industry/inc/setup.php#ci_front_data"
@@ -24830,6 +24842,346 @@
    "calledBy": [
     "careers-industry-core/inc/pathways.php#cic_pathways_convert",
     "careers-industry-core/inc/seed.php#cic_seed_pathways"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_admits": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_admits",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_admits",
+   "pageHash": "00cb47db07",
+   "summary": "The rule for who is let in, on its own: an Approved account, or someone who can edit posts.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `coming soon` checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_lets_in"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_back": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_back",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_back",
+   "pageHash": "77ffbf8523",
+   "summary": "Takes an address and removes every part that could carry a token or a private link's identity, so it can be passed on safely as the page to come back to after signing in.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `coming soon` checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_render"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_gate": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_gate",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_gate",
+   "pageHash": "6027db7c4b",
+   "summary": "The page gate. While Coming Soon mode is on, it sends the coming-soon page to anyone not let in, except on the few pages and links that stay open.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "template_redirect",
+     "note": "priority 0"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_on",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_lets_in",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_handler_link",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_render",
+    "careers-industry-core/inc/helpers.php#cic_no_store",
+    "careers-industry/inc/snapshot.php#ci_snapshot_request"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "ci_pages",
+     "note": "`signin`, `join` and `account`"
+    },
+    {
+     "kind": "option",
+     "name": "cic_policy_pages",
+     "note": "`privacy` and `terms`"
+    },
+    {
+     "kind": "request",
+     "name": "REQUEST_URI",
+     "note": "its path, to tell the home page"
+    },
+    {
+     "kind": "request",
+     "name": "ci_rev",
+     "note": "an open page drawing a Review Event isn't open"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "other",
+     "name": "the template_redirect backstop",
+     "note": "`add_action( 'template_redirect', 'cic_soon_render', PHP_INT_MAX )` for an email link on the home page"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "header",
+     "name": "Cache-Control",
+     "note": "no-store, for a private link that checks out"
+    }
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_handler_link": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_handler_link",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_handler_link",
+   "pageHash": "b5d4d08145",
+   "summary": "Says whether a request is one of the email links that the site's own handlers answer on the home page.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `coming soon` checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_gate"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_ir_email": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_ir_email",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_ir_email",
+   "pageHash": "f1c584366b",
+   "summary": "The email address the coming-soon page gives for Industry Relations.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/advising.php#cic_adv_opts"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_adv",
+     "note": "`notify`, through `cic_adv_opts`"
+    },
+    {
+     "kind": "option",
+     "name": "admin_email",
+     "note": "when Advising's notify address is empty"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_render"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_is_on": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_is_on",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_is_on",
+   "pageHash": "002d26ab45",
+   "summary": "Says whether Coming Soon mode is on in a given set of account settings.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `coming soon` checks"
+    }
+   ],
+   "assumes": [
+    "`$opts` is the account settings array, as `cic_acct_opts()` gives it."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_on"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_lets_in": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_lets_in",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_lets_in",
+   "pageHash": "2d625f9eae",
+   "summary": "Says whether one person is let in while Coming Soon mode is on. No one, a visitor who isn't signed in, is never let in.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/accounts/core.php#cic_user_status",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_admits"
+   ],
+   "reads": [
+    {
+     "kind": "user-meta",
+     "name": "cic_status",
+     "note": "through `cic_user_status`"
+    },
+    {
+     "kind": "other",
+     "name": "the account's roles and capabilities",
+     "note": "`cic_user_status` and `user_can( $u, 'edit_posts' )`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/external.php#cic_ext_signin_done",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_gate"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_link_kind": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_link_kind",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_link_kind",
+   "pageHash": "00f220675e",
+   "summary": "Says which kind of private link a request is, by the names in its query, for the links whose page checks them itself.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `coming soon` checks"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_link_ok",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_link_ok",
+   "pageHash": "62c2058a1f",
+   "summary": "Says whether the request is a private link that checks out, on its own kind of page: a Reviewer's link or a Session Survey link on an Event's or a Review Event's page, or an Expo link on the Expo page or a page under it.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_kind",
+    "careers-industry-core/inc/reviews/events.php#cic_rev_page",
+    "careers-industry-core/inc/reviews/events.php#cic_rev_requested",
+    "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer_can",
+    "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer",
+    "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_ok",
+    "careers-industry-core/inc/expo/notify.php#cic_expo_page",
+    "careers-industry-core/inc/expo/survey.php#cic_expo_survey_check",
+    "careers-industry-core/inc/expo/reps.php#cic_expo_rep_by_token",
+    "careers-industry-core/inc/expo/program.php#cic_expo_invite_check",
+    "careers-industry-core/inc/expo/returns.php#cic_expo_optout_find"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "r, t, survey, w, sig, rep, panel, do, optout",
+     "note": "the names `cic_soon_link_kind` asks for; a value that isn't a string fails the link"
+    }
+   ],
+   "assumes": [
+    "Runs on `template_redirect`, after WordPress has worked out the page asked for."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_gate"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_on": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_on",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_on",
+   "pageHash": "3cdf357cf8",
+   "summary": "Says whether Coming Soon mode is on now, from the saved account settings.",
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/accounts/core.php#cic_acct_opts",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_is_on"
+   ],
+   "reads": [
+    {
+     "kind": "option",
+     "name": "cic_acct",
+     "note": "`soon`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/accounts/external.php#cic_ext_signin_done",
+    "careers-industry-core/inc/accounts/signin.php#cic_acct_front",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_gate"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_page_html": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_page_html",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_page_html",
+   "pageHash": "942c294110",
+   "summary": "Builds the whole coming-soon page as one piece of HTML: a centered card with the logo, the heading, a line for the person, one button and how to reach Industry Relations.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "dev/checks.php",
+     "note": "the `coming soon` checks"
+    }
+   ],
+   "assumes": [
+    "`head` and `logo` are the theme's own trusted markup: they go into the page as they are."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_render"
+   ]
+  },
+  "careers-industry-core/inc/coming-soon.php#cic_soon_render": {
+   "file": "careers-industry-core/inc/coming-soon.php",
+   "name": "cic_soon_render",
+   "page": "/codebase/careers-industry-core/inc/coming-soon/#fn-cic_soon_render",
+   "pageHash": "cfea6f284e",
+   "summary": "Sends the coming-soon page in place of the page asked for, with the headers that keep it out of caches and search engines, and stops.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "hook",
+     "name": "template_redirect",
+     "note": "at `PHP_INT_MAX`, added by `cic_soon_gate` as the backstop for an email link on the home page"
+    }
+   ],
+   "calls": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_back",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_page_html",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_ir_email",
+    "careers-industry-core/inc/accounts/signin.php#cic_signin_url",
+    "careers-industry-core/inc/helpers.php#cic_no_store",
+    "careers-industry/inc/setup.php#ci_asset",
+    "careers-industry/inc/setup.php#ci_has_local_inter",
+    "careers-industry/inc/setup.php#ci_local_inter_css",
+    "careers-industry/inc/setup.php#ci_tokens_css",
+    "careers-industry/inc/chrome.php#ci_lockup"
+   ],
+   "reads": [
+    {
+     "kind": "request",
+     "name": "HTTP_HOST and REQUEST_URI",
+     "note": "the address asked for, for the Sign in button's `to=`"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "header",
+     "name": "Cache-Control",
+     "note": "no-store, through `cic_no_store`"
+    },
+    {
+     "kind": "header",
+     "name": "X-Robots-Tag",
+     "note": "`noindex, nofollow`"
+    },
+    {
+     "kind": "output",
+     "name": "the coming-soon page",
+     "note": "status 200, `text/html`; then `exit`"
+    }
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_gate"
    ]
   },
   "careers-industry-core/inc/contact.php#cic_inquiry_allowed": {
@@ -37072,6 +37424,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
     "careers-industry-core/inc/expo/notify.php#cic_expo_page_url"
    ]
   },
@@ -38501,6 +38854,7 @@
     "`cic_rate_ok` also answers false when it can't take its own lock."
    ],
    "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
     "careers-industry-core/inc/expo/program.php#cic_expo_invite_answer"
    ]
   },
@@ -41104,6 +41458,9 @@
    ],
    "assumes": [
     "Null for an id below 1, an empty token, a missing row, a row with an empty token, or a token that `hash_equals` finds different."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok"
    ]
   },
   "careers-industry-core/inc/expo/reps.php#cic_expo_rep_context": {
@@ -41819,6 +42176,9 @@
    "assumes": [
     "A good link is never limited; only bad ones count, 30 an hour per connection.",
     "A missing account and a wrong signature get the same 403."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok"
    ]
   },
   "careers-industry-core/inc/expo/returns.php#cic_expo_optout_link": {
@@ -45792,6 +46152,9 @@
    ],
    "assumes": [
     "Nothing calls it: both `/ci/v1/expo/survey` routes call `cic_expo_survey_find` themselves."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok"
    ]
   },
   "careers-industry-core/inc/expo/survey.php#cic_expo_survey_chosen": {
@@ -47209,7 +47572,9 @@
     "Must run before any output to have any effect."
    ],
    "calledBy": [
-    "careers-industry-core/inc/advising.php#cic_adv_page"
+    "careers-industry-core/inc/advising.php#cic_adv_page",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_gate",
+    "careers-industry-core/inc/coming-soon.php#cic_soon_render"
    ]
   },
   "careers-industry-core/inc/helpers.php#cic_rate_key": {
@@ -65589,6 +65954,7 @@
     "Null when the page is not set, not Published, or has no path."
    ],
    "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
     "careers-industry-core/inc/reviews/events.php#cic_rev_url"
    ]
   },
@@ -65651,6 +66017,7 @@
     "It is not cached: each call reads the row again."
    ],
    "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
     "careers-industry-core/inc/reviews/events.php#cic_rev_front"
    ]
   },
@@ -67890,6 +68257,7 @@
     }
    ],
    "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
     "careers-industry-core/inc/relationships/plan-follow.php#cic_plan_on_reviewer_status",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer",
     "careers-industry-core/inc/reviews/admin.php#cic_rev_do_status",
@@ -67957,6 +68325,7 @@
     "An account that owns the sign-up, or staff (`manage_options`), passes whatever the sign-up's status: only the token path checks it (`cic_rev_token_live`)."
    ],
    "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
     "careers-industry-core/inc/reviews/rest.php#cic_rev_rest_can",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_session_can",
     "careers-industry-core/inc/reviews/reviewers.php#cic_rev_withdraw",
@@ -70061,6 +70430,9 @@
    ],
    "assumes": [
     "It does not check whether the survey was sent yet or whether the session's Slot has passed; the signature is the whole permission."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok"
    ]
   },
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_other": {
@@ -73635,6 +74007,27 @@
     "careers-industry/assets/js/account.js#myExpoCard"
    ]
   },
+  "careers-industry/assets/js/account.js#localUrl": {
+   "file": "careers-industry/assets/js/account.js",
+   "name": "localUrl",
+   "page": "/codebase/careers-industry/assets/js/account/sign-in/#fn-localUrl",
+   "pageHash": "53d089af69",
+   "summary": "Makes the \"sign in with a site account\" link, asking WordPress's own sign-in page to come back to a given page while Coming Soon mode is on.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "CI.acct.local"
+    },
+    {
+     "kind": "global",
+     "name": "CI.acct.soon"
+    }
+   ],
+   "calledBy": [
+    "careers-industry/assets/js/account.js#renderSignin"
+   ]
+  },
   "careers-industry/assets/js/account.js#markSaved": {
    "file": "careers-industry/assets/js/account.js",
    "name": "markSaved",
@@ -74926,7 +75319,7 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "renderSignin",
    "page": "/codebase/careers-industry/assets/js/account/sign-in/#fn-renderSignin",
-   "pageHash": "608f3ddacd",
+   "pageHash": "2a06a7aba8",
    "summary": "Draws the Sign In page: the NetID card, the email-and-password card, and the links under them. Someone already signed in sees a Continue button instead.",
    "hasFacts": true,
    "triggers": [
@@ -74941,6 +75334,7 @@
     "careers-industry/assets/js/account.js#esc",
     "careers-industry/assets/js/account.js#signinTo",
     "careers-industry/assets/js/account.js#netidUrl",
+    "careers-industry/assets/js/account.js#localUrl",
     "careers-industry/assets/js/account.js#partnerCard",
     "careers-industry/assets/js/account.js#tsMount",
     "careers-industry/assets/js/account.js#get"
@@ -75735,8 +76129,8 @@
    "file": "careers-industry/assets/js/account.js",
    "name": "signinTo",
    "page": "/codebase/careers-industry/assets/js/account/sign-in/#fn-signinTo",
-   "pageHash": "0a620d1d89",
-   "summary": "Works out where to send a person once they are signed in: the page named in `?to=`, if it is on this site, or else Your Account.",
+   "pageHash": "be70eef1dc",
+   "summary": "Works out where to send a person once they are signed in: the page named in `?to=`, if it is on this site, or else Your Account. While Coming Soon mode is on, the fallback is the home page instead.",
    "hasFacts": true,
    "triggers": [
     {
@@ -75752,7 +76146,17 @@
     },
     {
      "kind": "global",
-     "name": "CI.acct.account"
+     "name": "CI.acct.account",
+     "note": "the fallback with Coming Soon mode off"
+    },
+    {
+     "kind": "global",
+     "name": "CI.acct.soon"
+    },
+    {
+     "kind": "global",
+     "name": "CI.home",
+     "note": "the fallback while Coming Soon mode is on"
     }
    ],
    "calledBy": [
@@ -100490,6 +100894,7 @@
     "The lockup's width is its height times 247.038 / 30, the shapes' own proportions."
    ],
    "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_render",
     "careers-industry/inc/chrome.php#ci_render_footer",
     "careers-industry/inc/chrome.php#ci_render_header"
    ]
@@ -105153,6 +105558,7 @@
     "The `.min` copies are made by `tools/build-assets.sh` for a release and are not in the repository (`.gitignore`), so a checkout of the repository uses the originals."
    ],
    "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_render",
     "careers-industry/inc/setup.php#ci_tokens_css"
    ]
   },
@@ -105307,6 +105713,9 @@
    ],
    "assumes": [
     "Only the upright file is looked for: the italic one is assumed to come with it."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_render"
    ]
   },
   "careers-industry/inc/setup.php#ci_local_inter_css": {
@@ -105355,6 +105764,9 @@
    "assumes": [
     "The files carry weights 400 to 800 (`tools/fonts/build.py`); nothing checks.",
     "A style with no file gets no rule, and the result is `''` when neither has one."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_render"
    ]
   },
   "careers-industry/inc/setup.php#ci_meta_description": {
@@ -105525,6 +105937,9 @@
    ],
    "assumes": [
     "A file that can't be read gives `''` (the `@` hides the warning), and the site then has no design tokens."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_render"
    ]
   },
   "careers-industry/inc/shared-text.php#ci_section_reads": {
@@ -106745,6 +107160,7 @@
     "The first call comes after WordPress has read the request (`is_singular()` and the queried object are known); its answer is kept for the rest of the request."
    ],
    "calledBy": [
+    "careers-industry-core/inc/coming-soon.php#cic_soon_gate",
     "careers-industry/inc/snapshot.php#ci_snapshot_html",
     "careers-industry/inc/snapshot.php#ci_snapshot_mount"
    ]
@@ -109883,8 +110299,8 @@
    "file": "tests/e2e/global-setup.js",
    "name": "module.exports",
    "page": "/codebase/checking-and-shipping/tests/e2e/global-setup/#fn-module-exports",
-   "pageHash": "17eca3df9f",
-   "summary": "Checks that the test site answers, empties its debug log, clears its rate limits and turns off the PostHog test switches, then starts Chromium and signs every test person in once.",
+   "pageHash": "d04f501b29",
+   "summary": "Checks that the test site answers, empties its debug log, clears its rate limits, turns off the PostHog test switches and Coming Soon mode, then starts Chromium and signs every test person in once.",
    "hasFacts": true,
    "triggers": [
     {
@@ -109930,6 +110346,11 @@
      "note": "`{ down: false, personal: false }`: PostHog reachable and no stand-in personal API key, whatever a stopped run left"
     },
     {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/soon",
+     "note": "`{ on: 0 }`: Coming Soon mode off, whatever a stopped `56-coming-soon` run left"
+    },
+    {
      "kind": "other",
      "name": "Error: The test site isn’t running at …",
      "note": "thrown when the mail route can't be reached or answers with an error; Playwright then runs no spec"
@@ -109937,7 +110358,7 @@
    ],
    "assumes": [
     "The test site is up and its must-use plugin `ci-e2e.php` is active (`npm run e2e:start` or `sites.sh start`).",
-    "The answers to the two `DELETE` requests and the `POST` to `/posthog` are not checked."
+    "The answers to the two `DELETE` requests and the `POST`s to `/posthog` and `/soon` are not checked."
    ]
   },
   "tests/e2e/global-teardown.js#module.exports": {
@@ -126051,6 +126472,154 @@
     }
    ]
   },
+  "tests/e2e/specs/56-coming-soon.spec.js#esc": {
+   "file": "tests/e2e/specs/56-coming-soon.spec.js",
+   "name": "esc",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/#fn-esc",
+   "pageHash": "ed7f030fda",
+   "summary": "Writes `&` the way HTML does, as `&amp;`.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/56-coming-soon.spec.js",
+     "note": "inside the signed-out test"
+    }
+   ]
+  },
+  "tests/e2e/specs/56-coming-soon.spec.js#isSoonPage": {
+   "file": "tests/e2e/specs/56-coming-soon.spec.js",
+   "name": "isSoonPage",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/#fn-isSoonPage",
+   "pageHash": "4333e61cad",
+   "summary": "Checks that the page open in the browser is the coming-soon page.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/56-coming-soon.spec.js"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "h1, meta[name=robots], script"
+    },
+    {
+     "kind": "global",
+     "name": "window.CI",
+     "note": "must be undefined"
+    }
+   ]
+  },
+  "tests/e2e/specs/56-coming-soon.spec.js#isSoonResponse": {
+   "file": "tests/e2e/specs/56-coming-soon.spec.js",
+   "name": "isSoonResponse",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/#fn-isSoonResponse",
+   "pageHash": "c713014224",
+   "summary": "Checks that an answer from the site is the coming-soon page: its status, its headers and its heading, with no script and no site data.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/56-coming-soon.spec.js"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "other",
+     "name": "the answer's status, headers and body"
+    }
+   ]
+  },
+  "tests/e2e/specs/56-coming-soon.spec.js#sendLoginForm": {
+   "file": "tests/e2e/specs/56-coming-soon.spec.js",
+   "name": "sendLoginForm",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/#fn-sendLoginForm",
+   "pageHash": "6c15dcc5b2",
+   "summary": "Fills in WordPress's own sign-in form and sends it, keeping the `redirect_to` the page already has.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/56-coming-soon.spec.js"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": "#user_login, #user_pass, #login_error"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "dom",
+     "name": "#user_login, #user_pass"
+    }
+   ],
+   "assumes": [
+    "The page is already on `wp-login.php`, with the `redirect_to` the test wants kept."
+   ]
+  },
+  "tests/e2e/specs/56-coming-soon.spec.js#signinTo": {
+   "file": "tests/e2e/specs/56-coming-soon.spec.js",
+   "name": "signinTo",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/#fn-signinTo",
+   "pageHash": "71a9978d7b",
+   "summary": "Reads the `to=` from the coming-soon page's Sign in button.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/56-coming-soon.spec.js"
+    }
+   ],
+   "reads": [
+    {
+     "kind": "dom",
+     "name": ".cs-card a.btn.solid",
+     "note": "the Sign in link's `href`"
+    }
+   ]
+  },
+  "tests/e2e/specs/56-coming-soon.spec.js#soon": {
+   "file": "tests/e2e/specs/56-coming-soon.spec.js",
+   "name": "soon",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/#fn-soon",
+   "pageHash": "8d4fac96b0",
+   "summary": "Turns Coming Soon mode on or off on the test site, and checks the site says it did.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/56-coming-soon.spec.js"
+    }
+   ],
+   "sends": [
+    {
+     "kind": "http",
+     "name": "POST /wp-json/ci-e2e/v1/soon",
+     "note": "`{ on: 1 }` or `{ on: 0 }`; the answer must be `{ soon }` with the same value"
+    }
+   ],
+   "assumes": [
+    "The test site's helper plugin is loaded, so the route exists."
+   ]
+  },
+  "tests/e2e/specs/56-coming-soon.spec.js#withQuery": {
+   "file": "tests/e2e/specs/56-coming-soon.spec.js",
+   "name": "withQuery",
+   "page": "/codebase/checking-and-shipping/tests/e2e/specs/56-coming-soonspec/#fn-withQuery",
+   "pageHash": "e0d55e6f3c",
+   "summary": "Adds query values to an address.",
+   "hasFacts": true,
+   "triggers": [
+    {
+     "kind": "test",
+     "name": "tests/e2e/specs/56-coming-soon.spec.js"
+    }
+   ]
+  },
   "tools/copy-migration.js#build": {
    "file": "tools/copy-migration.js",
    "name": "build",
@@ -128221,6 +128790,26 @@
    "summary": "The comment on `sanitize_callback` says REST saves skip the edit screen's cleaning, but the collections' fields are never in the REST API: the post types don't support `custom-fields`, so `show_in_rest` on their meta has no effect.",
    "detail": "`supports` is `[ 'title', 'thumbnail', 'page-attributes' ]` (collections.php:149). WordPress's posts controller adds the `meta` field only for post types that support `custom-fields`, so `show_in_rest` (collections.php:211-216) and `auth_callback` (218) are never reached through REST. The end-to-end test says so itself: \"the collections' fields aren't in the REST API (no custom-fields support)\" (tests/e2e/specs/37-pathways.spec.js:159). The sanitize callback still matters, because every `update_post_meta` runs it (for example `cic_pathways_convert` relies on it at pathways.php:238-241, and `cic_seed_post` in seed.php stores `ci_pathway_<major>` through it). Either the comment and the REST settings should go, or `custom-fields` support is missing.\n\nEvidence: careers-industry-core/inc/collections.php:149, 211-218; tests/e2e/specs/37-pathways.spec.js:159",
    "found": "batch 4 (rest of the plugin)"
+  },
+  {
+   "id": "coming-soon-edit-posts-lets-in-authors",
+   "unit": "careers-industry-core/inc/coming-soon.php#cic_soon_lets_in",
+   "hash": "2d625f9eae",
+   "kind": "text-mismatch",
+   "status": "open",
+   "summary": "The Coming soon setting says only Approved accounts, Administrators and Editors can use the site, but the code lets in anyone who can `edit_posts`, which in WordPress also includes the Author and Contributor roles.",
+   "detail": "The rule follows the program's Decision 1 (\"anyone with `edit_posts` (Editors…)\"), and the plugin removes neither role, so an account given Author or Contributor in Users would see the site while the mode is on, though the setting's words don't name them. Either the words or the rule may want to change; the owner decides.\n\nEvidence: careers-industry-core/inc/coming-soon.php#cic_soon_lets_in (`user_can( $u, 'edit_posts' )`) and careers-industry-core/inc/accounts/admin.php#cic_accounts_settings (\"On: only Approved accounts, Administrators and Editors can use the site.\").",
+   "found": "Coming Soon mode phase 1 docs (2026-12-16)"
+  },
+  {
+   "id": "coming-soon-link-ok-comment-review-event-page",
+   "unit": "careers-industry-core/inc/coming-soon.php#cic_soon_link_ok",
+   "hash": "62c2058a1f",
+   "kind": "comment-mismatch",
+   "status": "open",
+   "summary": "The comment over `cic_soon_link_ok` says a Reviewer's or Session Survey link opens on a Review Event's page, but the code also opens it on any single Event's page, whether or not that Event has a Review Event.",
+   "detail": "The token or signature must still check out, so this lets in no one without a good link; the comment is narrower than the code. The comment inside the function says it right (\"an Event's page, or a Review Event's own page\").\n\nEvidence: careers-industry-core/inc/coming-soon.php#cic_soon_link_ok (`is_singular( 'ci_event' ) || ( $rp && … cic_rev_requested() … )`).",
+   "found": "Coming Soon mode phase 1 docs (2026-12-16)"
   },
   {
    "id": "community-example-throws-on-empty-projects",

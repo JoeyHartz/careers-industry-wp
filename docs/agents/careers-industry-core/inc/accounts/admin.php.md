@@ -232,7 +232,7 @@ Draws Settings › Accounts: a setup check with a green tick or red cross for ea
   - option `shibboleth_create_accounts`: through `shibboleth_getoption`, when the Shibboleth plugin is loaded
   - other `DISALLOW_FILE_EDIT and CI_TURNSTILE_SECRET`: constants from `wp-config.php`
 - Sends:
-  - output `the Accounts tab`: the setup check, the `cic_acct` form to `options.php`, and the `mailq` and `reagree` forms
+  - output `the Accounts tab`: the setup check, the `cic_acct` form to `options.php` (with the Coming soon box, `cic_acct[soon]`), and the `mailq` and `reagree` forms
 
 ## `cic_accounts_actions`
 

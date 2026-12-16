@@ -32,8 +32,8 @@ It loads Playwright's `request` (for sending <Term k="request">requests</Term> w
 
 ## Functions
 
-<Function file="tests/e2e/global-setup.js" name="module.exports" hash="17eca3df9f">
-<Summary>Checks that the test site answers, empties its debug log, clears its rate limits and turns off the PostHog test switches, then starts Chromium and signs every test person in once.</Summary>
+<Function file="tests/e2e/global-setup.js" name="module.exports" hash="d04f501b29">
+<Summary>Checks that the test site answers, empties its debug log, clears its rate limits, turns off the PostHog test switches and [Coming Soon mode](/domain-words/#coming-soon-mode), then starts Chromium and signs every test person in once.</Summary>
 
 **When it runs.** Once at the start of every run of the suite with `playwright.config.js`: `npm run e2e` on your computer, or `bash tests/e2e/sites.sh test <shard>`, which the End-to-end suite <Term k="workflow">workflow</Term> runs.
 
@@ -46,13 +46,14 @@ It loads Playwright's `request` (for sending <Term k="request">requests</Term> w
   <Step lines="6">Empties the PHP debug log, so the teardown later sees only what this run wrote.</Step>
   <Step lines="7">Clears the site's rate limits. The comment says why: without it, running the tests again within the hour would hit the limits the site puts on repeated tries.</Step>
   <Step lines="8-9">Makes PostHog reachable again and takes away the stand-in personal API key (`POST /wp-json/ci-e2e/v1/posthog` with `{ down: false, personal: false }`). The comment says why: a `50-analytics` run stopped halfway could leave either switch on, and nothing else turns them off.</Step>
-  <Step lines="10">Closes the request context.</Step>
-  <Step lines="11">Starts Chromium, the browser Google Chrome is built on.</Step>
-  <Step lines="12-16">Signs every test person in with [`saveLogins`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-saveLogins). `finally` closes the browser whether that worked or failed.</Step>
-  <Step lines="17">The end of the function.</Step>
+  <Step lines="10">Turns Coming Soon mode off (`POST /wp-json/ci-e2e/v1/soon` with `{ on: 0 }`). The comment says why: a `56-coming-soon` run stopped halfway could leave the mode on, and then every other spec would get the coming-soon page instead of the site.</Step>
+  <Step lines="11">Closes the request context.</Step>
+  <Step lines="12">Starts Chromium, the browser Google Chrome is built on.</Step>
+  <Step lines="13-17">Signs every test person in with [`saveLogins`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-saveLogins). `finally` closes the browser whether that worked or failed.</Step>
+  <Step lines="18">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Everything here happens before every run, so a mistake stops the suite before its first spec. Without the debug log cleared, the teardown would fail a run for problems an earlier run left. Without the limits cleared, a second run within the hour could fail its sign-in and form tests. It doesn't check the answers to those three clearing requests, so a broken route there would show only later, as a strange failure in a spec.
+**If you changed this.** Everything here happens before every run, so a mistake stops the suite before its first spec. Without the debug log cleared, the teardown would fail a run for problems an earlier run left. Without the limits cleared, a second run within the hour could fail its sign-in and form tests. It doesn't check the answers to those four clearing requests, so a broken route there would show only later, as a strange failure in a spec.
 
 **Related.** Calls [`saveLogins`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-saveLogins). Named in [`playwright.config.js`](/codebase/checking-and-shipping/tests/e2e/playwrightconfig/).
 </Function>

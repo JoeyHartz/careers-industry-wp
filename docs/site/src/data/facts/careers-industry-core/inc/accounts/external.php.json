@@ -1129,13 +1129,20 @@
    "cic_lock_clear",
    "cic_ext_ready_for_review",
    "careers-industry-core/inc/accounts/core.php#cic_log",
-   "careers-industry-core/inc/accounts/signin.php#cic_account_url"
+   "careers-industry-core/inc/accounts/signin.php#cic_account_url",
+   "careers-industry-core/inc/coming-soon.php#cic_soon_on",
+   "careers-industry-core/inc/coming-soon.php#cic_soon_lets_in"
   ],
   "reads": [
    {
     "kind": "user-meta",
     "name": "cic_status",
     "note": "only `unverified` asks `cic_ext_ready_for_review`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "`soon`, through `cic_soon_on`"
    }
   ],
   "writes": [
@@ -1162,8 +1169,8 @@
   "sends": [
    {
     "kind": "response",
-    "name": "200 { ok, to }",
-    "note": "`to` is the account page's address"
+    "name": "200 { ok, to, account? }",
+    "note": "`to` is the account page's address; `account: true` only while Coming Soon mode is on and the account isn't let in"
    }
   ]
  },

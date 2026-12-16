@@ -4,7 +4,7 @@ The third part of account.js. Loading the account, choosing what to draw for eac
 
 Page: `/codebase/careers-industry/assets/js/account/account-and-tabs/` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/account-and-tabs.mdx`)
 
-Documented: 124. With facts: 124.
+Documented: 125. With facts: 125.
 
 ## `tabsFor`
 
@@ -2126,7 +2126,7 @@ Makes a list of years for a menu, from one year to another.
 - Id: `careers-industry/assets/js/account.js#signinTo`
 - Page: `/codebase/careers-industry/assets/js/account/sign-in/#fn-signinTo` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/sign-in.mdx`)
 
-Works out where to send a person once they are signed in: the page named in `?to=`, if it is on this site, or else Your Account.
+Works out where to send a person once they are signed in: the page named in `?to=`, if it is on this site, or else Your Account. While Coming Soon mode is on, the fallback is the home page instead.
 
 - Runs when:
   - js-event `submit on ax- forms`
@@ -2134,7 +2134,9 @@ Works out where to send a person once they are signed in: the page named in `?to
   - `careers-industry/assets/js/account.js#renderSignin`
 - Reads:
   - request `to`: from `location.search`
-  - global `CI.acct.account`
+  - global `CI.acct.account`: the fallback with Coming Soon mode off
+  - global `CI.acct.soon`
+  - global `CI.home`: the fallback while Coming Soon mode is on
 
 ## `netidUrl`
 
@@ -2147,6 +2149,19 @@ Makes the Illinois Login link, asking it to come back to a given page.
   - `careers-industry/assets/js/account.js#renderSignin`
 - Reads:
   - global `CI.acct.netid`
+
+## `localUrl`
+
+- Id: `careers-industry/assets/js/account.js#localUrl`
+- Page: `/codebase/careers-industry/assets/js/account/sign-in/#fn-localUrl` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/sign-in.mdx`)
+
+Makes the "sign in with a site account" link, asking WordPress's own sign-in page to come back to a given page while Coming Soon mode is on.
+
+- Called by:
+  - `careers-industry/assets/js/account.js#renderSignin`
+- Reads:
+  - global `CI.acct.local`
+  - global `CI.acct.soon`
 
 ## `renderSignin`
 
@@ -2162,6 +2177,7 @@ Draws the Sign In page: the NetID card, the email-and-password card, and the lin
   - `careers-industry/assets/js/account.js#esc`
   - `careers-industry/assets/js/account.js#signinTo`
   - `careers-industry/assets/js/account.js#netidUrl`
+  - `careers-industry/assets/js/account.js#localUrl`
   - `careers-industry/assets/js/account.js#partnerCard`
   - `careers-industry/assets/js/account.js#tsMount`
   - `careers-industry/assets/js/account.js#get`

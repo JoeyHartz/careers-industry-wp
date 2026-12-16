@@ -32,6 +32,7 @@ The theme's built-in navigation: three groups of links, Students, Partners and E
 Draws the Careers & Industry logo, the "lockup", as an SVG picture. Its shapes are written into the page only once, and every other copy points back to them.
 
 - Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_render`
   - `careers-industry/inc/chrome.php#ci_render_footer`
   - `careers-industry/inc/chrome.php#ci_render_header`
 - Reads:

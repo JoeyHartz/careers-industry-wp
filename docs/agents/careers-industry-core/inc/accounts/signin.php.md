@@ -100,6 +100,7 @@ Gives the address of the site's own Sign in page, where students choose NetID an
   - `careers-industry-core/inc/accounts/external.php#cic_ext_wp_reset_redirect`
   - `careers-industry-core/inc/accounts/invites.php#cic_invite_send`
   - `careers-industry-core/inc/accounts/signin.php#cic_acct_front`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_render`
 - Reads:
   - option `ci_pages`: through the theme's `ci_page_url`, for the `signin` page; `/sign-in/` when the theme is not active
 
@@ -170,7 +171,7 @@ Gathers the facts about the signed-in person that the site's scripts need on eve
 - Id: `careers-industry-core/inc/accounts/signin.php#cic_acct_front`
 - Page: `/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/signin.mdx`)
 
-Gathers the settings and addresses the site's scripts need for signing in and for accounts: whether accounts are shown, the sign-in, sign-out and account addresses, and the rules for joining.
+Gathers the settings and addresses the site's scripts need for signing in and for accounts: whether accounts are shown, whether Coming Soon mode is on, the sign-in, sign-out and account addresses, and the rules for joining.
 
 - Runs when:
   - page-load `every theme page`: through the theme's `ci_front_data` (careers-industry/inc/setup.php), printed as `window.CI.acct`
@@ -186,10 +187,11 @@ Gathers the settings and addresses the site's scripts need for signing in and fo
   - `careers-industry-core/inc/accounts/signin.php#cic_signin_url`
   - `careers-industry-core/inc/accounts/policies.php#cic_policy_url`
   - `careers-industry-core/inc/accounts/signin.php#cic_shib_active`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_on`
 - Called by:
   - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
-  - option `cic_acct`: `live`, through `cic_acct_opts`
+  - option `cic_acct`: `live`, through `cic_acct_opts`, and `soon`, through `cic_soon_on`
   - global `CIC_TS_SITEKEY`: the bot check's public key, only when `cic_turnstile_ready()`
   - global `CIC_EXT_ROLES`: when defined
   - global `CIC_ACCT_MAJORS`

@@ -838,13 +838,16 @@ Finishes a partner's or alum's sign-in: ends the challenge, clears the wrong tri
   - `careers-industry-core/inc/accounts/external.php#cic_ext_ready_for_review`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
   - `careers-industry-core/inc/accounts/signin.php#cic_account_url`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_on`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_lets_in`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - user-meta `cic_status`: only `unverified` asks `cic_ext_ready_for_review`
+  - option `cic_acct`: `soon`, through `cic_soon_on`
 - Writes:
   - global `CIC_EXT_LOGIN`: a constant defined so the `authenticate` filter allows this sign-in
   - user-meta `cic_last_signin`
   - cookie `WordPress auth cookies`: `wp_set_auth_cookie`, with "Remember me" as given
   - table `wp_cic_log`: "signed_in"
 - Sends:
-  - response `200 { ok, to }`: `to` is the account page's address
+  - response `200 { ok, to, account? }`: `to` is the account page's address; `account: true` only while Coming Soon mode is on and the account isn't let in

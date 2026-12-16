@@ -365,6 +365,7 @@ Says whether someone may see or change a sign-up: staff, the account it belongs 
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_token_live`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_token_ends`
 - Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
   - `careers-industry-core/inc/reviews/rest.php#cic_rev_rest_can`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_session_can`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_withdraw`
@@ -573,6 +574,7 @@ Reads one Reviewer's row by its ID, or nothing when there is no such row.
 - Calls:
   - `careers-industry-core/inc/reviews/schema.php#cic_rev_tables`
 - Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
   - `careers-industry-core/inc/relationships/plan-follow.php#cic_plan_on_reviewer_status`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_status`

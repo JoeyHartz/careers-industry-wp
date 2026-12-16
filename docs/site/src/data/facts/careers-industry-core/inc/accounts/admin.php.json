@@ -826,7 +826,7 @@
    {
     "kind": "output",
     "name": "the Accounts tab",
-    "note": "the setup check, the `cic_acct` form to `options.php`, and the `mailq` and `reagree` forms"
+    "note": "the setup check, the `cic_acct` form to `options.php` (with the Coming soon box, `cic_acct[soon]`), and the `mailq` and `reagree` forms"
    }
   ]
  },

@@ -215,6 +215,7 @@ Reads the account settings, with each missing setting at its default value.
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_enabled`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders`
   - `careers-industry-core/inc/accounts/signups.php#cic_test_event_visible`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_on`
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run`
 - Reads:
   - option `cic_acct`: filled out with `CIC_ACCT_DEFAULTS` for each missing key
@@ -339,6 +340,7 @@ Says where an account stands: `approved`, or for an account in the Pending role,
   - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked`
   - `careers-industry-core/inc/accounts/submissions.php#cic_sub_owner_ok`
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_lets_in`
   - `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
   - `careers-industry-core/inc/expo/attendees.php#cic_expo_students_viewer`
   - `careers-industry-core/inc/expo/notify.php#cic_expo_mail`

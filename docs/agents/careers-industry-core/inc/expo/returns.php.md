@@ -155,7 +155,8 @@ Checks a signed opt-out link and gives the person it is for, or the same refusal
 - Calls:
   - `careers-industry-core/inc/helpers.php#cic_verify`
   - `careers-industry-core/inc/helpers.php#cic_rate_ok`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/coming-soon.php#cic_soon_link_ok`
 - Reads:
   - other `users`: whether the account exists
   - transient `cic_rl_expo_optout_bad_<ip hash>`: bad links from this connection, through `cic_rate_ok`
