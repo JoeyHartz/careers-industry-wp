@@ -19,7 +19,7 @@ Staff change the site's words without touching code: on the Site messages screen
 - It loads `login` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
 - It reads the theme's list of wording, [`site-text.json`](/codebase/careers-industry/inc/site-text-json/), straight from the <Term k="repository">repository</Term>, for an original value.
 - It uses three routes of the test site's plugin, `ci-e2e.php`: `DELETE /limits` and `GET /page/<view>` ([the mail and privacy routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)) and `POST /snippet-migrate` ([the accounts and Program routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)). It also sends the <Term k="header">header</Term> `X-CI-Snippet-Check`, which [turns the Search snippet check on](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/) for one request.
-- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 2.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 1.
 
 ## Before reading this
 

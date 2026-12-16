@@ -1,6 +1,6 @@
 # .github/workflows/e2e-suite.yml
 
-The End-to-end suite workflow. Four jobs, each starting its own test WordPress site in Docker and running a quarter of the end-to-end tests in Chromium, and leaving a note when its quarter passed.
+The End-to-end suite workflow. Six jobs, each starting its own test WordPress site in Docker and running a sixth of the end-to-end tests in Chromium, and leaving a note when its share passed.
 
 This file is the workflow GitHub calls End-to-end suite. It runs every end-to-end test in `tests/e2e/` on one version of WordPress. The tests start a real WordPress site with the theme and plugin installed, then drive a browser through it as a visitor or staff member would.
 
@@ -13,7 +13,7 @@ Documented: 1. With facts: 1.
 - Id: `.github/workflows/e2e-suite.yml#jobs.shards`
 - Page: `/codebase/checking-and-shipping/github/workflows/e2e-suite/#fn-jobs-shards` (`docs/site/src/content/docs/codebase/checking-and-shipping/github/workflows/e2e-suite.mdx`)
 
-Four copies of one job, one per shard. Each starts a test WordPress site in Docker, runs its shard's tests in Chromium, and, if they all pass, saves a small file naming the WordPress version they passed on.
+Six copies of one job, one per shard. Each starts a test WordPress site in Docker, runs its shard's tests in Chromium, and, if they all pass, saves a small file naming the WordPress version they passed on.
 
 - Runs when:
   - workflow `on: workflow_call`: with input `wp` (`newest` or `oldest`); only e2e.yml's `newest` job calls it, with `newest`
@@ -56,9 +56,9 @@ Known quirks:
 
   Kept on purpose according to both files' comments. Because it never runs, a break in it (for example the pinned `wordpress:cli-php8.1@sha256:…` digest disappearing, or `wordpress:<min>-php8.1-apache` not existing) would go unnoticed until someone calls it.
 
-  Evidence: .github/workflows/e2e-suite.yml:55-59 (the `oldest` branch); :2-3 comment "it can run the oldest too, which nothing asks for now"; .github/workflows/e2e.yml:28-31 is the only `uses: ./.github/workflows/e2e-suite.yml`, with `wp: newest`; e2e.yml:10-11 says the same.
+  Evidence: .github/workflows/e2e-suite.yml:59-63 (the `oldest` branch); :2-3 comment "it can run the oldest too, which nothing asks for now"; .github/workflows/e2e.yml:28-31 is the only `uses: ./.github/workflows/e2e-suite.yml`, with `wp: newest`; e2e.yml:10-11 says the same.
 - **comment-mismatch, open** (`e2e-suite-tree-same-only-if-main-unchanged`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): The comment says the tested tree is the same for the pull request and its squash-merge on main; that holds only when main has not changed between the test and the merge.
 
   On `pull_request`, `actions/checkout` checks out GitHub's merge of the pull request into `main` as `main` was then. If `main` gets another commit before this one is merged, the squash-merge's tree differs and `plan` finds no matching `wp-tested-<tree>-newest`, so Release runs the tests again. The fallback is safe; the comments describe only the usual case. The e2e.yml page already says "when main had not changed in the meantime".
 
-  Evidence: .github/workflows/e2e-suite.yml:41 "its git tree, the same for the pull request and its squash-merge on main"; .github/workflows/release.yml:13-15 "a pull request's run tests the code its squash-merge puts on main".
+  Evidence: .github/workflows/e2e-suite.yml:45 "its git tree, the same for the pull request and its squash-merge on main"; .github/workflows/release.yml:13-15 "a pull request's run tests the code its squash-merge puts on main".

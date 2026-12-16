@@ -1,8 +1,8 @@
 {
  "all": {
   "triggers": [
-   { "kind": "call", "name": "tests/e2e/shard.sh", "note": "the top-level `case`, for shard 4: its list goes through `grep -vxF` to drop every spec named in `ONE`, `TWO` and `THREE`" },
-   { "kind": "cli", "name": "bash tests/e2e/shard.sh 4", "note": "run by `specs` in `tests/e2e/sites.sh`" }
+   { "kind": "call", "name": "tests/e2e/shard.sh", "note": "the top-level `case`, for shard 6: its list goes through `grep -vxF` to drop every spec named in `ONE` to `FIVE`" },
+   { "kind": "cli", "name": "bash tests/e2e/shard.sh 6", "note": "run by `specs` in `tests/e2e/sites.sh`" }
   ],
   "reads": [
    { "kind": "file", "name": "tests/e2e/specs/*.spec.js", "note": "the file names only" }
@@ -14,8 +14,8 @@
  },
  "pick": {
   "triggers": [
-   { "kind": "call", "name": "tests/e2e/shard.sh", "note": "the top-level `case`, for shards 1, 2 and 3, with `ONE`, `TWO` or `THREE`" },
-   { "kind": "cli", "name": "bash tests/e2e/shard.sh 1|2|3", "note": "run by `specs` in `tests/e2e/sites.sh`" }
+   { "kind": "call", "name": "tests/e2e/shard.sh", "note": "the top-level `case`, for shards 1 to 5, with `ONE`, `TWO`, `THREE`, `FOUR` or `FIVE`" },
+   { "kind": "cli", "name": "bash tests/e2e/shard.sh 1|2|3|4|5", "note": "run by `specs` in `tests/e2e/sites.sh`" }
   ],
   "reads": [
    { "kind": "file", "name": "tests/e2e/specs/<name>.spec.js", "note": "only whether each named spec exists" }

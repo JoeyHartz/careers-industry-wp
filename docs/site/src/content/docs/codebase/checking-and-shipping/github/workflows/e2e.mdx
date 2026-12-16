@@ -14,7 +14,7 @@ import Step from '../../../../../../components/Step.astro';
 
 This <Term k="file">file</Term> is the <Term k="workflow">workflow</Term> GitHub calls **End-to-end**. It runs the end-to-end <Term k="test">tests</Term>, the ones that try the <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term> in a real <Term k="wordpress">WordPress</Term> site, and keeps a record when they all pass.
 
-The tests themselves are in another workflow, [`e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/). This file decides whether there is anything to test, calls it, then checks its four results and writes the record. Its last job, "e2e (passed)", is the check the `main` <Term k="branch">branch</Term>'s rules require before a pull request can merge, so it always reports: a pass, or a failure that blocks the merge. The Release workflow won't publish unless this record exists for the exact code it publishes.
+The tests themselves are in another workflow, [`e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/). This file decides whether there is anything to test, calls it, then checks its six results and writes the record. Its last job, "e2e (passed)", is the check the `main` <Term k="branch">branch</Term>'s rules require before a pull request can merge, so it always reports: a pass, or a failure that blocks the merge. The Release workflow won't publish unless this record exists for the exact code it publishes.
 
 ## Where it fits
 
@@ -69,7 +69,7 @@ That is why the record is named after the tree and not the commit. On a pull req
 
 **When it runs.** After [`jobs.changes`](#fn-jobs-changes), and only when it set `test` to `true`: on a pull request that changes only docs, GitHub skips it.
 
-**What goes in / what comes out.** It passes `wp: newest` to `e2e-suite.yml`. It passes only if all four shards there pass. Each passing shard leaves an <Term k="artifact">artifact</Term> in this same run, which the next job reads.
+**What goes in / what comes out.** It passes `wp: newest` to `e2e-suite.yml`. It passes only if all six shards there pass. Each passing shard leaves an <Term k="artifact">artifact</Term> in this same run, which the next job reads.
 
 <Walkthrough file=".github/workflows/e2e.yml" name="jobs.newest">
   <Step lines="1">The job's id, `newest`.</Step>
@@ -84,12 +84,12 @@ That is why the record is named after the tree and not the commit. On a pull req
 **Related.** Follows [`jobs.changes`](#fn-jobs-changes). Calls [`e2e-suite.yml`'s `shards` job](/codebase/checking-and-shipping/github/workflows/e2e-suite/#fn-jobs-shards). Followed by [`jobs.e2e`](#fn-jobs-e2e).
 </Function>
 
-<Function file=".github/workflows/e2e.yml" name="jobs.e2e" hash="abdb6bdc94">
-<Summary>The required check "e2e (passed)". Passes when there was nothing to test, fails when the suite didn't pass, and otherwise checks that all four shards left a note, on one WordPress version, then records the code's tree and that version as the artifact `wp-tested-<tree>-newest`.</Summary>
+<Function file=".github/workflows/e2e.yml" name="jobs.e2e" hash="55c59a06c1">
+<Summary>The required check "e2e (passed)". Passes when there was nothing to test, fails when the suite didn't pass, and otherwise checks that all six shards left a note, on one WordPress version, then records the code's tree and that version as the artifact `wp-tested-<tree>-newest`.</Summary>
 
 **When it runs.** After [`jobs.changes`](#fn-jobs-changes) and [`jobs.newest`](#fn-jobs-newest), whatever they did, unless the run was cancelled (a newer commit on the same pull request replaces it, and that run reports instead). It used to need the suite to pass, so a failed shard made GitHub skip it, and GitHub counts a skipped check as passing: pull request #79 merged that way with a failed shard. Now it runs and fails.
 
-**What goes in / what comes out.** It reads the four `wp-shard-<tree>-newest-<1 to 4>` artifacts this run made. It saves `wp-version.txt`, holding one WordPress version such as `7.1.4`, as the artifact `wp-tested-<tree>-newest`, kept for 14 days. None of that happens when there was nothing to test or the suite failed. On GitHub it shows as "e2e (passed)", and it writes "Nothing to test: only docs/** and *.md files changed." or "Every shard passed on WordPress …" to the run's summary page, or the error `The end-to-end tests didn't pass (changes: <result>, suite: <result>)`.
+**What goes in / what comes out.** It reads the six `wp-shard-<tree>-newest-<1 to 6>` artifacts this run made. It saves `wp-version.txt`, holding one WordPress version such as `7.1.4`, as the artifact `wp-tested-<tree>-newest`, kept for 14 days. None of that happens when there was nothing to test or the suite failed. On GitHub it shows as "e2e (passed)", and it writes "Nothing to test: only docs/** and *.md files changed." or "Every shard passed on WordPress …" to the run's summary page, or the error `The end-to-end tests didn't pass (changes: <result>, suite: <result>)`.
 
 <Walkthrough file=".github/workflows/e2e.yml" name="jobs.e2e">
   <Step lines="1-2">The job's id, `e2e`, and the name GitHub shows, the one the rules on `main` require.</Step>
@@ -102,8 +102,8 @@ That is why the record is named after the tree and not the commit. On a pull req
   <Step lines="18-21">The checkout fetches the commit but puts only a few of its files on disk (`sparse-checkout`): this job needs the commit, not its files.</Step>
   <Step lines="22-24">Saves the commit's tree as `TREE`. Git works it out from the commit itself, so it doesn't need the files on disk.</Step>
   <Step lines="25-28">`actions/download-artifact` downloads every artifact of this run whose name matches `wp-shard-<tree>-newest-*`, each into a folder of that name.</Step>
-  <Step lines="29-32">For shards 1 to 4, the step stops with an error if that shard's `wp-version.txt` is missing.</Step>
-  <Step lines="33-34">Reads the four versions, takes out spaces, and keeps each different one once (`sort -u`). More than one means the shards ran on different WordPress versions, which stops the job with an error.</Step>
+  <Step lines="29-32">For shards 1 to 6, the step stops with an error if that shard's `wp-version.txt` is missing.</Step>
+  <Step lines="33-34">Reads the six versions, takes out spaces, and keeps each different one once (`sort -u`). More than one means the shards ran on different WordPress versions, which stops the job with an error.</Step>
   <Step lines="35-36">Writes the one version to `wp-version.txt`, and to the summary page.</Step>
   <Step lines="37-43">Saves `wp-version.txt` as `wp-tested-<tree>-newest`, for 14 days.</Step>
 </Walkthrough>

@@ -50,7 +50,7 @@ Runs the whole end-to-end suite on the newest WordPress, by calling `e2e-suite.y
 - Id: `.github/workflows/e2e.yml#jobs.e2e`
 - Page: `/codebase/checking-and-shipping/github/workflows/e2e/#fn-jobs-e2e` (`docs/site/src/content/docs/codebase/checking-and-shipping/github/workflows/e2e.mdx`)
 
-The required check "e2e (passed)". Passes when there was nothing to test, fails when the suite didn't pass, and otherwise checks that all four shards left a note, on one WordPress version, then records the code's tree and that version as the artifact `wp-tested-<tree>-newest`.
+The required check "e2e (passed)". Passes when there was nothing to test, fails when the suite didn't pass, and otherwise checks that all six shards left a note, on one WordPress version, then records the code's tree and that version as the artifact `wp-tested-<tree>-newest`.
 
 - Runs when:
   - workflow `needs: jobs.changes, jobs.newest`: `!cancelled()`: runs whatever they did, so the required check always reports

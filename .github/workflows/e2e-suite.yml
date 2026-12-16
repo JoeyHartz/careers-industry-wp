@@ -2,7 +2,7 @@ name: End-to-end suite
 # The whole end-to-end suite (tests/e2e) on one WordPress version. The End-to-end workflow (e2e.yml) calls it for the
 # newest WordPress (it can run the oldest too, which nothing asks for now); it records nothing itself.
 #
-# The suite is four shards (tests/e2e/shard.sh picks their specs), a job each, each with its own test site. Each job
+# The suite is six shards (tests/e2e/shard.sh picks their specs), a job each, each with its own test site. Each job
 # leaves a note when its shard passed, and on which WordPress, for the End-to-end workflow's last job to check.
 #
 # A job can run more than one shard side by side, each on a site of its own (tests/e2e/sites.sh takes several: give a
@@ -19,7 +19,7 @@ permissions:
   contents: read
 jobs:
   shards:
-    name: e2e (WordPress ${{ inputs.wp }}, ${{ matrix.job }}/4)
+    name: e2e (WordPress ${{ inputs.wp }}, ${{ matrix.job }}/6)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -34,6 +34,10 @@ jobs:
             shards: '3'
           - job: 4
             shards: '4'
+          - job: 5
+            shards: '5'
+          - job: 6
+            shards: '6'
     env:
       SHARDS: ${{ matrix.shards }}
     steps:

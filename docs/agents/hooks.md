@@ -397,8 +397,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/mu-plugins/ci-e2e.php`: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_db_error` (the `/ci-e2e/v1` route callbacks that write rows straight into a table (`privacy/setup`, `event-rev-seed`, `event-signups`, `expo-returns-fail`, `expo-surveys`, `expo-priv-seed`, `org-activity`, `expo-attendee`, `rev-session`, `rev-answer`, `rev-wait`) return it when `$wpdb` answers `false`)
 - `tests/e2e/setup.sh`: `careers-industry-core/inc/accounts/orgs.php#cic_org_create` (`wp eval` makes Acme Labs, Beta Co and Gamma Studio)
 - `tests/e2e/setup.sh`: `careers-industry-core/inc/accounts/orgs.php#cic_org_link` (`wp eval` links the test partners)
-- `tests/e2e/shard.sh`: `tests/e2e/shard.sh#all` (the top-level `case`, for shard 4: its list goes through `grep -vxF` to drop every spec named in `ONE`, `TWO` and `THREE`)
-- `tests/e2e/shard.sh`: `tests/e2e/shard.sh#pick` (the top-level `case`, for shards 1, 2 and 3, with `ONE`, `TWO` or `THREE`)
+- `tests/e2e/shard.sh`: `tests/e2e/shard.sh#all` (the top-level `case`, for shard 6: its list goes through `grep -vxF` to drop every spec named in `ONE` to `FIVE`)
+- `tests/e2e/shard.sh`: `tests/e2e/shard.sh#pick` (the top-level `case`, for shards 1 to 5, with `ONE`, `TWO`, `THREE`, `FOUR` or `FIVE`)
 - `tests/e2e/sites.sh`: `tests/e2e/sites.sh#each` (the top-level `case`: `start` (with `setup`), `test` (`specs`), `logs` (`logs`) and `stop` (`down`))
 - `tests/e2e/sites.sh`: `tests/e2e/sites.sh#site` (the `start` command's loop, which starts each site's containers one after another)
 - `tools/guide-capture.js`: `tools/guide-capture.js#measure` (the main `async` function runs it in the page with Playwright's `page.evaluate(measure)`, once per design type and format)
@@ -437,8 +437,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 ## cli
 
-- `bash tests/e2e/shard.sh 1|2|3`: `tests/e2e/shard.sh#pick` (run by `specs` in `tests/e2e/sites.sh`)
-- `bash tests/e2e/shard.sh 4`: `tests/e2e/shard.sh#all` (run by `specs` in `tests/e2e/sites.sh`)
+- `bash tests/e2e/shard.sh 1|2|3|4|5`: `tests/e2e/shard.sh#pick` (run by `specs` in `tests/e2e/sites.sh`)
+- `bash tests/e2e/shard.sh 6`: `tests/e2e/shard.sh#all` (run by `specs` in `tests/e2e/sites.sh`)
 - `bash tests/e2e/sites.sh logs <shard>…`: `tests/e2e/sites.sh#logs` (the End-to-end suite workflow runs it only when a step failed)
 - `bash tests/e2e/sites.sh start <shard>…`: `tests/e2e/sites.sh#setup` (the command hands `setup` to `each`)
 - `bash tests/e2e/sites.sh start|test|logs|stop <shard>…`: `tests/e2e/sites.sh#each` (the End-to-end suite workflow's `shards` job runs `start`, `test`, and `logs` after a failure)

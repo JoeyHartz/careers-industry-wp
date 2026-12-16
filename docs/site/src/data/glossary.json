@@ -1070,7 +1070,7 @@
   "shard": {
     "term": "shard",
     "short": "One share of a long set of tests, run on its own computer at the same time as the other shares so the whole set finishes sooner.",
-    "long": "When a project's [[test|tests]] take too long to run one after another, they are cut into shards: shares that each run separately, at the same time, and pass or fail on their own. Here the [[end-to-end-test|end-to-end tests]] are cut into four. `tests/e2e/shard.sh` names the spec files of shards 1 to 3, balanced by how long each took, and shard 4 takes every spec they don't name, so a new spec always runs. Each shard gets its own test site, and on GitHub each runs as its own [[workflow-job|job]].",
+    "long": "When a project's [[test|tests]] take too long to run one after another, they are cut into shards: shares that each run separately, at the same time, and pass or fail on their own. Here the [[end-to-end-test|end-to-end tests]] are cut into six. `tests/e2e/shard.sh` names the spec files of shards 1 to 5, balanced by how long each took, and shard 6 takes every spec they don't name, so a new spec always runs. Each shard gets its own test site, and on GitHub each runs as its own [[workflow-job|job]].",
     "see": [
       "end-to-end-test",
       "workflow-job"

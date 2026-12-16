@@ -27,6 +27,6 @@ Known quirks:
 
 - **question, open** (`spec02-contact-title-not-restored`, found batch 8b (Checking & shipping: the end-to-end test specs)): Spec 02's "saving a page in the editor takes a new snapshot" renames the Contact page to "Contact us (e2e <time>)" and never changes it back. Later specs in shard 1 see the new title.
 
-  The test calls `editPost({ title })` and `savePost()` on the Contact page and has no finally or restore. Shard 1 then runs 03-forms, 07-accessibility and 08-security, among others, against /contact/ with that title. None of them checks the title today, so it is harmless now. It still leaks state between specs, which the suite's rule (every spec passes on a fresh site) is meant to avoid.
+  The test calls `editPost({ title })` and `savePost()` on the Contact page and has no finally or restore. Shard 1 then runs 09-editing, which reads /contact/'s description, and 24-expo-registrations, 44-relationships-import and 47-people-known, among others, with that title. None of them checks the title today, so it is harmless now. It still leaks state between specs, which the suite's rule (every spec passes on a fresh site) is meant to avoid.
 
-  Evidence: tests/e2e/specs/02-snapshots.spec.js:59-63 (no restore); tests/e2e/shard.sh ONE list starts with 02-snapshots, then 03-forms, 07-accessibility, 08-security
+  Evidence: tests/e2e/specs/02-snapshots.spec.js:59-63 (no restore); tests/e2e/shard.sh ONE list: 01-public, 02-snapshots, then 09-editing, 18-layout, 24-expo-registrations, 40-copy-migration, 44-relationships-import, 47-people-known, 48-saved-jobs, 49-knowledge-pages

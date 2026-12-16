@@ -420,8 +420,8 @@
    "file": ".github/workflows/e2e-suite.yml",
    "name": "jobs.shards",
    "page": "/codebase/checking-and-shipping/github/workflows/e2e-suite/#fn-jobs-shards",
-   "pageHash": "0a57617465",
-   "summary": "Four copies of one job, one per shard. Each starts a test WordPress site in Docker, runs its shard's tests in Chromium, and, if they all pass, saves a small file naming the WordPress version they passed on.",
+   "pageHash": "692cb117db",
+   "summary": "Six copies of one job, one per shard. Each starts a test WordPress site in Docker, runs its shard's tests in Chromium, and, if they all pass, saves a small file naming the WordPress version they passed on.",
    "hasFacts": true,
    "triggers": [
     {
@@ -590,8 +590,8 @@
    "file": ".github/workflows/e2e.yml",
    "name": "jobs.e2e",
    "page": "/codebase/checking-and-shipping/github/workflows/e2e/#fn-jobs-e2e",
-   "pageHash": "abdb6bdc94",
-   "summary": "The required check \"e2e (passed)\". Passes when there was nothing to test, fails when the suite didn't pass, and otherwise checks that all four shards left a note, on one WordPress version, then records the code's tree and that version as the artifact `wp-tested-<tree>-newest`.",
+   "pageHash": "55c59a06c1",
+   "summary": "The required check \"e2e (passed)\". Passes when there was nothing to test, fails when the suite didn't pass, and otherwise checks that all six shards left a note, on one WordPress version, then records the code's tree and that version as the artifact `wp-tested-<tree>-newest`.",
    "hasFacts": true,
    "triggers": [
     {
@@ -111001,11 +111001,11 @@
     {
      "kind": "call",
      "name": "tests/e2e/shard.sh",
-     "note": "the top-level `case`, for shard 4: its list goes through `grep -vxF` to drop every spec named in `ONE`, `TWO` and `THREE`"
+     "note": "the top-level `case`, for shard 6: its list goes through `grep -vxF` to drop every spec named in `ONE` to `FIVE`"
     },
     {
      "kind": "cli",
-     "name": "bash tests/e2e/shard.sh 4",
+     "name": "bash tests/e2e/shard.sh 6",
      "note": "run by `specs` in `tests/e2e/sites.sh`"
     }
    ],
@@ -111038,11 +111038,11 @@
     {
      "kind": "call",
      "name": "tests/e2e/shard.sh",
-     "note": "the top-level `case`, for shards 1, 2 and 3, with `ONE`, `TWO` or `THREE`"
+     "note": "the top-level `case`, for shards 1 to 5, with `ONE`, `TWO`, `THREE`, `FOUR` or `FIVE`"
     },
     {
      "kind": "cli",
-     "name": "bash tests/e2e/shard.sh 1|2|3",
+     "name": "bash tests/e2e/shard.sh 1|2|3|4|5",
      "note": "run by `specs` in `tests/e2e/sites.sh`"
     }
    ],
@@ -111278,7 +111278,7 @@
     }
    ],
    "assumes": [
-    "When `tests/e2e/shard.sh` fails (an unknown spec name, or nothing left for shard 4), the script's `set -e` and `pipefail` stop `specs` before Playwright starts, so it never runs the whole suite by mistake."
+    "When `tests/e2e/shard.sh` fails (an unknown spec name, or nothing left for shard 6), the script's `set -e` and `pipefail` stop `specs` before Playwright starts, so it never runs the whole suite by mistake."
    ],
    "calledBy": [
     ".github/workflows/e2e-suite.yml#jobs.shards",
@@ -128405,21 +128405,21 @@
   {
    "id": "e2e-suite-oldest-never-runs",
    "unit": ".github/workflows/e2e-suite.yml#jobs.shards",
-   "hash": "0a57617465",
+   "hash": "692cb117db",
    "kind": "dead-code",
    "status": "intended",
    "summary": "The `wp: oldest` branch (Requires at least image, pinned PHP 8.1 WP-CLI) never runs: the only caller passes `wp: newest`.",
-   "detail": "Kept on purpose according to both files' comments. Because it never runs, a break in it (for example the pinned `wordpress:cli-php8.1@sha256:…` digest disappearing, or `wordpress:<min>-php8.1-apache` not existing) would go unnoticed until someone calls it.\n\nEvidence: .github/workflows/e2e-suite.yml:55-59 (the `oldest` branch); :2-3 comment \"it can run the oldest too, which nothing asks for now\"; .github/workflows/e2e.yml:28-31 is the only `uses: ./.github/workflows/e2e-suite.yml`, with `wp: newest`; e2e.yml:10-11 says the same.",
+   "detail": "Kept on purpose according to both files' comments. Because it never runs, a break in it (for example the pinned `wordpress:cli-php8.1@sha256:…` digest disappearing, or `wordpress:<min>-php8.1-apache` not existing) would go unnoticed until someone calls it.\n\nEvidence: .github/workflows/e2e-suite.yml:59-63 (the `oldest` branch); :2-3 comment \"it can run the oldest too, which nothing asks for now\"; .github/workflows/e2e.yml:28-31 is the only `uses: ./.github/workflows/e2e-suite.yml`, with `wp: newest`; e2e.yml:10-11 says the same.",
    "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
   },
   {
    "id": "e2e-suite-tree-same-only-if-main-unchanged",
    "unit": ".github/workflows/e2e-suite.yml#jobs.shards",
-   "hash": "0a57617465",
+   "hash": "692cb117db",
    "kind": "comment-mismatch",
    "status": "open",
    "summary": "The comment says the tested tree is the same for the pull request and its squash-merge on main; that holds only when main has not changed between the test and the merge.",
-   "detail": "On `pull_request`, `actions/checkout` checks out GitHub's merge of the pull request into `main` as `main` was then. If `main` gets another commit before this one is merged, the squash-merge's tree differs and `plan` finds no matching `wp-tested-<tree>-newest`, so Release runs the tests again. The fallback is safe; the comments describe only the usual case. The e2e.yml page already says \"when main had not changed in the meantime\".\n\nEvidence: .github/workflows/e2e-suite.yml:41 \"its git tree, the same for the pull request and its squash-merge on main\"; .github/workflows/release.yml:13-15 \"a pull request's run tests the code its squash-merge puts on main\".",
+   "detail": "On `pull_request`, `actions/checkout` checks out GitHub's merge of the pull request into `main` as `main` was then. If `main` gets another commit before this one is merged, the squash-merge's tree differs and `plan` finds no matching `wp-tested-<tree>-newest`, so Release runs the tests again. The fallback is safe; the comments describe only the usual case. The e2e.yml page already says \"when main had not changed in the meantime\".\n\nEvidence: .github/workflows/e2e-suite.yml:45 \"its git tree, the same for the pull request and its squash-merge on main\"; .github/workflows/release.yml:13-15 \"a pull request's run tests the code its squash-merge puts on main\".",
    "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
   },
   {
@@ -130909,7 +130909,7 @@
    "kind": "performance",
    "status": "open",
    "summary": "plan does not check VERSION's shape, so a malformed VERSION runs the checks and the whole end-to-end suite before jobs.release rejects it.",
-   "detail": "A VERSION such as `1.6` is never released, so `plan` says publish and about half an hour of end-to-end runner time (tests/e2e/shard.sh: about 1,840 seconds across the four shards) is spent before the release job stops with \"VERSION must look like 1.2.3\". Moving the same check into `plan` would fail in seconds.\n\nEvidence: .github/workflows/release.yml:33 `V=\"$(tr -d ' \\n\\r' < VERSION)\"` then :36 `gh release view \"v$V\"` with no format check; the check `^[0-9]+\\.[0-9]+\\.[0-9]+$` is only at :83, in `jobs.release`, after `checks` and `e2e`.",
+   "detail": "A VERSION such as `1.6` is never released, so `plan` says publish and about an hour of end-to-end runner time (tests/e2e/shard.sh: about 3,030 seconds of tests across the six shards, plus each job's start) is spent before the release job stops with \"VERSION must look like 1.2.3\". Moving the same check into `plan` would fail in seconds.\n\nEvidence: .github/workflows/release.yml:33 `V=\"$(tr -d ' \\n\\r' < VERSION)\"` then :36 `gh release view \"v$V\"` with no format check; the check `^[0-9]+\\.[0-9]+\\.[0-9]+$` is only at :83, in `jobs.release`, after `checks` and `e2e`.",
    "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
   },
   {
@@ -132179,7 +132179,7 @@
    "kind": "question",
    "status": "open",
    "summary": "Spec 02's \"saving a page in the editor takes a new snapshot\" renames the Contact page to \"Contact us (e2e <time>)\" and never changes it back. Later specs in shard 1 see the new title.",
-   "detail": "The test calls `editPost({ title })` and `savePost()` on the Contact page and has no finally or restore. Shard 1 then runs 03-forms, 07-accessibility and 08-security, among others, against /contact/ with that title. None of them checks the title today, so it is harmless now. It still leaks state between specs, which the suite's rule (every spec passes on a fresh site) is meant to avoid.\n\nEvidence: tests/e2e/specs/02-snapshots.spec.js:59-63 (no restore); tests/e2e/shard.sh ONE list starts with 02-snapshots, then 03-forms, 07-accessibility, 08-security",
+   "detail": "The test calls `editPost({ title })` and `savePost()` on the Contact page and has no finally or restore. Shard 1 then runs 09-editing, which reads /contact/'s description, and 24-expo-registrations, 44-relationships-import and 47-people-known, among others, with that title. None of them checks the title today, so it is harmless now. It still leaks state between specs, which the suite's rule (every spec passes on a fresh site) is meant to avoid.\n\nEvidence: tests/e2e/specs/02-snapshots.spec.js:59-63 (no restore); tests/e2e/shard.sh ONE list: 01-public, 02-snapshots, then 09-editing, 18-layout, 24-expo-registrations, 40-copy-migration, 44-relationships-import, 47-people-known, 48-saved-jobs, 49-knowledge-pages",
    "found": "batch 8b (Checking & shipping: the end-to-end test specs)"
   },
   {
@@ -132209,7 +132209,7 @@
    "kind": "question",
    "status": "open",
    "summary": "Spec 10's \"an edited email is the one sent\" puts \"Request received (to the student)\" back to the original only as its last step, outside any finally. A failure before that leaves the edited wording on the shard's site.",
-   "detail": "The test saves a new subject and body, books an advising request, then presses Back to the original. If any check before that fails (for example, when no advising time is open), the saved edit stays in the emails option. No later spec in shard 4 reads that email today: spec 23's meeting requests use their own email (`cic_adv_ek` turns `adv_new_student` into `mtg_new_student`, \"We got your meeting request\"). So the leak is harmless now, but a new spec that books advising in shard 4 would get \"Thanks …, your request is in\". The fourth test in the same file uses try/finally for its own setting.\n\nEvidence: tests/e2e/specs/10-emails.spec.js:44 `act(page, 'save')` and :61-66 restore with no finally; compare :89-106; careers-industry-core/inc/advising.php:114-116 (cic_adv_ek)",
+   "detail": "The test saves a new subject and body, books an advising request, then presses Back to the original. If any check before that fails (for example, when no advising time is open), the saved edit stays in the emails option. No later spec in shard 2 reads that email today: 50-analytics books advising but checks only the analytics events it sends, and spec 23's meeting requests use their own email (`cic_adv_ek` turns `adv_new_student` into `mtg_new_student`, \"We got your meeting request\"). So the leak is harmless now, but a new spec in shard 2 that books advising and reads its email would get \"Thanks …, your request is in\". The fourth test in the same file uses try/finally for its own setting.\n\nEvidence: tests/e2e/specs/10-emails.spec.js:44 `act(page, 'save')` and :61-66 restore with no finally; compare :89-106; careers-industry-core/inc/advising.php:114-116 (cic_adv_ek)",
    "found": "batch 8b (Checking & shipping: the end-to-end test specs)"
   },
   {
@@ -132369,7 +132369,7 @@
    "kind": "question",
    "status": "open",
    "summary": "In \"the events API lists no Review Event of its own\", the check that every entry with `rev` has `rev === url` compares two values built from the same call, and on a fresh shard no listed Event has a Review Event when it runs, so it usually checks nothing.",
-   "detail": "Attached to `asUser`, the group's helper, because the test itself is not a unit. Making the booking Event first (or reusing the one from \"the generic sign-up refuses\") and asserting at least one entry has `rev` would make the loop meaningful.\n\nEvidence: tests/e2e/specs/22-portfolio-reviews.spec.js:106 `for (const e of list.filter((x) => x.rev)) expect(e.rev).toBe(e.url);`; careers-industry-core/inc/events.php:71 `'url' => cic_event_url( $post )` and :81 `'rev' => cic_event_url( $post )`; neither cic_event_rows_folded nor cic_event_rows_with_expo (inc/events/rules.php) changes `url` or `rev`. The first Event with booking in this spec is made at line 130, in a later test; the shard-4 specs before 22 (10, 13, 15, 18, 21) make none.",
+   "detail": "Attached to `asUser`, the group's helper, because the test itself is not a unit. Making the booking Event first (or reusing the one from \"the generic sign-up refuses\") and asserting at least one entry has `rev` would make the loop meaningful.\n\nEvidence: tests/e2e/specs/22-portfolio-reviews.spec.js:106 `for (const e of list.filter((x) => x.rev)) expect(e.rev).toBe(e.url);`; careers-industry-core/inc/events.php:71 `'url' => cic_event_url( $post )` and :81 `'rev' => cic_event_url( $post )`; neither cic_event_rows_folded nor cic_event_rows_with_expo (inc/events/rules.php) changes `url` or `rev`. The first Event with booking in this spec is made at line 130, in a later test; the shard-6 specs before 22 (12, 20) make none.",
    "found": "batch 8b (Checking & shipping: the end-to-end test specs)"
   },
   {

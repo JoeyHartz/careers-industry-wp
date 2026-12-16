@@ -354,7 +354,7 @@ Known quirks:
 
   Attached to `asUser`, the group's helper, because the test itself is not a unit. Making the booking Event first (or reusing the one from "the generic sign-up refuses") and asserting at least one entry has `rev` would make the loop meaningful.
 
-  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:106 `for (const e of list.filter((x) => x.rev)) expect(e.rev).toBe(e.url);`; careers-industry-core/inc/events.php:71 `'url' => cic_event_url( $post )` and :81 `'rev' => cic_event_url( $post )`; neither cic_event_rows_folded nor cic_event_rows_with_expo (inc/events/rules.php) changes `url` or `rev`. The first Event with booking in this spec is made at line 130, in a later test; the shard-4 specs before 22 (10, 13, 15, 18, 21) make none.
+  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:106 `for (const e of list.filter((x) => x.rev)) expect(e.rev).toBe(e.url);`; careers-industry-core/inc/events.php:71 `'url' => cic_event_url( $post )` and :81 `'rev' => cic_event_url( $post )`; neither cic_event_rows_folded nor cic_event_rows_with_expo (inc/events/rules.php) changes `url` or `rev`. The first Event with booking in this spec is made at line 130, in a later test; the shard-6 specs before 22 (12, 20) make none.
 
 ## `nightRow`
 

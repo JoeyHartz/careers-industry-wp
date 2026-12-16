@@ -23,13 +23,13 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   On `pull_request`, `actions/checkout` checks out GitHub's merge of the pull request into `main` as `main` was then. If `main` gets another commit before this one is merged, the squash-merge's tree differs and `plan` finds no matching `wp-tested-<tree>-newest`, so Release runs the tests again. The fallback is safe; the comments describe only the usual case. The e2e.yml page already says "when main had not changed in the meantime".
 
-  Evidence: .github/workflows/e2e-suite.yml:41 "its git tree, the same for the pull request and its squash-merge on main"; .github/workflows/release.yml:13-15 "a pull request's run tests the code its squash-merge puts on main".
+  Evidence: .github/workflows/e2e-suite.yml:45 "its git tree, the same for the pull request and its squash-merge on main"; .github/workflows/release.yml:13-15 "a pull request's run tests the code its squash-merge puts on main".
 
 ### .github/workflows/release.yml
 
 - `jobs.plan`, **performance, open** (`release-plan-no-version-format-check`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): plan does not check VERSION's shape, so a malformed VERSION runs the checks and the whole end-to-end suite before jobs.release rejects it.
 
-  A VERSION such as `1.6` is never released, so `plan` says publish and about half an hour of end-to-end runner time (tests/e2e/shard.sh: about 1,840 seconds across the four shards) is spent before the release job stops with "VERSION must look like 1.2.3". Moving the same check into `plan` would fail in seconds.
+  A VERSION such as `1.6` is never released, so `plan` says publish and about an hour of end-to-end runner time (tests/e2e/shard.sh: about 3,030 seconds of tests across the six shards, plus each job's start) is spent before the release job stops with "VERSION must look like 1.2.3". Moving the same check into `plan` would fail in seconds.
 
   Evidence: .github/workflows/release.yml:33 `V="$(tr -d ' \n\r' < VERSION)"` then :36 `gh release view "v$V"` with no format check; the check `^[0-9]+\.[0-9]+\.[0-9]+$` is only at :83, in `jobs.release`, after `checks` and `e2e`.
 - `jobs.release`, **question, open** (`release-runs-from-any-branch`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): Release can be started by hand on any branch, and then publishes that branch's code as the release.
@@ -1783,9 +1783,9 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 - `serverMain`, **question, open** (`spec02-contact-title-not-restored`, found batch 8b (Checking & shipping: the end-to-end test specs)): Spec 02's "saving a page in the editor takes a new snapshot" renames the Contact page to "Contact us (e2e <time>)" and never changes it back. Later specs in shard 1 see the new title.
 
-  The test calls `editPost({ title })` and `savePost()` on the Contact page and has no finally or restore. Shard 1 then runs 03-forms, 07-accessibility and 08-security, among others, against /contact/ with that title. None of them checks the title today, so it is harmless now. It still leaks state between specs, which the suite's rule (every spec passes on a fresh site) is meant to avoid.
+  The test calls `editPost({ title })` and `savePost()` on the Contact page and has no finally or restore. Shard 1 then runs 09-editing, which reads /contact/'s description, and 24-expo-registrations, 44-relationships-import and 47-people-known, among others, with that title. None of them checks the title today, so it is harmless now. It still leaks state between specs, which the suite's rule (every spec passes on a fresh site) is meant to avoid.
 
-  Evidence: tests/e2e/specs/02-snapshots.spec.js:59-63 (no restore); tests/e2e/shard.sh ONE list starts with 02-snapshots, then 03-forms, 07-accessibility, 08-security
+  Evidence: tests/e2e/specs/02-snapshots.spec.js:59-63 (no restore); tests/e2e/shard.sh ONE list: 01-public, 02-snapshots, then 09-editing, 18-layout, 24-expo-registrations, 40-copy-migration, 44-relationships-import, 47-people-known, 48-saved-jobs, 49-knowledge-pages
 
 ### tests/e2e/specs/08-security.spec.js
 
@@ -1807,7 +1807,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 - `openEmail`, **question, open** (`spec10-edited-email-restore-not-in-finally`, found batch 8b (Checking & shipping: the end-to-end test specs)): Spec 10's "an edited email is the one sent" puts "Request received (to the student)" back to the original only as its last step, outside any finally. A failure before that leaves the edited wording on the shard's site.
 
-  The test saves a new subject and body, books an advising request, then presses Back to the original. If any check before that fails (for example, when no advising time is open), the saved edit stays in the emails option. No later spec in shard 4 reads that email today: spec 23's meeting requests use their own email (`cic_adv_ek` turns `adv_new_student` into `mtg_new_student`, "We got your meeting request"). So the leak is harmless now, but a new spec that books advising in shard 4 would get "Thanks …, your request is in". The fourth test in the same file uses try/finally for its own setting.
+  The test saves a new subject and body, books an advising request, then presses Back to the original. If any check before that fails (for example, when no advising time is open), the saved edit stays in the emails option. No later spec in shard 2 reads that email today: 50-analytics books advising but checks only the analytics events it sends, and spec 23's meeting requests use their own email (`cic_adv_ek` turns `adv_new_student` into `mtg_new_student`, "We got your meeting request"). So the leak is harmless now, but a new spec in shard 2 that books advising and reads its email would get "Thanks …, your request is in". The fourth test in the same file uses try/finally for its own setting.
 
   Evidence: tests/e2e/specs/10-emails.spec.js:44 `act(page, 'save')` and :61-66 restore with no finally; compare :89-106; careers-industry-core/inc/advising.php:114-116 (cic_adv_ek)
 
@@ -1873,7 +1873,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Attached to `asUser`, the group's helper, because the test itself is not a unit. Making the booking Event first (or reusing the one from "the generic sign-up refuses") and asserting at least one entry has `rev` would make the loop meaningful.
 
-  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:106 `for (const e of list.filter((x) => x.rev)) expect(e.rev).toBe(e.url);`; careers-industry-core/inc/events.php:71 `'url' => cic_event_url( $post )` and :81 `'rev' => cic_event_url( $post )`; neither cic_event_rows_folded nor cic_event_rows_with_expo (inc/events/rules.php) changes `url` or `rev`. The first Event with booking in this spec is made at line 130, in a later test; the shard-4 specs before 22 (10, 13, 15, 18, 21) make none.
+  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:106 `for (const e of list.filter((x) => x.rev)) expect(e.rev).toBe(e.url);`; careers-industry-core/inc/events.php:71 `'url' => cic_event_url( $post )` and :81 `'rev' => cic_event_url( $post )`; neither cic_event_rows_folded nor cic_event_rows_with_expo (inc/events/rules.php) changes `url` or `rev`. The first Event with booking in this spec is made at line 130, in a later test; the shard-6 specs before 22 (12, 20) make none.
 - `can`, **comment-mismatch, open** (`spec22-portfolio-no-session-comment-wrong`, found batch 8b (Checking & shipping: the end-to-end test specs)): The portfolio test's comment says Rae has no session with `student2`, but whichever of `student2` and `student3` won the race does hold a booked session with her; it is refused only because that booking shared no PDF.
 
   The check passes for the wrong reason: if the race's body ever shared the PDF, the winner's `can` would turn true and the test would fail with a misleading comment. Line 805 also repeats line 801's check.
@@ -2168,7 +2168,7 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Kept on purpose according to both files' comments. Because it never runs, a break in it (for example the pinned `wordpress:cli-php8.1@sha256:…` digest disappearing, or `wordpress:<min>-php8.1-apache` not existing) would go unnoticed until someone calls it.
 
-  Evidence: .github/workflows/e2e-suite.yml:55-59 (the `oldest` branch); :2-3 comment "it can run the oldest too, which nothing asks for now"; .github/workflows/e2e.yml:28-31 is the only `uses: ./.github/workflows/e2e-suite.yml`, with `wp: newest`; e2e.yml:10-11 says the same.
+  Evidence: .github/workflows/e2e-suite.yml:59-63 (the `oldest` branch); :2-3 comment "it can run the oldest too, which nothing asks for now"; .github/workflows/e2e.yml:28-31 is the only `uses: ./.github/workflows/e2e-suite.yml`, with `wp: newest`; e2e.yml:10-11 says the same.
 
 ### careers-industry/assets/js/guides.js
 

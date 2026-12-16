@@ -18,7 +18,7 @@ This file's <Term k="end-to-end-test">end-to-end tests</Term> check [Return Invi
 
 The tests build a past year first. Last year's Expo had [Exhibitors](/domain-words/#exhibitor) and [Expo Attendees](/domain-words/#expo-attendee), and a year on some of them have changed: one student is an alum now, one partner is suspended, one student has opted out, and one organization has no members left. Then the helper route `expo-next` makes the next Expo, [Published](/domain-words/#published) 200 days out. Staff see who would be invited, untick someone and send. The tests check that a Send goes out once, from any number of tabs.
 
-The tests run in order (`mode: 'serial'`): later tests rely on what earlier ones made. The test runner lists it in shard 2 of [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/).
+The tests run in order (`mode: 'serial'`): later tests rely on what earlier ones made. The test runner lists it in shard 5 of [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/).
 
 <Flow title="The Send test, step by step">
   <Stage label="Untick" who="browser">Three staff tabs open the next Expo's screen and untick Fay Culty. [`admin.js`](/codebase/careers-industry-core/assets/admin-js/) changes each Send button to "Send 4 Return Invitations".</Stage>

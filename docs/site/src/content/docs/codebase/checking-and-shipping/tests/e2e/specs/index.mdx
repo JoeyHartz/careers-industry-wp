@@ -61,7 +61,7 @@ Choose Next to follow one test, an inquiry sent from the Contact page, from star
 
 All the specs on one test site share it: its pages, its accounts and its settings. A test that changes something should put it back, usually in a `finally` that runs even when the test fails. Several don't, and their pages say so: what they leave can surprise a later spec in the same shard.
 
-The suite is cut into four shards, each run on its own test site at the same time. [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists the specs of the first three; the fourth takes every spec not listed, so a new spec always runs. Within a shard the specs still run in name order. Every spec must pass on a fresh site, with the two exceptions the [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) names: spec 35 must follow spec 22, and spec 04's second test reads the email its first test left.
+The suite is cut into six shards, each run on its own test site at the same time. [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists the specs of the first five; the sixth takes every spec not listed, so a new spec always runs. Within a shard the specs still run in name order. Every spec must pass on a fresh site, with the two exceptions the [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) names: spec 35 must follow spec 22, and spec 04's second test reads the email its first test left.
 
 ## The specs
 
