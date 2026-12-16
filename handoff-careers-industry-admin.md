@@ -1,6 +1,6 @@
 # active-memory handoff: Careers & Industry admin redesign
 
-**Handoff #6** · 2026-12-15 · Lineage: #1 (2026-12-14): proposal written and approved; step 1 (navigation) and step 2 (admin design system, light and dark) built and pushed; #2 (2026-12-14/15): step 3 (one Organizations list, Contacts merged, linked record pages) built, tested (843/843 on a fresh site), documented and pushed; #3 (2026-12-15): step 4 (Home) built, PR #101 merged, v1.63.0 released; new information-architecture (IA) plan approved (5 phases); IA phase 1 (renames and moves) built, tested, documented and pushed; #4 (2026-12-15): IA phase 2 (Jobs menu fed by GitHub) and IA phase 3 (one Pathways screen, mockup approved) built, tested, documented and pushed; phase 4 spec drafted; the user set the hand-off rule (rule 11); #5 (2026-12-15): phase 4 spec approved with its three recommended decisions; IA phase 4 (jobs stored in WordPress, Jobs › Active and Closed) built, tested, documented and pushed; #6 (2026-12-15): phase 5 spec written and approved (decision 2 changed by the owner: students are not told), split into 5a and 5b; IA phase 5a (Jobs › Application tracking) built, tested, documented and pushed
+**Handoff #7** · 2026-12-16 · Lineage: #1 (2026-12-14): proposal written and approved; step 1 (navigation) and step 2 (admin design system, light and dark) built and pushed; #2 (2026-12-14/15): step 3 (one Organizations list, Contacts merged, linked record pages) built, tested (843/843 on a fresh site), documented and pushed; #3 (2026-12-15): step 4 (Home) built, PR #101 merged, v1.63.0 released; new information-architecture (IA) plan approved (5 phases); IA phase 1 (renames and moves) built, tested, documented and pushed; #4 (2026-12-15): IA phase 2 (Jobs menu fed by GitHub) and IA phase 3 (one Pathways screen, mockup approved) built, tested, documented and pushed; phase 4 spec drafted; the user set the hand-off rule (rule 11); #5 (2026-12-15): phase 4 spec approved with its three recommended decisions; IA phase 4 (jobs stored in WordPress, Jobs › Active and Closed) built, tested, documented and pushed; #6 (2026-12-15): phase 5 spec written and approved (decision 2 changed by the owner: students are not told), split into 5a and 5b; IA phase 5a (Jobs › Application tracking) built, tested, documented and pushed; #7 (2026-12-16): IA phase 5b (Jobs › Trends) mockup approved, built in both repos, tested, documented and pushed; the user changed the test rule (rule 13: affected specs plus smoke, the full suite runs in CI)
 
 ## 0. Instructions for Claude (read first)
 
@@ -17,7 +17,7 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 ## 1. Mission
 - **Goal:** Reorganize the WordPress dashboard (wp-admin) of the Careers & Industry website into the user's target information architecture (section 8, "Target menu"), in 5 approved phases, after the 4-step admin redesign (done).
 - **User's words (IA request):** "I'd like to make some changes to the information architecture of the WordPress dashboard. See below for what I want it to look like - anything that should change is indicated by ->, followed by what it should be instead. Confirm the plan with me before making any changes."
-- **Done looks like:** each phase built, tested (full e2e suite on a fresh site), documented per AGENTS.md, pushed; each phase is its own minor release; PR only when the user asks.
+- **Done looks like:** each phase built, tested (the affected specs plus the smoke spec, rule 13; the full suite runs in CI), documented per AGENTS.md, pushed; each phase is its own minor release; PR only when the user asks.
 - **Earlier redesign plan file:** `docs/superpowers/specs/2026-12-14-admin-redesign-design.md` (steps 1-4, all built).
 
 ## 2. About the user (as relevant to this work)
@@ -37,15 +37,16 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 1. AGENTS.md: "Every change to the theme, plugin, tests, tools or workflows updates the documentation in the same pull request: the change is done when the docs describe the new code." Steps: `cd docs/site && npm run index && npm run coverage`; update/stamp (`node scripts/stamp.mjs <page.mdx>`, `npm run stamp-notes -- <note-id>`); sweep prose (`docs/site/src/content/docs/`, glossary, `docs/*.md`, `docs/developing/`, READMEs, `CONTEXT.md`); `npm run agents`, commit, then `npm run check`.
 2. AGENTS.md: "When the code disagrees with a page, a comment or the site's own wording, the code is the truth: add a code note (WRITING.md, section 10)".
 3. House rules: "no force push, no deleting a branch with unmerged work, no merge around the required checks, no probe or exploit against a live site"; "lose no work"; "never weaken a test to pass"; "The owner's decisions stand"; "claim only what this session's output shows"; "Formats a script parses stay exact". Read `.claude/project.md` before running any dev-skills skill.
-4. Push only to the branch the new session's system instructions name (handoff #6's session used `claude/vibrant-lovelace-35ncm6`, which started at the same commit as `claude/admiring-curie-sb61qr`; both hold the earlier phases). Do NOT create a pull request unless the user explicitly asks. Never approve or merge.
-5. No model identifiers in commits, PRs or code. Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and `Claude-Session: <the session URL the new chat's system reminder gives>` (the last chat: `https://claude.ai/code/session_01585vKPGkJaLpSEtV8NYHbx`). PR bodies end with "🤖 Generated with [Claude Code](https://claude.com/claude-code)" and the session link.
+4. Push only to the branch the new session's system instructions name (handoff #7's session used `claude/zealous-volta-p5p9v8` in both repos; it holds every phase so far. Earlier phases are also on `claude/vibrant-lovelace-35ncm6` and `claude/admiring-curie-sb61qr`). Do NOT create a pull request unless the user explicitly asks. Never approve or merge.
+5. No model identifiers in commits, PRs or code. Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and `Claude-Session: <the session URL the new chat's system reminder gives>` (the last chat: `https://claude.ai/code/session_01585vKMNBR1tmAYLSs11m2E`). PR bodies end with "🤖 Generated with [Claude Code](https://claude.com/claude-code)" and the session link.
 6. A Stop hook requires everything committed and pushed at the end of each turn.
 7. Keep the user's email private. Test site admin password is a secret: write "[secret removed]".
-8. Never run any end-to-end test while the full suite is running. Run playwright only with `--config tests/e2e/playwright.config.js` and `--trace off`. Before a full run: `npm run e2e:stop && npm run e2e:start`.
+8. Never run any end-to-end test while another Playwright run is going. Run playwright only with `--config tests/e2e/playwright.config.js` and `--trace off`. Before a run that needs a clean site: `npm run e2e:stop && npm run e2e:start`.
 9. Don't bump VERSION unless the user asks. Each IA phase is its own minor release.
 10. "Confirm the plan with me before making any changes." (applies to new phases: mock up / spec first where the plan says so)
 11. User (2026-12-15): "As is procedure with chaining, you will be handing off Phase 4 to a fresh session." and "Make sure that in the phase 4 spec, that session, and all that follow, hand off to new sessions until all work is completed." So: each session finishes its one phase (code → specs → full suite on a fresh site → docs → commit/push → report), then rewrites this file as the next handoff (same format, this rule kept word for word), commits and pushes it, and stops. Repeat until all work in section 10 is done.
 12. User (phase 2 approval): "I won't open a PR until all of the phases are done." No PR before then; open one only when the user asks.
+13. User (2026-12-16): "I made changes to dev-skills that don't require the whole e2e suite to be ran, just the impacted e2e tests and smoke tests. The whole e2e suite happens in CI." So: run the specs a change affects plus the smoke spec, never the whole suite locally. This replaces "full suite on a fresh site" in rule 11's steps. The repo has no `.claude/project.md` yet, so no smoke specs are named; phase 5b used `01-public` (dev-skills' own example).
 
 ## 5. Corrections log
 | # | Claude did | The user wanted |
@@ -69,6 +70,9 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | 17 | Phase 5 spec recommended a line telling students staff can see their tracker | User: "Don't tell students anything." No wording on the account page or privacy notice |
 | 18 | Phase 5a: the student list inside a `.widefat` table failed WCAG contrast in dark mode (WordPress gives such lists a fixed gray) | `color: inherit` on `.cic-track-who ul` (self-caught by spec 54's dark-mode axe test) |
 | 19 | Phase 5a: PHPCS reported "Referenced sniff does not exist" | Run `vendor/bin/phpcs --runtime-set installed_paths "$PWD/vendor/wp-coding-standards/wpcs,$PWD/vendor/phpcsstandards/phpcsutils,$PWD/vendor/phpcsstandards/phpcsextra"` (self-caught) |
+| 20 | Phase 5b: started the whole e2e suite locally | Only the affected specs and the smoke spec; the full suite runs in CI (rule 13) |
+| 21 | Phase 5b: Trends showed the old repository's read note (or nothing) after the feed's branch changed | `cic_trends_last()` counts a read only for the current repository; spec 55 tests it (caught by a docs helper, fixed in `9759a99`) |
+| 22 | Phase 5b: `phpcbf` realigned `$tabs['trends']   = [`, breaking a `dev/checks.php` string match | Match the check to the formatted code (self-caught) |
 
 ## 6. Decisions
 | Decision | Why |
@@ -103,6 +107,11 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | Phase 5 decision 4: split into 5a (Application tracking) and 5b (Trends), each its own session and minor release | user: "Agree" |
 | Phase 5 decision 5: both screens for every Administrator (`manage_options`) | user: "Agree" |
 | Phase 5a: alumni (who keep their tracker) are listed too, marked Alum | built; the spec said "students"; reported |
+| Phase 5b mockup `docs/superpowers/specs/2026-12-15-trends-mockup.html` | user: "Approve mockup" |
+| Phase 5b: Skills reads a new `reports/skills-dashboard.json` (the rows the feed's Skills page embeds), not `reports/skills.json` (totals only, can't combine Program and Industry) | built; differs from decision 3's wording; as-built note added to the spec; reported |
+| Phase 5b: the feed's "Build feed" Action writes and commits the three files (`scripts/trends_reports.py`), not the weekly maintenance, so they match each public build | built; reported |
+| Phase 5b: read at most hourly, in the background (cron `cic_trends_read`) after a job import; Refresh feed now reads at once and now returns to Jobs › Settings (it went to the Dashboard before: `wp_get_referer()` ignores a form's own address) | built |
+| Phase 5b: until the owner merges the feed change, all three views say they aren't available yet (the spec expected Skills to work) | follows from the new file |
 
 ## 7. Changed / rejected
 - People → Accounts; Review queue → Needs review; Accounts tab → All accounts (first).
@@ -116,6 +125,8 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 - The job board read the GitHub feed (through its cached copy) → it reads jobs stored in WordPress, imported from each good read (phase 4). Jobs menu now opens on Active, not Saved.
 - Phase 5 spec's recommended account-page line ("Industry Relations staff can see the roles and stages in your tracker, not your notes.") → rejected by the user.
 - Trends computed from WordPress's `ci_job` records → rejected in favor of the feed repo's report files (decision 3).
+- Skills from `reports/skills.json` (maintenance workflow) → `reports/skills-dashboard.json` (Build feed), phase 5b.
+- Running the whole e2e suite locally for each phase → affected specs plus smoke; the full suite runs in CI (rule 13).
 - Earlier (redesign): WordPress-default admin look → design system; Relationships page tabs → Organizations (now Partners) menu tabs; `cic_accounts_orgs` removed.
 
 ## 8. Data & facts (exact)
@@ -139,7 +150,9 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 - Phase 2 commits (pushed): `cd0e603` (code, tests), `1d9d7b9` and `1dad4b5` (docs), `0440ad4` (fix: New prospects link 24px). Would be 1.65.0.
 - Phase 3 commits (pushed): `453f683` (code, tests), `edd4369` (docs and the phase 4 spec draft). Would be 1.66.0.
 - Phase 4 commits (pushed): `b9b4d6f4` (code, tests), `4707eff2` (fix: stored postings keep their backslashes; the post title is a label only), `5fd0c4a5` (docs). Would be 1.67.0.
-- Phase 5 spec commits: `cb1d877` (draft), `f7259ed` (approved). Phase 5a commits (pushed to `claude/vibrant-lovelace-35ncm6`): `92485f2` (code, tests), `930e4cc` (docs). Would be 1.68.0. Phase 5b would be 1.69.0.
+- Phase 5 spec commits: `cb1d877` (draft), `f7259ed` (approved). Phase 5a commits (pushed to `claude/vibrant-lovelace-35ncm6`): `92485f2` (code, tests), `930e4cc` (docs). Would be 1.68.0.
+- Phase 5b commits (pushed to `claude/zealous-volta-p5p9v8`): `6363609` (mockup), `ce44de8` (code, tests), `9759a99` (fix: a read of another repository doesn't count; robustness), `3c8ca6f` (docs). Would be 1.69.0.
+- Feed repo `JoeyHartz/design-job-board-feed` (`/home/user/design-job-board-feed`), branch `claude/zealous-volta-p5p9v8`, commit `1779350`: `scripts/trends_reports.py`, `dashboard_data()` split out of `skills_report.py`, a Build feed step writing and committing `reports/skills-dashboard.json`, `timing.json`, `pay.json`, `tests/test_trends_reports.py`, README. Not merged: only the owner merges.
 
 **Phase 1 results**
 | Check | Result |
@@ -193,10 +206,21 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | Full e2e on a fresh site | 871 passed, 0 failed (32.6m) |
 | Docs | coverage 100% of 4485; agents 330 files; `npm run check` exit 0 (180 unit tests; 40 passed, 1 skipped) |
 
+**Phase 5b results**
+| Check | Result |
+|---|---|
+| Feed repo unit tests | 375 passed (full `unittest` suite) |
+| `php dev/checks.php` | All 3960 checks passed |
+| PHPCS (whole plugin) | exit 0 |
+| New spec 55 | 13 passed; its branch-change test fails without the fix (checked) |
+| Affected specs 06, 07-admin-look, 48, 53, 54, 55 + smoke 01-public (final code) | 60 passed (3.0m) |
+| Full e2e | not run to the end: stopped at 131 passed, 1 failed (`15-convert.spec.js:168`, the known flaky one) when the user set rule 13; CI runs it |
+| Docs | coverage 100% of 4521; agents 335 files; `npm run check` exit 0 (180 unit tests; 40 passed) |
+
 **Test site**
 - Docker at `localhost:8888` (`ci-e2e-wordpress-1`, `ci-e2e-db-1`; DB `wp`/`wp`, database `wordpress`). Admin password: [secret removed: re-enter it].
 - If `docker info` fails: `(dockerd --registry-mirror=https://mirror.gcr.io > <scratchpad>/dockerd.log 2>&1 &)`, then `npm run e2e:start`. The mirror avoids Docker Hub's 429 rate limit, which blocked `e2e:start` in the phase 4 session.
-- One spec: `npx playwright test --config tests/e2e/playwright.config.js <spec> --trace off --reporter=line > <scratchpad>/x.log 2>&1`. Full suite ~37 min, 871 tests.
+- One spec: `npx playwright test --config tests/e2e/playwright.config.js <spec> --trace off --reporter=line > <scratchpad>/x.log 2>&1`. The full suite (~37 min, about 885 tests) runs in CI, not locally (rule 13). If `@playwright/test` is missing: `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci` (repo root; same for `docs/site`).
 
 ## 9. People, terms & names
 - **People:** the owner (the user); Administrators; people with the Manage relationships permission (`cic_rel_can()`, user meta `cic_rel_manage`).
@@ -204,7 +228,8 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 - **Names in use (phase 2):** `cic_jobs_tabs()` / `cic_jobs_hub()` in `inc/admin-menu.php`; `CIC_REL_APP_TABS` = orgs, contacts, tasks, io; `cic_rel_app_here` loads on `toplevel_page_cic-jobs` for '', saved, prospects; `relationships.js` sets `R.savedSeg` from `tab`; `relationships-saved.js` `PROSPECTS` link.
 - **Names in use (phase 4):** post type `ci_job` (private: no UI, REST or rewrites); meta `cic_job` (the posting, saved through `wp_slash`), `cic_job_key` (`cic_sj_key()`), `cic_job_state` (`active`/`closed`), `cic_job_first`, `cic_job_closed`, `cic_job_hidden`; `menu_order` = place in the feed. `inc/jobs-store.php`: `cic_jobs_import_plan` (pure), `cic_jobs_by_key`, `cic_jobs_stored`, `cic_jobs_import` (called by `cic_jobs_fetch` after each good network read; option `cic_jobs_import` = `{time, added, updated, closed, reopened, active}`), `cic_jobs_records($state)`, `cic_jobs_first_import`, `cic_jobs_active` (transient `cic_jobs_active`), `cic_jobs_state` (`ok`/`stale`/`failed`), action `cic_job_hide`. `inc/jobs-admin.php`: `CIC_JOBS_PER_PAGE` 50, `cic_jobs_filter` (pure), `cic_jobs_active_page`, `cic_jobs_closed_page`, `cic_jobs_list_page`. `inc/jobs.php`: `cic_jobs_import_line`, Settings row `#cic-jobs-import`. `cic_jobs_tabs` = active, closed, [saved, prospects with `cic_rel_can`], settings; `cic_rel_app_here` on Jobs only for `saved`/`prospects`. Test routes `jobs-import`, `jobs-list`, helper `ci_e2e_jobs_clear()`; spec `53-jobs-admin.spec.js`. Phase 5's Trends reads Active and Closed `ci_job` records (`cic_jobs_records()`, `cic_job_first`, `cic_job_closed`).
 - **Names in use (phase 5a):** `inc/jobs-tracking.php`: pure `cic_track_stages`, `cic_track_entries` (no notes; unknown stage → applied), `cic_track_filter`, `cic_track_counts`, `cic_track_furthest`, `cic_track_by_job` (board `active`/`closed`/`partner`/`off`/`typed`), `cic_track_by_student`; `cic_track_people` (roles `ci_student`, `ci_alumni` with meta `cic_apps`), `cic_track_boards`, `cic_track_date`, `cic_jobs_tracking_page`. Tab `tracking` in `cic_jobs_tabs` (after prospects, before settings, every Administrator). Help tab "Application tracking". CSS `.cic-track-sum`, `.cic-track-views`, `.cic-track-who`, `.cic-track-table`. Test route `sj-seed` takes `apps` (students and others) and `name`, `program`, `year` (others). Spec `54-application-tracking.spec.js`. Tracker entry shape (`cic_apps`, saved by `POST /ci/v1/me/apps`): `id, key, title, company, link, stage (saved|applied|interview|offer|closed), date, notes`, at most 300.
-- **Phase 5b facts (for its spec):** WordPress imports only `postings.json`'s 12 columns (no skills, industry, cycle, payDetail, postedAt). The feed repo (`/home/user/design-job-board-feed` when attached) commits `reports/skills.json` in `.github/workflows/maintenance.yml` (the `git add reports/skills.json …` step); `timing_data()` and `pay_data()` in `scripts/build_site.py` build the Timing and Pay data only inside the built site. Its dashboards: `scripts/skills_dashboard.html`, `site_timing.html`, `site_pay.html`. Thresholds in `config/board.json` `site.timing` (minForMedian 5, minForEmployerRow 3).
+- **Names in use (phase 5b):** `inc/jobs-trends.php`: `CIC_TRENDS_FILES` (skills → `reports/skills-dashboard.json`, timing, pay), `CIC_TRENDS_EVERY` (an hour); pure `cic_trends_base`, `cic_trends_valid`, `cic_trends_median`, `cic_trends_rows`, `cic_trends_choice`, `cic_trends_stat`, `cic_trends_skills`, `cic_trends_typical`, `cic_trends_timing`, `cic_trends_pay`, `cic_trends_money`, `cic_trends_days`, `cic_trends_month`; `cic_trends_read($force)` (options `cic_trends_<kind>` = `{time, base, data}`, `cic_trends_read` = `{time, base, ok, missing, failed}`), `cic_trends_due` (called by `cic_jobs_fetch`), `cic_trends_copy`, `cic_trends_last`, drawing `cic_trends_bars`/`_typical_bars`/`_grid`/`_tiles`/`_panel`/`_n`, `cic_trends_line` (Settings row `#cic-jobs-trends`), `cic_jobs_trends_page`. Tab `trends` after tracking. URL `&view=skills|timing|pay&program=ID|GD|UX&industry=<id>&kind=<name>`. Tokens `--cic-bar`, `--cic-bar-2`, `--cic-bar-3`, `--cic-heat-1..3`. Fixtures `tests/e2e/fixtures/trends/*.json`; stub switch option `ci_e2e_trends` (`down`, `missing`); routes `trends-read`, `trends-reset`; spec `55-trends.spec.js`.
+- **Phase 5b facts (from its spec):** WordPress imports only `postings.json`'s 12 columns (no skills, industry, cycle, payDetail, postedAt). The feed repo (`/home/user/design-job-board-feed` when attached) commits `reports/skills.json` in `.github/workflows/maintenance.yml` (the `git add reports/skills.json …` step); `timing_data()` and `pay_data()` in `scripts/build_site.py` build the Timing and Pay data only inside the built site. Its dashboards: `scripts/skills_dashboard.html`, `site_timing.html`, `site_pay.html`. Thresholds in `config/board.json` `site.timing` (minForMedian 5, minForEmployerRow 3).
 - **Names in use (phase 3):** `inc/pathways-admin.php`: `cic_pathways_page`, `cic_pw_admin_url`, `cic_pw_entries`, `cic_pw_pathways`, `cic_pw_move_order` (pure), action `cic_pathway_move`, `cic_pathways_lists_moved`; `cic_render_field` prefills a pick from `$_GET['cic_<key>']`; spec `52-pathways-admin.spec.js`.
 - **Names in use (phase 1):**
   - `inc/admin-menu.php`: menus Accounts (`cic-accounts`), Partners (`cic-orgs`, `cic_orgs_hub` titled "Partners"), Knowledge (`cic-knowledge`, `cic_knowledge_hub`, only with `cic_rel_can()`); `cic_orgs_tabs()` order Organizations, Contacts, Tasks, Proposals, Saved jobs, Import and export, Settings; `cic_admin_moved()` maps `cic-relationships`/`cic-orgs` `knowledge` → `cic-knowledge`; `admin_init` sends `cic-knowledge` → `cic-orgs` without the permission; `$ours` menu order `cic-collections, cic-accounts, cic-orgs, cic-knowledge, cic-events, …`.
@@ -225,22 +250,23 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | IA phase 4: jobs stored in WordPress (Active/Closed; board reads them) | done, pushed | `b9b4d6f4`, `4707eff2`, `5fd0c4a5` + the commit with this file | spec `docs/superpowers/specs/2026-12-15-jobs-in-wordpress-design.md` (approved); 1.67.0 when bumped |
 | IA phase 5 spec | approved | `docs/superpowers/specs/2026-12-15-application-tracking-and-trends-design.md` | split into 5a and 5b |
 | IA phase 5a: Jobs › Application tracking | done, pushed | `92485f2`, `930e4cc` + the commit with this file | 1.68.0 when bumped |
-| IA phase 5b: Jobs › Trends (Skills, Timing, Pay) | not started; next | — | changes both repos: feed repo commits `reports/timing.json` and `reports/pay.json`; WordPress reads all three |
+| IA phase 5b: Jobs › Trends (Skills, Timing, Pay) | done, pushed | `6363609`, `ce44de8`, `9759a99`, `3c8ca6f` + the commit with this file; feed `1779350` | 1.69.0 when bumped; the owner must merge the feed change for figures to appear |
 | Convert pages removal | waiting | — | only after user confirms live screen lists nothing |
-| Known flaky | open | `15-convert.spec.js:168` | failed in full run, passed alone |
+| Known flaky | open | `15-convert.spec.js:168` | failed in full runs (phase 1, phase 5b's stopped run), passed alone |
 
 ## 11. Next steps
-1. **Next action (this session's one phase is phase 5b):** Jobs › Trends, per the approved spec's Part B. Mock up the three tabs (Skills, Timing, Pay, sharing one Program and Industry choice) in the admin design system and get the user's OK on the mockup before code (rule 10). In `design-job-board-feed` (attach with add_repo if not in the session; push only to the branch the session names): write `reports/timing.json` and `reports/pay.json` from `timing_data()` / `pay_data()`, commit them in the maintenance workflow next to `reports/skills.json`, add a test that they match the site, update its README. In WordPress: read the three files from the repository and branch set in Jobs › Settings (raw.githubusercontent, like `cic_jobs_feed_url`) at the job import, keep the last good copy, show "last read" on Jobs › Settings, and draw the tabs (plain HTML/CSS bars, light and dark, nothing loaded from outside). Until the feed change is merged, Trends shows Skills and says Timing and Pay aren't available yet. Then: code → specs → full suite on a fresh site → docs routine (rule 1) → commit/push → report with exact numbers.
-2. Then hand off (rule 11): rewrite this file as handoff #7, commit, push, stop.
-3. After phase 5, a session for the Convert pages removal (once the user confirms the live screen lists nothing), then the pull request when the user asks, each handing off to a fresh session until all work is done.
+1. **Next action:** the Convert pages removal (Site Content › Convert pages goes; setup builds block pages directly), as its own session's one phase, **only after the user confirms the live Convert pages screen lists nothing**. Ask that first. Then plan it and confirm the plan with the user (rule 10) → code → the affected specs plus smoke (rule 13) → docs routine (rule 1) → commit/push → report with exact numbers.
+2. Then hand off (rule 11): rewrite this file as the next handoff, commit, push, stop.
+3. After that, the pull request when the user asks (rule 12), and version bumps when asked (phases 1-5b would be 1.64.0-1.69.0), each handing off to a fresh session until all work is done.
 
 ## 12. Open questions ⚠️
-- Phase 5b: the Trends mockup (show before code). Whether the owner merges the feed repo's change (only the owner merges).
+- Phase 5b: the owner merges the feed repo's change (`claude/zealous-volta-p5p9v8`, `1779350`) so Trends has figures; then the next Build feed run writes the three files. Only the owner merges.
+- Smoke specs: the repo has no `.claude/project.md`; the user may want to name the smoke specs there (`/dev-skills:setup-project`).
 - Convert pages removal: waiting for the user to confirm the live Convert pages screen lists nothing.
 - PRs: none until all phases are done (rule 12).
 
 ## 13. Re-attach checklist
-- Nothing to attach. Everything is in the repository on branch `claude/vibrant-lovelace-35ncm6` (the earlier phases are also on `claude/admiring-curie-sb61qr`), including this file (`handoff-careers-industry-admin.md`).
+- Nothing to attach. Everything is in the repository on branch `claude/zealous-volta-p5p9v8` (it holds every phase), including this file (`handoff-careers-industry-admin.md`). For the feed side, `JoeyHartz/design-job-board-feed` on the same branch name.
 
 ---
-<sub>Audit: 13/13 sections · 12 rules · 19 corrections · 86 data points · secrets removed: yes · generated by active-memory</sub>
+<sub>Audit: 13/13 sections · 13 rules · 22 corrections · 104 data points · secrets removed: yes · generated by active-memory</sub>
