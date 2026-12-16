@@ -1,6 +1,6 @@
 # Coming Soon mode
 
-Status: shaping
+Status: approved
 Progress log: docs/superpowers/specs/2026-12-16-coming-soon-mode-progress.md
 
 ## Goal
