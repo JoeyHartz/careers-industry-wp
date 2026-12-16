@@ -1,6 +1,6 @@
 # active-memory handoff: Careers & Industry admin redesign
 
-**Handoff #7** · 2026-12-16 · Lineage: #1 (2026-12-14): proposal written and approved; step 1 (navigation) and step 2 (admin design system, light and dark) built and pushed; #2 (2026-12-14/15): step 3 (one Organizations list, Contacts merged, linked record pages) built, tested (843/843 on a fresh site), documented and pushed; #3 (2026-12-15): step 4 (Home) built, PR #101 merged, v1.63.0 released; new information-architecture (IA) plan approved (5 phases); IA phase 1 (renames and moves) built, tested, documented and pushed; #4 (2026-12-15): IA phase 2 (Jobs menu fed by GitHub) and IA phase 3 (one Pathways screen, mockup approved) built, tested, documented and pushed; phase 4 spec drafted; the user set the hand-off rule (rule 11); #5 (2026-12-15): phase 4 spec approved with its three recommended decisions; IA phase 4 (jobs stored in WordPress, Jobs › Active and Closed) built, tested, documented and pushed; #6 (2026-12-15): phase 5 spec written and approved (decision 2 changed by the owner: students are not told), split into 5a and 5b; IA phase 5a (Jobs › Application tracking) built, tested, documented and pushed; #7 (2026-12-16): IA phase 5b (Jobs › Trends) mockup approved, built in both repos, tested, documented and pushed; the user changed the test rule (rule 13: affected specs plus smoke, the full suite runs in CI)
+**Handoff #7** · 2026-12-16 · Lineage: #1 (2026-12-14): proposal written and approved; step 1 (navigation) and step 2 (admin design system, light and dark) built and pushed; #2 (2026-12-14/15): step 3 (one Organizations list, Contacts merged, linked record pages) built, tested (843/843 on a fresh site), documented and pushed; #3 (2026-12-15): step 4 (Home) built, PR #101 merged, v1.63.0 released; new information-architecture (IA) plan approved (5 phases); IA phase 1 (renames and moves) built, tested, documented and pushed; #4 (2026-12-15): IA phase 2 (Jobs menu fed by GitHub) and IA phase 3 (one Pathways screen, mockup approved) built, tested, documented and pushed; phase 4 spec drafted; the user set the hand-off rule (rule 11); #5 (2026-12-15): phase 4 spec approved with its three recommended decisions; IA phase 4 (jobs stored in WordPress, Jobs › Active and Closed) built, tested, documented and pushed; #6 (2026-12-15): phase 5 spec written and approved (decision 2 changed by the owner: students are not told), split into 5a and 5b; IA phase 5a (Jobs › Application tracking) built, tested, documented and pushed; #7 (2026-12-16): IA phase 5b (Jobs › Trends) mockup approved, built in both repos, tested, documented and pushed; the user changed the test rule (rule 13: affected specs plus smoke, the full suite runs in CI) and dropped the Convert pages removal
 
 ## 0. Instructions for Claude (read first)
 
@@ -87,6 +87,7 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | Application Tracking "should track students' applications to saved jobs, based on what they put into their tracker." | user answer 7 |
 | Settings › Guides stays | user answer 8 |
 | Convert pages removal is its own step, only after the user confirms the live Convert pages screen lists nothing; then setup must build block pages directly | Claude's plan, accepted with the five phases |
+| Convert pages stays: no removal | user (2026-12-16): "I'm not going to remove the convert pages screen." |
 | Page slugs kept (`cic-accounts`, `cic-orgs`); only Knowledge got a new address `cic-knowledge` | built in phase 1 |
 | Old email links `page=cic-accounts` open All accounts (shows Needs review tab with count); new emails link `&tab=pending` | built in phase 1 |
 | Home's "My tasks" section, the calendar name "My tasks · Careers & Industry", and the public "Student portfolios" heading stay | personal / stored staff-editable wording |
@@ -126,6 +127,7 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 - Phase 5 spec's recommended account-page line ("Industry Relations staff can see the roles and stages in your tracker, not your notes.") → rejected by the user.
 - Trends computed from WordPress's `ci_job` records → rejected in favor of the feed repo's report files (decision 3).
 - Skills from `reports/skills.json` (maintenance workflow) → `reports/skills-dashboard.json` (Build feed), phase 5b.
+- Convert pages → removed (target menu) → the screen stays (user, 2026-12-16).
 - Running the whole e2e suite locally for each phase → affected specs plus smoke; the full suite runs in CI (rule 13).
 - Earlier (redesign): WordPress-default admin look → design system; Relationships page tabs → Organizations (now Partners) menu tabs; `cic_accounts_orgs` removed.
 
@@ -251,18 +253,17 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | IA phase 5 spec | approved | `docs/superpowers/specs/2026-12-15-application-tracking-and-trends-design.md` | split into 5a and 5b |
 | IA phase 5a: Jobs › Application tracking | done, pushed | `92485f2`, `930e4cc` + the commit with this file | 1.68.0 when bumped |
 | IA phase 5b: Jobs › Trends (Skills, Timing, Pay) | done, pushed | `6363609`, `ce44de8`, `9759a99`, `3c8ca6f` + the commit with this file; feed `1779350` | 1.69.0 when bumped; the owner must merge the feed change for figures to appear |
-| Convert pages removal | waiting | — | only after user confirms live screen lists nothing |
+| Convert pages removal | dropped | — | user: "I'm not going to remove the convert pages screen." The screen stays |
 | Known flaky | open | `15-convert.spec.js:168` | failed in full runs (phase 1, phase 5b's stopped run), passed alone |
 
 ## 11. Next steps
-1. **Next action:** the Convert pages removal (Site Content › Convert pages goes; setup builds block pages directly), as its own session's one phase, **only after the user confirms the live Convert pages screen lists nothing**. Ask that first. Then plan it and confirm the plan with the user (rule 10) → code → the affected specs plus smoke (rule 13) → docs routine (rule 1) → commit/push → report with exact numbers.
-2. Then hand off (rule 11): rewrite this file as the next handoff, commit, push, stop.
-3. After that, the pull request when the user asks (rule 12), and version bumps when asked (phases 1-5b would be 1.64.0-1.69.0), each handing off to a fresh session until all work is done.
+1. **Next action:** no IA phase is left. Phases 1-5b are built and pushed; the Convert pages removal was dropped by the user (the screen stays). Ask the user what's next: the pull request (rule 12: only when the user asks), version bumps (phases 1-5b would be 1.64.0-1.69.0, only when asked), or anything else.
+2. Any work the user asks for: code → the affected specs plus smoke (rule 13) → docs routine (rule 1) → commit/push → report with exact numbers, then hand off (rule 11) if more work remains.
 
 ## 12. Open questions ⚠️
 - Phase 5b: the owner merges the feed repo's change (`claude/zealous-volta-p5p9v8`, `1779350`) so Trends has figures; then the next Build feed run writes the three files. Only the owner merges.
 - Smoke specs: the repo has no `.claude/project.md`; the user may want to name the smoke specs there (`/dev-skills:setup-project`).
-- Convert pages removal: waiting for the user to confirm the live Convert pages screen lists nothing.
+- Pull request: all IA phases are done (Convert pages stays), so rule 12's condition is met. Open one only when the user asks.
 - PRs: none until all phases are done (rule 12).
 
 ## 13. Re-attach checklist
